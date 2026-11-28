@@ -115,3 +115,23 @@ export const FINAL_PAYMENT_STATUSES = ['successful', 'failed', 'cancelled', 'exp
 
 /** The app's return address after the hosted checkout. A redirect only means "go and ask". */
 export const CHECKOUT_RETURN_PATH = 'checkout/return';
+
+// ── Earnings and payouts (F7) ───────────────────────────────────────────────
+
+/** NUBAN: Nigerian account numbers have 10 digits. Format only; the bank decides the rest. */
+export const ACCOUNT_NUMBER_LENGTH = 10;
+export function isAccountNumberFormat(value: string) {
+  return /^\d{10}$/.test(value);
+}
+
+/** Error codes of the earnings and payout endpoints (openapi.yaml, F7). */
+export const EarningsErrorCode = {
+  ACCOUNT_RESOLVE_FAILED: 'ACCOUNT_RESOLVE_FAILED',
+  ACCOUNT_NAME_MISMATCH: 'ACCOUNT_NAME_MISMATCH',
+  INVALID_ACCOUNT_NUMBER: 'INVALID_ACCOUNT_NUMBER',
+  BANK_NOT_SUPPORTED: 'BANK_NOT_SUPPORTED',
+  STEP_UP_REQUIRED: 'STEP_UP_REQUIRED',
+  PAYOUT_ACCOUNT_LOCKED: 'PAYOUT_ACCOUNT_LOCKED',
+  PAYOUTS_DISABLED: 'PAYOUTS_DISABLED',
+  TIER_LIMIT_REACHED: 'TIER_LIMIT_REACHED',
+} as const;

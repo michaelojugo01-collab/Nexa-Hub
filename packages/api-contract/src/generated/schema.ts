@@ -1033,6 +1033,171 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/earnings/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's earnings at a glance
+     * @description Everything is worked out by the server from the ledger: the app shows these values and
+     *     never adds, subtracts or sums anything. Wording note (decision #1, open): these are the
+     *     seller's earnings and payouts, not a wallet.
+     */
+    get: operations['getEarningsSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/earnings/transactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sales, refunds, reversals, payouts and adjustments, newest first */
+    get: operations['listEarningsTransactions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/earnings/statements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A statement for a date range (proposed)
+     * @description PROPOSED. Returns a short-lived signed URL (about 5 minutes) for a CSV or PDF statement
+     *     of the entries in [from, to] (dates in Africa/Lagos). Never cache or log the URL.
+     */
+    post: operations['createEarningsStatement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/banks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Banks a payout can go to (proposed)
+     * @description PROPOSED. Nigerian banks and microfinance banks the provider supports.
+     */
+    get: operations['listBanks'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/payout-account/resolve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Look up the name on a bank account before saving it (proposed)
+     * @description PROPOSED. Asks the bank (through the provider) for the account name and compares it with
+     *     the seller's name. The server decides `nameCheck`; the app shows it. `resolveId` is sent
+     *     with PUT /v1/payout-account so the server saves exactly what it resolved.
+     */
+    post: operations['resolvePayoutAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/payout-account': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's payout account (proposed)
+     * @description PROPOSED. Masked. 404 when the seller hasn't added one.
+     */
+    get: operations['getPayoutAccount'];
+    /**
+     * Add or change the payout account (step-up required)
+     * @description A security action. Without a valid `X-Step-Up-Token` (from the OTP step-up: POST
+     *     /v1/auth/otp/request and /verify with `purpose: step_up`) the answer is 403
+     *     STEP_UP_REQUIRED. Changing an existing account holds payouts for 24 hours
+     *     (`payoutsHeldUntil`, PROPOSED). The response is masked.
+     */
+    put: operations['putPayoutAccount'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/payouts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's payouts, newest first */
+    get: operations['listPayouts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/payouts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** One payout and the entries it covers (proposed) */
+    get: operations['getPayout'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1528,7 +1693,10 @@ export interface components {
     };
     /** @enum {string} */
     OtpChannel: 'sms' | 'whatsapp' | 'email';
-    OtpRequest: components['schemas']['OtpRequestPhone'] | components['schemas']['OtpRequestEmail'];
+    OtpRequest:
+      | components['schemas']['OtpRequestPhone']
+      | components['schemas']['OtpRequestEmail']
+      | components['schemas']['OtpRequestStepUp'];
     OtpRequestPhone: {
       phone: components['schemas']['PhoneE164'];
       /** @enum {string} */
@@ -1928,6 +2096,209 @@ export interface components {
       entitlementId: string | null;
       isOwnProduct: boolean;
     };
+    /**
+     * @description pending = in the hold period; available = will go in the next payout; paid.
+     * @enum {string}
+     */
+    EarningsStatus: 'pending' | 'available' | 'paid';
+    /** @enum {string} */
+    EarningsEntryType: 'sale' | 'refund' | 'reversal' | 'payout' | 'adjustment';
+    /** @enum {string} */
+    NoPayoutReason:
+      | 'below_minimum'
+      | 'no_payout_account'
+      | 'tier_limit'
+      | 'frozen'
+      | 'payouts_disabled'
+      | 'account_change_hold';
+    /**
+     * @description Part 5. Failures retry, then the payout is frozen for the admin queue.
+     * @enum {string}
+     */
+    PayoutStatus: 'scheduled' | 'processing' | 'paid' | 'failed' | 'retrying' | 'frozen';
+    TierLimit: {
+      /** @example 0 */
+      tier: number;
+      limit: components['schemas']['Money'];
+      /** @description Paid out so far, counted towards the limit. */
+      received: components['schemas']['Money'];
+      reached: boolean;
+    };
+    EarningsSummary: {
+      pending: components['schemas']['Money'];
+      /**
+       * Format: date-time
+       * @description When the earliest pending amount becomes available.
+       */
+      nextAvailableAt: string | null;
+      available: components['schemas']['Money'];
+      paidToDate: components['schemas']['Money'];
+      /** @description The next payout, or null with `noPayoutReason`. */
+      nextPayout: {
+        /** Format: date-time */
+        date: string;
+        amount: components['schemas']['Money'];
+      } | null;
+      noPayoutReason: components['schemas']['NoPayoutReason'] | null;
+      /** @description Plain words from the server, e.g. "Payouts start at ₦1,000." */
+      noPayoutMessage: string | null;
+      minimumPayout: components['schemas']['Money'];
+      tierLimit: components['schemas']['TierLimit'] | null;
+      today: {
+        salesCount: number;
+        net: components['schemas']['Money'];
+      };
+      /** @description The seller's first sale, once there is one. */
+      firstSale: {
+        transactionId: string;
+        /** Format: date-time */
+        at: string;
+      } | null;
+      /** @example 5% + ₦10 */
+      feeLabel: string;
+    };
+    /** @description One entry. Refunds and reversals have negative amounts. Every value comes from the server. */
+    EarningsTransaction: {
+      id: string;
+      type: components['schemas']['EarningsEntryType'];
+      status: components['schemas']['EarningsStatus'];
+      gross: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      net: components['schemas']['Money'];
+      /** @example 5% + ₦10 */
+      feeLabel: string | null;
+      order: {
+        id: string;
+        productId: string;
+        productTitle: string;
+      } | null;
+      /** @description First name only, for sales and refunds. */
+      buyerFirstName: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      availableAt: string | null;
+      /** @description The payout this entry is in (or will be in, once scheduled). */
+      payoutId: string | null;
+      /** @description E.g. the reason for an adjustment or reversal. */
+      note: string | null;
+    };
+    EarningsTransactionPage: {
+      data: components['schemas']['EarningsTransaction'][];
+      nextCursor: string | null;
+    };
+    StatementRequest: {
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      /** @enum {string} */
+      format: 'csv' | 'pdf';
+    };
+    StatementFile: {
+      /**
+       * Format: uri
+       * @description Signed, short-lived. Never cache or log it.
+       */
+      url: string;
+      /** @example nexa-statement-2026-11.pdf */
+      fileName: string;
+      contentType: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    Bank: {
+      /** @example 058 */
+      code: string;
+      /** @example Guaranty Trust Bank */
+      name: string;
+    };
+    BankPage: {
+      data: components['schemas']['Bank'][];
+      nextCursor: string | null;
+    };
+    AccountResolveRequest: {
+      bankCode: string;
+      accountNumber: string;
+    };
+    /**
+     * @description The server's comparison of the bank's account name with the seller's name. warning:
+     *     can be saved after the seller confirms; blocked: can't be saved.
+     * @enum {string}
+     */
+    NameCheck: 'ok' | 'warning' | 'blocked';
+    AccountResolution: {
+      resolveId: string;
+      bankCode: string;
+      bankName: string;
+      /** @example ADAEZE OKAFOR */
+      accountName: string;
+      nameCheck: components['schemas']['NameCheck'];
+      message: string | null;
+    };
+    PayoutAccountUpdate: {
+      /** @description From POST /v1/payout-account/resolve (holds the bank and number). */
+      resolveId: string;
+      /** @description The seller confirmed a `warning` name check. */
+      acceptNameWarning?: boolean;
+    };
+    PayoutAccount: {
+      bankCode: string;
+      bankName: string;
+      accountName: string;
+      /** @example •••• 6789 */
+      accountNumberMasked: string;
+      /** Format: date-time */
+      verifiedAt: string;
+      /**
+       * Format: date-time
+       * @description PROPOSED. Set for 24 hours after a change.
+       */
+      payoutsHeldUntil: string | null;
+    };
+    Payout: {
+      id: string;
+      status: components['schemas']['PayoutStatus'];
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      scheduledFor: string;
+      /** Format: date-time */
+      paidAt: string | null;
+      reference: string;
+      account: {
+        bankName: string;
+        accountNumberMasked: string;
+      };
+      /** @description Plain words for failed, retrying and frozen payouts. */
+      reason: string | null;
+      attempts: number;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    PayoutPage: {
+      data: components['schemas']['Payout'][];
+      nextCursor: string | null;
+    };
+    PayoutDetail: components['schemas']['Payout'] & {
+      /** @description The sales, refunds and adjustments this payout covers. */
+      entries: components['schemas']['EarningsTransaction'][];
+    };
+    /**
+     * @description PROPOSED (F7). Signed in: send a code to the user's own phone (the server picks it) to
+     *     confirm a security action. Verify then returns a StepUpGrant, not a new session.
+     */
+    OtpRequestStepUp: {
+      /** @enum {string} */
+      purpose: 'step_up';
+      /** @enum {string} */
+      channel: 'sms' | 'whatsapp';
+    };
+    StepUpGrant: {
+      /** @description Send as X-Step-Up-Token. Short-lived (5 minutes), single use. */
+      stepUpToken: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
   };
   responses: {
     /** @description The request was invalid */
@@ -2107,6 +2478,15 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description The bank couldn't confirm this account, or its name doesn't match */
+    AccountResolveProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
     /** @description One per buy attempt (a UUID). Reused on retries. */
@@ -2191,7 +2571,8 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['AuthSession'];
+          'application/json':
+            components['schemas']['AuthSession'] | components['schemas']['StepUpGrant'];
         };
       };
       /** @description Wrong, expired or locked code */
@@ -3982,6 +4363,303 @@ export interface operations {
         };
         content?: never;
       };
+    };
+  };
+  getEarningsSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EarningsSummary'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listEarningsTransactions: {
+    parameters: {
+      query?: {
+        /** @description sale; refund (refunds and reversals); payout. Omit for all. */
+        type?: 'sale' | 'refund' | 'payout';
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of entries */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EarningsTransactionPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createEarningsStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "from": "2026-11-01",
+         *       "to": "2026-11-30",
+         *       "format": "pdf"
+         *     }
+         */
+        'application/json': components['schemas']['StatementRequest'];
+      };
+    };
+    responses: {
+      /** @description Where to download it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StatementFile'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listBanks: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The banks */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BankPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  resolvePayoutAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "bankCode": "058",
+         *       "accountNumber": "0123456789"
+         *     }
+         */
+        'application/json': components['schemas']['AccountResolveRequest'];
+      };
+    };
+    responses: {
+      /** @description The account name and the name check */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountResolution'];
+        };
+      };
+      /** @description Not a 10-digit NUBAN */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_ACCOUNT_NUMBER",
+           *       "message": "Account numbers have 10 digits."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      422: components['responses']['AccountResolveProblem'];
+    };
+  };
+  getPayoutAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The account (masked) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PayoutAccount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  putPayoutAccount: {
+    parameters: {
+      query?: never;
+      header?: {
+        'X-Step-Up-Token'?: string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PayoutAccountUpdate'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PayoutAccount'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      /** @description A fresh OTP is needed */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "STEP_UP_REQUIRED",
+           *       "message": "Confirm it’s you with the code we send to your phone."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      422: components['responses']['AccountResolveProblem'];
+      /** @description Changes are locked for now (e.g. too many changes, or under review) */
+      423: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "PAYOUT_ACCOUNT_LOCKED",
+           *       "message": "You can change your bank account again after 2 December."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listPayouts: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of payouts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PayoutPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      /** @description Payouts are switched off (kill switch) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "PAYOUTS_DISABLED",
+           *       "message": "Payouts are paused for a short while. Your earnings are safe."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getPayout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The payout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PayoutDetail'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
     };
   };
 }

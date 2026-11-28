@@ -1,11 +1,12 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     Contract v0.7 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
-    F5 (content delivery and buyer library) and F6 (checkout and payments).
+    F5 (content delivery and buyer library), F6 (checkout and payments) and F7 (earnings and
+    payouts).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -35,6 +36,7 @@ tags:
   - name: Public web
   - name: Library
   - name: Checkout
+  - name: Earnings
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -127,7 +129,12 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AuthSession'
+                description: |
+                  A session for sign-in; a StepUpGrant when the challenge was a step-up
+                  (PROPOSED, F7).
+                oneOf:
+                  - $ref: '#/components/schemas/AuthSession'
+                  - $ref: '#/components/schemas/StepUpGrant'
               examples:
                 newUser:
                   $ref: '#/components/examples/AuthSessionNewUser'
@@ -2080,6 +2087,293 @@ paths:
         '401':
           description: Bad signature
 
+  # ── Earnings and payouts (F7) ─────────────────────────────────────────────
+  /v1/earnings/summary:
+    get:
+      tags: [Earnings]
+      operationId: getEarningsSummary
+      summary: The seller's earnings at a glance
+      description: |
+        Everything is worked out by the server from the ledger: the app shows these values and
+        never adds, subtracts or sums anything. Wording note (decision #1, open): these are the
+        seller's earnings and payouts, not a wallet.
+      responses:
+        '200':
+          description: The summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EarningsSummary'
+              examples:
+                busy:
+                  $ref: '#/components/examples/EarningsSummaryBusy'
+                belowMinimum:
+                  $ref: '#/components/examples/EarningsSummaryBelowMinimum'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/earnings/transactions:
+    get:
+      tags: [Earnings]
+      operationId: listEarningsTransactions
+      summary: Sales, refunds, reversals, payouts and adjustments, newest first
+      parameters:
+        - name: type
+          in: query
+          required: false
+          description: sale; refund (refunds and reversals); payout. Omit for all.
+          schema:
+            type: string
+            enum: [sale, refund, payout]
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page of entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EarningsTransactionPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/earnings/statements:
+    post:
+      tags: [Earnings]
+      operationId: createEarningsStatement
+      summary: A statement for a date range (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Returns a short-lived signed URL (about 5 minutes) for a CSV or PDF statement
+        of the entries in [from, to] (dates in Africa/Lagos). Never cache or log the URL.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StatementRequest'
+            example: { from: '2026-11-01', to: '2026-11-30', format: pdf }
+      responses:
+        '200':
+          description: Where to download it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementFile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/banks:
+    get:
+      tags: [Earnings]
+      operationId: listBanks
+      summary: Banks a payout can go to (proposed)
+      x-status: proposed
+      description: PROPOSED. Nigerian banks and microfinance banks the provider supports.
+      responses:
+        '200':
+          description: The banks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/payout-account/resolve:
+    post:
+      tags: [Earnings]
+      operationId: resolvePayoutAccount
+      summary: Look up the name on a bank account before saving it (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Asks the bank (through the provider) for the account name and compares it with
+        the seller's name. The server decides `nameCheck`; the app shows it. `resolveId` is sent
+        with PUT /v1/payout-account so the server saves exactly what it resolved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountResolveRequest'
+            example: { bankCode: '058', accountNumber: '0123456789' }
+      responses:
+        '200':
+          description: The account name and the name check
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountResolution'
+        '400':
+          description: Not a 10-digit NUBAN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_ACCOUNT_NUMBER
+                message: Account numbers have 10 digits.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '422':
+          $ref: '#/components/responses/AccountResolveProblem'
+
+  /v1/payout-account:
+    get:
+      tags: [Earnings]
+      operationId: getPayoutAccount
+      summary: The seller's payout account (proposed)
+      x-status: proposed
+      description: PROPOSED. Masked. 404 when the seller hasn't added one.
+      responses:
+        '200':
+          description: The account (masked)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutAccount'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Earnings]
+      operationId: putPayoutAccount
+      summary: Add or change the payout account (step-up required)
+      description: |
+        A security action. Without a valid `X-Step-Up-Token` (from the OTP step-up: POST
+        /v1/auth/otp/request and /verify with `purpose: step_up`) the answer is 403
+        STEP_UP_REQUIRED. Changing an existing account holds payouts for 24 hours
+        (`payoutsHeldUntil`, PROPOSED). The response is masked.
+      parameters:
+        - name: X-Step-Up-Token
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayoutAccountUpdate'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutAccount'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: A fresh OTP is needed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: STEP_UP_REQUIRED
+                message: Confirm it’s you with the code we send to your phone.
+        '422':
+          $ref: '#/components/responses/AccountResolveProblem'
+        '423':
+          description: Changes are locked for now (e.g. too many changes, or under review)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: PAYOUT_ACCOUNT_LOCKED
+                message: You can change your bank account again after 2 December.
+
+  /v1/payouts:
+    get:
+      tags: [Earnings]
+      operationId: listPayouts
+      summary: The seller's payouts, newest first
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page of payouts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '503':
+          description: Payouts are switched off (kill switch)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: PAYOUTS_DISABLED
+                message: Payouts are paused for a short while. Your earnings are safe.
+
+  /v1/payouts/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Earnings]
+      operationId: getPayout
+      summary: One payout and the entries it covers (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The payout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -3141,6 +3435,7 @@ components:
       oneOf:
         - $ref: '#/components/schemas/OtpRequestPhone'
         - $ref: '#/components/schemas/OtpRequestEmail'
+        - $ref: '#/components/schemas/OtpRequestStepUp'
 
     OtpRequestPhone:
       type: object
@@ -3905,6 +4200,404 @@ components:
         isOwnProduct:
           type: boolean
 
+    # ── Earnings and payouts (F7) ──────────────────────────────────────────
+    EarningsStatus:
+      type: string
+      enum: [pending, available, paid]
+      description: pending = in the hold period; available = will go in the next payout; paid.
+
+    EarningsEntryType:
+      type: string
+      enum: [sale, refund, reversal, payout, adjustment]
+
+    NoPayoutReason:
+      type: string
+      enum:
+        [
+          below_minimum,
+          no_payout_account,
+          tier_limit,
+          frozen,
+          payouts_disabled,
+          account_change_hold,
+        ]
+
+    PayoutStatus:
+      type: string
+      enum: [scheduled, processing, paid, failed, retrying, frozen]
+      description: Part 5. Failures retry, then the payout is frozen for the admin queue.
+
+    TierLimit:
+      type: object
+      required: [tier, limit, received, reached]
+      properties:
+        tier:
+          type: integer
+          example: 0
+        limit:
+          $ref: '#/components/schemas/Money'
+        received:
+          $ref: '#/components/schemas/Money'
+          description: Paid out so far, counted towards the limit.
+        reached:
+          type: boolean
+
+    EarningsSummary:
+      type: object
+      required:
+        [
+          pending,
+          nextAvailableAt,
+          available,
+          paidToDate,
+          nextPayout,
+          noPayoutReason,
+          noPayoutMessage,
+          minimumPayout,
+          tierLimit,
+          today,
+          firstSale,
+          feeLabel,
+        ]
+      properties:
+        pending:
+          $ref: '#/components/schemas/Money'
+        nextAvailableAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the earliest pending amount becomes available.
+        available:
+          $ref: '#/components/schemas/Money'
+        paidToDate:
+          $ref: '#/components/schemas/Money'
+        nextPayout:
+          description: The next payout, or null with `noPayoutReason`.
+          oneOf:
+            - type: object
+              required: [date, amount]
+              properties:
+                date:
+                  type: string
+                  format: date-time
+                amount:
+                  $ref: '#/components/schemas/Money'
+            - type: 'null'
+        noPayoutReason:
+          oneOf:
+            - $ref: '#/components/schemas/NoPayoutReason'
+            - type: 'null'
+        noPayoutMessage:
+          type: [string, 'null']
+          description: Plain words from the server, e.g. "Payouts start at ₦1,000."
+        minimumPayout:
+          $ref: '#/components/schemas/Money'
+        tierLimit:
+          oneOf:
+            - $ref: '#/components/schemas/TierLimit'
+            - type: 'null'
+        today:
+          type: object
+          required: [salesCount, net]
+          properties:
+            salesCount:
+              type: integer
+            net:
+              $ref: '#/components/schemas/Money'
+        firstSale:
+          description: The seller's first sale, once there is one.
+          oneOf:
+            - type: object
+              required: [transactionId, at]
+              properties:
+                transactionId:
+                  type: string
+                at:
+                  type: string
+                  format: date-time
+            - type: 'null'
+        feeLabel:
+          type: string
+          example: 5% + ₦10
+
+    EarningsTransaction:
+      type: object
+      description: |
+        One entry. Refunds and reversals have negative amounts. Every value comes from the server.
+      required:
+        [
+          id,
+          type,
+          status,
+          gross,
+          fee,
+          net,
+          feeLabel,
+          order,
+          buyerFirstName,
+          createdAt,
+          availableAt,
+          payoutId,
+          note,
+        ]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/EarningsEntryType'
+        status:
+          $ref: '#/components/schemas/EarningsStatus'
+        gross:
+          $ref: '#/components/schemas/Money'
+        fee:
+          $ref: '#/components/schemas/Money'
+        net:
+          $ref: '#/components/schemas/Money'
+        feeLabel:
+          type: [string, 'null']
+          example: 5% + ₦10
+        order:
+          oneOf:
+            - type: object
+              required: [id, productId, productTitle]
+              properties:
+                id:
+                  type: string
+                productId:
+                  type: string
+                productTitle:
+                  type: string
+            - type: 'null'
+        buyerFirstName:
+          type: [string, 'null']
+          description: First name only, for sales and refunds.
+        createdAt:
+          type: string
+          format: date-time
+        availableAt:
+          type: [string, 'null']
+          format: date-time
+        payoutId:
+          type: [string, 'null']
+          description: The payout this entry is in (or will be in, once scheduled).
+        note:
+          type: [string, 'null']
+          description: E.g. the reason for an adjustment or reversal.
+
+    EarningsTransactionPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/EarningsTransaction'
+        nextCursor:
+          type: [string, 'null']
+
+    StatementRequest:
+      type: object
+      required: [from, to, format]
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        format:
+          type: string
+          enum: [csv, pdf]
+
+    StatementFile:
+      type: object
+      required: [url, fileName, contentType, expiresAt]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Signed, short-lived. Never cache or log it.
+        fileName:
+          type: string
+          example: nexa-statement-2026-11.pdf
+        contentType:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    Bank:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          example: '058'
+        name:
+          type: string
+          example: Guaranty Trust Bank
+
+    BankPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Bank'
+        nextCursor:
+          type: [string, 'null']
+
+    AccountResolveRequest:
+      type: object
+      required: [bankCode, accountNumber]
+      properties:
+        bankCode:
+          type: string
+        accountNumber:
+          type: string
+          pattern: '^\d{10}$'
+
+    NameCheck:
+      type: string
+      enum: [ok, warning, blocked]
+      description: |
+        The server's comparison of the bank's account name with the seller's name. warning:
+        can be saved after the seller confirms; blocked: can't be saved.
+
+    AccountResolution:
+      type: object
+      required: [resolveId, bankCode, bankName, accountName, nameCheck, message]
+      properties:
+        resolveId:
+          type: string
+        bankCode:
+          type: string
+        bankName:
+          type: string
+        accountName:
+          type: string
+          example: ADAEZE OKAFOR
+        nameCheck:
+          $ref: '#/components/schemas/NameCheck'
+        message:
+          type: [string, 'null']
+
+    PayoutAccountUpdate:
+      type: object
+      required: [resolveId]
+      properties:
+        resolveId:
+          type: string
+          description: From POST /v1/payout-account/resolve (holds the bank and number).
+        acceptNameWarning:
+          type: boolean
+          description: The seller confirmed a `warning` name check.
+
+    PayoutAccount:
+      type: object
+      required: [bankCode, bankName, accountName, accountNumberMasked, verifiedAt, payoutsHeldUntil]
+      properties:
+        bankCode:
+          type: string
+        bankName:
+          type: string
+        accountName:
+          type: string
+        accountNumberMasked:
+          type: string
+          example: •••• 6789
+        verifiedAt:
+          type: string
+          format: date-time
+        payoutsHeldUntil:
+          type: [string, 'null']
+          format: date-time
+          description: PROPOSED. Set for 24 hours after a change.
+
+    Payout:
+      type: object
+      required:
+        [id, status, amount, scheduledFor, paidAt, reference, account, reason, attempts, createdAt]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/PayoutStatus'
+        amount:
+          $ref: '#/components/schemas/Money'
+        scheduledFor:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        reference:
+          type: string
+        account:
+          type: object
+          required: [bankName, accountNumberMasked]
+          properties:
+            bankName:
+              type: string
+            accountNumberMasked:
+              type: string
+        reason:
+          type: [string, 'null']
+          description: Plain words for failed, retrying and frozen payouts.
+        attempts:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    PayoutPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payout'
+        nextCursor:
+          type: [string, 'null']
+
+    PayoutDetail:
+      allOf:
+        - $ref: '#/components/schemas/Payout'
+        - type: object
+          required: [entries]
+          properties:
+            entries:
+              type: array
+              description: The sales, refunds and adjustments this payout covers.
+              items:
+                $ref: '#/components/schemas/EarningsTransaction'
+
+    OtpRequestStepUp:
+      type: object
+      description: |
+        PROPOSED (F7). Signed in: send a code to the user's own phone (the server picks it) to
+        confirm a security action. Verify then returns a StepUpGrant, not a new session.
+      required: [purpose, channel]
+      properties:
+        purpose:
+          type: string
+          enum: [step_up]
+        channel:
+          type: string
+          enum: [sms, whatsapp]
+
+    StepUpGrant:
+      type: object
+      required: [stepUpToken, expiresAt]
+      properties:
+        stepUpToken:
+          type: string
+          description: Send as X-Step-Up-Token. Short-lived (5 minutes), single use.
+        expiresAt:
+          type: string
+          format: date-time
+
   parameters:
     IdempotencyKey:
       name: Idempotency-Key
@@ -4123,6 +4816,30 @@ components:
           example:
             code: CHECKOUT_DISABLED
             message: Payments are paused for a short while. Nothing was charged. Please try again soon.
+
+    AccountResolveProblem:
+      description: The bank couldn't confirm this account, or its name doesn't match
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            resolveFailed:
+              value:
+                code: ACCOUNT_RESOLVE_FAILED
+                message: We couldn’t find that account. Check the number and the bank.
+            nameMismatch:
+              value:
+                code: ACCOUNT_NAME_MISMATCH
+                message: This account isn’t in your name. Use an account in your own name.
+            bankNotSupported:
+              value:
+                code: BANK_NOT_SUPPORTED
+                message: Payouts to this bank aren’t available yet. Choose another bank.
+            tierLimit:
+              value:
+                code: TIER_LIMIT_REACHED
+                message: You’ve reached ₦50,000 in payouts. Verify your identity to receive more.
 
   examples:
     MeSeller:
@@ -4402,3 +5119,39 @@ components:
         createdAt: '2026-11-28T10:00:00Z'
         paidAt: '2026-11-28T10:00:40Z'
         fulfilledAt: '2026-11-28T10:00:41Z'
+    EarningsSummaryBusy:
+      value:
+        pending: { amountKobo: 1243000, currency: NGN }
+        nextAvailableAt: '2026-11-30T09:00:00Z'
+        available: { amountKobo: 3871500, currency: NGN }
+        paidToDate: { amountKobo: 18250000, currency: NGN }
+        nextPayout:
+          date: '2026-11-30T09:00:00Z'
+          amount: { amountKobo: 3871500, currency: NGN }
+        noPayoutReason: null
+        noPayoutMessage: null
+        minimumPayout: { amountKobo: 100000, currency: NGN }
+        tierLimit: null
+        today: { salesCount: 3, net: { amountKobo: 1120500, currency: NGN } }
+        firstSale: { transactionId: txn_001, at: '2026-08-02T10:00:00Z' }
+        feeLabel: 5% + ₦10
+    EarningsSummaryBelowMinimum:
+      value:
+        pending: { amountKobo: 0, currency: NGN }
+        nextAvailableAt: null
+        available: { amountKobo: 64000, currency: NGN }
+        paidToDate: { amountKobo: 0, currency: NGN }
+        nextPayout: null
+        noPayoutReason: below_minimum
+        noPayoutMessage: Payouts start at ₦1,000. What you have now carries over to next week.
+        minimumPayout: { amountKobo: 100000, currency: NGN }
+        tierLimit:
+          {
+            tier: 0,
+            limit: { amountKobo: 5000000, currency: NGN },
+            received: { amountKobo: 0, currency: NGN },
+            reached: false,
+          }
+        today: { salesCount: 0, net: { amountKobo: 0, currency: NGN } }
+        firstSale: { transactionId: txn_9k, at: '2026-11-20T10:00:00Z' }
+        feeLabel: 5% + ₦10

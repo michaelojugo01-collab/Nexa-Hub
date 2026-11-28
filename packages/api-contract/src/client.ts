@@ -87,6 +87,26 @@ export type Order = Schemas['Order'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
+export type EarningsSummary = Schemas['EarningsSummary'];
+export type EarningsStatus = Schemas['EarningsStatus'];
+export type EarningsEntryType = Schemas['EarningsEntryType'];
+export type EarningsTransaction = Schemas['EarningsTransaction'];
+export type EarningsTransactionPage = Schemas['EarningsTransactionPage'];
+export type NoPayoutReason = Schemas['NoPayoutReason'];
+export type PayoutStatus = Schemas['PayoutStatus'];
+export type TierLimit = Schemas['TierLimit'];
+export type StatementRequest = Schemas['StatementRequest'];
+export type StatementFile = Schemas['StatementFile'];
+export type Bank = Schemas['Bank'];
+export type BankPage = Schemas['BankPage'];
+export type NameCheck = Schemas['NameCheck'];
+export type AccountResolution = Schemas['AccountResolution'];
+export type PayoutAccount = Schemas['PayoutAccount'];
+export type PayoutAccountUpdate = Schemas['PayoutAccountUpdate'];
+export type Payout = Schemas['Payout'];
+export type PayoutPage = Schemas['PayoutPage'];
+export type PayoutDetail = Schemas['PayoutDetail'];
+export type StepUpGrant = Schemas['StepUpGrant'];
 export type ApiErrorDetails = NonNullable<ApiErrorBody['details']>;
 export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
@@ -161,7 +181,7 @@ export type ApiClientOptions = {
 };
 
 type Query = Record<string, string | number | boolean | undefined>;
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 type RequestOptions = {
   query?: Query;
@@ -389,6 +409,35 @@ export function createApiClient(options: ApiClientOptions) {
         `/v1/library/${encodeURIComponent(entitlementId)}/devices/${encodeURIComponent(deviceId)}`,
       ),
     createReport: (body: ReportCreate) => request<Report>('POST', '/v1/reports', { body }),
+
+    // Step-up (F7, proposed): a fresh OTP for a security action while signed in.
+    requestStepUpOtp: (channel: 'sms' | 'whatsapp' = 'sms') =>
+      request<OtpChallenge>('POST', '/v1/auth/otp/request', {
+        body: { purpose: 'step_up', channel },
+      }),
+    verifyStepUpOtp: (body: { challengeId: string; code: string; deviceId: string }) =>
+      request<StepUpGrant>('POST', '/v1/auth/otp/verify', { body }),
+
+    // Earnings and payouts (F7)
+    getEarningsSummary: () => request<EarningsSummary>('GET', '/v1/earnings/summary'),
+    listEarningsTransactions: (
+      query: { type?: 'sale' | 'refund' | 'payout'; cursor?: string; limit?: number } = {},
+    ) => request<EarningsTransactionPage>('GET', '/v1/earnings/transactions', { query }),
+    createStatement: (body: StatementRequest) =>
+      request<StatementFile>('POST', '/v1/earnings/statements', { body }),
+    listBanks: () => request<BankPage>('GET', '/v1/banks'),
+    resolvePayoutAccount: (body: { bankCode: string; accountNumber: string }) =>
+      request<AccountResolution>('POST', '/v1/payout-account/resolve', { body }),
+    getPayoutAccount: () => request<PayoutAccount>('GET', '/v1/payout-account'),
+    putPayoutAccount: (body: PayoutAccountUpdate, stepUpToken?: string) =>
+      request<PayoutAccount>('PUT', '/v1/payout-account', {
+        body,
+        headers: stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : undefined,
+      }),
+    listPayouts: (query: { cursor?: string; limit?: number } = {}) =>
+      request<PayoutPage>('GET', '/v1/payouts', { query }),
+    getPayout: (id: string) =>
+      request<PayoutDetail>('GET', `/v1/payouts/${encodeURIComponent(id)}`),
 
     // Checkout (F6). The webhooks are backend-only: no client methods on purpose.
     createOrder: (body: OrderCreate, idempotencyKey: string) =>
