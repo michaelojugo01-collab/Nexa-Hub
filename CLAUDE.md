@@ -39,6 +39,11 @@ Add app packages with `npx expo install <pkg>` inside `apps/mobile`.
   order is paid/fulfilled; a redirect back to the app only means "go and ask the server".
 - **No payment provider secret keys in the app, ever.** The backend starts transactions.
 - Every money-related change gets tests and the owner's review before merging.
+- Earnings (F7): every amount, balance, fee, date and status comes from the server; never add,
+  subtract or sum amounts in the app (not even a list). Show figures only through
+  `features/earnings/Amount.tsx`. Bank account numbers are masked (•••• 1234) except on the
+  confirm step, and never logged or stored. Changing the payout account needs an OTP step-up.
+  No "wallet" wording (Part 9 #1 is open): all F7 text lives in `features/earnings/copy.ts`.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform

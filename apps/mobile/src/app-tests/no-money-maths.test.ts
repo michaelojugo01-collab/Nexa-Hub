@@ -25,9 +25,9 @@ const forbidden: { name: string; pattern: RegExp }[] = [
   { name: 'summing amounts', pattern: /reduce\([^)]*amountKobo/ },
 ];
 
-describe('no money maths in the app', () => {
-  const sources = files(root);
+const sources = files(root);
 
+describe('no money maths in the app', () => {
   it('scans the app source', () => {
     expect(sources.length).toBeGreaterThan(100);
     expect(sources.some((f) => f.endsWith('BuySheet.tsx'))).toBe(true);
@@ -43,5 +43,31 @@ describe('no money maths in the app', () => {
         ),
     );
     expect(hits).toEqual([]);
+  });
+});
+
+describe('earnings wording (Part 9 decision #1 is open)', () => {
+  it('never says or suggests Nexa holds the seller’s money in a wallet', () => {
+    const text = readFileSync(join(root, 'features/earnings/copy.ts'), 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '');
+    expect(text).not.toMatch(
+      /wallet|we hold|held by nexa|your balance with us|we keep your money/i,
+    );
+  });
+
+  it('keeps every earnings screen’s words in copy.ts (no other quoted UI text there)', () => {
+    const screens = sources.filter(
+      (f) => /features[/\\]earnings[/\\]/.test(f) && f.endsWith('.tsx'),
+    );
+    expect(screens.length).toBeGreaterThan(5);
+    for (const file of screens) {
+      // JSX text children like >Some words< must not appear: everything comes from `copy`.
+      const jsxText = readFileSync(file, 'utf8').match(/>\s*[A-Z][a-z]+[^<{}]*</g) ?? [];
+      expect({ file: relative(root, file), jsxText }).toEqual({
+        file: relative(root, file),
+        jsxText: [],
+      });
+    }
   });
 });

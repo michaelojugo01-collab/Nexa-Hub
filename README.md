@@ -82,6 +82,15 @@ Leave the Pending screen and the item still arrives in the library by itself ("Y
 is ready"). Profile → **Orders** has the history, receipts (Share as PDF, email again). Dev
 settings → Checkout: kill switch, fast transfers, and Simulate purchase (skips checkout).
 
+**Earnings (F7) with mocks:** buy "Shea Butter Skincare Guide" as the buyer, then sign in as
+**Amaka** (`0807 777 0000`, the seller): Store tab → Earnings shows the sale at once (gross →
+fee → net, pending, the date it becomes available) and a first-sale card. Dev settings →
+Earnings: advance the clock 3 days (pending → available), add a bank account (any 10 digits;
+ending `1111` fails, `0000` warns, `9999` is blocked; the OTP is `123456`), then run the weekly
+payout (paid, failed → retrying → paid, or frozen). Other sellers: **Tunde** (`0806 666 0000`,
+one sale, no bank account) and **Adaeze** (five months of history). Statements: Earnings →
+Statement (PDF or CSV through the share sheet).
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

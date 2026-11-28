@@ -2,6 +2,80 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-28 — F7 Earnings and payouts (front end)
+
+**Money-related: needs your review before merging.** There is **no ledger** here: the mock is a
+pretend server that keeps entries and works out every figure itself.
+
+1. **Contract v0.8.** From the spec: `GET /v1/earnings/summary` (pending + `nextAvailableAt`,
+   available, paid to date, `nextPayout {date, amount}` or `noPayoutReason` + message, minimum
+   payout, `tierLimit`, `today {salesCount, net}`, `firstSale`, `feeLabel`),
+   `GET /v1/earnings/transactions?type=` (sale, refund, reversal, payout, adjustment; gross,
+   fee, net in kobo; status pending/available/paid; `availableAt`; `payoutId`; buyer first
+   name only), `PUT /v1/payout-account`, `GET /v1/payouts`. Payout states exactly Part 5
+   (`scheduled, processing, paid, failed, retrying, frozen`) with a `reason`. **Proposed:**
+   `GET /v1/banks`, `POST /v1/payout-account/resolve` (server-side name check `ok | warning |
+blocked`, `resolveId`), `GET /v1/payout-account` (masked, 404 when none), `GET
+/v1/payouts/{id}` (entries it covers), `POST /v1/earnings/statements` (date range + CSV/PDF →
+   short-lived signed URL). Error codes: `ACCOUNT_RESOLVE_FAILED` 422, `ACCOUNT_NAME_MISMATCH`
+   422, `INVALID_ACCOUNT_NUMBER` 400, `BANK_NOT_SUPPORTED` 422, `STEP_UP_REQUIRED` 403,
+   `PAYOUT_ACCOUNT_LOCKED` 423, `PAYOUTS_DISABLED` 503, `TIER_LIMIT_REACHED` 409.
+2. **OTP step-up (approved, proposed in the contract):** no new endpoint. `POST
+/v1/auth/otp/request {purpose: step_up, channel}` (signed in; the server sends to the
+   user's own phone) and `/verify` returns `{ stepUpToken, expiresAt }` (5 minutes, single use)
+   instead of a session; `PUT /v1/payout-account` takes `X-Step-Up-Token`, else 403
+   STEP_UP_REQUIRED. The screen reuses the F1 pieces (`OtpInput`, countdown, Android SMS
+   auto-read), not `VerifyScreen` (tied to sign-in).
+3. **Safety hold after a change (approved, proposed):** changing an existing account holds
+   payouts for **24 hours** (`payoutsHeldUntil`, reason `account_change_hold`). The first
+   account has no hold. More than 3 changes in 30 days → `PAYOUT_ACCOUNT_LOCKED` (mock).
+4. **Defaults, NOT final (Part 9):** digital hold **3 days** (#5), minimum payout **₦1,000**
+   with smaller amounts carried over (#6), Tier 0 payout limit **₦50,000 cumulative** (#12).
+   One constant each in `packages/mocks/src/earnings/server.ts`. Payout day (approved
+   proposal): **Mondays 10:00 Lagos time**, covering what is available by then. Payouts cover
+   whole entries, oldest first, up to the tier limit; when the limit holds entries back and
+   what fits is below the minimum, the reason is `tier_limit`.
+5. **Decision #1 is open:** no "wallet" or "we hold your money" anywhere; neutral words
+   ("Earnings", "Available for payout", "Pending", "Paid to date"). **All F7 text is in
+   `apps/mobile/src/features/earnings/copy.ts`**; a test checks the wording and that the
+   earnings screens have no inline text.
+6. **No maths in the app:** every figure is the server's, formatted with `formatKobo` through
+   one `Amount` component (which also does "Hide amounts"). The source scan from F6 covers the
+   new code; tests compare what's on screen with the API response.
+7. **Hide amounts (approved):** figures are masked (`₦ ••••`), not blurred (a blur needs
+   `expo-blur`). Remembered in secure storage. The fee rule label "5% + ₦10" stays visible (a
+   label, not an amount).
+8. **Bank details:** the full account number exists only in the setup screen's memory and on
+   the confirm step; everywhere else (API responses, payouts, history) it is masked
+   `•••• 1234`. Never logged or stored by the app (tests check the files and the keychain).
+   Name mismatch: the app shows the server's `nameCheck` and message: a warning needs the
+   seller's tick, a block can't be saved.
+9. **First-sale moment:** the summary's `firstSale`; the card shows once (remembered on the
+   phone by its transaction id).
+10. **F6 → F7:** the mock checkout's fulfilment now tells the earnings mock
+    (`MockOrderServer.onFulfilled`), which records a pending sale for the product's seller with
+    the order's snapshot (gross, fee, net). Buy as Chidi (`0805 555 0000`) the "Shea Butter
+    Skincare Guide", sign in as Amaka (`0807 777 0000`) and it is there.
+11. **New mock logins:** Amaka Obi (`0807 777 0000`, amakaskincare, no sales), Tunde Bakare
+    (`0806 666 0000`, studysmartabuja, one first sale, no bank account). Adaeze has five months
+    of history, two refunds, one reversal and a payout that was paid on the retry (Tier 1, so no
+    limit). **Test account numbers:** ending `1111` → not found; `0000` → name warning; `9999`
+    → name blocked; the "Test MFB" bank → not supported.
+12. **Dev settings → Earnings:** advance the mock clock by N days; run the weekly payout (paid ·
+    failed → retrying → paid · failed twice → frozen); payouts kill switch.
+13. **Statements:** the app gets the signed URL, saves the file in the app's cache and opens the
+    share sheet (expo-file-system, expo-sharing). In mock mode the PDF is made from the mock's
+    HTML with expo-print (the real backend sends the PDF).
+14. **Mock consistency test** in `packages/mocks` (Vitest, the same version as the web; the mock
+    package now has a `test` script): a seeded random walk of sales, refunds, time jumps and
+    payout runs; pending + available + paid to date always equals the entries' total, and paid
+    to date equals the paid payouts.
+15. **Replaced:** the F2 payouts placeholder (`/seller/payouts`) and its reminder link →
+    `/seller/bank-account`; the reminder hides once there is an account. Home shows sellers a
+    "Today" card; the Store tab dashboard links to Earnings.
+16. **Not built:** the ledger, payout batching, Flutterwave Transfers, real bank resolve, KYC
+    (placeholder screen), refunds and reversals being created (F8), support (placeholder), push.
+
 ## 2026-11-28 — F6 Checkout and payments (front end)
 
 **Money-related: every line here needs your review before merging** (spec Part 7).
