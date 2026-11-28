@@ -11,7 +11,7 @@ import { MockStoreServer } from '../stores/server';
 
 /**
  * Mock consistency (F7): whatever happens, the summary the app shows equals what the mock's
- * entries add up to: pending + available + paid to date = the net of every entry, and paid to
+ * entries add up to: pending + available + on hold (F8) + paid to date = the net of every entry, and paid to
  * date = the paid payouts. A seeded random walk of sales, refunds, time jumps and payout runs.
  */
 function setup() {
@@ -53,9 +53,12 @@ function rng(seed: number) {
 
 async function check(earnings: MockEarningsServer, sellerId: string, s: EarningsSummary) {
   const raw = await earnings.rawTotals(sellerId);
-  expect(s.pending.amountKobo + s.available.amountKobo + s.paidToDate.amountKobo).toBe(
-    raw.entriesNet,
-  );
+  expect(
+    s.pending.amountKobo +
+      s.available.amountKobo +
+      (s.onHold?.amountKobo ?? 0) +
+      s.paidToDate.amountKobo,
+  ).toBe(raw.entriesNet);
   expect(s.paidToDate.amountKobo).toBe(raw.paidPayouts);
   for (const m of [s.pending, s.available, s.paidToDate, s.today.net]) {
     expect(Number.isSafeInteger(m.amountKobo)).toBe(true);

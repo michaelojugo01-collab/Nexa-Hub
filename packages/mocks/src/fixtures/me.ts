@@ -65,3 +65,19 @@ export const meTunde: Me = {
   store: storeBySlug('studysmartabuja'),
   createdAt: '2026-08-20T09:00:00Z',
 };
+
+/** F8: a buyer over the refund abuse limit (server-only; the app never shows the limit). */
+export const meNgozi: Me = {
+  id: 'usr_ngozi',
+  username: 'ngozi',
+  displayName: 'Ngozi Eze',
+  avatarUrl: null,
+  bio: null,
+  phone: '+2348044440000',
+  email: 'ngozi@example.com',
+  emailVerified: true,
+  interests: ['fashion'],
+  roles: ['buyer'],
+  store: null,
+  createdAt: '2026-07-01T09:00:00Z',
+};

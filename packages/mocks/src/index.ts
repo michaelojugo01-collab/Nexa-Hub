@@ -34,7 +34,9 @@ export {
 } from './library/server';
 export {
   MOCK_CHECKOUT_ORIGIN,
+  isFixtureOrderId,
   MockOrderServer,
+  type CaseProvider,
   type FulfilledOrder,
   type CheckoutFlags,
   type MockCheckoutOutcome,
@@ -52,6 +54,16 @@ export {
   type MockEarningsServerOptions,
   type PayoutRunOutcome,
 } from './earnings/server';
+export {
+  ESCALATION_WINDOW_DAYS,
+  MockDisputeServer,
+  REFUND_RETRY_MINUTES,
+  REFUND_WINDOW_DAYS,
+  SELLER_RESPONSE_HOURS,
+  SUBSTANTIAL_USE_SHARE,
+  type DisputeNotification,
+  type MockDisputeServerOptions,
+} from './disputes/server';
 export { bankFixtures, UNSUPPORTED_BANK_CODE } from './fixtures/banks';
 export { MockProductServer, type MockProductServerOptions } from './products/server';
 export { memoryPersistence, type MockPersistence } from './persistence';

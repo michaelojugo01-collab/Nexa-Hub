@@ -64,7 +64,8 @@ describe('mock library server', () => {
     const { as } = setup();
     const { client } = await as(CHIDI);
     const page = await client.listLibrary({ limit: 50 });
-    expect(page.data.map((i) => i.id)).toEqual([
+    // The F8 refund fixtures (ent_f…) are dated relative to now; the F5 ones are fixed.
+    expect(page.data.map((i) => i.id).filter((id) => id.startsWith('ent_c'))).toEqual([
       'ent_c01',
       'ent_c02',
       'ent_c03',
@@ -90,7 +91,8 @@ describe('mock library server', () => {
     const first = await client.listLibrary({ limit: 4 });
     expect(first.data).toHaveLength(4);
     const second = await client.listLibrary({ limit: 4, cursor: first.nextCursor! });
-    expect(second.data[0]!.id).toBe('ent_c05');
+    const all = await client.listLibrary({ limit: 50 });
+    expect(second.data[0]!.id).toBe(all.data[4]!.id);
     expect((await client.listLibrary({ tab: 'subscriptions' })).data).toEqual([]);
     expect((await client.listLibrary({ q: 'jamb' })).data.map((i) => i.id)).toEqual([
       'ent_c01',

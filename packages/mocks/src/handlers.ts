@@ -2,6 +2,7 @@ import type { ApiErrorBody } from '@nexa/api-contract';
 
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
+import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
 import type { MockOrderServer } from './orders/server';
@@ -35,6 +36,7 @@ type Ctx = {
   library: MockLibraryServer | undefined;
   orders: MockOrderServer | undefined;
   earnings: MockEarningsServer | undefined;
+  disputes: MockDisputeServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -72,6 +74,7 @@ function paginate<T>(
 }
 
 const noEarnings = () => error(404, { code: 'NOT_FOUND', message: 'No mock earnings' });
+const noDisputes = () => error(404, { code: 'NOT_FOUND', message: 'No mock disputes' });
 const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders' });
 const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
 
@@ -311,6 +314,57 @@ const routes = [
         )
       : noOrders(),
   ),
+  // Refunds and disputes (F8)
+  route(
+    'GET',
+    '/v1/orders/{id}/refund-eligibility',
+    ({ disputes, authorization, params, query }) =>
+      disputes
+        ? disputes.eligibility(authorization, params.id ?? '', query.get('reason'))
+        : noDisputes(),
+  ),
+  route(
+    'POST',
+    '/v1/orders/{id}/refund-request',
+    ({ disputes, authorization, params, body, headers }) =>
+      disputes
+        ? disputes.createRequest(authorization, params.id ?? '', body, headers['idempotency-key'])
+        : noDisputes(),
+  ),
+  route('GET', '/v1/disputes', async ({ disputes, authorization, query }) => {
+    if (!disputes) return noDisputes();
+    const res = await disputes.list(authorization, query.get('role'), query.get('status'));
+    if (res.status !== 200) return res;
+    const { data, needsAttention } = res.body as { data: unknown[]; needsAttention: number };
+    const page = paginate(data, query, 20);
+    return page.status === 200
+      ? ok({ ...(page.body as Record<string, unknown>), needsAttention })
+      : page;
+  }),
+  route('GET', '/v1/disputes/{id}', ({ disputes, authorization, params }) =>
+    disputes ? disputes.get(authorization, params.id ?? '') : noDisputes(),
+  ),
+  route('GET', '/v1/disputes/{id}/evidence', ({ disputes, authorization, params }) =>
+    disputes ? disputes.listEvidence(authorization, params.id ?? '') : noDisputes(),
+  ),
+  route('POST', '/v1/disputes/{id}/evidence', ({ disputes, authorization, params, body }) =>
+    disputes ? disputes.addNote(authorization, params.id ?? '', body, true) : noDisputes(),
+  ),
+  route('POST', '/v1/disputes/{id}/notes', ({ disputes, authorization, params, body }) =>
+    disputes ? disputes.addNote(authorization, params.id ?? '', body, false) : noDisputes(),
+  ),
+  route('POST', '/v1/disputes/{id}/respond', ({ disputes, authorization, params, body }) =>
+    disputes ? disputes.respond(authorization, params.id ?? '', body) : noDisputes(),
+  ),
+  route('POST', '/v1/disputes/{id}/escalate', ({ disputes, authorization, params, body }) =>
+    disputes ? disputes.escalate(authorization, params.id ?? '', body) : noDisputes(),
+  ),
+  route('POST', '/v1/disputes/{id}/cancel', ({ disputes, authorization, params }) =>
+    disputes ? disputes.cancel(authorization, params.id ?? '') : noDisputes(),
+  ),
+  route('POST', '/v1/evidence/uploads', ({ disputes, authorization, body }) =>
+    disputes ? disputes.requestEvidenceUpload(authorization, body) : noDisputes(),
+  ),
   route('POST', '/v1/orders/{id}/receipt-email', ({ orders, authorization, params }) =>
     orders ? orders.resendReceipt(authorization, params.id ?? '') : noOrders(),
   ),
@@ -375,6 +429,7 @@ export async function handleMockRequest(
     library?: MockLibraryServer;
     orders?: MockOrderServer;
     earnings?: MockEarningsServer;
+    disputes?: MockDisputeServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -400,6 +455,7 @@ export async function handleMockRequest(
       library: options.library,
       orders: options.orders,
       earnings: options.earnings,
+      disputes: options.disputes,
       headers: request.headers ?? {},
     });
   }

@@ -12,7 +12,13 @@ import type {
 
 import type { MockAuthServer, MockResult } from '../auth/server';
 import { maskEmail, maskPhone } from '../auth/server';
-import { findProductType, type ProductRecord } from '../fixtures';
+import {
+  findProductType,
+  productRecords,
+  refundOrderFixtures,
+  stores as storeFixtures,
+  type ProductRecord,
+} from '../fixtures';
 import type { MockLibraryServer } from '../library/server';
 import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
@@ -82,6 +88,8 @@ type OrderRecord = {
   fulfilledAt: string | null;
   idempotencyKey: string;
   requestFingerprint: string;
+  /** F8: what the status was before a dispute or refund changed it (to put it back). */
+  statusBeforeDispute?: OrderStatus | null;
 };
 
 type Db = {
@@ -124,6 +132,11 @@ export type FulfilledOrder = {
   sellerNetKobo: number;
 };
 
+/** F8: an order's refund/dispute events and latest case, from the disputes mock. */
+export type CaseProvider = (
+  orderId: string,
+) => Promise<{ events: Order['timeline']; ref: Order['dispute'] } | null>;
+
 export type CheckoutFlags = {
   checkoutDisabled?: boolean;
   rateLimited?: boolean;
@@ -146,10 +159,74 @@ const naira = (kobo: number) =>
 const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 const PAID: OrderStatus[] = ['paid', 'fulfilled', 'completed'];
 
-function freshDb(): Db {
+/** F8 fixture orders (paid and fulfilled), dated relative to now. */
+function refundFixtureOrders(now: number) {
+  const orders: Record<string, OrderRecord> = {};
+  const payments: Record<string, PaymentRecord> = {};
+  refundOrderFixtures.forEach((f, i) => {
+    const product = productRecords.find((p) => p.id === f.productId)!;
+    const price = product.price!.amountKobo;
+    const fee = platformFeeKobo(price);
+    const at = new Date(now - f.paidAgoMs).toISOString();
+    const paymentId = `pay_fx_${i + 1}`;
+    payments[paymentId] = {
+      id: paymentId,
+      orderId: f.orderId,
+      method: f.method,
+      status: 'successful',
+      providerStatus: 'successful',
+      reference: `NXH-FX${i + 1}0-0000`,
+      amountKobo: price,
+      createdAt: at,
+      expiresAt: at,
+      paidAt: at,
+      failureCode: null,
+      failureMessage: null,
+      confirmAt: null,
+      idempotencyKey: null,
+    };
+    orders[f.orderId] = {
+      id: f.orderId,
+      userId: f.userId,
+      productId: product.id,
+      item: {
+        productId: product.id,
+        slug: product.slug,
+        title: product.title,
+        typeName: findProductType(product.typeCode)?.name ?? product.typeCode,
+        imageUrl: product.coverUrl,
+        contentMode: product.contentMode,
+        store: {
+          slug: product.storeSlug,
+          name: storeFixtures.find((s) => s.slug === product.storeSlug)?.name ?? product.storeSlug,
+        },
+      },
+      priceKobo: price,
+      feeKobo: fee,
+      sellerNetKobo: price - fee,
+      status: 'fulfilled',
+      paymentIds: [paymentId],
+      entitlementId: f.entitlementId,
+      receiptNumber: `NXH-R-2026-FX${String(i + 1).padStart(4, '0')}`,
+      createdAt: at,
+      paidAt: at,
+      fulfilledAt: at,
+      idempotencyKey: `fixture-${f.orderId}`,
+      requestFingerprint: '',
+      statusBeforeDispute: null,
+    };
+  });
+  return { orders, payments };
+}
+
+/** True for the F8 fixture orders (tests about fresh purchases leave them out). */
+export const isFixtureOrderId = (id: string) => id.startsWith('ord_fx_');
+
+function freshDb(now = Date.now()): Db {
+  const fixtures = refundFixtureOrders(now);
   return {
-    orders: {},
-    payments: {},
+    orders: fixtures.orders,
+    payments: fixtures.payments,
     orderKeys: {},
     payKeys: {},
     events: {},
@@ -160,7 +237,7 @@ function freshDb(): Db {
 }
 
 export class MockOrderServer {
-  private db: Db = freshDb();
+  private db: Db;
   private loaded: Promise<void> | null = null;
   private readonly now: () => number;
   private readonly random: () => number;
@@ -168,6 +245,7 @@ export class MockOrderServer {
   constructor(private readonly options: MockOrderServerOptions) {
     this.now = options.now ?? (() => Date.now());
     this.random = options.random ?? Math.random;
+    this.db = freshDb(this.now());
     options.auth.onReset(() => this.reset());
   }
 
@@ -177,10 +255,10 @@ export class MockOrderServer {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...freshDb(), ...(JSON.parse(json) as Partial<Db>) };
+        if (json) this.db = { ...freshDb(this.now()), ...(JSON.parse(json) as Partial<Db>) };
       })
       .catch(() => {
-        this.db = freshDb();
+        this.db = freshDb(this.now());
       });
     return this.loaded;
   }
@@ -192,7 +270,7 @@ export class MockOrderServer {
   }
 
   async reset() {
-    this.db = freshDb();
+    this.db = freshDb(this.now());
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
   }
@@ -213,6 +291,8 @@ export class MockOrderServer {
   // ── Views ─────────────────────────────────────────────────────────────────
 
   private async view(o: OrderRecord): Promise<Order> {
+    // First: the disputes mock may move the order to disputed/refunded as its clock runs.
+    const kase = await this.caseOf(o);
     const p = o.paymentIds.length ? this.db.payments[o.paymentIds.at(-1)!] : undefined;
     let receipt: Order['receipt'] = null;
     if (o.receiptNumber && o.paidAt) {
@@ -255,8 +335,24 @@ export class MockOrderServer {
       createdAt: o.createdAt,
       paidAt: o.paidAt,
       fulfilledAt: o.fulfilledAt,
-      timeline: this.orderEvents(o),
-      dispute: null,
+      ...kase,
+    };
+  }
+
+  private caseProvider: CaseProvider | null = null;
+
+  /** F8: the disputes mock adds the refund request's events and state to every order view. */
+  setCaseProvider(provider: CaseProvider) {
+    this.caseProvider = provider;
+  }
+
+  private async caseOf(o: OrderRecord): Promise<Pick<Order, 'timeline' | 'dispute'>> {
+    const own = this.orderEvents(o);
+    const extra = this.caseProvider ? await this.caseProvider(o.id) : null;
+    if (!extra) return { timeline: own, dispute: null };
+    return {
+      timeline: [...own, ...extra.events].sort((a, b) => a.at.localeCompare(b.at)),
+      dispute: extra.ref,
     };
   }
 
@@ -752,6 +848,63 @@ export class MockOrderServer {
       entitlementId: owned?.id ?? null,
       isOwnProduct: await this.isOwnProduct(user.id, product),
     };
+  }
+
+  // ── F8 hooks (the disputes mock) ──────────────────────────────────────────
+
+  /** The order and its latest payment, for refund checks (server side only). */
+  async refundFacts(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o) return null;
+    const p = o.paymentIds.length ? this.db.payments[o.paymentIds.at(-1)!] : undefined;
+    return {
+      id: o.id,
+      userId: o.userId,
+      productId: o.productId,
+      item: o.item,
+      status: o.status,
+      priceKobo: o.priceKobo,
+      sellerNetKobo: o.sellerNetKobo,
+      paidAt: o.paidAt,
+      entitlementId: o.entitlementId,
+      method: p?.method ?? null,
+    };
+  }
+
+  /** The buyer's own order, or the error the API answers with. */
+  async ownOrder(authorization: string | undefined, id: string) {
+    const { order, user, error } = await this.mine(authorization, id);
+    if (error) return { error };
+    await this.advance();
+    return { user, facts: (await this.refundFacts(order.id))! };
+  }
+
+  /**
+   * A dispute changed the order (Part 5): `disputed` while Nexa or a bank is involved,
+   * `refunded` once the refund went through, `restore` to put back what it was.
+   */
+  async setDisputeState(id: string, state: 'disputed' | 'refunded' | 'restore') {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o || o.status === 'refunded') return;
+    if (state === 'restore') {
+      if (o.status === 'disputed') o.status = o.statusBeforeDispute ?? 'fulfilled';
+      o.statusBeforeDispute = null;
+    } else {
+      if (o.status !== 'disputed') o.statusBeforeDispute = o.status;
+      o.status = state;
+    }
+    await this.persist();
+  }
+
+  /** Dev: the newest paid order (for "Simulate chargeback"). */
+  async latestPaidOrderIds() {
+    await this.ensureLoaded();
+    return Object.values(this.db.orders)
+      .filter((o) => PAID.includes(o.status))
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((o) => o.id);
   }
 
   // ── Tests ─────────────────────────────────────────────────────────────────

@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import {
   createMockFetch,
   MockAuthServer,
+  MockDisputeServer,
   MockEarningsServer,
   MockLibraryServer,
   MockOrderServer,
@@ -89,6 +90,19 @@ export const mockEarnings =
       })
     : null;
 
+/** The fake refunds and disputes backend (F8). Admin decisions come from Dev settings. */
+export const mockDisputes =
+  mockServer && mockStores && mockOrders && mockLibrary && mockEarnings
+    ? new MockDisputeServer({
+        auth: mockServer,
+        stores: mockStores,
+        orders: mockOrders,
+        library: mockLibrary,
+        earnings: mockEarnings,
+        persistence: filePersistence('nexa-mock-disputes-v1.json'),
+      })
+    : null;
+
 const transport: FetchLike | undefined = mockServer
   ? createMockFetch({
       delayMs: config.mockDelayMs,
@@ -100,6 +114,7 @@ const transport: FetchLike | undefined = mockServer
       library: mockLibrary ?? undefined,
       orders: mockOrders ?? undefined,
       earnings: mockEarnings ?? undefined,
+      disputes: mockDisputes ?? undefined,
       getDelayMs: () =>
         useMockControl.getState().throttle4g ? THROTTLED_4G.latencyMs : config.mockDelayMs,
       getFlags: () => {

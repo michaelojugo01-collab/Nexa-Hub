@@ -17,6 +17,7 @@ import { mockLog as logger } from '../log';
 import type { MockOrderServer } from '../orders/server';
 import { platformFeeKobo } from '../orders/fees';
 import type { MockPersistence } from '../persistence';
+import { refundOrderFixtures } from '../fixtures/refunds';
 import type { MockStoreServer } from '../stores/server';
 
 /**
@@ -57,6 +58,8 @@ type Entry = {
   order: { id: string; productId: string; productTitle: string } | null;
   buyerFirstName: string | null;
   note: string | null;
+  /** F8: held while the buyer's bank disputes the payment (chargeback). */
+  onHold?: boolean;
 };
 
 /** How a payout run ends (Dev settings). */
@@ -190,7 +193,7 @@ export class MockEarningsServer {
     const start = this.realNow();
     const add = (e: Omit<Entry, 'id'>) => {
       const id = `txn_${(db.seq++).toString(36).padStart(4, '0')}`;
-      db.entries[id] = { id, ...e };
+      db.entries[id] = { ...e, id } as Entry;
       return id;
     };
     const sale = (
@@ -261,6 +264,28 @@ export class MockEarningsServer {
     refundOf(ids[5]!, 2, 'refund');
     refundOf(ids[20]!, 1, 'refund');
     refundOf(ids[31]!, 5, 'reversal');
+
+    // F8: Adaeze's sales to Chidi and Ngozi (refund fixtures), one already refunded, one held
+    // for a chargeback.
+    for (const f of refundOrderFixtures) {
+      const at = start - f.paidAgoMs;
+      const s = sale(f.sellerId, f.productId, at, f.buyerFirstName);
+      s.order = { ...s.order!, id: f.orderId };
+      const id = add({ ...s, onHold: f.onHold ?? false });
+      if (f.revokedAgoMs) {
+        const refundAt = start - f.revokedAgoMs;
+        add({
+          ...db.entries[id]!,
+          type: 'refund',
+          grossKobo: -s.grossKobo,
+          feeKobo: -s.feeKobo,
+          netKobo: -s.netKobo,
+          createdAt: refundAt,
+          availableAt: refundAt,
+          note: 'Refunded to the buyer.',
+        });
+      }
+    }
 
     // Weekly payouts of everything available, up to two weeks ago.
     let payoutAt = nextPayoutDate(start - 150 * DAY);
@@ -348,6 +373,7 @@ export class MockEarningsServer {
   private statusOf(e: Entry): EarningsTransaction['status'] {
     const payout = e.payoutId ? this.db.payouts[e.payoutId] : undefined;
     if (payout?.status === 'paid') return 'paid';
+    if (e.onHold) return 'on_hold';
     return e.availableAt <= this.now() ? 'available' : 'pending';
   }
 
@@ -368,7 +394,7 @@ export class MockEarningsServer {
   /** Entries a payout run would cover now: available, not in a payout yet. */
   private due(sellerId: string) {
     return this.entriesOf(sellerId)
-      .filter((e) => !e.payoutId && e.availableAt <= this.now())
+      .filter((e) => !e.payoutId && !e.onHold && e.availableAt <= this.now())
       .sort((a, b) => a.createdAt - b.createdAt);
   }
 
@@ -552,8 +578,9 @@ export class MockEarningsServer {
     if (error) return error;
     const entries = this.entriesOf(user.id);
     const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid');
-    const pending = unpaid.filter((e) => e.availableAt > this.now());
-    const available = unpaid.filter((e) => e.availableAt <= this.now());
+    const held = unpaid.filter((e) => e.onHold);
+    const pending = unpaid.filter((e) => !e.onHold && e.availableAt > this.now());
+    const available = unpaid.filter((e) => !e.onHold && e.availableAt <= this.now());
     const paidToDate = this.payoutsOf(user.id)
       .filter((p) => p.status === 'paid')
       .reduce((total, p) => total + p.amountKobo, 0);
@@ -590,7 +617,7 @@ export class MockEarningsServer {
       today: { salesCount: today.length, net: money(this.sum(today)) },
       firstSale: first ? { transactionId: first.id, at: this.iso(first.createdAt) } : null,
       feeLabel: FEE_LABEL,
-      onHold: null,
+      onHold: held.length ? money(this.sum(held)) : null,
     });
   }
 
@@ -888,6 +915,77 @@ export class MockEarningsServer {
       note: null,
     };
     await this.persist();
+  }
+
+  // ── F8 hooks (the disputes mock) ──────────────────────────────────────────
+
+  private saleOf(orderId: string) {
+    return Object.values(this.db.entries).find((e) => e.type === 'sale' && e.order?.id === orderId);
+  }
+
+  /**
+   * A completed refund (or a lost chargeback): one negative entry for the order's sale,
+   * never two, however often it is called. Releases any chargeback hold.
+   */
+  async recordRefund(orderId: string, type: 'refund' | 'reversal') {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s) return null;
+    s.onHold = false;
+    const done = Object.values(this.db.entries).find(
+      (e) => (e.type === 'refund' || e.type === 'reversal') && e.order?.id === orderId,
+    );
+    if (done) {
+      await this.persist();
+      return done;
+    }
+    const id = this.id('txn');
+    const entry: Entry = {
+      ...s,
+      id,
+      type,
+      grossKobo: -s.grossKobo,
+      feeKobo: -s.feeKobo,
+      netKobo: -s.netKobo,
+      createdAt: this.now(),
+      // A refund of a sale still in its hold period nets out inside "pending"; otherwise it
+      // comes off what is available (or the next payout).
+      availableAt: this.statusOf(s) === 'paid' ? this.now() : Math.max(this.now(), s.availableAt),
+      payoutId: null,
+      onHold: false,
+      note:
+        type === 'refund'
+          ? 'Refunded to the buyer.'
+          : 'Reversed: the buyer’s bank charged the payment back.',
+    };
+    this.db.entries[id] = entry;
+    await this.persist();
+    return entry;
+  }
+
+  /** Chargeback opened: hold the sale if it isn't paid out yet. Returns whether it is held. */
+  async holdSale(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s || this.statusOf(s) === 'paid') return false;
+    s.onHold = true;
+    await this.persist();
+    return true;
+  }
+
+  async releaseHold(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (s?.onHold) {
+      s.onHold = false;
+      await this.persist();
+    }
+  }
+
+  /** Tests: the order's entries (sale, refund, reversal). */
+  async entriesForOrder(orderId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.entries).filter((e) => e.order?.id === orderId);
   }
 
   // ── Dev settings tools (not API endpoints) ────────────────────────────────

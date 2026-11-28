@@ -1,6 +1,7 @@
 import { createApiClient, type ApiError, type PaymentStatus } from '@nexa/api-contract';
 import {
   createMockFetch,
+  isFixtureOrderId,
   memoryPersistence,
   MockAuthServer,
   MockLibraryServer,
@@ -79,6 +80,9 @@ const fail = (p: Promise<unknown>) =>
   );
 
 /** prd_006: Shea Butter Skincare Guide (₦2,500), a PDF nobody owns yet. */
+/** Orders made in the test (the F8 refund fixtures are left out). */
+const fresh = <T extends { id: string }>(list: T[]) => list.filter((o) => !isFixtureOrderId(o.id));
+
 const SHEA = { productId: 'prd_006', expectedPrice: naira(250000) };
 
 describe('mock checkout server', () => {
@@ -112,7 +116,7 @@ describe('mock checkout server', () => {
     expect(await orders.paymentsOf(a.id)).toHaveLength(1);
     const c = await api.createOrder(SHEA, KEY);
     expect(new Set([a.id, b.id, c.id]).size).toBe(1);
-    expect(await orders.allOrders()).toHaveLength(1);
+    expect((await orders.allOrders()).filter((o) => !isFixtureOrderId(o.id))).toHaveLength(1);
     const conflict = await fail(
       api.createOrder({ productId: 'prd_006', expectedPrice: naira(1) }, KEY),
     );
@@ -250,7 +254,7 @@ describe('mock checkout server', () => {
     const expired = await api.getOrder(order.id);
     expect(expired).toMatchObject({ status: 'pending', payment: { status: 'expired' } });
     const list = await api.listOrders({ status: 'failed' });
-    expect(list.data.map((o) => o.id)).toEqual([order.id]);
+    expect(fresh(list.data).map((o) => o.id)).toEqual([order.id]);
     const again = await api.payOrder(order.id, 'card');
     expect(again.status).toBe('initiated');
   });
@@ -271,9 +275,9 @@ describe('mock checkout server', () => {
     await api.createOrder(SHEA, KEY); // never paid: not listed
     const o2 = await api.createOrder(
       {
-        productId: 'prd_013',
+        productId: 'prd_018',
         expectedPrice: naira(
-          (await api.listProducts({ limit: 50 })).data.find((p) => p.id === 'prd_013')!.price
+          (await api.listProducts({ limit: 50 })).data.find((p) => p.id === 'prd_018')!.price
             .amountKobo,
         ),
       },
@@ -281,9 +285,9 @@ describe('mock checkout server', () => {
     );
     const pay = await api.payOrder(o2.id, 'card');
     await orders.simulateCheckout(pay.paymentId, 'card_success');
-    expect((await api.listOrders()).data.map((o) => o.id)).toEqual([o2.id]);
-    expect((await api.listOrders({ status: 'paid' })).data).toHaveLength(1);
-    expect((await api.listOrders({ status: 'pending' })).data).toHaveLength(0);
+    expect(fresh((await api.listOrders({ limit: 50 })).data).map((o) => o.id)).toEqual([o2.id]);
+    expect(fresh((await api.listOrders({ status: 'paid', limit: 50 })).data)).toHaveLength(1);
+    expect(fresh((await api.listOrders({ status: 'pending' })).data)).toHaveLength(0);
     expect((await api.resendReceiptEmail(o2.id)).sentTo).toBe('c***@example.com');
   });
 

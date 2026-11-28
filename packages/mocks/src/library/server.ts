@@ -26,6 +26,7 @@ import {
   type EntitlementFixture,
 } from '../fixtures/library';
 import type { ProductRecord } from '../fixtures';
+import { refundOrderFixtures } from '../fixtures/refunds';
 import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
@@ -127,11 +128,34 @@ function fromFixture(f: EntitlementFixture, purchasedAtFallback: string): Entitl
   };
 }
 
-function freshDb(): Db {
+/** F8 fixture purchases, dated relative to now (shared with orders, earnings, disputes). */
+function refundEntitlements(now: number): EntitlementRecord[] {
+  return refundOrderFixtures.map((f) => {
+    const purchasedAt = new Date(now - f.paidAgoMs).toISOString();
+    const e = fromFixture(
+      {
+        id: f.entitlementId,
+        userId: f.userId,
+        productId: f.productId,
+        purchasedAt,
+        downloadsUsed: f.downloadsUsed ?? 0,
+        revokedAt: f.revokedAgoMs ? new Date(now - f.revokedAgoMs).toISOString() : null,
+        progress: f.progress ? { ...f.progress, updatedAt: purchasedAt } : null,
+        stamped: true,
+      },
+      purchasedAt,
+    );
+    e.sourceOrderId = f.orderId;
+    return e;
+  });
+}
+
+function freshDb(now: number): Db {
   return {
-    entitlements: Object.fromEntries(
-      entitlementFixtures.map((f) => [f.id, fromFixture(f, f.purchasedAt)]),
-    ),
+    entitlements: Object.fromEntries([
+      ...entitlementFixtures.map((f) => [f.id, fromFixture(f, f.purchasedAt)] as const),
+      ...refundEntitlements(now).map((e) => [e.id, e] as const),
+    ]),
     reports: {},
     seq: 1,
   };
@@ -162,7 +186,7 @@ export type GatewayResult =
   | { ok: false; status: number; code: string; message: string };
 
 export class MockLibraryServer {
-  private db: Db = freshDb();
+  private db: Db;
   private loaded: Promise<void> | null = null;
   private readonly now: () => number;
   private readonly random: () => number;
@@ -170,6 +194,7 @@ export class MockLibraryServer {
   constructor(private readonly options: MockLibraryServerOptions) {
     this.now = options.now ?? (() => Date.now());
     this.random = options.random ?? Math.random;
+    this.db = freshDb(this.now());
     options.auth.onReset(() => this.reset());
   }
 
@@ -181,7 +206,7 @@ export class MockLibraryServer {
       .then((json) => {
         if (!json) return;
         const saved = JSON.parse(json) as Partial<Db>;
-        const fresh = freshDb();
+        const fresh = freshDb(this.now());
         this.db = {
           entitlements: { ...fresh.entitlements, ...saved.entitlements },
           reports: saved.reports ?? {},
@@ -189,7 +214,7 @@ export class MockLibraryServer {
         };
       })
       .catch(() => {
-        this.db = freshDb();
+        this.db = freshDb(this.now());
       });
     return this.loaded;
   }
@@ -201,7 +226,7 @@ export class MockLibraryServer {
   }
 
   async reset() {
-    this.db = freshDb();
+    this.db = freshDb(this.now());
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
   }
@@ -762,6 +787,23 @@ export class MockLibraryServer {
     e.revokedAt = state === 'revoked' ? this.iso() : null;
     e.expiresAt = state === 'expired' ? this.iso(this.now() - 1000) : null;
     await this.persist();
+  }
+
+  /**
+   * Refunds (F8): what the buyer did with an entitlement, for the server's "substantially
+   * used" rule and the seller's usage line. Never sent to the app as numbers to judge.
+   */
+  async usageOf(id: string) {
+    await this.ensureLoaded();
+    const e = this.db.entitlements[id];
+    if (!e) return null;
+    const product = await this.options.products.record(e.productId);
+    return {
+      kind: product ? contentKindOf(product) : null,
+      progress: e.progress,
+      downloadsUsed: e.downloadsUsed,
+      opened: e.devices.length > 0 || e.progress !== null,
+    };
   }
 
   /** Tests: the raw record. */

@@ -1,6 +1,7 @@
 import { router as appRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { AppState } from 'react-native';
+import { isFixtureOrderId } from '@nexa/mocks';
 
 import { resetBuyAttempts } from '@/features/checkout/BuySheet';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
@@ -59,8 +60,13 @@ async function choose(outcome: string) {
   await fireEvent.press(button);
 }
 
+/** Orders made in this test (the F8 refund fixtures are left out). */
+async function newOrders() {
+  return (await mockOrders!.allOrders()).filter((o) => !isFixtureOrderId(o.id));
+}
+
 async function onlyOrder() {
-  const all = await mockOrders!.allOrders();
+  const all = await newOrders();
   expect(all).toHaveLength(1);
   return all[0]!;
 }
@@ -322,7 +328,7 @@ describe('checkout (F6)', () => {
     expect(await screen.findByTestId('buy-sheet-price', {}, { timeout: 10_000 })).toHaveTextContent(
       '₦3,000',
     );
-    expect(await mockOrders!.allOrders()).toHaveLength(1);
+    expect(await newOrders()).toHaveLength(1);
   });
 
   it('product unavailable: a clear message, no dead end', async () => {
@@ -344,7 +350,7 @@ describe('checkout (F6)', () => {
     expect(
       await screen.findByTestId('buy-sheet-error-checkout_disabled', {}, { timeout: 10_000 }),
     ).toHaveTextContent(/Payments are paused/);
-    expect(await mockOrders!.allOrders()).toHaveLength(0);
+    expect(await newOrders()).toHaveLength(0);
     // Switched back on: Try again continues.
     useMockControl.setState({ checkoutDisabled: false });
     await fireEvent.press(screen.getByTestId('buy-sheet-error-retry'));
