@@ -43,6 +43,7 @@ import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
 import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
+import { platformFeeKobo } from '../orders/fees';
 
 /**
  * Fake products backend (F4), following the spec's rules: one Product model with a content
@@ -361,7 +362,7 @@ export class MockProductServer {
     if (!Number.isSafeInteger(priceKobo) || priceKobo < 0) {
       return err(400, 'VALIDATION_ERROR', 'priceKobo must be a whole number of kobo.');
     }
-    const fee = priceKobo === 0 ? 0 : Math.round((priceKobo * 5) / 100) + 1000;
+    const fee = platformFeeKobo(priceKobo);
     const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
     return ok({
       price: money(priceKobo),

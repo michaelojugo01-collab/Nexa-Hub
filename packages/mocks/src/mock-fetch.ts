@@ -4,6 +4,7 @@ import { MockAuthServer } from './auth/server';
 import { memoryPersistence } from './persistence';
 import { handleMockRequest, type MockFlags, type MockScenario } from './handlers';
 import type { MockLibraryServer } from './library/server';
+import type { MockOrderServer } from './orders/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
 
@@ -21,6 +22,8 @@ export type MockFetchOptions = {
   products?: MockProductServer;
   /** The fake library backend (F5). Optional: without it library routes return 404. */
   library?: MockLibraryServer;
+  /** The fake checkout backend (F6). Optional: without it order routes return 404. */
+  orders?: MockOrderServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -50,6 +53,11 @@ function header(init: RequestInit, name: string) {
   return headers?.[name];
 }
 
+function lowerCaseHeaders(init: RequestInit) {
+  const headers = (init.headers ?? {}) as Record<string, string>;
+  return Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
+}
+
 /** A fetch replacement that answers from fixtures and the mock auth server. */
 export function createMockFetch({
   delayMs = 0,
@@ -60,6 +68,7 @@ export function createMockFetch({
   stores,
   products,
   library,
+  orders,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -87,8 +96,14 @@ export function createMockFetch({
         ? (JSON.parse(init.body) as Record<string, unknown>)
         : undefined;
     const { status, body: responseBody } = await handleMockRequest(
-      { method: init.method ?? 'GET', url, body, authorization: header(init, 'Authorization') },
-      { server, stores: storeServer, products: productServer, library, scenario, flags },
+      {
+        method: init.method ?? 'GET',
+        url,
+        body,
+        authorization: header(init, 'Authorization'),
+        headers: lowerCaseHeaders(init),
+      },
+      { server, stores: storeServer, products: productServer, library, orders, scenario, flags },
     );
     return json(status, responseBody);
   };

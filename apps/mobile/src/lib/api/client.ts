@@ -8,6 +8,7 @@ import {
   createMockFetch,
   MockAuthServer,
   MockLibraryServer,
+  MockOrderServer,
   MockProductServer,
   MockStoreServer,
   setMockLogger,
@@ -62,6 +63,20 @@ export const mockLibrary =
       })
     : null;
 
+/** The fake checkout backend (F6): orders, payments, provider events, fulfilment. */
+export const mockOrders =
+  mockServer && mockStores && mockProducts && mockLibrary
+    ? new MockOrderServer({
+        auth: mockServer,
+        stores: mockStores,
+        products: mockProducts,
+        library: mockLibrary,
+        persistence: filePersistence('nexa-mock-orders-v1.json'),
+        transferConfirmMs: () =>
+          (useMockControl.getState().fastTransfers ? 15 : config.mockTransferConfirmSec) * 1000,
+      })
+    : null;
+
 const transport: FetchLike | undefined = mockServer
   ? createMockFetch({
       delayMs: config.mockDelayMs,
@@ -71,6 +86,7 @@ const transport: FetchLike | undefined = mockServer
       stores: mockStores ?? undefined,
       products: mockProducts ?? undefined,
       library: mockLibrary ?? undefined,
+      orders: mockOrders ?? undefined,
       getDelayMs: () =>
         useMockControl.getState().throttle4g ? THROTTLED_4G.latencyMs : config.mockDelayMs,
       getFlags: () => {

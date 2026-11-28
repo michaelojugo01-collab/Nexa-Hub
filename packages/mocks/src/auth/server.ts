@@ -165,6 +165,13 @@ export class MockAuthServer {
     return parts[4] || null;
   }
 
+  /** For other mock services (receipts): a user by id. */
+  async findUserById(id: string): Promise<Me | undefined> {
+    await this.ensureLoaded();
+    const user = this.db.users[id];
+    return user ? publicUser(user) : undefined;
+  }
+
   /** For public profiles: an active user by username, or undefined. */
   async findUserByUsername(username: string): Promise<Me | undefined> {
     await this.ensureLoaded();

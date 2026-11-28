@@ -3,6 +3,7 @@ import type { ApiErrorBody } from '@nexa/api-contract';
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
 import type { MockLibraryServer } from './library/server';
+import type { MockOrderServer } from './orders/server';
 import type { MockProductServer } from './products/server';
 import type { MockStoreServer } from './stores/server';
 import { categories, discoverHomeEmpty } from './fixtures';
@@ -16,6 +17,8 @@ export type MockFlags = {
   rateLimited: boolean;
   /** Dev: act as a different device on device-bound endpoints (F5). */
   deviceOverride?: string | null;
+  /** Dev: the checkout kill switch (F6). */
+  checkoutDisabled?: boolean;
 };
 
 type Ctx = {
@@ -29,6 +32,8 @@ type Ctx = {
   stores: MockStoreServer;
   products: MockProductServer;
   library: MockLibraryServer | undefined;
+  orders: MockOrderServer | undefined;
+  headers: Record<string, string>;
 };
 
 type Handler = (ctx: Ctx) => MockResponse | Promise<MockResponse>;
@@ -64,6 +69,7 @@ function paginate<T>(
   return ok({ data, nextCursor: next < all.length ? encodeCursor(next) : null });
 }
 
+const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders' });
 const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
 
 const route = (method: string, path: string, handler: Handler) => {
@@ -178,8 +184,21 @@ const routes = [
   ),
 
   // Public web (F3)
-  route('GET', '/v1/stores/{storeSlug}/products/{productSlug}', ({ products, params }) =>
-    products.getPublic(params.storeSlug ?? '', params.productSlug ?? ''),
+  route(
+    'GET',
+    '/v1/stores/{storeSlug}/products/{productSlug}',
+    async ({ products, orders, params, authorization }) => {
+      const res = await products.getPublic(params.storeSlug ?? '', params.productSlug ?? '');
+      // Proposed (F6): who the signed-in viewer is to this product. Never for signed-out reads.
+      if (res.status === 200 && orders && authorization) {
+        const body = res.body as { id: string };
+        return {
+          ...res,
+          body: { ...body, viewer: await orders.viewerFor(authorization, body.id) },
+        };
+      }
+      return res;
+    },
   ),
   route('GET', '/v1/users/{username}', ({ stores, params }) =>
     stores.getPublicProfile(params.username ?? ''),
@@ -232,6 +251,36 @@ const routes = [
     library ? library.createReport(authorization, body) : noLibrary(),
   ),
 
+  // Checkout (F6). Webhooks are backend-only: the mock's provider events go straight to
+  // MockOrderServer.handleEvent, never through HTTP from the app.
+  route('POST', '/v1/orders', ({ orders, authorization, body, headers, flags }) =>
+    orders
+      ? orders.createOrder(authorization, body, headers['idempotency-key'], flags)
+      : noOrders(),
+  ),
+  route('GET', '/v1/orders', async ({ orders, authorization, query }) => {
+    if (!orders) return noOrders();
+    const res = await orders.listOrders(authorization, query.get('status'));
+    return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
+  }),
+  route('GET', '/v1/orders/{id}', ({ orders, authorization, params }) =>
+    orders ? orders.getOrder(authorization, params.id ?? '') : noOrders(),
+  ),
+  route('POST', '/v1/orders/{id}/pay', ({ orders, authorization, params, body, headers, flags }) =>
+    orders
+      ? orders.pay(
+          authorization,
+          params.id ?? '',
+          body.method as string | undefined,
+          headers['idempotency-key'],
+          flags,
+        )
+      : noOrders(),
+  ),
+  route('POST', '/v1/orders/{id}/receipt-email', ({ orders, authorization, params }) =>
+    orders ? orders.resendReceipt(authorization, params.id ?? '') : noOrders(),
+  ),
+
   // Stores (F2). The literal paths come before /v1/stores/{slug}.
   route('POST', '/v1/stores', ({ stores, authorization, body }) =>
     stores.createStore(authorization, body as never),
@@ -278,6 +327,8 @@ export type MockRequest = {
   url: string;
   body?: Record<string, unknown>;
   authorization?: string;
+  /** Other request headers, lower-case names (Idempotency-Key). */
+  headers?: Record<string, string>;
 };
 
 /** Finds the handler for a request and runs it. Unknown routes return 404 like the real API. */
@@ -288,6 +339,7 @@ export async function handleMockRequest(
     stores: MockStoreServer;
     products: MockProductServer;
     library?: MockLibraryServer;
+    orders?: MockOrderServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -311,6 +363,8 @@ export async function handleMockRequest(
       stores: options.stores,
       products: options.products,
       library: options.library,
+      orders: options.orders,
+      headers: request.headers ?? {},
     });
   }
   return error(404, { code: 'NOT_FOUND', message: `No mock for ${request.method} ${pathname}` });

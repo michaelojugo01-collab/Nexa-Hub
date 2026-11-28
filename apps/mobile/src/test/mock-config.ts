@@ -14,5 +14,6 @@ export const config = {
   appLockAfterSec: 300,
   mockSignedUrlTtlSec: 300,
   mockWatermarkMs: 0,
+  mockTransferConfirmSec: 120,
   mockScenario: 'default' as const,
 };

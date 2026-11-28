@@ -20,6 +20,10 @@ type MockControlState = {
   actAsNewDevice: boolean;
   /** Library (F5): throttled 4G (170 ms per request, 4 Mbps for files). */
   throttle4g: boolean;
+  /** Checkout (F6): the kill switch is on (CHECKOUT_DISABLED). */
+  checkoutDisabled: boolean;
+  /** Checkout (F6): bank transfers / USSD confirm after 15 s instead of 2 minutes. */
+  fastTransfers: boolean;
   set: (patch: Partial<Omit<MockControlState, 'set'>>) => void;
 };
 
@@ -33,6 +37,8 @@ export const useMockControl = create<MockControlState>((set) => ({
   shortSignedUrls: false,
   actAsNewDevice: false,
   throttle4g: false,
+  checkoutDisabled: false,
+  fastTransfers: false,
   set: (patch) => set(patch),
 }));
 

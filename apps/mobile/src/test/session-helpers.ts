@@ -33,6 +33,8 @@ export async function resetAppState() {
     shortSignedUrls: false,
     actAsNewDevice: false,
     throttle4g: false,
+    checkoutDisabled: false,
+    fastTransfers: false,
   });
   useAuthStore.setState({
     status: 'signedOut',

@@ -32,6 +32,14 @@ export {
   type MockLibraryServerOptions,
   type SampleFile,
 } from './library/server';
+export {
+  MOCK_CHECKOUT_ORIGIN,
+  MockOrderServer,
+  type CheckoutFlags,
+  type MockCheckoutOutcome,
+  type MockOrderServerOptions,
+} from './orders/server';
+export { platformFeeKobo } from './orders/fees';
 export { MockProductServer, type MockProductServerOptions } from './products/server';
 export { memoryPersistence, type MockPersistence } from './persistence';
 export { setMockLogger, type MockLogger } from './log';

@@ -79,6 +79,8 @@ type EntitlementRecord = {
   /** When the buyer's stamped copy is (or will be) ready; null = not started. */
   stampReadyAt: string | null;
   progress: LibraryProgress | null;
+  /** The order that granted it (F6), or null (fixtures, Simulate purchase). */
+  sourceOrderId?: string | null;
 };
 
 type Db = {
@@ -721,6 +723,35 @@ export class MockLibraryServer {
       await this.persist();
     }
     return ok((await this.itemView(e))!);
+  }
+
+  /** Checkout (F6): the user's active entitlement to a product, if any. */
+  async activeEntitlement(userId: string, productId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.entitlements).find(
+      (x) => x.userId === userId && x.productId === productId && this.statusOf(x) === 'active',
+    );
+  }
+
+  /**
+   * Checkout (F6): fulfilment grants the entitlement, only after the mock payments server
+   * marked the payment successful. Idempotent per order: a second call returns the same one.
+   */
+  async grantForOrder(userId: string, productId: string, orderId: string) {
+    await this.ensureLoaded();
+    const existing = Object.values(this.db.entitlements).find((x) => x.sourceOrderId === orderId);
+    if (existing) return existing;
+    const id = this.id('ent');
+    const e = fromFixture({ id, userId, productId, purchasedAt: this.iso() }, this.iso());
+    e.sourceOrderId = orderId;
+    const product = await this.options.products.record(productId);
+    if (product && contentKindOf(product) === 'pdf') {
+      // The buyer's copy is stamped from the moment of payment.
+      e.stampReadyAt = this.iso(this.now() + (this.options.stampMs?.() ?? 0));
+    }
+    this.db.entitlements[id] = e;
+    await this.persist();
+    return e;
   }
 
   /** Dev/test: refund (revoke) or expire an entitlement. */

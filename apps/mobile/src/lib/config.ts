@@ -39,6 +39,11 @@ export const config = {
   mockSignedUrlTtlSec: Math.max(20, toNumber(process.env.EXPO_PUBLIC_MOCK_SIGNED_URL_TTL_SEC, 300)),
   /** How long the mock takes to stamp the buyer's watermark on a PDF (first open). */
   mockWatermarkMs: Math.max(0, toNumber(process.env.EXPO_PUBLIC_MOCK_WATERMARK_MS, 2000)),
+  /** Mock bank transfer / USSD confirmation delay (Dev settings can make it 15 s). */
+  mockTransferConfirmSec: Math.max(
+    1,
+    toNumber(process.env.EXPO_PUBLIC_MOCK_TRANSFER_CONFIRM_SEC, 120),
+  ),
   mockScenario: (process.env.EXPO_PUBLIC_MOCK_SCENARIO === 'empty'
     ? 'empty'
     : 'default') satisfies MockScenario as MockScenario,
