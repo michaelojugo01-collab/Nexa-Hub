@@ -1,12 +1,20 @@
 import type { Me } from '@nexa/api-contract';
 
-import { meBuyer, meSeller } from './me';
+import { meAmaka, meBuyer, meSeller, meTunde } from './me';
 
 /** Returning users you can sign in as in mock mode (any other number creates a new user). */
-export const fixtureUsers: Me[] = [meSeller, meBuyer];
+export const fixtureUsers: Me[] = [meSeller, meBuyer, meAmaka, meTunde];
 
 /** Usernames that belong to other (fixture) accounts. */
-export const takenUsernames = ['adaeze', 'chidi', 'tunde', 'ngozi', 'kolacreates', 'beatsbytobi'];
+export const takenUsernames = [
+  'adaeze',
+  'chidi',
+  'tunde',
+  'amaka',
+  'ngozi',
+  'kolacreates',
+  'beatsbytobi',
+];
 
 /** Usernames nobody can register. The real list lives on the server. */
 export const reservedUsernames = [

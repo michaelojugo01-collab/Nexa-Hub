@@ -31,3 +31,37 @@ export const meSeller: Me = {
   store: toSummary(stores[0]!),
   createdAt: '2026-10-02T09:15:00Z',
 };
+
+const storeBySlug = (slug: string) => toSummary(stores.find((s) => s.slug === slug)!);
+
+/** F7: a seller with no sales yet (her guide is "Shea Butter Skincare Guide", prd_006). */
+export const meAmaka: Me = {
+  id: 'usr_amaka',
+  username: 'amaka',
+  displayName: 'Amaka Obi',
+  avatarUrl: null,
+  bio: null,
+  phone: '+2348077770000',
+  email: 'amaka@example.com',
+  emailVerified: true,
+  interests: ['beauty'],
+  roles: ['buyer', 'seller'],
+  store: storeBySlug('amakaskincare'),
+  createdAt: '2026-09-05T09:00:00Z',
+};
+
+/** F7: a seller with one first sale and no bank account yet. */
+export const meTunde: Me = {
+  id: 'usr_tunde',
+  username: 'tunde',
+  displayName: 'Tunde Bakare',
+  avatarUrl: null,
+  bio: null,
+  phone: '+2348066660000',
+  email: 'tunde@example.com',
+  emailVerified: true,
+  interests: ['education'],
+  roles: ['buyer', 'seller'],
+  store: storeBySlug('studysmartabuja'),
+  createdAt: '2026-08-20T09:00:00Z',
+};

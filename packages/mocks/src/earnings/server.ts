@@ -1,0 +1,1011 @@
+import type {
+  AccountResolution,
+  EarningsSummary,
+  EarningsTransaction,
+  NoPayoutReason,
+  Payout,
+  PayoutAccount,
+  PayoutDetail,
+  PayoutStatus,
+  StatementFile,
+} from '@nexa/api-contract';
+
+import type { MockAuthServer, MockResult } from '../auth/server';
+import { bankFixtures, UNSUPPORTED_BANK_CODE } from '../fixtures/banks';
+import { productRecords } from '../fixtures';
+import { mockLog as logger } from '../log';
+import type { MockOrderServer } from '../orders/server';
+import { platformFeeKobo } from '../orders/fees';
+import type { MockPersistence } from '../persistence';
+import type { MockStoreServer } from '../stores/server';
+
+/**
+ * Fake earnings and payouts backend (F7). A PRETEND SERVER, NOT A LEDGER: it keeps a list of
+ * entries (sales, refunds, reversals, adjustments) and payouts, and works out every figure the
+ * app shows from them, here, so all screens agree. The real backend's double-entry ledger is
+ * a different, heavily reviewed module.
+ *
+ * The rules below are Part 9 defaults, NOT FINAL (docs/decisions.md).
+ */
+
+/** Decision #5 (default): digital earnings become available after 3 days. */
+export const DIGITAL_HOLD_DAYS = 3;
+/** Decision #6 (default): ₦1,000 minimum payout; less carries over to the next week. */
+export const MINIMUM_PAYOUT_KOBO = 100_000;
+/** Decision #12 (default): Tier 0 sellers can receive up to ₦50,000 in total. */
+export const TIER0_PAYOUT_LIMIT_KOBO = 5_000_000;
+/** Proposed (F7): changing the payout account holds payouts for 24 hours. */
+export const ACCOUNT_CHANGE_HOLD_HOURS = 24;
+/** Proposed (F7): weekly payouts on Mondays at 10:00 in Lagos (09:00 UTC). */
+export const PAYOUT_WEEKDAY_UTC = 1;
+export const PAYOUT_HOUR_UTC = 9;
+export const FEE_LABEL = '5% + ₦10';
+
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+
+type Entry = {
+  id: string;
+  sellerId: string;
+  type: 'sale' | 'refund' | 'reversal' | 'adjustment';
+  grossKobo: number;
+  feeKobo: number;
+  netKobo: number;
+  createdAt: number;
+  availableAt: number;
+  payoutId: string | null;
+  order: { id: string; productId: string; productTitle: string } | null;
+  buyerFirstName: string | null;
+  note: string | null;
+};
+
+/** How a payout run ends (Dev settings). */
+export type PayoutRunOutcome = 'paid' | 'failed_then_paid' | 'failed_twice_frozen';
+
+type PayoutRecord = {
+  id: string;
+  sellerId: string;
+  status: PayoutStatus;
+  amountKobo: number;
+  entryIds: string[];
+  scheduledFor: number;
+  paidAt: number | null;
+  reference: string;
+  bankName: string;
+  accountNumberMasked: string;
+  reason: string | null;
+  attempts: number;
+  createdAt: number;
+  /** failed_then_paid / failed_twice_frozen: what the retry does, and when. */
+  plan: 'retry_succeeds' | 'retry_fails' | null;
+  retryAt: number | null;
+};
+
+type AccountRecord = {
+  bankCode: string;
+  bankName: string;
+  accountName: string;
+  /** Server side only: never in a response or a log. */
+  accountNumber: string;
+  verifiedAt: number;
+  payoutsHeldUntil: number | null;
+  changes: number[];
+};
+
+type Resolution = {
+  id: string;
+  sellerId: string;
+  bankCode: string;
+  accountNumber: string;
+  accountName: string;
+  nameCheck: 'ok' | 'warning' | 'blocked';
+  expiresAt: number;
+};
+
+type Db = {
+  entries: Record<string, Entry>;
+  payouts: Record<string, PayoutRecord>;
+  accounts: Record<string, AccountRecord>;
+  tiers: Record<string, number>;
+  /** ms added to the clock by Dev settings → "Advance time". */
+  offsetMs: number;
+  payoutsDisabled: boolean;
+  seq: number;
+};
+
+export type MockEarningsServerOptions = {
+  auth: MockAuthServer;
+  stores: MockStoreServer;
+  orders?: MockOrderServer;
+  persistence: MockPersistence;
+  now?: () => number;
+};
+
+const err = (status: number, code: string, message: string): MockResult<never> => ({
+  status,
+  body: { code, message },
+});
+const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
+const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
+const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString('en-NG')}`;
+export const maskAccount = (n: string) => `•••• ${n.slice(-4)}`;
+const day = (ms: number) =>
+  new Date(ms).toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'Africa/Lagos',
+  });
+
+/** Next Monday 09:00 UTC strictly after `ms`. */
+export function nextPayoutDate(ms: number) {
+  const d = new Date(ms);
+  d.setUTCHours(PAYOUT_HOUR_UTC, 0, 0, 0);
+  let add = (PAYOUT_WEEKDAY_UTC - d.getUTCDay() + 7) % 7;
+  if (add === 0 && d.getTime() <= ms) add = 7;
+  return d.getTime() + add * DAY;
+}
+
+/** A tiny seeded random for repeatable fixtures. */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    return s / 0x7fffffff;
+  };
+}
+
+const BUYERS = ['Chidi', 'Ngozi', 'Tolu', 'Ifeanyi', 'Halima', 'Bisi', 'Emeka', 'Zainab', 'Kunle'];
+
+export class MockEarningsServer {
+  private db: Db;
+  private loaded: Promise<void> | null = null;
+  private readonly realNow: () => number;
+
+  constructor(private readonly options: MockEarningsServerOptions) {
+    this.realNow = options.now ?? (() => Date.now());
+    this.db = this.fresh();
+    options.auth.onReset(() => this.reset());
+    // F6 purchases: a pending sale for the seller the moment the order is fulfilled.
+    options.orders?.onFulfilled((order) => this.recordSale(order));
+  }
+
+  /** The mock's clock, including Dev "Advance time". */
+  now() {
+    return this.realNow() + this.db.offsetMs;
+  }
+
+  // ── Fixtures ──────────────────────────────────────────────────────────────
+
+  private fresh(): Db {
+    const db: Db = {
+      entries: {},
+      payouts: {},
+      accounts: {},
+      tiers: { usr_adaeze: 1 },
+      offsetMs: 0,
+      payoutsDisabled: false,
+      seq: 1,
+    };
+    const start = this.realNow();
+    const add = (e: Omit<Entry, 'id'>) => {
+      const id = `txn_${(db.seq++).toString(36).padStart(4, '0')}`;
+      db.entries[id] = { id, ...e };
+      return id;
+    };
+    const sale = (
+      sellerId: string,
+      productId: string,
+      at: number,
+      buyer: string,
+    ): Omit<Entry, 'id'> => {
+      const p = productRecords.find((x) => x.id === productId)!;
+      const gross = p.price!.amountKobo;
+      const fee = platformFeeKobo(gross);
+      return {
+        sellerId,
+        type: 'sale',
+        grossKobo: gross,
+        feeKobo: fee,
+        netKobo: gross - fee,
+        createdAt: at,
+        availableAt: at + DIGITAL_HOLD_DAYS * DAY,
+        payoutId: null,
+        order: { id: `ord_fx_${db.seq}`, productId, productTitle: p.title },
+        buyerFirstName: buyer,
+        note: null,
+      };
+    };
+
+    // Tunde (studysmartabuja): one first sale yesterday, no bank account yet.
+    add(sale('usr_tunde', 'prd_002', start - 20 * HOUR, 'Chidi'));
+
+    // Adaeze (adaezeprints): five months of sales, weekly payouts, two refunds, a reversal
+    // and one payout that failed once before it was paid.
+    db.accounts.usr_adaeze = {
+      bankCode: '058',
+      bankName: 'Guaranty Trust Bank (GTBank)',
+      accountName: 'ADAEZE OKAFOR',
+      accountNumber: '0123456789',
+      verifiedAt: start - 150 * DAY,
+      payoutsHeldUntil: null,
+      changes: [],
+    };
+    const rand = seeded(7);
+    const hers = ['prd_001', 'prd_007', 'prd_013', 'prd_019', 'prd_025', 'prd_033'];
+    const ids: string[] = [];
+    for (let d = 150; d >= 0; d -= 1 + Math.floor(rand() * 3)) {
+      const at = start - d * DAY - Math.floor(rand() * 10) * HOUR;
+      ids.push(
+        add(sale('usr_adaeze', hers[Math.floor(rand() * hers.length)]!, at, BUYERS[d % 9]!)),
+      );
+    }
+    const refundOf = (id: string, daysAfter: number, type: 'refund' | 'reversal') => {
+      const s = db.entries[id]!;
+      const at = s.createdAt + daysAfter * DAY;
+      add({
+        ...s,
+        type,
+        grossKobo: -s.grossKobo,
+        feeKobo: -s.feeKobo,
+        netKobo: -s.netKobo,
+        createdAt: at,
+        availableAt: at,
+        payoutId: null,
+        note:
+          type === 'refund'
+            ? 'Refunded to the buyer.'
+            : 'Reversed: the buyer’s bank charged the payment back.',
+      });
+    };
+    refundOf(ids[5]!, 2, 'refund');
+    refundOf(ids[20]!, 1, 'refund');
+    refundOf(ids[31]!, 5, 'reversal');
+
+    // Weekly payouts of everything available, up to two weeks ago.
+    let payoutAt = nextPayoutDate(start - 150 * DAY);
+    let n = 0;
+    while (payoutAt < start - 7 * DAY) {
+      const due = Object.values(db.entries).filter(
+        (e) => e.sellerId === 'usr_adaeze' && !e.payoutId && e.availableAt <= payoutAt,
+      );
+      const amount = due.reduce((sum, e) => sum + e.netKobo, 0);
+      if (amount >= MINIMUM_PAYOUT_KOBO) {
+        const id = `pyt_${(db.seq++).toString(36).padStart(4, '0')}`;
+        const failedOnce = n === 9;
+        db.payouts[id] = {
+          id,
+          sellerId: 'usr_adaeze',
+          status: 'paid',
+          amountKobo: amount,
+          entryIds: due.map((e) => e.id),
+          scheduledFor: payoutAt,
+          paidAt: payoutAt + (failedOnce ? DAY + 2 * HOUR : 2 * HOUR),
+          reference: `NXP-${id.slice(4).toUpperCase()}-${String(n).padStart(3, '0')}`,
+          bankName: 'Guaranty Trust Bank (GTBank)',
+          accountNumberMasked: '•••• 6789',
+          reason: failedOnce
+            ? 'The first attempt was returned by the bank (temporary error). Paid on the retry.'
+            : null,
+          attempts: failedOnce ? 2 : 1,
+          createdAt: payoutAt,
+          plan: null,
+          retryAt: null,
+        };
+        for (const e of due) e.payoutId = id;
+        n += 1;
+      }
+      payoutAt += 7 * DAY;
+    }
+    return db;
+  }
+
+  // ── Storage ───────────────────────────────────────────────────────────────
+
+  private ensureLoaded() {
+    this.loaded ??= this.options.persistence
+      .load()
+      .then((json) => {
+        if (json) this.db = { ...this.fresh(), ...(JSON.parse(json) as Partial<Db>) };
+      })
+      .catch(() => undefined);
+    return this.loaded;
+  }
+
+  private async persist() {
+    await this.options.persistence
+      .save(JSON.stringify(this.db))
+      .catch(() => logger.warn('Mock earnings could not be saved'));
+  }
+
+  async reset() {
+    this.db = this.fresh();
+    this.loaded = Promise.resolve();
+    await this.options.persistence.clear();
+  }
+
+  private id(prefix: string) {
+    return `${prefix}_${(this.db.seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  private iso(ms: number) {
+    return new Date(ms).toISOString();
+  }
+
+  private async seller(authorization: string | undefined) {
+    await this.ensureLoaded();
+    const { user, error } = await this.options.auth.resolveUser(authorization);
+    if (error) return { error };
+    if (!user.roles.includes('seller')) {
+      return { error: err(403, 'NOT_SELLER', 'Start selling to see your earnings.') };
+    }
+    await this.advancePayouts(user.id);
+    return { user };
+  }
+
+  // ── Derived state (everything the app shows is worked out here) ───────────
+
+  private statusOf(e: Entry): EarningsTransaction['status'] {
+    const payout = e.payoutId ? this.db.payouts[e.payoutId] : undefined;
+    if (payout?.status === 'paid') return 'paid';
+    return e.availableAt <= this.now() ? 'available' : 'pending';
+  }
+
+  private entriesOf(sellerId: string) {
+    return Object.values(this.db.entries).filter((e) => e.sellerId === sellerId);
+  }
+
+  private payoutsOf(sellerId: string) {
+    return Object.values(this.db.payouts)
+      .filter((p) => p.sellerId === sellerId)
+      .sort((a, b) => b.createdAt - a.createdAt);
+  }
+
+  private sum(entries: Entry[]) {
+    return entries.reduce((total, e) => total + e.netKobo, 0);
+  }
+
+  /** Entries a payout run would cover now: available, not in a payout yet. */
+  private due(sellerId: string) {
+    return this.entriesOf(sellerId)
+      .filter((e) => !e.payoutId && e.availableAt <= this.now())
+      .sort((a, b) => a.createdAt - b.createdAt);
+  }
+
+  private tierLimitOf(sellerId: string) {
+    if ((this.db.tiers[sellerId] ?? 0) > 0) return null;
+    const received = this.payoutsOf(sellerId)
+      .filter((p) => p.status === 'paid')
+      .reduce((total, p) => total + p.amountKobo, 0);
+    return { limit: TIER0_PAYOUT_LIMIT_KOBO, received };
+  }
+
+  /** Why there is no next payout, or the next payout. */
+  private plan(sellerId: string): {
+    next: { date: number; amountKobo: number; entryIds: string[] } | null;
+    reason: NoPayoutReason | null;
+    message: string | null;
+  } {
+    const none = (reason: NoPayoutReason, message: string) => ({ next: null, reason, message });
+    const open = this.payoutsOf(sellerId).find((p) =>
+      ['scheduled', 'processing', 'failed', 'retrying', 'frozen'].includes(p.status),
+    );
+    if (this.db.payoutsDisabled) {
+      return none(
+        'payouts_disabled',
+        'Payouts are paused for a short while. Your earnings are safe.',
+      );
+    }
+    if (open?.status === 'frozen') {
+      return none(
+        'frozen',
+        'A payout couldn’t be completed and is paused. Our team will contact you.',
+      );
+    }
+    if (open) {
+      return {
+        next: {
+          date: open.retryAt ?? open.scheduledFor,
+          amountKobo: open.amountKobo,
+          entryIds: open.entryIds,
+        },
+        reason: null,
+        message: null,
+      };
+    }
+    const account = this.db.accounts[sellerId];
+    if (!account) {
+      return none('no_payout_account', 'Add your bank account so we can pay you.');
+    }
+    if (account.payoutsHeldUntil && account.payoutsHeldUntil > this.now()) {
+      return none(
+        'account_change_hold',
+        `You changed your bank account. For your safety, payouts start again on ${day(account.payoutsHeldUntil)}.`,
+      );
+    }
+    let due = this.due(sellerId);
+    const tier = this.tierLimitOf(sellerId);
+    if (tier) {
+      const room = tier.limit - tier.received;
+      if (room <= 0) {
+        return none(
+          'tier_limit',
+          `You’ve received ${naira(tier.limit)} in payouts. Verify your identity to receive more.`,
+        );
+      }
+      // Whole entries only, oldest first, while they fit.
+      let total = 0;
+      due = due.filter((e) => {
+        if (total + e.netKobo > room) return false;
+        total += e.netKobo;
+        return true;
+      });
+    }
+    const amount = this.sum(due);
+    if (amount < MINIMUM_PAYOUT_KOBO) {
+      return none(
+        'below_minimum',
+        `Payouts start at ${naira(MINIMUM_PAYOUT_KOBO)}. What you have now carries over to next week.`,
+      );
+    }
+    return {
+      next: {
+        date: nextPayoutDate(this.now()),
+        amountKobo: amount,
+        entryIds: due.map((e) => e.id),
+      },
+      reason: null,
+      message: null,
+    };
+  }
+
+  /** Failed → retrying → paid / frozen, by the clock. */
+  private async advancePayouts(sellerId: string) {
+    let changed = false;
+    for (const p of this.payoutsOf(sellerId)) {
+      if (p.status === 'failed' && this.now() >= p.createdAt + HOUR) {
+        p.status = 'retrying';
+        p.reason = `The bank returned the payment: the account is closed or blocked. We’ll try again on ${day(p.retryAt!)}.`;
+        changed = true;
+      }
+      if (p.status === 'retrying' && p.retryAt && this.now() >= p.retryAt) {
+        p.attempts += 1;
+        if (p.plan === 'retry_succeeds') {
+          p.status = 'paid';
+          p.paidAt = this.now();
+          p.reason = 'The first attempt was returned by the bank. Paid on the retry.';
+        } else {
+          p.status = 'frozen';
+          p.reason =
+            'Two attempts were returned by the bank. We’ve paused this payout; our team will contact you to fix your bank details.';
+        }
+        changed = true;
+      }
+    }
+    if (changed) await this.persist();
+  }
+
+  private txView(e: Entry): EarningsTransaction {
+    return {
+      id: e.id,
+      type: e.type,
+      status: this.statusOf(e),
+      gross: money(e.grossKobo),
+      fee: money(e.feeKobo),
+      net: money(e.netKobo),
+      feeLabel: e.type === 'sale' ? FEE_LABEL : null,
+      order: e.order,
+      buyerFirstName: e.buyerFirstName,
+      createdAt: this.iso(e.createdAt),
+      availableAt: this.iso(e.availableAt),
+      payoutId: e.payoutId,
+      note: e.note,
+    };
+  }
+
+  private payoutTxView(p: PayoutRecord): EarningsTransaction {
+    return {
+      id: `tx_${p.id}`,
+      type: 'payout',
+      status: p.status === 'paid' ? 'paid' : 'pending',
+      gross: money(p.amountKobo),
+      fee: money(0),
+      net: money(p.amountKobo),
+      feeLabel: null,
+      order: null,
+      buyerFirstName: null,
+      createdAt: this.iso(p.paidAt ?? p.createdAt),
+      availableAt: null,
+      payoutId: p.id,
+      note: `${p.bankName} ${p.accountNumberMasked}`,
+    };
+  }
+
+  private payoutView(p: PayoutRecord): Payout {
+    return {
+      id: p.id,
+      status: p.status,
+      amount: money(p.amountKobo),
+      scheduledFor: this.iso(p.scheduledFor),
+      paidAt: p.paidAt ? this.iso(p.paidAt) : null,
+      reference: p.reference,
+      account: { bankName: p.bankName, accountNumberMasked: p.accountNumberMasked },
+      reason: p.reason,
+      attempts: p.attempts,
+      createdAt: this.iso(p.createdAt),
+    };
+  }
+
+  // ── Endpoints ─────────────────────────────────────────────────────────────
+
+  /** GET /v1/earnings/summary */
+  async summary(authorization: string | undefined): Promise<MockResult<EarningsSummary>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    const entries = this.entriesOf(user.id);
+    const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid');
+    const pending = unpaid.filter((e) => e.availableAt > this.now());
+    const available = unpaid.filter((e) => e.availableAt <= this.now());
+    const paidToDate = this.payoutsOf(user.id)
+      .filter((p) => p.status === 'paid')
+      .reduce((total, p) => total + p.amountKobo, 0);
+    const plan = this.plan(user.id);
+    const tier = this.tierLimitOf(user.id);
+    const lagosDay = (ms: number) => new Date(ms + HOUR).toISOString().slice(0, 10); // WAT = UTC+1
+    const today = entries.filter(
+      (e) => e.type === 'sale' && lagosDay(e.createdAt) === lagosDay(this.now()),
+    );
+    const first = entries
+      .filter((e) => e.type === 'sale')
+      .sort((a, b) => a.createdAt - b.createdAt)[0];
+    return ok({
+      pending: money(this.sum(pending)),
+      nextAvailableAt: pending.length
+        ? this.iso(Math.min(...pending.map((e) => e.availableAt)))
+        : null,
+      available: money(this.sum(available)),
+      paidToDate: money(paidToDate),
+      nextPayout: plan.next
+        ? { date: this.iso(plan.next.date), amount: money(plan.next.amountKobo) }
+        : null,
+      noPayoutReason: plan.reason,
+      noPayoutMessage: plan.message,
+      minimumPayout: money(MINIMUM_PAYOUT_KOBO),
+      tierLimit: tier
+        ? {
+            tier: 0,
+            limit: money(tier.limit),
+            received: money(tier.received),
+            reached: tier.received >= tier.limit,
+          }
+        : null,
+      today: { salesCount: today.length, net: money(this.sum(today)) },
+      firstSale: first ? { transactionId: first.id, at: this.iso(first.createdAt) } : null,
+      feeLabel: FEE_LABEL,
+    });
+  }
+
+  /** GET /v1/earnings/transactions (unpaginated here; the route paginates). */
+  async transactions(
+    authorization: string | undefined,
+    type: string | undefined,
+  ): Promise<MockResult<EarningsTransaction[]>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    if (type && !['sale', 'refund', 'payout'].includes(type)) {
+      return err(400, 'VALIDATION_ERROR', 'type must be sale, refund or payout.');
+    }
+    const rows = [
+      ...this.entriesOf(user.id).map((e) => this.txView(e)),
+      ...this.payoutsOf(user.id).map((p) => this.payoutTxView(p)),
+    ]
+      .filter(
+        (t) =>
+          !type ||
+          (type === 'sale' && t.type === 'sale') ||
+          (type === 'refund' && (t.type === 'refund' || t.type === 'reversal')) ||
+          (type === 'payout' && t.type === 'payout'),
+      )
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return ok(rows);
+  }
+
+  /** GET /v1/payouts (unpaginated here) */
+  async payouts(authorization: string | undefined): Promise<MockResult<Payout[]>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    return ok(this.payoutsOf(user.id).map((p) => this.payoutView(p)));
+  }
+
+  /** GET /v1/payouts/{id} (proposed) */
+  async payout(authorization: string | undefined, id: string): Promise<MockResult<PayoutDetail>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    const p = this.db.payouts[id];
+    if (!p || p.sellerId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that payout.');
+    return ok({
+      ...this.payoutView(p),
+      entries: p.entryIds.map((eid) => this.txView(this.db.entries[eid]!)),
+    });
+  }
+
+  /** GET /v1/banks (proposed) */
+  banks() {
+    return ok({ data: bankFixtures, nextCursor: null });
+  }
+
+  private resolutions = new Map<string, Resolution>();
+
+  /** POST /v1/payout-account/resolve (proposed). Test numbers in docs/decisions.md. */
+  async resolve(
+    authorization: string | undefined,
+    body: { bankCode?: string; accountNumber?: string },
+  ): Promise<MockResult<AccountResolution>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    const number = body.accountNumber ?? '';
+    if (!/^\d{10}$/.test(number)) {
+      return err(400, 'INVALID_ACCOUNT_NUMBER', 'Account numbers have 10 digits.');
+    }
+    const bank = bankFixtures.find((b) => b.code === body.bankCode);
+    if (!bank) return err(400, 'VALIDATION_ERROR', 'Choose your bank.');
+    if (bank.code === UNSUPPORTED_BANK_CODE) {
+      return err(
+        422,
+        'BANK_NOT_SUPPORTED',
+        'Payouts to this bank aren’t available yet. Choose another bank.',
+      );
+    }
+    if (number.endsWith('1111')) {
+      return err(
+        422,
+        'ACCOUNT_RESOLVE_FAILED',
+        'We couldn’t find that account. Check the number and the bank.',
+      );
+    }
+    const own = (user.displayName ?? 'Nexa Seller').toUpperCase();
+    const nameCheck = number.endsWith('9999')
+      ? 'blocked'
+      : number.endsWith('0000')
+        ? 'warning'
+        : 'ok';
+    const resolution: Resolution = {
+      id: this.id('rsv'),
+      sellerId: user.id,
+      bankCode: bank.code,
+      accountNumber: number,
+      accountName:
+        nameCheck === 'blocked'
+          ? 'GLOBAL TRADING VENTURES LTD'
+          : nameCheck === 'warning'
+            ? `${own.split(' ')[0] ?? own} A. NWANKWO`
+            : own,
+      nameCheck,
+      expiresAt: this.realNow() + 15 * 60_000,
+    };
+    this.resolutions.set(resolution.id, resolution);
+    return ok({
+      resolveId: resolution.id,
+      bankCode: bank.code,
+      bankName: bank.name,
+      accountName: resolution.accountName,
+      nameCheck,
+      message:
+        nameCheck === 'blocked'
+          ? 'This account isn’t in your name. Payouts can only go to an account in your own name.'
+          : nameCheck === 'warning'
+            ? 'This name is a little different from the name on your profile. Only continue if it’s your account.'
+            : null,
+    });
+  }
+
+  private accountView(a: AccountRecord): PayoutAccount {
+    return {
+      bankCode: a.bankCode,
+      bankName: a.bankName,
+      accountName: a.accountName,
+      accountNumberMasked: maskAccount(a.accountNumber),
+      verifiedAt: this.iso(a.verifiedAt),
+      payoutsHeldUntil:
+        a.payoutsHeldUntil && a.payoutsHeldUntil > this.now() ? this.iso(a.payoutsHeldUntil) : null,
+    };
+  }
+
+  /** GET /v1/payout-account (proposed) */
+  async getAccount(authorization: string | undefined): Promise<MockResult<PayoutAccount>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    const a = this.db.accounts[user.id];
+    return a ? ok(this.accountView(a)) : err(404, 'NOT_FOUND', 'No payout account yet.');
+  }
+
+  /** PUT /v1/payout-account — a security action: needs a fresh step-up token. */
+  async putAccount(
+    authorization: string | undefined,
+    body: { resolveId?: string; acceptNameWarning?: boolean },
+    stepUpToken: string | undefined,
+  ): Promise<MockResult<PayoutAccount>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    const r = body.resolveId ? this.resolutions.get(body.resolveId) : undefined;
+    if (!r || r.sellerId !== user.id || r.expiresAt < this.realNow()) {
+      return err(400, 'VALIDATION_ERROR', 'Look up the account again before saving it.');
+    }
+    if (r.nameCheck === 'blocked') {
+      return err(
+        422,
+        'ACCOUNT_NAME_MISMATCH',
+        'This account isn’t in your name. Payouts can only go to an account in your own name.',
+      );
+    }
+    if (r.nameCheck === 'warning' && !body.acceptNameWarning) {
+      return err(422, 'ACCOUNT_NAME_MISMATCH', 'Confirm that this account is yours to continue.');
+    }
+    const existing = this.db.accounts[user.id];
+    const recent = (existing?.changes ?? []).filter((t) => t > this.now() - 30 * DAY);
+    if (recent.length >= 3) {
+      return err(
+        423,
+        'PAYOUT_ACCOUNT_LOCKED',
+        `You’ve changed your bank account 3 times this month. You can change it again on ${day(recent[0]! + 30 * DAY)}.`,
+      );
+    }
+    if (!this.options.auth.consumeStepUp(user.id, stepUpToken)) {
+      return err(403, 'STEP_UP_REQUIRED', 'Confirm it’s you with the code we send to your phone.');
+    }
+    const bank = bankFixtures.find((b) => b.code === r.bankCode)!;
+    this.db.accounts[user.id] = {
+      bankCode: bank.code,
+      bankName: bank.name,
+      accountName: r.accountName,
+      accountNumber: r.accountNumber,
+      verifiedAt: this.now(),
+      payoutsHeldUntil: existing ? this.now() + ACCOUNT_CHANGE_HOLD_HOURS * HOUR : null,
+      changes: existing ? [...recent, this.now()] : [],
+    };
+    this.resolutions.delete(r.id);
+    await this.persist();
+    return ok(this.accountView(this.db.accounts[user.id]!));
+  }
+
+  // ── Statements (proposed) ─────────────────────────────────────────────────
+
+  private statements = new Map<
+    string,
+    { expiresAt: number; format: 'csv' | 'pdf'; body: string }
+  >();
+
+  /** POST /v1/earnings/statements: a short-lived signed URL for a CSV or PDF. */
+  async createStatement(
+    authorization: string | undefined,
+    body: { from?: string; to?: string; format?: string },
+  ): Promise<MockResult<StatementFile>> {
+    const { user, error } = await this.seller(authorization);
+    if (error) return error;
+    const valid = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
+    if (!valid(body.from) || !valid(body.to) || body.from! > body.to!) {
+      return err(400, 'VALIDATION_ERROR', 'Choose a start date before the end date.');
+    }
+    if (body.format !== 'csv' && body.format !== 'pdf') {
+      return err(400, 'VALIDATION_ERROR', 'Choose PDF or CSV.');
+    }
+    const from = Date.parse(`${body.from}T00:00:00+01:00`);
+    const to = Date.parse(`${body.to}T23:59:59+01:00`);
+    const rows = (await this.transactions(authorization, undefined)).body as EarningsTransaction[];
+    const inRange = rows.filter((t) => {
+      const at = Date.parse(t.createdAt);
+      return at >= from && at <= to;
+    });
+    const k = (m: { amountKobo: number }) => (m.amountKobo / 100).toFixed(2);
+    const csv = [
+      'date,type,product,buyer,gross_ngn,fee_ngn,net_ngn,status,available_from,payout',
+      ...inRange.map((t) =>
+        [
+          t.createdAt.slice(0, 10),
+          t.type,
+          JSON.stringify(t.order?.productTitle ?? t.note ?? ''),
+          t.buyerFirstName ?? '',
+          k(t.gross),
+          k(t.fee),
+          k(t.net),
+          t.status,
+          t.availableAt?.slice(0, 10) ?? '',
+          t.payoutId ?? '',
+        ].join(','),
+      ),
+    ].join('\n');
+    const html = `<!doctype html><html><head><meta charset="utf-8"/><style>body{font-family:Helvetica,Arial,sans-serif;font-size:11px;padding:24px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:4px;text-align:left}td.n{text-align:right}</style></head><body><h2>Nexa Hub earnings statement</h2><p>${body.from} to ${body.to} · ${user.displayName ?? ''}</p><table><tr><th>Date</th><th>Type</th><th>Item</th><th>Gross</th><th>Fee</th><th>Net</th><th>Status</th></tr>${inRange
+      .map(
+        (t) =>
+          `<tr><td>${t.createdAt.slice(0, 10)}</td><td>${t.type}</td><td>${(t.order?.productTitle ?? t.note ?? '').replace(/</g, '&lt;')}</td><td class="n">${naira(t.gross.amountKobo)}</td><td class="n">${naira(t.fee.amountKobo)}</td><td class="n">${naira(t.net.amountKobo)}</td><td>${t.status}</td></tr>`,
+      )
+      .join('')}</table></body></html>`;
+    const id = this.id('stm');
+    const expiresAt = this.realNow() + 5 * 60_000;
+    this.statements.set(id, {
+      expiresAt,
+      format: body.format,
+      body: body.format === 'csv' ? csv : html,
+    });
+    return ok({
+      url: `https://files.mock.nexahub.app/statements/${id}.${body.format}?exp=${expiresAt}`,
+      fileName: `nexa-statement-${body.from}-to-${body.to}.${body.format}`,
+      contentType: body.format === 'csv' ? 'text/csv' : 'application/pdf',
+      expiresAt: this.iso(expiresAt),
+    });
+  }
+
+  /** The app's mock file layer: the content behind a statement URL (or null if expired). */
+  statementContent(url: string): { format: 'csv' | 'pdf'; body: string } | null {
+    const m = /\/statements\/([^.]+)\.(csv|pdf)\?exp=(\d+)$/.exec(url);
+    const s = m ? this.statements.get(m[1]!) : undefined;
+    if (!s || s.expiresAt < this.realNow()) return null;
+    return { format: s.format, body: s.body };
+  }
+
+  // ── F6 hook ───────────────────────────────────────────────────────────────
+
+  /** A fulfilled order is a pending sale for the product's seller, at once. */
+  async recordSale(order: {
+    id: string;
+    userId: string;
+    productId: string;
+    productTitle: string;
+    priceKobo: number;
+    feeKobo: number;
+    sellerNetKobo: number;
+  }) {
+    await this.ensureLoaded();
+    if (Object.values(this.db.entries).some((e) => e.order?.id === order.id)) return;
+    const product = productRecords.find((p) => p.id === order.productId);
+    const stores = await this.options.stores.allStoreRecords();
+    const sellerId = stores.find((s) => s.slug === product?.storeSlug)?.ownerId;
+    if (!sellerId) return;
+    const buyer = await this.options.auth.findUserById(order.userId);
+    const at = this.now();
+    const id = this.id('txn');
+    this.db.entries[id] = {
+      id,
+      sellerId,
+      type: 'sale',
+      grossKobo: order.priceKobo,
+      feeKobo: order.feeKobo,
+      netKobo: order.sellerNetKobo,
+      createdAt: at,
+      availableAt: at + DIGITAL_HOLD_DAYS * DAY,
+      payoutId: null,
+      order: { id: order.id, productId: order.productId, productTitle: order.productTitle },
+      buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
+      note: null,
+    };
+    await this.persist();
+  }
+
+  // ── Dev settings tools (not API endpoints) ────────────────────────────────
+
+  async advanceDays(days: number) {
+    await this.ensureLoaded();
+    this.db.offsetMs += days * DAY;
+    await this.persist();
+  }
+
+  async setPayoutsDisabled(disabled: boolean) {
+    await this.ensureLoaded();
+    this.db.payoutsDisabled = disabled;
+    await this.persist();
+  }
+
+  async payoutsDisabled() {
+    await this.ensureLoaded();
+    return this.db.payoutsDisabled;
+  }
+
+  /**
+   * "Run weekly payout" for one seller, now. Covers exactly what the summary's next payout
+   * says. Returns the payout, or the reason there was none.
+   */
+  async runPayout(
+    sellerId: string,
+    outcome: PayoutRunOutcome,
+  ): Promise<{ payout: Payout | null; reason: NoPayoutReason | null; message: string | null }> {
+    await this.ensureLoaded();
+    await this.advancePayouts(sellerId);
+    const plan = this.plan(sellerId);
+    const open = this.payoutsOf(sellerId).find((p) =>
+      ['scheduled', 'processing', 'failed', 'retrying'].includes(p.status),
+    );
+    if (open) {
+      // Let a waiting retry happen now.
+      open.retryAt = this.now();
+      if (open.status === 'failed') open.status = 'retrying';
+      await this.advancePayouts(sellerId);
+      return { payout: this.payoutView(open), reason: null, message: null };
+    }
+    if (!plan.next) return { payout: null, reason: plan.reason, message: plan.message };
+    const account = this.db.accounts[sellerId]!;
+    const id = this.id('pyt');
+    const p: PayoutRecord = {
+      id,
+      sellerId,
+      status: outcome === 'paid' ? 'paid' : 'failed',
+      amountKobo: plan.next.amountKobo,
+      entryIds: plan.next.entryIds,
+      scheduledFor: this.now(),
+      paidAt: outcome === 'paid' ? this.now() : null,
+      reference: `NXP-${id.slice(4).toUpperCase()}`,
+      bankName: account.bankName,
+      accountNumberMasked: maskAccount(account.accountNumber),
+      reason:
+        outcome === 'paid'
+          ? null
+          : 'The bank returned the payment: the account is closed or blocked.',
+      attempts: 1,
+      createdAt: this.now(),
+      plan:
+        outcome === 'paid'
+          ? null
+          : outcome === 'failed_then_paid'
+            ? 'retry_succeeds'
+            : 'retry_fails',
+      retryAt: outcome === 'paid' ? null : this.now() + DAY,
+    };
+    this.db.payouts[id] = p;
+    for (const eid of p.entryIds) this.db.entries[eid]!.payoutId = id;
+    await this.persist();
+    return { payout: this.payoutView(p), reason: null, message: null };
+  }
+
+  /** Tests: the raw totals behind the summary (the consistency check). */
+  async rawTotals(sellerId: string) {
+    await this.ensureLoaded();
+    await this.advancePayouts(sellerId);
+    return {
+      entriesNet: this.sum(this.entriesOf(sellerId)),
+      paidPayouts: this.payoutsOf(sellerId)
+        .filter((p) => p.status === 'paid')
+        .reduce((t, p) => t + p.amountKobo, 0),
+    };
+  }
+
+  /** Tests: add a sale for a seller (the consistency property test). */
+  async addTestSale(sellerId: string, grossKobo: number) {
+    await this.ensureLoaded();
+    const fee = platformFeeKobo(grossKobo);
+    const id = this.id('txn');
+    this.db.entries[id] = {
+      id,
+      sellerId,
+      type: 'sale',
+      grossKobo,
+      feeKobo: fee,
+      netKobo: grossKobo - fee,
+      createdAt: this.now(),
+      availableAt: this.now() + DIGITAL_HOLD_DAYS * DAY,
+      payoutId: null,
+      order: null,
+      buyerFirstName: 'Test',
+      note: null,
+    };
+    return id;
+  }
+
+  /** Tests: refund an existing sale (F8 will do this for real). */
+  async addTestRefund(entryId: string) {
+    await this.ensureLoaded();
+    const s = this.db.entries[entryId];
+    if (!s) return;
+    const id = this.id('txn');
+    this.db.entries[id] = {
+      ...s,
+      id,
+      type: 'refund',
+      grossKobo: -s.grossKobo,
+      feeKobo: -s.feeKobo,
+      netKobo: -s.netKobo,
+      createdAt: this.now(),
+      availableAt: this.now(),
+      payoutId: null,
+      note: 'Refunded to the buyer.',
+    };
+  }
+}

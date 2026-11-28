@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import {
   createMockFetch,
   MockAuthServer,
+  MockEarningsServer,
   MockLibraryServer,
   MockOrderServer,
   MockProductServer,
@@ -77,6 +78,17 @@ export const mockOrders =
       })
     : null;
 
+/** The fake earnings and payouts backend (F7). Not a ledger: a pretend server. */
+export const mockEarnings =
+  mockServer && mockStores && mockOrders
+    ? new MockEarningsServer({
+        auth: mockServer,
+        stores: mockStores,
+        orders: mockOrders,
+        persistence: filePersistence('nexa-mock-earnings-v1.json'),
+      })
+    : null;
+
 const transport: FetchLike | undefined = mockServer
   ? createMockFetch({
       delayMs: config.mockDelayMs,
@@ -87,6 +99,7 @@ const transport: FetchLike | undefined = mockServer
       products: mockProducts ?? undefined,
       library: mockLibrary ?? undefined,
       orders: mockOrders ?? undefined,
+      earnings: mockEarnings ?? undefined,
       getDelayMs: () =>
         useMockControl.getState().throttle4g ? THROTTLED_4G.latencyMs : config.mockDelayMs,
       getFlags: () => {

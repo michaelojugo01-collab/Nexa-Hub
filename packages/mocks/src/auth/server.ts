@@ -1,6 +1,7 @@
 import type {
   ApiErrorBody,
   AuthSession,
+  StepUpGrant,
   DataExport,
   Me,
   MeUpdate,
@@ -41,6 +42,8 @@ type Challenge = {
   expiresAt: number;
   resendAvailableAt: number;
   attempts: number;
+  /** Step-up (F7): the signed-in user this code confirms a security action for. */
+  stepUpUserId?: string;
 };
 
 type UserRecord = Me & { deactivatedAt: string | null; deletesAt: string | null };
@@ -71,6 +74,9 @@ const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const PHONE = /^\+234[789][01]\d{8}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME = /^[a-z][a-z0-9_]{2,19}$/;
+
+/** Step-up tokens last 5 minutes and work once (F7, proposed). */
+export const STEP_UP_TTL_MS = 5 * 60_000;
 
 export function maskPhone(e164: string) {
   const m = /^\+234(\d{3})\d{3}(\d{4})$/.exec(e164);
@@ -165,6 +171,16 @@ export class MockAuthServer {
     return parts[4] || null;
   }
 
+  private stepUps = new Map<string, { userId: string; expiresAt: number }>();
+
+  /** For security actions (F7): true once per valid step-up token of this user. */
+  consumeStepUp(userId: string, token: string | undefined) {
+    const s = token ? this.stepUps.get(token) : undefined;
+    if (!s || s.userId !== userId || s.expiresAt < this.now()) return false;
+    this.stepUps.delete(token!);
+    return true;
+  }
+
   /** For other mock services (receipts): a user by id. */
   async findUserById(id: string): Promise<Me | undefined> {
     await this.ensureLoaded();
@@ -228,12 +244,27 @@ export class MockAuthServer {
   // ── Auth ──────────────────────────────────────────────────────────────────
 
   async requestOtp(
-    body: { phone?: string; email?: string; channel?: OtpChannel },
+    body: { phone?: string; email?: string; channel?: OtpChannel; purpose?: string },
     flags: { smsDown: boolean; rateLimited: boolean },
+    authorization?: string,
   ): Promise<MockResult<OtpChallenge>> {
     await this.ensureLoaded();
     if (flags.rateLimited) {
       return err(429, 'RATE_LIMITED', 'Too many attempts. Try again in 60 seconds.');
+    }
+    // Step-up (F7, proposed): a code to the signed-in user's own phone; the app sends no
+    // destination.
+    let stepUpUserId: string | undefined;
+    if (body.purpose === 'step_up') {
+      const { user, error } = await this.authenticate(authorization);
+      if (error) return error;
+      if (!user.phone && !user.email) {
+        return err(409, 'VALIDATION_ERROR', 'Add a phone number to your account first.');
+      }
+      stepUpUserId = user.id;
+      body = user.phone
+        ? { phone: user.phone, channel: body.channel === 'whatsapp' ? 'whatsapp' : 'sms' }
+        : { email: user.email!, channel: 'email' };
     }
     const kind = body.phone !== undefined ? 'phone' : 'email';
     const destination = (kind === 'phone' ? body.phone : body.email?.toLowerCase()) ?? '';
@@ -279,6 +310,7 @@ export class MockAuthServer {
       expiresAt: now + OTP_TTL_MS,
       resendAvailableAt: now + OTP_RESEND_MS,
       attempts: 0,
+      stepUpUserId,
     };
     this.challenges.set(challenge.id, challenge);
     logger.sensitive(`OTP for ${destination} via ${channel}: ${MOCK_OTP_CODE}`);
@@ -295,7 +327,7 @@ export class MockAuthServer {
   async verifyOtp(
     body: { challengeId?: string; code?: string; deviceId?: string },
     flags: { rateLimited: boolean },
-  ): Promise<MockResult<AuthSession>> {
+  ): Promise<MockResult<AuthSession | StepUpGrant>> {
     await this.ensureLoaded();
     if (flags.rateLimited) {
       return err(429, 'RATE_LIMITED', 'Too many attempts. Try again in 60 seconds.');
@@ -325,6 +357,13 @@ export class MockAuthServer {
     }
 
     this.challenges.delete(challenge.id);
+    if (challenge.stepUpUserId) {
+      // Step-up: a short-lived, single-use token, not a new session.
+      const token = `su_${this.random()}${this.random()}`;
+      const expiresAt = this.now() + STEP_UP_TTL_MS;
+      this.stepUps.set(token, { userId: challenge.stepUpUserId, expiresAt });
+      return ok({ stepUpToken: token, expiresAt: this.iso(expiresAt) });
+    }
     let user = Object.values(this.db.users).find((u) =>
       challenge.kind === 'phone'
         ? u.phone === challenge.destination

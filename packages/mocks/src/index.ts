@@ -35,11 +35,24 @@ export {
 export {
   MOCK_CHECKOUT_ORIGIN,
   MockOrderServer,
+  type FulfilledOrder,
   type CheckoutFlags,
   type MockCheckoutOutcome,
   type MockOrderServerOptions,
 } from './orders/server';
 export { platformFeeKobo } from './orders/fees';
+export {
+  ACCOUNT_CHANGE_HOLD_HOURS,
+  DIGITAL_HOLD_DAYS,
+  maskAccount,
+  MINIMUM_PAYOUT_KOBO,
+  MockEarningsServer,
+  nextPayoutDate,
+  TIER0_PAYOUT_LIMIT_KOBO,
+  type MockEarningsServerOptions,
+  type PayoutRunOutcome,
+} from './earnings/server';
+export { bankFixtures, UNSUPPORTED_BANK_CODE } from './fixtures/banks';
 export { MockProductServer, type MockProductServerOptions } from './products/server';
 export { memoryPersistence, type MockPersistence } from './persistence';
 export { setMockLogger, type MockLogger } from './log';

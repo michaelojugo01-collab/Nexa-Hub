@@ -3,6 +3,7 @@ import type { FetchLike } from '@nexa/api-contract';
 import { MockAuthServer } from './auth/server';
 import { memoryPersistence } from './persistence';
 import { handleMockRequest, type MockFlags, type MockScenario } from './handlers';
+import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
 import type { MockOrderServer } from './orders/server';
 import { MockProductServer } from './products/server';
@@ -24,6 +25,8 @@ export type MockFetchOptions = {
   library?: MockLibraryServer;
   /** The fake checkout backend (F6). Optional: without it order routes return 404. */
   orders?: MockOrderServer;
+  /** The fake earnings backend (F7). */
+  earnings?: MockEarningsServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -69,6 +72,7 @@ export function createMockFetch({
   products,
   library,
   orders,
+  earnings,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -103,7 +107,16 @@ export function createMockFetch({
         authorization: header(init, 'Authorization'),
         headers: lowerCaseHeaders(init),
       },
-      { server, stores: storeServer, products: productServer, library, orders, scenario, flags },
+      {
+        server,
+        stores: storeServer,
+        products: productServer,
+        library,
+        orders,
+        earnings,
+        scenario,
+        flags,
+      },
     );
     return json(status, responseBody);
   };

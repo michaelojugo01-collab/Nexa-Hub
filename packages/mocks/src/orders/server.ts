@@ -113,6 +113,17 @@ export type MockOrderServerOptions = {
   random?: () => number;
 };
 
+/** What fulfilment tells other mock services (F7). Amounts are the order's snapshot. */
+export type FulfilledOrder = {
+  id: string;
+  userId: string;
+  productId: string;
+  productTitle: string;
+  priceKobo: number;
+  feeKobo: number;
+  sellerNetKobo: number;
+};
+
 export type CheckoutFlags = {
   checkoutDisabled?: boolean;
   rateLimited?: boolean;
@@ -599,6 +610,13 @@ export class MockOrderServer {
     await this.persist();
   }
 
+  private fulfilledListeners: ((order: FulfilledOrder) => Promise<void> | void)[] = [];
+
+  /** Other mock services (F7 earnings): told once per fulfilled order. */
+  onFulfilled(listener: (order: FulfilledOrder) => Promise<void> | void) {
+    this.fulfilledListeners.push(listener);
+  }
+
   private async fulfil(order: OrderRecord) {
     if (order.status !== 'pending') {
       // Already paid by another attempt: the extra payment would be refunded (backend).
@@ -619,6 +637,17 @@ export class MockOrderServer {
       ++this.db.receiptSeq,
     ).padStart(6, '0')}`;
     this.db.fulfilments[order.id] = (this.db.fulfilments[order.id] ?? 0) + 1;
+    for (const listener of this.fulfilledListeners) {
+      await listener({
+        id: order.id,
+        userId: order.userId,
+        productId: order.productId,
+        productTitle: order.item.title,
+        priceKobo: order.priceKobo,
+        feeKobo: order.feeKobo,
+        sellerNetKobo: order.sellerNetKobo,
+      });
+    }
   }
 
   /** Mock checkout: the buyer's choice on the provider page. Returns the redirect status. */

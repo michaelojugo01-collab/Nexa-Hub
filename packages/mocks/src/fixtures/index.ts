@@ -1,7 +1,7 @@
 // Fixtures are plain data typed by the generated API types.
 // The mock API and the tests both import from here.
 export { discoverHome, discoverHomeEmpty } from './discover-home';
-export { meBuyer, meSeller } from './me';
+export { meAmaka, meBuyer, meSeller, meTunde } from './me';
 export {
   DEFAULT_DOWNLOAD_LIMIT,
   entitlementFixtures,

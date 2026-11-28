@@ -2,6 +2,7 @@ import type { ApiErrorBody } from '@nexa/api-contract';
 
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
+import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
 import type { MockOrderServer } from './orders/server';
 import type { MockProductServer } from './products/server';
@@ -33,6 +34,7 @@ type Ctx = {
   products: MockProductServer;
   library: MockLibraryServer | undefined;
   orders: MockOrderServer | undefined;
+  earnings: MockEarningsServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -69,6 +71,7 @@ function paginate<T>(
   return ok({ data, nextCursor: next < all.length ? encodeCursor(next) : null });
 }
 
+const noEarnings = () => error(404, { code: 'NOT_FOUND', message: 'No mock earnings' });
 const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders' });
 const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
 
@@ -85,8 +88,8 @@ const route = (method: string, path: string, handler: Handler) => {
 
 const routes = [
   // Auth
-  route('POST', '/v1/auth/otp/request', ({ server, body, flags }) =>
-    server.requestOtp(body, flags),
+  route('POST', '/v1/auth/otp/request', ({ server, body, flags, authorization }) =>
+    server.requestOtp(body, flags, authorization),
   ),
   route('POST', '/v1/auth/otp/verify', ({ server, body, flags }) => server.verifyOtp(body, flags)),
   route('POST', '/v1/auth/refresh', ({ server, body }) => server.refresh(body)),
@@ -251,6 +254,37 @@ const routes = [
     library ? library.createReport(authorization, body) : noLibrary(),
   ),
 
+  // Earnings and payouts (F7)
+  route('GET', '/v1/earnings/summary', ({ earnings, authorization }) =>
+    earnings ? earnings.summary(authorization) : noEarnings(),
+  ),
+  route('GET', '/v1/earnings/transactions', async ({ earnings, authorization, query }) => {
+    if (!earnings) return noEarnings();
+    const res = await earnings.transactions(authorization, query.get('type'));
+    return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
+  }),
+  route('POST', '/v1/earnings/statements', ({ earnings, authorization, body }) =>
+    earnings ? earnings.createStatement(authorization, body) : noEarnings(),
+  ),
+  route('GET', '/v1/banks', ({ earnings }) => (earnings ? earnings.banks() : noEarnings())),
+  route('POST', '/v1/payout-account/resolve', ({ earnings, authorization, body }) =>
+    earnings ? earnings.resolve(authorization, body) : noEarnings(),
+  ),
+  route('GET', '/v1/payout-account', ({ earnings, authorization }) =>
+    earnings ? earnings.getAccount(authorization) : noEarnings(),
+  ),
+  route('PUT', '/v1/payout-account', ({ earnings, authorization, body, headers }) =>
+    earnings ? earnings.putAccount(authorization, body, headers['x-step-up-token']) : noEarnings(),
+  ),
+  route('GET', '/v1/payouts', async ({ earnings, authorization, query }) => {
+    if (!earnings) return noEarnings();
+    const res = await earnings.payouts(authorization);
+    return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
+  }),
+  route('GET', '/v1/payouts/{id}', ({ earnings, authorization, params }) =>
+    earnings ? earnings.payout(authorization, params.id ?? '') : noEarnings(),
+  ),
+
   // Checkout (F6). Webhooks are backend-only: the mock's provider events go straight to
   // MockOrderServer.handleEvent, never through HTTP from the app.
   route('POST', '/v1/orders', ({ orders, authorization, body, headers, flags }) =>
@@ -340,6 +374,7 @@ export async function handleMockRequest(
     products: MockProductServer;
     library?: MockLibraryServer;
     orders?: MockOrderServer;
+    earnings?: MockEarningsServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -364,6 +399,7 @@ export async function handleMockRequest(
       products: options.products,
       library: options.library,
       orders: options.orders,
+      earnings: options.earnings,
       headers: request.headers ?? {},
     });
   }
