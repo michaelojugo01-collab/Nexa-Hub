@@ -590,6 +590,7 @@ export class MockEarningsServer {
       today: { salesCount: today.length, net: money(this.sum(today)) },
       firstSale: first ? { transactionId: first.id, at: this.iso(first.createdAt) } : null,
       feeLabel: FEE_LABEL,
+      onHold: null,
     });
   }
 

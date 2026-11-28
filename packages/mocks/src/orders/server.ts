@@ -255,7 +255,25 @@ export class MockOrderServer {
       createdAt: o.createdAt,
       paidAt: o.paidAt,
       fulfilledAt: o.fulfilledAt,
+      timeline: this.orderEvents(o),
+      dispute: null,
     };
+  }
+
+  /** The order's own timeline events (placed, paid, in the library). */
+  private orderEvents(o: OrderRecord): Order['timeline'] {
+    const event = (n: number, at: string, actor: 'buyer' | 'system', type: string) => ({
+      id: `tl_${o.id}_${n}`,
+      at,
+      actor,
+      type: type as Order['timeline'][number]['type'],
+      note: null,
+      evidence: [],
+    });
+    const events = [event(1, o.createdAt, 'buyer', 'order_placed')];
+    if (o.paidAt) events.push(event(2, o.paidAt, 'system', 'payment_received'));
+    if (o.fulfilledAt) events.push(event(3, o.fulfilledAt, 'system', 'added_to_library'));
+    return events;
   }
 
   private async storeName(slug: string) {

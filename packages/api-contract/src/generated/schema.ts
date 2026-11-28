@@ -990,6 +990,255 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/orders/{id}/refund-request': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a problem with an order and ask for a refund
+     * @description Opens a refund request (a dispute of kind `request`) on a paid digital order. The server
+     *     decides everything: whether a refund is allowed (the 7-day window from payment, "not
+     *     substantially used", one request per order, the buyer's history), the amount (always the
+     *     full price, no partial refunds) and every later outcome. The app never works any of this
+     *     out; it shows the answer, and asks GET /v1/orders/{id}/refund-eligibility first so it
+     *     can explain a refusal before the buyer types anything.
+     *
+     *     Abuse limits (refund rate per buyer) exist on the server only. A buyer over the limit
+     *     gets REFUND_NOT_ALLOWED with a neutral message; the thresholds are never returned.
+     *
+     *     Disputes are an order timeline with notes, not a chat: there is no buyer–seller
+     *     messaging. The seller has 48 hours to answer (default, not final); after that the
+     *     request goes to Nexa automatically. Nexa (admin) has final authority.
+     */
+    post: operations['createRefundRequest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/refund-eligibility': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Can this order be refunded, and if not, why (proposed)
+     * @description PROPOSED. The same checks POST refund-request makes, without opening anything, so the
+     *     app can explain a "no" in plain words before the buyer sends. Pass `reason` once the
+     *     buyer picked one (some checks depend on it: "Didn't get access" and "Charged twice" are
+     *     not refused for use). Always 200; `allowed` says yes or no. The app shows `message`
+     *     and never decides eligibility itself.
+     */
+    get: operations['getRefundEligibility'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/disputes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Refund requests and chargebacks, for the buyer or the seller (proposed)
+     * @description PROPOSED. `role=buyer`: the signed-in buyer's requests (Profile → My requests).
+     *     `role=seller`: requests and chargebacks on the seller's orders. `status` groups:
+     *     open (waiting for the seller, or the seller declined and the buyer can still ask Nexa,
+     *     or a refund is being retried), escalated (Nexa is deciding: escalated, open
+     *     chargebacks), closed (everything final). Newest first. `needsAttention` is the number
+     *     of the seller's cases waiting for them (the Store tab badge), worked out by the server.
+     */
+    get: operations['listDisputes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/disputes/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One refund request or chargeback, with its timeline (proposed)
+     * @description PROPOSED. For the buyer of the order or the seller of the product. Seller-only fields
+     *     (`earningsEffect`, `usage`) are null for the buyer. The `can*` flags say what the viewer
+     *     may do now; the app shows only those actions.
+     */
+    get: operations['getDispute'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/disputes/{id}/evidence': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    /** The case's evidence (photos and screenshots) */
+    get: operations['listDisputeEvidence'];
+    put?: never;
+    /**
+     * Attach uploaded evidence to the case
+     * @description Evidence is uploaded first with POST /v1/evidence/uploads (pre-signed PUT), then
+     *     attached here by id. Images only (JPEG, PNG, WebP), 10 MB each, 5 per side per case
+     *     (defaults, not final). Each attachment is a timeline event.
+     */
+    post: operations['addDisputeEvidence'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/disputes/{id}/respond': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The seller approves or declines a refund request (proposed)
+     * @description PROPOSED. Seller only, while `canRespond`. Approve → the server refunds the full price
+     *     through the provider, revokes the buyer's access and records a negative entry in the
+     *     seller's earnings, all together. Decline needs a reason; the buyer can then ask Nexa to
+     *     review, and Nexa's decision is final. After the 48-hour deadline the answer is
+     *     RESPONSE_DEADLINE_PASSED (the case already went to Nexa).
+     */
+    post: operations['respondToDispute'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/disputes/{id}/notes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a note to the case's timeline (proposed)
+     * @description PROPOSED. Either side, while `canAddNote`. A note is a timeline event that Nexa reads
+     *     when deciding; it is not a message to the other side and there are no replies.
+     */
+    post: operations['addDisputeNote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/disputes/{id}/escalate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The buyer asks Nexa to review a declined request (proposed)
+     * @description PROPOSED. Buyer only, while `canEscalate` (7 days after a decline, default).
+     */
+    post: operations['escalateDispute'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/disputes/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The buyer cancels an open request (proposed)
+     * @description PROPOSED. Buyer only, while `canCancel`. The order goes back to how it was.
+     */
+    post: operations['cancelDispute'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/evidence/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pre-signed upload for one evidence image (proposed)
+     * @description PROPOSED. Same pattern as store images: the app PUTs the file straight to `uploadUrl`
+     *     with `headers`, then sends `uploadId` as an evidence id (in refund-request, evidence,
+     *     notes or respond). Images only (JPEG, PNG, WebP), up to 10 MB (defaults, not final).
+     */
+    post: operations['requestEvidenceUpload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/webhooks/flutterwave': {
     parameters: {
       query?: never;
@@ -1208,10 +1457,11 @@ export interface components {
       /** @example We couldn’t find that store. */
       message: string;
       /**
-       * @description PROPOSED (F6). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
-       *     ALREADY_OWNED → `entitlementId`.
+       * @description PROPOSED (F6, F8). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
+       *     ALREADY_OWNED → `entitlementId`; REFUND_ALREADY_REQUESTED → `disputeId`.
        */
       details?: {
+        disputeId?: string;
         currentPrice?: components['schemas']['Money'];
         entitlementId?: string;
       };
@@ -2078,6 +2328,13 @@ export interface components {
       paidAt: string | null;
       /** Format: date-time */
       fulfilledAt: string | null;
+      /**
+       * @description F8. Every state change of the order and of its refund request or chargeback, oldest
+       *     first, each with who (actor), what and when.
+       */
+      timeline: components['schemas']['TimelineEvent'][];
+      /** @description F8. The latest refund request or chargeback, or null. */
+      dispute: components['schemas']['DisputeRef'] | null;
     };
     OrderPage: {
       data: components['schemas']['Order'][];
@@ -2097,10 +2354,227 @@ export interface components {
       isOwnProduct: boolean;
     };
     /**
-     * @description pending = in the hold period; available = will go in the next payout; paid.
+     * @description cant_open = "Can't open or broken file"; not_as_described; no_access = "Didn't get
+     *     access"; charged_twice; other = "Something else".
      * @enum {string}
      */
-    EarningsStatus: 'pending' | 'available' | 'paid';
+    RefundReason: 'cant_open' | 'not_as_described' | 'no_access' | 'charged_twice' | 'other';
+    /**
+     * @description request = the buyer asked in the app; chargeback = the buyer's bank opened a dispute.
+     * @enum {string}
+     */
+    DisputeKind: 'request' | 'chargeback';
+    /**
+     * @description requested → seller_approved | seller_declined | escalated (48 h without an answer).
+     *     seller_declined → escalated (the buyer asks Nexa) | closed (not asked in 7 days).
+     *     escalated → decided_refund | decided_no_refund (Nexa, final). seller_approved and
+     *     decided_refund → refunding → refunded | refund_failed (retried by the server).
+     *     requested, seller_declined and escalated → cancelled (the buyer). chargeback_open →
+     *     refunded (the seller lost) | closed (the seller won). Order states (Part 5): escalated
+     *     and chargeback_open make the order `disputed`; refunded makes it `refunded`; closed,
+     *     cancelled and decided_no_refund put it back as it was.
+     * @enum {string}
+     */
+    DisputeStatus:
+      | 'requested'
+      | 'seller_approved'
+      | 'seller_declined'
+      | 'escalated'
+      | 'decided_refund'
+      | 'decided_no_refund'
+      | 'refunding'
+      | 'refunded'
+      | 'refund_failed'
+      | 'closed'
+      | 'cancelled'
+      | 'chargeback_open';
+    /** @enum {string} */
+    DisputeListStatus: 'open' | 'escalated' | 'closed';
+    /** @enum {string} */
+    TimelineActor: 'buyer' | 'seller' | 'admin' | 'system';
+    /** @enum {string} */
+    TimelineEventType:
+      | 'order_placed'
+      | 'payment_received'
+      | 'added_to_library'
+      | 'refund_requested'
+      | 'note_added'
+      | 'evidence_added'
+      | 'seller_approved'
+      | 'seller_declined'
+      | 'escalated'
+      | 'auto_escalated'
+      | 'admin_decided_refund'
+      | 'admin_decided_no_refund'
+      | 'refund_started'
+      | 'refunded'
+      | 'refund_failed'
+      | 'refund_retried'
+      | 'access_removed'
+      | 'earnings_adjusted'
+      | 'cancelled'
+      | 'closed'
+      | 'chargeback_opened'
+      | 'chargeback_won'
+      | 'chargeback_lost';
+    Evidence: {
+      id: string;
+      /**
+       * Format: uri
+       * @description Signed and short-lived. Never cache or log it.
+       */
+      url: string;
+      contentType: string;
+      sizeBytes: number;
+      addedBy: components['schemas']['TimelineActor'];
+      /** Format: date-time */
+      addedAt: string;
+    };
+    EvidencePage: {
+      data: components['schemas']['Evidence'][];
+      nextCursor: string | null;
+    };
+    /** @description One state change or note. Who (actor), what (type), when (at). */
+    TimelineEvent: {
+      id: string;
+      /** Format: date-time */
+      at: string;
+      actor: components['schemas']['TimelineActor'];
+      type: components['schemas']['TimelineEventType'];
+      /** @description The note, decline reason or decision note, in the author's words. */
+      note: string | null;
+      evidence: components['schemas']['Evidence'][];
+    };
+    /** @description The refund, once there is one. The amount is always the full price (server). */
+    RefundInfo: {
+      amount: components['schemas']['Money'];
+      method: components['schemas']['PaymentMethod'];
+      /** @example your card ending 4081 */
+      destination: string;
+      /** @enum {string} */
+      status: 'processing' | 'succeeded' | 'failed';
+      /** @example Banks usually take 5 to 10 working days to show it. */
+      timingNote: string | null;
+      failureMessage: string | null;
+      /** Format: date-time */
+      completedAt: string | null;
+    };
+    /** @description The order's latest refund request or chargeback. */
+    DisputeRef: {
+      id: string;
+      kind: components['schemas']['DisputeKind'];
+      status: components['schemas']['DisputeStatus'];
+      /** @description Not final yet (server). */
+      open: boolean;
+    };
+    Dispute: {
+      id: string;
+      orderId: string;
+      kind: components['schemas']['DisputeKind'];
+      status: components['schemas']['DisputeStatus'];
+      open: boolean;
+      /** @enum {string} */
+      viewerRole: 'buyer' | 'seller';
+      /** @description Null for chargebacks. */
+      reason: components['schemas']['RefundReason'] | null;
+      details: string | null;
+      item: components['schemas']['OrderItem'];
+      price: components['schemas']['Money'];
+      /** Format: date-time */
+      orderedAt: string;
+      buyerFirstName: string | null;
+      /**
+       * Format: date-time
+       * @description While `requested`, the seller's deadline (48 h, default).
+       */
+      respondBy: string | null;
+      /**
+       * Format: date-time
+       * @description After a decline, until when the buyer can ask Nexa (7 days, default).
+       */
+      escalateUntil: string | null;
+      canRespond: boolean;
+      canEscalate: boolean;
+      canCancel: boolean;
+      canAddNote: boolean;
+      declineReason: string | null;
+      /** @description Nexa's note with its final decision. */
+      decisionNote: string | null;
+      refund: components['schemas']['RefundInfo'] | null;
+      /** @description Seller only. What this does to the seller's earnings, from the server. */
+      earningsEffect: {
+        amount: components['schemas']['Money'];
+        /** @example ₦14,240 will be removed from your earnings. */
+        message: string;
+      } | null;
+      /** @description Seller only. How much the buyer used, as the server measured it. */
+      usage: {
+        /** @example Read 2 of 12 pages · not downloaded */
+        summary: string;
+      } | null;
+      evidence: components['schemas']['Evidence'][];
+      /** @description Oldest first. */
+      timeline: components['schemas']['TimelineEvent'][];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      closedAt: string | null;
+    };
+    DisputePage: {
+      data: components['schemas']['Dispute'][];
+      nextCursor: string | null;
+      /** @description role=seller only (0 for buyers). Cases waiting for the seller. */
+      needsAttention: number;
+    };
+    RefundRequestCreate: {
+      reason: components['schemas']['RefundReason'];
+      details?: string;
+      evidenceIds?: string[];
+    };
+    RefundEligibility: {
+      allowed: boolean;
+      /**
+       * @description When not allowed: REFUND_WINDOW_CLOSED, CONTENT_SUBSTANTIALLY_USED,
+       *     REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE.
+       */
+      code: string | null;
+      /** @description Plain words for the buyer, with the date where it matters. */
+      message: string | null;
+      /**
+       * Format: date-time
+       * @description The last moment a request can be sent (7 days after payment, default).
+       */
+      deadline: string | null;
+      /** Format: date-time */
+      orderedAt: string;
+      /** @description With REFUND_ALREADY_REQUESTED, the existing request. */
+      disputeId: string | null;
+    };
+    DisputeResponse: {
+      /** @enum {string} */
+      decision: 'approve' | 'decline';
+      /** @description Required to decline. */
+      reason?: string;
+      evidenceIds?: string[];
+    };
+    DisputeNoteCreate: {
+      note?: string;
+      evidenceIds?: string[];
+    };
+    EvidenceAdd: {
+      evidenceIds: string[];
+    };
+    EvidenceUploadRequest: {
+      /** @example image/jpeg */
+      contentType: string;
+      sizeBytes: number;
+    };
+    /**
+     * @description pending = in the hold period; available = will go in the next payout; paid;
+     *     on_hold (F8) = held while the buyer's bank disputes the payment (a chargeback).
+     * @enum {string}
+     */
+    EarningsStatus: 'pending' | 'available' | 'paid' | 'on_hold';
     /** @enum {string} */
     EarningsEntryType: 'sale' | 'refund' | 'reversal' | 'payout' | 'adjustment';
     /** @enum {string} */
@@ -2156,6 +2630,8 @@ export interface components {
       } | null;
       /** @example 5% + ₦10 */
       feeLabel: string;
+      /** @description F8. Held while a chargeback is open, or null when nothing is held. */
+      onHold: components['schemas']['Money'] | null;
     };
     /** @description One entry. Refunds and reversals have negative amounts. Every value comes from the server. */
     EarningsTransaction: {
@@ -2487,12 +2963,40 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description The order can't be refunded as asked (the server's reasons) */
+    RefundConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The evidence file is not allowed */
+    EvidenceProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The action isn't possible in the case's current state */
+    DisputeConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
     /** @description One per buy attempt (a UUID). Reused on retries. */
     IdempotencyKey: string;
     IdempotencyKeyOptional: string;
     OrderId: string;
+    DisputeId: string;
     EntitlementId: string;
   };
   requestBodies: never;
@@ -4300,6 +4804,328 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      429: components['responses']['RateLimited'];
+    };
+  };
+  createRefundRequest: {
+    parameters: {
+      query?: never;
+      header?: {
+        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      };
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "cant_open",
+         *       "details": "The PDF says it is damaged on my phone.",
+         *       "evidenceIds": [
+         *         "evd_01J0A"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['RefundRequestCreate'];
+      };
+    };
+    responses: {
+      /** @description The new request (buyer's view) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
+      400: components['responses']['EvidenceProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['RefundConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  getRefundEligibility: {
+    parameters: {
+      query?: {
+        reason?: components['schemas']['RefundReason'];
+      };
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RefundEligibility'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listDisputes: {
+    parameters: {
+      query: {
+        role: 'buyer' | 'seller';
+        status?: components['schemas']['DisputeListStatus'];
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DisputePage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The case */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listDisputeEvidence: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All evidence, oldest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EvidencePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  addDisputeEvidence: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EvidenceAdd'];
+      };
+    };
+    responses: {
+      /** @description The case with the new evidence */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
+      400: components['responses']['EvidenceProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['DisputeConflict'];
+    };
+  };
+  respondToDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DisputeResponse'];
+      };
+    };
+    responses: {
+      /** @description The case after the answer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['DisputeConflict'];
+    };
+  };
+  addDisputeNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DisputeNoteCreate'];
+      };
+    };
+    responses: {
+      /** @description The case with the note */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['DisputeConflict'];
+    };
+  };
+  escalateDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['DisputeNoteCreate'];
+      };
+    };
+    responses: {
+      /** @description The case, now with Nexa */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['DisputeConflict'];
+    };
+  };
+  cancelDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['DisputeId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cancelled case */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['DisputeConflict'];
+    };
+  };
+  requestEvidenceUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "contentType": "image/jpeg",
+         *       "sizeBytes": 412345
+         *     }
+         */
+        'application/json': components['schemas']['EvidenceUploadRequest'];
+      };
+    };
+    responses: {
+      /** @description Where to upload the file */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UploadTicket'];
+        };
+      };
+      400: components['responses']['EvidenceProblem'];
+      401: components['responses']['Unauthenticated'];
       429: components['responses']['RateLimited'];
     };
   };

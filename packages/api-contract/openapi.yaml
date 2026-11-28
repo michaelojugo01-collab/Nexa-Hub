@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.8.0
+  version: 0.9.0
   description: |
-    Contract v0.7 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.9 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
-    F5 (content delivery and buyer library), F6 (checkout and payments) and F7 (earnings and
-    payouts).
+    F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
+    payouts) and F8 (orders, refunds and disputes).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -37,6 +37,8 @@ tags:
   - name: Library
   - name: Checkout
   - name: Earnings
+  - name: Refunds
+    description: Refund requests, disputes (an order timeline, not a chat) and chargebacks.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -2029,6 +2031,392 @@ paths:
         '429':
           $ref: '#/components/responses/RateLimited'
 
+  # ── Refunds and disputes (F8) ──────────────────────────────────────────────
+  /v1/orders/{id}/refund-request:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Refunds]
+      operationId: createRefundRequest
+      summary: Report a problem with an order and ask for a refund
+      description: |
+        Opens a refund request (a dispute of kind `request`) on a paid digital order. The server
+        decides everything: whether a refund is allowed (the 7-day window from payment, "not
+        substantially used", one request per order, the buyer's history), the amount (always the
+        full price, no partial refunds) and every later outcome. The app never works any of this
+        out; it shows the answer, and asks GET /v1/orders/{id}/refund-eligibility first so it
+        can explain a refusal before the buyer types anything.
+
+        Abuse limits (refund rate per buyer) exist on the server only. A buyer over the limit
+        gets REFUND_NOT_ALLOWED with a neutral message; the thresholds are never returned.
+
+        Disputes are an order timeline with notes, not a chat: there is no buyer–seller
+        messaging. The seller has 48 hours to answer (default, not final); after that the
+        request goes to Nexa automatically. Nexa (admin) has final authority.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequestCreate'
+            example:
+              reason: cant_open
+              details: The PDF says it is damaged on my phone.
+              evidenceIds: [evd_01J0A]
+      responses:
+        '201':
+          description: The new request (buyer's view)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '400':
+          $ref: '#/components/responses/EvidenceProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/RefundConflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/orders/{id}/refund-eligibility:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Refunds]
+      operationId: getRefundEligibility
+      summary: Can this order be refunded, and if not, why (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. The same checks POST refund-request makes, without opening anything, so the
+        app can explain a "no" in plain words before the buyer sends. Pass `reason` once the
+        buyer picked one (some checks depend on it: "Didn't get access" and "Charged twice" are
+        not refused for use). Always 200; `allowed` says yes or no. The app shows `message`
+        and never decides eligibility itself.
+      parameters:
+        - name: reason
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/RefundReason'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundEligibility'
+              examples:
+                allowed:
+                  value:
+                    allowed: true
+                    code: null
+                    message: null
+                    deadline: '2026-12-03T10:00:00Z'
+                    orderedAt: '2026-11-26T10:00:00Z'
+                    disputeId: null
+                windowClosed:
+                  value:
+                    allowed: false
+                    code: REFUND_WINDOW_CLOSED
+                    message: Refunds can be requested within 7 days; this order was on 12 Nov.
+                    deadline: '2026-11-19T10:00:00Z'
+                    orderedAt: '2026-11-12T10:00:00Z'
+                    disputeId: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/disputes:
+    get:
+      tags: [Refunds]
+      operationId: listDisputes
+      summary: Refund requests and chargebacks, for the buyer or the seller (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. `role=buyer`: the signed-in buyer's requests (Profile → My requests).
+        `role=seller`: requests and chargebacks on the seller's orders. `status` groups:
+        open (waiting for the seller, or the seller declined and the buyer can still ask Nexa,
+        or a refund is being retried), escalated (Nexa is deciding: escalated, open
+        chargebacks), closed (everything final). Newest first. `needsAttention` is the number
+        of the seller's cases waiting for them (the Store tab badge), worked out by the server.
+      parameters:
+        - name: role
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [buyer, seller]
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DisputeListStatus'
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputePage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/disputes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DisputeId'
+    get:
+      tags: [Refunds]
+      operationId: getDispute
+      summary: One refund request or chargeback, with its timeline (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. For the buyer of the order or the seller of the product. Seller-only fields
+        (`earningsEffect`, `usage`) are null for the buyer. The `can*` flags say what the viewer
+        may do now; the app shows only those actions.
+      responses:
+        '200':
+          description: The case
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/disputes/{id}/evidence:
+    parameters:
+      - $ref: '#/components/parameters/DisputeId'
+    get:
+      tags: [Refunds]
+      operationId: listDisputeEvidence
+      summary: The case's evidence (photos and screenshots)
+      responses:
+        '200':
+          description: All evidence, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidencePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Refunds]
+      operationId: addDisputeEvidence
+      summary: Attach uploaded evidence to the case
+      description: |
+        Evidence is uploaded first with POST /v1/evidence/uploads (pre-signed PUT), then
+        attached here by id. Images only (JPEG, PNG, WebP), 10 MB each, 5 per side per case
+        (defaults, not final). Each attachment is a timeline event.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceAdd'
+      responses:
+        '201':
+          description: The case with the new evidence
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '400':
+          $ref: '#/components/responses/EvidenceProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DisputeConflict'
+
+  /v1/disputes/{id}/respond:
+    parameters:
+      - $ref: '#/components/parameters/DisputeId'
+    post:
+      tags: [Refunds]
+      operationId: respondToDispute
+      summary: The seller approves or declines a refund request (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Seller only, while `canRespond`. Approve → the server refunds the full price
+        through the provider, revokes the buyer's access and records a negative entry in the
+        seller's earnings, all together. Decline needs a reason; the buyer can then ask Nexa to
+        review, and Nexa's decision is final. After the 48-hour deadline the answer is
+        RESPONSE_DEADLINE_PASSED (the case already went to Nexa).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeResponse'
+            examples:
+              approve:
+                value: { decision: approve }
+              decline:
+                value:
+                  decision: decline
+                  reason: The file opens fine on every phone we tried; we sent a fresh copy.
+      responses:
+        '200':
+          description: The case after the answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DisputeConflict'
+
+  /v1/disputes/{id}/notes:
+    parameters:
+      - $ref: '#/components/parameters/DisputeId'
+    post:
+      tags: [Refunds]
+      operationId: addDisputeNote
+      summary: Add a note to the case's timeline (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Either side, while `canAddNote`. A note is a timeline event that Nexa reads
+        when deciding; it is not a message to the other side and there are no replies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeNoteCreate'
+      responses:
+        '201':
+          description: The case with the note
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DisputeConflict'
+
+  /v1/disputes/{id}/escalate:
+    parameters:
+      - $ref: '#/components/parameters/DisputeId'
+    post:
+      tags: [Refunds]
+      operationId: escalateDispute
+      summary: The buyer asks Nexa to review a declined request (proposed)
+      x-status: proposed
+      description: PROPOSED. Buyer only, while `canEscalate` (7 days after a decline, default).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeNoteCreate'
+      responses:
+        '200':
+          description: The case, now with Nexa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DisputeConflict'
+
+  /v1/disputes/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/DisputeId'
+    post:
+      tags: [Refunds]
+      operationId: cancelDispute
+      summary: The buyer cancels an open request (proposed)
+      x-status: proposed
+      description: PROPOSED. Buyer only, while `canCancel`. The order goes back to how it was.
+      responses:
+        '200':
+          description: The cancelled case
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DisputeConflict'
+
+  /v1/evidence/uploads:
+    post:
+      tags: [Refunds]
+      operationId: requestEvidenceUpload
+      summary: Pre-signed upload for one evidence image (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Same pattern as store images: the app PUTs the file straight to `uploadUrl`
+        with `headers`, then sends `uploadId` as an evidence id (in refund-request, evidence,
+        notes or respond). Images only (JPEG, PNG, WebP), up to 10 MB (defaults, not final).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceUploadRequest'
+            example: { contentType: image/jpeg, sizeBytes: 412345 }
+      responses:
+        '201':
+          description: Where to upload the file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          $ref: '#/components/responses/EvidenceProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
   /v1/webhooks/flutterwave:
     post:
       tags: [Webhooks]
@@ -2396,9 +2784,11 @@ components:
         details:
           type: object
           description: |
-            PROPOSED (F6). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
-            ALREADY_OWNED → `entitlementId`.
+            PROPOSED (F6, F8). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
+            ALREADY_OWNED → `entitlementId`; REFUND_ALREADY_REQUESTED → `disputeId`.
           properties:
+            disputeId:
+              type: string
             currentPrice:
               $ref: '#/components/schemas/Money'
             entitlementId:
@@ -4131,6 +4521,8 @@ components:
           createdAt,
           paidAt,
           fulfilledAt,
+          timeline,
+          dispute,
         ]
       properties:
         id:
@@ -4166,6 +4558,18 @@ components:
         fulfilledAt:
           type: [string, 'null']
           format: date-time
+        timeline:
+          type: array
+          description: |
+            F8. Every state change of the order and of its refund request or chargeback, oldest
+            first, each with who (actor), what and when.
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+        dispute:
+          description: F8. The latest refund request or chargeback, or null.
+          oneOf:
+            - $ref: '#/components/schemas/DisputeRef'
+            - type: 'null'
 
     OrderPage:
       type: object
@@ -4200,11 +4604,412 @@ components:
         isOwnProduct:
           type: boolean
 
+    # ── Refunds and disputes (F8) ──────────────────────────────────────────
+    RefundReason:
+      type: string
+      enum: [cant_open, not_as_described, no_access, charged_twice, other]
+      description: |
+        cant_open = "Can't open or broken file"; not_as_described; no_access = "Didn't get
+        access"; charged_twice; other = "Something else".
+
+    DisputeKind:
+      type: string
+      enum: [request, chargeback]
+      description: request = the buyer asked in the app; chargeback = the buyer's bank opened a dispute.
+
+    DisputeStatus:
+      type: string
+      enum:
+        [
+          requested,
+          seller_approved,
+          seller_declined,
+          escalated,
+          decided_refund,
+          decided_no_refund,
+          refunding,
+          refunded,
+          refund_failed,
+          closed,
+          cancelled,
+          chargeback_open,
+        ]
+      description: |
+        requested → seller_approved | seller_declined | escalated (48 h without an answer).
+        seller_declined → escalated (the buyer asks Nexa) | closed (not asked in 7 days).
+        escalated → decided_refund | decided_no_refund (Nexa, final). seller_approved and
+        decided_refund → refunding → refunded | refund_failed (retried by the server).
+        requested, seller_declined and escalated → cancelled (the buyer). chargeback_open →
+        refunded (the seller lost) | closed (the seller won). Order states (Part 5): escalated
+        and chargeback_open make the order `disputed`; refunded makes it `refunded`; closed,
+        cancelled and decided_no_refund put it back as it was.
+
+    DisputeListStatus:
+      type: string
+      enum: [open, escalated, closed]
+
+    TimelineActor:
+      type: string
+      enum: [buyer, seller, admin, system]
+
+    TimelineEventType:
+      type: string
+      enum:
+        [
+          order_placed,
+          payment_received,
+          added_to_library,
+          refund_requested,
+          note_added,
+          evidence_added,
+          seller_approved,
+          seller_declined,
+          escalated,
+          auto_escalated,
+          admin_decided_refund,
+          admin_decided_no_refund,
+          refund_started,
+          refunded,
+          refund_failed,
+          refund_retried,
+          access_removed,
+          earnings_adjusted,
+          cancelled,
+          closed,
+          chargeback_opened,
+          chargeback_won,
+          chargeback_lost,
+        ]
+
+    Evidence:
+      type: object
+      required: [id, url, contentType, sizeBytes, addedBy, addedAt]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          format: uri
+          description: Signed and short-lived. Never cache or log it.
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+        addedBy:
+          $ref: '#/components/schemas/TimelineActor'
+        addedAt:
+          type: string
+          format: date-time
+
+    EvidencePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        nextCursor:
+          type: [string, 'null']
+
+    TimelineEvent:
+      type: object
+      description: One state change or note. Who (actor), what (type), when (at).
+      required: [id, at, actor, type, note, evidence]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/TimelineActor'
+        type:
+          $ref: '#/components/schemas/TimelineEventType'
+        note:
+          type: [string, 'null']
+          description: The note, decline reason or decision note, in the author's words.
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+
+    RefundInfo:
+      type: object
+      description: The refund, once there is one. The amount is always the full price (server).
+      required: [amount, method, destination, status, timingNote, failureMessage, completedAt]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        destination:
+          type: string
+          example: your card ending 4081
+        status:
+          type: string
+          enum: [processing, succeeded, failed]
+        timingNote:
+          type: [string, 'null']
+          example: Banks usually take 5 to 10 working days to show it.
+        failureMessage:
+          type: [string, 'null']
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+
+    DisputeRef:
+      type: object
+      description: The order's latest refund request or chargeback.
+      required: [id, kind, status, open]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/DisputeKind'
+        status:
+          $ref: '#/components/schemas/DisputeStatus'
+        open:
+          type: boolean
+          description: Not final yet (server).
+
+    Dispute:
+      type: object
+      required:
+        [
+          id,
+          orderId,
+          kind,
+          status,
+          open,
+          viewerRole,
+          reason,
+          details,
+          item,
+          price,
+          orderedAt,
+          buyerFirstName,
+          respondBy,
+          escalateUntil,
+          canRespond,
+          canEscalate,
+          canCancel,
+          canAddNote,
+          declineReason,
+          decisionNote,
+          refund,
+          earningsEffect,
+          usage,
+          evidence,
+          timeline,
+          createdAt,
+          closedAt,
+        ]
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        kind:
+          $ref: '#/components/schemas/DisputeKind'
+        status:
+          $ref: '#/components/schemas/DisputeStatus'
+        open:
+          type: boolean
+        viewerRole:
+          type: string
+          enum: [buyer, seller]
+        reason:
+          description: Null for chargebacks.
+          oneOf:
+            - $ref: '#/components/schemas/RefundReason'
+            - type: 'null'
+        details:
+          type: [string, 'null']
+        item:
+          $ref: '#/components/schemas/OrderItem'
+        price:
+          $ref: '#/components/schemas/Money'
+        orderedAt:
+          type: string
+          format: date-time
+        buyerFirstName:
+          type: [string, 'null']
+        respondBy:
+          type: [string, 'null']
+          format: date-time
+          description: While `requested`, the seller's deadline (48 h, default).
+        escalateUntil:
+          type: [string, 'null']
+          format: date-time
+          description: After a decline, until when the buyer can ask Nexa (7 days, default).
+        canRespond:
+          type: boolean
+        canEscalate:
+          type: boolean
+        canCancel:
+          type: boolean
+        canAddNote:
+          type: boolean
+        declineReason:
+          type: [string, 'null']
+        decisionNote:
+          type: [string, 'null']
+          description: Nexa's note with its final decision.
+        refund:
+          oneOf:
+            - $ref: '#/components/schemas/RefundInfo'
+            - type: 'null'
+        earningsEffect:
+          description: Seller only. What this does to the seller's earnings, from the server.
+          oneOf:
+            - type: object
+              required: [amount, message]
+              properties:
+                amount:
+                  $ref: '#/components/schemas/Money'
+                message:
+                  type: string
+                  example: ₦14,240 will be removed from your earnings.
+            - type: 'null'
+        usage:
+          description: Seller only. How much the buyer used, as the server measured it.
+          oneOf:
+            - type: object
+              required: [summary]
+              properties:
+                summary:
+                  type: string
+                  example: Read 2 of 12 pages · not downloaded
+            - type: 'null'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        timeline:
+          type: array
+          description: Oldest first.
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+        createdAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: [string, 'null']
+          format: date-time
+
+    DisputePage:
+      type: object
+      required: [data, nextCursor, needsAttention]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dispute'
+        nextCursor:
+          type: [string, 'null']
+        needsAttention:
+          type: integer
+          description: role=seller only (0 for buyers). Cases waiting for the seller.
+
+    RefundRequestCreate:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          $ref: '#/components/schemas/RefundReason'
+        details:
+          type: string
+          maxLength: 500
+        evidenceIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+
+    RefundEligibility:
+      type: object
+      required: [allowed, code, message, deadline, orderedAt, disputeId]
+      properties:
+        allowed:
+          type: boolean
+        code:
+          type: [string, 'null']
+          description: |
+            When not allowed: REFUND_WINDOW_CLOSED, CONTENT_SUBSTANTIALLY_USED,
+            REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE.
+        message:
+          type: [string, 'null']
+          description: Plain words for the buyer, with the date where it matters.
+        deadline:
+          type: [string, 'null']
+          format: date-time
+          description: The last moment a request can be sent (7 days after payment, default).
+        orderedAt:
+          type: string
+          format: date-time
+        disputeId:
+          type: [string, 'null']
+          description: With REFUND_ALREADY_REQUESTED, the existing request.
+
+    DisputeResponse:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, decline]
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: Required to decline.
+        evidenceIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+
+    DisputeNoteCreate:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+        evidenceIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+
+    EvidenceAdd:
+      type: object
+      required: [evidenceIds]
+      properties:
+        evidenceIds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+
+    EvidenceUploadRequest:
+      type: object
+      required: [contentType, sizeBytes]
+      properties:
+        contentType:
+          type: string
+          example: image/jpeg
+        sizeBytes:
+          type: integer
+
     # ── Earnings and payouts (F7) ──────────────────────────────────────────
     EarningsStatus:
       type: string
-      enum: [pending, available, paid]
-      description: pending = in the hold period; available = will go in the next payout; paid.
+      enum: [pending, available, paid, on_hold]
+      description: |
+        pending = in the hold period; available = will go in the next payout; paid;
+        on_hold (F8) = held while the buyer's bank disputes the payment (a chargeback).
 
     EarningsEntryType:
       type: string
@@ -4258,6 +5063,7 @@ components:
           today,
           firstSale,
           feeLabel,
+          onHold,
         ]
       properties:
         pending:
@@ -4318,6 +5124,11 @@ components:
         feeLabel:
           type: string
           example: 5% + ₦10
+        onHold:
+          description: F8. Held while a chargeback is open, or null when nothing is held.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
 
     EarningsTransaction:
       type: object
@@ -4622,6 +5433,12 @@ components:
       required: true
       schema:
         type: string
+    DisputeId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
     EntitlementId:
       name: entitlementId
       in: path
@@ -4840,6 +5657,65 @@ components:
               value:
                 code: TIER_LIMIT_REACHED
                 message: You’ve reached ₦50,000 in payouts. Verify your identity to receive more.
+
+    RefundConflict:
+      description: The order can't be refunded as asked (the server's reasons)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            windowClosed:
+              value:
+                code: REFUND_WINDOW_CLOSED
+                message: Refunds can be requested within 7 days; this order was on 12 Nov.
+            used:
+              value:
+                code: CONTENT_SUBSTANTIALLY_USED
+                message: Most of this was already used (10 of 12 pages read), so it can’t be refunded.
+            already:
+              value:
+                code: REFUND_ALREADY_REQUESTED
+                message: You already asked for a refund on this order.
+                details: { disputeId: dsp_01J0A }
+            notAllowed:
+              value:
+                code: REFUND_NOT_ALLOWED
+                message: We can’t take a refund request for this order in the app. Get help and our team will look at it.
+            notEligible:
+              value:
+                code: ORDER_NOT_ELIGIBLE
+                message: This order can’t be refunded.
+    EvidenceProblem:
+      description: The evidence file is not allowed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            tooLarge:
+              value: { code: EVIDENCE_TOO_LARGE, message: Each photo can be up to 10 MB. }
+            typeNotAllowed:
+              value:
+                code: EVIDENCE_TYPE_NOT_ALLOWED
+                message: Add a photo or screenshot (JPEG, PNG or WebP).
+            tooMany:
+              value: { code: EVIDENCE_LIMIT_REACHED, message: You can add up to 5 photos. }
+            validation:
+              value: { code: VALIDATION_ERROR, message: Choose what went wrong. }
+    DisputeConflict:
+      description: The action isn't possible in the case's current state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            deadlinePassed:
+              value:
+                code: RESPONSE_DEADLINE_PASSED
+                message: The 48 hours to answer have passed, so Nexa will decide. You can still add a note or evidence.
+            notOpen:
+              value: { code: DISPUTE_NOT_OPEN, message: This request is already closed. }
 
   examples:
     MeSeller:
@@ -5083,6 +5959,9 @@ components:
         createdAt: '2026-11-28T10:00:00Z'
         paidAt: null
         fulfilledAt: null
+        timeline:
+          - { id: tl_1, at: '2026-11-28T10:00:00Z', actor: buyer, type: order_placed, note: null, evidence: [] }
+        dispute: null
     OrderFulfilled:
       value:
         id: ord_9Kq1
@@ -5119,6 +5998,11 @@ components:
         createdAt: '2026-11-28T10:00:00Z'
         paidAt: '2026-11-28T10:00:40Z'
         fulfilledAt: '2026-11-28T10:00:41Z'
+        timeline:
+          - { id: tl_1, at: '2026-11-28T10:00:00Z', actor: buyer, type: order_placed, note: null, evidence: [] }
+          - { id: tl_2, at: '2026-11-28T10:00:40Z', actor: system, type: payment_received, note: null, evidence: [] }
+          - { id: tl_3, at: '2026-11-28T10:00:41Z', actor: system, type: added_to_library, note: null, evidence: [] }
+        dispute: null
     EarningsSummaryBusy:
       value:
         pending: { amountKobo: 1243000, currency: NGN }
@@ -5135,6 +6019,7 @@ components:
         today: { salesCount: 3, net: { amountKobo: 1120500, currency: NGN } }
         firstSale: { transactionId: txn_001, at: '2026-08-02T10:00:00Z' }
         feeLabel: 5% + ₦10
+        onHold: null
     EarningsSummaryBelowMinimum:
       value:
         pending: { amountKobo: 0, currency: NGN }
@@ -5155,3 +6040,4 @@ components:
         today: { salesCount: 0, net: { amountKobo: 0, currency: NGN } }
         firstSale: { transactionId: txn_9k, at: '2026-11-20T10:00:00Z' }
         feeLabel: 5% + ₦10
+        onHold: null

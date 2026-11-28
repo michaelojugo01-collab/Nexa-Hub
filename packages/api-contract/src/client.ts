@@ -107,6 +107,24 @@ export type Payout = Schemas['Payout'];
 export type PayoutPage = Schemas['PayoutPage'];
 export type PayoutDetail = Schemas['PayoutDetail'];
 export type StepUpGrant = Schemas['StepUpGrant'];
+export type RefundReason = Schemas['RefundReason'];
+export type DisputeKind = Schemas['DisputeKind'];
+export type DisputeStatus = Schemas['DisputeStatus'];
+export type DisputeListStatus = Schemas['DisputeListStatus'];
+export type TimelineActor = Schemas['TimelineActor'];
+export type TimelineEventType = Schemas['TimelineEventType'];
+export type TimelineEvent = Schemas['TimelineEvent'];
+export type Evidence = Schemas['Evidence'];
+export type EvidencePage = Schemas['EvidencePage'];
+export type RefundInfo = Schemas['RefundInfo'];
+export type DisputeRef = Schemas['DisputeRef'];
+export type Dispute = Schemas['Dispute'];
+export type DisputePage = Schemas['DisputePage'];
+export type RefundRequestCreate = Schemas['RefundRequestCreate'];
+export type RefundEligibility = Schemas['RefundEligibility'];
+export type DisputeResponse = Schemas['DisputeResponse'];
+export type DisputeNoteCreate = Schemas['DisputeNoteCreate'];
+export type EvidenceUploadRequest = Schemas['EvidenceUploadRequest'];
 export type ApiErrorDetails = NonNullable<ApiErrorBody['details']>;
 export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
@@ -455,6 +473,42 @@ export function createApiClient(options: ApiClientOptions) {
       request<OrderPage>('GET', '/v1/orders', { query }),
     resendReceiptEmail: (id: string) =>
       request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
+
+    // Refunds and disputes (F8). The server decides eligibility, amounts and outcomes.
+    getRefundEligibility: (orderId: string, reason?: RefundReason) =>
+      request<RefundEligibility>(
+        'GET',
+        `/v1/orders/${encodeURIComponent(orderId)}/refund-eligibility`,
+        { query: { reason } },
+      ),
+    createRefundRequest: (orderId: string, body: RefundRequestCreate, idempotencyKey?: string) =>
+      request<Dispute>('POST', `/v1/orders/${encodeURIComponent(orderId)}/refund-request`, {
+        body,
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
+    listDisputes: (query: {
+      role: 'buyer' | 'seller';
+      status?: DisputeListStatus;
+      cursor?: string;
+      limit?: number;
+    }) => request<DisputePage>('GET', '/v1/disputes', { query }),
+    getDispute: (id: string) => request<Dispute>('GET', `/v1/disputes/${encodeURIComponent(id)}`),
+    listDisputeEvidence: (id: string) =>
+      request<EvidencePage>('GET', `/v1/disputes/${encodeURIComponent(id)}/evidence`),
+    addDisputeEvidence: (id: string, evidenceIds: string[]) =>
+      request<Dispute>('POST', `/v1/disputes/${encodeURIComponent(id)}/evidence`, {
+        body: { evidenceIds },
+      }),
+    respondToDispute: (id: string, body: DisputeResponse) =>
+      request<Dispute>('POST', `/v1/disputes/${encodeURIComponent(id)}/respond`, { body }),
+    addDisputeNote: (id: string, body: DisputeNoteCreate) =>
+      request<Dispute>('POST', `/v1/disputes/${encodeURIComponent(id)}/notes`, { body }),
+    escalateDispute: (id: string, body: DisputeNoteCreate = {}) =>
+      request<Dispute>('POST', `/v1/disputes/${encodeURIComponent(id)}/escalate`, { body }),
+    cancelDispute: (id: string) =>
+      request<Dispute>('POST', `/v1/disputes/${encodeURIComponent(id)}/cancel`),
+    requestEvidenceUpload: (body: EvidenceUploadRequest) =>
+      request<UploadTicket>('POST', '/v1/evidence/uploads', { body }),
   };
 }
 

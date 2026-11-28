@@ -135,3 +135,29 @@ export const EarningsErrorCode = {
   PAYOUTS_DISABLED: 'PAYOUTS_DISABLED',
   TIER_LIMIT_REACHED: 'TIER_LIMIT_REACHED',
 } as const;
+
+// ── Refunds and disputes (F8) ───────────────────────────────────────────────
+// The server decides whether a refund is allowed, the amount and every outcome. These are
+// only the request-format limits, mirrored so the app can stop a file before uploading it.
+
+export const REFUND_DETAILS_MAX = 500;
+export const DISPUTE_NOTE_MAX = 500;
+export const DECLINE_REASON_MIN = 10;
+/** PROPOSED (default, not final): evidence images, 10 MB each, 5 per side per case. */
+export const EVIDENCE_MAX_BYTES = 10 * 1024 * 1024;
+export const EVIDENCE_MAX_LABEL = '10 MB';
+export const EVIDENCE_MAX_FILES = 5;
+
+/** Error codes of the refund and dispute endpoints (openapi.yaml, F8). */
+export const RefundErrorCode = {
+  REFUND_WINDOW_CLOSED: 'REFUND_WINDOW_CLOSED',
+  CONTENT_SUBSTANTIALLY_USED: 'CONTENT_SUBSTANTIALLY_USED',
+  REFUND_ALREADY_REQUESTED: 'REFUND_ALREADY_REQUESTED',
+  REFUND_NOT_ALLOWED: 'REFUND_NOT_ALLOWED',
+  ORDER_NOT_ELIGIBLE: 'ORDER_NOT_ELIGIBLE',
+  EVIDENCE_TOO_LARGE: 'EVIDENCE_TOO_LARGE',
+  EVIDENCE_TYPE_NOT_ALLOWED: 'EVIDENCE_TYPE_NOT_ALLOWED',
+  EVIDENCE_LIMIT_REACHED: 'EVIDENCE_LIMIT_REACHED',
+  RESPONSE_DEADLINE_PASSED: 'RESPONSE_DEADLINE_PASSED',
+  DISPUTE_NOT_OPEN: 'DISPUTE_NOT_OPEN',
+} as const;

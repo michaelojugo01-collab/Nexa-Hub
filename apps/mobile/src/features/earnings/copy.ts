@@ -1,4 +1,9 @@
-import type { EarningsEntryType, NoPayoutReason, PayoutStatus } from '@nexa/api-contract';
+import type {
+  EarningsEntryType,
+  EarningsStatus,
+  NoPayoutReason,
+  PayoutStatus,
+} from '@nexa/api-contract';
 
 /**
  * EVERY user-facing word of the earnings and payouts module (F7), in one place, so it can be
@@ -72,7 +77,12 @@ export const copy = {
     payout: 'Payout',
     adjustment: 'Adjustment',
   } satisfies Record<EarningsEntryType, string>,
-  entryStatus: { pending: 'Pending', available: 'Available', paid: 'Paid' },
+  entryStatus: {
+    pending: 'Pending',
+    available: 'Available',
+    paid: 'Paid',
+    on_hold: 'On hold',
+  } satisfies Record<EarningsStatus, string>,
   row: {
     from: (buyer: string) => `from ${buyer}`,
     payoutTo: (account: string) => `To ${account}`,
