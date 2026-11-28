@@ -94,3 +94,24 @@ export const LibraryErrorCode = {
   NOT_DOWNLOADABLE: 'NOT_DOWNLOADABLE',
   DEVICE_REMOVAL_LIMITED: 'DEVICE_REMOVAL_LIMITED',
 } as const;
+
+// ── Checkout (F6) ───────────────────────────────────────────────────────────
+
+/** Error codes of the checkout endpoints (openapi.yaml, F6). */
+export const CheckoutErrorCode = {
+  ALREADY_OWNED: 'ALREADY_OWNED',
+  OWN_PRODUCT: 'OWN_PRODUCT',
+  PRODUCT_UNAVAILABLE: 'PRODUCT_UNAVAILABLE',
+  PRICE_CHANGED: 'PRICE_CHANGED',
+  CHECKOUT_DISABLED: 'CHECKOUT_DISABLED',
+  PAYMENT_EXPIRED: 'PAYMENT_EXPIRED',
+  IDEMPOTENCY_CONFLICT: 'IDEMPOTENCY_CONFLICT',
+  RATE_LIMITED: 'RATE_LIMITED',
+  ORDER_ALREADY_PAID: 'ORDER_ALREADY_PAID',
+} as const;
+
+/** Final payment states: nothing changes after these. */
+export const FINAL_PAYMENT_STATUSES = ['successful', 'failed', 'cancelled', 'expired'] as const;
+
+/** The app's return address after the hosted checkout. A redirect only means "go and ask". */
+export const CHECKOUT_RETURN_PATH = 'checkout/return';

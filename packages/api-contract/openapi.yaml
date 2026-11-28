@@ -1,11 +1,11 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.6.0
+  version: 0.7.0
   description: |
-    Contract v0.6 — endpoints for F0 (discovery), F1 (accounts and authentication),
-    F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue) and
-    F5 (content delivery and buyer library).
+    Contract v0.7 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
+    F5 (content delivery and buyer library) and F6 (checkout and payments).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -34,6 +34,9 @@ tags:
   - name: Products
   - name: Public web
   - name: Library
+  - name: Checkout
+  - name: Webhooks
+    description: Backend only. The app never calls these.
 
 paths:
   /v1/auth/otp/request:
@@ -1805,6 +1808,278 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  # ── Checkout (F6) ─────────────────────────────────────────────────────────
+  /v1/orders:
+    post:
+      tags: [Checkout]
+      operationId: createOrder
+      summary: Start buying one product (price and fee snapshot)
+      description: |
+        One product from one seller. The server takes a snapshot of the price, the platform fee
+        (5% of the price, rounded, plus ₦10) and the seller's net, all in kobo. The buyer pays
+        exactly `price`; the fee comes out of the seller's share. The app never calculates any
+        of these.
+
+        `expectedPrice` is the price the buyer saw. If the product's price is different now,
+        the server answers 409 PRICE_CHANGED with the current price in `details.currentPrice`
+        and creates nothing.
+
+        Requires an `Idempotency-Key` (one per buy attempt): the same key returns the same order,
+        never a second one; the same key with a different body is IDEMPOTENCY_CONFLICT.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+            example:
+              productId: prd_006
+              expectedPrice: { amountKobo: 350000, currency: NGN }
+      responses:
+        '201':
+          description: The order (pending, not paid)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                pending:
+                  $ref: '#/components/examples/OrderPending'
+        '200':
+          description: The same order again (repeated Idempotency-Key)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/OrderConflict'
+        '410':
+          $ref: '#/components/responses/ProductUnavailable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/CheckoutDisabled'
+    get:
+      tags: [Checkout]
+      operationId: listOrders
+      summary: The buyer's orders (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (order history). Newest first. Only orders with at least one payment attempt
+        (an order the buyer never tried to pay is left out). `status` filters by what the chips
+        show: paid (paid, fulfilled, completed), pending, failed (pending with a failed,
+        cancelled or expired payment), refunded, disputed.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderFilter'
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Checkout]
+      operationId: getOrder
+      summary: One order with its status and payment status
+      description: |
+        The only source of truth for "did it work". The app asks here after the hosted checkout
+        (redirect or not), on start for orders still open, and when the app comes back to the
+        foreground. A redirect back to the app proves nothing.
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                pending:
+                  $ref: '#/components/examples/OrderPending'
+                fulfilled:
+                  $ref: '#/components/examples/OrderFulfilled'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/orders/{id}/pay:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Checkout]
+      operationId: payOrder
+      summary: Start a payment (hosted checkout)
+      description: |
+        Starts a payment attempt with the provider (Flutterwave; Paystack can take over) and
+        returns the hosted checkout URL to open in the in-app browser. The provider redirects to
+        `returnUrl` (the app's scheme) when it is done; the app then asks GET /v1/orders/{id}.
+
+        Pay again: send this again for the same order while it is `pending` (after a failed,
+        cancelled or expired attempt). It keeps the snapshot price; if the product's price
+        changed since, the answer is PRICE_CHANGED and the app starts a new order.
+        An optional `Idempotency-Key` makes a double tap return the same attempt.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayRequest'
+            example: { method: bank_transfer }
+      responses:
+        '200':
+          description: The payment attempt and where to pay
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentStart'
+              example:
+                paymentId: pay_7Hc2
+                reference: NXH-7HC2-9QW1
+                method: bank_transfer
+                status: initiated
+                checkoutUrl: https://checkout.flutterwave.com/v3/hosted/pay/nxh-7hc2
+                returnUrl: nexahub://checkout/return?order=ord_9Kq1
+                expiresAt: '2026-11-28T10:30:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderConflict'
+        '410':
+          $ref: '#/components/responses/ProductUnavailable'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/CheckoutDisabled'
+
+  /v1/orders/{id}/receipt-email:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Checkout]
+      operationId: resendReceiptEmail
+      summary: Email the receipt again (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Paid orders only, to the buyer's verified email. At most once a minute.
+      responses:
+        '202':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptEmailSent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Not paid yet, or no verified email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notPaid:
+                  value: { code: ORDER_NOT_PAID, message: There’s no receipt until it’s paid. }
+                noEmail:
+                  value: { code: EMAIL_REQUIRED, message: Add and verify an email first. }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/webhooks/flutterwave:
+    post:
+      tags: [Webhooks]
+      operationId: flutterwaveWebhook
+      summary: Flutterwave payment events (backend only)
+      x-internal: true
+      description: |
+        BACKEND ONLY. The app never calls this. The server checks the `verif-hash` signature,
+        verifies the transaction with the provider before fulfilling, records every event in
+        payment_events and handles duplicates and out-of-order events idempotently: an order is
+        fulfilled exactly once.
+      security:
+        - {}
+      parameters:
+        - name: verif-hash
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Accepted (also for duplicates)
+        '401':
+          description: Bad signature
+
+  /v1/webhooks/paystack:
+    post:
+      tags: [Webhooks]
+      operationId: paystackWebhook
+      summary: Paystack payment events (backend only, failover)
+      x-internal: true
+      description: BACKEND ONLY. Same rules as the Flutterwave webhook; `x-paystack-signature`.
+      security:
+        - {}
+      parameters:
+        - name: x-paystack-signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Accepted (also for duplicates)
+        '401':
+          description: Bad signature
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1824,6 +2099,16 @@ components:
         message:
           type: string
           example: We couldn’t find that store.
+        details:
+          type: object
+          description: |
+            PROPOSED (F6). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
+            ALREADY_OWNED → `entitlementId`.
+          properties:
+            currentPrice:
+              $ref: '#/components/schemas/Money'
+            entitlementId:
+              type: string
 
     Money:
       type: object
@@ -2667,6 +2952,11 @@ components:
               oneOf:
                 - $ref: '#/components/schemas/Slug'
                 - type: 'null'
+            viewer:
+              description: PROPOSED (F6). Only for a signed-in viewer; absent or null otherwise.
+              oneOf:
+                - $ref: '#/components/schemas/ProductViewer'
+                - type: 'null'
 
     PublicProfile:
       type: object
@@ -3371,7 +3661,272 @@ components:
           format: date-time
           description: null = a device can be removed now.
 
+    # ── Checkout (F6) ──────────────────────────────────────────────────────
+    OrderStatus:
+      type: string
+      enum: [pending, paid, fulfilled, completed, refunded, disputed]
+      description: |
+        Digital orders (Part 5): pending → paid → fulfilled (entitlement granted) → completed
+        (after the hold period); refunded and disputed from paid onwards. Fulfilled only after a
+        verified payment.
+
+    PaymentStatus:
+      type: string
+      enum: [initiated, pending, successful, failed, cancelled, expired]
+      description: |
+        initiated: checkout opened, nothing paid yet. pending: the provider is waiting for the
+        money (bank transfer, USSD). successful/failed/cancelled/expired are final.
+
+    PaymentMethod:
+      type: string
+      enum: [card, bank_transfer, ussd]
+
+    PaymentFailureCode:
+      type: string
+      enum: [declined, insufficient_funds, cancelled, expired, not_completed, other]
+
+    OrderFilter:
+      type: string
+      enum: [paid, pending, failed, refunded, disputed]
+
+    OrderCreate:
+      type: object
+      required: [productId, expectedPrice]
+      properties:
+        productId:
+          type: string
+        expectedPrice:
+          $ref: '#/components/schemas/Money'
+
+    PayRequest:
+      type: object
+      required: [method]
+      properties:
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+
+    PaymentStart:
+      type: object
+      required: [paymentId, reference, method, status, checkoutUrl, returnUrl, expiresAt]
+      properties:
+        paymentId:
+          type: string
+        reference:
+          type: string
+          description: Shown to the buyer (pending screen, receipt, support).
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        checkoutUrl:
+          type: string
+          format: uri
+          description: The provider's hosted checkout. Open in the in-app browser.
+        returnUrl:
+          type: string
+          description: Where the provider sends the buyer back (the app's scheme).
+        expiresAt:
+          type: string
+          format: date-time
+
+    Payment:
+      type: object
+      required:
+        [
+          id,
+          method,
+          status,
+          reference,
+          amount,
+          failureCode,
+          failureMessage,
+          expiresAt,
+          createdAt,
+          paidAt,
+        ]
+      properties:
+        id:
+          type: string
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        reference:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        failureCode:
+          oneOf:
+            - $ref: '#/components/schemas/PaymentFailureCode'
+            - type: 'null'
+        failureMessage:
+          type: [string, 'null']
+          description: Safe to show, e.g. "Your bank declined the card (insufficient funds)."
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+
+    OrderItem:
+      type: object
+      required: [productId, title, typeName, imageUrl, contentMode, store]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        typeName:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        contentMode:
+          $ref: '#/components/schemas/ContentMode'
+        store:
+          type: object
+          required: [slug, name]
+          properties:
+            slug:
+              $ref: '#/components/schemas/Slug'
+            name:
+              type: string
+
+    Receipt:
+      type: object
+      description: Receipt facts for paid orders (the receipt view and the emailed receipt).
+      required: [number, issuedAt, buyerName, buyerContact, sellerName]
+      properties:
+        number:
+          type: string
+          example: NXH-R-2026-000123
+        issuedAt:
+          type: string
+          format: date-time
+        buyerName:
+          type: string
+        buyerContact:
+          type: string
+          description: Partly masked phone or email.
+        sellerName:
+          type: string
+
+    Order:
+      type: object
+      description: |
+        Amounts are the snapshot taken when the order was created, in kobo, from the server.
+        The buyer pays `price`; `fee` and `sellerNet` show how it is split.
+      required:
+        [
+          id,
+          status,
+          item,
+          price,
+          fee,
+          sellerNet,
+          payment,
+          entitlementId,
+          receipt,
+          createdAt,
+          paidAt,
+          fulfilledAt,
+        ]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        item:
+          $ref: '#/components/schemas/OrderItem'
+        price:
+          $ref: '#/components/schemas/Money'
+        fee:
+          $ref: '#/components/schemas/Money'
+        sellerNet:
+          $ref: '#/components/schemas/Money'
+        payment:
+          description: The latest payment attempt, or null before Pay.
+          oneOf:
+            - $ref: '#/components/schemas/Payment'
+            - type: 'null'
+        entitlementId:
+          type: [string, 'null']
+          description: The library item, once fulfilled.
+        receipt:
+          oneOf:
+            - $ref: '#/components/schemas/Receipt'
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        fulfilledAt:
+          type: [string, 'null']
+          format: date-time
+
+    OrderPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+        nextCursor:
+          type: [string, 'null']
+
+    ReceiptEmailSent:
+      type: object
+      required: [sentTo]
+      properties:
+        sentTo:
+          type: string
+          example: c***@example.com
+
+    ProductViewer:
+      type: object
+      description: |
+        PROPOSED. About the signed-in viewer (null when signed out, so public pages stay
+        cacheable). The server decides; POST /v1/orders still refuses ALREADY_OWNED/OWN_PRODUCT.
+      required: [owned, entitlementId, isOwnProduct]
+      properties:
+        owned:
+          type: boolean
+        entitlementId:
+          type: [string, 'null']
+        isOwnProduct:
+          type: boolean
+
   parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: One per buy attempt (a UUID). Reused on retries.
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 64
+    IdempotencyKeyOptional:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 64
+    OrderId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
     EntitlementId:
       name: entitlementId
       in: path
@@ -3514,6 +4069,58 @@ components:
           example:
             code: ENTITLEMENT_REVOKED
             message: You were refunded, so this item was removed from your library.
+
+    OrderConflict:
+      description: Can't buy or pay as asked
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            alreadyOwned:
+              value:
+                code: ALREADY_OWNED
+                message: You already own this. It’s in your library.
+                details: { entitlementId: ent_c01 }
+            ownProduct:
+              value: { code: OWN_PRODUCT, message: This is your own product. }
+            priceChanged:
+              value:
+                code: PRICE_CHANGED
+                message: The price changed to ₦3,000.
+                details: { currentPrice: { amountKobo: 300000, currency: NGN } }
+            idempotencyConflict:
+              value:
+                code: IDEMPOTENCY_CONFLICT
+                message: This request was already used for a different purchase.
+            paymentExpired:
+              value:
+                code: PAYMENT_EXPIRED
+                message: This payment expired. Start a new one.
+            alreadyPaid:
+              value: { code: ORDER_ALREADY_PAID, message: This order is already paid. }
+    ProductUnavailable:
+      description: The product can't be bought (unpublished, in review, store private)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: PRODUCT_UNAVAILABLE
+            message: This product isn’t on sale any more.
+    CheckoutDisabled:
+      description: Checkout kill switch is on (Part 8, item 7)
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: CHECKOUT_DISABLED
+            message: Payments are paused for a short while. Nothing was charged. Please try again soon.
 
   examples:
     MeSeller:
@@ -3736,3 +4343,58 @@ components:
         sizeBytes: null
         firstPageUrl: null
         watermark: { status: none, label: null }
+    OrderPending:
+      value:
+        id: ord_9Kq1
+        status: pending
+        item:
+          productId: prd_006
+          title: Shea Butter Skincare Guide
+          typeName: Ebooks and guides
+          imageUrl: https://cdn.nexahub.ng/covers/prd_006.jpg
+          contentMode: DOWNLOAD_LIMITED
+          store: { slug: amakaskincare, name: Amaka Skincare }
+        price: { amountKobo: 350000, currency: NGN }
+        fee: { amountKobo: 18500, currency: NGN }
+        sellerNet: { amountKobo: 331500, currency: NGN }
+        payment: null
+        entitlementId: null
+        receipt: null
+        createdAt: '2026-11-28T10:00:00Z'
+        paidAt: null
+        fulfilledAt: null
+    OrderFulfilled:
+      value:
+        id: ord_9Kq1
+        status: fulfilled
+        item:
+          productId: prd_006
+          title: Shea Butter Skincare Guide
+          typeName: Ebooks and guides
+          imageUrl: https://cdn.nexahub.ng/covers/prd_006.jpg
+          contentMode: DOWNLOAD_LIMITED
+          store: { slug: amakaskincare, name: Amaka Skincare }
+        price: { amountKobo: 350000, currency: NGN }
+        fee: { amountKobo: 18500, currency: NGN }
+        sellerNet: { amountKobo: 331500, currency: NGN }
+        payment:
+          id: pay_7Hc2
+          method: card
+          status: successful
+          reference: NXH-7HC2-9QW1
+          amount: { amountKobo: 350000, currency: NGN }
+          failureCode: null
+          failureMessage: null
+          expiresAt: '2026-11-28T10:30:00Z'
+          createdAt: '2026-11-28T10:00:05Z'
+          paidAt: '2026-11-28T10:00:40Z'
+        entitlementId: ent_4f2a
+        receipt:
+          number: NXH-R-2026-000123
+          issuedAt: '2026-11-28T10:00:41Z'
+          buyerName: Chidi Nwosu
+          buyerContact: +234 805 *** 0000
+          sellerName: Amaka Skincare
+        createdAt: '2026-11-28T10:00:00Z'
+        paidAt: '2026-11-28T10:00:40Z'
+        fulfilledAt: '2026-11-28T10:00:41Z'

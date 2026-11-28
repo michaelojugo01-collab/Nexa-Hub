@@ -73,6 +73,21 @@ export type Report = Schemas['Report'];
 export type ReportCreate = Schemas['ReportCreate'];
 export type ReportReason = Schemas['ReportReason'];
 export type ReportStatus = Schemas['ReportStatus'];
+export type OrderStatus = Schemas['OrderStatus'];
+export type PaymentStatus = Schemas['PaymentStatus'];
+export type PaymentMethod = Schemas['PaymentMethod'];
+export type PaymentFailureCode = Schemas['PaymentFailureCode'];
+export type OrderFilter = Schemas['OrderFilter'];
+export type OrderCreate = Schemas['OrderCreate'];
+export type PaymentStart = Schemas['PaymentStart'];
+export type Payment = Schemas['Payment'];
+export type OrderItem = Schemas['OrderItem'];
+export type Receipt = Schemas['Receipt'];
+export type Order = Schemas['Order'];
+export type OrderPage = Schemas['OrderPage'];
+export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
+export type ProductViewer = Schemas['ProductViewer'];
+export type ApiErrorDetails = NonNullable<ApiErrorBody['details']>;
 export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
 export type ListCategoriesQuery = NonNullable<operations['listCategories']['parameters']['query']>;
@@ -90,12 +105,15 @@ export const ClientErrorCode = {
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
+  /** Optional facts for a few codes (PRICE_CHANGED → currentPrice). From the server. */
+  readonly details: ApiErrorDetails | null;
 
   constructor(status: number, body: ApiErrorBody) {
     super(body.message);
     this.name = 'ApiError';
     this.status = status;
     this.code = body.code;
+    this.details = body.details ?? null;
   }
 
   /** True for failures worth retrying automatically (network, timeout, 5xx, 429). */
@@ -150,6 +168,8 @@ type RequestOptions = {
   body?: unknown;
   /** Public endpoints that must not trigger a refresh (auth endpoints themselves). */
   skipAuth?: boolean;
+  /** Extra request headers (e.g. Idempotency-Key). */
+  headers?: Record<string, string>;
 };
 
 function buildUrl(baseUrl: string, path: string, query?: Query) {
@@ -193,7 +213,7 @@ export function createApiClient(options: ApiClientOptions) {
   async function send(method: Method, path: string, opts: RequestOptions, token: string | null) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -369,6 +389,23 @@ export function createApiClient(options: ApiClientOptions) {
         `/v1/library/${encodeURIComponent(entitlementId)}/devices/${encodeURIComponent(deviceId)}`,
       ),
     createReport: (body: ReportCreate) => request<Report>('POST', '/v1/reports', { body }),
+
+    // Checkout (F6). The webhooks are backend-only: no client methods on purpose.
+    createOrder: (body: OrderCreate, idempotencyKey: string) =>
+      request<Order>('POST', '/v1/orders', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    payOrder: (id: string, method: PaymentMethod, idempotencyKey?: string) =>
+      request<PaymentStart>('POST', `/v1/orders/${encodeURIComponent(id)}/pay`, {
+        body: { method },
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
+    getOrder: (id: string) => request<Order>('GET', `/v1/orders/${encodeURIComponent(id)}`),
+    listOrders: (query: { status?: OrderFilter; cursor?: string; limit?: number } = {}) =>
+      request<OrderPage>('GET', '/v1/orders', { query }),
+    resendReceiptEmail: (id: string) =>
+      request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
   };
 }
 

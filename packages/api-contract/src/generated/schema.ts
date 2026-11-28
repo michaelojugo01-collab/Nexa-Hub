@@ -878,6 +878,161 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's orders (proposed)
+     * @description PROPOSED (order history). Newest first. Only orders with at least one payment attempt
+     *     (an order the buyer never tried to pay is left out). `status` filters by what the chips
+     *     show: paid (paid, fulfilled, completed), pending, failed (pending with a failed,
+     *     cancelled or expired payment), refunded, disputed.
+     */
+    get: operations['listOrders'];
+    put?: never;
+    /**
+     * Start buying one product (price and fee snapshot)
+     * @description One product from one seller. The server takes a snapshot of the price, the platform fee
+     *     (5% of the price, rounded, plus ₦10) and the seller's net, all in kobo. The buyer pays
+     *     exactly `price`; the fee comes out of the seller's share. The app never calculates any
+     *     of these.
+     *
+     *     `expectedPrice` is the price the buyer saw. If the product's price is different now,
+     *     the server answers 409 PRICE_CHANGED with the current price in `details.currentPrice`
+     *     and creates nothing.
+     *
+     *     Requires an `Idempotency-Key` (one per buy attempt): the same key returns the same order,
+     *     never a second one; the same key with a different body is IDEMPOTENCY_CONFLICT.
+     */
+    post: operations['createOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One order with its status and payment status
+     * @description The only source of truth for "did it work". The app asks here after the hosted checkout
+     *     (redirect or not), on start for orders still open, and when the app comes back to the
+     *     foreground. A redirect back to the app proves nothing.
+     */
+    get: operations['getOrder'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/pay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start a payment (hosted checkout)
+     * @description Starts a payment attempt with the provider (Flutterwave; Paystack can take over) and
+     *     returns the hosted checkout URL to open in the in-app browser. The provider redirects to
+     *     `returnUrl` (the app's scheme) when it is done; the app then asks GET /v1/orders/{id}.
+     *
+     *     Pay again: send this again for the same order while it is `pending` (after a failed,
+     *     cancelled or expired attempt). It keeps the snapshot price; if the product's price
+     *     changed since, the answer is PRICE_CHANGED and the app starts a new order.
+     *     An optional `Idempotency-Key` makes a double tap return the same attempt.
+     */
+    post: operations['payOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/receipt-email': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Email the receipt again (proposed)
+     * @description PROPOSED. Paid orders only, to the buyer's verified email. At most once a minute.
+     */
+    post: operations['resendReceiptEmail'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/webhooks/flutterwave': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Flutterwave payment events (backend only)
+     * @description BACKEND ONLY. The app never calls this. The server checks the `verif-hash` signature,
+     *     verifies the transaction with the provider before fulfilling, records every event in
+     *     payment_events and handles duplicates and out-of-order events idempotently: an order is
+     *     fulfilled exactly once.
+     */
+    post: operations['flutterwaveWebhook'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/webhooks/paystack': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Paystack payment events (backend only, failover)
+     * @description BACKEND ONLY. Same rules as the Flutterwave webhook; `x-paystack-signature`.
+     */
+    post: operations['paystackWebhook'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -887,6 +1042,14 @@ export interface components {
       code: string;
       /** @example We couldn’t find that store. */
       message: string;
+      /**
+       * @description PROPOSED (F6). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
+       *     ALREADY_OWNED → `entitlementId`.
+       */
+      details?: {
+        currentPrice?: components['schemas']['Money'];
+        entitlementId?: string;
+      };
     };
     /** @description An amount of Nigerian naira as integer kobo (₦1 = 100 kobo). */
     Money: {
@@ -1290,6 +1453,8 @@ export interface components {
       publishedAt: string;
       /** @description Set when the request used the store's old slug; its current slug. */
       redirectTo: components['schemas']['Slug'] | null;
+      /** @description PROPOSED (F6). Only for a signed-in viewer; absent or null otherwise. */
+      viewer?: components['schemas']['ProductViewer'] | null;
     };
     PublicProfile: {
       username: components['schemas']['Username'];
@@ -1640,6 +1805,128 @@ export interface components {
        */
       removalAvailableAt: string | null;
     };
+    /**
+     * @description Digital orders (Part 5): pending → paid → fulfilled (entitlement granted) → completed
+     *     (after the hold period); refunded and disputed from paid onwards. Fulfilled only after a
+     *     verified payment.
+     * @enum {string}
+     */
+    OrderStatus: 'pending' | 'paid' | 'fulfilled' | 'completed' | 'refunded' | 'disputed';
+    /**
+     * @description initiated: checkout opened, nothing paid yet. pending: the provider is waiting for the
+     *     money (bank transfer, USSD). successful/failed/cancelled/expired are final.
+     * @enum {string}
+     */
+    PaymentStatus: 'initiated' | 'pending' | 'successful' | 'failed' | 'cancelled' | 'expired';
+    /** @enum {string} */
+    PaymentMethod: 'card' | 'bank_transfer' | 'ussd';
+    /** @enum {string} */
+    PaymentFailureCode:
+      'declined' | 'insufficient_funds' | 'cancelled' | 'expired' | 'not_completed' | 'other';
+    /** @enum {string} */
+    OrderFilter: 'paid' | 'pending' | 'failed' | 'refunded' | 'disputed';
+    OrderCreate: {
+      productId: string;
+      expectedPrice: components['schemas']['Money'];
+    };
+    PayRequest: {
+      method: components['schemas']['PaymentMethod'];
+    };
+    PaymentStart: {
+      paymentId: string;
+      /** @description Shown to the buyer (pending screen, receipt, support). */
+      reference: string;
+      method: components['schemas']['PaymentMethod'];
+      status: components['schemas']['PaymentStatus'];
+      /**
+       * Format: uri
+       * @description The provider's hosted checkout. Open in the in-app browser.
+       */
+      checkoutUrl: string;
+      /** @description Where the provider sends the buyer back (the app's scheme). */
+      returnUrl: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    Payment: {
+      id: string;
+      method: components['schemas']['PaymentMethod'];
+      status: components['schemas']['PaymentStatus'];
+      reference: string;
+      amount: components['schemas']['Money'];
+      failureCode: components['schemas']['PaymentFailureCode'] | null;
+      /** @description Safe to show, e.g. "Your bank declined the card (insufficient funds)." */
+      failureMessage: string | null;
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      paidAt: string | null;
+    };
+    OrderItem: {
+      productId: string;
+      title: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      contentMode: components['schemas']['ContentMode'];
+      store: {
+        slug: components['schemas']['Slug'];
+        name: string;
+      };
+    };
+    /** @description Receipt facts for paid orders (the receipt view and the emailed receipt). */
+    Receipt: {
+      /** @example NXH-R-2026-000123 */
+      number: string;
+      /** Format: date-time */
+      issuedAt: string;
+      buyerName: string;
+      /** @description Partly masked phone or email. */
+      buyerContact: string;
+      sellerName: string;
+    };
+    /**
+     * @description Amounts are the snapshot taken when the order was created, in kobo, from the server.
+     *     The buyer pays `price`; `fee` and `sellerNet` show how it is split.
+     */
+    Order: {
+      id: string;
+      status: components['schemas']['OrderStatus'];
+      item: components['schemas']['OrderItem'];
+      price: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      sellerNet: components['schemas']['Money'];
+      /** @description The latest payment attempt, or null before Pay. */
+      payment: components['schemas']['Payment'] | null;
+      /** @description The library item, once fulfilled. */
+      entitlementId: string | null;
+      receipt: components['schemas']['Receipt'] | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      paidAt: string | null;
+      /** Format: date-time */
+      fulfilledAt: string | null;
+    };
+    OrderPage: {
+      data: components['schemas']['Order'][];
+      nextCursor: string | null;
+    };
+    ReceiptEmailSent: {
+      /** @example c***@example.com */
+      sentTo: string;
+    };
+    /**
+     * @description PROPOSED. About the signed-in viewer (null when signed out, so public pages stay
+     *     cacheable). The server decides; POST /v1/orders still refuses ALREADY_OWNED/OWN_PRODUCT.
+     */
+    ProductViewer: {
+      owned: boolean;
+      entitlementId: string | null;
+      isOwnProduct: boolean;
+    };
   };
   responses: {
     /** @description The request was invalid */
@@ -1779,8 +2066,52 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description Can't buy or pay as asked */
+    OrderConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The product can't be bought (unpublished, in review, store private) */
+    ProductUnavailable: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "PRODUCT_UNAVAILABLE",
+         *       "message": "This product isn’t on sale any more."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Checkout kill switch is on (Part 8, item 7) */
+    CheckoutDisabled: {
+      headers: {
+        'Retry-After'?: number;
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "CHECKOUT_DISABLED",
+         *       "message": "Payments are paused for a short while. Nothing was charged. Please try again soon."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
+    /** @description One per buy attempt (a UUID). Reused on retries. */
+    IdempotencyKey: string;
+    IdempotencyKeyOptional: string;
+    OrderId: string;
     EntitlementId: string;
   };
   requestBodies: never;
@@ -3403,6 +3734,253 @@ export interface operations {
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
+    };
+  };
+  listOrders: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['OrderFilter'];
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of orders */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  createOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "productId": "prd_006",
+         *       "expectedPrice": {
+         *         "amountKobo": 350000,
+         *         "currency": "NGN"
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['OrderCreate'];
+      };
+    };
+    responses: {
+      /** @description The same order again (repeated Idempotency-Key) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      /** @description The order (pending, not paid) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['OrderConflict'];
+      410: components['responses']['ProductUnavailable'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  getOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  payOrder: {
+    parameters: {
+      query?: never;
+      header?: {
+        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      };
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "method": "bank_transfer"
+         *     }
+         */
+        'application/json': components['schemas']['PayRequest'];
+      };
+    };
+    responses: {
+      /** @description The payment attempt and where to pay */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "paymentId": "pay_7Hc2",
+           *       "reference": "NXH-7HC2-9QW1",
+           *       "method": "bank_transfer",
+           *       "status": "initiated",
+           *       "checkoutUrl": "https://checkout.flutterwave.com/v3/hosted/pay/nxh-7hc2",
+           *       "returnUrl": "nexahub://checkout/return?order=ord_9Kq1",
+           *       "expiresAt": "2026-11-28T10:30:00Z"
+           *     }
+           */
+          'application/json': components['schemas']['PaymentStart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['OrderConflict'];
+      410: components['responses']['ProductUnavailable'];
+      429: components['responses']['RateLimited'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  resendReceiptEmail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sent */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReceiptEmailSent'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      /** @description Not paid yet, or no verified email */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      429: components['responses']['RateLimited'];
+    };
+  };
+  flutterwaveWebhook: {
+    parameters: {
+      query?: never;
+      header: {
+        'verif-hash': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Accepted (also for duplicates) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad signature */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  paystackWebhook: {
+    parameters: {
+      query?: never;
+      header: {
+        'x-paystack-signature': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': Record<string, never>;
+      };
+    };
+    responses: {
+      /** @description Accepted (also for duplicates) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad signature */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
 }
