@@ -159,6 +159,12 @@ export class MockAuthServer {
     return this.authenticate(authorization);
   }
 
+  /** For device-bound services (F5): the device of the session behind an access token. */
+  deviceOf(authorization: string | undefined): string | null {
+    const parts = authorization?.replace(/^Bearer /, '').split('.') ?? [];
+    return parts[4] || null;
+  }
+
   /** For public profiles: an active user by username, or undefined. */
   async findUserByUsername(username: string): Promise<Me | undefined> {
     await this.ensureLoaded();
@@ -188,7 +194,9 @@ export class MockAuthServer {
     const refreshToken = this.id('rt');
     this.db.refreshTokens[refreshToken] = { userId, deviceId, used: false };
     return {
-      accessToken: `at.${userId}.${expiresAt}.${this.random()}`,
+      // The device rides in the mock token so device-bound services (F5 library) can read it;
+      // the real API looks it up from the session instead.
+      accessToken: `at.${userId}.${expiresAt}.${this.random()}.${deviceId}`,
       accessTokenExpiresAt: this.iso(expiresAt),
       refreshToken,
     };

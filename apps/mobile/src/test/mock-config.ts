@@ -12,5 +12,7 @@ export const config = {
   mockNetworkDropRate: 0,
   mockAccessTokenTtlSec: 30,
   appLockAfterSec: 300,
+  mockSignedUrlTtlSec: 300,
+  mockWatermarkMs: 0,
   mockScenario: 'default' as const,
 };

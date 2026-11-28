@@ -24,4 +24,14 @@ export const queryKeys = {
   slugAvailability: (slug: string) => ['slugs', slug] as const,
   products: (query: Omit<ListProductsQuery, 'cursor'> = {}) => ['products', query] as const,
   storeProducts: (slug: string) => ['products', { storeSlug: slug }, 'infinite'] as const,
+  /** Prefix for every library list (all tabs and searches). */
+  library: ['library'] as const,
+  libraryList: (tab: string, q: string) => ['library', 'list', tab, q] as const,
+  /**
+   * Short-lived access (signed URL or link) for one item. Its own prefix, so refreshing the
+   * library never refetches access, and so it can be cleared on its own.
+   */
+  libraryAccess: (entitlementId: string) => ['library-access', entitlementId] as const,
+  libraryAccessAll: ['library-access'] as const,
+  libraryDevices: (entitlementId: string) => ['library', 'devices', entitlementId] as const,
 };

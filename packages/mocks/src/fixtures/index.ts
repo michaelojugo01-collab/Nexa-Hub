@@ -3,7 +3,12 @@
 export { discoverHome, discoverHomeEmpty } from './discover-home';
 export { meBuyer, meSeller } from './me';
 export {
+  DEFAULT_DOWNLOAD_LIMIT,
   entitlementFixtures,
+  type DeviceRecord,
+  type EntitlementFixture,
+} from './library';
+export {
   isListed,
   productRecords,
   productRecordsFresh,

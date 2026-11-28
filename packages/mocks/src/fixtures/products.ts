@@ -86,6 +86,8 @@ type Seed = {
   link?: string;
   /** Main asset outcome for drafts (default ready). */
   asset?: AssetStatus | 'none';
+  /** Main file other than the type's usual one (e.g. a single MP3 for A4). */
+  file?: { name: string; type: string; size: number };
   noCover?: boolean;
 };
 
@@ -486,6 +488,18 @@ const seeds: Seed[] = [
     noCover: true,
     description: '',
   },
+  // F5: an audio product (A4 with a single audio file) for the library's audio player.
+  {
+    title: 'Afrobeats Production Talk (audio lesson)',
+    store: 'beatsbytobi',
+    type: 'A4',
+    price: 200000,
+    sales: 75,
+    tags: ['music', 'production'],
+    file: { name: 'production-talk.mp3', type: 'audio/mpeg', size: 28 * 1024 * 1024 },
+    description:
+      'A 40-minute talk on making Afrobeats drums and bass, with examples. One MP3 file.',
+  },
 ];
 
 function storeOf(slug: string) {
@@ -542,7 +556,7 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 
   const assets: AssetRecord[] = [];
   let mainAssetId: string | null = null;
-  const file = mainFileFor(seed.type, mode);
+  const file = seed.file ?? mainFileFor(seed.type, mode);
   if (file && seed.asset !== 'none') {
     mainAssetId = `ast_${n}_main`;
     const status = seed.asset ?? 'ready';
@@ -659,9 +673,3 @@ export function isListed(record: ProductRecord) {
 
 /** Live public products of public stores, newest first (fixture snapshot). */
 export const products: ProductSummary[] = productRecords.filter(isListed).map(toProductSummary);
-
-/** Who bought what (F5 builds the library). Chidi owns the unpublished 2025 pack. */
-export const entitlementFixtures = [
-  { userId: 'usr_chidi', productId: 'prd_034', purchasedAt: '2026-03-14T10:00:00Z' },
-  { userId: 'usr_chidi', productId: 'prd_002', purchasedAt: '2026-10-01T10:00:00Z' },
-];

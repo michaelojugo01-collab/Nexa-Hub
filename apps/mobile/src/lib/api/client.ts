@@ -7,6 +7,7 @@ import { logger } from '@/lib/logger';
 import {
   createMockFetch,
   MockAuthServer,
+  MockLibraryServer,
   MockProductServer,
   MockStoreServer,
   setMockLogger,
@@ -16,7 +17,7 @@ import {
   secureStorePersistence,
   storesSecureStorePersistence,
 } from '@/mocks/persistence';
-import { useMockControl } from '@/mocks/mock-control';
+import { OTHER_DEVICE_ID, THROTTLED_4G, useMockControl } from '@/mocks/mock-control';
 import { useAuthStore } from '@/stores/auth-store';
 
 if (config.useMocks) setMockLogger(logger);
@@ -47,6 +48,20 @@ export const mockProducts =
       })
     : null;
 
+/** The fake library backend (F5): entitlements, signed URLs, devices, downloads, reports. */
+export const mockLibrary =
+  mockServer && mockStores && mockProducts
+    ? new MockLibraryServer({
+        auth: mockServer,
+        stores: mockStores,
+        products: mockProducts,
+        persistence: filePersistence('nexa-mock-library-v1.json'),
+        signedUrlTtlSec: () =>
+          useMockControl.getState().shortSignedUrls ? 20 : config.mockSignedUrlTtlSec,
+        stampMs: () => config.mockWatermarkMs,
+      })
+    : null;
+
 const transport: FetchLike | undefined = mockServer
   ? createMockFetch({
       delayMs: config.mockDelayMs,
@@ -55,7 +70,13 @@ const transport: FetchLike | undefined = mockServer
       server: mockServer,
       stores: mockStores ?? undefined,
       products: mockProducts ?? undefined,
-      getFlags: () => useMockControl.getState(),
+      library: mockLibrary ?? undefined,
+      getDelayMs: () =>
+        useMockControl.getState().throttle4g ? THROTTLED_4G.latencyMs : config.mockDelayMs,
+      getFlags: () => {
+        const flags = useMockControl.getState();
+        return { ...flags, deviceOverride: flags.actAsNewDevice ? OTHER_DEVICE_ID : null };
+      },
     })
   : undefined;
 

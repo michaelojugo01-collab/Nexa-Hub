@@ -22,6 +22,16 @@ export {
   type MockScenario,
 } from './handlers';
 export { createMockFetch, type MockFetchOptions } from './mock-fetch';
+export {
+  contentKindOf,
+  MOCK_FILES_ORIGIN,
+  MockLibraryServer,
+  SAMPLE_CONTENT,
+  SAMPLE_FIRST_PAGE,
+  type GatewayResult,
+  type MockLibraryServerOptions,
+  type SampleFile,
+} from './library/server';
 export { MockProductServer, type MockProductServerOptions } from './products/server';
 export { memoryPersistence, type MockPersistence } from './persistence';
 export { setMockLogger, type MockLogger } from './log';

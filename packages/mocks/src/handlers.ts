@@ -2,6 +2,7 @@ import type { ApiErrorBody } from '@nexa/api-contract';
 
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
+import type { MockLibraryServer } from './library/server';
 import type { MockProductServer } from './products/server';
 import type { MockStoreServer } from './stores/server';
 import { categories, discoverHomeEmpty } from './fixtures';
@@ -10,7 +11,12 @@ export type MockScenario = 'default' | 'empty';
 
 export type MockResponse = { status: number; body: unknown };
 
-export type MockFlags = { smsDown: boolean; rateLimited: boolean };
+export type MockFlags = {
+  smsDown: boolean;
+  rateLimited: boolean;
+  /** Dev: act as a different device on device-bound endpoints (F5). */
+  deviceOverride?: string | null;
+};
 
 type Ctx = {
   params: Record<string, string>;
@@ -22,6 +28,7 @@ type Ctx = {
   server: MockAuthServer;
   stores: MockStoreServer;
   products: MockProductServer;
+  library: MockLibraryServer | undefined;
 };
 
 type Handler = (ctx: Ctx) => MockResponse | Promise<MockResponse>;
@@ -56,6 +63,8 @@ function paginate<T>(
   const next = offset + limit;
   return ok({ data, nextCursor: next < all.length ? encodeCursor(next) : null });
 }
+
+const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
 
 const route = (method: string, path: string, handler: Handler) => {
   const keys: string[] = [];
@@ -179,6 +188,50 @@ const routes = [
     paginate(scenario === 'empty' ? [] : await products.sitemapEntries(), query, 1000, 1000),
   ),
 
+  // Library (F5)
+  route('GET', '/v1/library', async ({ library, authorization, query }) => {
+    if (!library) return noLibrary();
+    const res = await library.list(authorization, query.get('tab'), query.get('q'));
+    return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
+  }),
+  route('GET', '/v1/library/{id}/access', ({ library, authorization, params, flags }) =>
+    library ? library.access(authorization, params.id ?? '', flags.deviceOverride) : noLibrary(),
+  ),
+  route('POST', '/v1/library/{id}/progress', ({ library, authorization, params, body }) =>
+    library ? library.saveProgress(authorization, params.id ?? '', body) : noLibrary(),
+  ),
+  route('POST', '/v1/library/{id}/downloads', ({ library, authorization, params, body, flags }) =>
+    library
+      ? library.requestDownload(
+          authorization,
+          params.id ?? '',
+          body as { downloadId?: string },
+          flags.deviceOverride,
+        )
+      : noLibrary(),
+  ),
+  route('GET', '/v1/library/{id}/devices', ({ library, authorization, params, flags }) =>
+    library
+      ? library.listDevices(authorization, params.id ?? '', flags.deviceOverride)
+      : noLibrary(),
+  ),
+  route(
+    'DELETE',
+    '/v1/library/{id}/devices/{deviceId}',
+    ({ library, authorization, params, flags }) =>
+      library
+        ? library.removeDevice(
+            authorization,
+            params.id ?? '',
+            params.deviceId ?? '',
+            flags.deviceOverride,
+          )
+        : noLibrary(),
+  ),
+  route('POST', '/v1/reports', ({ library, authorization, body }) =>
+    library ? library.createReport(authorization, body) : noLibrary(),
+  ),
+
   // Stores (F2). The literal paths come before /v1/stores/{slug}.
   route('POST', '/v1/stores', ({ stores, authorization, body }) =>
     stores.createStore(authorization, body as never),
@@ -234,6 +287,7 @@ export async function handleMockRequest(
     server: MockAuthServer;
     stores: MockStoreServer;
     products: MockProductServer;
+    library?: MockLibraryServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -256,6 +310,7 @@ export async function handleMockRequest(
       server: options.server,
       stores: options.stores,
       products: options.products,
+      library: options.library,
     });
   }
   return error(404, { code: 'NOT_FOUND', message: `No mock for ${request.method} ${pathname}` });

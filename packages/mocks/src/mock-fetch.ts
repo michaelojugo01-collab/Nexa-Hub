@@ -3,6 +3,7 @@ import type { FetchLike } from '@nexa/api-contract';
 import { MockAuthServer } from './auth/server';
 import { memoryPersistence } from './persistence';
 import { handleMockRequest, type MockFlags, type MockScenario } from './handlers';
+import type { MockLibraryServer } from './library/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
 
@@ -18,6 +19,10 @@ export type MockFetchOptions = {
   stores?: MockStoreServer;
   /** The fake products backend (F4). Defaults to an in-memory one tied to the others. */
   products?: MockProductServer;
+  /** The fake library backend (F5). Optional: without it library routes return 404. */
+  library?: MockLibraryServer;
+  /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
+  getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
   getFlags?: () => MockFlags & { offline: boolean };
   /** Injected for deterministic tests. */
@@ -54,6 +59,8 @@ export function createMockFetch({
   getFlags = () => ({ smsDown: false, rateLimited: false, offline: false }),
   stores,
   products,
+  library,
+  getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
   const storeServer =
@@ -62,7 +69,7 @@ export function createMockFetch({
     products ??
     new MockProductServer({ auth: server, stores: storeServer, persistence: memoryPersistence() });
   return async (url, init) => {
-    await wait(delayMs, init.signal);
+    await wait(getDelayMs?.() ?? delayMs, init.signal);
     const flags = getFlags();
 
     // Like a real fetch with no network: reject instead of responding.
@@ -81,7 +88,7 @@ export function createMockFetch({
         : undefined;
     const { status, body: responseBody } = await handleMockRequest(
       { method: init.method ?? 'GET', url, body, authorization: header(init, 'Authorization') },
-      { server, stores: storeServer, products: productServer, scenario, flags },
+      { server, stores: storeServer, products: productServer, library, scenario, flags },
     );
     return json(status, responseBody);
   };

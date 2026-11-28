@@ -3500,6 +3500,11 @@ components:
               value:
                 code: SIGNED_URL_EXPIRED
                 message: This link has expired. Open the item again from your library.
+            signedUrlInvalid:
+              summary: Gateway, for a URL used on another device or altered
+              value:
+                code: SIGNED_URL_INVALID
+                message: This link doesn’t work here. Open the item again from your library.
     EntitlementRevoked:
       description: Refunded or removed
       content:

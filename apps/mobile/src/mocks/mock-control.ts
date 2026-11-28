@@ -14,6 +14,12 @@ type MockControlState = {
   networkDrops: boolean;
   /** Every finished product file fails the mock virus scan. */
   filesRejected: boolean;
+  /** Library (F5): signed URLs last 20 s instead of 5 minutes. */
+  shortSignedUrls: boolean;
+  /** Library (F5): act as a brand-new device (to hit the 2-device limit). */
+  actAsNewDevice: boolean;
+  /** Library (F5): throttled 4G (170 ms per request, 4 Mbps for files). */
+  throttle4g: boolean;
   set: (patch: Partial<Omit<MockControlState, 'set'>>) => void;
 };
 
@@ -24,5 +30,15 @@ export const useMockControl = create<MockControlState>((set) => ({
   uploadsFail: false,
   networkDrops: false,
   filesRejected: false,
+  shortSignedUrls: false,
+  actAsNewDevice: false,
+  throttle4g: false,
   set: (patch) => set(patch),
 }));
+
+/** The throttled 4G profile (Dev settings). Close to Chrome DevTools' "Fast 4G" latency, with
+ * a lower, more Nigerian-network-like bandwidth. */
+export const THROTTLED_4G = { latencyMs: 170, bytesPerSec: (4 * 1024 * 1024) / 8 };
+
+/** The device id the mock sees when "act as a new device" is on. */
+export const OTHER_DEVICE_ID = 'dev_dev_settings_other';

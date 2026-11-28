@@ -30,6 +30,9 @@ export async function resetAppState() {
     uploadsFail: false,
     networkDrops: false,
     filesRejected: false,
+    shortSignedUrls: false,
+    actAsNewDevice: false,
+    throttle4g: false,
   });
   useAuthStore.setState({
     status: 'signedOut',

@@ -35,6 +35,10 @@ export const config = {
     1,
     Math.max(0, toNumber(process.env.EXPO_PUBLIC_MOCK_NETWORK_DROP_RATE, 0.05)),
   ),
+  /** Signed URL lifetime in mock mode (spec: about 5 minutes). Down to 20 s for testing. */
+  mockSignedUrlTtlSec: Math.max(20, toNumber(process.env.EXPO_PUBLIC_MOCK_SIGNED_URL_TTL_SEC, 300)),
+  /** How long the mock takes to stamp the buyer's watermark on a PDF (first open). */
+  mockWatermarkMs: Math.max(0, toNumber(process.env.EXPO_PUBLIC_MOCK_WATERMARK_MS, 2000)),
   mockScenario: (process.env.EXPO_PUBLIC_MOCK_SCENARIO === 'empty'
     ? 'empty'
     : 'default') satisfies MockScenario as MockScenario,
