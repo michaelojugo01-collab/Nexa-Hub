@@ -8,6 +8,8 @@ import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
+import { LibraryShortcut } from '@/features/library/LibraryShortcut';
+
 import { FeaturedStores } from './FeaturedStores';
 import { isHomeEmpty, toHomeItems, type HomeItem } from './home-items';
 import { HomeSkeleton } from './HomeSkeleton';
@@ -144,6 +146,7 @@ export function HomeScreen() {
     <Screen padded={false} testID="home-screen">
       <Header />
       {!online && data ? <OfflineBanner /> : null}
+      <LibraryShortcut />
       <View className="flex-1">{body}</View>
     </Screen>
   );

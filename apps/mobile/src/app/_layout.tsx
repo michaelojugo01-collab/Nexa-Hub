@@ -13,6 +13,7 @@ import { queryClient, wireQueryManagers } from '@/lib/api/query-client';
 import { restoreSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/auth-store';
 import { LockScreen } from '@/features/lock/LockScreen';
+import { LibrarySync } from '@/features/library/LibrarySync';
 import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
 import { useLockStore } from '@/stores/lock-store';
@@ -49,6 +50,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="account" />
               <Stack.Screen name="seller" />
+              <Stack.Screen name="library" />
               <Stack.Screen
                 name="checkout/[productId]"
                 options={{ headerShown: true, title: 'Checkout' }}
@@ -79,6 +81,7 @@ export default function RootLayout() {
             </Stack.Protected>
           </Stack>
           {signedIn && !onboarding ? <UploadResumer /> : null}
+          {signedIn && !onboarding ? <LibrarySync /> : null}
           {signedIn && locked ? <LockScreen /> : null}
           <ToastHost />
         </ThemeProvider>

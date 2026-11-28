@@ -2,7 +2,10 @@ import { Redirect } from 'expo-router';
 import { Platform, Switch, Text, View } from 'react-native';
 
 import { Button, Card, ListItem, Screen } from '@/components';
-import { mockProducts, mockServer } from '@/lib/api/client';
+import { useTimingStore } from '@/features/library/timing';
+import { mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
+import { queryClient } from '@/lib/api/query-client';
+import { queryKeys } from '@/lib/api/query-keys';
 import { refreshMe } from '@/lib/auth/session';
 import { signOutLocally } from '@/lib/auth/sign-out';
 import { config } from '@/lib/config';
@@ -53,6 +56,8 @@ export function DevSettingsScreen() {
   const control = useMockControl();
   const user = useAuthStore((s) => s.user);
   const servicesTab = useFeatureFlag('servicesTab');
+  const subscriptionsTab = useFeatureFlag('subscriptionsTab');
+  const timings = useTimingStore((s) => s.results);
   const setFlag = useFlagOverrides((s) => s.setOverride);
   if (!__DEV__) return <Redirect href="/" />;
 
@@ -122,9 +127,74 @@ export function DevSettingsScreen() {
         </Card>
 
         <Card flush className="px-4">
+          <Text className="pt-3 text-sm font-semibold text-text">Library (F5)</Text>
+          <Toggle
+            title="4G (throttled)"
+            subtitle="170 ms per request and 4 Mbps for files, for the open-time check"
+            value={control.throttle4g}
+            onChange={(v) => control.set({ throttle4g: v })}
+            testID="dev-throttle-4g"
+          />
+          <Toggle
+            title="Signed URLs last 20 s"
+            subtitle="Instead of 5 minutes: see players and the reader renew them quietly"
+            value={control.shortSignedUrls}
+            onChange={(v) => control.set({ shortSignedUrls: v })}
+            testID="dev-short-urls"
+          />
+          <Toggle
+            title="Act as a new device"
+            subtitle="Opening an item already on 2 devices shows the device limit"
+            value={control.actAsNewDevice}
+            onChange={(v) => control.set({ actAsNewDevice: v })}
+            testID="dev-new-device"
+          />
+          <Toggle
+            title="Flag: Subscriptions tab"
+            subtitle="Library Subscriptions tab (R3, off by default)"
+            value={subscriptionsTab}
+            onChange={(v) => setFlag('subscriptionsTab', v)}
+            testID="dev-flag-subscriptions"
+          />
+        </Card>
+
+        <Card testID="dev-timings">
+          <Text className="pb-2 text-sm font-semibold text-text">Open times (tap → content)</Text>
+          {timings.length ? (
+            timings.map((t) => (
+              <Text key={t.at} className="text-xs text-text-muted">
+                {t.label}: {t.ms} ms{control.throttle4g ? '' : ' (not throttled)'}
+              </Text>
+            ))
+          ) : (
+            <Text className="text-xs text-text-subtle">
+              Use “Simulate purchase (dev)” on a product page, or open a library item.
+            </Text>
+          )}
+        </Card>
+
+        {user ? (
+          <Button
+            label="Refund my newest purchase"
+            variant="secondary"
+            onPress={async () => {
+              const mine = (await mockLibrary?.entitlementsOf(user.id)) ?? [];
+              const newest = [...mine].sort((a, b) =>
+                b.purchasedAt.localeCompare(a.purchasedAt),
+              )[0];
+              if (!newest) return toast.show('Nothing to refund', 'info');
+              await mockLibrary?.setState(newest.id, 'revoked');
+              await queryClient.invalidateQueries({ queryKey: queryKeys.library });
+              toast.show('Refunded (entitlement revoked)', 'success');
+            }}
+            testID="dev-refund-newest"
+          />
+        ) : null}
+
+        <Card flush className="px-4">
           <Toggle
             title="Flag: Services tab"
-            subtitle="Show the Services tab on store pages (off by default)"
+            subtitle="Services tab on store pages and in the library (R9, off by default)"
             value={servicesTab}
             onChange={(v) => setFlag('servicesTab', v)}
             testID="dev-flag-services"

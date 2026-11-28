@@ -113,6 +113,17 @@ export function ProfileScreen() {
         </Card>
       ) : null}
 
+      <Card flush className="mb-4 px-4">
+        <ListItem
+          icon="library-outline"
+          title="Library"
+          subtitle="Everything you’ve bought"
+          onPress={() => router.push('/library')}
+          testID="profile-library"
+          last
+        />
+      </Card>
+
       <Card flush className="px-4">
         <ListItem
           icon="storefront-outline"

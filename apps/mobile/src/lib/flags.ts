@@ -5,8 +5,10 @@ import { create } from 'zustand';
  * later `readFlag` can read PostHog instead without changing any screen.
  */
 export const defaultFlags = {
-  /** Store page Services tab (services are a later release module). */
+  /** Services tabs on store pages and in the library (R9, a later release module). */
   servicesTab: false,
+  /** Library Subscriptions tab (R3, a later release module). */
+  subscriptionsTab: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;

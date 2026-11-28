@@ -8,6 +8,8 @@ import { usePublicProduct } from '@/features/links/use-public-product';
 import { useReturnTo } from '@/features/stores/return-to';
 import { useAuthStore } from '@/stores/auth-store';
 
+import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
+
 import { ProductBuyerView } from './ProductBuyerView';
 
 /**
@@ -94,6 +96,7 @@ export function ProductScreen() {
           store: p.storeInfo,
         }}
         onBuy={() => buy(p.id)}
+        footer={signedIn ? <SimulatePurchaseButton productId={p.id} /> : undefined}
         testID="product-view"
       />
     );
