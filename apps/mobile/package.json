@@ -27,6 +27,7 @@
     "expo-local-authentication": "~58.0.3",
     "expo-network": "~58.0.6",
     "expo-router": "~58.0.33",
+    "expo-screen-capture": "~58.0.6",
     "expo-secure-store": "~58.0.3",
     "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
@@ -38,8 +39,10 @@
     "react-dom": "19.3.0",
     "react-hook-form": "^7.92.0",
     "react-native": "0.88.1",
+    "react-native-blob-util": "^1.2.0",
     "react-native-css-interop": "^0.2.7",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-pdf": "^7.0.5",
     "react-native-qrcode-svg": "6.3.56",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -63,7 +66,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "dev": "expo start --go",
+    "dev": "expo start --dev-client",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
@@ -71,7 +74,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "reset-project": "node ./scripts/reset-project.js",
-    "dev:client": "expo start --dev-client"
+    "dev:client": "expo start --dev-client",
+    "dev:go": "expo start --go"
   },
   "private": true
 }
