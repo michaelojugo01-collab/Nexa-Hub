@@ -433,13 +433,21 @@ export class MockEarningsServer {
           `You’ve received ${naira(tier.limit)} in payouts. Verify your identity to receive more.`,
         );
       }
-      // Whole entries only, oldest first, while they fit.
+      // Whole entries only, oldest first, while they fit under the limit.
       let total = 0;
-      due = due.filter((e) => {
+      const fits = due.filter((e) => {
         if (total + e.netKobo > room) return false;
         total += e.netKobo;
         return true;
       });
+      const heldBack = due.length - fits.length;
+      due = fits;
+      if (heldBack > 0 && this.sum(due) < MINIMUM_PAYOUT_KOBO) {
+        return none(
+          'tier_limit',
+          `You can receive up to ${naira(tier.limit)} until you verify your identity.`,
+        );
+      }
     }
     const amount = this.sum(due);
     if (amount < MINIMUM_PAYOUT_KOBO) {

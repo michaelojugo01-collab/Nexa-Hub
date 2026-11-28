@@ -1,0 +1,414 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { EarningsSummary, EarningsTransaction, NoPayoutReason } from '@nexa/api-contract';
+import { formatKobo } from '@nexa/ui';
+import { FlashList } from '@shopify/flash-list';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+
+import { Button, Card, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
+import { useMyStore } from '@/features/stores/use-my-store';
+import { isOfflineError } from '@/lib/api/error-message';
+import { secureStorage } from '@/lib/auth/secure-storage';
+import { useOnline } from '@/lib/use-online';
+import { toast } from '@/stores/toast-store';
+import { useTheme } from '@/theme/ThemeProvider';
+
+import { Amount } from './Amount';
+import { copy } from './copy';
+import { longDate } from './earnings-ui';
+import { useHideAmounts } from './hide-amounts';
+import { TransactionRow } from './TransactionRow';
+import { useEarningsSummary, useEarningsTransactions, type TxFilter } from './use-earnings';
+
+const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
+
+/** Where each "no payout" reason sends the seller (the reason itself comes from the server). */
+const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
+  no_payout_account: '/seller/bank-account',
+  tier_limit: '/seller/verify-identity',
+  frozen: '/seller/payout-help',
+};
+
+/** /seller/earnings — available, pending, paid to date, next payout, and every entry. */
+export function EarningsScreen() {
+  const { colors } = useTheme();
+  const online = useOnline();
+  const hidden = useHideAmounts((s) => s.hidden);
+  const toggleHidden = useHideAmounts((s) => s.toggle);
+  const loadHidden = useHideAmounts((s) => s.load);
+  const [filter, setFilter] = useState<TxFilter>('all');
+  const [refreshing, setRefreshing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const summary = useEarningsSummary();
+  const txs = useEarningsTransactions(filter);
+  const store = useMyStore();
+  const items = txs.data?.pages.flatMap((p) => p.data) ?? [];
+
+  useEffect(() => {
+    void loadHidden();
+  }, [loadHidden]);
+
+  // Background refresh failed while we have figures: keep them, say so.
+  useEffect(() => {
+    if (summary.isRefetchError && summary.data) toast.show(copy.earnings.stale, 'error');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary.isRefetchError]);
+
+  if (!summary.data) {
+    return (
+      <Screen padded={false} edges={['top']} testID="earnings-screen">
+        <Header hidden={hidden} onToggle={toggleHidden} />
+        {summary.isPending ? (
+          <View className="gap-3 p-4" testID="earnings-loading">
+            <Skeleton className="h-28 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <Skeleton className="h-14 w-full" />
+          </View>
+        ) : (
+          <ErrorState
+            variant={!online || isOfflineError(summary.error) ? 'offline' : 'error'}
+            message={
+              !online || isOfflineError(summary.error)
+                ? copy.earnings.offline
+                : (summary.error?.message ?? copy.earnings.error)
+            }
+            onRetry={() => void summary.refetch()}
+            retrying={summary.isRefetching}
+            testID="earnings-error"
+          />
+        )}
+      </Screen>
+    );
+  }
+
+  const s = summary.data;
+  const noSales = !s.firstSale;
+
+  return (
+    <Screen padded={false} edges={['top']} testID="earnings-screen">
+      <Header hidden={hidden} onToggle={toggleHidden} />
+      <FlashList<EarningsTransaction>
+        testID="earnings-list"
+        data={noSales ? [] : items}
+        keyExtractor={(t) => t.id}
+        ListHeaderComponent={
+          <View className="gap-4 px-4 pb-2">
+            <FirstSaleCard summary={s} items={items} />
+            <Balances summary={s} />
+            <NextPayout summary={s} />
+            {s.tierLimit ? <TierNotice summary={s} /> : null}
+            <View className="flex-row gap-2">
+              <LinkChip
+                icon="cash-outline"
+                label={copy.earnings.links.payouts}
+                onPress={() => router.push('/seller/payout-history')}
+                testID="earnings-link-payouts"
+              />
+              <LinkChip
+                icon="document-text-outline"
+                label={copy.earnings.links.statement}
+                onPress={() => router.push('/seller/statement')}
+                testID="earnings-link-statement"
+              />
+              <LinkChip
+                icon="card-outline"
+                label={copy.earnings.links.bank}
+                onPress={() => router.push('/seller/bank-account')}
+                testID="earnings-link-bank"
+              />
+            </View>
+            <Text className="text-xs text-text-muted" testID="earnings-fee-note">
+              {copy.earnings.feeNote(s.feeLabel)}
+            </Text>
+            {noSales ? null : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerClassName="gap-2"
+                accessibilityRole="tablist">
+                {FILTERS.map((f) => (
+                  <Pressable
+                    key={f}
+                    onPress={() => setFilter(f)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: filter === f }}
+                    testID={`earnings-filter-${f}`}
+                    className={
+                      filter === f
+                        ? 'rounded-full bg-primary px-4 py-2'
+                        : 'rounded-full bg-surface-muted px-4 py-2'
+                    }>
+                    <Text
+                      className={filter === f ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
+                      {copy.earnings.filters[f]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            )}
+          </View>
+        }
+        ListEmptyComponent={
+          noSales ? (
+            <EmptyState
+              icon="sparkles-outline"
+              title={copy.earnings.emptyTitle}
+              description={copy.earnings.emptyBody}
+              actionLabel={store.data ? copy.earnings.emptyAction : undefined}
+              onAction={store.data ? () => setSharing(true) : undefined}
+              testID="earnings-empty"
+            />
+          ) : txs.isPending ? (
+            <View className="gap-2 px-4" testID="earnings-tx-loading">
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </View>
+          ) : txs.isError ? (
+            <ErrorState
+              variant={isOfflineError(txs.error) ? 'offline' : 'error'}
+              onRetry={() => void txs.refetch()}
+              testID="earnings-tx-error"
+            />
+          ) : (
+            <Text
+              className="px-4 py-6 text-center text-sm text-text-muted"
+              testID="earnings-tx-empty">
+              {copy.earnings.emptyFilter}
+            </Text>
+          )
+        }
+        renderItem={({ item }) => (
+          <TransactionRow
+            tx={item}
+            onPress={() =>
+              item.type === 'payout' && item.payoutId
+                ? router.push(`/seller/payout-history/${item.payoutId}`)
+                : router.push(`/seller/earnings/${item.id}`)
+            }
+          />
+        )}
+        onEndReached={() => {
+          if (txs.hasNextPage && !txs.isFetchingNextPage) void txs.fetchNextPage();
+        }}
+        onEndReachedThreshold={0.5}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            tintColor={colors.text}
+            onRefresh={async () => {
+              setRefreshing(true);
+              await Promise.all([summary.refetch(), txs.refetch()]);
+              setRefreshing(false);
+            }}
+          />
+        }
+        contentContainerStyle={{ paddingBottom: 24 }}
+      />
+      {store.data ? (
+        <ShareStoreSheet visible={sharing} onClose={() => setSharing(false)} store={store.data} />
+      ) : null}
+    </Screen>
+  );
+}
+
+function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <View className="flex-row items-center gap-3 px-4 py-2">
+      <Pressable
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
+        accessibilityRole="button"
+        accessibilityLabel={copy.common.back}
+        hitSlop={12}
+        testID="earnings-back">
+        <Ionicons name="arrow-back" size={24} color={colors.text} />
+      </Pressable>
+      <Text accessibilityRole="header" className="flex-1 text-xl font-semibold text-text">
+        {copy.earnings.title}
+      </Text>
+      <Pressable
+        onPress={onToggle}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: hidden }}
+        accessibilityLabel={hidden ? copy.earnings.show : copy.earnings.hide}
+        hitSlop={8}
+        testID="earnings-hide-toggle">
+        <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={24} color={colors.text} />
+      </Pressable>
+    </View>
+  );
+}
+
+function Balances({ summary: s }: { summary: EarningsSummary }) {
+  return (
+    <View className="gap-3" testID="earnings-balances">
+      <Card className="gap-1">
+        <Text className="text-sm text-text-muted">{copy.earnings.available}</Text>
+        <Amount value={s.available} size="xl" testID="earnings-available" />
+      </Card>
+      <View className="flex-row gap-3">
+        <Card className="flex-1 gap-1">
+          <Text className="text-sm text-text-muted">{copy.earnings.pending}</Text>
+          <Amount value={s.pending} size="lg" testID="earnings-pending" />
+          <Text className="text-xs text-text-muted" testID="earnings-pending-from">
+            {s.nextAvailableAt
+              ? copy.earnings.pendingFrom(longDate(s.nextAvailableAt))
+              : copy.earnings.pendingNone}
+          </Text>
+        </Card>
+        <Card className="flex-1 gap-1">
+          <Text className="text-sm text-text-muted">{copy.earnings.paidToDate}</Text>
+          <Amount value={s.paidToDate} size="lg" testID="earnings-paid" />
+        </Card>
+      </View>
+    </View>
+  );
+}
+
+function NextPayout({ summary: s }: { summary: EarningsSummary }) {
+  const { colors } = useTheme();
+  if (s.nextPayout) {
+    return (
+      <Card className="flex-row items-center gap-3" testID="earnings-next-payout">
+        <Ionicons name="calendar-outline" size={22} color={colors.text} />
+        <View className="flex-1">
+          <Text className="text-sm font-semibold text-text">{copy.earnings.nextPayout}</Text>
+          <Text className="text-xs text-text-muted" testID="earnings-next-payout-date">
+            {copy.earnings.nextPayoutOn(longDate(s.nextPayout.date))}
+          </Text>
+        </View>
+        <Amount value={s.nextPayout.amount} testID="earnings-next-payout-amount" />
+      </Card>
+    );
+  }
+  const reason = s.noPayoutReason;
+  const route = reason ? reasonRoute[reason] : undefined;
+  const action = reason ? copy.reasonActions[reason] : undefined;
+  return (
+    <Card className="gap-2 bg-surface-muted" testID={`earnings-no-payout-${reason ?? 'none'}`}>
+      <Text className="text-sm font-semibold text-text">
+        {reason ? copy.reasonTitles[reason] : copy.earnings.noPayout}
+      </Text>
+      {s.noPayoutMessage ? (
+        <Text className="text-sm text-text-muted" testID="earnings-no-payout-message">
+          {s.noPayoutMessage}
+        </Text>
+      ) : null}
+      {route && action ? (
+        <Button
+          label={action}
+          size="sm"
+          className="self-start"
+          onPress={() => router.push(route as never)}
+          testID="earnings-no-payout-action"
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+function TierNotice({ summary: s }: { summary: EarningsSummary }) {
+  const t = s.tierLimit!;
+  const hidden = useHideAmounts((h) => h.hidden);
+  const fmt = (m: typeof t.limit) => (hidden ? copy.earnings.hidden : formatKobo(m.amountKobo));
+  return (
+    <Card className="gap-2 border-warning bg-warning-bg" testID="earnings-tier">
+      <Text className="text-sm text-text" testID="earnings-tier-text">
+        {copy.tier.notice(fmt(t.limit))}
+      </Text>
+      <Text className="text-xs text-text-muted">
+        {copy.tier.received(fmt(t.received), fmt(t.limit))}
+      </Text>
+      <Button
+        label={copy.tier.action}
+        size="sm"
+        variant="secondary"
+        className="self-start"
+        onPress={() => router.push('/seller/verify-identity')}
+        testID="earnings-tier-action"
+      />
+    </Card>
+  );
+}
+
+/** Part 1 flow 3: the first sale, celebrated once (remembered on the phone). */
+function FirstSaleCard({
+  summary: s,
+  items,
+}: {
+  summary: EarningsSummary;
+  items: EarningsTransaction[];
+}) {
+  const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    void secureStorage.getFirstSaleSeen().then(setSeen);
+  }, []);
+  if (!s.firstSale || seen === undefined || seen === s.firstSale.transactionId) return null;
+  const tx = items.find((t) => t.id === s.firstSale!.transactionId);
+  return (
+    <Card className="gap-2 border-success bg-success-bg" testID="earnings-first-sale">
+      <Text className="text-lg font-bold text-text">{copy.firstSale.title}</Text>
+      {tx ? (
+        <>
+          <Text className="text-sm text-text">
+            {copy.firstSale.body(tx.order?.productTitle ?? '', tx.buyerFirstName)}
+          </Text>
+          <View className="flex-row items-center gap-1">
+            <Amount value={tx.gross} size="sm" tone="muted" />
+            <Text className="text-xs text-text-muted">{copy.row.fee}</Text>
+            <Amount value={tx.fee} size="sm" tone="muted" />
+            <Text className="text-xs text-text-muted">{copy.row.equals}</Text>
+            <Amount value={tx.net} size="sm" testID="earnings-first-sale-net" />
+          </View>
+          {tx.availableAt ? (
+            <Text className="text-xs text-text-muted">
+              {copy.firstSale.availableOn(longDate(tx.availableAt))}
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+      {s.nextPayout ? (
+        <Text className="text-xs text-text-muted">
+          {copy.firstSale.payoutOn(longDate(s.nextPayout.date))}
+        </Text>
+      ) : null}
+      <Button
+        label={copy.firstSale.dismiss}
+        size="sm"
+        className="self-start"
+        onPress={() => {
+          setSeen(s.firstSale!.transactionId);
+          void secureStorage.setFirstSaleSeen(s.firstSale!.transactionId);
+        }}
+        testID="earnings-first-sale-dismiss"
+      />
+    </Card>
+  );
+}
+
+function LinkChip({
+  icon,
+  label,
+  onPress,
+  testID,
+}: {
+  icon: 'cash-outline' | 'document-text-outline' | 'card-outline';
+  label: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      className="flex-1 items-center gap-1 rounded-md border border-border py-3">
+      <Ionicons name={icon} size={20} color={colors.text} />
+      <Text className="text-xs text-text">{label}</Text>
+    </Pressable>
+  );
+}

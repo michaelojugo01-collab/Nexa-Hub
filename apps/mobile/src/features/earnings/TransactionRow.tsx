@@ -1,0 +1,63 @@
+import type { EarningsTransaction } from '@nexa/api-contract';
+import { Pressable, Text, View } from 'react-native';
+
+import { Badge } from '@/components';
+
+import { Amount } from './Amount';
+import { copy } from './copy';
+import { shortDate } from './earnings-ui';
+
+/**
+ * One entry. A sale shows product, buyer first name, date and gross → fee → net in one row.
+ * Refunds and reversals carry the server's negative amounts (red). Payouts show the account.
+ */
+export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPress: () => void }) {
+  const isPayout = tx.type === 'payout';
+  const title = isPayout
+    ? copy.entryTypes.payout
+    : (tx.order?.productTitle ?? copy.entryTypes[tx.type]);
+  const sub = [
+    isPayout ? (tx.note ? copy.row.payoutTo(tx.note) : null) : copy.entryTypes[tx.type],
+    tx.buyerFirstName ? copy.row.from(tx.buyerFirstName) : null,
+    shortDate(tx.createdAt),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${copy.entryStatus[tx.status]}`}
+      testID={`tx-row-${tx.id}`}
+      className="gap-1 border-b border-border px-4 py-3">
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-1">
+          <Text className="text-sm font-semibold text-text" numberOfLines={1}>
+            {title}
+          </Text>
+          <Text className="text-xs text-text-muted" numberOfLines={1}>
+            {sub}
+          </Text>
+        </View>
+        <View className="items-end gap-1">
+          <Amount value={tx.net} testID={`tx-row-${tx.id}-net`} />
+          <Badge
+            label={copy.entryStatus[tx.status]}
+            variant={
+              tx.status === 'paid' ? 'success' : tx.status === 'available' ? 'neutral' : 'warning'
+            }
+          />
+        </View>
+      </View>
+      {tx.type === 'sale' || tx.type === 'refund' || tx.type === 'reversal' ? (
+        <View className="flex-row items-center gap-1" testID={`tx-row-${tx.id}-breakdown`}>
+          <Amount value={tx.gross} size="sm" tone="muted" />
+          <Text className="text-xs text-text-muted">{copy.row.fee}</Text>
+          <Amount value={tx.fee} size="sm" tone="muted" />
+          <Text className="text-xs text-text-muted">{copy.row.equals}</Text>
+          <Amount value={tx.net} size="sm" tone="auto" />
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}

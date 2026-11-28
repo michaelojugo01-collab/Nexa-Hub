@@ -38,6 +38,14 @@ export const queryKeys = {
   orders: ['orders'] as const,
   orderList: (filter: string) => ['orders', 'list', filter] as const,
   order: (id: string) => ['orders', 'one', id] as const,
+  /** Earnings and payouts (F7). Prefix ['earnings'] refreshes all of them. */
+  earnings: ['earnings'] as const,
+  earningsSummary: ['earnings', 'summary'] as const,
+  earningsTransactions: (filter: string) => ['earnings', 'transactions', filter] as const,
+  payouts: ['earnings', 'payouts'] as const,
+  payout: (id: string) => ['earnings', 'payouts', 'one', id] as const,
+  payoutAccount: ['earnings', 'payout-account'] as const,
+  banks: ['banks'] as const,
   /** Prefix for every public product read (to refresh `viewer` after a purchase). */
   publicProducts: ['products', 'public'] as const,
 };

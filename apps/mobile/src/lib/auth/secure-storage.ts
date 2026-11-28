@@ -18,6 +18,8 @@ const KEYS = {
   payoutReminderDismissed: 'nexa.seller.payoutReminderDismissed',
   checkoutMethod: 'nexa.checkout.lastMethod',
   openOrders: 'nexa.checkout.openOrders',
+  hideAmounts: 'nexa.earnings.hideAmounts',
+  firstSaleSeen: 'nexa.earnings.firstSaleSeen',
 } as const;
 
 export type LockMode = 'off' | 'biometric' | 'pin';
@@ -79,6 +81,7 @@ export const secureStorage = {
         KEYS.payoutReminderDismissed,
         KEYS.openOrders,
         KEYS.checkoutMethod,
+        KEYS.firstSaleSeen,
       ].map((k) => keychain.remove(k).catch(() => undefined)),
     );
   },
@@ -97,6 +100,20 @@ export const secureStorage = {
   },
   async setOpenOrders(json: string) {
     await keychain.set(KEYS.openOrders, json).catch(() => undefined);
+  },
+
+  /** Earnings (F7): "Hide amounts" and the first-sale card already shown (preferences). */
+  async getHideAmounts() {
+    return (await get(KEYS.hideAmounts)) === '1';
+  },
+  async setHideAmounts(hidden: boolean) {
+    await keychain.set(KEYS.hideAmounts, hidden ? '1' : '0').catch(() => undefined);
+  },
+  async getFirstSaleSeen() {
+    return get(KEYS.firstSaleSeen);
+  },
+  async setFirstSaleSeen(transactionId: string) {
+    await keychain.set(KEYS.firstSaleSeen, transactionId).catch(() => undefined);
   },
 
   /** A random ID per install, sent with verify/refresh so refresh tokens are device-bound. */

@@ -5,7 +5,7 @@ import { Platform, Switch, Text, View } from 'react-native';
 import { Button, Card, Input, ListItem, Screen } from '@/components';
 import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
-import { mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
+import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { refreshMe } from '@/lib/auth/session';
@@ -13,7 +13,7 @@ import { signOutLocally } from '@/lib/auth/sign-out';
 import { config } from '@/lib/config';
 import { useFeatureFlag, useFlagOverrides } from '@/lib/flags';
 import { formatNigerianPhone } from '@/lib/phone';
-import { fixtureUsers, MOCK_OTP_CODE } from '@nexa/mocks';
+import { fixtureUsers, MOCK_OTP_CODE, type PayoutRunOutcome } from '@nexa/mocks';
 import { useMockControl } from '@/mocks/mock-control';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
@@ -191,6 +191,8 @@ export function DevSettingsScreen() {
           </View>
         </Card>
 
+        {user ? <EarningsDevTools userId={user.id} /> : null}
+
         <Card testID="dev-timings">
           <Text className="pb-2 text-sm font-semibold text-text">Open times (tap → content)</Text>
           {timings.length ? (
@@ -286,5 +288,83 @@ export function DevSettingsScreen() {
         ) : null}
       </View>
     </Screen>
+  );
+}
+
+/** Earnings (F7): move the mock clock and run the weekly payout for the signed-in seller. */
+function EarningsDevTools({ userId }: { userId: string }) {
+  const [days, setDays] = useState('3');
+  const [disabled, setDisabled] = useState(false);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.earnings });
+  async function run(outcome: PayoutRunOutcome) {
+    const res = await mockEarnings!.runPayout(userId, outcome);
+    await refresh();
+    toast.show(
+      res.payout
+        ? `Payout ${res.payout.status} (${res.payout.reference})`
+        : `No payout: ${res.message ?? res.reason}`,
+      res.payout ? 'success' : 'info',
+    );
+  }
+  if (!mockEarnings) return null;
+  return (
+    <Card className="gap-3" testID="dev-earnings">
+      <Text className="text-sm font-semibold text-text">Earnings (F7)</Text>
+      <View className="flex-row items-end gap-2">
+        <View className="flex-1">
+          <Input
+            label="Advance time by N days"
+            value={days}
+            onChangeText={(v) => setDays(v.replace(/\D/g, ''))}
+            keyboardType="number-pad"
+            testID="dev-advance-days"
+          />
+        </View>
+        <Button
+          label="Advance"
+          size="sm"
+          variant="secondary"
+          onPress={async () => {
+            await mockEarnings!.advanceDays(Number(days) || 0);
+            await refresh();
+            toast.show(`Mock clock moved ${days} days ahead`, 'success');
+          }}
+          testID="dev-advance"
+        />
+      </View>
+      <Text className="text-xs text-text-muted">Run weekly payout (for you):</Text>
+      <Button
+        label="Paid"
+        size="sm"
+        variant="secondary"
+        onPress={() => void run('paid')}
+        testID="dev-payout-paid"
+      />
+      <Button
+        label="Failed (account closed) → retrying → paid"
+        size="sm"
+        variant="secondary"
+        onPress={() => void run('failed_then_paid')}
+        testID="dev-payout-retry"
+      />
+      <Button
+        label="Failed twice → frozen"
+        size="sm"
+        variant="secondary"
+        onPress={() => void run('failed_twice_frozen')}
+        testID="dev-payout-frozen"
+      />
+      <Toggle
+        title="Payouts kill switch"
+        subtitle="Payouts paused (PAYOUTS_DISABLED)"
+        value={disabled}
+        onChange={async (v) => {
+          setDisabled(v);
+          await mockEarnings!.setPayoutsDisabled(v);
+          await refresh();
+        }}
+        testID="dev-payouts-disabled"
+      />
+    </Card>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -45,7 +45,17 @@ describe('Create/Store tab', () => {
     expect(screen.getByTestId('dashboard-stats')).toHaveTextContent(
       /12480\s*Followers\s*6\s*Products/,
     );
-    expect(await screen.findByTestId('payout-reminder')).toBeOnTheScreen();
+    // Adaeze already has a payout account (F7), so no reminder for her.
+    await waitFor(() => expect(screen.queryByTestId('payout-reminder')).not.toBeOnTheScreen());
+    expect(screen.getByTestId('dashboard-earnings')).toBeOnTheScreen();
+  });
+
+  it('reminds a seller without a payout account, linking to the bank account flow', async () => {
+    await signInAs('+2348066660000'); // Tunde: no bank account yet
+    await renderWithProviders(<StoreTabScreen />, { queryClient });
+    await fireEvent.press(await screen.findByTestId('payout-reminder-action'));
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    expect(router.push).toHaveBeenCalledWith('/seller/bank-account');
   });
 
   it('switches the store to private, with an explanation', async () => {
@@ -60,7 +70,7 @@ describe('Create/Store tab', () => {
   });
 
   it('remembers a dismissed payout reminder', async () => {
-    await signInAs('+2348031234567');
+    await signInAs('+2348066660000');
     const first = await renderWithProviders(<StoreTabScreen />, { queryClient });
     await fireEvent.press(await screen.findByTestId('payout-reminder-dismiss'));
     expect(screen.queryByTestId('payout-reminder')).not.toBeOnTheScreen();

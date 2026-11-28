@@ -6,7 +6,14 @@ export default function SellerLayout() {
       <Stack.Screen name="setup" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="published" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="edit" options={{ title: 'Edit store' }} />
-      <Stack.Screen name="payouts" options={{ title: 'Bank account' }} />
+      <Stack.Screen name="earnings/index" options={{ headerShown: false }} />
+      <Stack.Screen name="earnings/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="bank-account" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="payout-history/index" options={{ headerShown: false }} />
+      <Stack.Screen name="payout-history/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="payout-help" options={{ headerShown: false }} />
+      <Stack.Screen name="verify-identity" options={{ headerShown: false }} />
+      <Stack.Screen name="statement" options={{ headerShown: false }} />
       <Stack.Screen name="products/new" options={{ title: 'Add product' }} />
       <Stack.Screen name="products/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen

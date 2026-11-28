@@ -8,6 +8,7 @@ import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
+import { SellerTodayCard } from '@/features/earnings/SellerTodayCard';
 import { LibraryShortcut } from '@/features/library/LibraryShortcut';
 
 import { FeaturedStores } from './FeaturedStores';
@@ -146,6 +147,7 @@ export function HomeScreen() {
     <Screen padded={false} testID="home-screen">
       <Header />
       {!online && data ? <OfflineBanner /> : null}
+      <SellerTodayCard />
       <LibraryShortcut />
       <View className="flex-1">{body}</View>
     </Screen>

@@ -5,12 +5,16 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Card } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
+import { usePayoutAccount } from '@/features/earnings/use-earnings';
+
 import { usePayoutReminder } from './use-payout-reminder';
 
 export function PayoutReminder() {
   const { colors } = useTheme();
   const reminder = usePayoutReminder();
-  if (!reminder.visible) return null;
+  const account = usePayoutAccount();
+  // Gone once the seller has a payout account (the server says so).
+  if (!reminder.visible || account.data || account.isPending) return null;
 
   return (
     <Card className="gap-3 border-accent bg-accent-muted" testID="payout-reminder">
@@ -36,7 +40,7 @@ export function PayoutReminder() {
       <Button
         label="Add bank account"
         size="sm"
-        onPress={() => router.push('/seller/payouts')}
+        onPress={() => router.push('/seller/bank-account')}
         className="self-start"
         testID="payout-reminder-action"
       />

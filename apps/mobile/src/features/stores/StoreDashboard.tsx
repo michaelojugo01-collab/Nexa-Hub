@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { OwnStore, StoreVisibility } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -8,6 +9,8 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
+
+import { copy as earningsCopy } from '@/features/earnings/copy';
 
 import { PayoutReminder } from './PayoutReminder';
 import { ShareStoreSheet } from './ShareStoreSheet';
@@ -88,6 +91,21 @@ export function StoreDashboard({ store }: Props) {
       />
 
       <PayoutReminder />
+
+      <Card
+        onPress={() => router.push('/seller/earnings')}
+        accessibilityLabel={earningsCopy.dashboard.title}
+        testID="dashboard-earnings">
+        <View className="flex-row items-center justify-between">
+          <View>
+            <Text className="text-base font-semibold text-text">
+              {earningsCopy.dashboard.title}
+            </Text>
+            <Text className="text-sm text-text-muted">{earningsCopy.dashboard.body}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </View>
+      </Card>
 
       <View className="flex-row gap-3" testID="dashboard-stats">
         <Card className="flex-1 gap-1">
