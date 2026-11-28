@@ -1836,7 +1836,7 @@ paths:
               $ref: '#/components/schemas/OrderCreate'
             example:
               productId: prd_006
-              expectedPrice: { amountKobo: 350000, currency: NGN }
+              expectedPrice: { amountKobo: 250000, currency: NGN }
       responses:
         '201':
           description: The order (pending, not paid)
@@ -3774,10 +3774,12 @@ components:
 
     OrderItem:
       type: object
-      required: [productId, title, typeName, imageUrl, contentMode, store]
+      required: [productId, slug, title, typeName, imageUrl, contentMode, store]
       properties:
         productId:
           type: string
+        slug:
+          $ref: '#/components/schemas/ProductSlug'
         title:
           type: string
         typeName:
@@ -4349,14 +4351,15 @@ components:
         status: pending
         item:
           productId: prd_006
+          slug: shea-butter-skincare-guide
           title: Shea Butter Skincare Guide
           typeName: Ebooks and guides
           imageUrl: https://cdn.nexahub.ng/covers/prd_006.jpg
           contentMode: DOWNLOAD_LIMITED
           store: { slug: amakaskincare, name: Amaka Skincare }
-        price: { amountKobo: 350000, currency: NGN }
-        fee: { amountKobo: 18500, currency: NGN }
-        sellerNet: { amountKobo: 331500, currency: NGN }
+        price: { amountKobo: 250000, currency: NGN }
+        fee: { amountKobo: 13500, currency: NGN }
+        sellerNet: { amountKobo: 236500, currency: NGN }
         payment: null
         entitlementId: null
         receipt: null
@@ -4369,20 +4372,21 @@ components:
         status: fulfilled
         item:
           productId: prd_006
+          slug: shea-butter-skincare-guide
           title: Shea Butter Skincare Guide
           typeName: Ebooks and guides
           imageUrl: https://cdn.nexahub.ng/covers/prd_006.jpg
           contentMode: DOWNLOAD_LIMITED
           store: { slug: amakaskincare, name: Amaka Skincare }
-        price: { amountKobo: 350000, currency: NGN }
-        fee: { amountKobo: 18500, currency: NGN }
-        sellerNet: { amountKobo: 331500, currency: NGN }
+        price: { amountKobo: 250000, currency: NGN }
+        fee: { amountKobo: 13500, currency: NGN }
+        sellerNet: { amountKobo: 236500, currency: NGN }
         payment:
           id: pay_7Hc2
           method: card
           status: successful
           reference: NXH-7HC2-9QW1
-          amount: { amountKobo: 350000, currency: NGN }
+          amount: { amountKobo: 250000, currency: NGN }
           failureCode: null
           failureMessage: null
           expiresAt: '2026-11-28T10:30:00Z'

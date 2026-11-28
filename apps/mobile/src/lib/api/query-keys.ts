@@ -34,4 +34,10 @@ export const queryKeys = {
   libraryAccess: (entitlementId: string) => ['library-access', entitlementId] as const,
   libraryAccessAll: ['library-access'] as const,
   libraryDevices: (entitlementId: string) => ['library', 'devices', entitlementId] as const,
+  /** Prefix for every order query (F6). */
+  orders: ['orders'] as const,
+  orderList: (filter: string) => ['orders', 'list', filter] as const,
+  order: (id: string) => ['orders', 'one', id] as const,
+  /** Prefix for every public product read (to refresh `viewer` after a purchase). */
+  publicProducts: ['products', 'public'] as const,
 };

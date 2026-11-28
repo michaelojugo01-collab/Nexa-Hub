@@ -16,6 +16,8 @@ const KEYS = {
   lockPin: 'nexa.lock.pin',
   lockFailures: 'nexa.lock.failures',
   payoutReminderDismissed: 'nexa.seller.payoutReminderDismissed',
+  checkoutMethod: 'nexa.checkout.lastMethod',
+  openOrders: 'nexa.checkout.openOrders',
 } as const;
 
 export type LockMode = 'off' | 'biometric' | 'pin';
@@ -75,8 +77,26 @@ export const secureStorage = {
         KEYS.user,
         KEYS.localAvatarUri,
         KEYS.payoutReminderDismissed,
+        KEYS.openOrders,
+        KEYS.checkoutMethod,
       ].map((k) => keychain.remove(k).catch(() => undefined)),
     );
+  },
+
+  /** Checkout (F6): the payment method chosen last time (a preference, not secret). */
+  async getLastPaymentMethod() {
+    return get(KEYS.checkoutMethod);
+  },
+  async setLastPaymentMethod(method: string) {
+    await keychain.set(KEYS.checkoutMethod, method).catch(() => undefined);
+  },
+
+  /** Checkout (F6): ids of orders whose payment isn't settled yet (JSON). Ids only. */
+  async getOpenOrders(): Promise<string | null> {
+    return get(KEYS.openOrders);
+  },
+  async setOpenOrders(json: string) {
+    await keychain.set(KEYS.openOrders, json).catch(() => undefined);
   },
 
   /** A random ID per install, sent with verify/refresh so refresh tokens are device-bound. */

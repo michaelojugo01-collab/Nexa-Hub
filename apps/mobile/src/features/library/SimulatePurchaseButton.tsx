@@ -6,7 +6,10 @@ import { errorMessage } from '@/lib/api/error-message';
 
 import { canSimulatePurchase, simulatePurchase } from './use-simulate-purchase';
 
-/** Dev builds in mock mode only: grants the product and opens it (until checkout, F6). */
+/**
+ * Dev settings only (mock mode): grants a product without checkout and opens it. Not on the
+ * product page any more since F6: buyers use Buy → Pay.
+ */
 export function SimulatePurchaseButton({ productId }: { productId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);

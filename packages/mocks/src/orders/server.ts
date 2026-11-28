@@ -387,6 +387,7 @@ export class MockOrderServer {
       productId: product.id,
       item: {
         productId: product.id,
+        slug: product.slug,
         title: product.title,
         typeName: findProductType(product.typeCode)?.name ?? product.typeCode,
         imageUrl: product.coverUrl,

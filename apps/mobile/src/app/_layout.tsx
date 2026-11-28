@@ -13,6 +13,7 @@ import { queryClient, wireQueryManagers } from '@/lib/api/query-client';
 import { restoreSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/auth-store';
 import { LockScreen } from '@/features/lock/LockScreen';
+import { OrderWatcher } from '@/features/checkout/OrderWatcher';
 import { LibrarySync } from '@/features/library/LibrarySync';
 import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
@@ -51,10 +52,8 @@ export default function RootLayout() {
               <Stack.Screen name="account" />
               <Stack.Screen name="seller" />
               <Stack.Screen name="library" />
-              <Stack.Screen
-                name="checkout/[productId]"
-                options={{ headerShown: true, title: 'Checkout' }}
-              />
+              <Stack.Screen name="checkout" />
+              <Stack.Screen name="orders" />
             </Stack.Protected>
             {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
             <Stack.Protected guard={!(signedIn && onboarding)}>
@@ -82,6 +81,7 @@ export default function RootLayout() {
           </Stack>
           {signedIn && !onboarding ? <UploadResumer /> : null}
           {signedIn && !onboarding ? <LibrarySync /> : null}
+          {signedIn && !onboarding ? <OrderWatcher /> : null}
           {signedIn && locked ? <LockScreen /> : null}
           <ToastHost />
         </ThemeProvider>

@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, Skeleton } from '@/components';
+import { Button, EmptyState, ErrorState, Skeleton } from '@/components';
+import { BuySheet } from '@/features/checkout/BuySheet';
+import { track } from '@/lib/analytics';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
 import { useReturnTo } from '@/features/stores/return-to';
 import { useAuthStore } from '@/stores/auth-store';
-
-import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 
 import { ProductBuyerView } from './ProductBuyerView';
 
@@ -17,19 +18,40 @@ import { ProductBuyerView } from './ProductBuyerView';
  * Live public and unlisted products open; unpublished ones say "No longer available".
  */
 export function ProductScreen() {
-  const params = useLocalSearchParams<{ store: string; product: string }>();
+  const params = useLocalSearchParams<{ store: string; product: string; buy?: string }>();
   const store = (params.store ?? '').toLowerCase();
   const slug = (params.product ?? '').toLowerCase();
   const query = usePublicProduct(store, slug);
   const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
 
+  const [buying, setBuying] = useState(false);
+  const { refetch } = query;
+
+  // Signed in on this page (or came back from signing in): ask again, so `viewer` is known.
+  useEffect(() => {
+    if (signedIn) void refetch();
+  }, [signedIn, refetch]);
+
+  // Back from signing in (…?buy=1): straight back to the buy sheet, once.
+  const [autoDismissed, setAutoDismissed] = useState(false);
+  const viewer = query.data?.viewer;
+  const autoBuy =
+    params.buy === '1' &&
+    signedIn &&
+    !!query.data &&
+    !!viewer &&
+    !viewer.owned &&
+    !viewer.isOwnProduct &&
+    !autoDismissed;
+
   function buy(productId: string) {
+    track('buy_tapped', { productId });
     if (!signedIn) {
-      useReturnTo.getState().set(`/product/${store}/${slug}`);
+      useReturnTo.getState().set(`/product/${store}/${slug}?buy=1`);
       router.push('/welcome');
       return;
     }
-    router.push({ pathname: '/checkout/[productId]', params: { productId } });
+    setBuying(true);
   }
 
   let body;
@@ -96,11 +118,50 @@ export function ProductScreen() {
           store: p.storeInfo,
         }}
         onBuy={() => buy(p.id)}
-        footer={signedIn ? <SimulatePurchaseButton productId={p.id} /> : undefined}
+        action={
+          p.viewer?.isOwnProduct ? (
+            <Text
+              className="rounded-md bg-surface-muted px-3 py-3 text-center text-sm text-text-muted"
+              testID="product-own">
+              This is your product
+            </Text>
+          ) : p.viewer?.owned ? (
+            <Button
+              label="Open in library"
+              onPress={() =>
+                router.push(
+                  p.viewer?.entitlementId ? `/library/${p.viewer.entitlementId}` : '/library',
+                )
+              }
+              fullWidth
+              testID="product-open-library"
+            />
+          ) : undefined
+        }
         testID="product-view"
       />
     );
   }
 
-  return <LinkScreenFrame testID="product-screen">{body}</LinkScreenFrame>;
+  return (
+    <LinkScreenFrame testID="product-screen">
+      {body}
+      {query.data && signedIn ? (
+        <BuySheet
+          visible={buying || autoBuy}
+          onClose={() => {
+            setBuying(false);
+            setAutoDismissed(true);
+          }}
+          product={{
+            id: query.data.id,
+            title: query.data.title,
+            storeName: query.data.storeInfo.name,
+            coverUrl: query.data.images[0] ?? query.data.imageUrl,
+            price: query.data.price,
+          }}
+        />
+      ) : null}
+    </LinkScreenFrame>
+  );
 }

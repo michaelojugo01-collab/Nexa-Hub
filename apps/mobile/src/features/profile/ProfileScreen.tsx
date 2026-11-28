@@ -120,6 +120,13 @@ export function ProfileScreen() {
           subtitle="Everything you’ve bought"
           onPress={() => router.push('/library')}
           testID="profile-library"
+        />
+        <ListItem
+          icon="receipt-outline"
+          title="Orders"
+          subtitle="Payments and receipts"
+          onPress={() => router.push('/orders')}
+          testID="profile-orders"
           last
         />
       </Card>

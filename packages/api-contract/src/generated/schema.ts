@@ -1866,6 +1866,7 @@ export interface components {
     };
     OrderItem: {
       productId: string;
+      slug: components['schemas']['ProductSlug'];
       title: string;
       typeName: string;
       /** Format: uri */
@@ -3778,7 +3779,7 @@ export interface operations {
          * @example {
          *       "productId": "prd_006",
          *       "expectedPrice": {
-         *         "amountKobo": 350000,
+         *         "amountKobo": 250000,
          *         "currency": "NGN"
          *       }
          *     }

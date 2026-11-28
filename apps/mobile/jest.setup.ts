@@ -261,6 +261,20 @@ jest.mock('react-native-pdf', () => {
   return { __esModule: true, default: Pdf, __pdf: state };
 });
 
+// Receipts (F6): PDF from HTML, and the share sheet.
+jest.mock('expo-print', () => ({
+  printToFileAsync: jest.fn(async () => ({ uri: 'file:///cache/receipt.pdf', numberOfPages: 1 })),
+}));
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => {}),
+}));
+// The hosted checkout browser (real API only; mock mode uses the MOCK CHECKOUT screen).
+jest.mock('expo-web-browser', () => ({
+  openAuthSessionAsync: jest.fn(async () => ({ type: 'cancel' })),
+  openBrowserAsync: jest.fn(async () => ({ type: 'cancel' })),
+}));
+
 // FLAG_SECURE and screenshot detection.
 jest.mock('expo-screen-capture', () => ({
   usePreventScreenCapture: jest.fn(),

@@ -1,7 +1,9 @@
 import { Redirect } from 'expo-router';
+import { useState } from 'react';
 import { Platform, Switch, Text, View } from 'react-native';
 
-import { Button, Card, ListItem, Screen } from '@/components';
+import { Button, Card, Input, ListItem, Screen } from '@/components';
+import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
 import { mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -58,6 +60,7 @@ export function DevSettingsScreen() {
   const servicesTab = useFeatureFlag('servicesTab');
   const subscriptionsTab = useFeatureFlag('subscriptionsTab');
   const timings = useTimingStore((s) => s.results);
+  const [simulateId, setSimulateId] = useState('prd_006');
   const setFlag = useFlagOverrides((s) => s.setOverride);
   if (!__DEV__) return <Redirect href="/" />;
 
@@ -156,6 +159,36 @@ export function DevSettingsScreen() {
             onChange={(v) => setFlag('subscriptionsTab', v)}
             testID="dev-flag-subscriptions"
           />
+        </Card>
+
+        <Card flush className="px-4">
+          <Text className="pt-3 text-sm font-semibold text-text">Checkout (F6)</Text>
+          <Toggle
+            title="Checkout kill switch"
+            subtitle="Orders and payments answer CHECKOUT_DISABLED"
+            value={control.checkoutDisabled}
+            onChange={(v) => control.set({ checkoutDisabled: v })}
+            testID="dev-checkout-disabled"
+          />
+          <Toggle
+            title="Transfers confirm in 15 s"
+            subtitle={`Instead of ${config.mockTransferConfirmSec} s for bank transfer and USSD`}
+            value={control.fastTransfers}
+            onChange={(v) => control.set({ fastTransfers: v })}
+            testID="dev-fast-transfers"
+          />
+          <View className="gap-2 py-3">
+            <Text className="text-sm text-text">Simulate purchase (skips checkout)</Text>
+            <Input
+              label="Product id"
+              value={simulateId}
+              onChangeText={setSimulateId}
+              autoCapitalize="none"
+              placeholder="prd_006"
+              testID="dev-simulate-id"
+            />
+            <SimulatePurchaseButton productId={simulateId.trim()} />
+          </View>
         </Card>
 
         <Card testID="dev-timings">

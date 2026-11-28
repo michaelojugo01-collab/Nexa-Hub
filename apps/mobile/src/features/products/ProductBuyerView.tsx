@@ -46,12 +46,15 @@ export function ProductBuyerView({
   onBuy,
   buyDisabled = false,
   footer,
+  action,
   testID = 'buyer-view',
 }: {
   product: BuyerViewProduct;
   onBuy?: () => void;
   buyDisabled?: boolean;
   footer?: React.ReactNode;
+  /** Replaces the Buy button (e.g. "Open in library" when the viewer owns it). */
+  action?: React.ReactNode;
   testID?: string;
 }) {
   const facts = [
@@ -97,13 +100,15 @@ export function ProductBuyerView({
         ) : (
           <Text className="text-base text-text-muted">No price yet</Text>
         )}
-        <Button
-          label="Buy"
-          onPress={onBuy}
-          disabled={buyDisabled || !onBuy}
-          fullWidth
-          testID={`${testID}-buy`}
-        />
+        {action ?? (
+          <Button
+            label="Buy"
+            onPress={onBuy}
+            disabled={buyDisabled || !onBuy}
+            fullWidth
+            testID={`${testID}-buy`}
+          />
+        )}
         <Text className="text-xs text-text-muted">{modeWords[product.contentMode].buyer}</Text>
         {product.description ? (
           <Text className="text-base text-text">{product.description}</Text>

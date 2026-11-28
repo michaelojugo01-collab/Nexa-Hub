@@ -1,0 +1,79 @@
+import type { Order, PaymentFailureCode, PaymentMethod, PaymentStatus } from '@nexa/api-contract';
+
+import type { BadgeVariant } from '@/components/Badge';
+
+/**
+ * Words for the server's order and payment states. These only label what the server
+ * returned; the app never decides that a payment worked.
+ */
+
+export const methodWords: Record<PaymentMethod, { label: string; hint: string }> = {
+  card: { label: 'Card', hint: 'Visa, Mastercard or Verve' },
+  bank_transfer: { label: 'Bank transfer', hint: 'Pay from your bank app' },
+  ussd: { label: 'USSD', hint: 'Dial a code on any phone' },
+};
+
+export const PAYMENT_METHODS: PaymentMethod[] = ['card', 'bank_transfer', 'ussd'];
+
+export const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
+
+export function isPaid(order: Pick<Order, 'status'>) {
+  return order.status === 'paid' || order.status === 'fulfilled' || order.status === 'completed';
+}
+
+/** What the order screen should show for the server's answer. */
+export type OrderPhase = 'paid' | 'pending' | 'failed' | 'not_started' | 'refunded' | 'disputed';
+
+export function phaseOf(order: Order): OrderPhase {
+  if (isPaid(order)) return 'paid';
+  if (order.status === 'refunded') return 'refunded';
+  if (order.status === 'disputed') return 'disputed';
+  const p = order.payment;
+  if (!p || p.status === 'initiated') return 'not_started';
+  if (p.status === 'pending') return 'pending';
+  if (p.status === 'successful') return 'pending'; // paid at the provider, fulfilment on the way
+  return 'failed';
+}
+
+export const chipFor: Record<OrderPhase, { label: string; variant: BadgeVariant }> = {
+  paid: { label: 'Paid', variant: 'success' },
+  pending: { label: 'Pending', variant: 'warning' },
+  not_started: { label: 'Not paid', variant: 'neutral' },
+  failed: { label: 'Failed', variant: 'error' },
+  refunded: { label: 'Refunded', variant: 'neutral' },
+  disputed: { label: 'In dispute', variant: 'warning' },
+};
+
+const failureTitles: Record<PaymentFailureCode, string> = {
+  declined: 'Your bank declined the payment',
+  insufficient_funds: 'Not enough money in the account',
+  cancelled: 'You cancelled the payment',
+  expired: 'The payment timed out',
+  not_completed: 'You didn’t finish paying',
+  other: 'The payment didn’t go through',
+};
+
+/** A plain title for a failed attempt (the server's message is shown under it). */
+export function failureTitle(order: Order): string {
+  const p = order.payment;
+  if (!p || p.status === 'initiated') return failureTitles.not_completed;
+  if (p.failureCode) return failureTitles[p.failureCode];
+  if (p.status === 'cancelled') return failureTitles.cancelled;
+  if (p.status === 'expired') return failureTitles.expired;
+  return failureTitles.other;
+}
+
+export function failureReason(order: Order): string {
+  const p = order.payment;
+  if (!p || p.status === 'initiated') return 'not_completed';
+  return p.failureCode ?? p.status;
+}
+
+export const dateTime = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });

@@ -1,0 +1,204 @@
+import { useMutation } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Text, View } from 'react-native';
+
+import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton } from '@/components';
+import { ItemHeader } from '@/features/library/ItemHeader';
+import { api } from '@/lib/api/client';
+import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { toast } from '@/stores/toast-store';
+
+import { chipFor, dateTime, methodWords, phaseOf } from './order-ui';
+import { shareReceiptPdf } from './receipt-pdf';
+import { useOrder } from './use-orders';
+
+/** /orders/[id] — one order: item, amount, method, reference, date, status. */
+export function OrderDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const order = useOrder(id);
+
+  if (!order.data) {
+    return (
+      <Screen padded={false} edges={['top', 'bottom']} testID="order-detail">
+        <ItemHeader title="Order" testID="order-detail-header" />
+        {order.isPending ? (
+          <View className="gap-3 p-4" testID="order-detail-loading">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-40 w-full" />
+          </View>
+        ) : (
+          <ErrorState
+            variant={isOfflineError(order.error) ? 'offline' : 'error'}
+            message={isOfflineError(order.error) ? undefined : errorMessage(order.error)}
+            onRetry={() => void order.refetch()}
+            testID="order-detail-error"
+          />
+        )}
+      </Screen>
+    );
+  }
+
+  const o = order.data;
+  const phase = phaseOf(o);
+  const chip = chipFor[phase];
+  const p = o.payment;
+  return (
+    <Screen padded={false} edges={['top', 'bottom']} scroll testID="order-detail">
+      <ItemHeader title="Order" subtitle={o.id} testID="order-detail-header" />
+      <View className="gap-4 p-4">
+        <Card className="gap-2">
+          <View className="flex-row items-start justify-between gap-3">
+            <Text className="flex-1 text-base font-semibold text-text">{o.item.title}</Text>
+            <Badge label={chip.label} variant={chip.variant} testID="order-detail-chip" />
+          </View>
+          <Text className="text-sm text-text-muted">
+            {o.item.store.name} · {o.item.typeName}
+          </Text>
+          <PriceText amountKobo={o.price.amountKobo} size="lg" testID="order-detail-amount" />
+        </Card>
+        <Card className="gap-2">
+          <Fact label="Date" value={dateTime(o.createdAt)} />
+          <Fact label="Method" value={p ? methodWords[p.method].label : 'Not paid yet'} />
+          <Fact label="Reference" value={p?.reference ?? '—'} testID="order-detail-reference" />
+          {o.paidAt ? <Fact label="Paid" value={dateTime(o.paidAt)} /> : null}
+          {p?.failureMessage && phase === 'failed' ? (
+            <Text className="text-sm text-error">{p.failureMessage}</Text>
+          ) : null}
+        </Card>
+        {phase === 'paid' && o.entitlementId ? (
+          <>
+            <Button
+              label="Open in library"
+              onPress={() => router.push(`/library/${o.entitlementId}`)}
+              testID="order-detail-open"
+            />
+            <Button
+              label="View receipt"
+              variant="secondary"
+              onPress={() => router.push(`/orders/${o.id}/receipt`)}
+              testID="order-detail-receipt"
+            />
+          </>
+        ) : phase === 'pending' || phase === 'failed' || phase === 'not_started' ? (
+          <Button
+            label={phase === 'pending' ? 'Check status' : 'Pay again'}
+            onPress={() => router.push({ pathname: '/orders/[id]/status', params: { id: o.id } })}
+            testID="order-detail-status"
+          />
+        ) : null}
+        <Button
+          label="Get help with this order"
+          variant="ghost"
+          onPress={() => router.push('/orders/help')}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+function Fact({ label, value, testID }: { label: string; value: string; testID?: string }) {
+  return (
+    <View className="flex-row justify-between gap-3">
+      <Text className="text-sm text-text-muted">{label}</Text>
+      <Text className="flex-1 text-right text-sm text-text" selectable testID={testID}>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+/** /orders/[id]/receipt — the receipt, share as PDF, email it again. */
+export function ReceiptScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const order = useOrder(id);
+  const resend = useMutation({
+    mutationFn: () => api.resendReceiptEmail(id),
+    onSuccess: (r) => toast.show(`Receipt sent to ${r.sentTo}`, 'success'),
+  });
+  const share = useMutation({ mutationFn: () => shareReceiptPdf(order.data!) });
+  const o = order.data;
+  const r = o?.receipt;
+
+  return (
+    <Screen padded={false} edges={['top', 'bottom']} scroll testID="receipt-screen">
+      <ItemHeader title="Receipt" testID="receipt-header" />
+      {!o ? (
+        order.isPending ? (
+          <View className="p-4" testID="receipt-loading">
+            <Skeleton className="h-64 w-full" />
+          </View>
+        ) : (
+          <ErrorState
+            variant={isOfflineError(order.error) ? 'offline' : 'error'}
+            onRetry={() => void order.refetch()}
+            testID="receipt-error"
+          />
+        )
+      ) : !r ? (
+        <ErrorState
+          title="No receipt yet"
+          message="There’s a receipt once the payment is confirmed."
+          testID="receipt-none"
+        />
+      ) : (
+        <View className="gap-4 p-4">
+          <Card className="gap-2" testID="receipt-card">
+            <Text className="text-lg font-bold text-text">Nexa Hub</Text>
+            <Text className="text-xs text-text-muted">Receipt {r.number}</Text>
+            <View className="my-2 h-px bg-border" />
+            <Fact label="Date" value={dateTime(r.issuedAt)} />
+            <Fact label="Item" value={o.item.title} />
+            <Fact label="Seller" value={r.sellerName} />
+            <Fact
+              label="Buyer"
+              value={`${r.buyerName}${r.buyerContact ? ` (${r.buyerContact})` : ''}`}
+            />
+            <Fact label="Paid with" value={o.payment ? methodWords[o.payment.method].label : '—'} />
+            <Fact label="Reference" value={o.payment?.reference ?? '—'} />
+            <View className="my-2 h-px bg-border" />
+            <View className="flex-row items-center justify-between">
+              <Text className="text-base font-semibold text-text">Total paid</Text>
+              <PriceText amountKobo={o.price.amountKobo} size="lg" testID="receipt-total" />
+            </View>
+          </Card>
+          <Button
+            label="Share as PDF"
+            onPress={() => share.mutate()}
+            loading={share.isPending}
+            testID="receipt-share"
+          />
+          <Button
+            label="Email it to me again"
+            variant="secondary"
+            onPress={() => resend.mutate()}
+            loading={resend.isPending}
+            testID="receipt-resend"
+          />
+          {resend.isError ? (
+            <Text className="text-sm text-error" testID="receipt-resend-error">
+              {errorMessage(resend.error)}
+            </Text>
+          ) : null}
+        </View>
+      )}
+    </Screen>
+  );
+}
+
+/** /orders/help — placeholder until disputes and refunds (F8). */
+export function OrderHelpScreen() {
+  return (
+    <Screen padded={false} edges={['top', 'bottom']} testID="order-help">
+      <ItemHeader title="Help with an order" testID="order-help-header" />
+      <View className="gap-3 p-4">
+        <Text className="text-base text-text">
+          Reporting a problem and asking for a refund arrive in a coming update.
+        </Text>
+        <Text className="text-sm text-text-muted">
+          If a payment left your account but the item isn’t in your library after an hour, keep your
+          payment reference: support will ask for it.
+        </Text>
+      </View>
+    </Screen>
+  );
+}
