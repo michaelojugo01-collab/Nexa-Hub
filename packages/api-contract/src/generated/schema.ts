@@ -699,6 +699,185 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/library': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's library
+     * @description Everything the signed-in user is entitled to, newest purchase first. Items from
+     *     unpublished products stay (past buyers keep access). Expired and refunded (revoked)
+     *     items are listed with their status so the app can explain them; they cannot be opened.
+     *     Never contains a link, a file URL or a signed URL: those come only from
+     *     GET /v1/library/{entitlementId}/access.
+     */
+    get: operations['listLibrary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/library/{entitlementId}/access': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Short-lived access to one item (signed URL, stream URL or link)
+     * @description Asked on every open; the app never decides access. Checks the entitlement (active,
+     *     not expired, not revoked) and the device, then returns:
+     *     - PDF, image or file: a signed file URL bound to the user and this device.
+     *     - Video or audio: a signed stream URL (token in the URL).
+     *     - LINK mode: the seller's link (only here, never in the library list).
+     *
+     *     The device is the one the session belongs to (refresh tokens are device-bound, F1).
+     *     The first open on a device registers it on the entitlement; at most 2 devices per
+     *     entitlement. Signed URLs stop working after `expiresAt` (SIGNED_URL_EXPIRED); the app
+     *     asks again for a fresh one and never stores or logs them.
+     *
+     *     PDFs are stamped with the buyer's watermark on first access, asynchronously, then
+     *     cached. While stamping, this returns 409 WATERMARK_PENDING; retry after about 2 s.
+     *     Responses carry `Cache-Control: no-store`.
+     */
+    get: operations['getLibraryAccess'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/library/{entitlementId}/progress': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Save reading or playback progress
+     * @description PDF page, or audio/video position, so reading continues on another device. The latest
+     *     `clientUpdatedAt` wins: an older update (sent late from an offline queue) is ignored and
+     *     the stored progress is returned. The spec writes this path as /v1/library/{id}/progress;
+     *     {id} is the entitlement id.
+     */
+    post: operations['saveLibraryProgress'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/library/{entitlementId}/downloads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record a download and get a signed download URL (proposed)
+     * @description PROPOSED. DOWNLOAD_LIMITED items only. Counts one download and returns a signed URL
+     *     bound to this device. Send the `downloadId` of a paused or failed download to get a
+     *     fresh URL for it without counting again (valid 24 hours). Deleting a downloaded file
+     *     on the phone does not give a download back.
+     */
+    post: operations['requestLibraryDownload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/library/{entitlementId}/devices': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Devices using this item (proposed)
+     * @description PROPOSED. At most 2 devices per entitlement (spec, F5).
+     */
+    get: operations['listLibraryDevices'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/library/{entitlementId}/devices/{deviceId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a device from this item (proposed)
+     * @description PROPOSED. Frees a place for another device. One removal per entitlement every 30 days,
+     *     so it can't be used to pass access around; `removalAvailableAt` in the device list says
+     *     when the next one is allowed. A removed device can't open the item until it is added
+     *     again (which needs a free place).
+     */
+    delete: operations['removeLibraryDevice'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report content (proposed)
+     * @description PROPOSED (the spec has a reports table, no endpoint). Three taps: reason, optional
+     *     detail, send. The report's status then shows on the library item (`report`).
+     *     One open report per user and product; sending again updates it.
+     */
+    post: operations['createReport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1265,6 +1444,202 @@ export interface components {
       data: components['schemas']['Category'][];
       nextCursor: string | null;
     };
+    /**
+     * @description products: digital products (F5). subscriptions (R3) and services (R9) are release
+     *     modules; the app shows those tabs only behind feature flags.
+     * @enum {string}
+     */
+    LibraryTab: 'products' | 'subscriptions' | 'services';
+    /**
+     * @description revoked = refunded (F6) or removed by Nexa Hub.
+     * @enum {string}
+     */
+    EntitlementStatus: 'active' | 'expired' | 'revoked';
+    /**
+     * @description What the app opens it with: pdf (secure reader), video/audio (player), image (viewer),
+     *     file (download only, e.g. ZIP or XLSX), link (link reveal).
+     * @enum {string}
+     */
+    ContentKind: 'pdf' | 'video' | 'audio' | 'image' | 'file' | 'link';
+    LibraryProduct: {
+      id: string;
+      title: string;
+      typeCode: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      store: {
+        slug: components['schemas']['Slug'];
+        name: string;
+      };
+      /** @description false when the product was unpublished. The buyer keeps access. */
+      onSale: boolean;
+    };
+    LibraryProgress: {
+      /** @description PDF only. 1-based. */
+      page: number | null;
+      pageCount: number | null;
+      /** @description Audio and video only. */
+      positionSec: number | null;
+      durationSec: number | null;
+      /**
+       * Format: date-time
+       * @description The client time of the update that won.
+       */
+      updatedAt: string;
+    };
+    /** @description Send page + pageCount (PDF) or positionSec + durationSec (audio, video). */
+    ProgressUpdate: {
+      page?: number;
+      pageCount?: number;
+      positionSec?: number;
+      durationSec?: number;
+      /** Format: date-time */
+      clientUpdatedAt: string;
+    };
+    DownloadAllowance: {
+      used: number;
+      /** @example 5 */
+      limit: number;
+    };
+    /** @enum {string} */
+    ReportReason: 'not_as_described' | 'broken' | 'copied' | 'offensive' | 'other';
+    /** @enum {string} */
+    ReportStatus: 'received' | 'reviewing' | 'resolved';
+    Report: {
+      id: string;
+      productId: string;
+      reason: components['schemas']['ReportReason'];
+      status: components['schemas']['ReportStatus'];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    ReportCreate: {
+      productId: string;
+      entitlementId?: string;
+      reason: components['schemas']['ReportReason'];
+      detail?: string;
+    };
+    /** @description One entitlement. Never contains a link or any file URL. */
+    LibraryItem: {
+      /** @description The entitlement id. */
+      id: string;
+      status: components['schemas']['EntitlementStatus'];
+      accessMode: components['schemas']['ContentMode'];
+      contentKind: components['schemas']['ContentKind'];
+      product: components['schemas']['LibraryProduct'];
+      /** Format: date-time */
+      purchasedAt: string;
+      /**
+       * Format: date-time
+       * @description null = never expires.
+       */
+      expiresAt: string | null;
+      /** Format: date-time */
+      revokedAt: string | null;
+      /** @description The main file's name (not a URL). null for LINK. */
+      fileName: string | null;
+      sizeBytes: number | null;
+      pageCount: number | null;
+      durationSec: number | null;
+      /** @description DOWNLOAD_LIMITED only; null otherwise. */
+      downloads: components['schemas']['DownloadAllowance'] | null;
+      progress: components['schemas']['LibraryProgress'] | null;
+      /** @description The buyer's latest report on this product (proposed), or null. */
+      report: components['schemas']['Report'] | null;
+    };
+    LibraryPage: {
+      data: components['schemas']['LibraryItem'][];
+      nextCursor: string | null;
+    };
+    Watermark: {
+      /**
+       * @description ready: the file is the buyer's stamped copy. none: no stamp (video, audio, files,
+       *     links). While stamping the endpoint answers 409 WATERMARK_PENDING instead.
+       * @enum {string}
+       */
+      status: 'ready' | 'none';
+      /**
+       * @description What the app draws over the reader and the video: the buyer's name, a partly
+       *     masked phone number and the date. Built by the server.
+       * @example Chidi Nwosu · +234 805 *** 0000 · 28 Nov 2026
+       */
+      label: string | null;
+    };
+    ContentAccess: {
+      entitlementId: string;
+      contentKind: components['schemas']['ContentKind'];
+      /**
+       * Format: uri
+       * @description Signed file or stream URL, bound to the user and this device. Never cache or log
+       *     it beyond `expiresAt`. null for LINK.
+       */
+      url: string | null;
+      /**
+       * Format: uri
+       * @description LINK mode only. Shown when the buyer taps Reveal; never stored.
+       */
+      link: string | null;
+      /**
+       * Format: date-time
+       * @description When `url` stops working (about 5 minutes). null for LINK.
+       */
+      expiresAt: string | null;
+      fileName: string | null;
+      contentType: string | null;
+      sizeBytes: number | null;
+      /**
+       * Format: uri
+       * @description PDF only: a small signed image of page 1 (same expiry), shown while the full
+       *     file loads, so the reader shows something in under a second.
+       */
+      firstPageUrl: string | null;
+      watermark: components['schemas']['Watermark'];
+    };
+    DownloadRequest: {
+      /** @description Resume this download with a fresh URL (not counted again). */
+      downloadId?: string;
+    };
+    DownloadTicket: {
+      downloadId: string;
+      /**
+       * Format: uri
+       * @description Signed, bound to this device. Never cache or log it.
+       */
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
+      fileName: string;
+      contentType: string;
+      sizeBytes: number;
+      downloads: components['schemas']['DownloadAllowance'];
+      /** @description false when this resumed an earlier download. */
+      counted: boolean;
+    };
+    LibraryDevice: {
+      id: string;
+      /** @example Tecno Spark 20 */
+      name: string;
+      /** @enum {string} */
+      platform: 'ios' | 'android' | 'unknown';
+      /** @description The device making this request. */
+      isCurrent: boolean;
+      /** Format: date-time */
+      firstUsedAt: string;
+      /** Format: date-time */
+      lastUsedAt: string;
+    };
+    DevicePage: {
+      data: components['schemas']['LibraryDevice'][];
+      nextCursor: string | null;
+      /** @example 2 */
+      limit: number;
+      /**
+       * Format: date-time
+       * @description null = a device can be removed now.
+       */
+      removalAvailableAt: string | null;
+    };
   };
   responses: {
     /** @description The request was invalid */
@@ -1365,8 +1740,49 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description No such item in this user's library */
+    EntitlementNotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "ENTITLEMENT_NOT_FOUND",
+         *       "message": "We couldn’t find this item in your library."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The access period ended, or the signed URL expired (file gateway) */
+    EntitlementExpired: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Refunded or removed */
+    EntitlementRevoked: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "ENTITLEMENT_REVOKED",
+         *       "message": "You were refunded, so this item was removed from your library."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
-  parameters: never;
+  parameters: {
+    EntitlementId: string;
+  };
   requestBodies: never;
   headers: never;
   pathItems: never;
@@ -2753,6 +3169,240 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
+    };
+  };
+  listLibrary: {
+    parameters: {
+      query?: {
+        tab?: components['schemas']['LibraryTab'];
+        /** @description Search within the library (title and seller name). */
+        q?: string;
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of library items */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LibraryPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getLibraryAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Access granted */
+      200: {
+        headers: {
+          'Cache-Control'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ContentAccess'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['EntitlementExpired'];
+      404: components['responses']['EntitlementNotFound'];
+      /** @description This device can't open it yet, or not at all */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      410: components['responses']['EntitlementRevoked'];
+    };
+  };
+  saveLibraryProgress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProgressUpdate'];
+      };
+    };
+    responses: {
+      /** @description The stored progress (may be newer than what was sent) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LibraryProgress'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['EntitlementExpired'];
+      404: components['responses']['EntitlementNotFound'];
+      410: components['responses']['EntitlementRevoked'];
+    };
+  };
+  requestLibraryDownload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['DownloadRequest'];
+      };
+    };
+    responses: {
+      /** @description A signed download URL */
+      200: {
+        headers: {
+          'Cache-Control'?: string;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DownloadTicket'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['EntitlementExpired'];
+      404: components['responses']['EntitlementNotFound'];
+      /** @description No downloads left, not downloadable, or the device limit */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      410: components['responses']['EntitlementRevoked'];
+    };
+  };
+  listLibraryDevices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The devices */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DevicePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['EntitlementNotFound'];
+    };
+  };
+  removeLibraryDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entitlementId: components['parameters']['EntitlementId'];
+        deviceId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The devices after the removal */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DevicePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['EntitlementNotFound'];
+      /** @description Removed one too recently */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "DEVICE_REMOVAL_LIMITED",
+           *       "message": "You can remove another device on 27 December."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  createReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "productId": "prd_002",
+         *       "entitlementId": "ent_002",
+         *       "reason": "broken",
+         *       "detail": "Pages 40 to 44 are blank."
+         *     }
+         */
+        'application/json': components['schemas']['ReportCreate'];
+      };
+    };
+    responses: {
+      /** @description Received */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Report'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
     };
   };
 }

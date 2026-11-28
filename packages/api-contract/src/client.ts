@@ -55,6 +55,25 @@ export type UsernameAvailability = Schemas['UsernameAvailability'];
 export type EmailVerificationSent = Schemas['EmailVerificationSent'];
 export type AccountDeletion = Schemas['AccountDeletion'];
 export type DataExport = Schemas['DataExport'];
+export type LibraryTab = Schemas['LibraryTab'];
+export type EntitlementStatus = Schemas['EntitlementStatus'];
+export type ContentKind = Schemas['ContentKind'];
+export type LibraryItem = Schemas['LibraryItem'];
+export type LibraryPage = Schemas['LibraryPage'];
+export type LibraryProgress = Schemas['LibraryProgress'];
+export type ProgressUpdate = Schemas['ProgressUpdate'];
+export type DownloadAllowance = Schemas['DownloadAllowance'];
+export type ContentAccess = Schemas['ContentAccess'];
+export type Watermark = Schemas['Watermark'];
+export type DownloadRequest = Schemas['DownloadRequest'];
+export type DownloadTicket = Schemas['DownloadTicket'];
+export type LibraryDevice = Schemas['LibraryDevice'];
+export type DevicePage = Schemas['DevicePage'];
+export type Report = Schemas['Report'];
+export type ReportCreate = Schemas['ReportCreate'];
+export type ReportReason = Schemas['ReportReason'];
+export type ReportStatus = Schemas['ReportStatus'];
+export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
 export type ListCategoriesQuery = NonNullable<operations['listCategories']['parameters']['query']>;
 
@@ -324,6 +343,32 @@ export function createApiClient(options: ApiClientOptions) {
       request<OwnProduct>('POST', `/v1/products/${encodeURIComponent(id)}/unpublish`),
     republishProduct: (id: string) =>
       request<OwnProduct>('POST', `/v1/products/${encodeURIComponent(id)}/republish`),
+
+    // Library (F5)
+    listLibrary: (query: ListLibraryQuery = {}) =>
+      request<LibraryPage>('GET', '/v1/library', { query }),
+    getLibraryAccess: (entitlementId: string) =>
+      request<ContentAccess>('GET', `/v1/library/${encodeURIComponent(entitlementId)}/access`),
+    saveLibraryProgress: (entitlementId: string, body: ProgressUpdate) =>
+      request<LibraryProgress>(
+        'POST',
+        `/v1/library/${encodeURIComponent(entitlementId)}/progress`,
+        { body },
+      ),
+    requestLibraryDownload: (entitlementId: string, body: DownloadRequest = {}) =>
+      request<DownloadTicket>(
+        'POST',
+        `/v1/library/${encodeURIComponent(entitlementId)}/downloads`,
+        { body },
+      ),
+    listLibraryDevices: (entitlementId: string) =>
+      request<DevicePage>('GET', `/v1/library/${encodeURIComponent(entitlementId)}/devices`),
+    removeLibraryDevice: (entitlementId: string, deviceId: string) =>
+      request<DevicePage>(
+        'DELETE',
+        `/v1/library/${encodeURIComponent(entitlementId)}/devices/${encodeURIComponent(deviceId)}`,
+      ),
+    createReport: (body: ReportCreate) => request<Report>('POST', '/v1/reports', { body }),
   };
 }
 

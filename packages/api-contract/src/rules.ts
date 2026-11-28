@@ -68,3 +68,28 @@ export function isValidProductLink(link: string) {
   const host = /^https:\/\/([^/?#:]+)/i.exec(link.trim())?.[1] ?? '';
   return host.includes('.') && !host.endsWith('.');
 }
+
+// ── Library (F5) ────────────────────────────────────────────────────────────
+
+/** Spec, F5: maximum 2 devices per entitlement. */
+export const LIBRARY_DEVICE_LIMIT = 2;
+/** Default downloads per DOWNLOAD_LIMITED purchase (F4 decision). */
+export const LIBRARY_DEFAULT_DOWNLOAD_LIMIT = 5;
+/** Signed URLs last about 5 minutes (the server decides; this is the mock's default). */
+export const SIGNED_URL_TTL_SEC = 300;
+/** PROPOSED: one device removal per entitlement every 30 days. */
+export const DEVICE_REMOVAL_COOLDOWN_DAYS = 30;
+export const REPORT_DETAIL_MAX = 500;
+
+/** Error codes of the library endpoints (openapi.yaml, F5). */
+export const LibraryErrorCode = {
+  ENTITLEMENT_NOT_FOUND: 'ENTITLEMENT_NOT_FOUND',
+  ENTITLEMENT_REVOKED: 'ENTITLEMENT_REVOKED',
+  ENTITLEMENT_EXPIRED: 'ENTITLEMENT_EXPIRED',
+  DEVICE_LIMIT_REACHED: 'DEVICE_LIMIT_REACHED',
+  DOWNLOAD_LIMIT_REACHED: 'DOWNLOAD_LIMIT_REACHED',
+  SIGNED_URL_EXPIRED: 'SIGNED_URL_EXPIRED',
+  WATERMARK_PENDING: 'WATERMARK_PENDING',
+  NOT_DOWNLOADABLE: 'NOT_DOWNLOADABLE',
+  DEVICE_REMOVAL_LIMITED: 'DEVICE_REMOVAL_LIMITED',
+} as const;

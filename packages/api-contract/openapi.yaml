@@ -1,10 +1,11 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.5.0
+  version: 0.6.0
   description: |
-    Contract v0.5 — endpoints for F0 (discovery), F1 (accounts and authentication),
-    F2 (stores and profiles), F3 (public web pages) and F4 (digital product catalogue).
+    Contract v0.6 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue) and
+    F5 (content delivery and buyer library).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -32,6 +33,7 @@ tags:
   - name: Stores
   - name: Products
   - name: Public web
+  - name: Library
 
 paths:
   /v1/auth/otp/request:
@@ -1489,6 +1491,320 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
 
+  # ── Library (F5) ─────────────────────────────────────────────────────────
+  /v1/library:
+    get:
+      tags: [Library]
+      operationId: listLibrary
+      summary: The buyer's library
+      description: |
+        Everything the signed-in user is entitled to, newest purchase first. Items from
+        unpublished products stay (past buyers keep access). Expired and refunded (revoked)
+        items are listed with their status so the app can explain them; they cannot be opened.
+        Never contains a link, a file URL or a signed URL: those come only from
+        GET /v1/library/{entitlementId}/access.
+      parameters:
+        - name: tab
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/LibraryTab'
+        - name: q
+          in: query
+          required: false
+          description: Search within the library (title and seller name).
+          schema:
+            type: string
+            maxLength: 80
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page of library items
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryPage'
+              examples:
+                firstPage:
+                  $ref: '#/components/examples/LibraryPageFirst'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/library/{entitlementId}/access:
+    parameters:
+      - $ref: '#/components/parameters/EntitlementId'
+    get:
+      tags: [Library]
+      operationId: getLibraryAccess
+      summary: Short-lived access to one item (signed URL, stream URL or link)
+      description: |
+        Asked on every open; the app never decides access. Checks the entitlement (active,
+        not expired, not revoked) and the device, then returns:
+        - PDF, image or file: a signed file URL bound to the user and this device.
+        - Video or audio: a signed stream URL (token in the URL).
+        - LINK mode: the seller's link (only here, never in the library list).
+
+        The device is the one the session belongs to (refresh tokens are device-bound, F1).
+        The first open on a device registers it on the entitlement; at most 2 devices per
+        entitlement. Signed URLs stop working after `expiresAt` (SIGNED_URL_EXPIRED); the app
+        asks again for a fresh one and never stores or logs them.
+
+        PDFs are stamped with the buyer's watermark on first access, asynchronously, then
+        cached. While stamping, this returns 409 WATERMARK_PENDING; retry after about 2 s.
+        Responses carry `Cache-Control: no-store`.
+      responses:
+        '200':
+          description: Access granted
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentAccess'
+              examples:
+                pdf:
+                  $ref: '#/components/examples/AccessPdf'
+                video:
+                  $ref: '#/components/examples/AccessVideo'
+                link:
+                  $ref: '#/components/examples/AccessLink'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/EntitlementExpired'
+        '404':
+          $ref: '#/components/responses/EntitlementNotFound'
+        '409':
+          description: This device can't open it yet, or not at all
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                deviceLimit:
+                  value:
+                    code: DEVICE_LIMIT_REACHED
+                    message: This item is already used on 2 devices. Remove one to use it here.
+                watermarkPending:
+                  value:
+                    code: WATERMARK_PENDING
+                    message: We’re preparing your copy. This takes a few seconds.
+        '410':
+          $ref: '#/components/responses/EntitlementRevoked'
+
+  /v1/library/{entitlementId}/progress:
+    parameters:
+      - $ref: '#/components/parameters/EntitlementId'
+    post:
+      tags: [Library]
+      operationId: saveLibraryProgress
+      summary: Save reading or playback progress
+      description: |
+        PDF page, or audio/video position, so reading continues on another device. The latest
+        `clientUpdatedAt` wins: an older update (sent late from an offline queue) is ignored and
+        the stored progress is returned. The spec writes this path as /v1/library/{id}/progress;
+        {id} is the entitlement id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgressUpdate'
+            examples:
+              pdf:
+                value: { page: 12, pageCount: 80, clientUpdatedAt: '2026-11-28T09:15:00Z' }
+              media:
+                value:
+                  { positionSec: 754.2, durationSec: 1860, clientUpdatedAt: '2026-11-28T09:15:00Z' }
+      responses:
+        '200':
+          description: The stored progress (may be newer than what was sent)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryProgress'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/EntitlementExpired'
+        '404':
+          $ref: '#/components/responses/EntitlementNotFound'
+        '410':
+          $ref: '#/components/responses/EntitlementRevoked'
+
+  /v1/library/{entitlementId}/downloads:
+    parameters:
+      - $ref: '#/components/parameters/EntitlementId'
+    post:
+      tags: [Library]
+      operationId: requestLibraryDownload
+      summary: Record a download and get a signed download URL (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. DOWNLOAD_LIMITED items only. Counts one download and returns a signed URL
+        bound to this device. Send the `downloadId` of a paused or failed download to get a
+        fresh URL for it without counting again (valid 24 hours). Deleting a downloaded file
+        on the phone does not give a download back.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DownloadRequest'
+      responses:
+        '200':
+          description: A signed download URL
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DownloadTicket'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/EntitlementExpired'
+        '404':
+          $ref: '#/components/responses/EntitlementNotFound'
+        '409':
+          description: No downloads left, not downloadable, or the device limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                downloadLimit:
+                  value:
+                    code: DOWNLOAD_LIMIT_REACHED
+                    message: You’ve used all 5 downloads for this item. You can still open it in the app.
+                notDownloadable:
+                  value:
+                    code: NOT_DOWNLOADABLE
+                    message: This item can only be opened in the app.
+                deviceLimit:
+                  value:
+                    code: DEVICE_LIMIT_REACHED
+                    message: This item is already used on 2 devices. Remove one to use it here.
+        '410':
+          $ref: '#/components/responses/EntitlementRevoked'
+
+  /v1/library/{entitlementId}/devices:
+    parameters:
+      - $ref: '#/components/parameters/EntitlementId'
+    get:
+      tags: [Library]
+      operationId: listLibraryDevices
+      summary: Devices using this item (proposed)
+      x-status: proposed
+      description: PROPOSED. At most 2 devices per entitlement (spec, F5).
+      responses:
+        '200':
+          description: The devices
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DevicePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/EntitlementNotFound'
+
+  /v1/library/{entitlementId}/devices/{deviceId}:
+    parameters:
+      - $ref: '#/components/parameters/EntitlementId'
+      - name: deviceId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [Library]
+      operationId: removeLibraryDevice
+      summary: Remove a device from this item (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Frees a place for another device. One removal per entitlement every 30 days,
+        so it can't be used to pass access around; `removalAvailableAt` in the device list says
+        when the next one is allowed. A removed device can't open the item until it is added
+        again (which needs a free place).
+      responses:
+        '200':
+          description: The devices after the removal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DevicePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/EntitlementNotFound'
+        '409':
+          description: Removed one too recently
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEVICE_REMOVAL_LIMITED
+                message: You can remove another device on 27 December.
+
+  /v1/reports:
+    post:
+      tags: [Library]
+      operationId: createReport
+      summary: Report content (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (the spec has a reports table, no endpoint). Three taps: reason, optional
+        detail, send. The report's status then shows on the library item (`report`).
+        One open report per user and product; sending again updates it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportCreate'
+            example:
+              productId: prd_002
+              entitlementId: ent_002
+              reason: broken
+              detail: Pages 40 to 44 are blank.
+      responses:
+        '201':
+          description: Received
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Report'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -2700,6 +3016,369 @@ components:
         nextCursor:
           type: [string, 'null']
 
+    # ── Library (F5) ───────────────────────────────────────────────────────
+    LibraryTab:
+      type: string
+      enum: [products, subscriptions, services]
+      description: |
+        products: digital products (F5). subscriptions (R3) and services (R9) are release
+        modules; the app shows those tabs only behind feature flags.
+
+    EntitlementStatus:
+      type: string
+      enum: [active, expired, revoked]
+      description: revoked = refunded (F6) or removed by Nexa Hub.
+
+    ContentKind:
+      type: string
+      enum: [pdf, video, audio, image, file, link]
+      description: |
+        What the app opens it with: pdf (secure reader), video/audio (player), image (viewer),
+        file (download only, e.g. ZIP or XLSX), link (link reveal).
+
+    LibraryProduct:
+      type: object
+      required: [id, title, typeCode, typeName, imageUrl, store, onSale]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        typeCode:
+          type: string
+        typeName:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        store:
+          type: object
+          required: [slug, name]
+          properties:
+            slug:
+              $ref: '#/components/schemas/Slug'
+            name:
+              type: string
+        onSale:
+          type: boolean
+          description: false when the product was unpublished. The buyer keeps access.
+
+    LibraryProgress:
+      type: object
+      required: [page, pageCount, positionSec, durationSec, updatedAt]
+      properties:
+        page:
+          type: [integer, 'null']
+          minimum: 1
+          description: PDF only. 1-based.
+        pageCount:
+          type: [integer, 'null']
+        positionSec:
+          type: [number, 'null']
+          minimum: 0
+          description: Audio and video only.
+        durationSec:
+          type: [number, 'null']
+        updatedAt:
+          type: string
+          format: date-time
+          description: The client time of the update that won.
+
+    ProgressUpdate:
+      type: object
+      required: [clientUpdatedAt]
+      description: Send page + pageCount (PDF) or positionSec + durationSec (audio, video).
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        pageCount:
+          type: integer
+          minimum: 1
+        positionSec:
+          type: number
+          minimum: 0
+        durationSec:
+          type: number
+          minimum: 0
+        clientUpdatedAt:
+          type: string
+          format: date-time
+
+    DownloadAllowance:
+      type: object
+      required: [used, limit]
+      properties:
+        used:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          example: 5
+
+    ReportReason:
+      type: string
+      enum: [not_as_described, broken, copied, offensive, other]
+
+    ReportStatus:
+      type: string
+      enum: [received, reviewing, resolved]
+
+    Report:
+      type: object
+      required: [id, productId, reason, status, createdAt]
+      properties:
+        id:
+          type: string
+        productId:
+          type: string
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        status:
+          $ref: '#/components/schemas/ReportStatus'
+        createdAt:
+          type: string
+          format: date-time
+
+    ReportCreate:
+      type: object
+      required: [productId, reason]
+      properties:
+        productId:
+          type: string
+        entitlementId:
+          type: string
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        detail:
+          type: string
+          maxLength: 500
+
+    LibraryItem:
+      type: object
+      description: One entitlement. Never contains a link or any file URL.
+      required:
+        [
+          id,
+          status,
+          accessMode,
+          contentKind,
+          product,
+          purchasedAt,
+          expiresAt,
+          revokedAt,
+          fileName,
+          sizeBytes,
+          pageCount,
+          durationSec,
+          downloads,
+          progress,
+          report,
+        ]
+      properties:
+        id:
+          type: string
+          description: The entitlement id.
+        status:
+          $ref: '#/components/schemas/EntitlementStatus'
+        accessMode:
+          $ref: '#/components/schemas/ContentMode'
+        contentKind:
+          $ref: '#/components/schemas/ContentKind'
+        product:
+          $ref: '#/components/schemas/LibraryProduct'
+        purchasedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: null = never expires.
+        revokedAt:
+          type: [string, 'null']
+          format: date-time
+        fileName:
+          type: [string, 'null']
+          description: The main file's name (not a URL). null for LINK.
+        sizeBytes:
+          type: [integer, 'null']
+        pageCount:
+          type: [integer, 'null']
+        durationSec:
+          type: [number, 'null']
+        downloads:
+          description: DOWNLOAD_LIMITED only; null otherwise.
+          oneOf:
+            - $ref: '#/components/schemas/DownloadAllowance'
+            - type: 'null'
+        progress:
+          oneOf:
+            - $ref: '#/components/schemas/LibraryProgress'
+            - type: 'null'
+        report:
+          description: The buyer's latest report on this product (proposed), or null.
+          oneOf:
+            - $ref: '#/components/schemas/Report'
+            - type: 'null'
+
+    LibraryPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryItem'
+        nextCursor:
+          type: [string, 'null']
+
+    Watermark:
+      type: object
+      required: [status, label]
+      properties:
+        status:
+          type: string
+          enum: [ready, none]
+          description: |
+            ready: the file is the buyer's stamped copy. none: no stamp (video, audio, files,
+            links). While stamping the endpoint answers 409 WATERMARK_PENDING instead.
+        label:
+          type: [string, 'null']
+          description: |
+            What the app draws over the reader and the video: the buyer's name, a partly
+            masked phone number and the date. Built by the server.
+          example: Chidi Nwosu · +234 805 *** 0000 · 28 Nov 2026
+
+    ContentAccess:
+      type: object
+      required:
+        [
+          entitlementId,
+          contentKind,
+          url,
+          link,
+          expiresAt,
+          fileName,
+          contentType,
+          sizeBytes,
+          firstPageUrl,
+          watermark,
+        ]
+      properties:
+        entitlementId:
+          type: string
+        contentKind:
+          $ref: '#/components/schemas/ContentKind'
+        url:
+          type: [string, 'null']
+          format: uri
+          description: |
+            Signed file or stream URL, bound to the user and this device. Never cache or log
+            it beyond `expiresAt`. null for LINK.
+        link:
+          type: [string, 'null']
+          format: uri
+          description: LINK mode only. Shown when the buyer taps Reveal; never stored.
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: When `url` stops working (about 5 minutes). null for LINK.
+        fileName:
+          type: [string, 'null']
+        contentType:
+          type: [string, 'null']
+        sizeBytes:
+          type: [integer, 'null']
+        firstPageUrl:
+          type: [string, 'null']
+          format: uri
+          description: |
+            PDF only: a small signed image of page 1 (same expiry), shown while the full
+            file loads, so the reader shows something in under a second.
+        watermark:
+          $ref: '#/components/schemas/Watermark'
+
+    DownloadRequest:
+      type: object
+      properties:
+        downloadId:
+          type: string
+          description: Resume this download with a fresh URL (not counted again).
+
+    DownloadTicket:
+      type: object
+      required: [downloadId, url, expiresAt, fileName, contentType, sizeBytes, downloads, counted]
+      properties:
+        downloadId:
+          type: string
+        url:
+          type: string
+          format: uri
+          description: Signed, bound to this device. Never cache or log it.
+        expiresAt:
+          type: string
+          format: date-time
+        fileName:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+        downloads:
+          $ref: '#/components/schemas/DownloadAllowance'
+        counted:
+          type: boolean
+          description: false when this resumed an earlier download.
+
+    LibraryDevice:
+      type: object
+      required: [id, name, platform, isCurrent, firstUsedAt, lastUsedAt]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          example: Tecno Spark 20
+        platform:
+          type: string
+          enum: [ios, android, unknown]
+        isCurrent:
+          type: boolean
+          description: The device making this request.
+        firstUsedAt:
+          type: string
+          format: date-time
+        lastUsedAt:
+          type: string
+          format: date-time
+
+    DevicePage:
+      type: object
+      required: [data, nextCursor, limit, removalAvailableAt]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryDevice'
+        nextCursor:
+          type: [string, 'null']
+        limit:
+          type: integer
+          example: 2
+        removalAvailableAt:
+          type: [string, 'null']
+          format: date-time
+          description: null = a device can be removed now.
+
+  parameters:
+    EntitlementId:
+      name: entitlementId
+      in: path
+      required: true
+      schema:
+        type: string
+
   responses:
     ValidationError:
       description: The request was invalid
@@ -2795,6 +3474,41 @@ components:
           example:
             code: INTERNAL_ERROR
             message: Something went wrong on our side. Please try again.
+
+    EntitlementNotFound:
+      description: No such item in this user's library
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: ENTITLEMENT_NOT_FOUND
+            message: We couldn’t find this item in your library.
+    EntitlementExpired:
+      description: The access period ended, or the signed URL expired (file gateway)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            expired:
+              value:
+                code: ENTITLEMENT_EXPIRED
+                message: Your access to this item ended on 1 November.
+            signedUrlExpired:
+              summary: Returned by the file/stream gateway for a URL past its expiry
+              value:
+                code: SIGNED_URL_EXPIRED
+                message: This link has expired. Open the item again from your library.
+    EntitlementRevoked:
+      description: Refunded or removed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: ENTITLEMENT_REVOKED
+            message: You were refunded, so this item was removed from your library.
 
   examples:
     MeSeller:
@@ -2948,3 +3662,72 @@ components:
             imageUrl: null
             store: { slug: studysmartabuja, name: StudySmart Abuja }
             featured: false
+    LibraryPageFirst:
+      value:
+        data:
+          - id: ent_002
+            status: active
+            accessMode: DOWNLOAD_LIMITED
+            contentKind: pdf
+            product:
+              id: prd_002
+              title: 'JAMB Physics Study Guide: Topics and Formulas'
+              typeCode: A10
+              typeName: Study guides and original notes
+              imageUrl: https://cdn.nexahub.ng/covers/prd_002.jpg
+              store: { slug: studysmartabuja, name: StudySmart Abuja }
+              onSale: true
+            purchasedAt: '2026-10-01T10:00:00Z'
+            expiresAt: null
+            revokedAt: null
+            fileName: jamb-physics.pdf
+            sizeBytes: 14680064
+            pageCount: 80
+            durationSec: null
+            downloads: { used: 1, limit: 5 }
+            progress:
+              {
+                page: 12,
+                pageCount: 80,
+                positionSec: null,
+                durationSec: null,
+                updatedAt: '2026-11-27T21:04:00Z',
+              }
+            report: null
+        nextCursor: cur_k
+    AccessPdf:
+      value:
+        entitlementId: ent_002
+        contentKind: pdf
+        url: https://files.nexahub.ng/e/ent_002/jamb-physics.pdf?exp=1764321600&dev=dev_k3&sig=4f1c
+        link: null
+        expiresAt: '2026-11-28T09:20:00Z'
+        fileName: jamb-physics.pdf
+        contentType: application/pdf
+        sizeBytes: 14680064
+        firstPageUrl: https://files.nexahub.ng/e/ent_002/page-1.jpg?exp=1764321600&dev=dev_k3&sig=9a0b
+        watermark: { status: ready, label: Chidi Nwosu · +234 805 *** 0000 · 28 Nov 2026 }
+    AccessVideo:
+      value:
+        entitlementId: ent_004
+        contentKind: video
+        url: https://stream.nexahub.ng/v/ent_004/manifest.m3u8?token=eyJhbGciOi
+        link: null
+        expiresAt: '2026-11-28T09:20:00Z'
+        fileName: lesson.mp4
+        contentType: video/mp4
+        sizeBytes: 650117120
+        firstPageUrl: null
+        watermark: { status: none, label: Chidi Nwosu · +234 805 *** 0000 · 28 Nov 2026 }
+    AccessLink:
+      value:
+        entitlementId: ent_029
+        contentKind: link
+        url: null
+        link: https://www.notion.so/jamb-prep-hub
+        expiresAt: null
+        fileName: null
+        contentType: null
+        sizeBytes: null
+        firstPageUrl: null
+        watermark: { status: none, label: null }
