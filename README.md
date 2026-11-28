@@ -14,13 +14,15 @@ Needs Node 22 (`.nvmrc`), pnpm 10 (`corepack enable`) and the **Expo Go** app on
 
 ```bash
 pnpm install
-pnpm dev          # Expo Go: scan the QR code (iPhone → Camera app, Android → Expo Go)
+pnpm dev          # development build of Nexa Hub (needed from F5: PDF reader, FLAG_SECURE)
+pnpm dev:go       # Expo Go: scan the QR code (screens without the new native code)
                   # (phone and computer must be on the same Wi-Fi)
-pnpm dev:client   # same, but opens in a development build of Nexa Hub (see Builds)
 ```
 
-Use Expo Go until we add a library with native code that Expo Go doesn't include. From then on,
-install a development build once (`development` profile below) and use `pnpm dev:client`.
+Since F5 the app uses native code Expo Go doesn't include (`react-native-pdf`,
+`expo-screen-capture`, background audio). Install a development build once:
+[`docs/dev-build.md`](docs/dev-build.md) (Android first). Expo Go still works for everything
+else; the reader then says it needs the development build.
 
 The app runs against a **mock API** by default (`apps/mobile/.env`). To see other states, create
 `apps/mobile/.env.local`:
@@ -58,6 +60,18 @@ for viruses" and "processed" for a few seconds. About 1 in 20 parts drops and 1 
 is rejected (`EXPO_PUBLIC_MOCK_NETWORK_DROP_RATE`, `EXPO_PUBLIC_MOCK_FILE_REJECT_RATE`); Dev
 settings can make every part drop or every file fail, and approve listings in review. Kill
 the app mid-upload and reopen it: the upload carries on from the last finished part.
+
+**Library (F5) with mocks:** sign in as the buyer (`0805 555 0000`) → Profile → Library (or
+the "Your library" card on Home). The fixtures cover every mode and state: a PDF read to page 5,
+a video with an expiry, an audio lesson, a Notion link, a ZIP with 3 downloads, a PDF already on
+2 other devices (device limit), one with no downloads left, an unpublished product (still
+opens), an expired item and a refunded one. Files are small samples in
+`apps/mobile/assets/mock-content` (made by `node apps/mobile/scripts/make-mock-content.mjs`).
+On any product page, **Simulate purchase (dev)** grants it and opens it. Dev settings → Library:
+"4G (throttled)", "Signed URLs last 20 s", "Act as a new device", the Subscriptions flag, open
+times (tap → first page/frame) and "Refund my newest purchase". A PDF's first open says
+"Preparing your copy…" for `EXPO_PUBLIC_MOCK_WATERMARK_MS` (2 s); signed URLs last
+`EXPO_PUBLIC_MOCK_SIGNED_URL_TTL_SEC` (300 s).
 
 ### Testing store links (deep links)
 

@@ -16,7 +16,7 @@ import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { AccessErrorState } from './AccessErrorState';
-import { fetchToFile, readerDir, resolveSignedUrl } from './content';
+import { fetchToFile, readerDir, resolveSignedUrl, simulateTransfer } from './content';
 import { downloadedFile, downloadOf, rememberWatermark } from './downloads';
 import { ItemHeader } from './ItemHeader';
 import { PdfView } from './PdfView';
@@ -31,6 +31,9 @@ import {
 } from './use-content-access';
 import { useSecureScreen } from './use-secure-screen';
 import { WatermarkOverlay } from './WatermarkOverlay';
+
+/** A typical page-1 picture (JPEG), for the throttled-4G timing in mock mode. */
+const FIRST_PAGE_BYTES = 60_000;
 
 /**
  * Secure PDF reader. Opens at the last page read (this phone's or the server's, whichever is
@@ -78,7 +81,10 @@ export function PdfReaderScreen({ item }: { item: LibraryItem }) {
         // Page 1 first, so there is something to read in well under a second.
         if (ready.firstPageUrl) {
           resolveSignedUrl(ready.firstPageUrl)
-            .then((uri) => setFirstPageUri((current) => current ?? uri))
+            .then(async (uri) => {
+              await simulateTransfer(FIRST_PAGE_BYTES);
+              setFirstPageUri((current) => current ?? uri);
+            })
             .catch(() => undefined);
         }
         try {
@@ -174,13 +180,12 @@ export function PdfReaderScreen({ item }: { item: LibraryItem }) {
     body = (
       <View className="flex-1 items-center justify-center" testID="reader-loading">
         {firstPageUri ? (
-          <View className="h-full w-full">
+          <View className="h-full w-full" testID="reader-first-page">
             <Image
               source={{ uri: firstPageUri }}
               contentFit="contain"
               className="flex-1"
               accessibilityLabel="Page 1"
-              testID="reader-first-page"
               onDisplay={() => stopTiming('first page')}
             />
             <WatermarkOverlay label={label} />

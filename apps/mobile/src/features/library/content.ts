@@ -26,7 +26,12 @@ export async function currentDeviceId() {
 /** Mock mode with "4G (throttled)": one round trip plus the bytes at 4 Mbps. */
 export async function simulateTransfer(bytes: number) {
   if (!config.useMocks || !useMockControl.getState().throttle4g) return;
-  await wait(THROTTLED_4G.latencyMs + (bytes / THROTTLED_4G.bytesPerSec) * 1000);
+  let left = THROTTLED_4G.latencyMs + (bytes / THROTTLED_4G.bytesPerSec) * 1000;
+  // In slices, so turning the throttle off ends a long simulated transfer at once.
+  while (left > 0 && useMockControl.getState().throttle4g) {
+    await wait(Math.min(250, left));
+    left -= 250;
+  }
 }
 
 export function isMockSignedUrl(url: string) {

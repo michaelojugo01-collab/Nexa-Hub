@@ -1,5 +1,6 @@
 import { isApiError, LibraryErrorCode, type ContentAccess } from '@nexa/api-contract';
 import { useQuery, type Query } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -13,11 +14,12 @@ import { logger } from '@/lib/logger';
  *   about 80% of its life while the screen is open, and dropped from memory soon after the
  *   screen closes. Never written to disk or logged.
  * - LINK access is never cached at all (`gcTime: 0`) and never prefetched.
- * - WATERMARK_PENDING is retried every second for up to 30 s ("Preparing your copy").
+ * - WATERMARK_PENDING is retried every 0.3 s for up to 30 s ("Preparing your copy").
  */
 
 const EARLY_MS = 30_000;
-const PENDING_RETRIES = 30;
+const PENDING_RETRIES = 100;
+const PENDING_DELAY_MS = 300;
 
 function msLeft(access: ContentAccess | undefined) {
   return access?.expiresAt ? Date.parse(access.expiresAt) - Date.now() : 0;
@@ -51,7 +53,7 @@ export function accessQueryOptions(entitlementId: string) {
         ? count < PENDING_RETRIES
         : count < 2 && isApiError(error) && error.isRetryable,
     retryDelay: (count: number, error: Error) =>
-      isWatermarkPending(error) ? 1_000 : Math.min(1_000 * 2 ** count, 4_000),
+      isWatermarkPending(error) ? PENDING_DELAY_MS : Math.min(1_000 * 2 ** count, 4_000),
   };
 }
 
@@ -60,7 +62,7 @@ export function useContentAccess(
   entitlementId: string,
   { enabled = true, isLink = false }: { enabled?: boolean; isLink?: boolean } = {},
 ) {
-  return useQuery({
+  const query = useQuery({
     ...accessQueryOptions(entitlementId),
     enabled,
     gcTime: isLink ? 0 : 60_000,
@@ -68,6 +70,16 @@ export function useContentAccess(
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: !isLink,
   });
+  // A fetch this screen joined (e.g. a prefetch) may have given up while the copy was still
+  // being stamped: keep asking.
+  const pendingError = enabled && query.isError && isWatermarkPending(query.error);
+  const { refetch } = query;
+  useEffect(() => {
+    if (!pendingError) return;
+    const timer = setTimeout(() => void refetch(), PENDING_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [pendingError, refetch]);
+  return query;
 }
 
 /** Fresh access now (after SIGNED_URL_EXPIRED mid-play or mid-read). */
@@ -78,9 +90,7 @@ export async function refreshContentAccess(entitlementId: string) {
 
 /** Warm the access for the first few items so opening them is instant (never LINK items). */
 export function prefetchContentAccess(entitlementId: string) {
-  return queryClient
-    .prefetchQuery({ ...accessQueryOptions(entitlementId), retry: false })
-    .catch(() => undefined);
+  return queryClient.prefetchQuery(accessQueryOptions(entitlementId)).catch(() => undefined);
 }
 
 /** Drop a signed URL from memory (reader/player closed, signed out). */

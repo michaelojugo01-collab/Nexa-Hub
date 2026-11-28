@@ -3,6 +3,7 @@ import { Directory, File, Paths, type DownloadTask } from 'expo-file-system';
 import { create } from 'zustand';
 
 import { api } from '@/lib/api/client';
+import { config } from '@/lib/config';
 import { logger } from '@/lib/logger';
 import { THROTTLED_4G, useMockControl } from '@/mocks/mock-control';
 
@@ -179,11 +180,12 @@ type Running = {
 };
 const running = new Map<string, Running>();
 
-/** Mock mode: simulated transfer speed (throttled 4G, else ~6 s per file). */
+/** Mock mode: simulated transfer speed (throttled 4G, else about 8× the mock delay per file). */
 function mockBytesPerTick(total: number) {
+  const seconds = Math.max(0.5, (config.mockDelayMs * 8) / 1000);
   const perSec = useMockControl.getState().throttle4g
     ? THROTTLED_4G.bytesPerSec
-    : Math.max(1, total / 6);
+    : Math.max(1, total / seconds);
   return perSec / 4;
 }
 

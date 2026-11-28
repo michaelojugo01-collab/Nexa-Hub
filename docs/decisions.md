@@ -2,6 +2,90 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-28 — F5 Content delivery and buyer library (front end)
+
+1. **Development build first.** `react-native-pdf` 7.0.5 + `react-native-blob-util` 1.2.0
+   (its required peer) and `expo-screen-capture` (approved). `pnpm dev` now targets the
+   development build; `pnpm dev:go` keeps Expo Go (the reader shows "Needs the development
+   build" there). Steps and the on-device checklist: `docs/dev-build.md`. **Not compiled yet:**
+   this container has no Expo account or Android SDK, so the first EAS build (owner) is the
+   first native compile of these libraries on React Native 0.88, and of `modules/sms-retriever`.
+   `expo prebuild` and both JavaScript bundles (iOS and Android) were checked here.
+2. **Contract v0.6.** From the spec: `GET /v1/library` (`tab`, `q`, cursor), `GET
+/v1/library/{entitlementId}/access`, `POST /v1/library/{id}/progress` (latest
+   `clientUpdatedAt` wins). **Proposed** (`x-status: proposed`): `POST /v1/library/{id}/downloads`
+   (counts a download, signed URL; resend `downloadId` within 24 h to resume uncounted), `GET
+/v1/library/{id}/devices`, `DELETE /v1/library/{id}/devices/{deviceId}` (one removal per
+   entitlement every 30 days, `DEVICE_REMOVAL_LIMITED`), `POST /v1/reports` (reason, optional
+   detail; status shows on the library item as `report`). Proposed fields: `firstPageUrl` (a
+   small signed picture of page 1, so the reader shows something before the whole PDF arrives)
+   and `watermark.label` (the server builds "name · +234 805 *** 0000 · date"). Error codes:
+   `ENTITLEMENT_NOT_FOUND` 404 (also for someone else's item), `ENTITLEMENT_REVOKED` 410,
+   `ENTITLEMENT_EXPIRED` 403, `DEVICE_LIMIT_REACHED` 409, `DOWNLOAD_LIMIT_REACHED` 409,
+   `WATERMARK_PENDING` 409 (retry), `SIGNED_URL_EXPIRED` 403 and `SIGNED_URL_INVALID` 403 (file
+   gateway), plus `NOT_DOWNLOADABLE` 409 and `DEVICE_REMOVAL_LIMITED` 409.
+3. **The device is the session's** (refresh tokens are device-bound, F1); the app sends no
+   device header. A device is registered on the first access; the mock reads it from its token.
+4. **Signed URLs** stay in memory only (TanStack Query, stale 30 s before expiry, refreshed at
+   ~80% of their life while a screen is open, removed when it closes and on sign-out). Never
+   written to disk or logged. react-native-pdf never sees one (it would cache it, and it trusts
+   all certificates by default: `trustAllCerts={false}`): the app fetches the file into a
+   private reader folder (`cache/nexa-reader/`, deleted on close) or opens the downloaded copy.
+5. **Mid-play expiry:** the player keeps the URL it loaded; when it stops working (a real
+   stream's next segment fails → player error; in mock mode the gateway is checked every 5 s
+   as a stand-in) it takes the already-refreshed URL and reloads at the same position. When
+   the bytes are the same (mock sample) it doesn't reload at all, so nothing is visible. On a
+   real HLS stream a reload may re-buffer briefly: check on device.
+6. **Watermark:** stamping starts at purchase (new entitlements) or at the first open (older
+   ones), and the reader says "Preparing your copy…" meanwhile (retried every 0.3 s). The app
+   also draws the server's label over the reader and the video. Offline, the label from the
+   last online open is used (it is a name, not a URL).
+7. **Anti-capture, honestly:** FLAG_SECURE (via `expo-screen-capture`) on the reader, the
+   players and the file screen; on iOS the same call hides content in recordings where iOS
+   allows, and a screenshot shows a gentle notice. The UI never says capture is impossible.
+8. **Downloads (your choices):** saved only in the app's documents folder
+   (`library/<entitlement>/`), **not encrypted on top of the OS** (iOS Data Protection /
+   Android file-based encryption protect it while locked; app encryption would need a new
+   library and react-native-pdf needs a plain file anyway). **Deleting doesn't give a download
+   back** (said before deleting). Cancel also doesn't. Pause/resume continues the same
+   download; after expiry or a restart the app asks for a fresh URL with the same
+   `downloadId` (real transfers then restart from 0). Files the app can't show (ZIP, XLSX) go
+   to other apps through the share sheet, with a note that that copy is outside Nexa Hub's
+   protection. Refunded or expired items lose their file when the library next loads.
+   Sign-out deletes downloads, the progress queue and signed URLs. **Known gap:** on iOS the
+   documents folder is included in iCloud backups (excluding it needs native code).
+9. **Offline:** the library shows downloaded items only (a snapshot without URLs in
+   `nexa-downloads-v1.json`). Opening a downloaded item offline uses the file without asking
+   the server (it can't be asked); online, the server is always asked first.
+10. **Progress:** saved on the phone at once (`nexa-library-progress-v1.json`), sent 1.5 s
+    after the reader stops (players: every 5 s of playback and on pause); queued offline and
+    sent on reconnect or the next start. The reader opens at the newer of the phone's and the
+    server's page.
+11. **Prefetch:** when the library loads, access for the first 3 active, non-link items is
+    fetched (this registers this phone on them, as opening would). LINK access is fetched only
+    on Reveal and never cached (`gcTime: 0`).
+12. **Flags:** Subscriptions tab = new `subscriptionsTab` (R3); Services tab reuses
+    `servicesTab` (R9, also the store page tab). Both off, simple empty state when on.
+13. **Mock:** `MockLibraryServer` in `packages/mocks` (signed URLs with expiry and device,
+    stamping, devices, downloads, progress, reports, Simulate purchase, refund/expire
+    controls); the app-side gateway in `features/library/content.ts`. Signed URL lifetime
+    `EXPO_PUBLIC_MOCK_SIGNED_URL_TTL_SEC` (300, Dev settings: 20), stamping
+    `EXPO_PUBLIC_MOCK_WATERMARK_MS` (2000). Sample files (≈260 KB: 12-page PDF, 20 s audio,
+    10 s video, page-1 JPEG, tiny ZIP) in `apps/mobile/assets/mock-content`, made by
+    `scripts/make-mock-content.mjs` (Node + ffmpeg), served through `expo-asset` (part of the
+    `expo` package; not a new dependency, mock mode only). One new fixture product: an A4
+    audio lesson (`prd_039`). More reserved slugs: `library`, `downloads`, `seller`, `checkout`.
+14. **Speed (Jest, simulated clock, "4G (throttled)": 170 ms per request, 4 Mbps):** Simulate
+    purchase → first page on screen **2,540 ms**, of which 2,000 ms is the mock's watermark
+    stamping (the rest: purchase request, access, retries every 0.3 s, page-1 picture). Without
+    stamping (an item already stamped) it is **660 ms**. The whole 14 MB PDF would take ~28 s
+    on that link, which is why page 1 comes first. **Not measured on a real phone yet** (needs
+    the dev build): Dev settings lists the real tap → first page/frame times; record them here.
+    If real stamping takes longer than ~2 s, the server should stamp page 1 first.
+15. **Not built:** checkout and refunds (F6; Dev settings can refund), real stamping, the
+    signed URL service, Cloudflare Stream/HLS, access logs for sharing, an admin reports queue,
+    a reports list, subscriptions/services content, ePub, casting.
+
 ## 2026-11-28 — F4 Digital product catalogue (front end)
 
 1. **One Product model with a content mode** (`STREAM_ONLY`, `DOWNLOAD_LIMITED`, `LINK`), not
@@ -241,7 +325,7 @@ state=` for the seller's list (state=live includes pending_review), `GET/PATCH
 1. **`expo-dev-client` installed** (approved) so the `development` and `development-simulator`
    EAS profiles produce development builds on iOS and Android.
 2. **`pnpm dev` stays on Expo Go** (`expo start --go`); `pnpm dev:client` targets development
-   builds. With expo-dev-client installed, plain `expo start` would default to development
+   builds. (Superseded in F5: `pnpm dev` is now the development build, `pnpm dev:go` Expo Go.) With expo-dev-client installed, plain `expo start` would default to development
    builds, which nobody has installed yet. Switch `pnpm dev` to development builds once we add
    a native library Expo Go doesn't include (e.g. react-native-pdf from the spec).
 

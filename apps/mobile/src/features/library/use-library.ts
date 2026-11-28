@@ -24,7 +24,8 @@ export function cachedLibraryItems(): LibraryItem[] {
   });
   const seen = new Map<string, LibraryItem>();
   for (const [, data] of all) {
-    for (const page of data?.pages ?? []) {
+    if (!data || !('pages' in data)) continue;
+    for (const page of data.pages) {
       for (const item of page.data ?? []) if (!seen.has(item.id)) seen.set(item.id, item);
     }
   }
@@ -35,18 +36,23 @@ export function cachedLibraryItem(id: string) {
   return cachedLibraryItems().find((i) => i.id === id);
 }
 
-/** Changes one item everywhere it is cached (progress, downloads, report). */
+/** Changes one item everywhere it is cached (lists and single-item reads). */
 export function patchLibraryItem(id: string, patch: (item: LibraryItem) => LibraryItem) {
-  queryClient.setQueriesData<InfiniteData<LibraryPage>>({ queryKey: queryKeys.library }, (data) =>
-    data && 'pages' in data
-      ? {
+  queryClient.setQueriesData<InfiniteData<LibraryPage> | LibraryItem | null>(
+    { queryKey: queryKeys.library },
+    (data) => {
+      if (!data) return data;
+      if ('pages' in data) {
+        return {
           ...data,
           pages: data.pages.map((p) => ({
             ...p,
             data: p.data.map((i) => (i.id === id ? patch(i) : i)),
           })),
-        }
-      : data,
+        };
+      }
+      return 'product' in data && data.id === id ? patch(data) : data;
+    },
   );
 }
 
