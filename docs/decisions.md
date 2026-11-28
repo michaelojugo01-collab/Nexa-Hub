@@ -2,6 +2,89 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-28 — F6 Checkout and payments (front end)
+
+**Money-related: every line here needs your review before merging** (spec Part 7).
+
+1. **Contract v0.7.** From the spec: `POST /v1/orders` (one product, one seller,
+   `Idempotency-Key` required; body `{ productId, expectedPrice }`; returns the snapshot
+   `price`, `fee`, `sellerNet` in kobo), `POST /v1/orders/{id}/pay` (`{ method: card |
+bank_transfer | ussd }`, optional `Idempotency-Key`; returns `checkoutUrl`, `reference`,
+   `returnUrl`, `expiresAt`), `GET /v1/orders/{id}`. Order states exactly as Part 5 (`pending,
+paid, fulfilled, completed, refunded, disputed`); payment states `initiated, pending,
+successful, failed, cancelled, expired`. `/v1/webhooks/flutterwave` and `/paystack` are
+   listed as backend-only (`x-internal`), with no client method. **Proposed:** `GET
+/v1/orders?status=&cursor=` (history; only orders with at least one payment attempt),
+   `POST /v1/orders/{id}/receipt-email` (approved), a `viewer` field on the public product
+   read (`owned`, `entitlementId`, `isOwnProduct`; signed-in only, so web pages stay
+   cacheable), an optional `details` on errors (`PRICE_CHANGED` → `currentPrice`,
+   `ALREADY_OWNED` → `entitlementId`; `ApiError.details` in the client), `slug` on the order
+   item, and the receipt facts on the order (no separate receipt endpoint). Error codes:
+   `ALREADY_OWNED` 409, `OWN_PRODUCT` 409, `PRODUCT_UNAVAILABLE` 410, `PRICE_CHANGED` 409,
+   `IDEMPOTENCY_CONFLICT` 409, `PAYMENT_EXPIRED` 409, `CHECKOUT_DISABLED` 503,
+   `RATE_LIMITED` 429, plus `ORDER_ALREADY_PAID`, `ORDER_NOT_PAID`, `EMAIL_REQUIRED` 409.
+2. **The buyer pays the clean price;** the fee (5% rounded + ₦10) comes out of the seller's
+   share. The rule exists only in `packages/mocks/src/orders/fees.ts` (the F4 fee preview now
+   uses it too). A test scans the app's source for kobo arithmetic, the fee rule and the mock's
+   fee function (`app-tests/no-money-maths.test.ts`).
+3. **Two taps:** Buy opens the sheet and creates the order (the sheet shows the server's
+   snapshot price); Pay starts the payment. **Idempotency:** one key per buy attempt and
+   expected price, kept while the app runs (reopening the sheet or retrying returns the same
+   order); one key per Pay tap (a double tap or retry returns the same attempt). The mock
+   server also serialises concurrent requests with one key (the real one: a unique
+   constraint). PRICE_CHANGED → "Continue at ₦X" starts a new attempt (new key).
+4. **Pay again (your choice):** a new attempt on the same order while it is `pending`, at the
+   snapshot price. If the product's price changed since, `/pay` says PRICE_CHANGED and the
+   app offers the product page with the new price; if it is gone, PRODUCT_UNAVAILABLE. Part 5
+   has no expired order state, so an unpaid order simply stays `pending`.
+5. **Never trust the redirect.** After the hosted checkout, whatever the browser says
+   (redirect with `status=successful`, cancel, closed), the app goes to `/orders/[id]/status`
+   and asks `GET /v1/orders/{id}`: backoff 0, 1, 1.5, 2, 3, then every 5 s, for up to 60 s;
+   still `initiated` after 10 s → "You didn’t finish paying"; still pending → the Pending
+   screen, which asks every 10 s while it is open. Polling stops when the screen closes.
+6. **Hosted checkout:** `expo-web-browser` `openAuthSessionAsync(checkoutUrl, returnUrl)`
+   (ephemeral session). In mock mode, a **MOCK CHECKOUT screen** (approved): in-app browsers
+   only open web addresses, so a local page can't load there. Both sit behind
+   `features/checkout/payment-browser.ts`. `nexahub://checkout/return?order=…` also works as a
+   link (→ status screen). Outcomes: card success, card failed (insufficient funds),
+   cancelled, transfer/USSD confirmed after `EXPO_PUBLIC_MOCK_TRANSFER_CONFIRM_SEC` (120; Dev
+   settings: 15), never confirms (expires after 30 min), success then the browser closes,
+   duplicate and out-of-order events, × (closed without paying).
+7. **Mock webhook stand-in:** every provider event goes through `MockOrderServer.handleEvent`:
+   an event id is handled once, the status is taken from the provider's "verify" (not the
+   event), final states never change, and fulfilment happens once (it calls
+   `library.grantForOrder`, idempotent per order). A second successful attempt on a paid order
+   only logs "refund due" (backend). Transfers confirm by the clock, so they confirm while the
+   app is closed. Tests: 100 duplicate/out-of-order events → one fulfilment, one entitlement.
+8. **Never lose an order:** the ids of orders whose payment isn't settled are kept in secure
+   storage from the Pay tap; they are checked on start, on return to the foreground and every
+   30 s while the app is open (`OrderWatcher`). When one is paid: the library, product pages
+   and order lists refresh and a toast says "Your purchase is ready". **Push (F9) hook:**
+   `handleOrderUpdate(orderId)` in `features/checkout/open-orders.ts`. The open order's status
+   screen polls it itself (the watcher leaves it alone). Sign-out forgets the ids.
+9. **Product page:** `viewer.owned` → "Open in library"; `viewer.isOwnProduct` → "This is
+   your product" (no Buy). Signed out → sign in → back to the page with the buy sheet open
+   (`?buy=1`). The F4 checkout placeholder is gone. **Simulate purchase** moved from the
+   product page to Dev settings (product id field).
+10. **Last payment method** is remembered in secure storage (a preference). Dev settings: the
+    checkout kill switch (CHECKOUT_DISABLED), "Transfers confirm in 15 s"; the existing "rate
+    limited" switch now also applies to checkout.
+11. **Receipts:** in-app receipt view; **Share as PDF** with `expo-print` (approved) and the
+    existing `expo-sharing`; colours from the design tokens. No receipt image
+    (`react-native-view-shot` declined for now). Resend receipt email (proposed endpoint) needs
+    a verified email.
+12. **Analytics:** `src/lib/analytics.ts`, the same shape as the web's: `buy_tapped`,
+    `checkout_opened`, `payment_succeeded`, `payment_failed` (reason), `payment_pending`,
+    `pay_again_tapped`. Console only in mock mode.
+13. **Testing notes:** the "app killed and reopened" test leaves the order screen, wipes memory
+    and remounts the start-up check (`OrderWatcher`), because a second full router render in
+    one Jest test doesn't come up. Check the real thing on a device: start a transfer, swipe
+    the app away, wait, reopen.
+14. **Not built:** cart, multi-seller or multi-item orders, web checkout, real Flutterwave or
+    Paystack calls (they need the backend to start transactions; no provider keys anywhere in
+    the app), webhook handling, reconciliation, refunds and disputes (F8), push (F9), seller
+    earnings (F7).
+
 ## 2026-11-28 — F5 Content delivery and buyer library (front end)
 
 1. **Development build first.** `react-native-pdf` 7.0.5 + `react-native-blob-util` 1.2.0

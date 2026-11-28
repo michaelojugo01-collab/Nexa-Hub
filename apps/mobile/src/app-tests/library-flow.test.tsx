@@ -391,9 +391,7 @@ describe('buyer library (F5)', () => {
   it('Simulate purchase puts the item on top and opens it in under 3 s on throttled 4G', async () => {
     config().mockWatermarkMs = 2_000; // stamping starts at purchase and takes 2 s
     await openApp('/product/amakaskincare/shea-butter-skincare-guide');
-    expect(
-      await screen.findByTestId('simulate-purchase-button', {}, { timeout: 10_000 }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId('product-view', {}, { timeout: 10_000 })).toBeTruthy();
     useMockControl.setState({ throttle4g: true });
 
     // Fake timers (renderRouter): Date.now() is the simulated clock, moved only by the simulated
@@ -418,7 +416,7 @@ describe('buyer library (F5)', () => {
   it('with stamping already done, purchase → first page takes well under a second on 4G', async () => {
     config().mockWatermarkMs = 0;
     await openApp('/product/amakaskincare/shea-butter-skincare-guide');
-    await screen.findByTestId('simulate-purchase-button', {}, { timeout: 10_000 });
+    await screen.findByTestId('product-view', {}, { timeout: 10_000 });
     useMockControl.setState({ throttle4g: true });
     const started = Date.now();
     const purchase = simulatePurchase('prd_006');

@@ -22,7 +22,7 @@ expo-network, expo-linear-gradient, @expo/vector-icons, expo-dev-client, expo-se
 expo-local-authentication, expo-image-picker, @hookform/resolvers, expo-image-manipulator,
 expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-qrcode-svg,
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
-expo-screen-capture. Local native module:
+expo-screen-capture, expo-web-browser, expo-print. Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. **No new libraries without asking first.**
 
@@ -32,7 +32,13 @@ Add app packages with `npx expo install <pkg>` inside `apps/mobile`.
 ## Engineering rules
 
 - Money is integer **kobo** (`amountKobo`), never a decimal. NGN only. Format with `formatKobo`/`PriceText`.
-- The app never decides money or access. It only shows what the server returns. No client-side price/fee maths.
+- The app never decides money or access. It only shows what the server returns. No client-side
+  price/fee/total maths (`app-tests/no-money-maths.test.ts` checks). The fee rule lives only in
+  the mock server (`packages/mocks/src/orders/fees.ts`).
+- **Never trust the app or the payment redirect.** A payment worked only when the server says the
+  order is paid/fulfilled; a redirect back to the app only means "go and ask the server".
+- **No payment provider secret keys in the app, ever.** The backend starts transactions.
+- Every money-related change gets tests and the owner's review before merging.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform
@@ -71,6 +77,10 @@ Add app packages with `npx expo install <pkg>` inside `apps/mobile`.
   react-native-pdf's cache. Files go through `features/library/content.ts`; downloads only into
   the app's documents folder (`downloads.ts`). Reader/player screens call `useSecureScreen`.
   Never promise that screenshots or recording are impossible.
+- Checkout (F6): one idempotency key per buy attempt (and expected price) and per Pay tap; the
+  hosted checkout only through `features/checkout/payment-browser.ts`; after it, always the
+  status screen (`/orders/[id]/status`). Open orders are kept and re-checked (`open-orders.ts`);
+  push (F9) calls `handleOrderUpdate(orderId)`. Analytics through `lib/analytics.ts`.
 - Web: pages stay cacheable (no cookies/headers/searchParams on the server; read `?ref` and
   the platform in client islands). Client JS only for the banner, buttons, ref box and
   analytics. Images through `next/image`. Metadata and JSON-LD built in `src/lib/seo.ts`.

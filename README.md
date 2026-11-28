@@ -73,6 +73,15 @@ times (tap → first page/frame) and "Refund my newest purchase". A PDF's first 
 "Preparing your copy…" for `EXPO_PUBLIC_MOCK_WATERMARK_MS` (2 s); signed URLs last
 `EXPO_PUBLIC_MOCK_SIGNED_URL_TTL_SEC` (300 s).
 
+**Checkout (F6) with mocks:** sign in as the buyer, open a product (for example Discover →
+"Shea Butter Skincare Guide") → **Buy** → choose card, bank transfer or USSD → **Pay**. A
+clearly labelled MOCK CHECKOUT screen lets you pick what the payment provider does: card
+success or failure, cancel, a transfer that confirms after 2 minutes (Dev settings: 15 s) or
+never, success with the browser closed before the redirect, or a burst of duplicate events.
+Leave the Pending screen and the item still arrives in the library by itself ("Your purchase
+is ready"). Profile → **Orders** has the history, receipts (Share as PDF, email again). Dev
+settings → Checkout: kill switch, fast transfers, and Simulate purchase (skips checkout).
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:
