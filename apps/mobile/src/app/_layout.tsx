@@ -79,6 +79,10 @@ export default function RootLayout() {
                 name="dev/settings"
                 options={{ headerShown: true, title: 'Dev settings' }}
               />
+              <Stack.Screen
+                name="dev/notifications"
+                options={{ headerShown: true, title: 'Notification log' }}
+              />
             </Stack.Protected>
           </Stack>
           {signedIn && !onboarding ? <UploadResumer /> : null}

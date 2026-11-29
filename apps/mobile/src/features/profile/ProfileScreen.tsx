@@ -19,6 +19,7 @@ import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { copy as disputeCopy } from '@/features/disputes/copy';
+import { copy as notificationCopy } from '@/features/notifications/copy';
 
 import { BecomeSellerSheet } from './BecomeSellerSheet';
 import { isSeller } from './is-seller';
@@ -177,6 +178,13 @@ export function ProfileScreen() {
         {user.phone ? (
           <ListItem icon="call-outline" title="Phone" subtitle={formatNigerianPhone(user.phone)} />
         ) : null}
+        <ListItem
+          icon="notifications-outline"
+          title={notificationCopy.prefs.title}
+          subtitle={notificationCopy.prefs.profileSubtitle}
+          onPress={() => router.push('/account/notifications')}
+          testID="profile-notifications"
+        />
         <ListItem
           icon="lock-closed-outline"
           title="App lock"

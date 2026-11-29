@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Switch, Text, View } from 'react-native';
 
@@ -194,6 +194,12 @@ export function DevSettingsScreen() {
 
         {user ? <EarningsDevTools userId={user.id} /> : null}
         {user ? <DisputeDevTools /> : null}
+        <Button
+          label="Notification log (F9)"
+          variant="secondary"
+          onPress={() => router.push('/dev/notifications')}
+          testID="dev-open-notification-log"
+        />
 
         <Card testID="dev-timings">
           <Text className="pb-2 text-sm font-semibold text-text">Open times (tap → content)</Text>
