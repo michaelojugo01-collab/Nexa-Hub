@@ -154,3 +154,25 @@ describe('notifications (F9): the server decides', () => {
     }
   });
 });
+
+describe('chat: the server decides what is risky, and never shows contact details', () => {
+  const files = sources.filter((f) => /features[/\\]chat[/\\]/.test(f));
+  const code = (file: string) =>
+    readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '');
+
+  it('scans the chat screens', () => {
+    expect(files.length).toBeGreaterThan(8);
+  });
+
+  it('has no flagging rules of its own (account numbers, WhatsApp, links)', () => {
+    const text = files.map(code).join('\n');
+    expect(text).not.toMatch(/\\d\{10\}|whatsapp|wa\\\.me|opay|palmpay|flagOf/i);
+  });
+
+  it('never reads or shows a phone number or email in chat', () => {
+    const text = files.map(code).join('\n');
+    expect(text).not.toMatch(/\.phone\b|\.email\b|formatNigerianPhone/);
+  });
+});

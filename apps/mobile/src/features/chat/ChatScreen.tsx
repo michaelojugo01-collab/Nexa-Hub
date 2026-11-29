@@ -52,7 +52,8 @@ export function ChatScreen() {
   const online = useOnline();
   const conv = useConversation(id);
   const messages = useMessages(id);
-  const outbox = useOutbox((s) => s.items.filter((p) => p.conversationId === id));
+  const outboxAll = useOutbox((s) => s.items);
+  const outbox = useMemo(() => outboxAll.filter((p) => p.conversationId === id), [outboxAll, id]);
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<PreparedImage[]>([]);
   const [photoError, setPhotoError] = useState<string | null>(null);

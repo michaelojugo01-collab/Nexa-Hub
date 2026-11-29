@@ -106,7 +106,15 @@ also moves the 48-hour seller deadline and the 7-day window.
 the "turn on notifications" card; say yes and the phone's notification prompt follows. After
 that, mock events (sales, payouts, refunds, new sign-ins) arrive as local notifications; tap one
 to open its screen. The bell on Home (with the unread count) opens the inbox (Mark all as
-read); the Messages tab is reserved for chat (not built yet). Profile →
+read).
+
+**Chat with mocks:** the Messages tab has Chats and Requests. As **Chidi** you'll find a chat
+with Adaeze's store about his order (with a photo), Tunde and Ngozi, a message request from
+Tolu, and a flagged "pay to my account" request from Quick Deals NG. Start a chat from a store
+(Message), a product (Ask the seller), an order (Message seller) or a profile. Long-press a
+message to copy, unsend (15 min) or report; ⓘ for mute, block and report. Profile → Privacy:
+read receipts and blocked people. Dev settings → Chat: make the other side reply, receive a
+request or a scam-style message, auto-reply. Profile →
 Notifications = per-category switches (locked ones say why) and Hide amounts. Dev settings →
 Notification log shows every event's channels (sent, or skipped and why) and "Send every event
 to me". Real push (FCM/APNs) setup: `docs/push-setup.md`.

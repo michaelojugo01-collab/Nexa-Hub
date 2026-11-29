@@ -37,6 +37,7 @@ export function MessageBubble({
       testID={`message-${m.id}`}>
       <Pressable
         onLongPress={onLongPress}
+        testID={`message-${m.id}-bubble`}
         accessibilityRole="text"
         accessibilityHint={copy.chat.messageMenu}
         className={cn(
@@ -198,6 +199,8 @@ export function PendingBubble({ p, onRetry }: { p: Pending; onRetry: () => void 
           'mt-0.5 text-[11px]',
           p.status === 'failed' ? 'text-error' : 'text-text-muted',
         )}
+        onPress={p.status === 'failed' ? onRetry : undefined}
+        accessibilityRole={p.status === 'failed' ? 'button' : 'text'}
         testID={`pending-${p.clientMessageId}-status`}>
         {p.status === 'sending'
           ? copy.chat.sending

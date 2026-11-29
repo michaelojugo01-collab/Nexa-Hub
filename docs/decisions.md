@@ -2,6 +2,62 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-29 — Chat (owner's addition to the spec; front end)
+
+Approved with the proposed defaults. Not in the spec: every endpoint is **proposed**.
+
+1. **Contract v0.11 (all proposed):** `GET/POST /v1/conversations` (chats or requests;
+   open-or-create per pair; `to` is a userId, a username from a public profile, or a store
+   slug; optional product/order context), `GET /v1/conversations/unread-count`,
+   `GET/PATCH /v1/conversations/{id}` (mute, delete for me), `…/accept`, `…/decline`,
+   `…/read`, `GET/POST /v1/conversations/{id}/messages` (newest first; `cursor` for older,
+   `after` for newer; `clientMessageId` so a retry never sends twice), `DELETE
+/v1/messages/{id}` (unsend), `POST /v1/chat/uploads`, `GET/PATCH /v1/chat/settings` (read
+   receipts), `GET/POST /v1/blocks`, `DELETE /v1/blocks/{userId}`, and chat reports through
+   the existing `POST /v1/reports` with a `target` (message, conversation, user; product
+   reports unchanged). Errors: `RECIPIENT_UNAVAILABLE`, `CANNOT_MESSAGE_SELF`,
+   `MESSAGE_TOO_LONG`, `REQUEST_LIMIT_REACHED`, `CHAT_RATE_LIMITED`, `UNSEND_WINDOW_PASSED`,
+   `ATTACHMENT_TOO_LARGE`, `ATTACHMENT_TYPE_NOT_ALLOWED`, `ORDER_NOT_IN_CONVERSATION`.
+2. **Who can message whom (approved):** anyone signed in, one-to-one. A buyer writing to a
+   **store** lands in the seller's Chats; any other first contact is a **message request**
+   (Accept / Delete / Block). The sender can send 3 messages until it's accepted; replying
+   accepts it. No "Seen" on requests.
+3. **Content:** text (1,000 characters), photos (JPEG/PNG/WebP, 10 MB, 4 per message),
+   product cards, order cards (only between that order's buyer and seller). No voice notes,
+   files, payments or offers in chat.
+4. **Read receipts (approved): on**, with Profile → Privacy to turn them off (then you don't
+   see others' either). **Unsend (approved):** 15 minutes, both sides see "Message removed";
+   no editing.
+5. **Scam warnings (approved): server-side.** The server flags risky messages (account
+   numbers, "pay to my account", leaving the app, phone/WhatsApp numbers, unknown links) and
+   both sides see its warning, with Report. The app has no rules of its own (a scan checks).
+   Rate limits (new chats per day, messages per minute) are server-only.
+6. **Block:** both ways, never revealed (`RECIPIENT_UNAVAILABLE` with a neutral message); the
+   chat disappears for the blocker; Profile → Privacy → Blocked people to unblock.
+7. **Privacy:** no phone numbers or emails in chat (a scan checks); name, username, avatar,
+   and the store name when chatting with a store.
+8. **Real time:** until the backend has WebSocket/SSE, the open chat polls every 3 s and the
+   lists every 15 s (and on focus). The outbox keeps unsent messages and sends them when the
+   phone is back online; a failed one says "Not sent. Tap to retry."
+9. **Notifications (F9):** a new **Messages** category and Android channel; `message_received`
+   is **push only** (chat isn't in the notifications inbox, never SMS); "hide amounts" now
+   also hides message previews (on by default: "Sent you a message."); several messages from
+   one person: "Chidi sent 3 messages."; muted chats get no push; a push opens the chat; no
+   toast for the chat on screen. The Messages tab badge = unread chats + requests.
+10. **Refund disputes stay out of chat (F8):** an order card in chat links to the order and
+    to "Report a problem"; a dispute is still an order timeline.
+11. **Creator broadcast channels (R3):** a third "Channels" tab in Messages behind the
+    off-by-default `memberships` flag (approved; built with R3).
+12. **Mock:** `MockChatServer`; fixtures for Chidi (with Adaeze's store about his order, with
+    Tunde, with Ngozi, a request from Tolu, a flagged request from "Quick Deals NG") and
+    Adaeze with Amaka. Dev settings → Chat: reply in my newest chat, receive a request, a
+    scam-style message, auto-reply.
+13. **Fixed on the way:** `/chat` added to the app's link routes and reserved store links.
+14. **Not built:** groups, calls, voice notes, files, typing indicators, payments in chat,
+    search, editing, end-to-end encryption (incompatible with server-side scam checks and
+    moderation; encrypted in transit and at rest instead), the real WebSocket server, the
+    moderation queue (F12), chat on the web.
+
 ## 2026-11-29 — Messages tab is for chat; notifications move to a bell (owner's change)
 
 **Changes the spec.** Part 1's navigation map says the Messages tab holds "creator broadcast
