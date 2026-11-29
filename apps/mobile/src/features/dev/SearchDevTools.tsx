@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Button, Card } from '@/components';
@@ -92,6 +93,14 @@ export function SearchDevTools() {
         title="Flag: Student marketplace"
         subtitle="Discover entry for R7 (off by default)"
       />
+      <View className="pt-3">
+        <Button
+          label="List benchmark (500 products, scroll fps)"
+          variant="secondary"
+          onPress={() => router.push('/dev/list-benchmark')}
+          testID="dev-open-list-benchmark"
+        />
+      </View>
       <View className="py-3">
         <Button
           label="Change the catalogue now (+20 new, 50 re-priced)"

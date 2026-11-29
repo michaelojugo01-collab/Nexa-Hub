@@ -34,8 +34,8 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 
 ## Status (what exists, so a new session can pick up)
 
-Front ends done against the mocks: **F0–F9 and Chat** (chat is the owner's addition to the spec).
-Next: **F10** (search and discovery). No real backend yet (`apps/api` not started): everything runs
+Front ends done against the mocks: **F0–F10 and Chat** (chat is the owner's addition to the spec).
+Next: the module the owner picks (F11 seller analytics is next in the spec). No real backend yet (`apps/api` not started): everything runs
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
 `claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
 proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per module in
@@ -77,6 +77,13 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   phone numbers, links) and rate limits; the app has no rules of its own and never shows phone
   numbers or emails (scans check). Sends use a `clientMessageId` and the outbox
   (`features/chat/outbox.ts`); polling until the backend has WebSocket/SSE.
+- Search and discovery (F10): ranking, typo correction, synonyms, trending and facets are server
+  work; the app sends the query and filters (prices in kobo) and shows results in the server's
+  order, never filtering or re-ranking. Home is server-driven: render known section types in
+  order, skip unknown ones (`features/home/home-items.ts`). Search state lives in the route
+  (`features/search/search-params.ts`). Only public, live content in any list. The mock
+  catalogue (5,000 products, `EXPO_PUBLIC_MOCK_CATALOGUE_SIZE`) and synonyms live in
+  `packages/mocks/src/search/`; tests use 0 unless they opt in (see `discovery-catalogue.test.tsx`).
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform
@@ -120,7 +127,7 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   status screen (`/orders/[id]/status`). Open orders are kept and re-checked (`open-orders.ts`);
   push (F9) calls `handleOrderUpdate(orderId)`. Analytics through `lib/analytics.ts`.
 - Mocks: one pretend server per area in `packages/mocks/src/<area>/server.ts` (auth, stores,
-  products, library, orders, earnings, disputes, notifications, chat), wired in
+  products, library, orders, earnings, disputes, notifications, chat, search), wired in
   `apps/mobile/src/lib/api/client.ts` and reset together with the auth mock. Fixtures with
   relative dates live in `packages/mocks/src/fixtures/` (F8 orders: `refunds.ts`). Dev settings
   has tools per area (advance time, payouts, admin decides, chargebacks, notification log, chat

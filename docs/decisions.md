@@ -2,6 +2,89 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-29 — F10 Search and basic discovery (front end)
+
+1. **Home is server-driven** (`GET /v1/discover/home` → `{ sections: [{ id, type, title, items }] }`,
+   contract v0.12, replaces F0's fixed `featuredStores / trendingProducts / newProducts`). The
+   app renders the types it knows **in the server's order** and quietly skips unknown types and
+   empty sections, so a campaign can change Home without an app release. Each section ≤ 10 items
+   (F0 #8 still holds: Home is not paginated).
+
+   | Type                     | Shows                                                                                 | Module / flag        |
+   | ------------------------ | ------------------------------------------------------------------------------------- | -------------------- |
+   | `featured`               | Featured products, labelled; only when sent                                           | R10 (server decides) |
+   | `trending`               | Most sales in the last 7 days; See all                                                | F10                  |
+   | `from_stores_you_follow` | Newest from followed stores (signed in, follows)                                      | F2 + F10             |
+   | `categories`             | Category tiles → category screen                                                      | F10                  |
+   | `new_arrivals`           | Newest live products; See all = `GET /v1/products`                                    | F10                  |
+   | `stores`                 | Stores to explore (**proposed**, replaces `featuredStores`; the web prerenders these) | F10                  |
+
+2. **Home layout (approved).** Buyer: search bar, library shortcut when they own something (F5),
+   sections. Seller: today's earnings (F7), Quick add (F4), Share store (F2), Requests with the
+   server's needs-attention count (F8), then "Shop" and the same sections.
+3. **Endpoints.** From the spec: `GET /v1/search`, `/v1/discover/home`, `/v1/discover/trending`,
+   `/v1/discover/categories`. **Proposed:** `GET /v1/search/suggestions?q=` (≤ 8, page shape
+   with `nextCursor: null`), the sort options `relevance | newest | price_asc | price_desc`
+   (stores: relevance and newest only), `exact=true` ("Search instead for …"), the `stores`
+   section type, `ProductSummary.image` (small/medium/large, like store avatars), `StoreResult`
+   (category, avatar, product count, isFollowing). New arrivals has no endpoint of its own.
+   Errors: `QUERY_TOO_SHORT` (< 2 letters, unless browsing a category or type), `INVALID_FILTER`
+   (unknown type/category/sort, min > max, price sort for stores), `RATE_LIMITED`.
+4. **Search response:** `query`, `correctedQuery`, `total` (may be an estimate), both tabs'
+   `counts`, and `facets` (types, categories, price ranges, each with a count; each facet counts
+   with the other filters applied). **Price quick picks are server-chosen** (Under ₦2,000,
+   ₦2,000–₦5,000, ₦5,000–₦10,000, Over ₦10,000 in the mock). The buyer types naira, the app
+   sends kobo (`parseNairaToKobo`); the app never filters, ranks or reorders.
+5. **Stable cursors:** the mock freezes the order of every matching id in a snapshot on the
+   first page; later pages read from it (search, trending and `GET /v1/products`). Added or
+   re-priced products never cause duplicates or gaps; a product that stops being public while
+   someone pages is dropped, never shown. **The real backend needs the same guarantee** (keyset
+   on fields that don't change plus an "as of" time, or the engine's point-in-time snapshots).
+   An expired snapshot (30 min, 200 kept) starts a new one and may repeat items.
+6. **Route parameters (approved):** `/search?q=&kind=&type=&category=&min=&max=&sort=&exact=`
+   (prices in kobo), `/category/{slug}?type=&min=&max=&sort=`. The scroll position is kept in
+   memory per search (not in the route). `search` and `category` are reserved store slugs and
+   accepted app links.
+7. **Typing:** the query goes to the route 300 ms after the last key press; each query has its
+   own TanStack key and AbortSignal, so an older, slower answer is cancelled and can never
+   replace a newer one; old results stay on screen ("updating…"). The client takes a `signal`
+   per call (`ABORTED` error code).
+8. **On the phone, no new library (approved):** recent searches (last 10, cleared on sign-out)
+   and the last Home (per user, shown at once and offline, deleted on sign-out) are small JSON
+   files via `expo-file-system` (`lib/json-file.ts`). Never secure storage or AsyncStorage.
+9. **Mock catalogue:** 5,000 products and 500 stores from a fixed seed (`search/catalogue.ts`),
+   built on the first request, served under the fixtures by the products and stores mocks
+   (copy on write; nothing generated is saved). It includes private stores and unlisted, draft,
+   pending-review and unpublished products on purpose (tests prove they never show).
+   `EXPO_PUBLIC_MOCK_CATALOGUE_SIZE` (default 5000; 0 in tests unless a test opts in).
+10. **Synonyms (proposed, 32 groups)** in `packages/mocks/src/search/synonyms.ts`: aso ebi /
+    asoebi / aso-ebi, waec / wassce / neco / jamb / utme / past questions, naija / nigeria / 9ja,
+    ileya / sallah / eid, pikin / children / kids, okrika / thrift / bend down select, owambe /
+    party, ankara, adire, agbada, gele, jollof, suya, cv / resume, nysc / corper, skincare,
+    braids, afrobeats, beat / instrumental, small chops, puff puff, akara, lagos / eko, abuja /
+    fct, port harcourt / ph, side hustle, pos, spreadsheet / excel, lesson note / plan, trad /
+    traditional wedding, ebook / e-book, wig / frontal. **Typo tolerance** in the mock: one
+    edit for words of 4–7 letters, two for 8+, only when nothing matched (like pg_trgm).
+11. **Trending** = sales in the last 7 days: F6 paid orders and F7 earnings sales (deduplicated
+    by order, refunds and reversals excluded) plus the generated catalogue's sales. A purchase
+    made in the app moves its product up.
+12. **Release modules on Discover:** `leaderboards` (R12), `featuredCollections` (R10),
+    `studentMarketplace` (R7), off by default; when on they show only a "coming soon" card.
+13. **Analytics** (`lib/analytics.ts`): `search_performed` (query, kind, result count, filters in
+    kobo), `search_no_results`, `filter_applied`, `result_tapped` (kind, position),
+    `home_section_tapped` (section type, position), `category_opened`.
+14. **Performance:** see `docs/performance-f10.md`. Not yet measured on a mid-range Android
+    phone (no device here). Stand-ins: mock search p95 16 ms on 5,000 products (Node);
+    throttled browser (4× CPU, Fast 3G, 800 ms mock latency) 1.7–2.7 s from app ready to first
+    results, and scrolling 499 results averaged 52.6 fps (p95 frame 33 ms) on React Native Web.
+    The List benchmark (Dev settings, or `nexahub://dev/list-benchmark` in mock builds) gives
+    the real numbers on a phone.
+15. **Found, not fixed (F7):** the earnings mock's `recordSale` looks products up in the
+    hand-written fixtures only, so sales of products created in the app (or generated ones)
+    don't reach Earnings. Trending reads the orders mock too, so F10 isn't affected.
+16. **Not built:** a recommendation engine or For You feed, a real search engine, leaderboards,
+    featured-slot content and scheduling, the student marketplace, server-side search history.
+
 ## 2026-11-29 — Status: F5–F9 and Chat published to the default branch
 
 1. **Published (owner's request):** the work of F5 (library), F6 (checkout), F7 (earnings),

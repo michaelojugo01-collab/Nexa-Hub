@@ -20,6 +20,7 @@ import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
 import { useLockStore } from '@/stores/lock-store';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { config } from '@/lib/config';
 
 wireQueryManagers();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -74,6 +75,13 @@ export default function RootLayout() {
             </Stack.Protected>
             <Stack.Protected guard={!signedIn}>
               <Stack.Screen name="(auth)" />
+            </Stack.Protected>
+            {/* F10: the list benchmark also runs in mock preview builds (release JS). */}
+            <Stack.Protected guard={__DEV__ || config.useMocks}>
+              <Stack.Screen
+                name="dev/list-benchmark"
+                options={{ headerShown: true, title: 'List benchmark' }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={__DEV__}>
               <Stack.Screen

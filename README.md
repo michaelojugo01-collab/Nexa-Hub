@@ -119,6 +119,20 @@ Notifications = per-category switches (locked ones say why) and Hide amounts. De
 Notification log shows every event's channels (sent, or skipped and why) and "Send every event
 to me". Real push (FCM/APNs) setup: `docs/push-setup.md`.
 
+**Search and discovery (F10) with mocks:** the mock catalogue has **5,000 generated products
+and 500 stores** (same seed every run; `EXPO_PUBLIC_MOCK_CATALOGUE_SIZE`, 0 = fixtures only) on
+top of the hand-written ones. Home is a list of server sections (Trending, Categories, New,
+Stores, plus "From stores you follow" when signed in; sellers get earnings, Quick add, Share
+store and Requests first). Discover → search bar, category pills, Trending and New with See all.
+Try `asoebi` (finds "aso ebi" and "aso-ebi"), `pikin`, `okrika`, `jollof recipie` (typo banner,
+"Search instead for"), a single letter, nonsense, then Filters (type, category, price in naira
+with quick picks, sort) and remove chips. Back returns to the same results; links work:
+`nexahub://search?q=jollof&sort=newest`, `nexahub://category/fashion`. Dev settings → Search and
+discovery: mock speed (default / fast 50 ms / 3G 450–750 ms / slow 2.5 s), Home featured and
+unknown-section switches, the R7/R10/R12 flags, "Change the catalogue now" (paging stays free
+of duplicates) and **List benchmark** (500 products, first-load times and scroll fps). See
+`docs/performance-f10.md`.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:
