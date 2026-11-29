@@ -46,6 +46,12 @@ export const queryKeys = {
   payout: (id: string) => ['earnings', 'payouts', 'one', id] as const,
   payoutAccount: ['earnings', 'payout-account'] as const,
   banks: ['banks'] as const,
+  /** Refunds and disputes (F8). Prefix ['disputes'] refreshes every case and list. */
+  disputes: ['disputes'] as const,
+  dispute: (id: string) => ['disputes', 'one', id] as const,
+  disputeList: (role: string, status: string) => ['disputes', 'list', role, status] as const,
+  refundEligibility: (orderId: string, reason: string) =>
+    ['disputes', 'eligibility', orderId, reason] as const,
   /** Prefix for every public product read (to refresh `viewer` after a purchase). */
   publicProducts: ['products', 'public'] as const,
 };

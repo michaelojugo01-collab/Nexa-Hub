@@ -1,0 +1,343 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {
+  isApiError,
+  REFUND_DETAILS_MAX,
+  RefundErrorCode,
+  type RefundEligibility,
+  type RefundReason,
+} from '@nexa/api-contract';
+import { useMutation } from '@tanstack/react-query';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { Button, Card, ErrorState, Input, Screen, Skeleton } from '@/components';
+import { newIdempotencyKey } from '@/features/checkout/keys';
+import { useOrder } from '@/features/checkout/use-orders';
+import { ItemHeader } from '@/features/library/ItemHeader';
+import { ReportSheet } from '@/features/library/ReportSheet';
+import { api } from '@/lib/api/client';
+import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { useTheme } from '@/theme/ThemeProvider';
+
+import { copy } from './copy';
+import { dayWords } from './dispute-ui';
+import { EvidencePicker } from './EvidencePicker';
+import { applyDispute, useRefundEligibility } from './use-disputes';
+import { useEvidence } from './use-evidence';
+
+const REASONS: RefundReason[] = [
+  'cant_open',
+  'not_as_described',
+  'no_access',
+  'charged_twice',
+  'other',
+];
+
+/** Refusals the server can answer a refund request with: shown like an eligibility "no". */
+const REFUSALS: string[] = [
+  RefundErrorCode.REFUND_WINDOW_CLOSED,
+  RefundErrorCode.CONTENT_SUBSTANTIALLY_USED,
+  RefundErrorCode.REFUND_ALREADY_REQUESTED,
+  RefundErrorCode.REFUND_NOT_ALLOWED,
+  RefundErrorCode.ORDER_NOT_ELIGIBLE,
+];
+
+/**
+ * /orders/[id]/report — Report a problem in three taps: Report (the order's button) → a
+ * reason → Send. Details and photos are optional on the same screen. The server says whether
+ * a refund can be asked for (and why not); the app never works that out.
+ */
+export function ReportProblemScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const order = useOrder(id);
+  const [reason, setReason] = useState<RefundReason | null>(null);
+  const [details, setDetails] = useState('');
+  const [reportOpen, setReportOpen] = useState(false);
+  const evidence = useEvidence();
+  const base = useRefundEligibility(id, null);
+  const forReason = useRefundEligibility(id, reason);
+  const key = useRef(newIdempotencyKey('rfd'));
+
+  const send = useMutation({
+    mutationFn: () =>
+      api.createRefundRequest(
+        id,
+        { reason: reason!, details: details.trim() || undefined, evidenceIds: evidence.ids },
+        key.current,
+      ),
+    onSuccess: (d) => {
+      applyDispute(d);
+      evidence.clear();
+    },
+  });
+
+  const header = <ItemHeader title={copy.report.title} testID="report-problem-header" />;
+
+  if (!order.data || !base.data) {
+    const failed = order.error ?? base.error;
+    return (
+      <Screen padded={false} edges={['top', 'bottom']} testID="report-problem">
+        {header}
+        {(order.isPending || base.isPending) && !failed ? (
+          <View className="gap-3 p-4" testID="report-problem-loading">
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-48 w-full" />
+          </View>
+        ) : (
+          <ErrorState
+            variant={isOfflineError(failed) ? 'offline' : 'error'}
+            message={isOfflineError(failed) ? undefined : errorMessage(failed)}
+            onRetry={() => {
+              void order.refetch();
+              void base.refetch();
+            }}
+            testID="report-problem-error"
+          />
+        )}
+      </Screen>
+    );
+  }
+
+  const o = order.data;
+  const reportSheet = o.entitlementId ? (
+    <ReportSheet
+      visible={reportOpen}
+      onClose={() => setReportOpen(false)}
+      productId={o.item.productId}
+      entitlementId={o.entitlementId}
+      testID="report-problem-content-sheet"
+    />
+  ) : null;
+
+  if (send.data) {
+    return (
+      <Screen padded={false} edges={['top', 'bottom']} testID="report-problem">
+        {header}
+        <View className="gap-4 p-4" testID="report-problem-sent">
+          <Text className="text-xl font-semibold text-text">{copy.report.sentTitle}</Text>
+          <Text className="text-base text-text">{copy.report.sentBody}</Text>
+          <Button
+            label={copy.report.seeRequest}
+            onPress={() =>
+              router.replace({ pathname: '/disputes/[id]', params: { id: send.data.id } })
+            }
+            testID="report-problem-see"
+          />
+        </View>
+      </Screen>
+    );
+  }
+
+  // The server said no before anything was picked: explain, and offer the other ways.
+  if (!base.data.allowed) {
+    return (
+      <Screen padded={false} edges={['top', 'bottom']} scroll testID="report-problem">
+        {header}
+        <View className="gap-4 p-4">
+          <NotEligible
+            answer={base.data}
+            onReportContent={o.entitlementId ? () => setReportOpen(true) : undefined}
+          />
+        </View>
+        {reportSheet}
+      </Screen>
+    );
+  }
+
+  const sendError = send.error;
+  const refused =
+    sendError && REFUSALS.includes(errorCode(sendError) ?? '')
+      ? ({
+          allowed: false,
+          code: errorCode(sendError),
+          message: errorMessage(sendError),
+          deadline: base.data.deadline,
+          orderedAt: base.data.orderedAt,
+          disputeId: isApiError(sendError) ? (sendError.details?.disputeId ?? null) : null,
+        } satisfies RefundEligibility)
+      : null;
+  const answer = refused ?? (reason ? forReason.data : undefined);
+  const checking = reason !== null && forReason.isFetching && !refused;
+  const notAllowed = answer && !answer.allowed ? answer : null;
+  const canSend = reason !== null && answer?.allowed === true && !checking && !evidence.busy;
+  const tryFirst = reason ? copy.report.tryFirst[reason] : undefined;
+
+  return (
+    <Screen padded={false} edges={['top', 'bottom']} scroll testID="report-problem">
+      {header}
+      <View className="gap-4 p-4">
+        <Card className="gap-1">
+          <Text className="text-base font-semibold text-text">{o.item.title}</Text>
+          <Text className="text-sm text-text-muted">{o.item.store.name}</Text>
+          {base.data.deadline ? (
+            <Text className="text-xs text-text-muted" testID="report-problem-deadline">
+              {copy.report.windowNote(dayWords(base.data.deadline))}
+            </Text>
+          ) : null}
+        </Card>
+
+        <Text className="text-base font-semibold text-text">{copy.report.question}</Text>
+        <View className="gap-2" accessibilityRole="radiogroup">
+          {REASONS.map((r) => (
+            <ReasonOption
+              key={r}
+              label={copy.reasons[r]}
+              selected={reason === r}
+              onPress={() => {
+                setReason(r);
+                send.reset();
+              }}
+              testID={`report-reason-${r}`}
+            />
+          ))}
+        </View>
+
+        {checking ? (
+          <Text className="text-sm text-text-muted" testID="report-problem-checking">
+            {copy.report.checking}
+          </Text>
+        ) : null}
+
+        {notAllowed ? (
+          <NotEligible
+            answer={notAllowed}
+            onReportContent={o.entitlementId ? () => setReportOpen(true) : undefined}
+          />
+        ) : reason ? (
+          <>
+            {tryFirst ? (
+              <Card className="gap-2" testID="report-problem-try-first">
+                <Text className="text-sm font-semibold text-text">{copy.report.tryFirstTitle}</Text>
+                {tryFirst.map((tip) => (
+                  <Text key={tip} className="text-sm text-text">
+                    • {tip}
+                  </Text>
+                ))}
+                <Text className="text-xs text-text-muted">{copy.report.tryFirstNote}</Text>
+                {o.entitlementId ? (
+                  <Button
+                    label={copy.report.openLibrary}
+                    variant="ghost"
+                    size="sm"
+                    onPress={() => router.push(`/library/${o.entitlementId}`)}
+                    testID="report-problem-open-library"
+                  />
+                ) : null}
+              </Card>
+            ) : null}
+            <Input
+              label={copy.report.detailsLabel}
+              placeholder={copy.report.detailsPlaceholder}
+              value={details}
+              onChangeText={setDetails}
+              maxLength={REFUND_DETAILS_MAX}
+              multiline
+              testID="report-problem-details"
+            />
+            <EvidencePicker
+              evidence={evidence}
+              label={copy.report.photos}
+              testID="report-evidence"
+            />
+            {sendError && !refused ? (
+              <Text className="text-sm text-error" testID="report-problem-send-error">
+                {isOfflineError(sendError) ? copy.common.offline : errorMessage(sendError)}
+              </Text>
+            ) : null}
+            {evidence.busy ? (
+              <Text className="text-xs text-text-muted">{copy.evidence.waitForUploads}</Text>
+            ) : null}
+          </>
+        ) : null}
+
+        {!notAllowed ? (
+          <Button
+            label={send.isPending ? copy.report.sending : copy.report.send}
+            onPress={() => send.mutate()}
+            disabled={!canSend}
+            loading={send.isPending}
+            testID="report-problem-send"
+          />
+        ) : null}
+      </View>
+      {reportSheet}
+    </Screen>
+  );
+}
+
+function ReasonOption({
+  label,
+  selected,
+  onPress,
+  testID,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      testID={testID}
+      className={
+        selected
+          ? 'flex-row items-center gap-3 rounded-md border border-primary bg-surface-muted p-3'
+          : 'flex-row items-center gap-3 rounded-md border border-border p-3'
+      }>
+      <Ionicons
+        name={selected ? 'radio-button-on' : 'radio-button-off'}
+        size={18}
+        color={selected ? colors.primary : colors.textMuted}
+      />
+      <Text className="flex-1 text-base text-text">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** The server's "no", in its words, plus the ways that are still open. Never sends. */
+function NotEligible({
+  answer,
+  onReportContent,
+}: {
+  answer: RefundEligibility;
+  onReportContent?: () => void;
+}) {
+  return (
+    <Card className="gap-3" testID="report-problem-not-eligible">
+      <Text className="text-base font-semibold text-text">{copy.report.notEligibleTitle}</Text>
+      <Text
+        className="text-sm text-text"
+        testID={`report-problem-not-eligible-${(answer.code ?? 'unknown').toLowerCase()}`}>
+        {answer.message}
+      </Text>
+      {answer.code === RefundErrorCode.REFUND_ALREADY_REQUESTED && answer.disputeId ? (
+        <Button
+          label={copy.report.alreadyAction}
+          onPress={() =>
+            router.replace({ pathname: '/disputes/[id]', params: { id: answer.disputeId! } })
+          }
+          testID="report-problem-see-existing"
+        />
+      ) : null}
+      {onReportContent ? (
+        <Button
+          label={copy.report.reportContent}
+          variant="secondary"
+          onPress={onReportContent}
+          testID="report-problem-report-content"
+        />
+      ) : null}
+      <Button
+        label={copy.report.getHelp}
+        variant="ghost"
+        onPress={() => router.push('/orders/help')}
+        testID="report-problem-help"
+      />
+    </Card>
+  );
+}
