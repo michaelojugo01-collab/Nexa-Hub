@@ -46,6 +46,11 @@ export const queryKeys = {
   payout: (id: string) => ['earnings', 'payouts', 'one', id] as const,
   payoutAccount: ['earnings', 'payout-account'] as const,
   banks: ['banks'] as const,
+  /** Notifications (F9). Prefix ['notifications'] refreshes the inbox, badge and settings. */
+  notifications: ['notifications'] as const,
+  notificationList: ['notifications', 'list'] as const,
+  notificationUnread: ['notifications', 'unread'] as const,
+  notificationPrefs: ['notifications', 'preferences'] as const,
   /** Refunds and disputes (F8). Prefix ['disputes'] refreshes every case and list. */
   disputes: ['disputes'] as const,
   dispute: (id: string) => ['disputes', 'one', id] as const,

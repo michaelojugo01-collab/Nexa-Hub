@@ -11,7 +11,10 @@ export type AnalyticsEvent =
   | { event: 'payment_succeeded'; props: { orderId: string; method: string | null } }
   | { event: 'payment_failed'; props: { orderId: string; reason: string } }
   | { event: 'payment_pending'; props: { orderId: string; method: string | null } }
-  | { event: 'pay_again_tapped'; props: { orderId: string; method: string } };
+  | { event: 'pay_again_tapped'; props: { orderId: string; method: string } }
+  | { event: 'push_soft_ask_shown'; props: { moment: string } }
+  | { event: 'push_soft_ask_answered'; props: { moment: string; yes: boolean } }
+  | { event: 'notification_opened'; props: { event: string; appState: string } };
 
 type Sender = (event: string, props: Record<string, unknown>) => void;
 

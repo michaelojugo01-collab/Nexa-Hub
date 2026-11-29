@@ -20,6 +20,8 @@ const KEYS = {
   openOrders: 'nexa.checkout.openOrders',
   hideAmounts: 'nexa.earnings.hideAmounts',
   firstSaleSeen: 'nexa.earnings.firstSaleSeen',
+  pushDeviceId: 'nexa.notifications.deviceId',
+  pushAsk: 'nexa.notifications.ask',
 } as const;
 
 export type LockMode = 'off' | 'biometric' | 'pin';
@@ -82,6 +84,7 @@ export const secureStorage = {
         KEYS.openOrders,
         KEYS.checkoutMethod,
         KEYS.firstSaleSeen,
+        KEYS.pushDeviceId,
       ].map((k) => keychain.remove(k).catch(() => undefined)),
     );
   },
@@ -114,6 +117,23 @@ export const secureStorage = {
   },
   async setFirstSaleSeen(transactionId: string) {
     await keychain.set(KEYS.firstSaleSeen, transactionId).catch(() => undefined);
+  },
+
+  /** Notifications (F9): this phone's registered push device (per account). */
+  async getPushDeviceId() {
+    return get(KEYS.pushDeviceId);
+  },
+  async setPushDeviceId(id: string | null) {
+    await (id ? keychain.set(KEYS.pushDeviceId, id) : keychain.remove(KEYS.pushDeviceId)).catch(
+      () => undefined,
+    );
+  },
+  /** When we last showed our own "turn on notifications" card (per install, JSON). */
+  async getPushAsk() {
+    return get(KEYS.pushAsk);
+  },
+  async setPushAsk(json: string) {
+    await keychain.set(KEYS.pushAsk, json).catch(() => undefined);
   },
 
   /** A random ID per install, sent with verify/refresh so refresh tokens are device-bound. */

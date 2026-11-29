@@ -9,6 +9,7 @@ import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { Button, Card, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { useMyStore } from '@/features/stores/use-my-store';
+import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { useOnline } from '@/lib/use-online';
@@ -381,6 +382,8 @@ function FirstSaleCard({
         onPress={() => {
           setSeen(s.firstSale!.transactionId);
           void secureStorage.setFirstSaleSeen(s.firstSale!.transactionId);
+          // F9: right after the first sale is the moment to offer sale notifications.
+          void maybeAskForPush('first_sale');
         }}
         testID="earnings-first-sale-dismiss"
       />

@@ -1,0 +1,47 @@
+import type { NotificationTarget } from '@nexa/api-contract';
+import { router, type Href } from 'expo-router';
+
+import { handleOrderUpdate } from '@/features/checkout/open-orders';
+
+const TYPES: NotificationTarget['type'][] = [
+  'order',
+  'dispute',
+  'earnings',
+  'sale',
+  'payout',
+  'library',
+  'store',
+  'inbox',
+];
+
+/** Where a notification's target opens. Anything unknown or incomplete opens the inbox. */
+export function hrefFor(target: unknown): Href {
+  const t = (target ?? {}) as Partial<NotificationTarget>;
+  const id = typeof t.id === 'string' && t.id ? encodeURIComponent(t.id) : null;
+  if (!t.type || !TYPES.includes(t.type)) return '/messages';
+  switch (t.type) {
+    case 'order':
+      return id ? `/orders/${id}` : '/orders';
+    case 'dispute':
+      return id ? `/disputes/${id}` : '/disputes';
+    case 'earnings':
+      return '/seller/earnings';
+    case 'sale':
+      return id ? `/seller/earnings/${id}` : '/seller/earnings';
+    case 'payout':
+      return id ? `/seller/payout-history/${id}` : '/seller/payout-history';
+    case 'library':
+      return id ? `/library/${id}` : '/library';
+    case 'store':
+      return id ? `/store/${id}` : '/messages';
+    default:
+      return '/messages';
+  }
+}
+
+/** Opens a target. An order also asks the server again (the F6 hook). */
+export function openTarget(target: unknown) {
+  const t = (target ?? {}) as Partial<NotificationTarget>;
+  if (t.type === 'order' && typeof t.id === 'string') void handleOrderUpdate(t.id, { quiet: true });
+  router.push(hrefFor(target));
+}

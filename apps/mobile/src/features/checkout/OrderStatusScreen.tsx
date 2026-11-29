@@ -10,6 +10,7 @@ import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
 import { Button, Card, ErrorState, Screen } from '@/components';
 import { startTiming } from '@/features/library/timing';
+import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { track } from '@/lib/analytics';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -69,6 +70,8 @@ export function OrderStatusScreen() {
       refreshAfterPaid(o);
       void removeOpenOrder(o.id);
       track('payment_succeeded', { orderId: o.id, method: o.payment?.method ?? null });
+      // F9: the moment to offer notifications (our card first, the OS prompt only on yes).
+      void maybeAskForPush('first_purchase');
     } else if (phase === 'failed') {
       void removeOpenOrder(o.id);
       track('payment_failed', { orderId: o.id, reason: failureReason(o) });

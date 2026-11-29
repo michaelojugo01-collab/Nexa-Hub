@@ -66,7 +66,10 @@ export function ToastHost() {
         key={current.id}
         message={current.message}
         variant={current.variant}
-        onDismiss={hide}
+        onDismiss={() => {
+          hide();
+          current.onPress?.();
+        }}
         testID="toast"
       />
     </View>

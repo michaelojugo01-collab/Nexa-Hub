@@ -289,3 +289,126 @@ jest.mock('@/mocks/content-files', () => ({
 jest.mock('expo-document-picker', () => ({
   getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
 }));
+
+// expo-notifications (F9): a stand-in with steerable permission, a push token, scheduled
+// local notifications and tap events. `__notifications` lets tests drive it:
+//   __notifications.state.requestResult = 'denied'; __notifications.tap(content);
+jest.mock('expo-notifications', () => {
+  const received = new Set<(mockArg: unknown) => void>();
+  const responses = new Set<(mockArg: unknown) => void>();
+  const tokens = new Set<(mockArg: unknown) => void>();
+  const fresh = () => ({
+    status: 'undetermined' as 'undetermined' | 'granted' | 'denied',
+    canAskAgain: true,
+    requestResult: 'granted' as 'granted' | 'denied',
+    requests: 0,
+    token: 'ExponentPushToken[jest-device-1]',
+    scheduled: [] as { content: Record<string, unknown>; trigger: unknown }[],
+    shown: [] as { content: Record<string, unknown> }[],
+    channels: new Map<string, Record<string, unknown>>(),
+    lastResponse: null as unknown,
+    badge: 0,
+  });
+  let mockHandler: { handleNotification: (n: unknown) => Promise<Record<string, boolean>> } | null =
+    null;
+  const api = {
+    state: fresh(),
+    reset() {
+      api.state = fresh();
+      received.clear();
+      responses.clear();
+      tokens.clear();
+    },
+    /** The user taps a notification (app running or in the background). */
+    tap(content: Record<string, unknown>) {
+      const response = {
+        actionIdentifier: 'expo.modules.notifications.actions.DEFAULT',
+        notification: { request: { identifier: `n${Date.now()}`, content } },
+      };
+      responses.forEach((l) => l(response));
+    },
+    /** The app was opened from a notification while it was closed. */
+    openedFrom(content: Record<string, unknown>) {
+      api.state.lastResponse = {
+        actionIdentifier: 'expo.modules.notifications.actions.DEFAULT',
+        notification: { request: { identifier: 'cold', content } },
+      };
+    },
+    rotateToken(token: string) {
+      api.state.token = token;
+      tokens.forEach((l) => l({ type: 'android', data: token }));
+    },
+  };
+  const perm = () => ({
+    status: api.state.status,
+    granted: api.state.status === 'granted',
+    canAskAgain: api.state.canAskAgain,
+    expires: 'never',
+  });
+  return {
+    __notifications: api,
+    AndroidImportance: {
+      UNKNOWN: 0,
+      UNSPECIFIED: 1,
+      NONE: 2,
+      MIN: 3,
+      LOW: 4,
+      DEFAULT: 5,
+      HIGH: 6,
+      MAX: 7,
+    },
+    DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
+    setNotificationHandler: (h: typeof mockHandler) => {
+      mockHandler = h;
+    },
+    getPermissionsAsync: async () => perm(),
+    requestPermissionsAsync: async () => {
+      api.state.requests += 1;
+      if (api.state.status === 'undetermined') {
+        api.state.status = api.state.requestResult;
+        api.state.canAskAgain = api.state.requestResult === 'granted';
+      }
+      return perm();
+    },
+    getExpoPushTokenAsync: async () => ({ type: 'expo', data: api.state.token }),
+    addPushTokenListener: (l: (mockArg: unknown) => void) => {
+      tokens.add(l);
+      return { remove: () => tokens.delete(l) };
+    },
+    setNotificationChannelAsync: async (id: string, channel: Record<string, unknown>) => {
+      api.state.channels.set(id, channel);
+      return channel;
+    },
+    scheduleNotificationAsync: async (request: {
+      content: Record<string, unknown>;
+      trigger: unknown;
+    }) => {
+      api.state.scheduled.push(request);
+      const notification = {
+        request: { identifier: `n${api.state.scheduled.length}`, ...request },
+      };
+      const behaviour = mockHandler ? await mockHandler.handleNotification(notification) : null;
+      if (behaviour?.shouldShowBanner) api.state.shown.push(request);
+      received.forEach((l) => l(notification));
+      return `n${api.state.scheduled.length}`;
+    },
+    addNotificationReceivedListener: (l: (mockArg: unknown) => void) => {
+      received.add(l);
+      return { remove: () => received.delete(l) };
+    },
+    addNotificationResponseReceivedListener: (l: (mockArg: unknown) => void) => {
+      responses.add(l);
+      return { remove: () => responses.delete(l) };
+    },
+    getLastNotificationResponseAsync: async () => api.state.lastResponse,
+    clearLastNotificationResponseAsync: async () => {
+      api.state.lastResponse = null;
+    },
+    setBadgeCountAsync: async (n: number) => {
+      api.state.badge = n;
+      return true;
+    },
+  };
+});
+
+jest.mock('expo-device', () => ({ isDevice: true }));

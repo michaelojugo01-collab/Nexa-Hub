@@ -23,6 +23,9 @@ export async function resetAppState() {
   const { __keychain } = require('@/lib/auth/keychain') as { __keychain: Map<string, string> };
   __keychain.clear();
   queryClient.clear();
+  (
+    jest.requireMock('expo-notifications') as { __notifications: { reset: () => void } }
+  ).__notifications.reset();
   useMockControl.setState({
     smsDown: false,
     rateLimited: false,

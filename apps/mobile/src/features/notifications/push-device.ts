@@ -1,0 +1,62 @@
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+
+import { api } from '@/lib/api/client';
+import { secureStorage } from '@/lib/auth/secure-storage';
+import { onBeforeSignOut } from '@/lib/auth/sign-out';
+import { logger } from '@/lib/logger';
+
+/**
+ * This phone's push registration (POST /v1/devices). Only after the user allowed
+ * notifications; again whenever the token changes; removed on sign-out so the next person on
+ * the phone doesn't get the last person's alerts. The token is never logged.
+ */
+
+function projectId(): string | undefined {
+  const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
+  return extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? undefined;
+}
+
+async function send(token: string) {
+  const device = await api.registerDevice({
+    expoPushToken: token,
+    platform: Platform.OS === 'ios' ? 'ios' : 'android',
+    appVersion: Constants.expoConfig?.version ?? 'unknown',
+  });
+  await secureStorage.setPushDeviceId(device.id);
+  return device;
+}
+
+/** Registers if notifications are allowed. Returns the device id, or null. */
+export async function registerPushDevice(): Promise<string | null> {
+  if (!Device.isDevice) return null; // simulators/emulators get no push token
+  const { granted } = await Notifications.getPermissionsAsync();
+  if (!granted) return null;
+  try {
+    const { data } = await Notifications.getExpoPushTokenAsync({ projectId: projectId() });
+    return (await send(data)).id;
+  } catch {
+    logger.warn('[push] could not register this device');
+    return null;
+  }
+}
+
+/** Keeps the registration current when the OS rotates the token. */
+export function watchPushToken() {
+  const sub = Notifications.addPushTokenListener(() => {
+    void registerPushDevice();
+  });
+  return () => sub.remove();
+}
+
+/** DELETE /v1/devices/{id} for this phone, while still signed in. */
+export async function removePushDevice() {
+  const id = await secureStorage.getPushDeviceId();
+  if (!id) return;
+  await api.removeDevice(id).catch(() => logger.warn('[push] could not remove this device'));
+  await secureStorage.setPushDeviceId(null);
+}
+
+onBeforeSignOut(removePushDevice);
