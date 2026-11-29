@@ -44,6 +44,17 @@ export const config = {
     1,
     toNumber(process.env.EXPO_PUBLIC_MOCK_TRANSFER_CONFIRM_SEC, 120),
   ),
+  /**
+   * Generated products in the mock catalogue (F10, about 10 per store; same seed every run).
+   * 0 = only the hand-written fixtures. Tests default to 0 for speed and opt in.
+   */
+  mockCatalogueSize: Math.max(
+    0,
+    toNumber(
+      process.env.EXPO_PUBLIC_MOCK_CATALOGUE_SIZE,
+      process.env.NODE_ENV === 'test' ? 0 : 5000,
+    ),
+  ),
   mockScenario: (process.env.EXPO_PUBLIC_MOCK_SCENARIO === 'empty'
     ? 'empty'
     : 'default') satisfies MockScenario as MockScenario,

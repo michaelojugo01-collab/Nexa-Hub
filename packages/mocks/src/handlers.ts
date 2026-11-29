@@ -9,6 +9,7 @@ import type { MockLibraryServer } from './library/server';
 import type { MockNotificationServer } from './notifications/server';
 import type { MockOrderServer } from './orders/server';
 import type { MockProductServer } from './products/server';
+import type { MockSearchServer } from './search/server';
 import type { MockStoreServer } from './stores/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
@@ -23,6 +24,10 @@ export type MockFlags = {
   deviceOverride?: string | null;
   /** Dev: the checkout kill switch (F6). */
   checkoutDisabled?: boolean;
+  /** Dev (F10): Home includes the featured section (R10 is off on the server by default). */
+  homeFeatured?: boolean;
+  /** Dev (F10): Home includes a section type the app doesn't know (it must be skipped). */
+  homeUnknownSection?: boolean;
 };
 
 type Ctx = {
@@ -41,6 +46,7 @@ type Ctx = {
   disputes: MockDisputeServer | undefined;
   notifications: MockNotificationServer | undefined;
   chat: MockChatServer | undefined;
+  search: MockSearchServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -83,6 +89,21 @@ const noNotifications = () => error(404, { code: 'NOT_FOUND', message: 'No mock 
 const noDisputes = () => error(404, { code: 'NOT_FOUND', message: 'No mock disputes' });
 const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders' });
 const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
+const noSearch = () => error(404, { code: 'NOT_FOUND', message: 'No mock search' });
+const rateLimited = () =>
+  error(429, { code: 'RATE_LIMITED', message: 'Too many searches. Try again in a minute.' });
+const emptySearch = (kind: string) =>
+  ok({
+    kind: kind === 'stores' ? 'stores' : 'products',
+    query: '',
+    correctedQuery: null,
+    total: 0,
+    counts: { products: 0, stores: 0 },
+    facets: { types: [], categories: [], priceRanges: [] },
+    sort: 'relevance',
+    data: [],
+    nextCursor: null,
+  });
 
 const route = (method: string, path: string, handler: Handler) => {
   const keys: string[] = [];
@@ -127,29 +148,58 @@ const routes = [
   ),
 
   // Discovery
-  route('GET', '/v1/discover/home', async ({ scenario, products }) =>
-    ok(scenario === 'empty' ? discoverHomeEmpty : await products.discoverHome()),
+  route(
+    'GET',
+    '/v1/discover/home',
+    async ({ scenario, products, search, authorization, flags }) => {
+      if (scenario === 'empty') return ok(discoverHomeEmpty);
+      if (search) return search.home(authorization, flags);
+      return ok(await products.discoverHome());
+    },
   ),
+  route('GET', '/v1/discover/trending', ({ scenario, search, query }) => {
+    if (!search) return noSearch();
+    if (scenario === 'empty') return ok({ data: [], nextCursor: null });
+    return search.trending(query);
+  }),
+  route('GET', '/v1/search', ({ scenario, search, query, authorization, flags }) => {
+    if (!search) return noSearch();
+    if (flags.rateLimited) return rateLimited();
+    if (scenario === 'empty') return emptySearch(query.get('kind') ?? 'products');
+    return search.search(authorization, query);
+  }),
+  route('GET', '/v1/search/suggestions', ({ scenario, search, query, flags }) => {
+    if (!search) return noSearch();
+    if (flags.rateLimited) return rateLimited();
+    if (scenario === 'empty') return ok({ data: [], nextCursor: null });
+    return search.suggestions(query.get('q') ?? '');
+  }),
   route('GET', '/v1/discover/categories', ({ query, scenario }) =>
     paginate(scenario === 'empty' ? [] : categories, query, 50),
   ),
-  route('GET', '/v1/products', async ({ query, scenario, stores, products, authorization }) => {
-    if (query.get('owner') === 'me') {
-      return products.listMine(authorization, query.get('state'), (all) =>
-        paginate(all, query, 20),
-      );
-    }
-    let storeSlug = query.get('storeSlug');
-    if (storeSlug) {
-      const found = await stores.productStore(authorization, storeSlug);
-      if (found.error) return found.error;
-      storeSlug = found.slug;
-    }
-    // productStore() already allowed this store (public, or the owner's own private one).
-    const all =
-      scenario === 'empty' ? [] : await products.listed(storeSlug ?? undefined, !!storeSlug);
-    return paginate(all, query, 20);
-  }),
+  route(
+    'GET',
+    '/v1/products',
+    async ({ query, scenario, stores, products, search, authorization }) => {
+      if (query.get('owner') === 'me') {
+        return products.listMine(authorization, query.get('state'), (all) =>
+          paginate(all, query, 20),
+        );
+      }
+      let storeSlug = query.get('storeSlug');
+      if (storeSlug) {
+        const found = await stores.productStore(authorization, storeSlug);
+        if (found.error) return found.error;
+        storeSlug = found.slug;
+      }
+      // productStore() already allowed this store (public, or the owner's own private one).
+      const all =
+        scenario === 'empty' ? [] : await products.listed(storeSlug ?? undefined, !!storeSlug);
+      // F10: stable cursors (new products while paging cause no duplicates or gaps).
+      if (search) return search.newest(all, query, storeSlug ?? null);
+      return paginate(all, query, 20);
+    },
+  ),
 
   // Products (F4). Literal sub-paths before /v1/products/{id}.
   route('GET', '/v1/product-types', ({ products }) => products.listTypes()),
@@ -531,6 +581,7 @@ export async function handleMockRequest(
     disputes?: MockDisputeServer;
     notifications?: MockNotificationServer;
     chat?: MockChatServer;
+    search?: MockSearchServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -559,6 +610,7 @@ export async function handleMockRequest(
       disputes: options.disputes,
       notifications: options.notifications,
       chat: options.chat,
+      search: options.search,
       headers: request.headers ?? {},
     });
   }

@@ -1,5 +1,22 @@
 import { create } from 'zustand';
 
+/** Mock API speeds (F10 Dev settings): per-request latency only; images come from the real web. */
+export type MockNetwork = 'default' | 'fast' | '3g' | 'slow';
+
+/** Latency for a request under a network preset (3G: 600 ms ± 150 ms jitter). */
+export function networkDelayMs(network: MockNetwork, fallbackMs: number, random = Math.random) {
+  switch (network) {
+    case 'fast':
+      return 50;
+    case '3g':
+      return 450 + Math.round(random() * 300);
+    case 'slow':
+      return 2500;
+    default:
+      return fallbackMs;
+  }
+}
+
 /** Dev-only switches that make the mock API fail on purpose (Dev settings screen). */
 type MockControlState = {
   /** SMS channel down: OTP requests with channel "sms" return SMS_UNAVAILABLE. */
@@ -24,6 +41,12 @@ type MockControlState = {
   checkoutDisabled: boolean;
   /** Checkout (F6): bank transfers / USSD confirm after 15 s instead of 2 minutes. */
   fastTransfers: boolean;
+  /** F10: mock API speed. `default` uses EXPO_PUBLIC_MOCK_DELAY_MS. */
+  network: MockNetwork;
+  /** F10: Home includes the featured section (R10; off on the server by default). */
+  homeFeatured: boolean;
+  /** F10: Home includes a section type this app doesn't know (it must be skipped). */
+  homeUnknownSection: boolean;
   set: (patch: Partial<Omit<MockControlState, 'set'>>) => void;
 };
 
@@ -39,6 +62,9 @@ export const useMockControl = create<MockControlState>((set) => ({
   throttle4g: false,
   checkoutDisabled: false,
   fastTransfers: false,
+  network: 'default',
+  homeFeatured: false,
+  homeUnknownSection: false,
   set: (patch) => set(patch),
 }));
 

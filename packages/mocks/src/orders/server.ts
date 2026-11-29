@@ -288,6 +288,16 @@ export class MockOrderServer {
     return `NXH-${part()}-${part()}`;
   }
 
+  // ── F10 hook (trending) ───────────────────────────────────────────────────
+
+  /** Paid orders that were not refunded: order, product and payment time (ms). */
+  async saleEvents(): Promise<{ orderId: string; productId: string; at: number }[]> {
+    await this.ensureLoaded();
+    return Object.values(this.db.orders)
+      .filter((o) => o.paidAt && ['paid', 'fulfilled', 'completed'].includes(o.status))
+      .map((o) => ({ orderId: o.id, productId: o.productId, at: Date.parse(o.paidAt!) }));
+  }
+
   // ── Views ─────────────────────────────────────────────────────────────────
 
   private async view(o: OrderRecord): Promise<Order> {

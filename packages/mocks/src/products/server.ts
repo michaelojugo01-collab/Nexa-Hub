@@ -105,6 +105,11 @@ export type MockProductServerOptions = {
   /** Share of uploads rejected by the "virus scan" (read on each completion). */
   rejectRate?: () => number;
   random?: () => number;
+  /**
+   * F10: generated, read-only products (search/catalogue.ts) served under the fixtures. A
+   * change to one copies it into the server's own data (copy on write); the rest is never saved.
+   */
+  catalogue?: readonly ProductRecord[] | (() => readonly ProductRecord[]);
 };
 
 function freshDb(): Db {
@@ -123,15 +128,44 @@ export class MockProductServer {
   private loaded: Promise<void> | null = null;
   private readonly now: () => number;
   private readonly random: () => number;
+  private baseMap: Map<string, ProductRecord> | null = null;
+
+  /** The generated catalogue, built on first use (keeps the app's start fast). */
+  private get base(): Map<string, ProductRecord> {
+    if (!this.baseMap) {
+      const source = this.options.catalogue;
+      const list = typeof source === 'function' ? source() : (source ?? []);
+      this.baseMap = new Map(list.map((r) => [r.id, r]));
+    }
+    return this.baseMap;
+  }
+  private version = 0;
 
   constructor(private readonly options: MockProductServerOptions) {
     this.now = options.now ?? (() => Date.now());
     this.random = options.random ?? Math.random;
     options.auth.onReset(() => this.reset());
     options.stores.setProductCounter(
-      (slug) =>
-        Object.values(this.db.products).filter((p) => p.storeSlug === slug && isListed(p)).length,
+      (slug) => this.all().filter((p) => p.storeSlug === slug && isListed(p)).length,
     );
+  }
+
+  /** Every product: the server's own (fixtures, sellers' and changed copies), then the catalogue. */
+  private all(): ProductRecord[] {
+    const own = Object.values(this.db.products);
+    if (this.base.size === 0) return own;
+    const out = own.slice();
+    for (const [id, p] of this.base) if (!(id in this.db.products)) out.push(p);
+    return out;
+  }
+
+  private lookup(id: string): ProductRecord | undefined {
+    return this.db.products[id] ?? this.base.get(id);
+  }
+
+  /** Bumped on every change, so the search mock knows when to rebuild its index (F10). */
+  get dataVersion() {
+    return this.version;
   }
 
   // ── Storage ───────────────────────────────────────────────────────────────
@@ -157,6 +191,7 @@ export class MockProductServer {
   }
 
   private async persist() {
+    this.version += 1;
     const fixtures = freshDb().products;
     const products = Object.fromEntries(
       Object.entries(this.db.products).filter(
@@ -177,6 +212,7 @@ export class MockProductServer {
 
   async reset() {
     this.db = freshDb();
+    this.version += 1;
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
   }
@@ -392,9 +428,7 @@ export class MockProductServer {
     let slug = base;
     for (
       let i = 2;
-      Object.values(this.db.products).some(
-        (p) => p.storeSlug === storeSlug && p.slug === slug && p.id !== selfId,
-      );
+      this.all().some((p) => p.storeSlug === storeSlug && p.slug === slug && p.id !== selfId);
       i++
     ) {
       slug = `${base.slice(0, 56)}-${i}`;
@@ -906,7 +940,7 @@ export class MockProductServer {
         .filter((s) => s.visibility === 'public')
         .map((s) => s.slug),
     );
-    return Object.values(this.db.products)
+    return this.all()
       .filter(
         (p) =>
           p.state === 'live' &&
@@ -927,9 +961,7 @@ export class MockProductServer {
     await this.refreshStoreNames();
     const store = await this.options.stores.findStoreRecord(storeSlug);
     if (!store || store.visibility !== 'public') return notFound();
-    const product = Object.values(this.db.products).find(
-      (p) => p.storeSlug === store.slug && p.slug === productSlug,
-    );
+    const product = this.all().find((p) => p.storeSlug === store.slug && p.slug === productSlug);
     if (!product || product.state === 'draft' || product.state === 'pending_review') {
       return notFound();
     }
@@ -978,7 +1010,7 @@ export class MockProductServer {
       updatedAt: s.createdAt,
     }));
     const listed = new Set((await this.listed()).map((p) => p.id));
-    const productEntries = Object.values(this.db.products)
+    const productEntries = this.all()
       .filter((p) => listed.has(p.id))
       .map<SitemapEntry>((p) => ({
         type: 'product',
@@ -1016,7 +1048,64 @@ export class MockProductServer {
   /** For tests and F5: the raw record (never deleted) and who owns it. */
   async record(id: string) {
     await this.ensureLoaded();
-    return this.db.products[id];
+    return this.lookup(id);
+  }
+
+  // ── F10: for the search mock ──────────────────────────────────────────────
+
+  /** Live, public products of public stores, as records (the search mock ranks them). */
+  async listedRecords(): Promise<ProductRecord[]> {
+    await this.ensureLoaded();
+    await this.refreshStoreNames();
+    const publicStores = new Set(
+      (await this.options.stores.allStoreRecords())
+        .filter((s) => s.visibility === 'public')
+        .map((s) => s.slug),
+    );
+    return this.all().filter(
+      (p) => p.state === 'live' && p.visibility === 'public' && publicStores.has(p.storeSlug),
+    );
+  }
+
+  /** The public summary of a record (call after `listedRecords`, which loads store names). */
+  summaryOf(record: ProductRecord): ProductSummary {
+    return this.summary(record);
+  }
+
+  /**
+   * Dev settings / tests: change the catalogue while someone is paging. Publishes `add` new
+   * products in existing public stores and changes the price of `reprice` listed products.
+   */
+  async devChurn({ add = 0, reprice = 0 }: { add?: number; reprice?: number }) {
+    const listed = await this.listedRecords();
+    const at = this.now();
+    for (let i = 0; i < reprice && i < listed.length; i++) {
+      const source = listed[Math.floor(this.random() * listed.length)]!;
+      const copy: ProductRecord = JSON.parse(JSON.stringify(source)) as ProductRecord;
+      const kobo = copy.price?.amountKobo ?? 100_000;
+      copy.price = {
+        amountKobo: Math.max(10_000, Math.round((kobo * 0.7) / 5000) * 5000),
+        currency: 'NGN',
+      };
+      copy.updatedAt = this.iso(at);
+      this.db.products[copy.id] = copy;
+    }
+    for (let i = 0; i < add && listed.length > 0; i++) {
+      const template = listed[Math.floor(this.random() * listed.length)]!;
+      const id = this.id('prd');
+      const title = `${template.title} (new)`;
+      this.db.products[id] = {
+        ...(JSON.parse(JSON.stringify(template)) as ProductRecord),
+        id,
+        title,
+        slug: this.uniqueSlug(template.storeSlug, title, id),
+        salesCount: 0,
+        publishedAt: this.iso(at + i),
+        createdAt: this.iso(at + i),
+        updatedAt: this.iso(at + i),
+      };
+    }
+    await this.persist();
   }
 
   entitlementsOf(userId: string) {

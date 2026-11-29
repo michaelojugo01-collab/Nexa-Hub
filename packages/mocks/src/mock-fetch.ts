@@ -4,6 +4,7 @@ import { MockAuthServer } from './auth/server';
 import { memoryPersistence } from './persistence';
 import { handleMockRequest, type MockFlags, type MockScenario } from './handlers';
 import type { MockChatServer } from './chat/server';
+import type { MockSearchServer } from './search/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
@@ -36,6 +37,8 @@ export type MockFetchOptions = {
   notifications?: MockNotificationServer;
   /** The fake chat backend (owner's addition). */
   chat?: MockChatServer;
+  /** The fake search and discovery backend (F10). Without it, Home falls back to F0's. */
+  search?: MockSearchServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -85,6 +88,7 @@ export function createMockFetch({
   disputes,
   notifications,
   chat,
+  search,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -129,6 +133,7 @@ export function createMockFetch({
         disputes,
         notifications,
         chat,
+        search,
         scenario,
         flags,
       },

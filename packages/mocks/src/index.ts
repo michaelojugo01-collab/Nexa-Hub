@@ -85,3 +85,15 @@ export { bankFixtures, UNSUPPORTED_BANK_CODE } from './fixtures/banks';
 export { MockProductServer, type MockProductServerOptions } from './products/server';
 export { memoryPersistence, type MockPersistence } from './persistence';
 export { setMockLogger, type MockLogger } from './log';
+export {
+  DEFAULT_CATALOGUE_PRODUCTS,
+  DEFAULT_CATALOGUE_STORES,
+  generateCatalogue,
+  seededRandom,
+  type Catalogue,
+  type CatalogueOptions,
+} from './search/catalogue';
+export { MockSearchServer, type HomeFlags, type MockSearchServerOptions } from './search/server';
+export { SYNONYM_GROUPS } from './search/synonyms';
+export { correctWord, normalize, parseQuery, searchable } from './search/text';
+export { createSearchBackend, type SearchBackendOptions } from './search/backend';

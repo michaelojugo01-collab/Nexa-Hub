@@ -904,6 +904,20 @@ export class MockEarningsServer {
     return { format: s.format, body: s.body };
   }
 
+  // ── F10 hook (trending) ───────────────────────────────────────────────────
+
+  /** Sales that were not refunded or reversed: order, product and time (ms). */
+  async saleEvents(): Promise<{ orderId: string; productId: string; at: number }[]> {
+    await this.ensureLoaded();
+    const entries = Object.values(this.db.entries);
+    const undone = new Set(
+      entries.filter((e) => e.type === 'refund' || e.type === 'reversal').map((e) => e.order?.id),
+    );
+    return entries
+      .filter((e) => e.type === 'sale' && e.order && !undone.has(e.order.id))
+      .map((e) => ({ orderId: e.order!.id, productId: e.order!.productId, at: e.createdAt }));
+  }
+
   // ── F6 hook ───────────────────────────────────────────────────────────────
 
   /** A fulfilled order is a pending sale for the product's seller, at once. */

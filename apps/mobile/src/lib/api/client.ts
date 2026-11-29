@@ -7,6 +7,7 @@ import { readFlag } from '@/lib/flags';
 import { logger } from '@/lib/logger';
 import {
   createMockFetch,
+  createSearchBackend,
   MockAuthServer,
   MockChatServer,
   MockDisputeServer,
@@ -23,7 +24,12 @@ import {
   secureStorePersistence,
   storesSecureStorePersistence,
 } from '@/mocks/persistence';
-import { OTHER_DEVICE_ID, THROTTLED_4G, useMockControl } from '@/mocks/mock-control';
+import {
+  networkDelayMs,
+  OTHER_DEVICE_ID,
+  THROTTLED_4G,
+  useMockControl,
+} from '@/mocks/mock-control';
 import { useAuthStore } from '@/stores/auth-store';
 
 if (config.useMocks) setMockLogger(logger);
@@ -36,23 +42,34 @@ export const mockServer = config.useMocks
     })
   : null;
 
-/** The fake stores backend (F2). Resets together with `mockServer`. */
-export const mockStores = mockServer
-  ? new MockStoreServer({ auth: mockServer, persistence: storesSecureStorePersistence })
-  : null;
-
-/** The fake products backend (F4): uploads, scanning, publishing. */
-export const mockProducts =
-  mockServer && mockStores
-    ? new MockProductServer({
-        auth: mockServer,
-        stores: mockStores,
-        persistence: filePersistence('nexa-mock-products-v1.json'),
+/**
+ * The fake stores (F2), products (F4) and search (F10) backends over the generated catalogue
+ * (EXPO_PUBLIC_MOCK_CATALOGUE_SIZE products, same seed every run). Reset with `mockServer`.
+ */
+// `|| 0`: some tests mock the config without this key.
+const catalogueSize = config.mockCatalogueSize || 0;
+const searchBackend = mockServer
+  ? createSearchBackend({
+      auth: mockServer,
+      catalogue: { products: catalogueSize, stores: Math.round(catalogueSize / 10) },
+      storesPersistence: storesSecureStorePersistence,
+      productsPersistence: filePersistence('nexa-mock-products-v1.json'),
+      products: {
         scanMs: config.mockDelayMs * 4,
         processMs: config.mockDelayMs * 6,
         rejectRate: () => (useMockControl.getState().filesRejected ? 1 : config.mockFileRejectRate),
-      })
-    : null;
+      },
+    })
+  : null;
+
+/** The fake stores backend (F2). Resets together with `mockServer`. */
+export const mockStores: MockStoreServer | null = searchBackend?.stores ?? null;
+
+/** The fake products backend (F4): uploads, scanning, publishing. */
+export const mockProducts: MockProductServer | null = searchBackend?.products ?? null;
+
+/** The fake search and discovery backend (F10). */
+export const mockSearch = searchBackend?.search ?? null;
 
 /** The fake library backend (F5): entitlements, signed URLs, devices, downloads, reports. */
 export const mockLibrary =
@@ -117,6 +134,11 @@ export const mockChat =
       })
     : null;
 
+mockSearch?.attachSales({
+  orders: mockOrders ?? undefined,
+  earnings: mockEarnings ?? undefined,
+});
+
 /** The fake notifications backend (F9): the event bus and worker. Pushes become local ones. */
 export const mockNotifications = mockServer
   ? new MockNotificationServer({
@@ -144,8 +166,13 @@ const transport: FetchLike | undefined = mockServer
       disputes: mockDisputes ?? undefined,
       notifications: mockNotifications ?? undefined,
       chat: mockChat ?? undefined,
-      getDelayMs: () =>
-        useMockControl.getState().throttle4g ? THROTTLED_4G.latencyMs : config.mockDelayMs,
+      search: mockSearch ?? undefined,
+      getDelayMs: () => {
+        const control = useMockControl.getState();
+        return control.throttle4g
+          ? THROTTLED_4G.latencyMs
+          : networkDelayMs(control.network, config.mockDelayMs);
+      },
       getFlags: () => {
         const flags = useMockControl.getState();
         return { ...flags, deviceOverride: flags.actAsNewDevice ? OTHER_DEVICE_ID : null };

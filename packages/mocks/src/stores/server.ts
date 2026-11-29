@@ -68,6 +68,8 @@ export type MockStoreServerOptions = {
   auth: MockAuthServer;
   persistence: MockPersistence;
   now?: () => number;
+  /** F10: generated, read-only stores (search/catalogue.ts) served under the fixtures. */
+  catalogue?: readonly StoreRecord[] | (() => readonly StoreRecord[]);
 };
 
 function freshDb(): Db {
@@ -88,11 +90,48 @@ export class MockStoreServer {
   private loaded: Promise<void> | null = null;
   private readonly auth: MockAuthServer;
   private readonly now: () => number;
+  private baseMap: Map<string, StoreRecord> | null = null;
+
+  /** The generated catalogue, built on first use (keeps the app's start fast). */
+  private get base(): Map<string, StoreRecord> {
+    if (!this.baseMap) {
+      const source = this.options.catalogue;
+      const list = typeof source === 'function' ? source() : (source ?? []);
+      this.baseMap = new Map(list.map((r) => [r.id, r]));
+    }
+    return this.baseMap;
+  }
+  private version = 0;
 
   constructor(private readonly options: MockStoreServerOptions) {
     this.auth = options.auth;
     this.now = options.now ?? (() => Date.now());
     this.auth.onReset(() => this.reset());
+  }
+
+  /** Every store: the server's own (fixtures and sellers'), then the generated catalogue. */
+  private all(): StoreRecord[] {
+    const own = Object.values(this.db.stores);
+    if (this.base.size === 0) return own;
+    const out = own.slice();
+    for (const [id, s] of this.base) if (!(id in this.db.stores)) out.push(s);
+    return out;
+  }
+
+  /** Bumped on every change (stores or follows), for the search mock's index (F10). */
+  get dataVersion() {
+    return this.version;
+  }
+
+  /** Store ids the user follows (F10: Home's "From stores you follow"). */
+  async followedStoreIds(userId: string) {
+    await this.ensureLoaded();
+    return this.db.follows[userId] ?? [];
+  }
+
+  /** Current follower count, including follows made in the app. */
+  followersOf(record: StoreRecord) {
+    return this.followerCount(record);
   }
 
   // ── Storage ───────────────────────────────────────────────────────────────
@@ -117,6 +156,7 @@ export class MockStoreServer {
   }
 
   private async persist() {
+    this.version += 1;
     // Only what differs from the fixtures, to keep the stored value small.
     const fixtures = freshDb().stores;
     const stores = Object.fromEntries(
@@ -131,6 +171,7 @@ export class MockStoreServer {
 
   async reset() {
     this.db = freshDb();
+    this.version += 1;
     this.uploads.clear();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
@@ -168,7 +209,7 @@ export class MockStoreServer {
   }
 
   private bySlug(slug: string) {
-    const all = Object.values(this.db.stores);
+    const all = this.all();
     return all.find((s) => s.slug === slug) ?? all.find((s) => s.previousSlug === slug);
   }
 
@@ -383,7 +424,7 @@ export class MockStoreServer {
     await this.ensureLoaded();
     const { user, error } = await this.auth.resolveUser(authorization);
     if (error) return error;
-    const record = this.db.stores[storeId];
+    const record = this.db.stores[storeId] ?? this.base.get(storeId);
     if (!record || (record.visibility === 'private' && record.ownerId !== user.id)) {
       return notFound();
     }
@@ -453,7 +494,7 @@ export class MockStoreServer {
 
   async allStoreRecords() {
     await this.ensureLoaded();
-    return Object.values(this.db.stores);
+    return this.all();
   }
 
   storeSummary(record: StoreRecord) {

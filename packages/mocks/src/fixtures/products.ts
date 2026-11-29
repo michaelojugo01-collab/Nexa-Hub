@@ -524,7 +524,7 @@ export const SAMPLE_VIDEO_CLIP =
   'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4';
 export const SAMPLE_AUDIO_CLIP = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
 
-function mainFileFor(typeCode: string, mode: ContentMode) {
+export function mainFileFor(typeCode: string, mode: ContentMode) {
   const type = findProductType(typeCode)!;
   if (mode === 'LINK') return null;
   if (type.preview === 'audio_clip')
