@@ -9,6 +9,16 @@ export const defaultFlags = {
   servicesTab: false,
   /** Library Subscriptions tab (R3, a later release module). */
   subscriptionsTab: false,
+  /** Tips (R1): tip notifications. */
+  tips: false,
+  /** Memberships (R3): broadcast channels in Messages, renewal and drop notifications. */
+  memberships: false,
+  /** Referrals (R8): referral earning notifications. */
+  referrals: false,
+  /** Reviews (R11): review notifications. */
+  reviews: false,
+  /** Earner levels (R12): level-up notifications. */
+  earnerLevels: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;

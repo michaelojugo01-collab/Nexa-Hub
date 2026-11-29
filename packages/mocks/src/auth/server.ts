@@ -147,6 +147,13 @@ export class MockAuthServer {
 
   private resetListeners: (() => Promise<void>)[] = [];
 
+  private signInListeners: ((userId: string, deviceId: string) => Promise<void> | void)[] = [];
+
+  /** F9: a returning user signed in on a phone they never used before (security alert). */
+  onNewDeviceSignIn(listener: (userId: string, deviceId: string) => Promise<void> | void) {
+    this.signInListeners.push(listener);
+  }
+
   /** Other mock services (stores) reset with the auth server. */
   onReset(listener: () => Promise<void>) {
     this.resetListeners.push(listener);
@@ -394,8 +401,15 @@ export class MockAuthServer {
       user.deletesAt = null;
     }
 
-    const tokens = this.issueTokens(user.id, body.deviceId);
+    const deviceId = body.deviceId;
+    // A "new sign-in" alert: the account was used on other phones before, never this one.
+    const mine = Object.values(this.db.refreshTokens).filter((r) => r.userId === user.id);
+    const knownDevice = mine.length === 0 || mine.some((r) => r.deviceId === deviceId);
+    const tokens = this.issueTokens(user.id, deviceId);
     await this.persist();
+    if (!isNewUser && !knownDevice) {
+      for (const listener of this.signInListeners) await listener(user.id, deviceId);
+    }
     return ok({ ...tokens, user: publicUser(user), isNewUser });
   }
 

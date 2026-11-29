@@ -42,6 +42,24 @@ export const PAYOUT_WEEKDAY_UTC = 1;
 export const PAYOUT_HOUR_UTC = 9;
 export const FEE_LABEL = '5% + ₦10';
 
+/** What the earnings mock tells the notification worker (F9). */
+export type EarningsEvent =
+  | {
+      type: 'sale';
+      sellerId: string;
+      entryId: string;
+      netKobo: number;
+      productTitle: string;
+      buyerFirstName: string | null;
+    }
+  | {
+      type: 'payout_paid' | 'payout_failed' | 'payout_frozen';
+      sellerId: string;
+      payoutId: string;
+      amountKobo: number;
+    }
+  | { type: 'bank_account_changed'; sellerId: string; first: boolean };
+
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
@@ -514,6 +532,12 @@ export class MockEarningsServer {
             'Two attempts were returned by the bank. We’ve paused this payout; our team will contact you to fix your bank details.';
         }
         changed = true;
+        await this.emit({
+          type: p.status === 'paid' ? 'payout_paid' : 'payout_frozen',
+          sellerId,
+          payoutId: p.id,
+          amountKobo: p.amountKobo,
+        });
       }
     }
     if (changed) await this.persist();
@@ -801,6 +825,7 @@ export class MockEarningsServer {
     };
     this.resolutions.delete(r.id);
     await this.persist();
+    await this.emit({ type: 'bank_account_changed', sellerId: user.id, first: !existing });
     return ok(this.accountView(this.db.accounts[user.id]!));
   }
 
@@ -915,6 +940,27 @@ export class MockEarningsServer {
       note: null,
     };
     await this.persist();
+    await this.emit({
+      type: 'sale',
+      sellerId,
+      entryId: id,
+      netKobo: order.sellerNetKobo,
+      productTitle: order.productTitle,
+      buyerFirstName: this.db.entries[id]!.buyerFirstName,
+    });
+  }
+
+  // ── F9 hook (the notifications mock) ──────────────────────────────────────
+
+  private eventListeners: ((e: EarningsEvent) => Promise<void> | void)[] = [];
+
+  /** Sales, payouts and bank account changes, for the notification worker. */
+  onEvent(listener: (e: EarningsEvent) => Promise<void> | void) {
+    this.eventListeners.push(listener);
+  }
+
+  private async emit(e: EarningsEvent) {
+    for (const listener of this.eventListeners) await listener(e);
   }
 
   // ── F8 hooks (the disputes mock) ──────────────────────────────────────────
@@ -1059,6 +1105,12 @@ export class MockEarningsServer {
     this.db.payouts[id] = p;
     for (const eid of p.entryIds) this.db.entries[eid]!.payoutId = id;
     await this.persist();
+    await this.emit({
+      type: p.status === 'paid' ? 'payout_paid' : 'payout_failed',
+      sellerId,
+      payoutId: id,
+      amountKobo: p.amountKobo,
+    });
     return { payout: this.payoutView(p), reason: null, message: null };
   }
 

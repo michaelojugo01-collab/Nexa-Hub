@@ -288,6 +288,7 @@ export class MockDisputeServer {
   }
 
   private async persist() {
+    await Promise.all(this.pending.splice(0)).catch(() => logger.warn('A notification failed'));
     await this.options.persistence
       .save(JSON.stringify(this.db))
       .catch(() => logger.warn('Mock disputes could not be saved'));
@@ -322,13 +323,15 @@ export class MockDisputeServer {
   private notify(userId: string, disputeId: string, type: DisputeNotification['type']) {
     const n = { userId, disputeId, type, at: this.iso(this.now()) };
     this.db.notifications.push(n);
-    for (const listener of this.listeners) listener(n);
+    for (const listener of this.listeners) this.pending.push(Promise.resolve(listener(n)));
   }
 
-  private listeners: ((n: DisputeNotification) => void)[] = [];
+  private listeners: ((n: DisputeNotification) => Promise<void> | void)[] = [];
+  /** Notification deliveries still running; awaited before every save. */
+  private pending: Promise<void>[] = [];
 
-  /** F9 hook: push notifications will subscribe here. */
-  onNotify(listener: (n: DisputeNotification) => void) {
+  /** F9 hook: the notification worker subscribes here. */
+  onNotify(listener: (n: DisputeNotification) => Promise<void> | void) {
     this.listeners.push(listener);
   }
 

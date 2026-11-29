@@ -3,6 +3,7 @@ import { ApiError, createApiClient, isApiError, type FetchLike } from '@nexa/api
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { signOutLocally } from '@/lib/auth/sign-out';
 import { config } from '@/lib/config';
+import { readFlag } from '@/lib/flags';
 import { logger } from '@/lib/logger';
 import {
   createMockFetch,
@@ -10,6 +11,7 @@ import {
   MockDisputeServer,
   MockEarningsServer,
   MockLibraryServer,
+  MockNotificationServer,
   MockOrderServer,
   MockProductServer,
   MockStoreServer,
@@ -103,6 +105,18 @@ export const mockDisputes =
       })
     : null;
 
+/** The fake notifications backend (F9): the event bus and worker. Pushes become local ones. */
+export const mockNotifications = mockServer
+  ? new MockNotificationServer({
+      auth: mockServer,
+      orders: mockOrders ?? undefined,
+      earnings: mockEarnings ?? undefined,
+      disputes: mockDisputes ?? undefined,
+      persistence: filePersistence('nexa-mock-notifications-v1.json'),
+      flagOn: (flag) => readFlag(flag),
+    })
+  : null;
+
 const transport: FetchLike | undefined = mockServer
   ? createMockFetch({
       delayMs: config.mockDelayMs,
@@ -115,6 +129,7 @@ const transport: FetchLike | undefined = mockServer
       orders: mockOrders ?? undefined,
       earnings: mockEarnings ?? undefined,
       disputes: mockDisputes ?? undefined,
+      notifications: mockNotifications ?? undefined,
       getDelayMs: () =>
         useMockControl.getState().throttle4g ? THROTTLED_4G.latencyMs : config.mockDelayMs,
       getFlags: () => {

@@ -5,6 +5,7 @@ import { MockAuthServer } from './auth/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
+import type { MockNotificationServer } from './notifications/server';
 import type { MockOrderServer } from './orders/server';
 import type { MockProductServer } from './products/server';
 import type { MockStoreServer } from './stores/server';
@@ -37,6 +38,7 @@ type Ctx = {
   orders: MockOrderServer | undefined;
   earnings: MockEarningsServer | undefined;
   disputes: MockDisputeServer | undefined;
+  notifications: MockNotificationServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -74,6 +76,7 @@ function paginate<T>(
 }
 
 const noEarnings = () => error(404, { code: 'NOT_FOUND', message: 'No mock earnings' });
+const noNotifications = () => error(404, { code: 'NOT_FOUND', message: 'No mock notifications' });
 const noDisputes = () => error(404, { code: 'NOT_FOUND', message: 'No mock disputes' });
 const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders' });
 const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
@@ -314,6 +317,34 @@ const routes = [
         )
       : noOrders(),
   ),
+  // Notifications (F9). Literal paths before /{id}.
+  route('GET', '/v1/notifications', async ({ notifications, authorization, query }) => {
+    if (!notifications) return noNotifications();
+    const res = await notifications.list(authorization);
+    return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
+  }),
+  route('GET', '/v1/notifications/unread-count', ({ notifications, authorization }) =>
+    notifications ? notifications.unreadCount(authorization) : noNotifications(),
+  ),
+  route('POST', '/v1/notifications/read-all', ({ notifications, authorization }) =>
+    notifications ? notifications.markAllRead(authorization) : noNotifications(),
+  ),
+  route('POST', '/v1/notifications/{id}/read', ({ notifications, authorization, params }) =>
+    notifications ? notifications.markRead(authorization, params.id ?? '') : noNotifications(),
+  ),
+  route('POST', '/v1/devices', ({ notifications, authorization, body }) =>
+    notifications ? notifications.registerDevice(authorization, body) : noNotifications(),
+  ),
+  route('DELETE', '/v1/devices/{id}', ({ notifications, authorization, params }) =>
+    notifications ? notifications.removeDevice(authorization, params.id ?? '') : noNotifications(),
+  ),
+  route('GET', '/v1/notification-preferences', ({ notifications, authorization }) =>
+    notifications ? notifications.getPreferences(authorization) : noNotifications(),
+  ),
+  route('PATCH', '/v1/notification-preferences', ({ notifications, authorization, body }) =>
+    notifications ? notifications.updatePreferences(authorization, body) : noNotifications(),
+  ),
+
   // Refunds and disputes (F8)
   route(
     'GET',
@@ -430,6 +461,7 @@ export async function handleMockRequest(
     orders?: MockOrderServer;
     earnings?: MockEarningsServer;
     disputes?: MockDisputeServer;
+    notifications?: MockNotificationServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -456,6 +488,7 @@ export async function handleMockRequest(
       orders: options.orders,
       earnings: options.earnings,
       disputes: options.disputes,
+      notifications: options.notifications,
       headers: request.headers ?? {},
     });
   }

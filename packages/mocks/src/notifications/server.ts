@@ -1,0 +1,777 @@
+import {
+  NOTIFICATION_CATALOGUE,
+  NOTIFICATION_CATEGORIES,
+  type AppNotification,
+  type CatalogueEntry,
+  type Device,
+  type NotificationCategory,
+  type NotificationChannel,
+  type NotificationEvent,
+  type NotificationPreferences,
+  type NotificationTarget,
+  type UnreadCount,
+} from '@nexa/api-contract';
+
+import type { MockAuthServer, MockResult } from '../auth/server';
+import type { MockDisputeServer } from '../disputes/server';
+import type { MockEarningsServer } from '../earnings/server';
+import { mockLog as logger } from '../log';
+import type { MockOrderServer } from '../orders/server';
+import type { MockPersistence } from '../persistence';
+
+/**
+ * Fake notifications backend (F9): the event bus and the worker. Modules publish events here
+ * (`publish`); the worker reads the catalogue and the user's preferences and delivers to the
+ * inbox, push (the app shows a LOCAL notification in mock mode), email and SMS (recorded only).
+ * Every channel decision is written to a log (Dev settings → Notification log).
+ *
+ * Defaults below are proposals, NOT FINAL (docs/decisions.md).
+ */
+
+/** Proposed: sales within 3 hours (and on the same Lagos day) become one item. */
+export const SALE_BATCH_HOURS = 3;
+/** Proposed: hide amounts in notification text by default (lock screens, shared phones). */
+export const HIDE_AMOUNTS_DEFAULT = true;
+/** Proposed: email is off by default for these categories (the rest default on). */
+const EMAIL_OFF_BY_DEFAULT: NotificationCategory[] = ['sales', 'updates'];
+
+const HOUR = 3_600_000;
+const CHANNELS: NotificationChannel[] = ['push', 'in_app', 'email', 'sms'];
+const TOKEN = /^(Exponent|Expo)PushToken\[.+\]$/;
+
+export type SkipReason = 'not_allowed' | 'flag_off' | 'opted_out' | 'no_device';
+
+export type DeliveryLogEntry = {
+  id: string;
+  publishId: string;
+  at: string;
+  event: NotificationEvent;
+  userId: string;
+  channel: NotificationChannel;
+  result: 'sent' | 'skipped';
+  reason: SkipReason | 'mandatory' | null;
+  title: string;
+  body: string;
+};
+
+/** What the app turns into a local notification in mock mode. */
+export type MockPush = {
+  userId: string;
+  deviceIds: string[];
+  notificationId: string;
+  category: NotificationCategory;
+  title: string;
+  body: string;
+  target: NotificationTarget;
+};
+
+/** The facts an event carries. Amounts are kobo from the publishing module. */
+export type PublishedEvent = {
+  event: NotificationEvent;
+  userId: string;
+  target: NotificationTarget;
+  productTitle?: string;
+  buyerFirstName?: string | null;
+  amountKobo?: number;
+  /** Words for a few events (e.g. which decision). */
+  detail?: string;
+};
+
+type InboxRecord = AppNotification & {
+  userId: string;
+  /** Sales batching: the sales in this item and their net total. */
+  batch?: { count: number; totalKobo: number; startedAt: number; lagosDay: string };
+};
+
+type DeviceRecord = Device & { userId: string; token: string };
+
+type Db = {
+  inbox: Record<string, InboxRecord>;
+  devices: Record<string, DeviceRecord>;
+  /** userId → category → channel → on */
+  prefs: Record<
+    string,
+    Partial<Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>>
+  >;
+  hideAmounts: Record<string, boolean>;
+  log: DeliveryLogEntry[];
+  seq: number;
+};
+
+export type MockNotificationServerOptions = {
+  auth: MockAuthServer;
+  orders?: MockOrderServer;
+  earnings?: MockEarningsServer;
+  disputes?: MockDisputeServer;
+  persistence: MockPersistence;
+  now?: () => number;
+  /** Release-module flags (the app's feature flags in mock mode). */
+  flagOn?: (flag: NonNullable<CatalogueEntry['flag']>) => boolean;
+};
+
+const err = (status: number, code: string, message: string): MockResult<never> => ({
+  status,
+  body: { code, message },
+});
+const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
+const naira = (kobo: number) =>
+  `₦${(kobo / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+const lagosDay = (ms: number) => new Date(ms + HOUR).toISOString().slice(0, 10);
+
+const fresh = (): Db => ({
+  inbox: {},
+  devices: {},
+  prefs: {},
+  hideAmounts: {},
+  log: [],
+  seq: 1,
+});
+
+export class MockNotificationServer {
+  private db: Db = fresh();
+  private loaded: Promise<void> | null = null;
+  private readonly now: () => number;
+
+  constructor(private readonly options: MockNotificationServerOptions) {
+    this.now = options.now ?? (() => Date.now());
+    options.auth.onReset(() => this.reset());
+    this.connect();
+  }
+
+  // ── The modules that publish (F1, F6, F7, F8) ─────────────────────────────
+
+  private connect() {
+    const { auth, orders, earnings, disputes } = this.options;
+    auth.onNewDeviceSignIn((userId) =>
+      this.send({ event: 'security_new_sign_in', userId, target: { type: 'inbox', id: null } }),
+    );
+    orders?.onFulfilled((o) =>
+      this.send({
+        event: 'order_paid',
+        userId: o.userId,
+        target: { type: 'order', id: o.id },
+        productTitle: o.productTitle,
+        amountKobo: o.priceKobo,
+      }),
+    );
+    earnings?.onEvent((e) => {
+      if (e.type === 'sale') {
+        return this.send({
+          event: 'sale',
+          userId: e.sellerId,
+          target: { type: 'sale', id: e.entryId },
+          productTitle: e.productTitle,
+          buyerFirstName: e.buyerFirstName,
+          amountKobo: e.netKobo,
+        });
+      }
+      if (e.type === 'bank_account_changed') {
+        return this.send({
+          event: 'security_bank_account_changed',
+          userId: e.sellerId,
+          target: { type: 'earnings', id: null },
+          detail: e.first ? 'added' : 'changed',
+        });
+      }
+      return this.send({
+        event: e.type,
+        userId: e.sellerId,
+        target: { type: 'payout', id: e.payoutId },
+        amountKobo: e.amountKobo,
+      });
+    });
+    disputes?.onNotify(async (n) => {
+      const d = await disputes.record(n.disputeId);
+      const facts = d && orders ? await orders.refundFacts(d.orderId) : null;
+      const event: NotificationEvent | null = (
+        {
+          refund_requested: 'refund_requested',
+          seller_declined: 'refund_declined',
+          escalated: 'refund_escalated',
+          decided_no_refund: 'refund_decided',
+          closed: 'refund_decided',
+          refunded: 'refund_completed',
+          refund_failed: 'refund_failed',
+          chargeback_opened: 'chargeback_opened',
+          chargeback_closed: 'chargeback_closed',
+        } as const
+      )[n.type];
+      await this.send({
+        event,
+        userId: n.userId,
+        target: { type: 'dispute', id: n.disputeId },
+        productTitle: facts?.item.title,
+        buyerFirstName: d?.buyerFirstName ?? null,
+        amountKobo: n.userId === d?.buyerId ? facts?.priceKobo : facts?.sellerNetKobo,
+        detail: n.type,
+      });
+    });
+  }
+
+  private async send(e: PublishedEvent) {
+    await this.publish(e);
+  }
+
+  // ── Storage ───────────────────────────────────────────────────────────────
+
+  private ensureLoaded() {
+    this.loaded ??= this.options.persistence
+      .load()
+      .then((json) => {
+        if (json) this.db = { ...fresh(), ...(JSON.parse(json) as Partial<Db>) };
+      })
+      .catch(() => {
+        this.db = fresh();
+      });
+    return this.loaded;
+  }
+
+  private async persist() {
+    await this.options.persistence
+      .save(JSON.stringify(this.db))
+      .catch(() => logger.warn('Mock notifications could not be saved'));
+  }
+
+  async reset() {
+    this.db = fresh();
+    this.loaded = Promise.resolve();
+    await this.options.persistence.clear();
+  }
+
+  private id(prefix: string) {
+    return `${prefix}_${(this.db.seq++).toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  private iso(ms = this.now()) {
+    return new Date(ms).toISOString();
+  }
+
+  // ── Preferences ───────────────────────────────────────────────────────────
+
+  private flagOn(entry: CatalogueEntry) {
+    return !entry.flag || (this.options.flagOn?.(entry.flag) ?? false);
+  }
+
+  private visibleEvents(category: NotificationCategory) {
+    return (Object.entries(NOTIFICATION_CATALOGUE) as [NotificationEvent, CatalogueEntry][])
+      .filter(([, e]) => e.category === category && this.flagOn(e))
+      .map(([event, e]) => ({ event, ...e }));
+  }
+
+  /** A category's channel is locked when every visible event in it locks that channel. */
+  private lockOf(category: NotificationCategory, channel: NotificationChannel) {
+    const events = this.visibleEvents(category);
+    const locked = events.length > 0 && events.every((e) => e.locked.includes(channel));
+    if (!locked) return null;
+    if (category === 'security') return 'Security alerts are always on.';
+    if (category === 'payouts') return 'Payout alerts are always on.';
+    if (category === 'orders' && channel === 'email') return 'Receipts are always emailed.';
+    return 'Everything stays in your inbox.';
+  }
+
+  private enabled(userId: string, category: NotificationCategory, channel: NotificationChannel) {
+    const set = this.db.prefs[userId]?.[category]?.[channel];
+    if (set !== undefined) return set;
+    return !(channel === 'email' && EMAIL_OFF_BY_DEFAULT.includes(category));
+  }
+
+  private hide(userId: string) {
+    return this.db.hideAmounts[userId] ?? HIDE_AMOUNTS_DEFAULT;
+  }
+
+  private prefsView(userId: string): NotificationPreferences {
+    return {
+      categories: NOTIFICATION_CATEGORIES.filter((c) => this.visibleEvents(c).length > 0).map(
+        (category) => {
+          const allowed = new Set(this.visibleEvents(category).flatMap((e) => e.channels));
+          return {
+            category,
+            channels: CHANNELS.filter((ch) => allowed.has(ch)).map((channel) => {
+              const lockReason = this.lockOf(category, channel);
+              return {
+                channel,
+                enabled: lockReason ? true : this.enabled(userId, category, channel),
+                locked: !!lockReason,
+                lockReason,
+              };
+            }),
+          };
+        },
+      ),
+      hideAmounts: this.hide(userId),
+    };
+  }
+
+  // ── The worker ────────────────────────────────────────────────────────────
+
+  /** Words for an event, with or without figures. */
+  private words(e: PublishedEvent, hide: boolean, batch?: InboxRecord['batch']) {
+    const amount = e.amountKobo !== undefined && !hide ? naira(e.amountKobo) : null;
+    const product = e.productTitle ?? 'your order';
+    const buyer = e.buyerFirstName ?? 'A buyer';
+    switch (e.event) {
+      case 'sale':
+        if (batch && batch.count > 1) {
+          return {
+            title: `${batch.count} sales today`,
+            body: hide ? 'Tap to see your earnings.' : `${naira(batch.totalKobo)} so far today.`,
+          };
+        }
+        return {
+          title: 'You made a sale',
+          body: amount
+            ? `${buyer} bought ${product}. You get ${amount}.`
+            : `${buyer} bought ${product}.`,
+        };
+      case 'order_paid':
+        return { title: 'Your purchase is ready', body: `${product} is in your library.` };
+      case 'payout_paid':
+        return {
+          title: 'Payout sent',
+          body: amount
+            ? `${amount} is on its way to your bank.`
+            : 'Your payout is on its way to your bank.',
+        };
+      case 'payout_failed':
+        return {
+          title: 'Payout didn’t go through',
+          body: `The bank returned ${amount ?? 'your payout'}. We’ll try again.`,
+        };
+      case 'payout_frozen':
+        return {
+          title: 'Payout paused',
+          body: 'Two attempts were returned by the bank. Our team will contact you.',
+        };
+      case 'refund_requested':
+        return {
+          title: 'Refund request',
+          body: `${buyer} asked for a refund on ${product}. Please answer within 48 hours.`,
+        };
+      case 'refund_declined':
+        return {
+          title: 'Refund request declined',
+          body: `The seller declined your request for ${product}. You can ask Nexa to review it.`,
+        };
+      case 'refund_escalated':
+        return { title: 'Nexa is reviewing a request', body: `${product}: Nexa will decide.` };
+      case 'refund_decided':
+        return {
+          title: e.detail === 'closed' ? 'Request closed' : 'Nexa decided',
+          body:
+            e.detail === 'closed' ? `${product}: the request is closed.` : `${product}: no refund.`,
+        };
+      case 'refund_completed':
+        return {
+          title: 'Refund done',
+          body: amount ? `${product} was refunded (${amount}).` : `${product} was refunded.`,
+        };
+      case 'refund_failed':
+        return { title: 'Refund delayed', body: `${product}: we’re retrying the refund.` };
+      case 'chargeback_opened':
+        return {
+          title: 'Bank dispute opened',
+          body: `The buyer’s bank is disputing the payment for ${product}.`,
+        };
+      case 'chargeback_closed':
+        return { title: 'Bank dispute closed', body: `${product}: the bank decided.` };
+      case 'security_new_sign_in':
+        return {
+          title: 'New sign-in',
+          body: 'Your account was just used on a new phone. If this wasn’t you, sign out everywhere now.',
+        };
+      case 'security_bank_account_changed':
+        return {
+          title: e.detail === 'added' ? 'Bank account added' : 'Bank account changed',
+          body: 'Payouts will go to this account. If this wasn’t you, contact support now.',
+        };
+      case 'tip_received':
+        return {
+          title: 'You got a tip',
+          body: amount ? `${buyer} tipped you ${amount}.` : `${buyer} tipped you.`,
+        };
+      case 'referral_earning':
+        return {
+          title: 'Referral earning',
+          body: amount ? `You earned ${amount} from a referral.` : 'You earned from a referral.',
+        };
+      case 'renewal':
+        return { title: 'Membership renewed', body: `${product} renewed.` };
+      case 'drop':
+        return { title: 'New post', body: `${product} has something new for members.` };
+      case 'review':
+        return { title: 'New review', body: `${buyer} reviewed ${product}.` };
+      case 'level_up':
+        return { title: 'You levelled up', body: 'You reached a new Earner level.' };
+    }
+  }
+
+  private pushListeners: ((p: MockPush) => void)[] = [];
+
+  /** Mock mode: the app shows these as local notifications on the phone. */
+  onPush(listener: (p: MockPush) => void) {
+    this.pushListeners.push(listener);
+  }
+
+  /** The bus: one event in, the worker decides every channel, everything logged. */
+  async publish(e: PublishedEvent) {
+    await this.ensureLoaded();
+    const entry = NOTIFICATION_CATALOGUE[e.event];
+    const hide = this.hide(e.userId);
+    const publishId = this.id('pub');
+    const now = this.now();
+
+    // Batching: a sale joins today's open sales item if it is recent enough.
+    let item: InboxRecord | undefined;
+    let batch: InboxRecord['batch'];
+    if (e.event === 'sale') {
+      item = Object.values(this.db.inbox).find(
+        (n) =>
+          n.userId === e.userId &&
+          n.event === 'sale' &&
+          n.batch &&
+          n.batch.lagosDay === lagosDay(now) &&
+          now - n.batch.startedAt <= SALE_BATCH_HOURS * HOUR,
+      );
+      batch = item?.batch
+        ? {
+            ...item.batch,
+            count: item.batch.count + 1,
+            totalKobo: item.batch.totalKobo + (e.amountKobo ?? 0),
+          }
+        : { count: 1, totalKobo: e.amountKobo ?? 0, startedAt: now, lagosDay: lagosDay(now) };
+    }
+    const { title, body } = this.words(e, hide, batch);
+    const target: NotificationTarget =
+      batch && batch.count > 1 ? { type: 'earnings', id: null } : e.target;
+
+    const decide = (channel: NotificationChannel) => {
+      if (!entry.channels.includes(channel)) return { sent: false, reason: 'not_allowed' as const };
+      if (!this.flagOn(entry)) return { sent: false, reason: 'flag_off' as const };
+      if (entry.locked.includes(channel)) return { sent: true, reason: 'mandatory' as const };
+      if (!this.enabled(e.userId, entry.category, channel)) {
+        return { sent: false, reason: 'opted_out' as const };
+      }
+      return { sent: true, reason: null };
+    };
+
+    const devices = Object.values(this.db.devices).filter((d) => d.userId === e.userId);
+    let notificationId: string | null = null;
+    // The inbox first, so the push carries the inbox item's id.
+    for (const channel of ['in_app', 'push', 'email', 'sms'] as const) {
+      let { sent, reason } = decide(channel) as {
+        sent: boolean;
+        reason: DeliveryLogEntry['reason'];
+      };
+      if (sent && channel === 'push' && devices.length === 0) {
+        sent = false;
+        reason = 'no_device';
+      }
+      if (sent && channel === 'in_app') {
+        if (item) {
+          Object.assign(item, { title, body, target, read: false, createdAt: this.iso(now) });
+          item.batch = batch;
+          item.groupCount = batch!.count;
+        } else {
+          item = {
+            id: this.id('ntf'),
+            userId: e.userId,
+            event: e.event,
+            category: entry.category,
+            title,
+            body,
+            target,
+            createdAt: this.iso(now),
+            read: false,
+            groupCount: batch ? batch.count : null,
+            batch,
+          };
+          this.db.inbox[item.id] = item;
+        }
+        notificationId = item.id;
+      }
+      this.db.log.push({
+        id: this.id('log'),
+        publishId,
+        at: this.iso(now),
+        event: e.event,
+        userId: e.userId,
+        channel,
+        result: sent ? 'sent' : 'skipped',
+        reason,
+        title,
+        body,
+      });
+      if (sent && channel === 'push') {
+        const push: MockPush = {
+          userId: e.userId,
+          deviceIds: devices.map((d) => d.id),
+          notificationId: notificationId ?? publishId,
+          category: entry.category,
+          title,
+          body,
+          target,
+        };
+        for (const listener of this.pushListeners) listener(push);
+      }
+    }
+    await this.persist();
+    return publishId;
+  }
+
+  // ── Endpoints ─────────────────────────────────────────────────────────────
+
+  private async user(authorization: string | undefined) {
+    await this.ensureLoaded();
+    return this.options.auth.resolveUser(authorization);
+  }
+
+  private view(n: InboxRecord): AppNotification {
+    return {
+      id: n.id,
+      event: n.event,
+      category: n.category,
+      title: n.title,
+      body: n.body,
+      target: n.target,
+      createdAt: n.createdAt,
+      read: n.read,
+      groupCount: n.groupCount,
+    };
+  }
+
+  private unread(userId: string): UnreadCount {
+    return {
+      count: Object.values(this.db.inbox).filter((n) => n.userId === userId && !n.read).length,
+    };
+  }
+
+  /** GET /v1/notifications (unpaginated here; the route paginates). */
+  async list(authorization: string | undefined): Promise<MockResult<AppNotification[]>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    return ok(
+      Object.values(this.db.inbox)
+        .filter((n) => n.userId === user.id)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+        .map((n) => this.view(n)),
+    );
+  }
+
+  /** GET /v1/notifications/unread-count (proposed) */
+  async unreadCount(authorization: string | undefined): Promise<MockResult<UnreadCount>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    return ok(this.unread(user.id));
+  }
+
+  /** POST /v1/notifications/{id}/read (proposed) */
+  async markRead(authorization: string | undefined, id: string): Promise<MockResult<UnreadCount>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    const n = this.db.inbox[id];
+    if (!n || n.userId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that.');
+    n.read = true;
+    await this.persist();
+    return ok(this.unread(user.id));
+  }
+
+  /** POST /v1/notifications/read-all (proposed) */
+  async markAllRead(authorization: string | undefined): Promise<MockResult<UnreadCount>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    for (const n of Object.values(this.db.inbox)) if (n.userId === user.id) n.read = true;
+    await this.persist();
+    return ok(this.unread(user.id));
+  }
+
+  /** POST /v1/devices */
+  async registerDevice(
+    authorization: string | undefined,
+    body: Record<string, unknown>,
+  ): Promise<MockResult<Device>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    const token = typeof body.expoPushToken === 'string' ? body.expoPushToken : '';
+    if (!TOKEN.test(token)) {
+      return err(400, 'DEVICE_TOKEN_INVALID', 'This isn’t a valid push token.');
+    }
+    if (body.platform !== 'ios' && body.platform !== 'android') {
+      return err(400, 'VALIDATION_ERROR', 'platform must be ios or android.');
+    }
+    const appVersion = typeof body.appVersion === 'string' ? body.appVersion : 'unknown';
+    // One token, one person: registering it again moves it to this account.
+    let d = Object.values(this.db.devices).find((x) => x.token === token);
+    if (d) {
+      Object.assign(d, { userId: user.id, platform: body.platform, appVersion });
+    } else {
+      d = {
+        id: this.id('dvc'),
+        userId: user.id,
+        token,
+        platform: body.platform,
+        appVersion,
+        createdAt: this.iso(),
+      };
+      this.db.devices[d.id] = d;
+    }
+    await this.persist();
+    return ok(
+      { id: d.id, platform: d.platform, appVersion: d.appVersion, createdAt: d.createdAt },
+      201,
+    );
+  }
+
+  /** DELETE /v1/devices/{id} (proposed) */
+  async removeDevice(authorization: string | undefined, id: string): Promise<MockResult<null>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    if (this.db.devices[id]?.userId === user.id) {
+      delete this.db.devices[id];
+      await this.persist();
+    }
+    return { status: 204, body: null };
+  }
+
+  /** GET /v1/notification-preferences (proposed) */
+  async getPreferences(
+    authorization: string | undefined,
+  ): Promise<MockResult<NotificationPreferences>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    return ok(this.prefsView(user.id));
+  }
+
+  /** PATCH /v1/notification-preferences */
+  async updatePreferences(
+    authorization: string | undefined,
+    body: Record<string, unknown>,
+  ): Promise<MockResult<NotificationPreferences>> {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    const changes = Array.isArray(body.changes) ? (body.changes as unknown[]) : [];
+    const valid: {
+      category: NotificationCategory;
+      channel: NotificationChannel;
+      enabled: boolean;
+    }[] = [];
+    for (const c of changes) {
+      const { category, channel, enabled } = (c ?? {}) as Record<string, unknown>;
+      const view = this.prefsView(user.id).categories.find((x) => x.category === category);
+      const ch = view?.channels.find((x) => x.channel === channel);
+      if (!view || !ch || typeof enabled !== 'boolean') {
+        return err(400, 'VALIDATION_ERROR', 'Unknown category or channel.');
+      }
+      if (ch.locked && !enabled) return err(409, 'PREFERENCE_LOCKED', ch.lockReason!);
+      valid.push({
+        category: category as NotificationCategory,
+        channel: channel as NotificationChannel,
+        enabled,
+      });
+    }
+    if (body.hideAmounts !== undefined && typeof body.hideAmounts !== 'boolean') {
+      return err(400, 'VALIDATION_ERROR', 'hideAmounts must be true or false.');
+    }
+    for (const c of valid) {
+      const prefs = (this.db.prefs[user.id] ??= {});
+      (prefs[c.category] ??= {})[c.channel] = c.enabled;
+    }
+    if (typeof body.hideAmounts === 'boolean') this.db.hideAmounts[user.id] = body.hideAmounts;
+    await this.persist();
+    return ok(this.prefsView(user.id));
+  }
+
+  // ── Dev settings and tests ────────────────────────────────────────────────
+
+  /** Dev → Notification log: every channel decision, newest first. */
+  async deliveryLog() {
+    await this.ensureLoaded();
+    return [...this.db.log].reverse();
+  }
+
+  async clearLog() {
+    await this.ensureLoaded();
+    this.db.log = [];
+    await this.persist();
+  }
+
+  /** Dev: "Send every event to me" (sample facts; flagged events are logged as skipped). */
+  async publishSample(userId: string, event: NotificationEvent) {
+    const sample: Record<NotificationEvent, Omit<PublishedEvent, 'event' | 'userId'>> = {
+      sale: {
+        target: { type: 'sale', id: 'txn_sample' },
+        productTitle: 'Adire Textile Mockups',
+        buyerFirstName: 'Chidi',
+        amountKobo: 284_000,
+      },
+      tip_received: {
+        target: { type: 'earnings', id: null },
+        buyerFirstName: 'Tolu',
+        amountKobo: 50_000,
+      },
+      referral_earning: { target: { type: 'earnings', id: null }, amountKobo: 25_000 },
+      order_paid: {
+        target: { type: 'order', id: 'ord_fx_c_inside' },
+        productTitle: 'Adire Textile Mockups',
+        amountKobo: 300_000,
+      },
+      renewal: { target: { type: 'inbox', id: null }, productTitle: 'VIP membership' },
+      payout_paid: { target: { type: 'payout', id: 'pyt_sample' }, amountKobo: 1_250_000 },
+      payout_failed: { target: { type: 'payout', id: 'pyt_sample' }, amountKobo: 1_250_000 },
+      payout_frozen: { target: { type: 'payout', id: 'pyt_sample' }, amountKobo: 1_250_000 },
+      refund_requested: {
+        target: { type: 'dispute', id: 'dsp_fx_waiting' },
+        productTitle: 'Bridal Party Pattern Set',
+        buyerFirstName: 'Chidi',
+      },
+      refund_declined: {
+        target: { type: 'dispute', id: 'dsp_fx_review' },
+        productTitle: 'Gele Tying Tutorial Bundle',
+      },
+      refund_escalated: {
+        target: { type: 'dispute', id: 'dsp_fx_review' },
+        productTitle: 'Gele Tying Tutorial Bundle',
+      },
+      refund_decided: {
+        target: { type: 'dispute', id: 'dsp_fx_review' },
+        productTitle: 'Gele Tying Tutorial Bundle',
+      },
+      refund_completed: {
+        target: { type: 'dispute', id: 'dsp_fx_refunded' },
+        productTitle: 'Fashion Business OS',
+        amountKobo: 800_000,
+      },
+      refund_failed: {
+        target: { type: 'dispute', id: 'dsp_fx_waiting' },
+        productTitle: 'Bridal Party Pattern Set',
+      },
+      chargeback_opened: {
+        target: { type: 'dispute', id: 'dsp_fx_chargeback' },
+        productTitle: 'Ankara Print Pattern Pack',
+      },
+      chargeback_closed: {
+        target: { type: 'dispute', id: 'dsp_fx_chargeback' },
+        productTitle: 'Ankara Print Pattern Pack',
+      },
+      security_new_sign_in: { target: { type: 'inbox', id: null } },
+      security_bank_account_changed: { target: { type: 'earnings', id: null } },
+      drop: { target: { type: 'inbox', id: null }, productTitle: 'Adaeze Prints' },
+      review: {
+        target: { type: 'store', id: 'adaezeprints' },
+        productTitle: 'Adire Textile Mockups',
+        buyerFirstName: 'Ngozi',
+      },
+      level_up: { target: { type: 'inbox', id: null } },
+    };
+    return this.publish({ event, userId, ...sample[event] });
+  }
+
+  async devicesOf(userId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.devices).filter((d) => d.userId === userId);
+  }
+
+  async inboxOf(userId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.inbox).filter((n) => n.userId === userId);
+  }
+}
