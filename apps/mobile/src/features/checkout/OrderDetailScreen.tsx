@@ -3,6 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton } from '@/components';
+import { copy as disputeCopy } from '@/features/disputes/copy';
+import { Timeline } from '@/features/disputes/Timeline';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -86,11 +88,35 @@ export function OrderDetailScreen() {
             testID="order-detail-status"
           />
         ) : null}
+        {o.dispute ? (
+          <Button
+            label={disputeCopy.report.seeStatus}
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/disputes/[id]', params: { id: o.dispute!.id } })
+            }
+            testID="order-detail-dispute"
+          />
+        ) : null}
+        {phase === 'paid' && (!o.dispute || !o.dispute.open) ? (
+          <Button
+            label={disputeCopy.report.button}
+            variant="ghost"
+            onPress={() => router.push({ pathname: '/orders/[id]/report', params: { id: o.id } })}
+            testID="order-detail-report"
+          />
+        ) : null}
         <Button
           label="Get help with this order"
           variant="ghost"
           onPress={() => router.push('/orders/help')}
         />
+        {o.timeline.length ? (
+          <View className="gap-2">
+            <Text className="text-base font-semibold text-text">{disputeCopy.status.timeline}</Text>
+            <Timeline events={o.timeline} viewer="buyer" testID="order-timeline" />
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
@@ -185,14 +211,15 @@ export function ReceiptScreen() {
   );
 }
 
-/** /orders/help — placeholder until disputes and refunds (F8). */
+/** /orders/help — what to do when an order went wrong and reporting doesn't fit. */
 export function OrderHelpScreen() {
   return (
     <Screen padded={false} edges={['top', 'bottom']} testID="order-help">
       <ItemHeader title="Help with an order" testID="order-help-header" />
       <View className="gap-3 p-4">
         <Text className="text-base text-text">
-          Reporting a problem and asking for a refund arrive in a coming update.
+          To ask for a refund, open the order and tap “Report a problem”. Support chat is coming
+          soon.
         </Text>
         <Text className="text-sm text-text-muted">
           If a payment left your account but the item isn’t in your library after an hour, keep your

@@ -5,6 +5,7 @@ import { Platform, Switch, Text, View } from 'react-native';
 import { Button, Card, Input, ListItem, Screen } from '@/components';
 import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
+import { DisputeDevTools } from './DisputeDevTools';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
@@ -192,6 +193,7 @@ export function DevSettingsScreen() {
         </Card>
 
         {user ? <EarningsDevTools userId={user.id} /> : null}
+        {user ? <DisputeDevTools /> : null}
 
         <Card testID="dev-timings">
           <Text className="pb-2 text-sm font-semibold text-text">Open times (tap → content)</Text>

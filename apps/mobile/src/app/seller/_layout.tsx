@@ -14,6 +14,7 @@ export default function SellerLayout() {
       <Stack.Screen name="payout-help" options={{ headerShown: false }} />
       <Stack.Screen name="verify-identity" options={{ headerShown: false }} />
       <Stack.Screen name="statement" options={{ headerShown: false }} />
+      <Stack.Screen name="requests" options={{ headerShown: false }} />
       <Stack.Screen name="products/new" options={{ title: 'Add product' }} />
       <Stack.Screen name="products/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen

@@ -54,6 +54,7 @@ export default function RootLayout() {
               <Stack.Screen name="library" />
               <Stack.Screen name="checkout" />
               <Stack.Screen name="orders" />
+              <Stack.Screen name="disputes" />
             </Stack.Protected>
             {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
             <Stack.Protected guard={!(signedIn && onboarding)}>

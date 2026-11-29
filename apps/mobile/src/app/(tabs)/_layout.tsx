@@ -3,7 +3,10 @@ import { router, Tabs } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
+import { useNeedsAttention } from '@/features/disputes/use-disputes';
+import { isSeller } from '@/features/profile/is-seller';
 import { useReturnTo } from '@/features/stores/return-to';
+import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -25,6 +28,9 @@ function tabIcon(active: IconName, inactive: IconName) {
 
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const seller = isSeller(useAuthStore((s) => s.user));
+  // Refund requests and bank disputes waiting for the seller (counted by the server).
+  const attention = useNeedsAttention(seller).data ?? 0;
 
   // A new account that signed up from a store page goes back there after onboarding.
   useEffect(() => {
@@ -67,6 +73,7 @@ export default function TabsLayout() {
           title: 'Store',
           tabBarAccessibilityLabel: 'Create and manage your store',
           tabBarButtonTestID: 'tab-store',
+          tabBarBadge: seller && attention > 0 ? attention : undefined,
           tabBarIcon: tabIcon('storefront', 'storefront-outline'),
         }}
       />

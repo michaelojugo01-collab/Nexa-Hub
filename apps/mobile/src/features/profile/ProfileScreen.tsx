@@ -18,6 +18,7 @@ import { logout } from '@/lib/auth/session';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { copy as disputeCopy } from '@/features/disputes/copy';
 
 import { BecomeSellerSheet } from './BecomeSellerSheet';
 import { isSeller } from './is-seller';
@@ -127,6 +128,13 @@ export function ProfileScreen() {
           subtitle="Payments and receipts"
           onPress={() => router.push('/orders')}
           testID="profile-orders"
+        />
+        <ListItem
+          icon="flag-outline"
+          title={disputeCopy.myRequests.title}
+          subtitle={disputeCopy.myRequests.profileSubtitle}
+          onPress={() => router.push('/disputes')}
+          testID="profile-requests"
           last
         />
       </Card>

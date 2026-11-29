@@ -10,6 +10,7 @@ import { storeLinkLabel } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
+import { NeedsAttentionCard } from '@/features/disputes/NeedsAttentionCard';
 import { copy as earningsCopy } from '@/features/earnings/copy';
 
 import { PayoutReminder } from './PayoutReminder';
@@ -91,6 +92,8 @@ export function StoreDashboard({ store }: Props) {
       />
 
       <PayoutReminder />
+
+      <NeedsAttentionCard />
 
       <Card
         onPress={() => router.push('/seller/earnings')}
