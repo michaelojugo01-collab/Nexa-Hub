@@ -1,28 +1,59 @@
-import type { DiscoverHome, ProductSummary, StoreSummary } from '@nexa/api-contract';
+import type {
+  DiscoverHome,
+  HomeCategorySection,
+  HomeProductSection,
+  HomeSection,
+  HomeStoreSection,
+} from '@nexa/api-contract';
 
-/** Flattened rows for the Home FlashList: section headings span both columns, products fill a grid. */
-export type HomeItem =
-  | { kind: 'heading'; key: string; title: string }
-  | { kind: 'stores'; key: string; stores: StoreSummary[] }
-  | { kind: 'product'; key: string; product: ProductSummary };
+/**
+ * Home is a list of sections from the server (F10). This app renders the types it knows, in
+ * the server's order, and quietly skips any other type (so the server can add sections
+ * without an app release). What each type shows is the server's choice.
+ */
+export const KNOWN_SECTION_TYPES = [
+  'featured',
+  'trending',
+  'from_stores_you_follow',
+  'categories',
+  'new_arrivals',
+  'stores',
+] as const;
 
-export function isHomeEmpty(home: DiscoverHome) {
-  return home.sections.every((s) => s.items.length === 0);
+export type HomeRow =
+  | { kind: 'heading'; key: string; section: HomeSection }
+  | { kind: 'products'; key: string; section: HomeProductSection }
+  | { kind: 'stores'; key: string; section: HomeStoreSection }
+  | { kind: 'categories'; key: string; section: HomeCategorySection };
+
+const isKnown = (type: unknown): type is (typeof KNOWN_SECTION_TYPES)[number] =>
+  (KNOWN_SECTION_TYPES as readonly unknown[]).includes(type);
+
+/** The sections this app can show (known type, with items), in the server's order. */
+export function knownSections(home: DiscoverHome | undefined): HomeSection[] {
+  return (home?.sections ?? []).filter(
+    (s) => isKnown(s?.type) && Array.isArray(s.items) && s.items.length > 0,
+  );
 }
 
-export function toHomeItems(home: DiscoverHome): HomeItem[] {
-  const items: HomeItem[] = [];
-  for (const section of home.sections) {
-    if (section.items.length === 0) continue;
-    if (section.type === 'stores') {
-      items.push({ kind: 'heading', key: `h-${section.id}`, title: section.title });
-      items.push({ kind: 'stores', key: section.id, stores: section.items });
-    } else if (section.type !== 'categories') {
-      items.push({ kind: 'heading', key: `h-${section.id}`, title: section.title });
-      for (const product of section.items) {
-        items.push({ kind: 'product', key: `${section.id}-${product.id}`, product });
-      }
+export function isHomeEmpty(home: DiscoverHome) {
+  return knownSections(home).length === 0;
+}
+
+export function toHomeRows(home: DiscoverHome): HomeRow[] {
+  const rows: HomeRow[] = [];
+  for (const section of knownSections(home)) {
+    rows.push({ kind: 'heading', key: `h-${section.id}`, section });
+    switch (section.type) {
+      case 'stores':
+        rows.push({ kind: 'stores', key: section.id, section });
+        break;
+      case 'categories':
+        rows.push({ kind: 'categories', key: section.id, section });
+        break;
+      default:
+        rows.push({ kind: 'products', key: section.id, section });
     }
   }
-  return items;
+  return rows;
 }

@@ -65,6 +65,9 @@ export default function RootLayout() {
               <Stack.Screen name="[slug]" />
               <Stack.Screen name="product/[store]/[product]" />
               <Stack.Screen name="user/[username]" />
+              <Stack.Screen name="search" />
+              <Stack.Screen name="category/[slug]" />
+              <Stack.Screen name="discover/[list]" />
             </Stack.Protected>
             <Stack.Protected guard={signedIn && onboarding}>
               <Stack.Screen name="(onboarding)" />

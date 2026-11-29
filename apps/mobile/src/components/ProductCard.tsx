@@ -82,9 +82,13 @@ export function ProductCard({
       </View>
       <View className={cn('gap-1', layout === 'grid' ? 'p-3' : 'flex-1')}>
         {typeLabel ? (
-          <Text className="text-xs font-medium uppercase text-text-subtle">{typeLabel}</Text>
+          <Text className="text-xs font-medium uppercase text-text-subtle" numberOfLines={1}>
+            {typeLabel}
+          </Text>
         ) : null}
-        <Text className="text-sm font-semibold text-text" numberOfLines={2}>
+        <Text
+          className={cn('text-sm font-semibold text-text', layout === 'grid' && 'min-h-10')}
+          numberOfLines={2}>
           {title}
         </Text>
         <Text className="text-xs text-text-muted" numberOfLines={1}>
