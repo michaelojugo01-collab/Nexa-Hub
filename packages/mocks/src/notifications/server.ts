@@ -75,6 +75,10 @@ export type PublishedEvent = {
   amountKobo?: number;
   /** Words for a few events (e.g. which decision). */
   detail?: string;
+  /** Chat: who wrote, the message preview, and how many unread from them (batching). */
+  senderName?: string;
+  preview?: string;
+  count?: number;
 };
 
 type InboxRecord = AppNotification & {
@@ -402,6 +406,15 @@ export class MockNotificationServer {
         return { title: 'New review', body: `${buyer} reviewed ${product}.` };
       case 'level_up':
         return { title: 'You levelled up', body: 'You reached a new Earner level.' };
+      case 'message_received': {
+        const who = e.senderName ?? 'Someone';
+        if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
+        // "Hide amounts" also hides chat previews on the lock screen.
+        return {
+          title: who,
+          body: hide ? 'Sent you a message.' : (e.preview ?? 'Sent you a message.'),
+        };
+      }
     }
   }
 
@@ -761,6 +774,11 @@ export class MockNotificationServer {
         buyerFirstName: 'Ngozi',
       },
       level_up: { target: { type: 'inbox', id: null } },
+      message_received: {
+        target: { type: 'conversation', id: 'cnv_fx_adaeze' },
+        senderName: 'Chidi',
+        preview: 'Is the Bridal Party set still available?',
+      },
     };
     return this.publish({ event, userId, ...sample[event] });
   }

@@ -12,6 +12,7 @@ export const ANDROID_CHANNELS: Record<NotificationCategory, AndroidImportance> =
   disputes: AndroidImportance.HIGH,
   security: AndroidImportance.MAX,
   updates: AndroidImportance.DEFAULT,
+  messages: AndroidImportance.HIGH,
 };
 
 /**

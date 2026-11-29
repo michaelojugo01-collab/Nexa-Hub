@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.10.0
+  version: 0.11.0
   description: |
-    Contract v0.10 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.11 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
-    payouts), F8 (orders, refunds and disputes) and F9 (notifications).
+    payouts), F8 (orders, refunds and disputes), F9 (notifications) and chat (owner's addition).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -41,6 +41,8 @@ tags:
     description: Refund requests, disputes (an order timeline, not a chat) and chargebacks.
   - name: Notifications
     description: Inbox, devices and preferences. The server's worker picks channels.
+  - name: Chat
+    description: One-to-one chat (owner's addition to the spec; all proposed).
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -1788,7 +1790,7 @@ paths:
     post:
       tags: [Library]
       operationId: createReport
-      summary: Report content (proposed)
+      summary: Report a product, or a chat message, chat or person (proposed)
       x-status: proposed
       description: |
         PROPOSED (the spec has a reports table, no endpoint). Three taps: reason, optional
@@ -2639,6 +2641,450 @@ paths:
               example:
                 code: PREFERENCE_LOCKED
                 message: Security alerts are always on.
+
+  # ── Chat (owner's addition, 2026-11-29; all proposed) ──────────────────────
+  /v1/conversations:
+    get:
+      tags: [Chat]
+      operationId: listConversations
+      summary: My chats or my message requests, most recent first (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (chat is not in the spec; docs/decisions.md). One-to-one chats between any two
+        people. First contact is a message request, except a buyer writing to a store.
+      parameters:
+        - name: folder
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [chats, requests]
+            default: chats
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [Chat]
+      operationId: openConversation
+      summary: Open the chat with a person or a store (creates it the first time) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Idempotent per pair: the same two people always get the same chat. `context`
+        adds a product or order card as the first message's suggestion (not sent by itself).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreate'
+            example: { to: { storeSlug: adaezeprints }, context: { productId: prd_007 } }
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ChatConflict'
+        '429':
+          $ref: '#/components/responses/ChatRateLimited'
+
+  /v1/conversations/unread-count:
+    get:
+      tags: [Chat]
+      operationId: getChatUnreadCount
+      summary: Unread chats and pending requests (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The counts (the Messages tab badge)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatUnreadCount'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/conversations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [Chat]
+      operationId: getConversation
+      summary: One chat (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Chat]
+      operationId: updateConversation
+      summary: Mute or unmute, or delete the chat for me (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                muted:
+                  type: boolean
+                hidden:
+                  type: boolean
+                  description: Delete for me. It comes back if a new message arrives.
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/conversations/{id}/accept:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Chat]
+      operationId: acceptConversation
+      summary: Accept a message request (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The chat, now in Chats
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ChatConflict'
+
+  /v1/conversations/{id}/decline:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Chat]
+      operationId: declineConversation
+      summary: Delete a message request (proposed)
+      x-status: proposed
+      description: PROPOSED. The sender isn't told; they can't send more until you write to them.
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/conversations/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    post:
+      tags: [Chat]
+      operationId: markConversationRead
+      summary: Mark the chat read up to a message (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [upToMessageId]
+              properties:
+                upToMessageId:
+                  type: string
+      responses:
+        '200':
+          description: The counts after
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatUnreadCount'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/conversations/{id}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ConversationId'
+    get:
+      tags: [Chat]
+      operationId: listMessages
+      summary: Messages, newest first; older with cursor, newer with after (proposed)
+      x-status: proposed
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: after
+          in: query
+          required: false
+          description: Only messages newer than this message id (polling until real time).
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 30
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Chat]
+      operationId: sendMessage
+      summary: Send a message (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. `clientMessageId` makes a retry return the same message, never a second one.
+        The server may mark a message `flagged` (e.g. a request to pay outside Nexa Hub); both
+        sides then see the server's warning. The app never decides this.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+            example: { clientMessageId: cm_01J0A9, text: 'Is the ZIP still available?' }
+      responses:
+        '201':
+          description: Sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '200':
+          description: The same message again (repeated clientMessageId)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '400':
+          $ref: '#/components/responses/ChatInvalid'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ChatConflict'
+        '429':
+          $ref: '#/components/responses/ChatRateLimited'
+
+  /v1/messages/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [Chat]
+      operationId: unsendMessage
+      summary: Unsend your message, within 15 minutes (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The message, now removed for both sides
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ChatConflict'
+
+  /v1/chat/uploads:
+    post:
+      tags: [Chat]
+      operationId: requestChatUpload
+      summary: Pre-signed upload for one chat photo (proposed)
+      x-status: proposed
+      description: PROPOSED. JPEG, PNG or WebP, up to 10 MB; at most 4 per message.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceUploadRequest'
+      responses:
+        '201':
+          description: Where to upload
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          $ref: '#/components/responses/ChatInvalid'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/chat/settings:
+    get:
+      tags: [Chat]
+      operationId: getChatSettings
+      summary: My chat privacy settings (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [Chat]
+      operationId: updateChatSettings
+      summary: Turn read receipts on or off (proposed)
+      x-status: proposed
+      description: Off means others don't see when you've read, and you don't see theirs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatSettings'
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/blocks:
+    get:
+      tags: [Chat]
+      operationId: listBlocks
+      summary: People I blocked (proposed)
+      x-status: proposed
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [Chat]
+      operationId: blockUser
+      summary: Block someone (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Both ways: neither can message the other, and the chat is hidden for me.
+        The other person is never told; their sends fail with RECIPIENT_UNAVAILABLE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId]
+              properties:
+                userId:
+                  type: string
+      responses:
+        '201':
+          description: Blocked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Block'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/blocks/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [Chat]
+      operationId: unblockUser
+      summary: Unblock (proposed)
+      x-status: proposed
+      responses:
+        '204':
+          description: Unblocked (also when not blocked)
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
 
   /v1/webhooks/flutterwave:
     post:
@@ -4317,7 +4763,8 @@ components:
 
     ReportReason:
       type: string
-      enum: [not_as_described, broken, copied, offensive, other]
+      enum: [not_as_described, broken, copied, offensive, other, spam, scam, harassment, inappropriate]
+      description: The first five are for products (F5); spam, scam, harassment and inappropriate for chat.
 
     ReportStatus:
       type: string
@@ -4330,7 +4777,8 @@ components:
         id:
           type: string
         productId:
-          type: string
+          type: [string, 'null']
+          description: Null for chat reports.
         reason:
           $ref: '#/components/schemas/ReportReason'
         status:
@@ -4341,10 +4789,21 @@ components:
 
     ReportCreate:
       type: object
-      required: [productId, reason]
+      required: [reason]
+      description: |
+        A product (`productId`, F5) or, for chat, a `target` (message, conversation or user).
       properties:
         productId:
           type: string
+        target:
+          type: object
+          required: [type, id]
+          properties:
+            type:
+              type: string
+              enum: [message, conversation, user]
+            id:
+              type: string
         entitlementId:
           type: string
         reason:
@@ -5229,8 +5688,8 @@ components:
     # ── Notifications (F9) ─────────────────────────────────────────────────
     NotificationCategory:
       type: string
-      enum: [sales, orders, payouts, disputes, security, updates]
-      description: Preference groups and Android notification channels.
+      enum: [sales, orders, payouts, disputes, security, updates, messages]
+      description: Preference groups and Android notification channels (messages = chat).
 
     NotificationChannel:
       type: string
@@ -5266,6 +5725,7 @@ components:
         - drop
         - review
         - level_up
+        - message_received
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -5288,6 +5748,7 @@ components:
         drop: { category: updates, channels: [push, in_app, email], locked: [], module: R3, flag: memberships }
         review: { category: updates, channels: [push, in_app, email], locked: [], module: R11, flag: reviews }
         level_up: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: earnerLevels }
+        message_received: { category: messages, channels: [push], locked: [], module: CHAT }
 
     NotificationTarget:
       type: object
@@ -5296,7 +5757,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation]
         id:
           type: [string, 'null']
           description: The order, dispute, earnings entry, payout, entitlement or store slug.
@@ -5407,7 +5868,8 @@ components:
         hideAmounts:
           type: boolean
           description: |
-            No sale or payout figures in notification text (lock screen). Proposed default: on.
+            No sale or payout figures, and no chat message previews, in notification text (lock
+            screen). Proposed default: on.
 
     NotificationPreferencesUpdate:
       type: object
@@ -5426,6 +5888,292 @@ components:
                 type: boolean
         hideAmounts:
           type: boolean
+
+    # ── Chat (proposed) ────────────────────────────────────────────────────
+    ChatParticipant:
+      type: object
+      description: Who you're talking to. Never their phone number or email.
+      required: [userId, displayName, username, avatarUrl, store]
+      properties:
+        userId:
+          type: string
+        displayName:
+          type: string
+        username:
+          type: [string, 'null']
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+        store:
+          description: Set when the chat is with a store (a buyer wrote to it).
+          oneOf:
+            - type: object
+              required: [slug, name]
+              properties:
+                slug:
+                  type: string
+                name:
+                  type: string
+            - type: 'null'
+
+    ChatAttachment:
+      type: object
+      required: [id, url, contentType]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+          format: uri
+          description: Signed and short-lived. Never cache or log it.
+        contentType:
+          type: string
+
+    ChatProductCard:
+      type: object
+      required: [productId, title, imageUrl, price, storeSlug, productSlug]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        price:
+          $ref: '#/components/schemas/Money'
+        storeSlug:
+          type: string
+        productSlug:
+          type: string
+
+    ChatOrderCard:
+      type: object
+      description: Only in the chat between the order's buyer and seller.
+      required: [orderId, title, imageUrl, status, price]
+      properties:
+        orderId:
+          type: string
+        title:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        price:
+          $ref: '#/components/schemas/Money'
+
+    ChatMessage:
+      type: object
+      required:
+        [id, conversationId, clientMessageId, fromMe, text, attachments, product, order, status, flag, createdAt]
+      properties:
+        id:
+          type: string
+        conversationId:
+          type: string
+        clientMessageId:
+          type: [string, 'null']
+        fromMe:
+          type: boolean
+        text:
+          type: [string, 'null']
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatAttachment'
+        product:
+          oneOf:
+            - $ref: '#/components/schemas/ChatProductCard'
+            - type: 'null'
+        order:
+          oneOf:
+            - $ref: '#/components/schemas/ChatOrderCard'
+            - type: 'null'
+        status:
+          type: string
+          enum: [sent, seen, removed]
+          description: seen only shows on your own messages, when both sides have read receipts on.
+        flag:
+          description: The server's warning on a risky message (e.g. paying outside Nexa Hub).
+          oneOf:
+            - type: object
+              required: [kind, message]
+              properties:
+                kind:
+                  type: string
+                  enum: [off_platform_payment, contact_details, suspicious_link]
+                message:
+                  type: string
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+
+    MessagePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          description: Newest first.
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+        nextCursor:
+          type: [string, 'null']
+          description: For older messages.
+
+    Conversation:
+      type: object
+      required:
+        [id, other, folder, request, lastMessage, unreadCount, muted, blockedByMe, canSend, cannotSendReason, updatedAt]
+      properties:
+        id:
+          type: string
+        other:
+          $ref: '#/components/schemas/ChatParticipant'
+        folder:
+          type: string
+          enum: [chats, requests]
+          description: Where the chat is for me. A request I sent is in my Chats.
+        request:
+          description: Set while the chat is a message request.
+          oneOf:
+            - type: object
+              required: [fromMe, messagesLeft]
+              properties:
+                fromMe:
+                  type: boolean
+                messagesLeft:
+                  type: [integer, 'null']
+                  description: For the sender, how many more they can send before it's accepted.
+            - type: 'null'
+        lastMessage:
+          oneOf:
+            - type: object
+              required: [preview, fromMe, createdAt]
+              properties:
+                preview:
+                  type: string
+                  description: Words from the server ("Photo", "Message removed", the text).
+                fromMe:
+                  type: boolean
+                createdAt:
+                  type: string
+                  format: date-time
+            - type: 'null'
+        unreadCount:
+          type: integer
+        muted:
+          type: boolean
+        blockedByMe:
+          type: boolean
+          description: Never says whether the other person blocked you.
+        canSend:
+          type: boolean
+        cannotSendReason:
+          type: [string, 'null']
+          description: Plain words from the server when you can't send now.
+        updatedAt:
+          type: string
+          format: date-time
+
+    ConversationPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+        nextCursor:
+          type: [string, 'null']
+
+    ConversationCreate:
+      type: object
+      required: [to]
+      properties:
+        to:
+          type: object
+          description: A person (userId) or a store (storeSlug).
+          properties:
+            userId:
+              type: string
+            storeSlug:
+              type: string
+        context:
+          type: object
+          properties:
+            productId:
+              type: string
+            orderId:
+              type: string
+
+    MessageCreate:
+      type: object
+      required: [clientMessageId]
+      properties:
+        clientMessageId:
+          type: string
+          minLength: 8
+          maxLength: 64
+        text:
+          type: string
+          maxLength: 1000
+        attachmentIds:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+        productId:
+          type: string
+        orderId:
+          type: string
+
+    ChatUnreadCount:
+      type: object
+      required: [chats, requests]
+      properties:
+        chats:
+          type: integer
+          description: Chats with unread messages.
+        requests:
+          type: integer
+          description: Pending message requests.
+
+    ChatSettings:
+      type: object
+      properties:
+        readReceipts:
+          type: boolean
+
+    Block:
+      type: object
+      required: [userId, displayName, username, avatarUrl, blockedAt]
+      properties:
+        userId:
+          type: string
+        displayName:
+          type: string
+        username:
+          type: [string, 'null']
+        avatarUrl:
+          type: [string, 'null']
+        blockedAt:
+          type: string
+          format: date-time
+
+    BlockPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Block'
+        nextCursor:
+          type: [string, 'null']
 
     # ── Earnings and payouts (F7) ──────────────────────────────────────────
     EarningsStatus:
@@ -5857,6 +6605,12 @@ components:
       required: true
       schema:
         type: string
+    ConversationId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
     DisputeId:
       name: id
       in: path
@@ -6140,6 +6894,54 @@ components:
                 message: The 48 hours to answer have passed, so Nexa will decide. You can still add a note or evidence.
             notOpen:
               value: { code: DISPUTE_NOT_OPEN, message: This request is already closed. }
+
+    ChatConflict:
+      description: Can't do that in this chat now
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            unavailable:
+              value: { code: RECIPIENT_UNAVAILABLE, message: You can’t message this person. }
+            self:
+              value: { code: CANNOT_MESSAGE_SELF, message: You can’t message yourself. }
+            requestLimit:
+              value:
+                code: REQUEST_LIMIT_REACHED
+                message: You can send more once they accept your message request.
+            unsend:
+              value: { code: UNSEND_WINDOW_PASSED, message: Messages can be unsent within 15 minutes. }
+            order:
+              value:
+                code: ORDER_NOT_IN_CONVERSATION
+                message: You can only share an order with its buyer or seller.
+    ChatInvalid:
+      description: The message or file is not allowed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            tooLong:
+              value: { code: MESSAGE_TOO_LONG, message: Messages can be up to 1,000 characters. }
+            tooLarge:
+              value: { code: ATTACHMENT_TOO_LARGE, message: Each photo can be up to 10 MB. }
+            type:
+              value:
+                code: ATTACHMENT_TYPE_NOT_ALLOWED
+                message: Send a photo or screenshot (JPEG, PNG or WebP).
+            empty:
+              value: { code: VALIDATION_ERROR, message: Write a message or add a photo. }
+    ChatRateLimited:
+      description: Too many messages or new chats for now (limits are server-only)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: CHAT_RATE_LIMITED
+            message: You’re sending messages too quickly. Try again in a little while.
 
   examples:
     MeSeller:

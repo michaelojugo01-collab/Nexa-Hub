@@ -228,6 +228,8 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     module: 'R12',
     flag: 'earnerLevels',
   },
+  // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
+  message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
@@ -237,10 +239,31 @@ export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
   'disputes',
   'security',
   'updates',
+  'messages',
 ];
 
 /** Error codes of the notification endpoints (openapi.yaml, F9). */
 export const NotificationErrorCode = {
   DEVICE_TOKEN_INVALID: 'DEVICE_TOKEN_INVALID',
   PREFERENCE_LOCKED: 'PREFERENCE_LOCKED',
+} as const;
+
+// ── Chat (owner's addition; proposed) ───────────────────────────────────────
+// Format limits only. Who can message whom, flags and rate limits are the server's.
+
+export const CHAT_MESSAGE_MAX = 1000;
+export const CHAT_PHOTOS_MAX = 4;
+/** Proposed: your own messages can be unsent for 15 minutes. */
+export const CHAT_UNSEND_MINUTES = 15;
+
+export const ChatErrorCode = {
+  RECIPIENT_UNAVAILABLE: 'RECIPIENT_UNAVAILABLE',
+  CANNOT_MESSAGE_SELF: 'CANNOT_MESSAGE_SELF',
+  MESSAGE_TOO_LONG: 'MESSAGE_TOO_LONG',
+  REQUEST_LIMIT_REACHED: 'REQUEST_LIMIT_REACHED',
+  CHAT_RATE_LIMITED: 'CHAT_RATE_LIMITED',
+  UNSEND_WINDOW_PASSED: 'UNSEND_WINDOW_PASSED',
+  ATTACHMENT_TOO_LARGE: 'ATTACHMENT_TOO_LARGE',
+  ATTACHMENT_TYPE_NOT_ALLOWED: 'ATTACHMENT_TYPE_NOT_ALLOWED',
+  ORDER_NOT_IN_CONVERSATION: 'ORDER_NOT_IN_CONVERSATION',
 } as const;

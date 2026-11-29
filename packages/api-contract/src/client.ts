@@ -119,6 +119,20 @@ export type Device = Schemas['Device'];
 export type ChannelPreference = Schemas['ChannelPreference'];
 export type NotificationPreferences = Schemas['NotificationPreferences'];
 export type NotificationPreferencesUpdate = Schemas['NotificationPreferencesUpdate'];
+export type ChatParticipant = Schemas['ChatParticipant'];
+export type ChatAttachment = Schemas['ChatAttachment'];
+export type ChatProductCard = Schemas['ChatProductCard'];
+export type ChatOrderCard = Schemas['ChatOrderCard'];
+export type ChatMessage = Schemas['ChatMessage'];
+export type MessagePage = Schemas['MessagePage'];
+export type Conversation = Schemas['Conversation'];
+export type ConversationPage = Schemas['ConversationPage'];
+export type ConversationCreate = Schemas['ConversationCreate'];
+export type MessageCreate = Schemas['MessageCreate'];
+export type ChatUnreadCount = Schemas['ChatUnreadCount'];
+export type ChatSettings = Schemas['ChatSettings'];
+export type Block = Schemas['Block'];
+export type BlockPage = Schemas['BlockPage'];
 export type RefundReason = Schemas['RefundReason'];
 export type DisputeKind = Schemas['DisputeKind'];
 export type DisputeStatus = Schemas['DisputeStatus'];
@@ -499,6 +513,47 @@ export function createApiClient(options: ApiClientOptions) {
       request<NotificationPreferences>('GET', '/v1/notification-preferences'),
     updateNotificationPreferences: (body: NotificationPreferencesUpdate) =>
       request<NotificationPreferences>('PATCH', '/v1/notification-preferences', { body }),
+
+    // Chat (owner's addition; all proposed). The server decides who can message whom,
+    // flags risky messages and enforces limits.
+    listConversations: (
+      query: { folder?: 'chats' | 'requests'; cursor?: string; limit?: number } = {},
+    ) => request<ConversationPage>('GET', '/v1/conversations', { query }),
+    openConversation: (body: ConversationCreate) =>
+      request<Conversation>('POST', '/v1/conversations', { body }),
+    getChatUnreadCount: () => request<ChatUnreadCount>('GET', '/v1/conversations/unread-count'),
+    getConversation: (id: string) =>
+      request<Conversation>('GET', `/v1/conversations/${encodeURIComponent(id)}`),
+    updateConversation: (id: string, body: { muted?: boolean; hidden?: boolean }) =>
+      request<Conversation>('PATCH', `/v1/conversations/${encodeURIComponent(id)}`, { body }),
+    acceptConversation: (id: string) =>
+      request<Conversation>('POST', `/v1/conversations/${encodeURIComponent(id)}/accept`),
+    declineConversation: (id: string) =>
+      request<void>('POST', `/v1/conversations/${encodeURIComponent(id)}/decline`),
+    markConversationRead: (id: string, upToMessageId: string) =>
+      request<ChatUnreadCount>('POST', `/v1/conversations/${encodeURIComponent(id)}/read`, {
+        body: { upToMessageId },
+      }),
+    listMessages: (id: string, query: { cursor?: string; after?: string; limit?: number } = {}) =>
+      request<MessagePage>('GET', `/v1/conversations/${encodeURIComponent(id)}/messages`, {
+        query,
+      }),
+    sendMessage: (id: string, body: MessageCreate) =>
+      request<ChatMessage>('POST', `/v1/conversations/${encodeURIComponent(id)}/messages`, {
+        body,
+      }),
+    unsendMessage: (id: string) =>
+      request<ChatMessage>('DELETE', `/v1/messages/${encodeURIComponent(id)}`),
+    requestChatUpload: (body: EvidenceUploadRequest) =>
+      request<UploadTicket>('POST', '/v1/chat/uploads', { body }),
+    getChatSettings: () => request<ChatSettings>('GET', '/v1/chat/settings'),
+    updateChatSettings: (body: ChatSettings) =>
+      request<ChatSettings>('PATCH', '/v1/chat/settings', { body }),
+    listBlocks: (query: { cursor?: string } = {}) =>
+      request<BlockPage>('GET', '/v1/blocks', { query }),
+    blockUser: (userId: string) => request<Block>('POST', '/v1/blocks', { body: { userId } }),
+    unblockUser: (userId: string) =>
+      request<void>('DELETE', `/v1/blocks/${encodeURIComponent(userId)}`),
 
     // Refunds and disputes (F8). The server decides eligibility, amounts and outcomes.
     getRefundEligibility: (orderId: string, reason?: RefundReason) =>

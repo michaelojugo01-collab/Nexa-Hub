@@ -115,7 +115,7 @@ describe('notifications (F9)', () => {
     expect([...native().state.channels.keys()].sort()).toEqual(
       Platform.OS === 'ios'
         ? []
-        : ['disputes', 'orders', 'payouts', 'sales', 'security', 'updates'],
+        : ['disputes', 'messages', 'orders', 'payouts', 'sales', 'security', 'updates'],
     );
 
     const order = await chidiBuys();

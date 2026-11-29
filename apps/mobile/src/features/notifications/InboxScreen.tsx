@@ -24,6 +24,7 @@ const icons: Record<NotificationCategory, IconName> = {
   disputes: 'flag-outline',
   security: 'shield-checkmark-outline',
   updates: 'sparkles-outline',
+  messages: 'chatbubble-outline',
 };
 
 type Row =

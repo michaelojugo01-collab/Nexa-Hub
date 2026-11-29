@@ -9,6 +9,7 @@ export const copy = {
     disputes: { title: 'Refunds and disputes', body: 'Refund requests and their outcome' },
     security: { title: 'Security', body: 'New sign-ins and bank account changes' },
     updates: { title: 'Updates', body: 'Posts, reviews and levels' },
+    messages: { title: 'Messages', body: 'New chat messages' },
   } satisfies Record<NotificationCategory, { title: string; body: string }>,
   channels: {
     push: 'Push',
@@ -49,8 +50,8 @@ export const copy = {
     offTitle: 'Notifications are off on this phone',
     offBody: 'Turn them on in your phone’s settings to get alerts.',
     offAction: 'Open settings',
-    hideAmounts: 'Hide amounts in notifications',
-    hideAmountsBody: 'Sale and payout amounts won’t show on your lock screen.',
+    hideAmounts: 'Hide amounts and previews',
+    hideAmountsBody: 'Sale and payout amounts and message text won’t show on your lock screen.',
     locked: 'Always on',
     error: 'We couldn’t load your notification settings.',
     saveFailed: 'Couldn’t save that change. It’s back as it was.',

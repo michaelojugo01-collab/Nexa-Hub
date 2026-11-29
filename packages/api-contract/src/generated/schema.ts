@@ -866,7 +866,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Report content (proposed)
+     * Report a product, or a chat message, chat or person (proposed)
      * @description PROPOSED (the spec has a reports table, no endpoint). Three taps: reason, optional
      *     detail, send. The report's status then shows on the library item (`report`).
      *     One open report per user and product; sending again updates it.
@@ -1390,6 +1390,255 @@ export interface paths {
      *     PREFERENCE_LOCKED and changes nothing.
      */
     patch: operations['updateNotificationPreferences'];
+    trace?: never;
+  };
+  '/v1/conversations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My chats or my message requests, most recent first (proposed)
+     * @description PROPOSED (chat is not in the spec; docs/decisions.md). One-to-one chats between any two
+     *     people. First contact is a message request, except a buyer writing to a store.
+     */
+    get: operations['listConversations'];
+    put?: never;
+    /**
+     * Open the chat with a person or a store (creates it the first time) (proposed)
+     * @description PROPOSED. Idempotent per pair: the same two people always get the same chat. `context`
+     *     adds a product or order card as the first message's suggestion (not sent by itself).
+     */
+    post: operations['openConversation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/conversations/unread-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Unread chats and pending requests (proposed) */
+    get: operations['getChatUnreadCount'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/conversations/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    /** One chat (proposed) */
+    get: operations['getConversation'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Mute or unmute, or delete the chat for me (proposed) */
+    patch: operations['updateConversation'];
+    trace?: never;
+  };
+  '/v1/conversations/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Accept a message request (proposed) */
+    post: operations['acceptConversation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/conversations/{id}/decline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delete a message request (proposed)
+     * @description PROPOSED. The sender isn't told; they can't send more until you write to them.
+     */
+    post: operations['declineConversation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/conversations/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark the chat read up to a message (proposed) */
+    post: operations['markConversationRead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/conversations/{id}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    /** Messages, newest first; older with cursor, newer with after (proposed) */
+    get: operations['listMessages'];
+    put?: never;
+    /**
+     * Send a message (proposed)
+     * @description PROPOSED. `clientMessageId` makes a retry return the same message, never a second one.
+     *     The server may mark a message `flagged` (e.g. a request to pay outside Nexa Hub); both
+     *     sides then see the server's warning. The app never decides this.
+     */
+    post: operations['sendMessage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/messages/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unsend your message, within 15 minutes (proposed) */
+    delete: operations['unsendMessage'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/chat/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pre-signed upload for one chat photo (proposed)
+     * @description PROPOSED. JPEG, PNG or WebP, up to 10 MB; at most 4 per message.
+     */
+    post: operations['requestChatUpload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/chat/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My chat privacy settings (proposed) */
+    get: operations['getChatSettings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Turn read receipts on or off (proposed)
+     * @description Off means others don't see when you've read, and you don't see theirs.
+     */
+    patch: operations['updateChatSettings'];
+    trace?: never;
+  };
+  '/v1/blocks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** People I blocked (proposed) */
+    get: operations['listBlocks'];
+    put?: never;
+    /**
+     * Block someone (proposed)
+     * @description PROPOSED. Both ways: neither can message the other, and the chat is hidden for me.
+     *     The other person is never told; their sends fail with RECIPIENT_UNAVAILABLE.
+     */
+    post: operations['blockUser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/blocks/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Unblock (proposed) */
+    delete: operations['unblockUser'];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/webhooks/flutterwave': {
@@ -2238,20 +2487,39 @@ export interface components {
       /** @example 5 */
       limit: number;
     };
-    /** @enum {string} */
-    ReportReason: 'not_as_described' | 'broken' | 'copied' | 'offensive' | 'other';
+    /**
+     * @description The first five are for products (F5); spam, scam, harassment and inappropriate for chat.
+     * @enum {string}
+     */
+    ReportReason:
+      | 'not_as_described'
+      | 'broken'
+      | 'copied'
+      | 'offensive'
+      | 'other'
+      | 'spam'
+      | 'scam'
+      | 'harassment'
+      | 'inappropriate';
     /** @enum {string} */
     ReportStatus: 'received' | 'reviewing' | 'resolved';
     Report: {
       id: string;
-      productId: string;
+      /** @description Null for chat reports. */
+      productId: string | null;
       reason: components['schemas']['ReportReason'];
       status: components['schemas']['ReportStatus'];
       /** Format: date-time */
       createdAt: string;
     };
+    /** @description A product (`productId`, F5) or, for chat, a `target` (message, conversation or user). */
     ReportCreate: {
-      productId: string;
+      productId?: string;
+      target?: {
+        /** @enum {string} */
+        type: 'message' | 'conversation' | 'user';
+        id: string;
+      };
       entitlementId?: string;
       reason: components['schemas']['ReportReason'];
       detail?: string;
@@ -2723,10 +2991,11 @@ export interface components {
       sizeBytes: number;
     };
     /**
-     * @description Preference groups and Android notification channels.
+     * @description Preference groups and Android notification channels (messages = chat).
      * @enum {string}
      */
-    NotificationCategory: 'sales' | 'orders' | 'payouts' | 'disputes' | 'security' | 'updates';
+    NotificationCategory:
+      'sales' | 'orders' | 'payouts' | 'disputes' | 'security' | 'updates' | 'messages';
     /**
      * @description SMS only for security and payouts. WhatsApp (physical orders, R5) is not here.
      * @enum {string}
@@ -2760,11 +3029,21 @@ export interface components {
       | 'security_bank_account_changed'
       | 'drop'
       | 'review'
-      | 'level_up';
+      | 'level_up'
+      | 'message_received';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
-      type: 'order' | 'dispute' | 'earnings' | 'sale' | 'payout' | 'library' | 'store' | 'inbox';
+      type:
+        | 'order'
+        | 'dispute'
+        | 'earnings'
+        | 'sale'
+        | 'payout'
+        | 'library'
+        | 'store'
+        | 'inbox'
+        | 'conversation';
       /** @description The order, dispute, earnings entry, payout, entitlement or store slug. */
       id: string | null;
     };
@@ -2816,7 +3095,10 @@ export interface components {
         /** @description Only the channels this category may use. */
         channels: components['schemas']['ChannelPreference'][];
       }[];
-      /** @description No sale or payout figures in notification text (lock screen). Proposed default: on. */
+      /**
+       * @description No sale or payout figures, and no chat message previews, in notification text (lock
+       *     screen). Proposed default: on.
+       */
       hideAmounts: boolean;
     };
     NotificationPreferencesUpdate: {
@@ -2826,6 +3108,149 @@ export interface components {
         enabled: boolean;
       }[];
       hideAmounts?: boolean;
+    };
+    /** @description Who you're talking to. Never their phone number or email. */
+    ChatParticipant: {
+      userId: string;
+      displayName: string;
+      username: string | null;
+      /** Format: uri */
+      avatarUrl: string | null;
+      /** @description Set when the chat is with a store (a buyer wrote to it). */
+      store: {
+        slug: string;
+        name: string;
+      } | null;
+    };
+    ChatAttachment: {
+      id: string;
+      /**
+       * Format: uri
+       * @description Signed and short-lived. Never cache or log it.
+       */
+      url: string;
+      contentType: string;
+    };
+    ChatProductCard: {
+      productId: string;
+      title: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      price: components['schemas']['Money'];
+      storeSlug: string;
+      productSlug: string;
+    };
+    /** @description Only in the chat between the order's buyer and seller. */
+    ChatOrderCard: {
+      orderId: string;
+      title: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      status: components['schemas']['OrderStatus'];
+      price: components['schemas']['Money'];
+    };
+    ChatMessage: {
+      id: string;
+      conversationId: string;
+      clientMessageId: string | null;
+      fromMe: boolean;
+      text: string | null;
+      attachments: components['schemas']['ChatAttachment'][];
+      product: components['schemas']['ChatProductCard'] | null;
+      order: components['schemas']['ChatOrderCard'] | null;
+      /**
+       * @description seen only shows on your own messages, when both sides have read receipts on.
+       * @enum {string}
+       */
+      status: 'sent' | 'seen' | 'removed';
+      /** @description The server's warning on a risky message (e.g. paying outside Nexa Hub). */
+      flag: {
+        /** @enum {string} */
+        kind: 'off_platform_payment' | 'contact_details' | 'suspicious_link';
+        message: string;
+      } | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    MessagePage: {
+      /** @description Newest first. */
+      data: components['schemas']['ChatMessage'][];
+      /** @description For older messages. */
+      nextCursor: string | null;
+    };
+    Conversation: {
+      id: string;
+      other: components['schemas']['ChatParticipant'];
+      /**
+       * @description Where the chat is for me. A request I sent is in my Chats.
+       * @enum {string}
+       */
+      folder: 'chats' | 'requests';
+      /** @description Set while the chat is a message request. */
+      request: {
+        fromMe: boolean;
+        /** @description For the sender, how many more they can send before it's accepted. */
+        messagesLeft: number | null;
+      } | null;
+      lastMessage: {
+        /** @description Words from the server ("Photo", "Message removed", the text). */
+        preview: string;
+        fromMe: boolean;
+        /** Format: date-time */
+        createdAt: string;
+      } | null;
+      unreadCount: number;
+      muted: boolean;
+      /** @description Never says whether the other person blocked you. */
+      blockedByMe: boolean;
+      canSend: boolean;
+      /** @description Plain words from the server when you can't send now. */
+      cannotSendReason: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ConversationPage: {
+      data: components['schemas']['Conversation'][];
+      nextCursor: string | null;
+    };
+    ConversationCreate: {
+      /** @description A person (userId) or a store (storeSlug). */
+      to: {
+        userId?: string;
+        storeSlug?: string;
+      };
+      context?: {
+        productId?: string;
+        orderId?: string;
+      };
+    };
+    MessageCreate: {
+      clientMessageId: string;
+      text?: string;
+      attachmentIds?: string[];
+      productId?: string;
+      orderId?: string;
+    };
+    ChatUnreadCount: {
+      /** @description Chats with unread messages. */
+      chats: number;
+      /** @description Pending message requests. */
+      requests: number;
+    };
+    ChatSettings: {
+      readReceipts?: boolean;
+    };
+    Block: {
+      userId: string;
+      displayName: string;
+      username: string | null;
+      avatarUrl: string | null;
+      /** Format: date-time */
+      blockedAt: string;
+    };
+    BlockPage: {
+      data: components['schemas']['Block'][];
+      nextCursor: string | null;
     };
     /**
      * @description pending = in the hold period; available = will go in the next payout; paid;
@@ -3248,12 +3673,46 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description Can't do that in this chat now */
+    ChatConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The message or file is not allowed */
+    ChatInvalid: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Too many messages or new chats for now (limits are server-only) */
+    ChatRateLimited: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "CHAT_RATE_LIMITED",
+         *       "message": "You’re sending messages too quickly. Try again in a little while."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
     /** @description One per buy attempt (a UUID). Reused on retries. */
     IdempotencyKey: string;
     IdempotencyKeyOptional: string;
     OrderId: string;
+    ConversationId: string;
     DisputeId: string;
     EntitlementId: string;
   };
@@ -5638,6 +6097,469 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+    };
+  };
+  listConversations: {
+    parameters: {
+      query?: {
+        folder?: 'chats' | 'requests';
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConversationPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  openConversation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "to": {
+         *         "storeSlug": "adaezeprints"
+         *       },
+         *       "context": {
+         *         "productId": "prd_007"
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['ConversationCreate'];
+      };
+    };
+    responses: {
+      /** @description The chat */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Conversation'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ChatConflict'];
+      429: components['responses']['ChatRateLimited'];
+    };
+  };
+  getChatUnreadCount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The counts (the Messages tab badge) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatUnreadCount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getConversation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The chat */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Conversation'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  updateConversation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          muted?: boolean;
+          /** @description Delete for me. It comes back if a new message arrives. */
+          hidden?: boolean;
+        };
+      };
+    };
+    responses: {
+      /** @description The chat */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Conversation'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  acceptConversation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The chat, now in Chats */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Conversation'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ChatConflict'];
+    };
+  };
+  declineConversation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  markConversationRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          upToMessageId: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The counts after */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatUnreadCount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMessages: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        /** @description Only messages newer than this message id (polling until real time). */
+        after?: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MessagePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  sendMessage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ConversationId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "clientMessageId": "cm_01J0A9",
+         *       "text": "Is the ZIP still available?"
+         *     }
+         */
+        'application/json': components['schemas']['MessageCreate'];
+      };
+    };
+    responses: {
+      /** @description The same message again (repeated clientMessageId) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatMessage'];
+        };
+      };
+      /** @description Sent */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatMessage'];
+        };
+      };
+      400: components['responses']['ChatInvalid'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ChatConflict'];
+      429: components['responses']['ChatRateLimited'];
+    };
+  };
+  unsendMessage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The message, now removed for both sides */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatMessage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ChatConflict'];
+    };
+  };
+  requestChatUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EvidenceUploadRequest'];
+      };
+    };
+    responses: {
+      /** @description Where to upload */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UploadTicket'];
+        };
+      };
+      400: components['responses']['ChatInvalid'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getChatSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatSettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateChatSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChatSettings'];
+      };
+    };
+    responses: {
+      /** @description The settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChatSettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listBlocks: {
+    parameters: {
+      query?: {
+        cursor?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BlockPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  blockUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          userId: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Blocked */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Block'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  unblockUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Unblocked (also when not blocked) */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
     };
   };
   flutterwaveWebhook: {

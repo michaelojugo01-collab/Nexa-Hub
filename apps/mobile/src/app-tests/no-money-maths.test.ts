@@ -150,8 +150,4 @@ describe('notifications (F9): the server decides', () => {
     }
   });
 
-  it('the notifications inbox is a list of alerts, not a chat', () => {
-    const text = files.map(code).join('\n');
-    expect(text).not.toMatch(/\bchat\b|direct message|\bDMs?\b|conversation|send a message/i);
-  });
 });
