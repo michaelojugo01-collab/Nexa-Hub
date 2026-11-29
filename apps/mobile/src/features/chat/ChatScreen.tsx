@@ -108,7 +108,10 @@ export function ChatScreen() {
     },
     onSuccess: (_r, what) => {
       refreshChat(id);
-      if (what !== 'accept') router.back();
+      if (what !== 'accept') {
+        if (router.canGoBack()) router.back();
+        else router.replace('/messages');
+      }
     },
     onError: (e) => toast.show(errorMessage(e), 'error'),
   });
