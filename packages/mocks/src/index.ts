@@ -75,6 +75,12 @@ export {
   type PublishedEvent,
   type SkipReason,
 } from './notifications/server';
+export {
+  MockChatServer,
+  REQUEST_MESSAGE_LIMIT,
+  type ChatEvent,
+  type MockChatServerOptions,
+} from './chat/server';
 export { bankFixtures, UNSUPPORTED_BANK_CODE } from './fixtures/banks';
 export { MockProductServer, type MockProductServerOptions } from './products/server';
 export { memoryPersistence, type MockPersistence } from './persistence';

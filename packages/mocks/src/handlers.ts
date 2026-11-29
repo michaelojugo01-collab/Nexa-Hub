@@ -2,6 +2,7 @@ import type { ApiErrorBody } from '@nexa/api-contract';
 
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
+import type { MockChatServer } from './chat/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
@@ -39,6 +40,7 @@ type Ctx = {
   earnings: MockEarningsServer | undefined;
   disputes: MockDisputeServer | undefined;
   notifications: MockNotificationServer | undefined;
+  chat: MockChatServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -76,6 +78,7 @@ function paginate<T>(
 }
 
 const noEarnings = () => error(404, { code: 'NOT_FOUND', message: 'No mock earnings' });
+const noChat = () => error(404, { code: 'NOT_FOUND', message: 'No mock chat' });
 const noNotifications = () => error(404, { code: 'NOT_FOUND', message: 'No mock notifications' });
 const noDisputes = () => error(404, { code: 'NOT_FOUND', message: 'No mock disputes' });
 const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders' });
@@ -256,9 +259,11 @@ const routes = [
           )
         : noLibrary(),
   ),
-  route('POST', '/v1/reports', ({ library, authorization, body }) =>
-    library ? library.createReport(authorization, body) : noLibrary(),
-  ),
+  route('POST', '/v1/reports', ({ library, chat, authorization, body }) => {
+    // Chat reports carry a target (message, conversation or user); products don't.
+    if (body.target) return chat ? chat.report(authorization, body) : noChat();
+    return library ? library.createReport(authorization, body) : noLibrary();
+  }),
 
   // Earnings and payouts (F7)
   route('GET', '/v1/earnings/summary', ({ earnings, authorization }) =>
@@ -317,6 +322,69 @@ const routes = [
         )
       : noOrders(),
   ),
+  // Chat (owner's addition; proposed). Literal paths before /{id}.
+  route('GET', '/v1/conversations', async ({ chat, authorization, query }) => {
+    if (!chat) return noChat();
+    const res = await chat.list(authorization, query.get('folder'));
+    return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
+  }),
+  route('POST', '/v1/conversations', ({ chat, authorization, body }) =>
+    chat ? chat.open(authorization, body) : noChat(),
+  ),
+  route('GET', '/v1/conversations/unread-count', ({ chat, authorization }) =>
+    chat ? chat.unreadCount(authorization) : noChat(),
+  ),
+  route('GET', '/v1/conversations/{id}', ({ chat, authorization, params }) =>
+    chat ? chat.get(authorization, params.id ?? '') : noChat(),
+  ),
+  route('PATCH', '/v1/conversations/{id}', ({ chat, authorization, params, body }) =>
+    chat ? chat.update(authorization, params.id ?? '', body) : noChat(),
+  ),
+  route('POST', '/v1/conversations/{id}/accept', ({ chat, authorization, params }) =>
+    chat ? chat.accept(authorization, params.id ?? '') : noChat(),
+  ),
+  route('POST', '/v1/conversations/{id}/decline', ({ chat, authorization, params }) =>
+    chat ? chat.decline(authorization, params.id ?? '') : noChat(),
+  ),
+  route('POST', '/v1/conversations/{id}/read', ({ chat, authorization, params, body }) =>
+    chat ? chat.read(authorization, params.id ?? '', body.upToMessageId) : noChat(),
+  ),
+  route(
+    'GET',
+    '/v1/conversations/{id}/messages',
+    async ({ chat, authorization, params, query }) => {
+      if (!chat) return noChat();
+      const res = await chat.messages(authorization, params.id ?? '', query.get('after'));
+      return res.status === 200 ? paginate(res.body as unknown[], query, 30) : res;
+    },
+  ),
+  route('POST', '/v1/conversations/{id}/messages', ({ chat, authorization, params, body }) =>
+    chat ? chat.send(authorization, params.id ?? '', body) : noChat(),
+  ),
+  route('DELETE', '/v1/messages/{id}', ({ chat, authorization, params }) =>
+    chat ? chat.unsend(authorization, params.id ?? '') : noChat(),
+  ),
+  route('POST', '/v1/chat/uploads', ({ chat, authorization, body }) =>
+    chat ? chat.requestUpload(authorization, body) : noChat(),
+  ),
+  route('GET', '/v1/chat/settings', ({ chat, authorization }) =>
+    chat ? chat.getSettings(authorization) : noChat(),
+  ),
+  route('PATCH', '/v1/chat/settings', ({ chat, authorization, body }) =>
+    chat ? chat.updateSettings(authorization, body) : noChat(),
+  ),
+  route('GET', '/v1/blocks', async ({ chat, authorization, query }) => {
+    if (!chat) return noChat();
+    const res = await chat.listBlocks(authorization);
+    return res.status === 200 ? paginate(res.body as unknown[], query, 50) : res;
+  }),
+  route('POST', '/v1/blocks', ({ chat, authorization, body }) =>
+    chat ? chat.block(authorization, body) : noChat(),
+  ),
+  route('DELETE', '/v1/blocks/{userId}', ({ chat, authorization, params }) =>
+    chat ? chat.unblock(authorization, params.userId ?? '') : noChat(),
+  ),
+
   // Notifications (F9). Literal paths before /{id}.
   route('GET', '/v1/notifications', async ({ notifications, authorization, query }) => {
     if (!notifications) return noNotifications();
@@ -462,6 +530,7 @@ export async function handleMockRequest(
     earnings?: MockEarningsServer;
     disputes?: MockDisputeServer;
     notifications?: MockNotificationServer;
+    chat?: MockChatServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -489,6 +558,7 @@ export async function handleMockRequest(
       earnings: options.earnings,
       disputes: options.disputes,
       notifications: options.notifications,
+      chat: options.chat,
       headers: request.headers ?? {},
     });
   }

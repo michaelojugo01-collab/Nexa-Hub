@@ -228,7 +228,8 @@ describe('mock notification worker', () => {
       'orders',
       'payouts',
       'disputes',
-      'security', 'messages'
+      'security',
+      'messages',
     ]); // "updates" only has release-module events: hidden
     const security = prefs.categories.find((c) => c.category === 'security')!;
     expect(security.channels.find((c) => c.channel === 'sms')).toMatchObject({

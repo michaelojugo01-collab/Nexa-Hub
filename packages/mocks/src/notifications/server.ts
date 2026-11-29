@@ -13,6 +13,7 @@ import {
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
+import type { MockChatServer } from '../chat/server';
 import type { MockDisputeServer } from '../disputes/server';
 import type { MockEarningsServer } from '../earnings/server';
 import { mockLog as logger } from '../log';
@@ -107,6 +108,7 @@ export type MockNotificationServerOptions = {
   orders?: MockOrderServer;
   earnings?: MockEarningsServer;
   disputes?: MockDisputeServer;
+  chat?: MockChatServer;
   persistence: MockPersistence;
   now?: () => number;
   /** Release-module flags (the app's feature flags in mock mode). */
@@ -145,7 +147,17 @@ export class MockNotificationServer {
   // ── The modules that publish (F1, F6, F7, F8) ─────────────────────────────
 
   private connect() {
-    const { auth, orders, earnings, disputes } = this.options;
+    const { auth, orders, earnings, disputes, chat } = this.options;
+    chat?.onMessage((m) =>
+      this.send({
+        event: 'message_received',
+        userId: m.toUserId,
+        target: { type: 'conversation', id: m.conversationId },
+        senderName: m.senderName,
+        preview: m.preview,
+        count: m.count,
+      }),
+    );
     auth.onNewDeviceSignIn((userId) =>
       this.send({ event: 'security_new_sign_in', userId, target: { type: 'inbox', id: null } }),
     );

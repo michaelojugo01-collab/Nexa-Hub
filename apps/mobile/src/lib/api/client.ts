@@ -8,6 +8,7 @@ import { logger } from '@/lib/logger';
 import {
   createMockFetch,
   MockAuthServer,
+  MockChatServer,
   MockDisputeServer,
   MockEarningsServer,
   MockLibraryServer,
@@ -105,6 +106,17 @@ export const mockDisputes =
       })
     : null;
 
+/** The fake chat backend (owner's addition): chats, requests, blocks, flags. */
+export const mockChat =
+  mockServer && mockStores
+    ? new MockChatServer({
+        auth: mockServer,
+        stores: mockStores,
+        orders: mockOrders ?? undefined,
+        persistence: filePersistence('nexa-mock-chat-v1.json'),
+      })
+    : null;
+
 /** The fake notifications backend (F9): the event bus and worker. Pushes become local ones. */
 export const mockNotifications = mockServer
   ? new MockNotificationServer({
@@ -112,6 +124,7 @@ export const mockNotifications = mockServer
       orders: mockOrders ?? undefined,
       earnings: mockEarnings ?? undefined,
       disputes: mockDisputes ?? undefined,
+      chat: mockChat ?? undefined,
       persistence: filePersistence('nexa-mock-notifications-v1.json'),
       flagOn: (flag) => readFlag(flag),
     })
@@ -130,6 +143,7 @@ const transport: FetchLike | undefined = mockServer
       earnings: mockEarnings ?? undefined,
       disputes: mockDisputes ?? undefined,
       notifications: mockNotifications ?? undefined,
+      chat: mockChat ?? undefined,
       getDelayMs: () =>
         useMockControl.getState().throttle4g ? THROTTLED_4G.latencyMs : config.mockDelayMs,
       getFlags: () => {
