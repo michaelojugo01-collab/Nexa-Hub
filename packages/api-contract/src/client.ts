@@ -107,6 +107,18 @@ export type Payout = Schemas['Payout'];
 export type PayoutPage = Schemas['PayoutPage'];
 export type PayoutDetail = Schemas['PayoutDetail'];
 export type StepUpGrant = Schemas['StepUpGrant'];
+export type NotificationCategory = Schemas['NotificationCategory'];
+export type NotificationChannel = Schemas['NotificationChannel'];
+export type NotificationEvent = Schemas['NotificationEvent'];
+export type NotificationTarget = Schemas['NotificationTarget'];
+export type AppNotification = Schemas['Notification'];
+export type NotificationPage = Schemas['NotificationPage'];
+export type UnreadCount = Schemas['UnreadCount'];
+export type DeviceRegistration = Schemas['DeviceRegistration'];
+export type Device = Schemas['Device'];
+export type ChannelPreference = Schemas['ChannelPreference'];
+export type NotificationPreferences = Schemas['NotificationPreferences'];
+export type NotificationPreferencesUpdate = Schemas['NotificationPreferencesUpdate'];
 export type RefundReason = Schemas['RefundReason'];
 export type DisputeKind = Schemas['DisputeKind'];
 export type DisputeStatus = Schemas['DisputeStatus'];
@@ -473,6 +485,20 @@ export function createApiClient(options: ApiClientOptions) {
       request<OrderPage>('GET', '/v1/orders', { query }),
     resendReceiptEmail: (id: string) =>
       request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
+
+    // Notifications (F9). The server's worker decides who is told and on which channel.
+    listNotifications: (query: { cursor?: string; limit?: number } = {}) =>
+      request<NotificationPage>('GET', '/v1/notifications', { query }),
+    getUnreadNotificationCount: () => request<UnreadCount>('GET', '/v1/notifications/unread-count'),
+    markNotificationRead: (id: string) =>
+      request<UnreadCount>('POST', `/v1/notifications/${encodeURIComponent(id)}/read`),
+    markAllNotificationsRead: () => request<UnreadCount>('POST', '/v1/notifications/read-all'),
+    registerDevice: (body: DeviceRegistration) => request<Device>('POST', '/v1/devices', { body }),
+    removeDevice: (id: string) => request<void>('DELETE', `/v1/devices/${encodeURIComponent(id)}`),
+    getNotificationPreferences: () =>
+      request<NotificationPreferences>('GET', '/v1/notification-preferences'),
+    updateNotificationPreferences: (body: NotificationPreferencesUpdate) =>
+      request<NotificationPreferences>('PATCH', '/v1/notification-preferences', { body }),
 
     // Refunds and disputes (F8). The server decides eligibility, amounts and outcomes.
     getRefundEligibility: (orderId: string, reason?: RefundReason) =>

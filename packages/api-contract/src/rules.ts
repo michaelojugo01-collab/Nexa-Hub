@@ -1,4 +1,9 @@
-import type { UploadKind } from './client';
+import type {
+  NotificationCategory,
+  NotificationChannel,
+  NotificationEvent,
+  UploadKind,
+} from './client';
 
 /**
  * Format rules that mirror the contract (openapi.yaml). Shared by the app, the mock backend
@@ -160,4 +165,82 @@ export const RefundErrorCode = {
   EVIDENCE_LIMIT_REACHED: 'EVIDENCE_LIMIT_REACHED',
   RESPONSE_DEADLINE_PASSED: 'RESPONSE_DEADLINE_PASSED',
   DISPUTE_NOT_OPEN: 'DISPUTE_NOT_OPEN',
+} as const;
+
+// ── Notifications (F9) ──────────────────────────────────────────────────────
+
+export type CatalogueEntry = {
+  category: NotificationCategory;
+  /** Channels this event may use. */
+  channels: NotificationChannel[];
+  /** Channels that can't be turned off (PREFERENCE_LOCKED). */
+  locked: NotificationChannel[];
+  module: string;
+  /** Release modules: hidden until this feature flag is on. */
+  flag?: 'tips' | 'referrals' | 'memberships' | 'reviews' | 'earnerLevels';
+};
+
+const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
+  ({
+    category,
+    channels: ['push', 'in_app', 'email'],
+    locked: ['in_app'],
+    module,
+    flag,
+  }) satisfies CatalogueEntry;
+const alert = (category: NotificationCategory, module: string) =>
+  ({
+    category,
+    channels: ['push', 'in_app', 'email', 'sms'],
+    locked: ['in_app', 'sms'],
+    module,
+  }) satisfies CatalogueEntry;
+
+/**
+ * The event catalogue (openapi.yaml `NotificationEvent` x-catalogue; a test keeps them equal).
+ * The server's worker uses it; the app only uses it to label and to hide flagged categories.
+ */
+export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> = {
+  sale: money('sales', 'F7'),
+  tip_received: money('sales', 'R1', 'tips'),
+  referral_earning: money('sales', 'R8', 'referrals'),
+  order_paid: { ...money('orders', 'F6'), locked: ['in_app', 'email'] },
+  renewal: money('orders', 'R3', 'memberships'),
+  payout_paid: alert('payouts', 'F7'),
+  payout_failed: alert('payouts', 'F7'),
+  payout_frozen: alert('payouts', 'F7'),
+  refund_requested: money('disputes', 'F8'),
+  refund_declined: money('disputes', 'F8'),
+  refund_escalated: money('disputes', 'F8'),
+  refund_decided: money('disputes', 'F8'),
+  refund_completed: { ...money('disputes', 'F8'), locked: ['in_app', 'email'] },
+  refund_failed: money('disputes', 'F8'),
+  chargeback_opened: money('disputes', 'F8'),
+  chargeback_closed: money('disputes', 'F8'),
+  security_new_sign_in: alert('security', 'F1'),
+  security_bank_account_changed: alert('security', 'F7'),
+  drop: { ...money('updates', 'R3', 'memberships'), locked: [] },
+  review: { ...money('updates', 'R11', 'reviews'), locked: [] },
+  level_up: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R12',
+    flag: 'earnerLevels',
+  },
+};
+
+export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
+  'sales',
+  'orders',
+  'payouts',
+  'disputes',
+  'security',
+  'updates',
+];
+
+/** Error codes of the notification endpoints (openapi.yaml, F9). */
+export const NotificationErrorCode = {
+  DEVICE_TOKEN_INVALID: 'DEVICE_TOKEN_INVALID',
+  PREFERENCE_LOCKED: 'PREFERENCE_LOCKED',
 } as const;

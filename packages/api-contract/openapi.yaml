@@ -1,12 +1,12 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.9.0
+  version: 0.10.0
   description: |
-    Contract v0.9 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.10 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
-    payouts) and F8 (orders, refunds and disputes).
+    payouts), F8 (orders, refunds and disputes) and F9 (notifications).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -39,6 +39,8 @@ tags:
   - name: Earnings
   - name: Refunds
     description: Refund requests, disputes (an order timeline, not a chat) and chargebacks.
+  - name: Notifications
+    description: Inbox, devices and preferences. The server's worker picks channels.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -2416,6 +2418,227 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/RateLimited'
+
+  # ── Notifications (F9) ─────────────────────────────────────────────────────
+  /v1/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listNotifications
+      summary: The in-app inbox, newest first
+      description: |
+        One event bus on the server: modules publish events and the notification worker picks
+        the recipients, channels and words from the catalogue (`NotificationEvent`) and each
+        user's preferences. The app never decides who is told or how; it shows this list.
+        Batched items (several sales in a short window) come as one item with `groupCount` and
+        the total in the text, worked out by the server. With "hide amounts" on, titles and
+        bodies have no figures.
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPage'
+              example:
+                data:
+                  - id: ntf_01J0A
+                    event: sale
+                    category: sales
+                    title: 5 sales today
+                    body: ₦12,500 so far today. Tap to see your earnings.
+                    target: { type: earnings, id: null }
+                    createdAt: '2026-11-29T10:00:00Z'
+                    read: false
+                    groupCount: 5
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      operationId: getUnreadNotificationCount
+      summary: How many inbox items are unread (proposed)
+      x-status: proposed
+      description: PROPOSED. For the Messages tab badge.
+      responses:
+        '200':
+          description: The count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/notifications/{id}/read:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Notifications]
+      operationId: markNotificationRead
+      summary: Mark one item as read (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The unread count after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/notifications/read-all:
+    post:
+      tags: [Notifications]
+      operationId: markAllNotificationsRead
+      summary: Mark every item as read (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The unread count after the change (0)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnreadCount'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/devices:
+    post:
+      tags: [Notifications]
+      operationId: registerDevice
+      summary: Register this phone for push (Expo push token)
+      description: |
+        Sent after the user allowed notifications, and again whenever the token changes.
+        Registering a token that belongs to another account moves it to this one (one phone,
+        one person at a time). The server sends pushes through Expo (FCM on Android, APNs on
+        iOS); the app holds no provider keys.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceRegistration'
+            example:
+              expoPushToken: ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]
+              platform: android
+              appVersion: 1.0.0
+      responses:
+        '201':
+          description: Registered (or updated)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Not an Expo push token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DEVICE_TOKEN_INVALID
+                message: This isn’t a valid push token.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/devices/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [Notifications]
+      operationId: removeDevice
+      summary: Stop pushes to this phone (proposed)
+      x-status: proposed
+      description: PROPOSED. Called on sign-out so the next person on the phone gets no alerts.
+      responses:
+        '204':
+          description: Removed (also when it was already gone)
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/notification-preferences:
+    get:
+      tags: [Notifications]
+      operationId: getNotificationPreferences
+      summary: Per category and channel, with what can't be turned off (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Only categories whose events exist for this user (release modules behind
+        their flags are left out) and only the channels each category may use. `locked`
+        channels are always on, with `lockReason`.
+      responses:
+        '200':
+          description: The preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [Notifications]
+      operationId: updateNotificationPreferences
+      summary: Turn channels on or off per category, and hide amounts
+      description: |
+        Turning off a locked channel (security and payout SMS and inbox, receipts by email) is
+        PREFERENCE_LOCKED and changes nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPreferencesUpdate'
+            example:
+              changes: [{ category: sales, channel: email, enabled: false }]
+      responses:
+        '200':
+          description: The preferences after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreferences'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: That channel is always on
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: PREFERENCE_LOCKED
+                message: Security alerts are always on.
 
   /v1/webhooks/flutterwave:
     post:
@@ -5002,6 +5225,207 @@ components:
           example: image/jpeg
         sizeBytes:
           type: integer
+
+    # ── Notifications (F9) ─────────────────────────────────────────────────
+    NotificationCategory:
+      type: string
+      enum: [sales, orders, payouts, disputes, security, updates]
+      description: Preference groups and Android notification channels.
+
+    NotificationChannel:
+      type: string
+      enum: [push, in_app, email, sms]
+      description: SMS only for security and payouts. WhatsApp (physical orders, R5) is not here.
+
+    NotificationEvent:
+      type: string
+      description: |
+        The event catalogue (spec F9). `x-catalogue` gives each event's category, the channels
+        it may use, the channels that can't be turned off, and its module (release modules stay
+        hidden until their flag is on). Mirrored in `NOTIFICATION_CATALOGUE` (rules.ts); a test
+        keeps them equal.
+      enum:
+        - sale
+        - tip_received
+        - referral_earning
+        - order_paid
+        - renewal
+        - payout_paid
+        - payout_failed
+        - payout_frozen
+        - refund_requested
+        - refund_declined
+        - refund_escalated
+        - refund_decided
+        - refund_completed
+        - refund_failed
+        - chargeback_opened
+        - chargeback_closed
+        - security_new_sign_in
+        - security_bank_account_changed
+        - drop
+        - review
+        - level_up
+      x-catalogue:
+        sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
+        tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
+        referral_earning: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R8, flag: referrals }
+        order_paid: { category: orders, channels: [push, in_app, email], locked: [in_app, email], module: F6 }
+        renewal: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R3, flag: memberships }
+        payout_paid: { category: payouts, channels: [push, in_app, email, sms], locked: [in_app, sms], module: F7 }
+        payout_failed: { category: payouts, channels: [push, in_app, email, sms], locked: [in_app, sms], module: F7 }
+        payout_frozen: { category: payouts, channels: [push, in_app, email, sms], locked: [in_app, sms], module: F7 }
+        refund_requested: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: F8 }
+        refund_declined: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: F8 }
+        refund_escalated: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: F8 }
+        refund_decided: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: F8 }
+        refund_completed: { category: disputes, channels: [push, in_app, email], locked: [in_app, email], module: F8 }
+        refund_failed: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: F8 }
+        chargeback_opened: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: F8 }
+        chargeback_closed: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: F8 }
+        security_new_sign_in: { category: security, channels: [push, in_app, email, sms], locked: [in_app, sms], module: F1 }
+        security_bank_account_changed: { category: security, channels: [push, in_app, email, sms], locked: [in_app, sms], module: F7 }
+        drop: { category: updates, channels: [push, in_app, email], locked: [], module: R3, flag: memberships }
+        review: { category: updates, channels: [push, in_app, email], locked: [], module: R11, flag: reviews }
+        level_up: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: earnerLevels }
+
+    NotificationTarget:
+      type: object
+      description: Where a tap goes. Unknown types open the inbox.
+      required: [type, id]
+      properties:
+        type:
+          type: string
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox]
+        id:
+          type: [string, 'null']
+          description: The order, dispute, earnings entry, payout, entitlement or store slug.
+
+    Notification:
+      type: object
+      required: [id, event, category, title, body, target, createdAt, read, groupCount]
+      properties:
+        id:
+          type: string
+        event:
+          $ref: '#/components/schemas/NotificationEvent'
+        category:
+          $ref: '#/components/schemas/NotificationCategory'
+        title:
+          type: string
+        body:
+          type: string
+          description: Written by the server; no figures when the user hides amounts.
+        target:
+          $ref: '#/components/schemas/NotificationTarget'
+        createdAt:
+          type: string
+          format: date-time
+        read:
+          type: boolean
+        groupCount:
+          type: [integer, 'null']
+          description: For batched items ("5 sales today"), how many events it covers.
+
+    NotificationPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        nextCursor:
+          type: [string, 'null']
+
+    UnreadCount:
+      type: object
+      required: [count]
+      properties:
+        count:
+          type: integer
+
+    DeviceRegistration:
+      type: object
+      required: [expoPushToken, platform, appVersion]
+      properties:
+        expoPushToken:
+          type: string
+          pattern: '^(Exponent|Expo)PushToken\[.+\]$'
+        platform:
+          type: string
+          enum: [ios, android]
+        appVersion:
+          type: string
+
+    Device:
+      type: object
+      required: [id, platform, appVersion, createdAt]
+      properties:
+        id:
+          type: string
+        platform:
+          type: string
+          enum: [ios, android]
+        appVersion:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ChannelPreference:
+      type: object
+      required: [channel, enabled, locked, lockReason]
+      properties:
+        channel:
+          $ref: '#/components/schemas/NotificationChannel'
+        enabled:
+          type: boolean
+        locked:
+          type: boolean
+        lockReason:
+          type: [string, 'null']
+          example: Security alerts are always on.
+
+    NotificationPreferences:
+      type: object
+      required: [categories, hideAmounts]
+      properties:
+        categories:
+          type: array
+          items:
+            type: object
+            required: [category, channels]
+            properties:
+              category:
+                $ref: '#/components/schemas/NotificationCategory'
+              channels:
+                type: array
+                description: Only the channels this category may use.
+                items:
+                  $ref: '#/components/schemas/ChannelPreference'
+        hideAmounts:
+          type: boolean
+          description: |
+            No sale or payout figures in notification text (lock screen). Proposed default: on.
+
+    NotificationPreferencesUpdate:
+      type: object
+      properties:
+        changes:
+          type: array
+          items:
+            type: object
+            required: [category, channel, enabled]
+            properties:
+              category:
+                $ref: '#/components/schemas/NotificationCategory'
+              channel:
+                $ref: '#/components/schemas/NotificationChannel'
+              enabled:
+                type: boolean
+        hideAmounts:
+          type: boolean
 
     # ── Earnings and payouts (F7) ──────────────────────────────────────────
     EarningsStatus:

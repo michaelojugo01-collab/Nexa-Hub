@@ -1239,6 +1239,159 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/notifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The in-app inbox, newest first
+     * @description One event bus on the server: modules publish events and the notification worker picks
+     *     the recipients, channels and words from the catalogue (`NotificationEvent`) and each
+     *     user's preferences. The app never decides who is told or how; it shows this list.
+     *     Batched items (several sales in a short window) come as one item with `groupCount` and
+     *     the total in the text, worked out by the server. With "hide amounts" on, titles and
+     *     bodies have no figures.
+     */
+    get: operations['listNotifications'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/notifications/unread-count': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * How many inbox items are unread (proposed)
+     * @description PROPOSED. For the Messages tab badge.
+     */
+    get: operations['getUnreadNotificationCount'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/notifications/{id}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark one item as read (proposed) */
+    post: operations['markNotificationRead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/notifications/read-all': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark every item as read (proposed) */
+    post: operations['markAllNotificationsRead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/devices': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Register this phone for push (Expo push token)
+     * @description Sent after the user allowed notifications, and again whenever the token changes.
+     *     Registering a token that belongs to another account moves it to this one (one phone,
+     *     one person at a time). The server sends pushes through Expo (FCM on Android, APNs on
+     *     iOS); the app holds no provider keys.
+     */
+    post: operations['registerDevice'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/devices/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Stop pushes to this phone (proposed)
+     * @description PROPOSED. Called on sign-out so the next person on the phone gets no alerts.
+     */
+    delete: operations['removeDevice'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/notification-preferences': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Per category and channel, with what can't be turned off (proposed)
+     * @description PROPOSED. Only categories whose events exist for this user (release modules behind
+     *     their flags are left out) and only the channels each category may use. `locked`
+     *     channels are always on, with `lockReason`.
+     */
+    get: operations['getNotificationPreferences'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Turn channels on or off per category, and hide amounts
+     * @description Turning off a locked channel (security and payout SMS and inbox, receipts by email) is
+     *     PREFERENCE_LOCKED and changes nothing.
+     */
+    patch: operations['updateNotificationPreferences'];
+    trace?: never;
+  };
   '/v1/webhooks/flutterwave': {
     parameters: {
       query?: never;
@@ -2568,6 +2721,111 @@ export interface components {
       /** @example image/jpeg */
       contentType: string;
       sizeBytes: number;
+    };
+    /**
+     * @description Preference groups and Android notification channels.
+     * @enum {string}
+     */
+    NotificationCategory: 'sales' | 'orders' | 'payouts' | 'disputes' | 'security' | 'updates';
+    /**
+     * @description SMS only for security and payouts. WhatsApp (physical orders, R5) is not here.
+     * @enum {string}
+     */
+    NotificationChannel: 'push' | 'in_app' | 'email' | 'sms';
+    /**
+     * @description The event catalogue (spec F9). `x-catalogue` gives each event's category, the channels
+     *     it may use, the channels that can't be turned off, and its module (release modules stay
+     *     hidden until their flag is on). Mirrored in `NOTIFICATION_CATALOGUE` (rules.ts); a test
+     *     keeps them equal.
+     * @enum {string}
+     */
+    NotificationEvent:
+      | 'sale'
+      | 'tip_received'
+      | 'referral_earning'
+      | 'order_paid'
+      | 'renewal'
+      | 'payout_paid'
+      | 'payout_failed'
+      | 'payout_frozen'
+      | 'refund_requested'
+      | 'refund_declined'
+      | 'refund_escalated'
+      | 'refund_decided'
+      | 'refund_completed'
+      | 'refund_failed'
+      | 'chargeback_opened'
+      | 'chargeback_closed'
+      | 'security_new_sign_in'
+      | 'security_bank_account_changed'
+      | 'drop'
+      | 'review'
+      | 'level_up';
+    /** @description Where a tap goes. Unknown types open the inbox. */
+    NotificationTarget: {
+      /** @enum {string} */
+      type: 'order' | 'dispute' | 'earnings' | 'sale' | 'payout' | 'library' | 'store' | 'inbox';
+      /** @description The order, dispute, earnings entry, payout, entitlement or store slug. */
+      id: string | null;
+    };
+    Notification: {
+      id: string;
+      event: components['schemas']['NotificationEvent'];
+      category: components['schemas']['NotificationCategory'];
+      title: string;
+      /** @description Written by the server; no figures when the user hides amounts. */
+      body: string;
+      target: components['schemas']['NotificationTarget'];
+      /** Format: date-time */
+      createdAt: string;
+      read: boolean;
+      /** @description For batched items ("5 sales today"), how many events it covers. */
+      groupCount: number | null;
+    };
+    NotificationPage: {
+      data: components['schemas']['Notification'][];
+      nextCursor: string | null;
+    };
+    UnreadCount: {
+      count: number;
+    };
+    DeviceRegistration: {
+      expoPushToken: string;
+      /** @enum {string} */
+      platform: 'ios' | 'android';
+      appVersion: string;
+    };
+    Device: {
+      id: string;
+      /** @enum {string} */
+      platform: 'ios' | 'android';
+      appVersion: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    ChannelPreference: {
+      channel: components['schemas']['NotificationChannel'];
+      enabled: boolean;
+      locked: boolean;
+      /** @example Security alerts are always on. */
+      lockReason: string | null;
+    };
+    NotificationPreferences: {
+      categories: {
+        category: components['schemas']['NotificationCategory'];
+        /** @description Only the channels this category may use. */
+        channels: components['schemas']['ChannelPreference'][];
+      }[];
+      /** @description No sale or payout figures in notification text (lock screen). Proposed default: on. */
+      hideAmounts: boolean;
+    };
+    NotificationPreferencesUpdate: {
+      changes?: {
+        category: components['schemas']['NotificationCategory'];
+        channel: components['schemas']['NotificationChannel'];
+        enabled: boolean;
+      }[];
+      hideAmounts?: boolean;
     };
     /**
      * @description pending = in the hold period; available = will go in the next payout; paid;
@@ -5127,6 +5385,259 @@ export interface operations {
       400: components['responses']['EvidenceProblem'];
       401: components['responses']['Unauthenticated'];
       429: components['responses']['RateLimited'];
+    };
+  };
+  listNotifications: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "ntf_01J0A",
+           *           "event": "sale",
+           *           "category": "sales",
+           *           "title": "5 sales today",
+           *           "body": "₦12,500 so far today. Tap to see your earnings.",
+           *           "target": {
+           *             "type": "earnings",
+           *             "id": null
+           *           },
+           *           "createdAt": "2026-11-29T10:00:00Z",
+           *           "read": false,
+           *           "groupCount": 5
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['NotificationPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getUnreadNotificationCount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The count */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadCount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  markNotificationRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The unread count after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadCount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  markAllNotificationsRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The unread count after the change (0) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnreadCount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  registerDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "expoPushToken": "ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]",
+         *       "platform": "android",
+         *       "appVersion": "1.0.0"
+         *     }
+         */
+        'application/json': components['schemas']['DeviceRegistration'];
+      };
+    };
+    responses: {
+      /** @description Registered (or updated) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Device'];
+        };
+      };
+      /** @description Not an Expo push token */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "DEVICE_TOKEN_INVALID",
+           *       "message": "This isn’t a valid push token."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  removeDevice: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Removed (also when it was already gone) */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getNotificationPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The preferences */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPreferences'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateNotificationPreferences: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "changes": [
+         *         {
+         *           "category": "sales",
+         *           "channel": "email",
+         *           "enabled": false
+         *         }
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['NotificationPreferencesUpdate'];
+      };
+    };
+    responses: {
+      /** @description The preferences after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NotificationPreferences'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      /** @description That channel is always on */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "PREFERENCE_LOCKED",
+           *       "message": "Security alerts are always on."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   flutterwaveWebhook: {
