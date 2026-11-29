@@ -22,12 +22,27 @@ expo-network, expo-linear-gradient, @expo/vector-icons, expo-dev-client, expo-se
 expo-local-authentication, expo-image-picker, @hookform/resolvers, expo-image-manipulator,
 expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-qrcode-svg,
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
-expo-screen-capture, expo-web-browser, expo-print. Local native module:
+expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device. Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. **No new libraries without asking first.**
 
 Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`.
-Add app packages with `npx expo install <pkg>` inside `apps/mobile`.
+Add app packages with `npx expo install <pkg>` inside `apps/mobile` (in the cloud container the proxy
+blocks Expo's version API: use `EXPO_OFFLINE=1 npx expo install <pkg>`, which uses the SDK's
+bundled versions). Typed routes (`apps/mobile/.expo/types/router.d.ts`, gitignored) are regenerated
+by Metro: after adding a route, run `npx expo start` once (any port) before `pnpm typecheck`.
+
+## Status (what exists, so a new session can pick up)
+
+Front ends done against the mocks: **F0–F9 and Chat** (chat is the owner's addition to the spec).
+Next: **F10** (search and discovery). No real backend yet (`apps/api` not started): everything runs
+on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
+`claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
+proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per module in
+`README.md`; screenshots in `docs/screenshots/`. Mock logins (OTP `123456`): Adaeze
+`0803 123 4567` (busy seller), Chidi `0805 555 0000` (buyer with orders, refunds, chats), Amaka
+`0807 777 0000` (seller, no sales), Tunde `0806 666 0000` (seller, one sale), Ngozi
+`0804 444 0000` (buyer over the refund limit).
 
 ## Engineering rules
 
@@ -44,6 +59,24 @@ Add app packages with `npx expo install <pkg>` inside `apps/mobile`.
   `features/earnings/Amount.tsx`. Bank account numbers are masked (•••• 1234) except on the
   confirm step, and never logged or stored. Changing the payout account needs an OTP step-up.
   No "wallet" wording (Part 9 #1 is open): all F7 text lives in `features/earnings/copy.ts`.
+- Refunds (F8): the server decides eligibility (7-day window, "substantially used", one request
+  per order, abuse limits), the amount (full price only) and every outcome. The app shows the
+  server's `allowed`/`message`/`can*` flags and never works these out (a source scan checks).
+  Never show or hint at the abuse limit. A dispute is an **order timeline with notes, not a
+  chat**. Admin decisions are Dev settings tools until the admin panel exists.
+- Notifications (F9): one event bus in the server; its worker picks recipients, channels and
+  text from the catalogue (`NOTIFICATION_CATALOGUE` in `rules.ts` = `x-catalogue` in the
+  contract; a test keeps them equal). The app never uses the catalogue: it registers the device,
+  shows the inbox (`/notifications`, the bell on Home) and handles taps through
+  `features/notifications/targets.ts`. Ask for push permission only in context (after the first
+  purchase or first sale), our card first, the OS prompt only after Yes. SMS only for security
+  and payouts. "Hide amounts" also hides chat previews.
+- Chat (owner's addition, all endpoints proposed): the **Messages tab is chat** (buyers and
+  sellers); notifications are not there. The server decides who can message whom (first
+  contact is a request, except buyer → store), flags risky messages (paying outside the app,
+  phone numbers, links) and rate limits; the app has no rules of its own and never shows phone
+  numbers or emails (scans check). Sends use a `clientMessageId` and the outbox
+  (`features/chat/outbox.ts`); polling until the backend has WebSocket/SSE.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform
@@ -86,6 +119,17 @@ Add app packages with `npx expo install <pkg>` inside `apps/mobile`.
   hosted checkout only through `features/checkout/payment-browser.ts`; after it, always the
   status screen (`/orders/[id]/status`). Open orders are kept and re-checked (`open-orders.ts`);
   push (F9) calls `handleOrderUpdate(orderId)`. Analytics through `lib/analytics.ts`.
+- Mocks: one pretend server per area in `packages/mocks/src/<area>/server.ts` (auth, stores,
+  products, library, orders, earnings, disputes, notifications, chat), wired in
+  `apps/mobile/src/lib/api/client.ts` and reset together with the auth mock. Fixtures with
+  relative dates live in `packages/mocks/src/fixtures/` (F8 orders: `refunds.ts`). Dev settings
+  has tools per area (advance time, payouts, admin decides, chargebacks, notification log, chat
+  replies). `packages/mocks` has its own Vitest tests for the rules.
+- Testing gotchas: expo-router's `renderRouter` uses fake timers (advance with
+  `jest.advanceTimersByTimeAsync` inside `act`); wait ~600 ms before pressing inside a Sheet;
+  `jest.mock` factories may only use variables named `mock…` (types too); router state leaks
+  between `renderRouter` calls in one file, so keep flow files small and split them when a
+  test starts rendering blank; zustand selectors must not build new arrays (infinite renders).
 - Web: pages stay cacheable (no cookies/headers/searchParams on the server; read `?ref` and
   the platform in client islands). Client JS only for the banner, buttons, ref box and
   analytics. Images through `next/image`. Metadata and JSON-LD built in `src/lib/seo.ts`.

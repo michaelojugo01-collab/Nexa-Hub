@@ -2,6 +2,29 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-29 — Status: F5–F9 and Chat published to the default branch
+
+1. **Published (owner's request):** the work of F5 (library), F6 (checkout), F7 (earnings),
+   F8 (refunds and disputes), F9 (notifications) and Chat was moved to the repository's
+   default branch (`claude/expo-react-native-setup-seo81t`) so new sessions start from it.
+   F6–F8 touch money (checkout, earnings, refunds): the owner asked for this push; their
+   review of those changes is still expected before anything goes live.
+2. **Where things are:** module rules in `CLAUDE.md` (with a Status section and testing
+   gotchas), every module's decisions below (newest first), try-it notes in `README.md`,
+   screenshots in `docs/screenshots/` (`f5-f9/`, `chat/`), real push setup in
+   `docs/push-setup.md`, the contract in `packages/api-contract/openapi.yaml` (v0.11; endpoints
+   not in the spec are marked `x-status: proposed`).
+3. **Defaults still "not final"** (each is one constant in a mock server): 3-day earnings hold,
+   ₦1,000 minimum payout, ₦50,000 Tier 0 limit, Monday payouts (F7); 7-day refund window,
+   > 30% used, 48 h seller answer, 7 days to ask Nexa (F8); 3-hour sales batching, hide amounts
+   > on, soft ask every 30 days at most twice (F9); 3 messages per request, 15-minute unsend,
+   > read receipts on (Chat).
+4. **Open:** Part 9 decision #1 (how funds are held: no "wallet" wording until then); the real
+   backend (`apps/api`), admin panel, moderation queue (F12), WebSocket chat, real FCM/APNs,
+   email and SMS sending. Small follow-up: the attached-product label in chat says "View
+   product"; it should name the product.
+5. **Next module:** F10 (search and discovery).
+
 ## 2026-11-29 — Chat (owner's addition to the spec; front end)
 
 Approved with the proposed defaults. Not in the spec: every endpoint is **proposed**.
