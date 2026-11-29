@@ -17,8 +17,9 @@ export const copy = {
     sms: 'SMS',
   } satisfies Record<NotificationChannel, string>,
   inbox: {
-    title: 'Messages',
-    section: 'Notifications',
+    title: 'Notifications',
+    bell: 'Notifications',
+    bellUnread: (n: number) => (n === 1 ? '1 unread notification' : `${n} unread notifications`),
     markAll: 'Mark all as read',
     today: 'Today',
     yesterday: 'Yesterday',
@@ -29,8 +30,6 @@ export const copy = {
     stale: 'Couldn’t refresh your notifications.',
     unread: 'Unread',
     settings: 'Notification settings',
-    broadcastsTitle: 'Creator channels',
-    broadcastsBody: 'Posts from creators you follow will show here.',
   },
   softAsk: {
     first_purchase: {

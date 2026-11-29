@@ -2,6 +2,28 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-29 — Messages tab is for chat; notifications move to a bell (owner's change)
+
+**Changes the spec.** Part 1's navigation map says the Messages tab holds "creator broadcast
+channels, members-only posts, notification inbox. No buyer DMs." The owner decided the Messages
+tab is for **chat**: buyers with sellers, buyers with buyers, sellers with sellers.
+
+1. **Notifications moved** out of the Messages tab to their own screen, `/notifications`, opened
+   from a **bell with the unread count** on the Home header. The Messages tab no longer has a
+   badge. Taps on notifications with no known target open `/notifications`.
+2. **Messages tab today:** an empty state ("Chats with buyers and sellers will show up here").
+   **Chat itself is not built:** it is a new module (not in the spec's endpoint list) and needs
+   its own plan and approval: endpoints, real-time delivery, blocking and reporting,
+   moderation, abuse and fraud controls (off-platform payment scams), media, and privacy.
+3. **Still true:** a refund dispute stays an order timeline with notes, not a chat (F8).
+   Notifications are alerts, not messages.
+4. **Open:** where creator broadcast channels and members-only posts (R3) go, now that Messages
+   is chat. They are behind the off-by-default `memberships` flag; the placeholder card was
+   removed from the inbox.
+5. **Fixed on the way:** `/disputes` and `/notifications` (and `/orders`) were missing from the
+   app's deep-link route list and the reserved store links, so a link to them could have been
+   read as a store.
+
 ## 2026-11-29 — F9 Notifications (front end)
 
 1. **Contract v0.10.** From the spec: `GET /v1/notifications` (cursor; `id, event, category,

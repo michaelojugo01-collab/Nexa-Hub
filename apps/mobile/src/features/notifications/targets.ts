@@ -14,11 +14,11 @@ const TYPES: NotificationTarget['type'][] = [
   'inbox',
 ];
 
-/** Where a notification's target opens. Anything unknown or incomplete opens the inbox. */
+/** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
 export function hrefFor(target: unknown): Href {
   const t = (target ?? {}) as Partial<NotificationTarget>;
   const id = typeof t.id === 'string' && t.id ? encodeURIComponent(t.id) : null;
-  if (!t.type || !TYPES.includes(t.type)) return '/messages';
+  if (!t.type || !TYPES.includes(t.type)) return '/notifications';
   switch (t.type) {
     case 'order':
       return id ? `/orders/${id}` : '/orders';
@@ -33,9 +33,9 @@ export function hrefFor(target: unknown): Href {
     case 'library':
       return id ? `/library/${id}` : '/library';
     case 'store':
-      return id ? `/store/${id}` : '/messages';
+      return id ? `/store/${id}` : '/notifications';
     default:
-      return '/messages';
+      return '/notifications';
   }
 }
 

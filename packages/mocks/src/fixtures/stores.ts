@@ -284,6 +284,9 @@ export const reservedSlugs = [
   'downloads',
   'seller',
   'checkout',
+  'orders',
+  'disputes',
+  'notifications',
   'search',
   // Public web pages and files (F3): nexahub.app/{slug} must never clash with them
   'sitemap',

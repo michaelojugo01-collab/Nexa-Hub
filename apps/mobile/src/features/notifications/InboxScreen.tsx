@@ -5,9 +5,9 @@ import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactElement } from 'react';
 import { Pressable, RefreshControl, Text, View } from 'react-native';
 
-import { Button, Card, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import { Button, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import { ItemHeader } from '@/features/library/ItemHeader';
 import { isOfflineError } from '@/lib/api/error-message';
-import { useFeatureFlag } from '@/lib/flags';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -47,10 +47,9 @@ function timeLabel(iso: string) {
     : d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
-/** Messages tab: the notifications inbox (creator channels are R3, behind a flag). No DMs. */
+/** /notifications: the inbox, opened from the bell on Home (not the Messages tab, which is for chat). */
 export function InboxScreen() {
   const online = useOnline();
-  const broadcasts = useFeatureFlag('memberships');
   const inbox = useInbox();
   const unread = useUnreadCount(true).data ?? 0;
   const markAll = useMarkAllRead();
@@ -100,21 +99,8 @@ export function InboxScreen() {
   }
 
   const header = (
-    <View className="gap-3 px-4 pb-2 pt-4">
-      <View className="flex-row items-center justify-between">
-        <Text accessibilityRole="header" className="text-2xl font-bold text-text">
-          {copy.inbox.title}
-        </Text>
-        <SettingsButton />
-      </View>
-      {broadcasts ? (
-        <Card className="gap-1" testID="inbox-broadcasts">
-          <Text className="text-base font-semibold text-text">{copy.inbox.broadcastsTitle}</Text>
-          <Text className="text-sm text-text-muted">{copy.inbox.broadcastsBody}</Text>
-        </Card>
-      ) : null}
-      <View className="flex-row items-center justify-between">
-        <Text className="text-base font-semibold text-text">{copy.inbox.section}</Text>
+    <View className="gap-3 px-4 pb-2 pt-2">
+      <View className="flex-row items-center justify-end">
         {unread > 0 ? (
           <Button
             label={copy.inbox.markAll}
@@ -135,7 +121,12 @@ export function InboxScreen() {
   );
 
   return (
-    <Screen padded={false} edges={['top']} testID="messages-screen">
+    <Screen padded={false} edges={['top']} testID="notifications-screen">
+      <ItemHeader
+        title={copy.inbox.title}
+        right={<SettingsButton />}
+        testID="notifications-header"
+      />
       {empty ? (
         <View className="flex-1">
           {header}

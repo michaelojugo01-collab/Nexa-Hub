@@ -127,9 +127,7 @@ describe('refunds and disputes (F8): the server decides', () => {
 });
 
 describe('notifications (F9): the server decides', () => {
-  const files = sources.filter(
-    (f) => /features[/\\]notifications[/\\]/.test(f) || /app[/\\]\(tabs\)[/\\]messages/.test(f),
-  );
+  const files = sources.filter((f) => /features[/\\]notifications[/\\]/.test(f));
   const code = (file: string) =>
     readFileSync(file, 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -152,7 +150,7 @@ describe('notifications (F9): the server decides', () => {
     }
   });
 
-  it('has no buyer DMs in Messages', () => {
+  it('the notifications inbox is a list of alerts, not a chat', () => {
     const text = files.map(code).join('\n');
     expect(text).not.toMatch(/\bchat\b|direct message|\bDMs?\b|conversation|send a message/i);
   });

@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { SellerTodayCard } from '@/features/earnings/SellerTodayCard';
 import { LibraryShortcut } from '@/features/library/LibraryShortcut';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 
 import { FeaturedStores } from './FeaturedStores';
 import { isHomeEmpty, toHomeItems, type HomeItem } from './home-items';
@@ -17,11 +18,14 @@ import { HomeSkeleton } from './HomeSkeleton';
 
 function Header() {
   return (
-    <View className="px-4 pb-2 pt-4">
-      <Text accessibilityRole="header" className="text-3xl font-bold text-text">
-        Nexa Hub
-      </Text>
-      <Text className="text-sm text-text-muted">Discover Nigerian creators and sellers</Text>
+    <View className="flex-row items-start gap-2 px-4 pb-2 pt-4">
+      <View className="flex-1">
+        <Text accessibilityRole="header" className="text-3xl font-bold text-text">
+          Nexa Hub
+        </Text>
+        <Text className="text-sm text-text-muted">Discover Nigerian creators and sellers</Text>
+      </View>
+      <NotificationBell />
     </View>
   );
 }

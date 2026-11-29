@@ -4,7 +4,6 @@ import { useEffect, type ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
-import { useUnreadCount } from '@/features/notifications/use-notifications';
 import { isSeller } from '@/features/profile/is-seller';
 import { useReturnTo } from '@/features/stores/return-to';
 import { useAuthStore } from '@/stores/auth-store';
@@ -32,8 +31,6 @@ export default function TabsLayout() {
   const seller = isSeller(useAuthStore((s) => s.user));
   // Refund requests and bank disputes waiting for the seller (counted by the server).
   const attention = useNeedsAttention(seller).data ?? 0;
-  // Unread notifications, refreshed on open, on foreground and when a push arrives.
-  const unread = useUnreadCount(useAuthStore((s) => s.status === 'signedIn')).data ?? 0;
 
   // A new account that signed up from a store page goes back there after onboarding.
   useEffect(() => {
@@ -85,7 +82,6 @@ export default function TabsLayout() {
         options={{
           title: 'Messages',
           tabBarButtonTestID: 'tab-messages',
-          tabBarBadge: unread > 0 ? unread : undefined,
           tabBarIcon: tabIcon('chatbubbles', 'chatbubbles-outline'),
         }}
       />
