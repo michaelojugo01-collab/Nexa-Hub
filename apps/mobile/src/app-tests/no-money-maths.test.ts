@@ -71,3 +71,57 @@ describe('earnings wording (Part 9 decision #1 is open)', () => {
     }
   });
 });
+
+describe('refunds and disputes (F8): the server decides', () => {
+  const refundFiles = sources.filter(
+    (f) => /features[/\\]disputes[/\\]/.test(f) || f.endsWith('OrderDetailScreen.tsx'),
+  );
+  const code = (file: string) =>
+    readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '');
+
+  it('scans the refund screens', () => {
+    expect(refundFiles.length).toBeGreaterThan(8);
+  });
+
+  it('never works out eligibility or a refund amount in the app', () => {
+    const rules = [
+      /REFUND_WINDOW_DAYS|SUBSTANTIAL_USE|ABUSE_LIMIT/, // the server's rule constants
+      /\b7\s*\*\s*(24|86_?400|DAY)/, // a 7-day window
+      /\b48\s*\*/, // a 48-hour deadline
+      /pageCount|positionSec|durationSec|downloadsUsed/, // usage numbers to judge
+      /\b(sellerNet|priceKobo|feeKobo)\b/, // amounts to work a refund out from
+      /(paidAt|orderedAt|respondBy)\)?\s*[-+<>]\s*\w/, // date maths on the order
+    ];
+    for (const file of refundFiles) {
+      const text = code(file);
+      for (const rule of rules) {
+        expect({ file: relative(root, file), rule: String(rule), hit: rule.test(text) }).toEqual({
+          file: relative(root, file),
+          rule: String(rule),
+          hit: false,
+        });
+      }
+    }
+  });
+
+  it('never shows or hints at the refund abuse limit', () => {
+    const text = refundFiles.map(code).join('\n');
+    expect(text).not.toMatch(/\babuse|\bthreshold|refund rate|too many refunds|refunds left/i);
+  });
+
+  it('has no chat: no messaging words, routes or endpoints, only timeline notes', () => {
+    const text = refundFiles.map(code).join('\n');
+    expect(text).not.toMatch(
+      /\bchat\b|conversation|direct message|\bDMs?\b|\breply\b|typing…|\/messages/i,
+    );
+    const client = readFileSync(join(root, '../../../packages/api-contract/src/client.ts'), 'utf8');
+    expect(client).not.toMatch(/disputes\/[^'`]*\/(messages|chat|replies)/);
+    expect(readdirSync(join(root, 'app/disputes')).sort()).toEqual([
+      '[id].tsx',
+      '_layout.tsx',
+      'index.tsx',
+    ]);
+  });
+});

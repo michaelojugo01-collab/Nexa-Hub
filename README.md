@@ -91,6 +91,17 @@ payout (paid, failed → retrying → paid, or frozen). Other sellers: **Tunde**
 one sale, no bank account) and **Adaeze** (five months of history). Statements: Earnings →
 Statement (PDF or CSV through the share sheet).
 
+**Refunds and disputes (F8) with mocks:** sign in as **Chidi** (`0805 555 0000`): Profile →
+Orders has orders in every refund state (Adire Textile Mockups: inside the window; Kente
+wallpapers: outside it; Aso-Ebi guide: 10 of 12 pages read; Fashion Business OS: refunded;
+Gele tutorial: with Nexa; Bridal Party set: waiting for the seller). Open one → Report a
+problem → reason → Send. Profile → My requests lists them. **Adaeze** (`0803 123 4567`) sees a
+badge on the Store tab and "Needs your attention" on the dashboard: approve or decline there.
+**Ngozi** (`0804 444 0000`) is over the refund limit (server-only, never shown) and has a bank
+dispute on Adaeze's Ankara pack. Dev settings → Refunds and disputes: Nexa decides (refund / no
+refund), chargeback won/lost, the next provider refund fails, retry. "Advance time" (Earnings)
+also moves the 48-hour seller deadline and the 7-day window.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

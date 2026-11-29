@@ -218,8 +218,7 @@ export function OrderHelpScreen() {
       <ItemHeader title="Help with an order" testID="order-help-header" />
       <View className="gap-3 p-4">
         <Text className="text-base text-text">
-          To ask for a refund, open the order and tap “Report a problem”. Support chat is coming
-          soon.
+          To ask for a refund, open the order and tap “Report a problem”. Support is coming soon.
         </Text>
         <Text className="text-sm text-text-muted">
           If a payment left your account but the item isn’t in your library after an hour, keep your

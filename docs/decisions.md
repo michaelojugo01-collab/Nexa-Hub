@@ -2,6 +2,59 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-29 — F8 Orders, refunds and disputes (front end)
+
+**Money-related: needs your review before merging.** The mock is a pretend server: the real
+refund goes through the provider and reverses the ledger.
+
+1. **Contract v0.9.** From the spec: `POST /v1/orders/{id}/refund-request` (reason, details,
+   evidence ids; optional Idempotency-Key), `GET` and `POST /v1/disputes/{id}/evidence`. The
+   order response gains `timeline` (every state change: `actor` buyer/seller/admin/system,
+   `type`, `at`, optional `note` and evidence) and `dispute` (the latest case). **Proposed:**
+   `GET /v1/orders/{id}/refund-eligibility?reason=` (allowed or not, code, message, deadline),
+   `GET /v1/disputes?role=buyer|seller&status=open|escalated|closed` (cursor, plus a server
+   `needsAttention` count for the badge), `GET /v1/disputes/{id}`, `POST …/respond`
+   (approve / decline with a reason and photos), `POST …/notes`, `POST …/escalate`,
+   `POST …/cancel`, `POST /v1/evidence/uploads` (pre-signed PUT, like store images). Error
+   codes: `REFUND_WINDOW_CLOSED`, `CONTENT_SUBSTANTIALLY_USED`, `REFUND_ALREADY_REQUESTED`,
+   `REFUND_NOT_ALLOWED`, `ORDER_NOT_ELIGIBLE` (409), `EVIDENCE_TOO_LARGE`,
+   `EVIDENCE_TYPE_NOT_ALLOWED`, `EVIDENCE_LIMIT_REACHED` (400), `RESPONSE_DEADLINE_PASSED`,
+   `DISPUTE_NOT_OPEN` (409). F7 gains an `on_hold` entry status and `summary.onHold`.
+2. **States (approved):** requested → seller_approved | seller_declined | escalated (no answer);
+   seller_declined → escalated (buyer asks Nexa) | closed (not asked in time); escalated →
+   decided_refund | decided_no_refund (final); approved/decided_refund → refunding → refunded |
+   refund_failed (retried); requested/seller_declined/escalated → cancelled (buyer);
+   chargeback_open → refunded (lost) | closed (won). Order (Part 5): escalated and
+   chargeback_open → `disputed`; refunded → `refunded`; closed, cancelled and
+   decided_no_refund put the order back.
+3. **Defaults, NOT final:** 7-day window from payment (decision #5); "substantially used" =
+   more than 30% of pages or minutes, or any download, or a link that was opened (not applied
+   to "Didn't get access" or "Charged twice"); seller has 48 hours, then it goes to Nexa
+   automatically; 7 days to ask Nexa after a decline; a failed provider refund retries after
+   an hour; evidence images only (JPEG/PNG/WebP), 10 MB each, 5 per side per case. All in
+   `packages/mocks/src/disputes/server.ts`; the app never uses them (a source scan checks).
+4. **Full refunds only.** The amount is the order price, from the server. A completed refund
+   does everything once: order refunded, entitlement revoked (F5 "You were refunded"), one
+   negative earnings entry for the seller (a refund of a sale still pending nets out inside
+   pending), timeline events, notifications for both sides (`MockDisputeServer.onNotify`, the
+   F9 hook). Repeating it adds nothing (tests).
+5. **Abuse limit:** server-only. One mock buyer (Ngozi) gets `REFUND_NOT_ALLOWED` with a
+   neutral message; no thresholds, rates or counts anywhere in the app (a scan checks).
+6. **Not a chat:** notes are timeline entries for Nexa and the other side to read; no
+   replies, no messaging endpoints or routes (a scan checks).
+7. **Chargebacks** are a separate case kind, clearly marked "The buyer's bank opened a
+   dispute"; the sale is held (`on_hold`) if not yet paid out; lost → a reversal entry, won →
+   the hold is released.
+8. **Admin = Dev settings** (no admin panel yet): Nexa decides refund / no refund with a note,
+   chargeback won/lost, the next provider refund fails, retry. "Advance time" (F7) moves the
+   deadlines and the window.
+9. **Fixtures** (relative to now, shared by the orders, library, earnings and disputes mocks):
+   Chidi has orders inside the window, outside it, heavily used, refunded, with Nexa and
+   waiting for Adaeze; new login **Ngozi Eze** (`0804 444 0000`). Older F5/F6 mock tests skip
+   these fixture orders. Fixed on the way: F7's seeded refunds were overwriting their own sales.
+10. **Not built:** chat, partial refunds, the admin panel, real provider refunds and chargeback
+    webhooks, physical/service orders, push (F9), reviews and the reports moderation queue.
+
 ## 2026-11-28 — F7 Earnings and payouts (front end)
 
 **Money-related: needs your review before merging.** There is **no ledger** here: the mock is a
