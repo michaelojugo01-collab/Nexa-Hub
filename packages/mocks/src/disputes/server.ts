@@ -266,13 +266,15 @@ export class MockDisputeServer {
   private ensureLoaded() {
     this.loaded ??= this.options.persistence
       .load()
-      .then(async (json) => {
+      .then((json) => {
         if (json) this.db = { ...this.fresh(), ...(JSON.parse(json) as Partial<Db>) };
-        await this.syncFixtureOrders();
       })
       .catch(() => {
         this.db = this.fresh();
-      });
+      })
+      // Always, even when saved state couldn't be read (e.g. web): orders match their cases.
+      .then(() => this.syncFixtureOrders())
+      .catch(() => logger.warn('Mock disputes could not sync fixture orders'));
     return this.loaded;
   }
 
