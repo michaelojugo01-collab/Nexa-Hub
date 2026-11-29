@@ -46,6 +46,14 @@ export const queryKeys = {
   payout: (id: string) => ['earnings', 'payouts', 'one', id] as const,
   payoutAccount: ['earnings', 'payout-account'] as const,
   banks: ['banks'] as const,
+  /** Chat (owner's addition). Prefix ['chat'] refreshes lists, chats and the badge. */
+  chat: ['chat'] as const,
+  conversationList: (folder: string) => ['chat', 'list', folder] as const,
+  conversation: (id: string) => ['chat', 'one', id] as const,
+  messages: (id: string) => ['chat', 'messages', id] as const,
+  chatUnread: ['chat', 'unread'] as const,
+  chatSettings: ['chat', 'settings'] as const,
+  blocks: ['chat', 'blocks'] as const,
   /** Notifications (F9). Prefix ['notifications'] refreshes the inbox, badge and settings. */
   notifications: ['notifications'] as const,
   notificationList: ['notifications', 'list'] as const,

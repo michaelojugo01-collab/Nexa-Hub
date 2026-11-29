@@ -20,6 +20,8 @@ import { queryKeys } from '@/lib/api/query-keys';
 import { cn } from '@/lib/cn';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
+import { copy as chatCopy } from '@/features/chat/copy';
+import { StartChatButton } from '@/features/chat/StartChatButton';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { ShareStoreSheet } from './ShareStoreSheet';
@@ -241,6 +243,14 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                       </Text>
                     ) : null}
                     <View className="flex-1" />
+                    {signedIn && !store.isOwner ? (
+                      <StartChatButton
+                        to={{ storeSlug: store.slug }}
+                        label={chatCopy.start.messageStore}
+                        size="sm"
+                        testID="store-message"
+                      />
+                    ) : null}
                     <Pressable
                       onPress={() => setSharing(true)}
                       accessibilityRole="button"

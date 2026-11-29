@@ -18,6 +18,7 @@ import { logout } from '@/lib/auth/session';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
 
@@ -184,6 +185,13 @@ export function ProfileScreen() {
           subtitle={notificationCopy.prefs.profileSubtitle}
           onPress={() => router.push('/account/notifications')}
           testID="profile-notifications"
+        />
+        <ListItem
+          icon="eye-off-outline"
+          title={chatCopy.privacy.title}
+          subtitle={chatCopy.privacy.profileSubtitle}
+          onPress={() => router.push('/account/privacy')}
+          testID="profile-privacy"
         />
         <ListItem
           icon="lock-closed-outline"

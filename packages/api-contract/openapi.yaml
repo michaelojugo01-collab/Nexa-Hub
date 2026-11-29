@@ -6096,9 +6096,11 @@ components:
       properties:
         to:
           type: object
-          description: A person (userId) or a store (storeSlug).
+          description: A person (userId or username, from a public profile) or a store (storeSlug).
           properties:
             userId:
+              type: string
+            username:
               type: string
             storeSlug:
               type: string

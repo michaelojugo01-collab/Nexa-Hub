@@ -10,6 +10,8 @@ import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
 import { useReturnTo } from '@/features/stores/return-to';
 import { useAuthStore } from '@/stores/auth-store';
+import { copy as chatCopy } from '@/features/chat/copy';
+import { StartChatButton } from '@/features/chat/StartChatButton';
 
 import { ProductBuyerView } from './ProductBuyerView';
 
@@ -118,6 +120,17 @@ export function ProductScreen() {
           store: p.storeInfo,
         }}
         onBuy={() => buy(p.id)}
+        secondary={
+          signedIn && p.viewer && !p.viewer.isOwnProduct ? (
+            <StartChatButton
+              to={{ storeSlug: p.storeInfo.slug }}
+              context={{ productId: p.id }}
+              label={chatCopy.start.askSeller}
+              variant="ghost"
+              testID="product-ask-seller"
+            />
+          ) : undefined
+        }
         action={
           p.viewer?.isOwnProduct ? (
             <Text

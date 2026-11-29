@@ -112,7 +112,11 @@ describe('refunds and disputes (F8): the server decides', () => {
   });
 
   it('has no chat: no messaging words, routes or endpoints, only timeline notes', () => {
-    const text = refundFiles.map(code).join('\n');
+    // The dispute screens only (the order screen links to the separate seller chat).
+    const text = refundFiles
+      .filter((f) => /features[/\\]disputes[/\\]/.test(f))
+      .map(code)
+      .join('\n');
     expect(text).not.toMatch(
       /\bchat\b|conversation|direct message|\bDMs?\b|\breply\b|typing…|\/messages/i,
     );
@@ -149,5 +153,4 @@ describe('notifications (F9): the server decides', () => {
       });
     }
   });
-
 });

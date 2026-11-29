@@ -625,7 +625,12 @@ export class MockChatServer {
     const { user, error } = await this.me(authorization);
     if (error) return error;
     const me = user.id;
-    const to = (body.to ?? {}) as { userId?: unknown; storeSlug?: unknown };
+    const to = (body.to ?? {}) as { userId?: unknown; username?: unknown; storeSlug?: unknown };
+    if (typeof to.username === 'string') {
+      const u = await this.options.auth.findUserByUsername(to.username.toLowerCase());
+      if (!u) return err(404, 'NOT_FOUND', 'We couldn’t find that person.');
+      to.userId = u.id;
+    }
     let other: string | null = null;
     let storeSlug: string | null = null;
     if (typeof to.storeSlug === 'string') {

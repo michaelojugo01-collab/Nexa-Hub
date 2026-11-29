@@ -12,6 +12,7 @@ const TYPES: NotificationTarget['type'][] = [
   'library',
   'store',
   'inbox',
+  'conversation',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -32,6 +33,8 @@ export function hrefFor(target: unknown): Href {
       return id ? `/seller/payout-history/${id}` : '/seller/payout-history';
     case 'library':
       return id ? `/library/${id}` : '/library';
+    case 'conversation':
+      return id ? `/chat/${id}` : '/messages';
     case 'store':
       return id ? `/store/${id}` : '/notifications';
     default:

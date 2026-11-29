@@ -8,6 +8,8 @@ import { track } from '@/lib/analytics';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { toast } from '@/stores/toast-store';
 
+import { refreshChat, useOpenChat } from '@/features/chat/use-chat';
+
 import { setUpChannels } from './channels';
 import { copy } from './copy';
 import { registerPushDevice, watchPushToken } from './push-device';
@@ -74,7 +76,15 @@ export function NotificationHost() {
     const stopToken = watchPushToken();
     const received = Notifications.addNotificationReceivedListener((n) => {
       const { title, body, data } = n.request.content;
-      refreshNotifications();
+      const target = (data as PushData | undefined)?.target as
+        { type?: string; id?: string } | undefined;
+      if (target?.type === 'conversation') {
+        refreshChat(target.id);
+        // Already reading that chat: the message just appears, no toast.
+        if (useOpenChat.getState().id === target.id) return;
+      } else {
+        refreshNotifications();
+      }
       toast.show([title, body].filter(Boolean).join(' — '), 'info', () =>
         opened(data as PushData, 'foreground'),
       );

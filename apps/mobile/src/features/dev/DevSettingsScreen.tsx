@@ -5,6 +5,7 @@ import { Platform, Switch, Text, View } from 'react-native';
 import { Button, Card, Input, ListItem, Screen } from '@/components';
 import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
+import { ChatDevTools } from './ChatDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -194,6 +195,7 @@ export function DevSettingsScreen() {
 
         {user ? <EarningsDevTools userId={user.id} /> : null}
         {user ? <DisputeDevTools /> : null}
+        {user ? <ChatDevTools userId={user.id} /> : null}
         <Button
           label="Notification log (F9)"
           variant="secondary"

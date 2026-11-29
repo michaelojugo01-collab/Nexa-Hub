@@ -3214,9 +3214,10 @@ export interface components {
       nextCursor: string | null;
     };
     ConversationCreate: {
-      /** @description A person (userId) or a store (storeSlug). */
+      /** @description A person (userId or username, from a public profile) or a store (storeSlug). */
       to: {
         userId?: string;
+        username?: string;
         storeSlug?: string;
       };
       context?: {

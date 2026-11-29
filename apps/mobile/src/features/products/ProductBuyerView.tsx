@@ -47,6 +47,7 @@ export function ProductBuyerView({
   buyDisabled = false,
   footer,
   action,
+  secondary,
   testID = 'buyer-view',
 }: {
   product: BuyerViewProduct;
@@ -55,6 +56,8 @@ export function ProductBuyerView({
   footer?: React.ReactNode;
   /** Replaces the Buy button (e.g. "Open in library" when the viewer owns it). */
   action?: React.ReactNode;
+  /** Under the main action (e.g. "Ask the seller"). */
+  secondary?: React.ReactNode;
   testID?: string;
 }) {
   const facts = [
@@ -109,6 +112,7 @@ export function ProductBuyerView({
             testID={`${testID}-buy`}
           />
         )}
+        {secondary}
         <Text className="text-xs text-text-muted">{modeWords[product.contentMode].buyer}</Text>
         {product.description ? (
           <Text className="text-base text-text">{product.description}</Text>

@@ -3,6 +3,7 @@ import { router, Tabs } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 
+import { useChatUnread } from '@/features/chat/use-chat';
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
 import { isSeller } from '@/features/profile/is-seller';
 import { useReturnTo } from '@/features/stores/return-to';
@@ -31,6 +32,8 @@ export default function TabsLayout() {
   const seller = isSeller(useAuthStore((s) => s.user));
   // Refund requests and bank disputes waiting for the seller (counted by the server).
   const attention = useNeedsAttention(seller).data ?? 0;
+  // Unread chats plus message requests (server count).
+  const chats = useChatUnread(useAuthStore((s) => s.status === 'signedIn')).data ?? 0;
 
   // A new account that signed up from a store page goes back there after onboarding.
   useEffect(() => {
@@ -82,6 +85,7 @@ export default function TabsLayout() {
         options={{
           title: 'Messages',
           tabBarButtonTestID: 'tab-messages',
+          tabBarBadge: chats > 0 ? chats : undefined,
           tabBarIcon: tabIcon('chatbubbles', 'chatbubbles-outline'),
         }}
       />

@@ -35,6 +35,7 @@ const APP_ROUTES = new Set([
   'orders',
   'disputes',
   'notifications',
+  'chat',
 ]);
 
 const PRODUCT_SLUG = /^(?!.*--)[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;

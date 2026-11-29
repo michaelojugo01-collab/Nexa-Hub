@@ -4,6 +4,10 @@ import { Text, View } from 'react-native';
 import { Avatar, Button, EmptyState, ErrorState, Skeleton } from '@/components';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 
+import { copy as chatCopy } from '@/features/chat/copy';
+import { StartChatButton } from '@/features/chat/StartChatButton';
+import { useAuthStore } from '@/stores/auth-store';
+
 import { LinkScreenFrame } from './LinkScreenFrame';
 import { usePublicProfile } from './use-public-profile';
 
@@ -12,6 +16,8 @@ export function UserProfilePlaceholderScreen() {
   const params = useLocalSearchParams<{ username: string }>();
   const username = (params.username ?? '').toLowerCase();
   const query = usePublicProfile(username);
+  const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
+  const me = useAuthStore((s) => s.user?.username ?? null);
 
   let body;
   if (query.isPending) {
@@ -61,6 +67,13 @@ export function UserProfilePlaceholderScreen() {
               router.push({ pathname: '/store/[slug]', params: { slug: profile.store!.slug } })
             }
             testID="user-visit-store"
+          />
+        ) : null}
+        {signedIn && me !== profile.username ? (
+          <StartChatButton
+            to={{ username: profile.username }}
+            label={chatCopy.start.messagePerson}
+            testID="user-message"
           />
         ) : null}
       </View>

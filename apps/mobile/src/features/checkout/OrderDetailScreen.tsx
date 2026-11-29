@@ -3,6 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton } from '@/components';
+import { copy as chatCopy } from '@/features/chat/copy';
+import { StartChatButton } from '@/features/chat/StartChatButton';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { Timeline } from '@/features/disputes/Timeline';
 import { ItemHeader } from '@/features/library/ItemHeader';
@@ -86,6 +88,15 @@ export function OrderDetailScreen() {
             label={phase === 'pending' ? 'Check status' : 'Pay again'}
             onPress={() => router.push({ pathname: '/orders/[id]/status', params: { id: o.id } })}
             testID="order-detail-status"
+          />
+        ) : null}
+        {phase === 'paid' || phase === 'refunded' || phase === 'disputed' ? (
+          <StartChatButton
+            to={{ storeSlug: o.item.store.slug }}
+            context={{ orderId: o.id }}
+            label={chatCopy.start.messageSeller}
+            variant="secondary"
+            testID="order-detail-message-seller"
           />
         ) : null}
         {o.dispute ? (

@@ -79,7 +79,7 @@ describe('notifications (F9): inbox, settings and the bell', () => {
     ).toHaveLength(2);
     // The Messages tab no longer shows notifications.
     await act(async () => appRouter.navigate('/messages'));
-    expect(await find('messages-empty')).toHaveTextContent(/Chats with buyers and sellers/);
+    expect(await find('chats-list')).toBeTruthy();
     expect(screen.queryByTestId('inbox-list')).toBeNull();
   });
 
