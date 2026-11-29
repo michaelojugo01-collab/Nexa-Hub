@@ -1,9 +1,15 @@
-import type { ListProductsQuery } from '@nexa/api-contract';
+import type { ListProductsQuery, SearchKind, SearchQuery } from '@nexa/api-contract';
 
 /** All query keys in one place so invalidation stays consistent. */
 export const queryKeys = {
   me: ['me'] as const,
   discoverHome: ['discover', 'home'] as const,
+  /** F10. One key per kind and query: an old search can never overwrite a newer one. */
+  search: (kind: SearchKind, query: Omit<SearchQuery, 'kind' | 'cursor' | 'limit'>) =>
+    ['search', kind, query] as const,
+  searchSuggestions: (q: string) => ['search', 'suggestions', q] as const,
+  trending: ['discover', 'trending'] as const,
+  newArrivals: ['discover', 'new'] as const,
   categories: ['discover', 'categories'] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,

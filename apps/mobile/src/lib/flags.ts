@@ -19,6 +19,12 @@ export const defaultFlags = {
   reviews: false,
   /** Earner levels (R12): level-up notifications. */
   earnerLevels: false,
+  /** Leaderboards on Discover (R12): top creators and trending products. */
+  leaderboards: false,
+  /** Featured collections on Discover (R10). */
+  featuredCollections: false,
+  /** Student marketplace on Discover (R7). */
+  studentMarketplace: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;

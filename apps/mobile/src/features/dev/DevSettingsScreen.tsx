@@ -1,12 +1,14 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Switch, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
-import { Button, Card, Input, ListItem, Screen } from '@/components';
+import { Button, Card, Input, Screen } from '@/components';
 import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
+import { SearchDevTools } from './SearchDevTools';
+import { Toggle } from './Toggle';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
@@ -19,41 +21,8 @@ import { fixtureUsers, MOCK_OTP_CODE, type PayoutRunOutcome } from '@nexa/mocks'
 import { useMockControl } from '@/mocks/mock-control';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import SmsRetriever from '../../../modules/sms-retriever';
-
-function Toggle({
-  title,
-  subtitle,
-  value,
-  onChange,
-  testID,
-}: {
-  title: string;
-  subtitle: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-  testID: string;
-}) {
-  const { colors } = useTheme();
-  return (
-    <ListItem
-      title={title}
-      subtitle={subtitle}
-      right={
-        <Switch
-          value={value}
-          onValueChange={onChange}
-          trackColor={{ true: colors.primary, false: colors.borderStrong }}
-          thumbColor={colors.surface}
-          accessibilityLabel={title}
-          testID={testID}
-        />
-      }
-    />
-  );
-}
 
 /** Dev-only tools for exercising F1 states against the mock backend. */
 export function DevSettingsScreen() {
@@ -235,6 +204,8 @@ export function DevSettingsScreen() {
             testID="dev-refund-newest"
           />
         ) : null}
+
+        <SearchDevTools />
 
         <Card flush className="px-4">
           <Toggle

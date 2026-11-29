@@ -5,6 +5,7 @@ import { createMockFetch, discoverHome, type MockFetchOptions } from '@nexa/mock
 import { renderWithProviders } from '@/test/render';
 
 import { HomeScreen } from '../HomeScreen';
+import { clearHomeCache } from '@/lib/home-cache';
 
 // Route the app's API client through the mock layer, configured per test.
 const mockApi: { getDiscoverHome: () => Promise<unknown> } = {
@@ -35,6 +36,7 @@ const firstStore = sectionItems('stores')[0] as { slug: string; name: string };
 describe('HomeScreen', () => {
   beforeEach(() => {
     mockOnline = true;
+    clearHomeCache();
   });
 
   it('shows a skeleton while loading, then the feed from the fixtures', async () => {
