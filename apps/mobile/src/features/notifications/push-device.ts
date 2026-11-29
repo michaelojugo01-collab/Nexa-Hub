@@ -20,12 +20,15 @@ function projectId(): string | undefined {
 }
 
 async function send(token: string) {
+  const previous = await secureStorage.getPushDeviceId();
   const device = await api.registerDevice({
     expoPushToken: token,
     platform: Platform.OS === 'ios' ? 'ios' : 'android',
     appVersion: Constants.expoConfig?.version ?? 'unknown',
   });
   await secureStorage.setPushDeviceId(device.id);
+  // A new token for this phone replaces the old registration.
+  if (previous && previous !== device.id) await api.removeDevice(previous).catch(() => undefined);
   return device;
 }
 

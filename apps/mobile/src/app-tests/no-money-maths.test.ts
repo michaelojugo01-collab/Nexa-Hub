@@ -125,3 +125,35 @@ describe('refunds and disputes (F8): the server decides', () => {
     ]);
   });
 });
+
+describe('notifications (F9): the server decides', () => {
+  const files = sources.filter(
+    (f) => /features[/\\]notifications[/\\]/.test(f) || /app[/\\]\(tabs\)[/\\]messages/.test(f),
+  );
+  const code = (file: string) =>
+    readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '');
+
+  it('scans the notification screens', () => {
+    expect(files.length).toBeGreaterThan(6);
+  });
+
+  it('never decides who is told or on which channel (no catalogue, no channel rules)', () => {
+    // Dev settings (mock-only tools, e.g. "Send every event to me") are left out.
+    for (const file of sources.filter((f) => !/features[/\\]dev[/\\]/.test(f))) {
+      expect({
+        file: relative(root, file),
+        hit: /NOTIFICATION_CATALOGUE/.test(code(file)),
+      }).toEqual({
+        file: relative(root, file),
+        hit: false,
+      });
+    }
+  });
+
+  it('has no buyer DMs in Messages', () => {
+    const text = files.map(code).join('\n');
+    expect(text).not.toMatch(/\bchat\b|direct message|\bDMs?\b|conversation|send a message/i);
+  });
+});

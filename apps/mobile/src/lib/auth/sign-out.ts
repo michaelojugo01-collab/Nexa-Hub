@@ -17,8 +17,8 @@ export function onBeforeSignOut(hook: () => Promise<void>) {
   beforeHooks.push(hook);
 }
 
-/** Clears every trace of the session on this device: memory, secure storage, query cache. */
-export async function signOutLocally(reason: SignOutReason | null) {
+/** Runs the before-sign-out steps (safe to call twice: each step is a no-op the second time). */
+export async function runBeforeSignOut() {
   await Promise.all(
     beforeHooks.map((hook) =>
       Promise.race([
@@ -27,6 +27,11 @@ export async function signOutLocally(reason: SignOutReason | null) {
       ]),
     ),
   );
+}
+
+/** Clears every trace of the session on this device: memory, secure storage, query cache. */
+export async function signOutLocally(reason: SignOutReason | null) {
+  await runBeforeSignOut();
   await queryClient.cancelQueries();
   queryClient.clear();
   for (const cleanup of cleanups) {

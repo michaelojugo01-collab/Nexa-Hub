@@ -102,6 +102,14 @@ dispute on Adaeze's Ankara pack. Dev settings → Refunds and disputes: Nexa dec
 refund), chargeback won/lost, the next provider refund fails, retry. "Advance time" (Earnings)
 also moves the 48-hour seller deadline and the 7-day window.
 
+**Notifications (F9) with mocks:** buy something (or make a first sale and tap "Nice!") to see
+the "turn on notifications" card; say yes and the phone's notification prompt follows. After
+that, mock events (sales, payouts, refunds, new sign-ins) arrive as local notifications; tap one
+to open its screen. Messages tab = the inbox (unread badge, Mark all as read). Profile →
+Notifications = per-category switches (locked ones say why) and Hide amounts. Dev settings →
+Notification log shows every event's channels (sent, or skipped and why) and "Send every event
+to me". Real push (FCM/APNs) setup: `docs/push-setup.md`.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

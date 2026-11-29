@@ -7,7 +7,7 @@ import { queryKeys } from '@/lib/api/query-keys';
 import { useAuthStore } from '@/stores/auth-store';
 
 import { secureStorage } from './secure-storage';
-import { signOutLocally } from './sign-out';
+import { runBeforeSignOut, signOutLocally } from './sign-out';
 
 /**
  * Runs once at launch. Signed-in users with a cached profile see the app immediately
@@ -72,6 +72,7 @@ export async function startSession(session: AuthSession) {
 /** Tells the server, then clears everything locally even if the server can't be reached. */
 export async function logout() {
   const refreshToken = useAuthStore.getState().refreshToken;
+  await runBeforeSignOut(); // e.g. remove this phone's push device, while still signed in
   if (refreshToken) await publicApi.logout({ refreshToken }).catch(() => undefined);
   await signOutLocally('logout');
 }

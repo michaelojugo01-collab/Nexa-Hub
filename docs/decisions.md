@@ -2,6 +2,55 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-11-29 — F9 Notifications (front end)
+
+1. **Contract v0.10.** From the spec: `GET /v1/notifications` (cursor; `id, event, category,
+title, body, target {type, id}, createdAt, read, groupCount`), `POST /v1/devices` (Expo push
+   token, platform, app version), `PATCH /v1/notification-preferences` (per category and
+   channel, plus `hideAmounts`). **Proposed:** `GET /v1/notification-preferences`,
+   `POST /v1/notifications/{id}/read`, `POST /v1/notifications/read-all`,
+   `GET /v1/notifications/unread-count`, `DELETE /v1/devices/{id}` (sign-out). Errors
+   `DEVICE_TOKEN_INVALID` (400), `PREFERENCE_LOCKED` (409).
+2. **Event catalogue** (spec F9 + security): `NotificationEvent` with `x-catalogue` (category,
+   allowed channels, locked channels, module, flag), mirrored in `NOTIFICATION_CATALOGUE`
+   (`rules.ts`); a test keeps them equal. Release modules stay off behind new flags: tips (R1),
+   memberships (R3: renewal, drop, broadcast channels), referrals (R8), reviews (R11),
+   earnerLevels (R12). The app never uses the catalogue (a scan checks); only the mock worker
+   and the Dev log do.
+3. **Locked (approved):** the inbox for every category; SMS for security and payouts (SMS is
+   only allowed there); email for receipts (`order_paid`) and completed refunds. A category's
+   channel shows a lock when every visible event in it locks that channel (Orders email,
+   Security/Payouts SMS and inbox); otherwise a mandatory event is still sent (logged
+   "mandatory"). Email defaults off for Sales and Updates, on elsewhere.
+4. **Batching (approved):** sales within 3 hours on the same Lagos day become one item ("3
+   sales today", the server's net total), tap → Earnings.
+5. **Hide amounts in notifications (approved): on by default**, a server preference so lock
+   screens never show figures. The F7 eye toggle stays a separate, in-app setting.
+6. **Permission in context (approved):** our own card after a successful purchase (F6 status
+   screen) or when the first-sale card is dismissed (F7), never on first launch; the OS prompt
+   only after Yes. "Not now" → no card for 30 days, at most twice; OS denial → never again,
+   Preferences shows "Turn on notifications" (system settings). Android channels are created
+   before any prompt (Android 13+).
+7. **Devices:** registered after permission and on token changes (the old registration is
+   removed); removed on sign-out through a new `onBeforeSignOut` hook that runs while the
+   session is still valid (`logout()` runs it before the server logout). Registering a token
+   another account had moves it (one phone, one person).
+8. **Taps:** order, dispute, earnings, sale, payout, library item, store; unknown → inbox.
+   Closed (last response on start), background and open all route the same way and mark the
+   item read; an order also re-checks through `handleOrderUpdate` (F6). While the app is open:
+   no system banner, a toast you can tap (the toast store gained an optional `onPress`).
+9. **Mock bus:** F1 sign-in on a new phone (an account that has signed in elsewhere before),
+   F6 purchase paid (also late transfers), F7 sale / payout paid, failed, frozen / bank account
+   added or changed (new `MockEarningsServer.onEvent`), F8 dispute notifications (now awaited
+   before saving). Email and SMS are only logged. Dev settings → Notification log shows every
+   channel decision and why; "Send every event to me" covers the catalogue.
+10. **Libraries:** `expo-notifications`, `expo-device` (approved). Installed with
+    `EXPO_OFFLINE=1 npx expo install` (the proxy blocks Expo's version API; offline uses the
+    SDK's bundled versions). Real push setup: `docs/push-setup.md`.
+11. **Not built:** real FCM/APNs sending, email and SMS sending, WhatsApp (R5), broadcast
+    channels and members-only posts (R3, a placeholder behind the flag), DMs, quiet hours,
+    digests, template editing.
+
 ## 2026-11-29 — F8 Orders, refunds and disputes (front end)
 
 **Money-related: needs your review before merging.** The mock is a pretend server: the real

@@ -231,7 +231,7 @@ function InboxRow({ n }: { n: AppNotification }) {
       {!n.read ? (
         <View
           className="mt-1.5 h-2 w-2 rounded-full bg-primary"
-          accessibilityElementsHidden
+          accessible={false}
           testID={`inbox-item-${n.id}-unread`}
         />
       ) : null}
