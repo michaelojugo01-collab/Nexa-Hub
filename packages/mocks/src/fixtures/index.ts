@@ -41,3 +41,4 @@ export {
 } from './stores';
 export { categories } from './categories';
 export { fixtureUsers, MOCK_OTP_CODE, reservedUsernames, takenUsernames } from './users';
+export { coverVariants } from './image-variants';

@@ -232,11 +232,92 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Home feed sections
-     * @description Fixed, bounded sections for the Home tab (each at most 10 items).
-     *     "See all" links use the paginated endpoints, e.g. GET /v1/products.
+     * Home feed sections (server-driven)
+     * @description F10. An ordered list of sections. The app renders the section types it knows, in this
+     *     order, and silently skips any other type, so Home can change without an app release.
+     *     Each section holds at most 10 items; "See all" uses the paginated endpoints
+     *     (trending → GET /v1/discover/trending, new arrivals → GET /v1/products, a category →
+     *     GET /v1/search?category=). Only live, public products of public stores ever appear.
+     *     `from_stores_you_follow` is only sent to a signed-in user who follows a store;
+     *     `featured` (R10) only when the server has featured slots to show. Never paginated
+     *     (documented exception, docs/decisions.md F0 #8).
      */
     get: operations['getDiscoverHome'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/discover/trending': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Trending products (most sales in the last 7 days)
+     * @description F10. Ranked by the server: sales in the last 7 days, refreshed hourly. Live, public
+     *     products of public stores only. Cursors are stable: products added or re-ranked while
+     *     someone is paging never cause duplicates or skipped items.
+     */
+    get: operations['listTrending'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Search products or stores
+     * @description F10. The server does all of the work: matching, ranking, typo correction and Nigerian
+     *     spellings and slang (synonyms). The app sends the query and filters and shows the
+     *     results in the order given. Only public, live content: never private stores, unlisted,
+     *     draft, pending-review or unpublished products.
+     *
+     *     `q` is optional only when `category` or `type` is set (browsing a category); otherwise
+     *     it needs at least 2 characters (`QUERY_TOO_SHORT`). When the server corrected a typo,
+     *     `correctedQuery` holds what it searched for ("Showing results for …"); send `exact=true`
+     *     to search for the original words. Facets (types, categories, price ranges) count the
+     *     products that match the query and the other filters. `counts` gives both tabs' totals.
+     *     Cursors are stable (see GET /v1/discover/trending).
+     */
+    get: operations['search'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/search/suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Suggestions while typing
+     * @description PROPOSED (F10, not in the spec's endpoint list). Up to 8 suggestions for a partial query:
+     *     search phrases, categories and stores, ranked by the server. The page shape is kept,
+     *     but `nextCursor` is always null (a bounded list, like Home). An empty `q` returns no
+     *     suggestions. Recent searches are kept on the phone and have no endpoint.
+     */
+    get: operations['listSearchSuggestions'];
     put?: never;
     post?: never;
     delete?: never;
@@ -2243,8 +2324,16 @@ export interface components {
       price: components['schemas']['Money'];
       /** @description Original price when on sale; null otherwise. */
       compareAtPrice: components['schemas']['Money'] | null;
-      /** Format: uri */
+      /**
+       * Format: uri
+       * @description The cover (large). Lists should prefer `image.small`.
+       */
       imageUrl: string | null;
+      /**
+       * @description PROPOSED (F10). Server-resized copies of the cover, like store avatars. Lists and
+       *     grids use `small`; null when there is no cover.
+       */
+      image: components['schemas']['ImageVariants'] | null;
       store: {
         slug: components['schemas']['Slug'];
         name: string;
@@ -2299,10 +2388,132 @@ export interface components {
       data: components['schemas']['ProductSummary'][];
       nextCursor: string | null;
     };
+    /**
+     * @description F10. Server-driven Home. Clients render known section types in this order and skip
+     *     unknown ones (new types can appear without an app release).
+     */
     DiscoverHome: {
-      featuredStores: components['schemas']['StoreSummary'][];
-      trendingProducts: components['schemas']['ProductSummary'][];
-      newProducts: components['schemas']['ProductSummary'][];
+      sections: components['schemas']['HomeSection'][];
+    };
+    /** @description Discriminated by `type`. Clients skip types they don't know. */
+    HomeSection:
+      | components['schemas']['HomeProductSection']
+      | components['schemas']['HomeStoreSection']
+      | components['schemas']['HomeCategorySection'];
+    /**
+     * @description trending (sales in the last 7 days), new_arrivals (newest live products),
+     *     from_stores_you_follow (signed-in users who follow a store), featured (R10, always
+     *     labelled, only when the server sends it).
+     */
+    HomeProductSection: {
+      /** @description Stable within a response; used for analytics and list keys. */
+      id: string;
+      /** @enum {string} */
+      type: 'trending' | 'new_arrivals' | 'from_stores_you_follow' | 'featured';
+      /** @example Trending this week */
+      title: string;
+      items: components['schemas']['ProductSummary'][];
+    };
+    /** @description PROPOSED (F10). Stores to explore; replaces the old `featuredStores` list. */
+    HomeStoreSection: {
+      id: string;
+      /** @enum {string} */
+      type: 'stores';
+      /** @example Stores to explore */
+      title: string;
+      items: components['schemas']['StoreSummary'][];
+    };
+    HomeCategorySection: {
+      id: string;
+      /** @enum {string} */
+      type: 'categories';
+      /** @example Browse categories */
+      title: string;
+      items: components['schemas']['Category'][];
+    };
+    /**
+     * @default products
+     * @enum {string}
+     */
+    SearchKind: 'products' | 'stores';
+    /**
+     * @description PROPOSED (F10; the spec lists filters only). relevance is the server's ranking;
+     *     newest = most recently published; price_asc / price_desc by the current price.
+     *     Stores support relevance and newest only.
+     * @default relevance
+     * @enum {string}
+     */
+    SearchSort: 'relevance' | 'newest' | 'price_asc' | 'price_desc';
+    /** @description A store row in search results (F10). */
+    StoreResult: components['schemas']['StoreSummary'] & {
+      category: components['schemas']['Category'] | null;
+      avatar: components['schemas']['ImageVariants'] | null;
+      /** @description Live, public products. */
+      productCount: number;
+      /** @description Whether the signed-in viewer follows it (false when signed out). */
+      isFollowing: boolean;
+    };
+    SearchFacetCount: {
+      /** @description What to send back as the filter (a type code or a category slug). */
+      value: string;
+      label: string;
+      count: number;
+    };
+    /** @description A quick pick chosen by the server, e.g. "Under ₦2,000". */
+    SearchPriceRange: {
+      /** @example Under ₦2,000 */
+      label: string;
+      minPriceKobo: number | null;
+      maxPriceKobo: number | null;
+      count: number;
+    };
+    SearchFacets: {
+      types: components['schemas']['SearchFacetCount'][];
+      categories: components['schemas']['SearchFacetCount'][];
+      priceRanges: components['schemas']['SearchPriceRange'][];
+    };
+    SearchMeta: {
+      /** @description The query as received (trimmed). Empty when browsing a category. */
+      query: string;
+      /** @description What the server searched for instead, when it corrected a typo. */
+      correctedQuery: string | null;
+      /** @description Results for this kind with these filters (may be an estimate when large). */
+      total: number;
+      /** @description Totals for both tabs with the same query. */
+      counts: {
+        products: number;
+        stores: number;
+      };
+      facets: components['schemas']['SearchFacets'];
+      sort: components['schemas']['SearchSort'];
+    };
+    ProductSearchPage: components['schemas']['SearchMeta'] & {
+      /** @enum {string} */
+      kind: 'products';
+      data: components['schemas']['ProductSummary'][];
+      nextCursor: string | null;
+    };
+    StoreSearchPage: components['schemas']['SearchMeta'] & {
+      /** @enum {string} */
+      kind: 'stores';
+      data: components['schemas']['StoreResult'][];
+      nextCursor: string | null;
+    };
+    /** @description Discriminated by `kind` (the `kind` query parameter). */
+    SearchPage:
+      components['schemas']['ProductSearchPage'] | components['schemas']['StoreSearchPage'];
+    SearchSuggestion: {
+      /** @enum {string} */
+      kind: 'query' | 'category' | 'store';
+      text: string;
+      /** @description kind=category */
+      categorySlug?: string;
+      /** @description kind=store */
+      storeSlug?: string;
+    };
+    SearchSuggestionPage: {
+      data: components['schemas']['SearchSuggestion'][];
+      nextCursor: null;
     };
     Me: {
       id: string;
@@ -3709,6 +3920,9 @@ export interface components {
     };
   };
   parameters: {
+    /** @description The `nextCursor` from the previous page. Omit for the first page. */
+    Cursor: string;
+    SearchLimit: number;
     /** @description One per buy attempt (a UUID). Reused on retries. */
     IdempotencyKey: string;
     IdempotencyKeyOptional: string;
@@ -4197,13 +4411,141 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Home sections */
+      /** @description Home sections, in display order */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
           'application/json': components['schemas']['DiscoverHome'];
+        };
+      };
+      429: components['responses']['RateLimited'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  listTrending: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of trending products */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProductPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      429: components['responses']['RateLimited'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  search: {
+    parameters: {
+      query?: {
+        /** @example aso ebi */
+        q?: string;
+        kind?: components['schemas']['SearchKind'];
+        /**
+         * @description A product type code from GET /v1/product-types (products only).
+         * @example A3
+         */
+        type?: string;
+        /**
+         * @description A category slug from GET /v1/discover/categories.
+         * @example fashion
+         */
+        category?: string;
+        /** @description Inclusive, in kobo (products only). */
+        minPriceKobo?: number;
+        /** @description Inclusive, in kobo (products only). Must not be below minPriceKobo. */
+        maxPriceKobo?: number;
+        sort?: components['schemas']['SearchSort'];
+        /** @description PROPOSED. true = do not correct typos ("Search instead for …"). */
+        exact?: boolean;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of results with facets */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SearchPage'];
+        };
+      };
+      /** @description QUERY_TOO_SHORT, INVALID_FILTER or VALIDATION_ERROR (bad cursor or limit) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      429: components['responses']['RateLimited'];
+      500: components['responses']['InternalError'];
+    };
+  };
+  listSearchSuggestions: {
+    parameters: {
+      query: {
+        /** @example recip */
+        q: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Suggestions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "kind": "query",
+           *           "text": "recipe ebook"
+           *         },
+           *         {
+           *           "kind": "category",
+           *           "text": "Food & cooking",
+           *           "categorySlug": "food"
+           *         },
+           *         {
+           *           "kind": "store",
+           *           "text": "Jollof Academy",
+           *           "storeSlug": "jollofacademy"
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['SearchSuggestionPage'];
         };
       };
       429: components['responses']['RateLimited'];

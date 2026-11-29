@@ -44,6 +44,7 @@ import type { MockPersistence } from '../persistence';
 import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { platformFeeKobo } from '../orders/fees';
+import { coverVariants } from '../fixtures/image-variants';
 
 /**
  * Fake products backend (F4), following the spec's rules: one Product model with a content
@@ -280,6 +281,7 @@ export class MockProductServer {
       price: product.price ?? { amountKobo: 0, currency: 'NGN' },
       compareAtPrice: product.compareAtPrice,
       imageUrl: product.coverUrl,
+      image: coverVariants(product.coverUrl),
       store: { slug: product.storeSlug, name },
       featured: product.featured,
     };
@@ -986,18 +988,28 @@ export class MockProductServer {
     return [...storeEntries, ...productEntries];
   }
 
-  /** Discover home built from what is listed right now. */
+  /** Discover home built from what is listed right now (the search mock replaces it, F10). */
   async discoverHome(): Promise<DiscoverHome> {
     const listed = await this.listed();
     const storeRecords = await this.options.stores.allStoreRecords();
     return {
-      featuredStores: storeRecords
-        .filter((s) => s.verified && s.visibility === 'public')
-        .map((s) => this.options.stores.storeSummary(s)),
-      trendingProducts: [...listed]
-        .sort((a, b) => Number(b.featured) - Number(a.featured))
-        .slice(0, 8),
-      newProducts: listed.slice(0, 10),
+      sections: [
+        {
+          id: 'sec_trending',
+          type: 'trending',
+          title: 'Trending this week',
+          items: [...listed].sort((a, b) => Number(b.featured) - Number(a.featured)).slice(0, 8),
+        },
+        { id: 'sec_new', type: 'new_arrivals', title: 'New arrivals', items: listed.slice(0, 10) },
+        {
+          id: 'sec_stores',
+          type: 'stores',
+          title: 'Stores to explore',
+          items: storeRecords
+            .filter((s) => s.verified && s.visibility === 'public')
+            .map((s) => this.options.stores.storeSummary(s)),
+        },
+      ],
     };
   }
 

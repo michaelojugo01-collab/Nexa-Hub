@@ -116,5 +116,8 @@ export const getSitemapEntries = cached('sitemap', async (): Promise<SitemapEntr
 /** A few stores to prerender at build time; everything else renders on first visit. */
 export const getFeaturedStoreSlugs = cached('featured-stores', async (): Promise<string[]> => {
   const home = await api.getDiscoverHome();
-  return home.featuredStores.map((s) => s.slug);
+  // F10: Home is a list of sections; the `stores` section names the stores to prerender.
+  return home.sections.flatMap((section) =>
+    section.type === 'stores' ? section.items.map((s) => s.slug) : [],
+  );
 });

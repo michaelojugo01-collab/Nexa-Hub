@@ -1,12 +1,13 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.11.0
+  version: 0.12.0
   description: |
-    Contract v0.11 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.12 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
-    payouts), F8 (orders, refunds and disputes), F9 (notifications) and chat (owner's addition).
+    payouts), F8 (orders, refunds and disputes), F9 (notifications), chat (owner's addition)
+    and F10 (search and discovery).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -523,16 +524,22 @@ paths:
     get:
       tags: [Discovery]
       operationId: getDiscoverHome
-      summary: Home feed sections
+      summary: Home feed sections (server-driven)
       description: |
-        Fixed, bounded sections for the Home tab (each at most 10 items).
-        "See all" links use the paginated endpoints, e.g. GET /v1/products.
+        F10. An ordered list of sections. The app renders the section types it knows, in this
+        order, and silently skips any other type, so Home can change without an app release.
+        Each section holds at most 10 items; "See all" uses the paginated endpoints
+        (trending → GET /v1/discover/trending, new arrivals → GET /v1/products, a category →
+        GET /v1/search?category=). Only live, public products of public stores ever appear.
+        `from_stores_you_follow` is only sent to a signed-in user who follows a store;
+        `featured` (R10) only when the server has featured slots to show. Never paginated
+        (documented exception, docs/decisions.md F0 #8).
       security:
         - {}
         - bearerAuth: []
       responses:
         '200':
-          description: Home sections
+          description: Home sections, in display order
           content:
             application/json:
               schema:
@@ -540,6 +547,182 @@ paths:
               examples:
                 default:
                   $ref: '#/components/examples/DiscoverHomeDefault'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/discover/trending:
+    get:
+      tags: [Discovery]
+      operationId: listTrending
+      summary: Trending products (most sales in the last 7 days)
+      description: |
+        F10. Ranked by the server: sales in the last 7 days, refreshed hourly. Live, public
+        products of public stores only. Cursors are stable: products added or re-ranked while
+        someone is paging never cause duplicates or skipped items.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: One page of trending products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/search:
+    get:
+      tags: [Discovery]
+      operationId: search
+      summary: Search products or stores
+      description: |
+        F10. The server does all of the work: matching, ranking, typo correction and Nigerian
+        spellings and slang (synonyms). The app sends the query and filters and shows the
+        results in the order given. Only public, live content: never private stores, unlisted,
+        draft, pending-review or unpublished products.
+
+        `q` is optional only when `category` or `type` is set (browsing a category); otherwise
+        it needs at least 2 characters (`QUERY_TOO_SHORT`). When the server corrected a typo,
+        `correctedQuery` holds what it searched for ("Showing results for …"); send `exact=true`
+        to search for the original words. Facets (types, categories, price ranges) count the
+        products that match the query and the other filters. `counts` gives both tabs' totals.
+        Cursors are stable (see GET /v1/discover/trending).
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+          example: aso ebi
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SearchKind'
+        - name: type
+          in: query
+          required: false
+          description: A product type code from GET /v1/product-types (products only).
+          schema:
+            type: string
+          example: A3
+        - name: category
+          in: query
+          required: false
+          description: A category slug from GET /v1/discover/categories.
+          schema:
+            type: string
+          example: fashion
+        - name: minPriceKobo
+          in: query
+          required: false
+          description: Inclusive, in kobo (products only).
+          schema:
+            type: integer
+            minimum: 0
+        - name: maxPriceKobo
+          in: query
+          required: false
+          description: Inclusive, in kobo (products only). Must not be below minPriceKobo.
+          schema:
+            type: integer
+            minimum: 0
+        - name: sort
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SearchSort'
+        - name: exact
+          in: query
+          required: false
+          description: PROPOSED. true = do not correct typos ("Search instead for …").
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: One page of results with facets
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchPage'
+              examples:
+                corrected:
+                  $ref: '#/components/examples/SearchCorrected'
+                stores:
+                  $ref: '#/components/examples/SearchStores'
+        '400':
+          description: QUERY_TOO_SHORT, INVALID_FILTER or VALIDATION_ERROR (bad cursor or limit)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                queryTooShort:
+                  value:
+                    code: QUERY_TOO_SHORT
+                    message: Type at least 2 letters to search.
+                invalidFilter:
+                  value:
+                    code: INVALID_FILTER
+                    message: The lowest price can’t be more than the highest price.
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /v1/search/suggestions:
+    get:
+      tags: [Discovery]
+      operationId: listSearchSuggestions
+      summary: Suggestions while typing
+      description: |
+        PROPOSED (F10, not in the spec's endpoint list). Up to 8 suggestions for a partial query:
+        search phrases, categories and stores, ranked by the server. The page shape is kept,
+        but `nextCursor` is always null (a bounded list, like Home). An empty `q` returns no
+        suggestions. Recent searches are kept on the phone and have no endpoint.
+      x-status: proposed
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 100
+          example: recip
+      responses:
+        '200':
+          description: Suggestions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchSuggestionPage'
+              example:
+                data:
+                  - { kind: query, text: recipe ebook }
+                  - { kind: category, text: Food & cooking, categorySlug: food }
+                  - { kind: store, text: Jollof Academy, storeSlug: jollofacademy }
+                nextCursor: null
         '429':
           $ref: '#/components/responses/RateLimited'
         '500':
@@ -4211,6 +4394,7 @@ components:
           price,
           compareAtPrice,
           imageUrl,
+          image,
           store,
           featured,
         ]
@@ -4239,6 +4423,14 @@ components:
         imageUrl:
           type: [string, 'null']
           format: uri
+          description: The cover (large). Lists should prefer `image.small`.
+        image:
+          description: |
+            PROPOSED (F10). Server-resized copies of the cover, like store avatars. Lists and
+            grids use `small`; null when there is no cover.
+          oneOf:
+            - $ref: '#/components/schemas/ImageVariants'
+            - type: 'null'
         store:
           type: object
           required: [slug, name]
@@ -4370,23 +4562,261 @@ components:
 
     DiscoverHome:
       type: object
-      required: [featuredStores, trendingProducts, newProducts]
+      description: |
+        F10. Server-driven Home. Clients render known section types in this order and skip
+        unknown ones (new types can appear without an app release).
+      required: [sections]
       properties:
-        featuredStores:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/HomeSection'
+
+    HomeSection:
+      oneOf:
+        - $ref: '#/components/schemas/HomeProductSection'
+        - $ref: '#/components/schemas/HomeStoreSection'
+        - $ref: '#/components/schemas/HomeCategorySection'
+      description: Discriminated by `type`. Clients skip types they don't know.
+
+    HomeProductSection:
+      type: object
+      description: |
+        trending (sales in the last 7 days), new_arrivals (newest live products),
+        from_stores_you_follow (signed-in users who follow a store), featured (R10, always
+        labelled, only when the server sends it).
+      required: [id, type, title, items]
+      properties:
+        id:
+          type: string
+          description: Stable within a response; used for analytics and list keys.
+        type:
+          type: string
+          enum: [trending, new_arrivals, from_stores_you_follow, featured]
+        title:
+          type: string
+          example: Trending this week
+        items:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+
+    HomeStoreSection:
+      type: object
+      description: PROPOSED (F10). Stores to explore; replaces the old `featuredStores` list.
+      required: [id, type, title, items]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [stores]
+        title:
+          type: string
+          example: Stores to explore
+        items:
           type: array
           maxItems: 10
           items:
             $ref: '#/components/schemas/StoreSummary'
-        trendingProducts:
+
+    HomeCategorySection:
+      type: object
+      required: [id, type, title, items]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [categories]
+        title:
+          type: string
+          example: Browse categories
+        items:
           type: array
-          maxItems: 10
+          maxItems: 20
           items:
-            $ref: '#/components/schemas/ProductSummary'
-        newProducts:
+            $ref: '#/components/schemas/Category'
+
+    SearchKind:
+      type: string
+      enum: [products, stores]
+      default: products
+
+    SearchSort:
+      type: string
+      description: |
+        PROPOSED (F10; the spec lists filters only). relevance is the server's ranking;
+        newest = most recently published; price_asc / price_desc by the current price.
+        Stores support relevance and newest only.
+      enum: [relevance, newest, price_asc, price_desc]
+      default: relevance
+
+    StoreResult:
+      description: A store row in search results (F10).
+      allOf:
+        - $ref: '#/components/schemas/StoreSummary'
+        - type: object
+          required: [category, avatar, productCount, isFollowing]
+          properties:
+            category:
+              oneOf:
+                - $ref: '#/components/schemas/Category'
+                - type: 'null'
+            avatar:
+              oneOf:
+                - $ref: '#/components/schemas/ImageVariants'
+                - type: 'null'
+            productCount:
+              type: integer
+              minimum: 0
+              description: Live, public products.
+            isFollowing:
+              type: boolean
+              description: Whether the signed-in viewer follows it (false when signed out).
+
+    SearchFacetCount:
+      type: object
+      required: [value, label, count]
+      properties:
+        value:
+          type: string
+          description: What to send back as the filter (a type code or a category slug).
+        label:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+
+    SearchPriceRange:
+      type: object
+      description: A quick pick chosen by the server, e.g. "Under ₦2,000".
+      required: [label, minPriceKobo, maxPriceKobo, count]
+      properties:
+        label:
+          type: string
+          example: Under ₦2,000
+        minPriceKobo:
+          type: [integer, 'null']
+        maxPriceKobo:
+          type: [integer, 'null']
+        count:
+          type: integer
+          minimum: 0
+
+    SearchFacets:
+      type: object
+      required: [types, categories, priceRanges]
+      properties:
+        types:
           type: array
-          maxItems: 10
           items:
-            $ref: '#/components/schemas/ProductSummary'
+            $ref: '#/components/schemas/SearchFacetCount'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchFacetCount'
+        priceRanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchPriceRange'
+
+    SearchMeta:
+      type: object
+      required: [query, correctedQuery, total, counts, facets, sort]
+      properties:
+        query:
+          type: string
+          description: The query as received (trimmed). Empty when browsing a category.
+        correctedQuery:
+          type: [string, 'null']
+          description: What the server searched for instead, when it corrected a typo.
+        total:
+          type: integer
+          minimum: 0
+          description: Results for this kind with these filters (may be an estimate when large).
+        counts:
+          type: object
+          required: [products, stores]
+          description: Totals for both tabs with the same query.
+          properties:
+            products:
+              type: integer
+              minimum: 0
+            stores:
+              type: integer
+              minimum: 0
+        facets:
+          $ref: '#/components/schemas/SearchFacets'
+        sort:
+          $ref: '#/components/schemas/SearchSort'
+
+    ProductSearchPage:
+      allOf:
+        - $ref: '#/components/schemas/SearchMeta'
+        - type: object
+          required: [kind, data, nextCursor]
+          properties:
+            kind:
+              type: string
+              enum: [products]
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductSummary'
+            nextCursor:
+              type: [string, 'null']
+
+    StoreSearchPage:
+      allOf:
+        - $ref: '#/components/schemas/SearchMeta'
+        - type: object
+          required: [kind, data, nextCursor]
+          properties:
+            kind:
+              type: string
+              enum: [stores]
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/StoreResult'
+            nextCursor:
+              type: [string, 'null']
+
+    SearchPage:
+      oneOf:
+        - $ref: '#/components/schemas/ProductSearchPage'
+        - $ref: '#/components/schemas/StoreSearchPage'
+      description: Discriminated by `kind` (the `kind` query parameter).
+
+    SearchSuggestion:
+      type: object
+      required: [kind, text]
+      properties:
+        kind:
+          type: string
+          enum: [query, category, store]
+        text:
+          type: string
+        categorySlug:
+          type: string
+          description: kind=category
+        storeSlug:
+          type: string
+          description: kind=store
+
+    SearchSuggestionPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/SearchSuggestion'
+        nextCursor:
+          type: 'null'
 
     Me:
       type: object
@@ -6584,6 +7014,22 @@ components:
           format: date-time
 
   parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: The `nextCursor` from the previous page. Omit for the first page.
+      schema:
+        type: string
+    SearchLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
     IdempotencyKey:
       name: Idempotency-Key
       in: header
@@ -7065,7 +7511,84 @@ components:
         nextCursor: eyJpZCI6InByZF8wMUhaWDRBMEIxIn0
     DiscoverHomeDefault:
       value:
-        featuredStores:
+        sections:
+          - id: sec_trending
+            type: trending
+            title: Trending this week
+            items:
+              - id: prd_01HZX4A0B1
+                slug: ankara-print-pattern-pack-40-designs
+                title: Ankara Print Pattern Pack (40 designs)
+                typeCode: A3
+                typeName: Design assets
+                contentMode: DOWNLOAD_LIMITED
+                price: { amountKobo: 450000, currency: NGN }
+                compareAtPrice: null
+                imageUrl: https://cdn.nexahub.ng/covers/prd_01HZX4A0B1-large.jpg
+                image:
+                  small: https://cdn.nexahub.ng/covers/prd_01HZX4A0B1-small.jpg
+                  medium: https://cdn.nexahub.ng/covers/prd_01HZX4A0B1-medium.jpg
+                  large: https://cdn.nexahub.ng/covers/prd_01HZX4A0B1-large.jpg
+                store: { slug: adaezeprints, name: Adaeze Prints }
+                featured: false
+          - id: sec_categories
+            type: categories
+            title: Browse categories
+            items:
+              - { id: cat_fashion, slug: fashion, name: Fashion & textiles }
+              - { id: cat_education, slug: education, name: Exam prep & education }
+          - id: sec_stores
+            type: stores
+            title: Stores to explore
+            items:
+              - id: str_01HZX3M1A7
+                slug: adaezeprints
+                name: Adaeze Prints
+                avatarUrl: null
+                location: Yaba, Lagos
+                verified: true
+                followerCount: 12480
+          - id: sec_campaign
+            type: campaign_banner
+            title: A type this app version doesn't know (skipped)
+            items: []
+    SearchCorrected:
+      value:
+        kind: products
+        query: jollof recipie
+        correctedQuery: jollof recipe
+        total: 1
+        counts: { products: 1, stores: 0 }
+        sort: relevance
+        facets:
+          types: [{ value: A1, label: Ebooks and guides, count: 1 }]
+          categories: [{ value: food, label: Food & cooking, count: 1 }]
+          priceRanges:
+            - { label: Under ₦2,000, minPriceKobo: null, maxPriceKobo: 200000, count: 1 }
+        data:
+          - id: prd_009
+            slug: jollof-masterclass-recipe-ebook
+            title: Jollof Masterclass Recipe Ebook
+            typeCode: A1
+            typeName: Ebooks and guides
+            contentMode: DOWNLOAD_LIMITED
+            price: { amountKobo: 150000, currency: NGN }
+            compareAtPrice: null
+            imageUrl: null
+            image: null
+            store: { slug: jollofacademy, name: Jollof Academy }
+            featured: false
+        nextCursor: null
+    SearchStores:
+      value:
+        kind: stores
+        query: aso ebi
+        correctedQuery: null
+        total: 1
+        counts: { products: 42, stores: 1 }
+        sort: relevance
+        facets: { types: [], categories: [], priceRanges: [] }
+        data:
           - id: str_01HZX3M1A7
             slug: adaezeprints
             name: Adaeze Prints
@@ -7073,30 +7596,11 @@ components:
             location: Yaba, Lagos
             verified: true
             followerCount: 12480
-        trendingProducts:
-          - id: prd_01HZX4A0B1
-            slug: ankara-print-pattern-pack-40-designs
-            title: Ankara Print Pattern Pack (40 designs)
-            typeCode: A3
-            typeName: Design assets
-            contentMode: DOWNLOAD_LIMITED
-            price: { amountKobo: 450000, currency: NGN }
-            compareAtPrice: null
-            imageUrl: null
-            store: { slug: adaezeprints, name: Adaeze Prints }
-            featured: true
-        newProducts:
-          - id: prd_01HZX4C7D2
-            slug: jamb-physics-past-questions-2015-2025
-            title: JAMB Physics Past Questions 2015–2025
-            typeCode: A10
-            typeName: Study guides and original notes
-            contentMode: DOWNLOAD_LIMITED
-            price: { amountKobo: 150000, currency: NGN }
-            compareAtPrice: { amountKobo: 250000, currency: NGN }
-            imageUrl: null
-            store: { slug: studysmartabuja, name: StudySmart Abuja }
-            featured: false
+            category: { id: cat_fashion, slug: fashion, name: Fashion & textiles }
+            avatar: null
+            productCount: 18
+            isFollowing: false
+        nextCursor: snp_k3x9_20
     LibraryPageFirst:
       value:
         data:

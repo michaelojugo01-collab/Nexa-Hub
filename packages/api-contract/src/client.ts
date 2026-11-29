@@ -45,6 +45,22 @@ export type SitemapPage = Schemas['SitemapPage'];
 export type DiscoverHome = Schemas['DiscoverHome'];
 export type Category = Schemas['Category'];
 export type CategoryPage = Schemas['CategoryPage'];
+export type HomeSection = Schemas['HomeSection'];
+export type HomeProductSection = Schemas['HomeProductSection'];
+export type HomeStoreSection = Schemas['HomeStoreSection'];
+export type HomeCategorySection = Schemas['HomeCategorySection'];
+export type SearchKind = Schemas['SearchKind'];
+export type SearchSort = Schemas['SearchSort'];
+export type StoreResult = Schemas['StoreResult'];
+export type SearchFacets = Schemas['SearchFacets'];
+export type SearchFacetCount = Schemas['SearchFacetCount'];
+export type SearchPriceRange = Schemas['SearchPriceRange'];
+export type SearchMeta = Schemas['SearchMeta'];
+export type ProductSearchPage = Schemas['ProductSearchPage'];
+export type StoreSearchPage = Schemas['StoreSearchPage'];
+export type SearchPage = Schemas['SearchPage'];
+export type SearchSuggestion = Schemas['SearchSuggestion'];
+export type SearchSuggestionPage = Schemas['SearchSuggestionPage'];
 export type OtpChannel = Schemas['OtpChannel'];
 export type OtpRequest = Schemas['OtpRequest'];
 export type OtpChallenge = Schemas['OtpChallenge'];
@@ -155,12 +171,16 @@ export type ApiErrorDetails = NonNullable<ApiErrorBody['details']>;
 export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
 export type ListCategoriesQuery = NonNullable<operations['listCategories']['parameters']['query']>;
+export type SearchQuery = NonNullable<operations['search']['parameters']['query']>;
+export type ListTrendingQuery = NonNullable<operations['listTrending']['parameters']['query']>;
 
 /** Error codes the client itself produces (the server adds its own, e.g. NOT_FOUND). */
 export const ClientErrorCode = {
   /** No response at all: offline, DNS failure, connection reset. */
   NETWORK_ERROR: 'NETWORK_ERROR',
   TIMEOUT: 'TIMEOUT',
+  /** The caller cancelled the request (e.g. a newer search replaced it). */
+  ABORTED: 'ABORTED',
   /** The server answered with something that is not the `{ code, message }` shape. */
   INVALID_RESPONSE: 'INVALID_RESPONSE',
 } as const;
@@ -234,7 +254,12 @@ type RequestOptions = {
   skipAuth?: boolean;
   /** Extra request headers (e.g. Idempotency-Key). */
   headers?: Record<string, string>;
+  /** Cancels the request (TanStack Query passes one per query). */
+  signal?: AbortSignal;
 };
+
+/** Per-call options for read methods that can be cancelled. */
+export type CallOptions = { signal?: AbortSignal };
 
 function buildUrl(baseUrl: string, path: string, query?: Query) {
   const params = Object.entries(query ?? {})
@@ -277,6 +302,10 @@ export function createApiClient(options: ApiClientOptions) {
   async function send(method: Method, path: string, opts: RequestOptions, token: string | null) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const external = opts.signal;
+    const cancel = () => controller.abort();
+    if (external?.aborted) controller.abort();
+    else external?.addEventListener('abort', cancel);
     const headers: Record<string, string> = { Accept: 'application/json', ...opts.headers };
     if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
     if (token) headers.Authorization = `Bearer ${token}`;
@@ -289,6 +318,9 @@ export function createApiClient(options: ApiClientOptions) {
         signal: controller.signal,
       });
     } catch {
+      if (external?.aborted) {
+        throw new ApiError(0, { code: ClientErrorCode.ABORTED, message: 'Cancelled.' });
+      }
       throw controller.signal.aborted
         ? new ApiError(0, {
             code: ClientErrorCode.TIMEOUT,
@@ -300,6 +332,7 @@ export function createApiClient(options: ApiClientOptions) {
           });
     } finally {
       clearTimeout(timer);
+      external?.removeEventListener('abort', cancel);
     }
   }
 
@@ -356,7 +389,24 @@ export function createApiClient(options: ApiClientOptions) {
       request<UsernameAvailability>('GET', '/v1/usernames/availability', { query: { username } }),
 
     // Discovery
-    getDiscoverHome: () => request<DiscoverHome>('GET', '/v1/discover/home'),
+    getDiscoverHome: (call: CallOptions = {}) =>
+      request<DiscoverHome>('GET', '/v1/discover/home', call),
+    listTrending: (query: ListTrendingQuery = {}, call: CallOptions = {}) =>
+      request<ProductPage>('GET', '/v1/discover/trending', { query, ...call }),
+    /** GET /v1/search with kind=products. */
+    searchProducts: (query: Omit<SearchQuery, 'kind'>, call: CallOptions = {}) =>
+      request<ProductSearchPage>('GET', '/v1/search', {
+        query: { ...query, kind: 'products' },
+        ...call,
+      }),
+    /** GET /v1/search with kind=stores. */
+    searchStores: (query: Omit<SearchQuery, 'kind'>, call: CallOptions = {}) =>
+      request<StoreSearchPage>('GET', '/v1/search', {
+        query: { ...query, kind: 'stores' },
+        ...call,
+      }),
+    listSearchSuggestions: (q: string, call: CallOptions = {}) =>
+      request<SearchSuggestionPage>('GET', '/v1/search/suggestions', { query: { q }, ...call }),
     listCategories: (query: ListCategoriesQuery = {}) =>
       request<CategoryPage>('GET', '/v1/discover/categories', { query }),
 
@@ -374,8 +424,8 @@ export function createApiClient(options: ApiClientOptions) {
     unfollowStore: (storeId: string) =>
       request<FollowState>('DELETE', `/v1/stores/${encodeURIComponent(storeId)}/follow`),
 
-    listProducts: (query: ListProductsQuery = {}) =>
-      request<ProductPage>('GET', '/v1/products', { query }),
+    listProducts: (query: ListProductsQuery = {}, call: CallOptions = {}) =>
+      request<ProductPage>('GET', '/v1/products', { query, ...call }),
 
     // Public web (F3)
     getPublicProduct: (storeSlug: string, productSlug: string) =>

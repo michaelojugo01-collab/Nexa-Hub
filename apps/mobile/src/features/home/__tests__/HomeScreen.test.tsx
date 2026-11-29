@@ -27,8 +27,10 @@ function useMockApi(options: MockFetchOptions) {
   mockApi.getDiscoverHome = client.getDiscoverHome;
 }
 
-const firstTrending = discoverHome.trendingProducts[0]!;
-const firstStore = discoverHome.featuredStores[0]!;
+const sectionItems = (type: string) =>
+  discoverHome.sections.find((s) => s.type === type)?.items ?? [];
+const firstTrending = sectionItems('trending')[0] as { id: string; title: string };
+const firstStore = sectionItems('stores')[0] as { slug: string; name: string };
 
 describe('HomeScreen', () => {
   beforeEach(() => {
@@ -43,9 +45,9 @@ describe('HomeScreen', () => {
 
     expect(await screen.findByTestId('home-list')).toBeOnTheScreen();
     expect(screen.queryByTestId('home-loading')).not.toBeOnTheScreen();
-    expect(screen.getByText('Featured stores')).toBeOnTheScreen();
+    expect(screen.getByText('Stores to explore')).toBeOnTheScreen();
     expect(screen.getByTestId(`store-card-${firstStore.slug}`)).toBeOnTheScreen();
-    expect(screen.getByTestId(`product-card-t-${firstTrending.id}`)).toBeOnTheScreen();
+    expect(screen.getByTestId(`product-card-sec_trending-${firstTrending.id}`)).toBeOnTheScreen();
   });
 
   it('shows the empty state when every section is empty', async () => {

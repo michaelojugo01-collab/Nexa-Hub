@@ -7,6 +7,7 @@ import type {
   ProductVisibility,
 } from '@nexa/api-contract';
 
+import { coverVariants } from './image-variants';
 import { findProductType } from './product-types';
 import { slugify } from './slugify';
 import { stores } from './stores';
@@ -657,6 +658,7 @@ export function toProductSummary(record: ProductRecord): ProductSummary {
     price: record.price ?? ngn(0),
     compareAtPrice: record.compareAtPrice,
     imageUrl: record.coverUrl,
+    image: coverVariants(record.coverUrl),
     store: { slug: store.slug, name: store.name },
     featured: record.featured,
   };
