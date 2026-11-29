@@ -64,8 +64,14 @@ describe('search params', () => {
       minPriceKobo: 100_000,
       maxPriceKobo: undefined,
       sort: 'price_desc',
+      exact: undefined,
     });
-    expect(toApiQuery(f, 'stores')).toEqual({ q: 'beat', category: undefined, sort: 'relevance' });
+    expect(toApiQuery(f, 'stores')).toEqual({
+      q: 'beat',
+      exact: undefined,
+      category: undefined,
+      sort: 'relevance',
+    });
   });
 
   it('shows active filters as chips with server labels, and removes them', () => {

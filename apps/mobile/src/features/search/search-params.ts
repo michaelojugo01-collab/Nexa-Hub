@@ -14,10 +14,12 @@ export type SearchFilters = {
   minKobo: number | null;
   maxKobo: number | null;
   sort: SearchSort;
+  /** "Search instead for …": the server must not correct the query. */
+  exact?: boolean;
 };
 
 export type SearchRouteParams = Partial<
-  Record<'q' | 'kind' | 'type' | 'category' | 'min' | 'max' | 'sort', string | string[]>
+  Record<'q' | 'kind' | 'type' | 'category' | 'min' | 'max' | 'sort' | 'exact', string | string[]>
 >;
 
 export const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
@@ -56,6 +58,7 @@ export function parseSearchParams(params: SearchRouteParams): {
       minKobo: kobo(one(params.min)),
       maxKobo: kobo(one(params.max)),
       sort: sort && SORT_OPTIONS.some((o) => o.value === sort) ? sort : 'relevance',
+      ...(one(params.exact) === '1' ? { exact: true } : {}),
     },
   };
 }
@@ -70,6 +73,7 @@ export function toRouteParams(filters: SearchFilters, kind: SearchKind = 'produc
   if (filters.minKobo !== null) params.min = String(filters.minKobo);
   if (filters.maxKobo !== null) params.max = String(filters.maxKobo);
   if (filters.sort !== 'relevance') params.sort = filters.sort;
+  if (filters.exact) params.exact = '1';
   return params;
 }
 
@@ -79,9 +83,11 @@ export function toApiQuery(
   kind: SearchKind = 'products',
 ): Omit<SearchQuery, 'kind'> {
   const q = filters.q.trim() || undefined;
+  const exact = filters.exact ? true : undefined;
   if (kind === 'stores') {
     return {
       q,
+      exact,
       category: filters.category ?? undefined,
       sort: STORE_SORTS.includes(filters.sort) ? filters.sort : 'relevance',
     };
@@ -93,6 +99,7 @@ export function toApiQuery(
     minPriceKobo: filters.minKobo ?? undefined,
     maxPriceKobo: filters.maxKobo ?? undefined,
     sort: filters.sort,
+    exact,
   };
 }
 

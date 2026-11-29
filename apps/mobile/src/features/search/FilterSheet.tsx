@@ -1,0 +1,264 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import type { SearchFacets, SearchKind } from '@nexa/api-contract';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+
+import { Button, Input, Sheet } from '@/components';
+import { koboToNairaInput } from '@/lib/money';
+import { cn } from '@/lib/cn';
+import { useTheme } from '@/theme/ThemeProvider';
+
+import {
+  emptyFilters,
+  nairaInputToKobo,
+  SORT_OPTIONS,
+  STORE_SORTS,
+  type SearchFilters,
+} from './search-params';
+
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  filters: SearchFilters;
+  kind: SearchKind;
+  /** The server's options with counts (from the current results). */
+  facets: SearchFacets | undefined;
+  /** Category screens fix the category: it isn't offered here. */
+  lockCategory?: boolean;
+  onApply: (filters: SearchFilters) => void;
+};
+
+function Option({
+  label,
+  count,
+  selected,
+  onPress,
+  testID,
+}: {
+  label: string;
+  count?: number;
+  selected: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={count === undefined ? label : `${label}, ${count} results`}
+      testID={testID}
+      className="min-h-12 flex-row items-center gap-3 py-2 active:opacity-80">
+      <Ionicons
+        name={selected ? 'radio-button-on' : 'radio-button-off'}
+        size={20}
+        color={selected ? colors.primary : colors.textSubtle}
+      />
+      <Text className="flex-1 text-base text-text">{label}</Text>
+      {count !== undefined ? <Text className="text-sm text-text-muted">{count}</Text> : null}
+    </Pressable>
+  );
+}
+
+function Heading({ children }: { children: string }) {
+  return (
+    <Text accessibilityRole="header" className="pb-1 pt-4 text-sm font-semibold text-text">
+      {children}
+    </Text>
+  );
+}
+
+/**
+ * Filters and sort (F10): type, category and price from the server's facets (with counts),
+ * plus "Under ₦2,000"-style quick picks the server chose. The buyer types naira; the app
+ * sends kobo. Nothing is filtered on the phone: Apply sends the choice to the server.
+ */
+export function FilterSheet(props: Props) {
+  return (
+    <Sheet
+      visible={props.visible}
+      onClose={props.onClose}
+      title="Filters and sort"
+      testID="filter-sheet">
+      {/* The Modal mounts this on each open, so the draft starts from the current filters. */}
+      {props.visible ? <FilterBody {...props} /> : null}
+    </Sheet>
+  );
+}
+
+function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: Props) {
+  const { height } = useWindowDimensions();
+  const [draft, setDraft] = useState(filters);
+  const [minText, setMinText] = useState(
+    filters.minKobo === null ? '' : koboToNairaInput(filters.minKobo),
+  );
+  const [maxText, setMaxText] = useState(
+    filters.maxKobo === null ? '' : koboToNairaInput(filters.maxKobo),
+  );
+
+  const min = nairaInputToKobo(minText);
+  const max = nairaInputToKobo(maxText);
+  const priceError =
+    min === 'invalid' || max === 'invalid'
+      ? 'Enter an amount in naira, like 2,000'
+      : min !== null && max !== null && min > max
+        ? 'The lowest price can’t be more than the highest'
+        : undefined;
+
+  const setPrice = (minKobo: number | null, maxKobo: number | null) => {
+    setMinText(minKobo === null ? '' : koboToNairaInput(minKobo));
+    setMaxText(maxKobo === null ? '' : koboToNairaInput(maxKobo));
+  };
+
+  const sorts = SORT_OPTIONS.filter((o) => kind === 'products' || STORE_SORTS.includes(o.value));
+  const products = kind === 'products';
+
+  return (
+    <>
+      <ScrollView style={{ maxHeight: height * 0.6 }} keyboardShouldPersistTaps="handled">
+        <Heading>Sort by</Heading>
+        {sorts.map((o) => (
+          <Option
+            key={o.value}
+            label={o.label}
+            selected={draft.sort === o.value}
+            onPress={() => setDraft({ ...draft, sort: o.value })}
+            testID={`filter-sort-${o.value}`}
+          />
+        ))}
+
+        {products ? (
+          <>
+            <Heading>Type</Heading>
+            <Option
+              label="Any type"
+              selected={!draft.type}
+              onPress={() => setDraft({ ...draft, type: null })}
+              testID="filter-type-any"
+            />
+            {(facets?.types ?? []).map((t) => (
+              <Option
+                key={t.value}
+                label={t.label}
+                count={t.count}
+                selected={draft.type === t.value}
+                onPress={() => setDraft({ ...draft, type: t.value })}
+                testID={`filter-type-${t.value}`}
+              />
+            ))}
+          </>
+        ) : null}
+
+        {!lockCategory ? (
+          <>
+            <Heading>Category</Heading>
+            <Option
+              label="Any category"
+              selected={!draft.category}
+              onPress={() => setDraft({ ...draft, category: null })}
+              testID="filter-category-any"
+            />
+            {(facets?.categories ?? []).map((c) => (
+              <Option
+                key={c.value}
+                label={c.label}
+                count={products ? c.count : undefined}
+                selected={draft.category === c.value}
+                onPress={() => setDraft({ ...draft, category: c.value })}
+                testID={`filter-category-${c.value}`}
+              />
+            ))}
+          </>
+        ) : null}
+
+        {products ? (
+          <>
+            <Heading>Price</Heading>
+            <View className="flex-row flex-wrap gap-2 pb-3">
+              {(facets?.priceRanges ?? []).map((r) => {
+                const on = min === r.minPriceKobo && max === r.maxPriceKobo;
+                return (
+                  <Pressable
+                    key={r.label}
+                    onPress={() => setPrice(r.minPriceKobo, r.maxPriceKobo)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${r.label}, ${r.count} results`}
+                    testID={`filter-price-${r.label}`}
+                    className={cn(
+                      'h-10 justify-center rounded-full border px-3 active:opacity-80',
+                      on ? 'border-primary bg-primary' : 'border-border bg-surface',
+                    )}>
+                    <Text
+                      className={cn('text-sm', on ? 'text-text-inverse' : 'text-text')}
+                      numberOfLines={1}>
+                      {r.label} · {r.count}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View className="flex-row gap-3">
+              <Input
+                className="flex-1"
+                label="Lowest (₦)"
+                prefix="₦"
+                value={minText}
+                onChangeText={setMinText}
+                keyboardType="numeric"
+                placeholder="0"
+                testID="filter-price-min"
+              />
+              <Input
+                className="flex-1"
+                label="Highest (₦)"
+                prefix="₦"
+                value={maxText}
+                onChangeText={setMaxText}
+                keyboardType="numeric"
+                placeholder="Any"
+                testID="filter-price-max"
+              />
+            </View>
+            {priceError ? (
+              <Text className="pt-2 text-sm text-error" testID="filter-price-error">
+                {priceError}
+              </Text>
+            ) : null}
+          </>
+        ) : null}
+      </ScrollView>
+      <View className="flex-row gap-3 pt-4">
+        <Button
+          label="Clear all"
+          variant="secondary"
+          onPress={() => {
+            setDraft({
+              ...emptyFilters,
+              q: draft.q,
+              category: lockCategory ? draft.category : null,
+            });
+            setPrice(null, null);
+          }}
+          className="flex-1"
+          testID="filter-clear"
+        />
+        <Button
+          label="Show results"
+          disabled={!!priceError}
+          onPress={() => {
+            onApply({
+              ...draft,
+              minKobo: typeof min === 'number' ? min : null,
+              maxKobo: typeof max === 'number' ? max : null,
+            });
+            onClose();
+          }}
+          className="flex-1"
+          testID="filter-apply"
+        />
+      </View>
+    </>
+  );
+}
