@@ -35,7 +35,10 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 ## Status (what exists, so a new session can pick up)
 
 Front ends done against the mocks: **F0–F10 and Chat** (chat is the owner's addition to the spec).
-Next: the module the owner picks (F11 seller analytics is next in the spec). No real backend yet (`apps/api` not started): everything runs
+Next: the module the owner picks (F11 seller analytics is next in the spec).
+**Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
+placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
+the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
 `claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
 proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per module in

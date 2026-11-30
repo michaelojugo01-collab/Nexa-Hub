@@ -185,14 +185,14 @@ export function ProductResults({
       <ErrorState
         testID={`${testID}-error`}
         message={query.error?.message}
-        onRetry={() => query.refetch()}
+        onRetry={() => void query.refetch()}
         retrying={query.isRefetching}
       />
     ) : (
       <ErrorState
         testID={`${testID}-offline`}
         variant="offline"
-        onRetry={() => query.refetch()}
+        onRetry={() => void query.refetch()}
         retrying={query.isRefetching}
       />
     );

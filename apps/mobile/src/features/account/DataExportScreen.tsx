@@ -29,7 +29,7 @@ export function DataExportScreen() {
       <ErrorState
         testID="export-error"
         variant={isOfflineError(status.error) ? 'offline' : 'error'}
-        onRetry={() => status.refetch()}
+        onRetry={() => void status.refetch()}
         retrying={status.isRefetching}
       />
     );

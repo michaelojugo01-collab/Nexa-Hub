@@ -207,6 +207,26 @@ describe('search', () => {
     expect(await screen.findByText('Party Jollof Masterclass')).toBeOnTheScreen();
   });
 
+  it('offline, then Retry while rate limited: retries, then shows the server’s message', async () => {
+    useMockControl.setState({ offline: true });
+    mockOnline = false;
+    await open('/search?q=jollof');
+    await tick(5000); // network errors are retried twice first
+    expect(screen.getByTestId('search-products-offline')).toBeOnTheScreen();
+
+    useMockControl.setState({ offline: false, rateLimited: true });
+    mockOnline = true;
+    const before = calls.length;
+    await fireEvent.press(screen.getByTestId('search-products-offline-retry'));
+    await tick(5000); // 429 is retried twice (1 s, then 2 s)
+    expect(calls.length - before).toBe(3);
+    expect(screen.getByTestId('search-products-error')).toHaveTextContent(/Too many searches/);
+
+    useMockControl.setState({ rateLimited: false });
+    await fireEvent.press(screen.getByTestId('search-products-error-retry'));
+    expect(await screen.findByText('Party Jollof Masterclass')).toBeOnTheScreen();
+  });
+
   it('shows the server’s message for a bad filter from a link', async () => {
     await open('/search?q=guide&min=500000&max=100');
     expect(await screen.findByTestId('search-products-error')).toHaveTextContent(

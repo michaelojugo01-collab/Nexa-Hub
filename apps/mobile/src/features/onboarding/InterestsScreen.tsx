@@ -53,7 +53,7 @@ export function InterestsScreen() {
       <ErrorState
         testID="interests-error"
         variant={isOfflineError(categories.error) ? 'offline' : 'error'}
-        onRetry={() => categories.refetch()}
+        onRetry={() => void categories.refetch()}
         retrying={categories.isRefetching}
       />
     );

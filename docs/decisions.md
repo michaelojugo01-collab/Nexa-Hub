@@ -85,7 +85,14 @@ Newest first. Each entry: what was decided, why, and what would change it.
     (`FulfilledOrder.storeSlug`, from the order's item) and the seller is that store's owner.
     Tests: `packages/mocks/src/__tests__/earnings-sale-recording.test.ts` (both fail without
     the fix). Money-related: **owner review before merging**.
-16. **Not built:** a recommendation engine or For You feed, a real search engine, leaderboards,
+16. **Retry buttons don't return the refetch promise** (`onRetry={() => void query.refetch()}`,
+    also in Profile, Data export and Interests). The test library awaits a press handler's
+    return value inside `act()`, where fake timers can't advance, so a retry that was backing
+    off (429, network) never finished in tests. On phones `Pressable` ignores the value. The
+    "offline → Retry while rate limited → server message" search test is back.
+17. **For You is next on the owner's list (reminder, 2026-11-30):** R10's For You feed is not
+    built. It fits the server-driven Home: a new section type the server can start sending.
+18. **Not built:** a recommendation engine or For You feed, a real search engine, leaderboards,
     featured-slot content and scheduling, the student marketplace, server-side search history.
 
 ## 2026-11-29 — Status: F5–F9 and Chat published to the default branch

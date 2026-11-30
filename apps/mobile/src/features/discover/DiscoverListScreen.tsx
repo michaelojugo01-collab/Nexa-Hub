@@ -50,7 +50,7 @@ function ListBody({ list }: { list: ListName }) {
         testID={online ? 'discover-list-error' : 'discover-list-offline'}
         variant={online ? 'error' : 'offline'}
         message={online ? query.error?.message : undefined}
-        onRetry={() => query.refetch()}
+        onRetry={() => void query.refetch()}
         retrying={query.isRefetching}
       />
     );

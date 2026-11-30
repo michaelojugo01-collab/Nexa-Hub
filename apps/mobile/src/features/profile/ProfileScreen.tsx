@@ -52,7 +52,7 @@ export function ProfileScreen() {
           <ErrorState
             testID="profile-error"
             variant={isOfflineError(me.error) ? 'offline' : 'error'}
-            onRetry={() => me.refetch()}
+            onRetry={() => void me.refetch()}
             retrying={me.isRefetching}
           />
         ) : (

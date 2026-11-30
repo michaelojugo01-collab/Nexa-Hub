@@ -84,7 +84,7 @@ export function CategoryScreen() {
         testID={online ? 'category-error' : 'category-offline'}
         variant={online ? 'error' : 'offline'}
         message={online ? categories.error?.message : undefined}
-        onRetry={() => categories.refetch()}
+        onRetry={() => void categories.refetch()}
         retrying={categories.isRefetching}
       />
     );

@@ -171,14 +171,14 @@ export function HomeScreen() {
           <ErrorState
             testID="home-error"
             message={error?.message}
-            onRetry={() => refetch()}
+            onRetry={() => void refetch()}
             retrying={isRefetching}
           />
         ) : (
           <ErrorState
             testID="home-offline"
             variant="offline"
-            onRetry={() => refetch()}
+            onRetry={() => void refetch()}
             retrying={isRefetching}
           />
         )}
@@ -200,7 +200,7 @@ export function HomeScreen() {
               title="Nothing here yet"
               description="New stores and products will show up here as sellers join."
               actionLabel="Refresh"
-              onAction={() => refetch()}
+              onAction={() => void refetch()}
             />
           ) : null
         }

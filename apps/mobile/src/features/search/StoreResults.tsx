@@ -102,7 +102,7 @@ export function StoreResults({ filters, onChange, onOpened, testID }: Props) {
         testID={online ? `${testID}-error` : `${testID}-offline`}
         variant={online ? 'error' : 'offline'}
         message={online ? query.error?.message : undefined}
-        onRetry={() => query.refetch()}
+        onRetry={() => void query.refetch()}
         retrying={query.isRefetching}
       />
     );
