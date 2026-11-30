@@ -1076,8 +1076,19 @@ export class MockProductServer {
    * Dev settings / tests: change the catalogue while someone is paging. Publishes `add` new
    * products in existing public stores and changes the price of `reprice` listed products.
    */
-  async devChurn({ add = 0, reprice = 0 }: { add?: number; reprice?: number }) {
-    const listed = await this.listedRecords();
+  async devChurn({
+    add = 0,
+    reprice = 0,
+    storeSlug,
+  }: {
+    add?: number;
+    reprice?: number;
+    /** Only change (and add to) this store's products. */
+    storeSlug?: string;
+  }) {
+    const listed = (await this.listedRecords()).filter(
+      (p) => !storeSlug || p.storeSlug === storeSlug,
+    );
     const at = this.now();
     for (let i = 0; i < reprice && i < listed.length; i++) {
       const source = listed[Math.floor(this.random() * listed.length)]!;

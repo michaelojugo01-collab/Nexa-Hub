@@ -127,6 +127,8 @@ export type FulfilledOrder = {
   userId: string;
   productId: string;
   productTitle: string;
+  /** The seller's store when the order was placed (F7 finds the seller from it). */
+  storeSlug: string;
   priceKobo: number;
   feeKobo: number;
   sellerNetKobo: number;
@@ -767,6 +769,7 @@ export class MockOrderServer {
         userId: order.userId,
         productId: order.productId,
         productTitle: order.item.title,
+        storeSlug: order.item.store.slug,
         priceKobo: order.priceKobo,
         feeKobo: order.feeKobo,
         sellerNetKobo: order.sellerNetKobo,

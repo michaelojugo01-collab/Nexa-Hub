@@ -920,22 +920,32 @@ export class MockEarningsServer {
 
   // ── F6 hook ───────────────────────────────────────────────────────────────
 
-  /** A fulfilled order is a pending sale for the product's seller, at once. */
+  /**
+   * A fulfilled order is a pending sale for the product's seller, at once. The seller is the
+   * owner of the store the order was placed with (any product: fixtures, products sellers
+   * created in the app, the generated catalogue).
+   */
   async recordSale(order: {
     id: string;
     userId: string;
     productId: string;
     productTitle: string;
+    storeSlug: string;
     priceKobo: number;
     feeKobo: number;
     sellerNetKobo: number;
   }) {
     await this.ensureLoaded();
     if (Object.values(this.db.entries).some((e) => e.order?.id === order.id)) return;
-    const product = productRecords.find((p) => p.id === order.productId);
     const stores = await this.options.stores.allStoreRecords();
-    const sellerId = stores.find((s) => s.slug === product?.storeSlug)?.ownerId;
-    if (!sellerId) return;
+    const store =
+      stores.find((s) => s.slug === order.storeSlug) ??
+      stores.find((s) => s.previousSlug === order.storeSlug);
+    const sellerId = store?.ownerId;
+    if (!sellerId) {
+      logger.warn(`[earnings] no seller for order ${order.id} (store ${order.storeSlug})`);
+      return;
+    }
     const buyer = await this.options.auth.findUserById(order.userId);
     const at = this.now();
     const id = this.id('txn');

@@ -79,9 +79,12 @@ Newest first. Each entry: what was decided, why, and what would change it.
     results, and scrolling 499 results averaged 52.6 fps (p95 frame 33 ms) on React Native Web.
     The List benchmark (Dev settings, or `nexahub://dev/list-benchmark` in mock builds) gives
     the real numbers on a phone.
-15. **Found, not fixed (F7):** the earnings mock's `recordSale` looks products up in the
-    hand-written fixtures only, so sales of products created in the app (or generated ones)
-    don't reach Earnings. Trending reads the orders mock too, so F10 isn't affected.
+15. **F7 fix (owner asked, 2026-11-30):** the earnings mock's `recordSale` looked products up
+    in the hand-written fixtures only, so sales of products created in the app (or generated
+    ones) never reached Earnings. Fulfilment now passes the store the order was placed with
+    (`FulfilledOrder.storeSlug`, from the order's item) and the seller is that store's owner.
+    Tests: `packages/mocks/src/__tests__/earnings-sale-recording.test.ts` (both fail without
+    the fix). Money-related: **owner review before merging**.
 16. **Not built:** a recommendation engine or For You feed, a real search engine, leaderboards,
     featured-slot content and scheduling, the student marketplace, server-side search history.
 
