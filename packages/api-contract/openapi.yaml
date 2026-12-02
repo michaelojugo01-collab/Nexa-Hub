@@ -4413,8 +4413,13 @@ components:
 
     AnalyticsSummary:
       type: object
-      required: [range, previousRange, dataAsOf, metrics, errors]
+      required: [range, previousRange, dataAsOf, hasActivity, metrics, errors]
       properties:
+        hasActivity:
+          type: boolean
+          description: |
+            False until the store has had a sale or a view (the app shows the "new seller"
+            state); decided by the server.
         range:
           $ref: '#/components/schemas/AnalyticsRange'
         previousRange:
@@ -8704,6 +8709,7 @@ components:
         previousRange:
           { key: custom, from: '2026-11-19', to: '2026-11-25', label: Previous 7 days, timezone: Africa/Lagos }
         dataAsOf: '2026-12-02T14:05:00Z'
+        hasActivity: true
         metrics:
           - key: net_earnings
             value: 4123500

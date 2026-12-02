@@ -2425,6 +2425,11 @@ export interface components {
       message: string;
     };
     AnalyticsSummary: {
+      /**
+       * @description False until the store has had a sale or a view (the app shows the "new seller"
+       *     state); decided by the server.
+       */
+      hasActivity: boolean;
       range: components['schemas']['AnalyticsRange'];
       previousRange: components['schemas']['AnalyticsRange'] | null;
       /**

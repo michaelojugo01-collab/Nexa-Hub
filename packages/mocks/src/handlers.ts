@@ -10,6 +10,7 @@ import type { MockNotificationServer } from './notifications/server';
 import type { MockOrderServer } from './orders/server';
 import type { MockProductServer } from './products/server';
 import type { MockSearchServer } from './search/server';
+import type { MockAnalyticsServer } from './analytics/server';
 import type { MockStoreServer } from './stores/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
@@ -28,6 +29,8 @@ export type MockFlags = {
   homeFeatured?: boolean;
   /** Dev (F10): Home includes a section type the app doesn't know (it must be skipped). */
   homeUnknownSection?: boolean;
+  /** Dev (F11): analytics answers DATA_NOT_READY (rollups still processing). */
+  analyticsProcessing?: boolean;
 };
 
 type Ctx = {
@@ -47,6 +50,7 @@ type Ctx = {
   notifications: MockNotificationServer | undefined;
   chat: MockChatServer | undefined;
   search: MockSearchServer | undefined;
+  analytics: MockAnalyticsServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -89,6 +93,7 @@ const noNotifications = () => error(404, { code: 'NOT_FOUND', message: 'No mock 
 const noDisputes = () => error(404, { code: 'NOT_FOUND', message: 'No mock disputes' });
 const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders' });
 const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
+const noAnalytics = () => error(404, { code: 'NOT_FOUND', message: 'No mock analytics' });
 const noSearch = () => error(404, { code: 'NOT_FOUND', message: 'No mock search' });
 const rateLimited = () =>
   error(429, { code: 'RATE_LIMITED', message: 'Too many searches. Try again in a minute.' });
@@ -168,6 +173,58 @@ const routes = [
     if (scenario === 'empty') return emptySearch(query.get('kind') ?? 'products');
     return search.search(authorization, query);
   }),
+  // Events and seller analytics (F11). Literal paths before /{id}.
+  route('POST', '/v1/events', ({ analytics, authorization, body }) =>
+    analytics ? analytics.ingest(authorization, body) : ok({ accepted: 0, rejected: 0 }),
+  ),
+  route('GET', '/v1/analytics/metrics', ({ analytics, authorization }) =>
+    analytics ? analytics.metrics(authorization) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/summary', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.summary(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/timeseries', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.timeseries(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/breakdown', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.breakdown(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/products', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.productsTable(authorization, query, flags) : noAnalytics(),
+  ),
+  route(
+    'GET',
+    '/v1/analytics/products/{id}',
+    ({ analytics, authorization, query, flags, params }) =>
+      analytics ? analytics.product(authorization, params.id ?? '', query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/customers', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.customers(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/funnel', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.funnel(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/sources', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.sources(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/heatmap', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.heatmap(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/insights', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.insights(authorization, query, flags) : noAnalytics(),
+  ),
+  route('POST', '/v1/analytics/insights/{id}/dismiss', ({ analytics, authorization, params }) =>
+    analytics ? analytics.dismissInsight(authorization, params.id ?? '') : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/dashboard', ({ analytics, authorization }) =>
+    analytics ? analytics.dashboard(authorization) : noAnalytics(),
+  ),
+  route('PUT', '/v1/analytics/dashboard', ({ analytics, authorization, body }) =>
+    analytics ? analytics.saveDashboard(authorization, body) : noAnalytics(),
+  ),
+  route('POST', '/v1/analytics/exports', ({ analytics, authorization, body, flags }) =>
+    analytics ? analytics.createExport(authorization, body, flags) : noAnalytics(),
+  ),
   route('GET', '/v1/search/suggestions', ({ scenario, search, query, flags }) => {
     if (!search) return noSearch();
     if (flags.rateLimited) return rateLimited();
@@ -582,6 +639,7 @@ export async function handleMockRequest(
     notifications?: MockNotificationServer;
     chat?: MockChatServer;
     search?: MockSearchServer;
+    analytics?: MockAnalyticsServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -611,6 +669,7 @@ export async function handleMockRequest(
       notifications: options.notifications,
       chat: options.chat,
       search: options.search,
+      analytics: options.analytics,
       headers: request.headers ?? {},
     });
   }

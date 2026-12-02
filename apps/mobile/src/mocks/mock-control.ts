@@ -47,6 +47,8 @@ type MockControlState = {
   homeFeatured: boolean;
   /** F10: Home includes a section type this app doesn't know (it must be skipped). */
   homeUnknownSection: boolean;
+  /** F11: analytics answers DATA_NOT_READY (rollups still processing). */
+  analyticsProcessing: boolean;
   set: (patch: Partial<Omit<MockControlState, 'set'>>) => void;
 };
 
@@ -65,6 +67,7 @@ export const useMockControl = create<MockControlState>((set) => ({
   network: 'default',
   homeFeatured: false,
   homeUnknownSection: false,
+  analyticsProcessing: false,
   set: (patch) => set(patch),
 }));
 

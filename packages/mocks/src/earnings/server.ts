@@ -75,6 +75,8 @@ type Entry = {
   payoutId: string | null;
   order: { id: string; productId: string; productTitle: string } | null;
   buyerFirstName: string | null;
+  /** F11: who bought (server side only; analytics shows a masked reference). */
+  buyerId?: string | null;
   note: string | null;
   /** F8: held while the buyer's bank disputes the payment (chargeback). */
   onHold?: boolean;
@@ -178,6 +180,95 @@ function seeded(seed: number) {
 
 const BUYERS = ['Chidi', 'Ngozi', 'Tolu', 'Ifeanyi', 'Halima', 'Bisi', 'Emeka', 'Zainab', 'Kunle'];
 
+/** F11: the busy seller's history length (12 months). */
+export const HISTORY_DAYS = 365;
+
+const BUYER_NAMES = [
+  ...BUYERS,
+  'Amina',
+  'Segun',
+  'Ifeoma',
+  'Yusuf',
+  'Funke',
+  'Obinna',
+  'Kemi',
+  'Musa',
+  'Nneka',
+  'Femi',
+  'Adaobi',
+  'Sani',
+  'Ronke',
+  'Uche',
+  'Hauwa',
+  'Dayo',
+  'Chiamaka',
+  'Bola',
+  'Efe',
+  'Temi',
+];
+
+const LAGOS_OFFSET = HOUR; // Africa/Lagos is UTC+1 all year (no daylight saving).
+
+/** 00:00 Africa/Lagos of the day `ms` falls in. */
+export function lagosDayStart(ms: number) {
+  return Math.floor((ms + LAGOS_OFFSET) / DAY) * DAY - LAGOS_OFFSET;
+}
+
+/** Eid al-Fitr and Eid al-Adha (Sallah) dates, approximate, by year (month is 1-based). */
+const SALLAH: Record<number, [number, number][]> = {
+  2025: [
+    [3, 30],
+    [6, 6],
+  ],
+  2026: [
+    [3, 20],
+    [5, 27],
+  ],
+  2027: [
+    [3, 10],
+    [5, 16],
+  ],
+};
+
+/**
+ * Expected sales on a Lagos day, from real-life patterns: end-of-month salary days, weekends,
+ * the run-up to Christmas, the days before Sallah, a quiet January, and slow growth over the
+ * year (older months are smaller).
+ */
+function salesPerDay(dayStart: number, daysAgo: number) {
+  const d = new Date(dayStart + LAGOS_OFFSET);
+  const dom = d.getUTCDate();
+  const month = d.getUTCMonth() + 1;
+  const weekday = d.getUTCDay(); // 0 = Sunday
+  let m = 1;
+  if (dom >= 25 || dom <= 2) m *= 1.7;
+  m *= [1.1, 1, 1, 1, 1, 1.2, 1.35][weekday]!;
+  if (month === 12 && dom >= 10 && dom <= 24) m *= 2.4;
+  if (month === 12 && (dom === 25 || dom === 26)) m *= 0.6;
+  if (month === 1) m *= 0.45;
+  for (const [sm, sd] of SALLAH[d.getUTCFullYear()] ?? []) {
+    const eid = Date.UTC(d.getUTCFullYear(), sm - 1, sd);
+    const before = (eid - Date.UTC(d.getUTCFullYear(), month - 1, dom)) / DAY;
+    if (before >= 0 && before <= 4) m *= 2;
+  }
+  const growth = 0.6 + 0.4 * (1 - daysAgo / HISTORY_DAYS);
+  return 2.2 * m * growth;
+}
+
+/** Hours (Lagos) people buy: lunchtime and evenings, Friday evenings most of all. */
+const HOUR_WEIGHTS = [0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 5, 6, 5, 4, 4, 5, 6, 8, 11, 12, 10, 6, 3];
+
+function saleHour(dayStart: number, rand: () => number) {
+  const friday = new Date(dayStart + LAGOS_OFFSET).getUTCDay() === 5;
+  const weights = HOUR_WEIGHTS.map((w, h) => (friday && h >= 19 && h <= 21 ? w * 1.8 : w));
+  let r = rand() * weights.reduce((a, b) => a + b, 0);
+  for (let h = 0; h < 24; h++) {
+    r -= weights[h]!;
+    if (r < 0) return h;
+  }
+  return 20;
+}
+
 export class MockEarningsServer {
   private db: Db;
   private loaded: Promise<void> | null = null;
@@ -219,6 +310,7 @@ export class MockEarningsServer {
       productId: string,
       at: number,
       buyer: string,
+      buyerId: string | null = null,
     ): Omit<Entry, 'id'> => {
       const p = productRecords.find((x) => x.id === productId)!;
       const gross = p.price!.amountKobo;
@@ -234,6 +326,7 @@ export class MockEarningsServer {
         payoutId: null,
         order: { id: `ord_fx_${db.seq}`, productId, productTitle: p.title },
         buyerFirstName: buyer,
+        buyerId,
         note: null,
       };
     };
@@ -241,25 +334,42 @@ export class MockEarningsServer {
     // Tunde (studysmartabuja): one first sale yesterday, no bank account yet.
     add(sale('usr_tunde', 'prd_002', start - 20 * HOUR, 'Chidi'));
 
-    // Adaeze (adaezeprints): five months of sales, weekly payouts, two refunds, a reversal
-    // and one payout that failed once before it was paid.
+    // Adaeze (adaezeprints): twelve months of sales with real-life patterns (F11: salary days,
+    // weekends, Christmas, Sallah, a quiet January, evening peaks), weekly payouts, two refunds,
+    // a reversal and one payout that failed once before it was paid.
     db.accounts.usr_adaeze = {
       bankCode: '058',
       bankName: 'Guaranty Trust Bank (GTBank)',
       accountName: 'ADAEZE OKAFOR',
       accountNumber: '0123456789',
-      verifiedAt: start - 150 * DAY,
+      verifiedAt: start - HISTORY_DAYS * DAY,
       payoutsHeldUntil: null,
       changes: [],
     };
     const rand = seeded(7);
     const hers = ['prd_001', 'prd_007', 'prd_013', 'prd_019', 'prd_025', 'prd_033'];
     const ids: string[] = [];
-    for (let d = 150; d >= 0; d -= 1 + Math.floor(rand() * 3)) {
-      const at = start - d * DAY - Math.floor(rand() * 10) * HOUR;
-      ids.push(
-        add(sale('usr_adaeze', hers[Math.floor(rand() * hers.length)]!, at, BUYERS[d % 9]!)),
-      );
+    const buyers: { id: string; name: string }[] = [];
+    const pickBuyer = () => {
+      // About a third of sales are from returning buyers.
+      if (buyers.length > 20 && rand() < 0.33) return buyers[Math.floor(rand() * buyers.length)]!;
+      const b = {
+        id: `byr_${(buyers.length + 1).toString(36).padStart(3, '0')}`,
+        name: BUYER_NAMES[Math.floor(rand() * BUYER_NAMES.length)]!,
+      };
+      buyers.push(b);
+      return b;
+    };
+    for (let d = HISTORY_DAYS; d >= 0; d--) {
+      const dayStart = lagosDayStart(start - d * DAY);
+      const count = Math.floor(salesPerDay(dayStart, d) + rand());
+      for (let k = 0; k < count; k++) {
+        const at = dayStart + saleHour(dayStart, rand) * HOUR + Math.floor(rand() * 59) * 60_000;
+        if (at > start - 60_000) continue;
+        const buyer = pickBuyer();
+        const product = hers[Math.floor(rand() * hers.length)]!;
+        ids.push(add(sale('usr_adaeze', product, at, buyer.name, buyer.id)));
+      }
     }
     const refundOf = (id: string, daysAfter: number, type: 'refund' | 'reversal') => {
       const s = db.entries[id]!;
@@ -306,7 +416,7 @@ export class MockEarningsServer {
     }
 
     // Weekly payouts of everything available, up to two weeks ago.
-    let payoutAt = nextPayoutDate(start - 150 * DAY);
+    let payoutAt = nextPayoutDate(start - HISTORY_DAYS * DAY);
     let n = 0;
     while (payoutAt < start - 7 * DAY) {
       const due = Object.values(db.entries).filter(
@@ -904,6 +1014,28 @@ export class MockEarningsServer {
     return { format: s.format, body: s.body };
   }
 
+  // ── F11 hooks (analytics) ─────────────────────────────────────────────────
+
+  /** Every entry of a seller (copies). Analytics builds its money figures from exactly these. */
+  async analyticsEntries(sellerId: string) {
+    await this.ensureLoaded();
+    return this.entriesOf(sellerId).map((e) => ({ ...e, order: e.order ? { ...e.order } : null }));
+  }
+
+  /** Pending, available and the next payout, the same figures GET /v1/earnings/summary shows. */
+  async payoutFigures(sellerId: string) {
+    await this.ensureLoaded();
+    const entries = this.entriesOf(sellerId);
+    const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid' && !e.onHold);
+    const plan = this.plan(sellerId);
+    return {
+      pendingKobo: this.sum(unpaid.filter((e) => e.availableAt > this.now())),
+      availableKobo: this.sum(unpaid.filter((e) => e.availableAt <= this.now())),
+      nextPayoutKobo: plan.next ? plan.next.amountKobo : 0,
+      nextPayoutAt: plan.next ? plan.next.date : null,
+    };
+  }
+
   // ── F10 hook (trending) ───────────────────────────────────────────────────
 
   /** Sales that were not refunded or reversed: order, product and time (ms). */
@@ -961,6 +1093,7 @@ export class MockEarningsServer {
       payoutId: null,
       order: { id: order.id, productId: order.productId, productTitle: order.productTitle },
       buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
+      buyerId: order.userId,
       note: null,
     };
     await this.persist();

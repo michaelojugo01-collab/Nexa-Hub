@@ -9,6 +9,7 @@ import {
   createMockFetch,
   createSearchBackend,
   MockAuthServer,
+  MockAnalyticsServer,
   MockChatServer,
   MockDisputeServer,
   MockEarningsServer,
@@ -134,6 +135,19 @@ export const mockChat =
       })
     : null;
 
+/** The fake seller analytics backend and events intake (F11). Money from the earnings mock. */
+export const mockAnalytics =
+  mockServer && mockStores && mockProducts && mockEarnings
+    ? new MockAnalyticsServer({
+        auth: mockServer,
+        stores: mockStores,
+        products: mockProducts,
+        earnings: mockEarnings,
+        orders: mockOrders ?? undefined,
+        persistence: filePersistence('nexa-mock-analytics-v1.json'),
+      })
+    : null;
+
 mockSearch?.attachSales({
   orders: mockOrders ?? undefined,
   earnings: mockEarnings ?? undefined,
@@ -167,6 +181,7 @@ const transport: FetchLike | undefined = mockServer
       notifications: mockNotifications ?? undefined,
       chat: mockChat ?? undefined,
       search: mockSearch ?? undefined,
+      analytics: mockAnalytics ?? undefined,
       getDelayMs: () => {
         const control = useMockControl.getState();
         return control.throttle4g

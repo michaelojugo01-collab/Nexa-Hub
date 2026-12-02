@@ -97,3 +97,11 @@ export { MockSearchServer, type HomeFlags, type MockSearchServerOptions } from '
 export { SYNONYM_GROUPS } from './search/synonyms';
 export { correctWord, normalize, parseQuery, searchable } from './search/text';
 export { createSearchBackend, type SearchBackendOptions } from './search/backend';
+export {
+  maskBuyer,
+  MockAnalyticsServer,
+  type AnalyticsFlags,
+  type MockAnalyticsServerOptions,
+} from './analytics/server';
+export { DEFAULT_LAYOUT, METRICS } from './analytics/metrics';
+export { HISTORY_DAYS } from './earnings/server';

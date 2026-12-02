@@ -290,6 +290,27 @@ export class MockOrderServer {
     return `NXH-${part()}-${part()}`;
   }
 
+  // ── F11 hook (analytics) ──────────────────────────────────────────────────
+
+  /** A store's orders with their latest payment method and status (no buyer details). */
+  async analyticsOrders(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.orders)
+      .filter((o) => o.item.store.slug === storeSlug)
+      .map((o) => {
+        const p = o.paymentIds.length ? this.db.payments[o.paymentIds.at(-1)!] : undefined;
+        return {
+          id: o.id,
+          productId: o.productId,
+          status: o.status,
+          priceKobo: o.priceKobo,
+          createdAt: Date.parse(o.createdAt),
+          method: p?.method ?? null,
+          paymentStatus: p?.status ?? null,
+        };
+      });
+  }
+
   // ── F10 hook (trending) ───────────────────────────────────────────────────
 
   /** Paid orders that were not refunded: order, product and payment time (ms). */

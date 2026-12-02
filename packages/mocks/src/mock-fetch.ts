@@ -5,6 +5,7 @@ import { memoryPersistence } from './persistence';
 import { handleMockRequest, type MockFlags, type MockScenario } from './handlers';
 import type { MockChatServer } from './chat/server';
 import type { MockSearchServer } from './search/server';
+import type { MockAnalyticsServer } from './analytics/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
@@ -39,6 +40,8 @@ export type MockFetchOptions = {
   chat?: MockChatServer;
   /** The fake search and discovery backend (F10). Without it, Home falls back to F0's. */
   search?: MockSearchServer;
+  /** The fake seller analytics backend and events intake (F11). */
+  analytics?: MockAnalyticsServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -89,6 +92,7 @@ export function createMockFetch({
   notifications,
   chat,
   search,
+  analytics,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -134,6 +138,7 @@ export function createMockFetch({
         notifications,
         chat,
         search,
+        analytics,
         scenario,
         flags,
       },
