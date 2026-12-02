@@ -74,7 +74,7 @@ function ListSection({
         testID={`discover-${list}-rail`}
         onPress={(product, position) => {
           track('result_tapped', { kind: `discover:${list}`, position, id: product.id, query: '' });
-          openProduct(product);
+          openProduct(product, 'discover');
         }}
       />
     );

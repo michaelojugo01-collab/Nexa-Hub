@@ -23,6 +23,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { newIdempotencyKey } from './keys';
 import { methodWords, PAYMENT_METHODS } from './order-ui';
 import { openCheckoutThenStatus, startPayment } from './pay';
+import { track } from '@/lib/analytics';
 
 export type BuyProduct = {
   id: string;
@@ -84,6 +85,7 @@ export function BuySheet({
   const pay = useMutation({
     mutationFn: (order: Order) => {
       payKey.current ??= newIdempotencyKey('pay');
+      track('checkout_started', { productId: product.id, method });
       return startPayment(order.id, method, payKey.current);
     },
   });

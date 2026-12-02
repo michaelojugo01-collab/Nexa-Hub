@@ -6,6 +6,7 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { toast } from '@/stores/toast-store';
+import { track } from '@/lib/analytics';
 
 type Vars = { storeId: string; slug: string; follow: boolean };
 type Pages = InfiniteData<StoreSearchPage>;
@@ -58,6 +59,7 @@ export function useFollowResult() {
       );
     },
     onSuccess: (state, { storeId, slug }) => {
+      track(state.following ? 'follow' : 'unfollow', { storeId });
       patch(storeId, { isFollowing: state.following, followerCount: state.followerCount });
       void queryClient.invalidateQueries({ queryKey: queryKeys.store(slug) });
       // Home's "From stores you follow" changes.

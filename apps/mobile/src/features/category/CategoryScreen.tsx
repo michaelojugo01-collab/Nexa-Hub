@@ -46,7 +46,7 @@ function TopStores({ category }: { category: string }) {
         testID="category-stores-rail"
         onPress={(store, position) => {
           track('result_tapped', { kind: 'category-store', position, id: store.id, query: '' });
-          openStore(store.slug);
+          openStore(store.slug, 'discover');
         }}
       />
       <SectionHeader title="Products" />

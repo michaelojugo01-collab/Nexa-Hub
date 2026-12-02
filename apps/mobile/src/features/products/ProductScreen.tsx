@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Skeleton } from '@/components';
 import { BuySheet } from '@/features/checkout/BuySheet';
 import { track } from '@/lib/analytics';
+import { parseSource } from '@/lib/events/source';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
@@ -20,7 +21,12 @@ import { ProductBuyerView } from './ProductBuyerView';
  * Live public and unlisted products open; unpublished ones say "No longer available".
  */
 export function ProductScreen() {
-  const params = useLocalSearchParams<{ store: string; product: string; buy?: string }>();
+  const params = useLocalSearchParams<{
+    store: string;
+    product: string;
+    buy?: string;
+    src?: string;
+  }>();
   const store = (params.store ?? '').toLowerCase();
   const slug = (params.product ?? '').toLowerCase();
   const query = usePublicProduct(store, slug);
@@ -28,6 +34,19 @@ export function ProductScreen() {
 
   const [buying, setBuying] = useState(false);
   const { refetch } = query;
+
+  // F11: one product view per product per visit (the server drops the seller's own views).
+  const viewed = useRef<string | null>(null);
+  const loaded = query.data;
+  useEffect(() => {
+    if (!loaded || viewed.current === loaded.id) return;
+    viewed.current = loaded.id;
+    track('product_view', {
+      productId: loaded.id,
+      storeId: loaded.storeInfo.id,
+      source: parseSource(params.src),
+    });
+  }, [loaded, params.src]);
 
   // Signed in on this page (or came back from signing in): ask again, so `viewer` is known.
   useEffect(() => {

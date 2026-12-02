@@ -6,6 +6,7 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { toast } from '@/stores/toast-store';
+import { track } from '@/lib/analytics';
 
 type Vars = { storeId: string; follow: boolean };
 
@@ -40,6 +41,7 @@ export function useFollowStore(slug: string) {
       );
     },
     onSuccess: (state) => {
+      track(state.following ? 'follow' : 'unfollow', { storeId: state.storeId });
       queryClient.setQueryData<Store>(key, (current) =>
         current
           ? { ...current, isFollowing: state.following, followerCount: state.followerCount }

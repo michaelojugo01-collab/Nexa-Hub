@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ProductSummary, Store } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import {
@@ -29,6 +29,8 @@ import { useReturnTo } from './return-to';
 import { useFollowStore } from './use-follow-store';
 import { useStore } from './use-store';
 import { useStoreProducts } from './use-store-products';
+import { track } from '@/lib/analytics';
+import { parseSource } from '@/lib/events/source';
 
 type Tab = 'products' | 'services' | 'about';
 
@@ -45,9 +47,18 @@ const memberSince = (iso: string) =>
 
 /** Public store page: /store/{slug} (also opened by nexahub://store/{slug}). */
 export function PublicStoreScreen() {
-  const params = useLocalSearchParams<{ slug: string; as?: string }>();
+  const params = useLocalSearchParams<{ slug: string; as?: string; src?: string }>();
   const slug = (params.slug ?? '').toLowerCase();
   const store = useStore(slug);
+
+  // F11: one store view per store per visit (the server drops the owner's own views).
+  const viewed = useRef<string | null>(null);
+  const loadedStore = store.data;
+  useEffect(() => {
+    if (!loadedStore || viewed.current === loadedStore.id || loadedStore.isOwner) return;
+    viewed.current = loadedStore.id;
+    track('store_view', { storeId: loadedStore.id, source: parseSource(params.src) });
+  }, [loadedStore, params.src]);
   const redirectTo = store.data?.redirectTo;
   const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
   const returnTo = useReturnTo((s) => s.path);

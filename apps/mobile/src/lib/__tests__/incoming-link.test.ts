@@ -3,22 +3,25 @@ import { mapIncomingLink } from '../incoming-link';
 describe('mapIncomingLink', () => {
   it.each([
     // Public web links (universal links / App Links)
-    ['https://nexahub.app/adaezeprints', '/store/adaezeprints'],
-    ['https://www.nexahub.app/adaezeprints', '/store/adaezeprints'],
-    ['https://nexahub.app/AdaezePrints', '/store/adaezeprints'],
-    ['https://nexahub.app/adaezeprints/', '/store/adaezeprints'],
+    ['https://nexahub.app/adaezeprints', '/store/adaezeprints?src=web_link'],
+    ['https://www.nexahub.app/adaezeprints', '/store/adaezeprints?src=web_link'],
+    ['https://nexahub.app/AdaezePrints', '/store/adaezeprints?src=web_link'],
+    ['https://nexahub.app/adaezeprints/', '/store/adaezeprints?src=web_link'],
     [
       'https://nexahub.app/adaezeprints/ankara-print-pattern-pack-40-designs',
-      '/product/adaezeprints/ankara-print-pattern-pack-40-designs',
+      '/product/adaezeprints/ankara-print-pattern-pack-40-designs?src=web_link',
     ],
     ['https://nexahub.app/@adaeze', '/user/adaeze'],
     ['https://nexahub.app/%40adaeze', '/user/adaeze'],
-    ['https://nexahub.app/adaezeprints?ref=ADA25', '/store/adaezeprints?ref=ADA25'],
+    ['https://nexahub.app/adaezeprints?ref=ADA25', '/store/adaezeprints?ref=ADA25&src=ref_code'],
     ['https://nexahub.app/', '/'],
     ['https://nexahub.app', '/'],
     // Same paths with the app scheme
-    ['nexahub://adaezeprints', '/store/adaezeprints'],
-    ['nexahub://adaezeprints/adire-textile-mockups', '/product/adaezeprints/adire-textile-mockups'],
+    ['nexahub://adaezeprints', '/store/adaezeprints?src=web_link'],
+    [
+      'nexahub://adaezeprints/adire-textile-mockups',
+      '/product/adaezeprints/adire-textile-mockups?src=web_link',
+    ],
     ['nexahub://@chidi', '/user/chidi'],
     // App routes pass through
     ['nexahub://store/jollofacademy', '/store/jollofacademy'],

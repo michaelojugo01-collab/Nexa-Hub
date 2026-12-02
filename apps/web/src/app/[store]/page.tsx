@@ -38,7 +38,7 @@ export default async function StorePage({ params }: Props) {
   const banner = store.banner?.large ?? store.coverUrl;
 
   return (
-    <PageShell path={path} type="store">
+    <PageShell path={path} type="store" storeId={store.id}>
       <JsonLd data={storeJsonLd(store, products)} />
       <div className="relative aspect-[3/1] w-full overflow-hidden bg-surface-muted sm:rounded-lg">
         {banner ? (

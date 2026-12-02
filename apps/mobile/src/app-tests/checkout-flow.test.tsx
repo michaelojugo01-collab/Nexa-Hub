@@ -100,7 +100,11 @@ describe('checkout (F6)', () => {
     const taps = await buyAndPay('card');
     expect(taps).toBe(2);
     // The sheet showed the server's snapshot price (₦2,500).
-    expect(events.map((e) => e.event)).toEqual(['buy_tapped', 'checkout_opened']);
+    // (F11 adds product_view and checkout_started for seller analytics.)
+    expect(
+      events.map((e) => e.event).filter((e) => e === 'buy_tapped' || e === 'checkout_opened'),
+    ).toEqual(['buy_tapped', 'checkout_opened']);
+    expect(events.map((e) => e.event)).toContain('checkout_started');
     await choose('card_success');
     expect(await screen.findByTestId('order-success', {}, { timeout: 10_000 })).toBeTruthy();
     const order = await onlyOrder();

@@ -86,7 +86,7 @@ function HomeRowView({ row }: { row: HomeRow }) {
           testID={`home-rail-${row.section.id}`}
           onPress={(product, position) => {
             tapped(row.section, position, product.id);
-            openProduct(product);
+            openProduct(product, 'home');
           }}
         />
       );
@@ -97,7 +97,7 @@ function HomeRowView({ row }: { row: HomeRow }) {
           testID="home-featured-stores"
           onPress={(store, position) => {
             tapped(row.section, position, store.id);
-            openStore(store.slug);
+            openStore(store.slug, 'home');
           }}
         />
       );

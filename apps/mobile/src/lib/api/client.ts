@@ -4,6 +4,7 @@ import { secureStorage } from '@/lib/auth/secure-storage';
 import { signOutLocally } from '@/lib/auth/sign-out';
 import { config } from '@/lib/config';
 import { readFlag } from '@/lib/flags';
+import { configureEventQueue } from '@/lib/events/queue';
 import { logger } from '@/lib/logger';
 import {
   createMockFetch,
@@ -233,3 +234,7 @@ export const api = createApiClient({
     },
   },
 });
+
+// F11: behaviour events go out through the main client (the token lets the server drop the
+// seller's own visits).
+configureEventQueue((batch) => api.sendEvents(batch));

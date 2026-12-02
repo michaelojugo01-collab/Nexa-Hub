@@ -11,6 +11,7 @@ import { logger } from '@/lib/logger';
 import { storeLinkLabel, storeUrl } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { track } from '@/lib/analytics';
 
 type ShareStoreSheetProps = {
   visible: boolean;
@@ -46,6 +47,7 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
   }
 
   async function shareLink() {
+    track('share_tapped', { productId: null, storeId: null });
     try {
       // iOS shows the url as a rich link; Android only reads `message`.
       await Share.share(
@@ -128,7 +130,8 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
             accessibilityLabel={`QR code for ${label}`}
             testID="share-qr">
             <QRCode
-              value={url}
+              // F11: scans are counted as the "QR code" traffic source.
+              value={`${url}?src=qr`}
               size={QR_SIZE}
               color={colors.text}
               backgroundColor={colors.surface}

@@ -186,7 +186,7 @@ export function SearchScreen() {
     }
     if (s.kind === 'store' && s.storeSlug) {
       addRecent(text);
-      return openStore(s.storeSlug);
+      return openStore(s.storeSlug, 'search');
     }
     commit(s.text);
   };

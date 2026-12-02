@@ -82,7 +82,7 @@ function NoResults({
                 id: product.id,
                 query: filters.q,
               });
-              openProduct(product);
+              openProduct(product, testID.startsWith('category') ? 'discover' : 'search');
             }}
           />
         </>
@@ -205,7 +205,7 @@ export function ProductResults({
         onPress={(product, position) => {
           track('result_tapped', { kind: 'product', position, id: product.id, query: filters.q });
           onOpened?.();
-          openProduct(product);
+          openProduct(product, testID.startsWith('category') ? 'discover' : 'search');
         }}
         onEndReached={paged.fetchNextPage}
         hasNextPage={paged.hasNextPage}

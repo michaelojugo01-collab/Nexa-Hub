@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { ApiError } from '@nexa/api-contract';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -13,11 +14,18 @@ import { LinkRevealScreen } from './LinkRevealScreen';
 import { MediaPlayerScreen } from './MediaPlayerScreen';
 import { PdfReaderScreen } from './PdfReaderScreen';
 import { useLibraryItem } from './use-library-item';
+import { track } from '@/lib/analytics';
 
 /** /library/[id]: opens an item with the right screen for its content kind. */
 export function OpenItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const item = useLibraryItem(id);
+
+  // F11 content engagement: one "opened" per item per visit.
+  const openedProduct = item.data?.product.id;
+  useEffect(() => {
+    if (openedProduct) track('content_opened', { productId: openedProduct });
+  }, [openedProduct]);
 
   if (!item.data) {
     return (

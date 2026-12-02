@@ -21,6 +21,7 @@ import { useAppLock } from '@/features/lock/use-app-lock';
 import { useLockStore } from '@/stores/lock-store';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { config } from '@/lib/config';
+import { startEventQueue } from '@/lib/events/queue';
 
 wireQueryManagers();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -34,6 +35,9 @@ export default function RootLayout() {
   useEffect(() => {
     void restoreSession();
   }, []);
+
+  // F11: behaviour events go out in batches (and wait on the phone while offline).
+  useEffect(() => startEventQueue(), []);
 
   useEffect(() => {
     if (status !== 'restoring') void SplashScreen.hideAsync().catch(() => undefined);

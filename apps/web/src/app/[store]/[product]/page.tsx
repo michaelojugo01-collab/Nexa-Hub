@@ -60,7 +60,7 @@ export default async function ProductPage({ params }: Props) {
   const store = product.storeInfo;
 
   return (
-    <PageShell path={path} type="product">
+    <PageShell path={path} type="product" storeId={store.id} productId={product.id}>
       {productPriceTags(product).map((tag) => (
         <meta key={tag.property} property={tag.property} content={tag.content} />
       ))}

@@ -61,7 +61,7 @@ function ListBody({ list }: { list: ListName }) {
         products={paged.items}
         onPress={(product, position) => {
           track('result_tapped', { kind: `list:${list}`, position, id: product.id, query: '' });
-          openProduct(product);
+          openProduct(product, 'discover');
         }}
         onEndReached={paged.fetchNextPage}
         hasNextPage={paged.hasNextPage}

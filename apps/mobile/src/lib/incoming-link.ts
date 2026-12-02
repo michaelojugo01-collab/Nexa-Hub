@@ -63,6 +63,13 @@ function ownPath(url: string): string | null {
   return null;
 }
 
+/** Adds src=web_link (or ref_code when the link has ?ref=) unless the link already has a src. */
+function withSource(query: string) {
+  if (/[?&]src=/.test(query)) return query;
+  const src = /[?&]ref=/.test(query) ? 'ref_code' : 'web_link';
+  return query ? `${query}&src=${src}` : `?src=${src}`;
+}
+
 export function mapIncomingLink(url: string): string {
   const path = ownPath(url);
   if (path === null) return url; // dev client, Expo Go, other apps' links: not ours to change
@@ -92,9 +99,11 @@ export function mapIncomingLink(url: string): string {
 
   const store = first.toLowerCase();
   if (!isValidSlug(store)) return HOME;
-  if (segments.length === 1) return `/store/${store}${query}`;
+  // F11 traffic sources: a link from outside the app (web, WhatsApp, a QR code) says so.
+  const tagged = splitUrl(url).scheme === null ? query : withSource(query);
+  if (segments.length === 1) return `/store/${store}${tagged}`;
   if (segments.length === 2 && second && PRODUCT_SLUG.test(second.toLowerCase())) {
-    return `/product/${store}/${second.toLowerCase()}${query}`;
+    return `/product/${store}/${second.toLowerCase()}${tagged}`;
   }
   return HOME;
 }

@@ -180,7 +180,7 @@ export function StoreResults({ filters, onChange, onOpened, testID }: Props) {
                 query: filters.q,
               });
               onOpened?.();
-              openStore(item.slug);
+              openStore(item.slug, 'search');
             }}
             onFollow={() => onFollow(item)}
           />

@@ -36,7 +36,7 @@ export function hrefFor(target: unknown): Href {
     case 'conversation':
       return id ? `/chat/${id}` : '/messages';
     case 'store':
-      return id ? `/store/${id}` : '/notifications';
+      return id ? `/store/${id}?src=notification` : '/notifications';
     default:
       return '/notifications';
   }
