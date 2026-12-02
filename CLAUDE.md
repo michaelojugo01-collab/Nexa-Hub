@@ -22,7 +22,8 @@ expo-network, expo-linear-gradient, @expo/vector-icons, expo-dev-client, expo-se
 expo-local-authentication, expo-image-picker, @hookform/resolvers, expo-image-manipulator,
 expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-qrcode-svg,
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
-expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device. Local native module:
+expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
+react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. **No new libraries without asking first.**
 
