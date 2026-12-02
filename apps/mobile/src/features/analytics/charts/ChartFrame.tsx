@@ -10,12 +10,15 @@ export function ChartFrame({
   summary,
   table,
   children,
+  needsWidth = true,
   testID,
 }: {
   /** The server's sentence for screen readers. */
   summary: string;
   table: ReactNode;
   children: (width: number) => ReactNode;
+  /** Charts drawn by the chart library need the measured width; plain views don't. */
+  needsWidth?: boolean;
   testID: string;
 }) {
   const [width, setWidth] = useState(0);
@@ -28,7 +31,7 @@ export function ChartFrame({
         accessibilityLabel={summary}
         onLayout={(e: LayoutChangeEvent) => setWidth(Math.floor(e.nativeEvent.layout.width))}
         testID={`${testID}-chart`}>
-        {asTable ? table : width > 0 ? children(width) : null}
+        {asTable ? table : width > 0 || !needsWidth ? children(width) : null}
       </View>
       <Pressable
         onPress={() => setAsTable((v) => !v)}

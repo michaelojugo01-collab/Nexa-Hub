@@ -33,7 +33,7 @@ export function BreakdownBars({
     />
   );
   return (
-    <ChartFrame summary={summary} table={table} testID={testID}>
+    <ChartFrame summary={summary} table={table} needsWidth={false} testID={testID}>
       {() => (
         <View className="gap-3">
           {rows.map((r) => (

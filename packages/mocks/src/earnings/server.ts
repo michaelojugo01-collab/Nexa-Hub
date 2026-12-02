@@ -465,13 +465,22 @@ export class MockEarningsServer {
     return this.loaded;
   }
 
+  /** Bumped on every change, so analytics (F11) knows when its cached figures are stale. */
+  private version = 0;
+
+  get dataVersion() {
+    return `${this.version}:${this.db.seq}:${this.db.offsetMs}`;
+  }
+
   private async persist() {
+    this.version += 1;
     await this.options.persistence
       .save(JSON.stringify(this.db))
       .catch(() => logger.warn('Mock earnings could not be saved'));
   }
 
   async reset() {
+    this.version += 1;
     this.db = this.fresh();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();

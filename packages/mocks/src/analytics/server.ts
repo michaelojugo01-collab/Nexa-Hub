@@ -157,6 +157,7 @@ export class MockAnalyticsServer {
   }
 
   async reset() {
+    this.factsCache.clear();
     this.db = { layouts: {}, dismissed: {}, events: [] };
     this.loaded = Promise.resolve();
     this.exports.clear();
@@ -178,20 +179,29 @@ export class MockAnalyticsServer {
     return { user, store };
   }
 
+  /** One seller's facts, kept until their data changes or the minute turns (F11 mock speed). */
+  private factsCache = new Map<string, { signature: string; facts: SellerFacts }>();
+
   private async facts(sellerId: string, storeSlug: string) {
-    const entries = await this.options.earnings.analyticsEntries(sellerId);
+    await this.options.earnings.analyticsEntries(sellerId); // loads saved data first
     const live = (await this.options.orders?.analyticsOrders(storeSlug)) ?? [];
+    const events = this.db.events.filter((e) => e.sellerId === sellerId);
+    const signature = [
+      this.options.earnings.dataVersion,
+      this.options.products.dataVersion,
+      live.map((o) => `${o.id}${o.status}`).join(','),
+      events.length,
+      Math.floor(this.now() / 60_000),
+    ].join('|');
+    const cached = this.factsCache.get(sellerId);
+    if (cached?.signature === signature) return cached.facts;
+    const entries = await this.options.earnings.analyticsEntries(sellerId);
     const own = (await this.options.products.listedRecords())
       .filter((p) => p.storeSlug === storeSlug)
       .map((p) => p.id);
-    return new SellerFacts(
-      storeSlug,
-      own,
-      entries,
-      live,
-      this.db.events.filter((e) => e.sellerId === sellerId),
-      this.now(),
-    );
+    const facts = new SellerFacts(storeSlug, own, entries, live, events, this.now());
+    this.factsCache.set(sellerId, { signature, facts });
+    return facts;
   }
 
   private async context(

@@ -1,5 +1,5 @@
 import type { MetricDef, MetricUnit } from '@nexa/api-contract';
-import { formatKobo, koboToNairaInput, speakKobo } from '@nexa/ui';
+import { formatDuration, formatKobo, koboToNairaInput, speakKobo } from '@nexa/ui';
 
 import { copy as earningsCopy } from '@/features/earnings/copy';
 
@@ -11,12 +11,6 @@ export const HIDDEN = earningsCopy.earnings.hidden;
 
 const count = (n: number) => n.toLocaleString('en-NG');
 
-function duration(sec: number) {
-  if (sec < 60) return `${sec} s`;
-  const min = Math.floor(sec / 60);
-  if (min < 60) return `${min} min`;
-  return `${Math.floor(min / 60)} h ${min % 60} min`;
-}
 
 export function formatValue(value: number, unit: MetricUnit, hidden = false): string {
   switch (unit) {
@@ -25,7 +19,7 @@ export function formatValue(value: number, unit: MetricUnit, hidden = false): st
     case 'percent':
       return `${value.toLocaleString('en-NG')}%`;
     case 'seconds':
-      return duration(value);
+      return formatDuration(value);
     default:
       return count(value);
   }

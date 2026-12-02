@@ -7,6 +7,7 @@ import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButto
 import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
+import { AnalyticsDevTools } from './AnalyticsDevTools';
 import { SearchDevTools } from './SearchDevTools';
 import { Toggle } from './Toggle';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
@@ -206,6 +207,7 @@ export function DevSettingsScreen() {
         ) : null}
 
         <SearchDevTools />
+        <AnalyticsDevTools />
 
         <Card flush className="px-4">
           <Toggle

@@ -2,6 +2,74 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-02 — F11 Seller analytics, session A (front end)
+
+**Scope change (owner's decision):** a detailed dashboard well beyond the spec's "v1" (total
+earnings, earnings by product, sales count, upcoming payout, simple charts). It also takes the
+digital-product parts of R6 "Vendor analytics" (average order value, repeat buyers, traffic
+sources) without a flag; R6's physical parts (returns, delivery) stay behind flags. Split in
+two sessions: **A (this one)** = contract, events, mock, overview, sections Revenue / Sales /
+Customers, metric detail, export, Home headlines; **B (next)** = Traffic & conversion
+(funnel, sources, web-link opens), Products table and product analytics, Content engagement
+(drop-off), Timing heatmap, flagged sections, performance numbers. The contract and the mock
+for B are already done. **Money-related: owner review before merging.**
+
+1. **Hard rules in code:** every value, change ("+12% vs previous 7 days"), rate, share,
+   heat level and chart point comes from the server; the app only formats (`format.ts`) and
+   draws. A source scan (`app-tests/no-analytics-maths.test.ts`) forbids sums, divisions,
+   percentages and rounding in `features/analytics` and `lib/events`. Kobo→naira for axes and
+   seconds→"12 min" go through `@nexa/ui` (`koboToNairaInput`, new `formatDuration`).
+2. **Money vs estimated:** each metric has a `kind`: **money** (built only from the F7
+   earnings entries; equals Earnings to the kobo), **record** (counted orders, payments,
+   buyers, follows) or **estimated** (behaviour events; "Estimated" badge, never mixed into
+   money totals). `net_sales` = F7 "today" figure (sales only); `net_earnings` = sales minus
+   refunds and reversals = the statement and transactions for the same dates. Pending,
+   available and next payout are F7's own figures (not tied to the range).
+3. **Proposed endpoints** (contract v0.13, all `x-status: proposed`): `POST /v1/events`;
+   `GET /v1/analytics/metrics | summary | timeseries | breakdown | products | products/{id} |
+customers | funnel | sources | heatmap | insights`, `POST /v1/analytics/insights/{id}/dismiss`,
+   `GET/PUT /v1/analytics/dashboard`, `POST /v1/analytics/exports` (CSV, F7 statement pattern).
+   Ranges `today | yesterday | 7d | 30d | 90d | 12m | all | custom` in Africa/Lagos, compare
+   on/off (previous period of the same length; today → yesterday up to the same time).
+   Buckets chosen by the server (≤ 2 days hour, ≤ 90 days day, ≤ 12 months week, else month),
+   ≤ 100 points. Errors `RANGE_TOO_LARGE` (custom > 2 years, or a bucket with > 100 points),
+   `METRIC_NOT_AVAILABLE`, `DATA_NOT_READY` (409 + `retryAfterSec`; the app shows "being
+   prepared" and asks again). `summary.hasActivity` (server decides the new-seller state) and
+   per-metric `errors` (one widget fails alone). Added beyond the brief: `breakdown`,
+   `funnel`, `sources`, insight dismiss.
+4. **Events:** `store_view, product_view, buy_tapped, checkout_started, payment_succeeded,
+content_opened, share_tapped, follow, unfollow, open_in_app, search`, with `source`
+   (search, home, discover, store_page, product_page, library, web_link, qr, notification,
+   ref_code, other) and `webPlatform` (WhatsApp, Instagram, TikTok, X, Facebook, other). App:
+   queued in a JSON file (500 max), batches of 50 every 30 s / at 20 / on background / on
+   reconnect; random anonymous id per install. Web: `sendBeacon` in live mode. Free text is
+   scrubbed of digit runs and email-like text on the phone. **For the backend:** remove the
+   seller's own visits and bots, count "paid" from real payments, drop personal data. External
+   links get `src=web_link` (or `ref_code`), the store QR `src=qr`, notification taps
+   `src=notification`.
+5. **Buyer privacy (NDPA):** first name + masked reference (`••7Q2`) only; no phone, email or
+   surname anywhere in analytics (tests check). **For the lawyer:** whether even first names
+   should be shown for small stores where a first name could identify someone.
+6. **Mock:** Adaeze's F7 history is now **12 months** (salary days, weekends, Christmas,
+   Sallah, quiet January, Friday-evening peak, growth) with stable buyer ids (a third return).
+   Analytics money is computed from the same entries; a Vitest test proves money equals the F7
+   transactions for every range. Failed/cancelled/unfinished payments and behaviour are
+   generated to fit (views ≥ taps ≥ checkouts ≥ paid). F6 purchases count at once. Amaka = no
+   data; Dev switch "analytics processing" = DATA_NOT_READY. Insights are mock rules.
+7. **Hide amounts** masks money figures (F7 #7: masked, not blurred; no `expo-blur`).
+8. **Dashboard layout** saved on the server; default: net earnings, gross sales, orders,
+   store views, conversion rate, new buyers, average order value, refund rate. Edit with
+   move up/down (no drag-and-drop library). Flagged metrics appear only when their flag is on
+   (`memberships`, `tips`, `referrals`, `servicesTab`, new `physicalProducts`).
+9. **Offline:** last loaded figures (this session) with their time; not saved on the phone
+   (seller money figures stay off disk except what F7 already keeps).
+10. **Library (approved):** `react-native-gifted-charts` ~1.4.83 (+ `gifted-charts-core`),
+    with react-native-svg and expo-linear-gradient. Jest uses a stand-in (its timers outlive
+    test files); the chart tests use the real library. Custom dates: an in-house calendar.
+11. **Accessibility:** every chart has the server's one-sentence summary and "View as table".
+12. **Not built (session A):** the screens listed for session B, real rollups or reconciliation,
+    an AI insights engine, buyer contact details, a web analytics dashboard, drag-and-drop.
+
 ## 2026-11-29 — F10 Search and basic discovery (front end)
 
 1. **Home is server-driven** (`GET /v1/discover/home` → `{ sections: [{ id, type, title, items }] }`,

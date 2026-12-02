@@ -133,6 +133,16 @@ unknown-section switches, the R7/R10/R12 flags, "Change the catalogue now" (pagi
 of duplicates) and **List benchmark** (500 products, first-load times and scroll fps). See
 `docs/performance-f10.md`.
 
+**Seller analytics (F11, session A) with mocks:** sign in as **Adaeze** (`0803 123 4567`, 12
+months of sales) → Store tab → Analytics (also from Earnings and the "Today in Analytics" card
+on Home). Change the range (today … all time, or Custom… in the calendar), switch compare,
+tap a figure for its chart (previous period dashed, day/week/month, split by product, method
+or source, ⓘ for what it means), Edit to add, remove or move figures (saved), the eye to hide
+amounts, ⤓ to export a CSV. Sections: Revenue, Sales, Customers. Money matches the Earnings
+screens to the kobo; views, taps and visitors are marked **Estimated**. **Amaka**
+(`0807 777 0000`) shows the new-store state; Dev settings → "Analytics processing" shows the
+"being prepared" state. Buy something as Chidi and it is in Adaeze's or Amaka's "Today" at once.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

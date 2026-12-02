@@ -35,8 +35,9 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 
 ## Status (what exists, so a new session can pick up)
 
-Front ends done against the mocks: **F0–F10 and Chat** (chat is the owner's addition to the spec).
-Next: the module the owner picks (F11 seller analytics is next in the spec).
+Front ends done against the mocks: **F0–F10, F11 session A and Chat** (chat is the owner's addition).
+Next: **F11 session B** (traffic & conversion, products table, content engagement, timing
+heatmap, flagged sections, performance numbers; contract and mock already done).
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
 the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
@@ -88,6 +89,14 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   (`features/search/search-params.ts`). Only public, live content in any list. The mock
   catalogue (5,000 products, `EXPO_PUBLIC_MOCK_CATALOGUE_SIZE`) and synonyms live in
   `packages/mocks/src/search/`; tests use 0 unless they opt in (see `discovery-catalogue.test.tsx`).
+- Seller analytics (F11): every value, change, rate, share, heat level and chart point is the
+  server's; `features/analytics` only formats (`format.ts`, `@nexa/ui`) and draws (a source
+  scan forbids sums, divisions, percentages, rounding). Metrics are money (from the F7 entries,
+  equal to Earnings to the kobo), record or estimated (badge "Estimated", never mixed into
+  money). Buyers: first name + masked reference only. Behaviour events go through `track()`
+  → `lib/events/queue.ts` (POST /v1/events, no personal data); pass `src` when opening a
+  product or store. Charts: react-native-gifted-charts inside `ChartFrame` (server summary +
+  "View as table"); Jest uses a stand-in chart.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform
