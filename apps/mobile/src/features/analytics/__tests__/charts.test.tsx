@@ -1,9 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
+
 import { renderWithProviders } from '@/test/render';
 
 import { BreakdownBars } from '../charts/BreakdownBars';
 import { TrendChart } from '../charts/TrendChart';
+
+// The real chart library here (jest.setup.ts gives other tests a stand-in).
+jest.unmock('react-native-gifted-charts');
 
 const points = [
   { start: '2026-11-30T23:00:00Z', label: 'Mon 1 Dec', value: 250000 },
@@ -19,6 +23,15 @@ async function layout(testID: string) {
 }
 
 describe('analytics charts', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(async () => {
+    // The library's own width timers: let them run before the test ends.
+    await act(async () => {
+      jest.runOnlyPendingTimers();
+    });
+    jest.useRealTimers();
+  });
+
   it('draws the server’s points, says the server’s summary, and shows a table on request', async () => {
     await renderWithProviders(
       <TrendChart

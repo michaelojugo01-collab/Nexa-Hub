@@ -412,3 +412,12 @@ jest.mock('expo-notifications', () => {
 });
 
 jest.mock('expo-device', () => ({ isDevice: true }));
+
+// react-native-gifted-charts (F11) schedules width animations with setTimeout even when not
+// animated; they would fire after a test file ends. Screens get a stand-in that draws nothing
+// (tests read the figures, tables and summaries); charts.test.tsx uses the real library.
+jest.mock('react-native-gifted-charts', () => ({
+  LineChart: () => null,
+  BarChart: () => null,
+  PieChart: () => null,
+}));
