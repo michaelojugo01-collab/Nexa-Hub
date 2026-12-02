@@ -1,6 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-
 import { renderWithProviders } from '@/test/render';
 
 import { BreakdownBars } from '../charts/BreakdownBars';

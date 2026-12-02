@@ -114,6 +114,12 @@ export function EarningsScreen() {
                 testID="earnings-link-statement"
               />
               <LinkChip
+                icon="analytics-outline"
+                label={copy.earnings.links.analytics}
+                onPress={() => router.push('/seller/analytics')}
+                testID="earnings-link-analytics"
+              />
+              <LinkChip
                 icon="card-outline"
                 label={copy.earnings.links.bank}
                 onPress={() => router.push('/seller/bank-account')}
@@ -397,7 +403,7 @@ function LinkChip({
   onPress,
   testID,
 }: {
-  icon: 'cash-outline' | 'document-text-outline' | 'card-outline';
+  icon: 'cash-outline' | 'document-text-outline' | 'card-outline' | 'analytics-outline';
   label: string;
   onPress: () => void;
   testID: string;

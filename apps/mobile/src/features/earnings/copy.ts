@@ -33,6 +33,7 @@ export const copy = {
       payouts: 'Payouts',
       statement: 'Statement',
       bank: 'Bank account',
+      analytics: 'Analytics',
     },
     filters: { all: 'All', sale: 'Sales', refund: 'Refunds', payout: 'Payouts' },
     emptyTitle: 'No sales yet',

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
+import { HomeHeadlines } from '@/features/analytics/HomeHeadlines';
 import { SellerTodayCard } from '@/features/earnings/SellerTodayCard';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { useMyStore } from '@/features/stores/use-my-store';
@@ -61,6 +62,7 @@ export function SellerStrip() {
   return (
     <View testID="home-seller-strip" className="gap-2 pb-2">
       <SellerTodayCard />
+      <HomeHeadlines />
       <View className="flex-row gap-2 px-4">
         <Action
           icon="add-circle-outline"

@@ -1,4 +1,10 @@
-import type { ListProductsQuery, SearchKind, SearchQuery } from '@nexa/api-contract';
+import type {
+  AnalyticsDimension,
+  AnalyticsRangeQuery,
+  ListProductsQuery,
+  SearchKind,
+  SearchQuery,
+} from '@nexa/api-contract';
 
 /** All query keys in one place so invalidation stays consistent. */
 export const queryKeys = {
@@ -10,6 +16,22 @@ export const queryKeys = {
   searchSuggestions: (q: string) => ['search', 'suggestions', q] as const,
   trending: ['discover', 'trending'] as const,
   newArrivals: ['discover', 'new'] as const,
+  /** F11 seller analytics. Prefix ['analytics'] refreshes all of it. */
+  analytics: ['analytics'] as const,
+  analyticsMetrics: ['analytics', 'metrics'] as const,
+  analyticsSummary: (keys: string[], range: AnalyticsRangeQuery) =>
+    ['analytics', 'summary', keys.join(','), range] as const,
+  analyticsTimeseries: (
+    metric: string,
+    range: AnalyticsRangeQuery,
+    bucket: string | null,
+    breakdown: AnalyticsDimension | null,
+  ) => ['analytics', 'timeseries', metric, range, bucket, breakdown] as const,
+  analyticsBreakdown: (metric: string, by: AnalyticsDimension, range: AnalyticsRangeQuery) =>
+    ['analytics', 'breakdown', metric, by, range] as const,
+  analyticsCustomers: (range: AnalyticsRangeQuery) => ['analytics', 'customers', range] as const,
+  analyticsInsights: (range: AnalyticsRangeQuery) => ['analytics', 'insights', range] as const,
+  analyticsDashboard: ['analytics', 'dashboard'] as const,
   categories: ['discover', 'categories'] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,

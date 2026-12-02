@@ -96,6 +96,19 @@ export function StoreDashboard({ store }: Props) {
       <NeedsAttentionCard />
 
       <Card
+        onPress={() => router.push('/seller/analytics')}
+        accessibilityLabel="Analytics"
+        testID="dashboard-analytics">
+        <View className="flex-row items-center justify-between">
+          <View>
+            <Text className="text-base font-semibold text-text">Analytics</Text>
+            <Text className="text-sm text-text-muted">Sales, buyers, views and what’s working</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </View>
+      </Card>
+
+      <Card
         onPress={() => router.push('/seller/earnings')}
         accessibilityLabel={earningsCopy.dashboard.title}
         testID="dashboard-earnings">

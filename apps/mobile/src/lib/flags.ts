@@ -25,6 +25,8 @@ export const defaultFlags = {
   featuredCollections: false,
   /** Student marketplace on Discover (R7). */
   studentMarketplace: false,
+  /** Physical products and delivery (R4/R5): their analytics (stock-outs, delivery times). */
+  physicalProducts: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;
@@ -55,4 +57,15 @@ export function readFlag(key: FlagKey): boolean {
 export function useFeatureFlag(key: FlagKey): boolean {
   const override = useFlagOverrides((s) => s.overrides[key]);
   return override ?? defaultFlags[key];
+}
+
+/** Whether a flag named by the server (e.g. a metric's `flag`) is on. Unknown names: off. */
+export function useFlagByName(): (name: string | null) => boolean {
+  const overrides = useFlagOverrides((s) => s.overrides);
+  return (name) => {
+    if (!name) return true;
+    if (!(name in defaultFlags)) return false;
+    const key = name as FlagKey;
+    return overrides[key] ?? defaultFlags[key];
+  };
 }

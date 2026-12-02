@@ -1,0 +1,326 @@
+import type { AnalyticsDimension, AnalyticsSection, MetricDef } from '@nexa/api-contract';
+import { FlashList } from '@shopify/flash-list';
+import { router, useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Text, View } from 'react-native';
+
+import { EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import { TopBar } from '@/features/discover/TopBar';
+import { useHideAmounts } from '@/features/earnings/hide-amounts';
+import { useOnline } from '@/lib/use-online';
+
+import { HideAmountsButton } from './AnalyticsScreen';
+import { BreakdownBars } from './charts/BreakdownBars';
+import { StackedBars } from './charts/StackedBars';
+import { TrendChart } from './charts/TrendChart';
+import { formatValue } from './format';
+import { MetricWidget } from './MetricWidget';
+import { RangeBar } from './RangeBar';
+import { useRangeQuery } from './range-store';
+import { SECTIONS, sectionTitle } from './sections';
+import { ProcessingCard } from './states';
+import {
+  isProcessing,
+  useAnalyticsBreakdown,
+  useAnalyticsCustomers,
+  useAnalyticsSummary,
+  useAnalyticsTimeseries,
+  useMetricCatalogue,
+} from './use-analytics';
+
+/** What each section leads with: its main chart, and the breakdowns under it. */
+const PLAN: Partial<
+  Record<
+    AnalyticsSection,
+    { chart: string; breakdowns: { metric: string; by: AnalyticsDimension; title: string }[] }
+  >
+> = {
+  revenue: {
+    chart: 'net_earnings',
+    breakdowns: [
+      { metric: 'gross_sales', by: 'product', title: 'Gross sales by product' },
+      { metric: 'gross_sales', by: 'payment_method', title: 'Gross sales by payment method' },
+    ],
+  },
+  sales: {
+    chart: 'orders',
+    breakdowns: [
+      { metric: 'payments_attempted', by: 'payment_status', title: 'Payments by status' },
+      { metric: 'orders', by: 'payment_method', title: 'Orders by payment method' },
+      { metric: 'orders', by: 'content_type', title: 'Orders by content type' },
+      { metric: 'abandoned_value', by: 'product', title: 'Money left on the table, by product' },
+    ],
+  },
+  customers: { chart: 'new_buyers', breakdowns: [] },
+};
+
+type Row =
+  | { kind: 'chart'; key: string }
+  | { kind: 'metrics'; key: string }
+  | { kind: 'breakdown'; key: string; metric: string; by: AnalyticsDimension; title: string }
+  | { kind: 'customers'; key: string };
+
+function Block({
+  title,
+  children,
+  testID,
+}: {
+  title: string;
+  children: ReactNode;
+  testID: string;
+}) {
+  return (
+    <View className="gap-3 px-4 pt-6" testID={testID}>
+      <Text accessibilityRole="header" className="text-lg font-bold text-text">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+function MainChart({ def, hidden }: { def: MetricDef; hidden: boolean }) {
+  const range = useRangeQuery();
+  const online = useOnline();
+  const series = useAnalyticsTimeseries(def.key, range);
+  return (
+    <Block title={def.name} testID="section-chart">
+      {isProcessing(series.error) ? (
+        <ProcessingCard testID="section-processing" />
+      ) : series.data ? (
+        <TrendChart
+          points={series.data.points}
+          previous={series.data.previous}
+          unit={def.unit}
+          hidden={hidden}
+          summary={series.data.summary}
+          testID="section-trend"
+        />
+      ) : series.isError ? (
+        <ErrorState
+          variant={online ? 'error' : 'offline'}
+          message={online ? series.error?.message : undefined}
+          onRetry={() => void series.refetch()}
+          testID="section-chart-error"
+        />
+      ) : (
+        <Skeleton className="h-40 w-full" />
+      )}
+    </Block>
+  );
+}
+
+function SectionMetrics({ defs, hidden }: { defs: MetricDef[]; hidden: boolean }) {
+  const range = useRangeQuery();
+  const summary = useAnalyticsSummary(
+    defs.map((d) => d.key),
+    range,
+  );
+  const values = new Map(summary.data?.metrics.map((m) => [m.key, m]) ?? []);
+  const errors = new Map(summary.data?.errors.map((e) => [e.key, e]) ?? []);
+  return (
+    <View className="flex-row flex-wrap gap-2 px-4 pt-4" testID="section-metrics">
+      {defs.map((def) => (
+        <View key={def.key} className="flex-1 basis-40">
+          <MetricWidget
+            def={def}
+            value={values.get(def.key)}
+            error={
+              errors.get(def.key) ??
+              (summary.isError && !summary.data
+                ? {
+                    key: def.key,
+                    code: 'ERROR',
+                    message: summary.error?.message ?? 'Couldn’t load',
+                  }
+                : null)
+            }
+            loading={summary.isFetching}
+            hidden={hidden}
+            onPress={() =>
+              router.push({ pathname: '/seller/analytics/metric/[key]', params: { key: def.key } })
+            }
+            testID={`section-widget-${def.key}`}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Breakdown({
+  metric,
+  by,
+  title,
+  def,
+  hidden,
+}: {
+  metric: string;
+  by: AnalyticsDimension;
+  title: string;
+  def: MetricDef;
+  hidden: boolean;
+}) {
+  const range = useRangeQuery();
+  const query = useAnalyticsBreakdown(metric, by, range);
+  return (
+    <Block title={title} testID={`section-breakdown-${metric}-${by}`}>
+      {query.data ? (
+        query.data.rows.length ? (
+          <BreakdownBars
+            rows={query.data.rows}
+            unit={def.unit}
+            hidden={hidden}
+            summary={`${title}: ${query.data.rows.map((r) => `${r.label} ${r.share}%`).join(', ')}.`}
+            testID={`breakdown-${metric}-${by}`}
+          />
+        ) : (
+          <Text className="text-sm text-text-muted">Nothing in this range yet.</Text>
+        )
+      ) : query.isError ? (
+        <Text className="text-sm text-error" testID={`breakdown-${metric}-${by}-error`}>
+          {query.error?.message}
+        </Text>
+      ) : (
+        <Skeleton className="h-24 w-full" />
+      )}
+    </Block>
+  );
+}
+
+function Customers({ hidden }: { hidden: boolean }) {
+  const range = useRangeQuery();
+  const query = useAnalyticsCustomers(range);
+  if (!query.data) {
+    return query.isError ? (
+      <Text className="px-4 pt-6 text-sm text-error">{query.error?.message}</Text>
+    ) : (
+      <View className="px-4 pt-6">
+        <Skeleton className="h-40 w-full" />
+      </View>
+    );
+  }
+  const c = query.data;
+  return (
+    <>
+      <Block title="New and returning buyers" testID="customers-new-returning">
+        <StackedBars
+          buckets={c.newVsReturning.map((b) => ({
+            start: b.start,
+            label: b.label,
+            a: b.new,
+            b: b.returning,
+          }))}
+          names={['New', 'Returning']}
+          summary={`New and returning buyers, ${c.range.label.toLowerCase()}.`}
+          testID="customers-chart"
+        />
+      </Block>
+      <Block title="Top buyers" testID="customers-top">
+        {c.topBuyers.length ? (
+          c.topBuyers.map((b, i) => (
+            <View
+              key={b.buyerRef}
+              className="flex-row items-center justify-between border-b border-border py-2"
+              accessible
+              accessibilityLabel={`${i + 1}. ${b.firstName}, ${b.orders} orders, ${hidden ? 'amount hidden' : formatValue(b.spend.amountKobo, 'kobo')}`}
+              testID={`top-buyer-${i}`}>
+              <View>
+                <Text className="text-base text-text">
+                  {b.firstName} <Text className="text-text-muted">{b.buyerRef}</Text>
+                </Text>
+                <Text className="text-xs text-text-muted">
+                  {b.orders === 1 ? '1 order' : `${b.orders} orders`}
+                </Text>
+              </View>
+              <Text className="text-base font-semibold text-text">
+                {formatValue(b.spend.amountKobo, 'kobo', hidden)}
+              </Text>
+            </View>
+          ))
+        ) : (
+          <Text className="text-sm text-text-muted">No buyers in this range yet.</Text>
+        )}
+        <Text className="text-xs text-text-subtle">
+          Buyers are shown by first name and a short reference only, to protect their privacy.
+        </Text>
+      </Block>
+    </>
+  );
+}
+
+/** A section of analytics: its main chart, its figures and its breakdowns. */
+export function SectionScreen() {
+  const { section = '' } = useLocalSearchParams<{ section: string }>();
+  const catalogue = useMetricCatalogue();
+  const hidden = useHideAmounts((s) => s.hidden);
+  const plan = PLAN[section as AnalyticsSection];
+  const known = SECTIONS.find((s) => s.key === section && s.built);
+  const defs = catalogue.data?.filter((m) => m.section === section) ?? [];
+  const chartDef = plan ? catalogue.byKey(plan.chart) : undefined;
+
+  if (!known || !plan || (catalogue.data && !defs.length)) {
+    return (
+      <Screen padded={false} testID="analytics-section">
+        <TopBar title={sectionTitle(section)} />
+        <EmptyState
+          title="Not available yet"
+          description="This part of your analytics is coming soon."
+          testID="analytics-section-unavailable"
+        />
+      </Screen>
+    );
+  }
+
+  const rows: Row[] = [
+    ...(chartDef ? [{ kind: 'chart' as const, key: 'chart' }] : []),
+    { kind: 'metrics', key: 'metrics' },
+    ...plan.breakdowns.map((b) => ({
+      kind: 'breakdown' as const,
+      key: `${b.metric}-${b.by}`,
+      ...b,
+    })),
+    ...(section === 'customers' ? [{ kind: 'customers' as const, key: 'customers' }] : []),
+  ];
+
+  return (
+    <Screen padded={false} testID={`analytics-section-${section}`}>
+      <TopBar title={known.title} right={<HideAmountsButton />} />
+      <RangeBar />
+      {catalogue.isPending ? (
+        <View className="p-4">
+          <Skeleton className="h-40 w-full" />
+        </View>
+      ) : (
+        <FlashList
+          data={rows}
+          keyExtractor={(r) => r.key}
+          getItemType={(r) => r.kind}
+          contentContainerStyle={{ paddingBottom: 40 }}
+          renderItem={({ item }) => {
+            switch (item.kind) {
+              case 'chart':
+                return <MainChart def={chartDef!} hidden={hidden} />;
+              case 'metrics':
+                return <SectionMetrics defs={defs} hidden={hidden} />;
+              case 'breakdown': {
+                const def = catalogue.byKey(item.metric);
+                return def ? (
+                  <Breakdown
+                    metric={item.metric}
+                    by={item.by}
+                    title={item.title}
+                    def={def}
+                    hidden={hidden}
+                  />
+                ) : null;
+              }
+              case 'customers':
+                return <Customers hidden={hidden} />;
+            }
+          }}
+        />
+      )}
+    </Screen>
+  );
+}
