@@ -113,6 +113,58 @@ export type PayoutStatus = Schemas['PayoutStatus'];
 export type TierLimit = Schemas['TierLimit'];
 export type StatementRequest = Schemas['StatementRequest'];
 export type StatementFile = Schemas['StatementFile'];
+// F11 analytics and events
+export type EventType = Schemas['EventType'];
+export type EventSource = Schemas['EventSource'];
+export type WebPlatform = Schemas['WebPlatform'];
+export type TrackedEvent = Schemas['TrackedEvent'];
+export type EventBatch = Schemas['EventBatch'];
+export type EventBatchResult = Schemas['EventBatchResult'];
+export type AnalyticsRangeKey = Schemas['AnalyticsRangeKey'];
+export type AnalyticsRange = Schemas['AnalyticsRange'];
+export type MetricUnit = Schemas['MetricUnit'];
+export type MetricKind = Schemas['MetricKind'];
+export type AnalyticsSection = Schemas['AnalyticsSection'];
+export type AnalyticsDimension = Schemas['AnalyticsDimension'];
+export type AnalyticsBucket = Schemas['AnalyticsBucket'];
+export type MetricDef = Schemas['MetricDef'];
+export type MetricDefPage = Schemas['MetricDefPage'];
+export type MetricChange = Schemas['MetricChange'];
+export type MetricValue = Schemas['MetricValue'];
+export type MetricError = Schemas['MetricError'];
+export type AnalyticsSummary = Schemas['AnalyticsSummary'];
+export type SeriesPoint = Schemas['SeriesPoint'];
+export type AnalyticsTimeseries = Schemas['AnalyticsTimeseries'];
+export type BreakdownRow = Schemas['BreakdownRow'];
+export type AnalyticsBreakdown = Schemas['AnalyticsBreakdown'];
+export type AnalyticsProductTag = Schemas['AnalyticsProductTag'];
+export type AnalyticsProductRow = Schemas['AnalyticsProductRow'];
+export type AnalyticsProductPage = Schemas['AnalyticsProductPage'];
+export type ContentEngagement = Schemas['ContentEngagement'];
+export type AnalyticsProductDetail = Schemas['AnalyticsProductDetail'];
+export type TopBuyer = Schemas['TopBuyer'];
+export type AnalyticsCustomers = Schemas['AnalyticsCustomers'];
+export type FunnelStep = Schemas['FunnelStep'];
+export type AnalyticsFunnel = Schemas['AnalyticsFunnel'];
+export type SourceRow = Schemas['SourceRow'];
+export type AnalyticsSources = Schemas['AnalyticsSources'];
+export type HeatmapCell = Schemas['HeatmapCell'];
+export type AnalyticsHeatmap = Schemas['AnalyticsHeatmap'];
+export type AnalyticsInsight = Schemas['AnalyticsInsight'];
+export type AnalyticsInsightPage = Schemas['AnalyticsInsightPage'];
+export type AnalyticsDashboard = Schemas['AnalyticsDashboard'];
+export type AnalyticsDashboardUpdate = Schemas['AnalyticsDashboardUpdate'];
+export type AnalyticsExportRequest = Schemas['AnalyticsExportRequest'];
+/** The range every analytics read takes (custom needs from/to, Africa/Lagos dates). */
+export type AnalyticsRangeQuery = {
+  range: AnalyticsRangeKey;
+  from?: string;
+  to?: string;
+  compare?: boolean;
+};
+export type AnalyticsProductsQuery = NonNullable<
+  operations['listAnalyticsProducts']['parameters']['query']
+>;
 export type Bank = Schemas['Bank'];
 export type BankPage = Schemas['BankPage'];
 export type NameCheck = Schemas['NameCheck'];
@@ -519,6 +571,59 @@ export function createApiClient(options: ApiClientOptions) {
     ) => request<EarningsTransactionPage>('GET', '/v1/earnings/transactions', { query }),
     createStatement: (body: StatementRequest) =>
       request<StatementFile>('POST', '/v1/earnings/statements', { body }),
+
+    // Events and seller analytics (F11, all proposed)
+    sendEvents: (body: EventBatch) => request<EventBatchResult>('POST', '/v1/events', { body }),
+    listAnalyticsMetrics: () => request<MetricDefPage>('GET', '/v1/analytics/metrics'),
+    getAnalyticsSummary: (
+      metrics: string[],
+      range: AnalyticsRangeQuery,
+      call: CallOptions = {},
+    ) =>
+      request<AnalyticsSummary>('GET', '/v1/analytics/summary', {
+        query: { metrics: metrics.join(','), ...range },
+        ...call,
+      }),
+    getAnalyticsTimeseries: (
+      query: AnalyticsRangeQuery & {
+        metric: string;
+        bucket?: AnalyticsBucket;
+        breakdown?: AnalyticsDimension;
+      },
+      call: CallOptions = {},
+    ) => request<AnalyticsTimeseries>('GET', '/v1/analytics/timeseries', { query, ...call }),
+    getAnalyticsBreakdown: (
+      query: Omit<AnalyticsRangeQuery, 'compare'> & { metric: string; by: AnalyticsDimension },
+      call: CallOptions = {},
+    ) => request<AnalyticsBreakdown>('GET', '/v1/analytics/breakdown', { query, ...call }),
+    listAnalyticsProducts: (query: AnalyticsProductsQuery, call: CallOptions = {}) =>
+      request<AnalyticsProductPage>('GET', '/v1/analytics/products', { query, ...call }),
+    getAnalyticsProduct: (id: string, range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+      request<AnalyticsProductDetail>('GET', `/v1/analytics/products/${encodeURIComponent(id)}`, {
+        query: range,
+        ...call,
+      }),
+    getAnalyticsCustomers: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+      request<AnalyticsCustomers>('GET', '/v1/analytics/customers', { query: range, ...call }),
+    getAnalyticsFunnel: (
+      range: AnalyticsRangeQuery & { productId?: string },
+      call: CallOptions = {},
+    ) => request<AnalyticsFunnel>('GET', '/v1/analytics/funnel', { query: range, ...call }),
+    getAnalyticsSources: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+      request<AnalyticsSources>('GET', '/v1/analytics/sources', { query: range, ...call }),
+    getAnalyticsHeatmap: (
+      range: AnalyticsRangeQuery & { metric?: 'orders' | 'gross_sales' },
+      call: CallOptions = {},
+    ) => request<AnalyticsHeatmap>('GET', '/v1/analytics/heatmap', { query: range, ...call }),
+    listAnalyticsInsights: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+      request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
+    dismissAnalyticsInsight: (id: string) =>
+      request<void>('POST', `/v1/analytics/insights/${encodeURIComponent(id)}/dismiss`),
+    getAnalyticsDashboard: () => request<AnalyticsDashboard>('GET', '/v1/analytics/dashboard'),
+    saveAnalyticsDashboard: (body: AnalyticsDashboardUpdate) =>
+      request<AnalyticsDashboard>('PUT', '/v1/analytics/dashboard', { body }),
+    createAnalyticsExport: (body: AnalyticsExportRequest) =>
+      request<StatementFile>('POST', '/v1/analytics/exports', { body }),
     listBanks: () => request<BankPage>('GET', '/v1/banks'),
     resolvePayoutAccount: (body: { bankCode: string; accountNumber: string }) =>
       request<AccountResolution>('POST', '/v1/payout-account/resolve', { body }),

@@ -1825,6 +1825,335 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/events': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A batch of behaviour events (proposed)
+     * @description PROPOSED (F11; the spec has a user_events table but no endpoint). Up to 50 events per
+     *     call, signed in or not. Events never carry personal data (no names, phone numbers,
+     *     emails, tokens). The SERVER removes the seller's own views and obvious bots, and counts
+     *     "paid" from real payments (payment_succeeded only links the session). Behaviour
+     *     figures built from events are estimates.
+     */
+    post: operations['sendEvents'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/metrics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The metric catalogue (proposed)
+     * @description PROPOSED (F11). Every metric the seller can add to the dashboard: key, name, section,
+     *     unit, kind (money / record / estimated), module and feature flag, and the text for the
+     *     info tooltip. Bounded list (nextCursor is always null).
+     */
+    get: operations['listAnalyticsMetrics'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Values for chosen metrics over a range (proposed)
+     * @description PROPOSED (F11). For each requested metric: the value, the previous period's value, the
+     *     change (percent, direction, a ready-made label) and a sparkline, all computed by the
+     *     server. A metric that fails or isn't available comes back in `errors` so one widget's
+     *     problem never breaks the others. Money metrics are built from the same entries as
+     *     GET /v1/earnings/* and match them to the kobo.
+     */
+    get: operations['getAnalyticsSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/timeseries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One metric over a range, bucketed by the server (proposed)
+     * @description PROPOSED (F11). At most 100 points. Without `bucket` the server chooses (≤ 2 days →
+     *     hour, ≤ 90 days → day, ≤ 12 months → week, longer → month); a bucket that would give
+     *     more than 100 points is RANGE_TOO_LARGE. Buckets start at Africa/Lagos midnight.
+     *     `previous` is the previous period on the same buckets (compare=true). `breakdown`
+     *     splits the metric (top 5 + "Other"). `summary` is a sentence for screen readers.
+     */
+    get: operations['getAnalyticsTimeseries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/breakdown': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One metric split by a dimension, as rows (proposed)
+     * @description PROPOSED (F11). E.g. sales by payment method, payments by status, revenue by content
+     *     type. Each row has its value and its share of the total, computed by the server.
+     */
+    get: operations['getAnalyticsBreakdown'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/products': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Product performance table (proposed)
+     * @description PROPOSED (F11). One row per product with sales and money (exact) and views and
+     *     conversion (estimated), plus server tags (best_seller, rising, needs_attention).
+     *     Sortable by any column; cursor-paginated (stable within a range).
+     */
+    get: operations['listAnalyticsProducts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/products/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One product's analytics and content engagement (proposed)
+     * @description PROPOSED (F11). The product's metrics, its funnel and content engagement (buyers who
+     *     opened it, average completion, median time spent, downloads used vs limit, the
+     *     drop-off curve from F5 progress). Engagement is estimated.
+     */
+    get: operations['getAnalyticsProduct'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/customers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * New vs returning buyers and top buyers (proposed)
+     * @description PROPOSED (F11). Buyers appear as a first name and a masked reference only (Nigeria
+     *     Data Protection Act): never a phone number, email address or full name. Spend excludes
+     *     refunds.
+     */
+    get: operations['getAnalyticsCustomers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/funnel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Views → buy taps → checkouts → paid (proposed)
+     * @description PROPOSED (F11). Estimated (paid comes from real payments). Each step has its count,
+     *     the rate from the previous step, its percentage of the first step, and the step with
+     *     the biggest drop-off is named. Optional `productId`.
+     */
+    get: operations['getAnalyticsFunnel'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/sources': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Traffic sources with views, sales and revenue (proposed)
+     * @description PROPOSED (F11). Views are estimated; sales and revenue come from orders. `webLinks` is
+     *     the F3 measurement: visitors of the public pages who opened the app vs dropped off.
+     */
+    get: operations['getAnalyticsSources'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/heatmap': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sales by day of week × hour, Africa/Lagos (proposed)
+     * @description PROPOSED (F11). 168 cells; each has its value and a level 0–4 chosen by the server (so
+     *     the app never divides to colour a cell), plus the best time as a sentence.
+     */
+    get: operations['getAnalyticsHeatmap'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/insights': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Up to 3 short tips written by the server (proposed)
+     * @description PROPOSED (F11). Rule-based on the server; dismissed tips don't come back.
+     */
+    get: operations['listAnalyticsInsights'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/insights/{id}/dismiss': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hide a tip (proposed) */
+    post: operations['dismissAnalyticsInsight'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/dashboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's dashboard layout (proposed)
+     * @description PROPOSED (F11). A default layout until the seller saves one.
+     */
+    get: operations['getAnalyticsDashboard'];
+    /**
+     * Save the layout (proposed)
+     * @description PROPOSED (F11). 1–16 widgets, no duplicates, only metrics from the catalogue
+     *     (METRIC_NOT_AVAILABLE otherwise). An empty list resets to the default.
+     */
+    put: operations['saveAnalyticsDashboard'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/exports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A CSV of the analytics for a range (proposed)
+     * @description PROPOSED (F11, the F7 statement pattern). A short-lived signed URL to a CSV with one
+     *     row per day: money columns (exact) and behaviour columns (marked estimated). Buyers
+     *     are never in it.
+     */
+    post: operations['createAnalyticsExport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/banks': {
     parameters: {
       query?: never;
@@ -1947,7 +2276,368 @@ export interface components {
         disputeId?: string;
         currentPrice?: components['schemas']['Money'];
         entitlementId?: string;
+        /** @description DATA_NOT_READY (F11) — when to ask again. */
+        retryAfterSec?: number;
       };
+    };
+    /** @enum {string} */
+    EventType:
+      | 'store_view'
+      | 'product_view'
+      | 'buy_tapped'
+      | 'checkout_started'
+      | 'payment_succeeded'
+      | 'content_opened'
+      | 'share_tapped'
+      | 'follow'
+      | 'unfollow'
+      | 'open_in_app'
+      | 'search';
+    /** @enum {string} */
+    EventSource:
+      | 'search'
+      | 'home'
+      | 'discover'
+      | 'store_page'
+      | 'product_page'
+      | 'library'
+      | 'web_link'
+      | 'qr'
+      | 'notification'
+      | 'ref_code'
+      | 'other';
+    /** @enum {string} */
+    WebPlatform: 'whatsapp' | 'instagram' | 'tiktok' | 'x' | 'facebook' | 'other';
+    TrackedEvent: {
+      type: components['schemas']['EventType'];
+      /** Format: date-time */
+      at: string;
+      /** @description Random per install (or per browser); never a user, device or phone id. */
+      anonymousId: string;
+      sessionId?: string | null;
+      productId?: string | null;
+      storeId?: string | null;
+      source?: components['schemas']['EventSource'] | null;
+      webPlatform?: components['schemas']['WebPlatform'] | null;
+      refCode?: string | null;
+      /** @enum {string|null} */
+      platform?: 'ios' | 'android' | 'web' | null;
+      /**
+       * @description A few extra facts (e.g. a search query, scrubbed of digit runs and email-like text
+       *     on the phone). Never personal data.
+       */
+      props?: {
+        [key: string]: string | number | boolean | null;
+      };
+    };
+    EventBatch: {
+      events: components['schemas']['TrackedEvent'][];
+    };
+    EventBatchResult: {
+      accepted: number;
+      rejected: number;
+    };
+    /** @enum {string} */
+    AnalyticsRangeKey: 'today' | 'yesterday' | '7d' | '30d' | '90d' | '12m' | 'all' | 'custom';
+    /** @description Calendar dates in Africa/Lagos, both inclusive. */
+    AnalyticsRange: {
+      key: components['schemas']['AnalyticsRangeKey'];
+      /** Format: date */
+      from: string;
+      /** Format: date */
+      to: string;
+      /** @example Last 7 days */
+      label: string;
+      /** @example Africa/Lagos */
+      timezone: string;
+    };
+    /** @enum {string} */
+    MetricUnit: 'kobo' | 'count' | 'percent' | 'seconds';
+    /**
+     * @description money = from the earnings entries, matches F7 to the kobo; record = counted from
+     *     orders, follows or payments (exact); estimated = from behaviour events.
+     * @enum {string}
+     */
+    MetricKind: 'money' | 'record' | 'estimated';
+    /** @enum {string} */
+    AnalyticsSection:
+      | 'revenue'
+      | 'sales'
+      | 'customers'
+      | 'traffic'
+      | 'products'
+      | 'content'
+      | 'timing'
+      | 'subscriptions'
+      | 'tips'
+      | 'referrals'
+      | 'physical'
+      | 'services';
+    /** @enum {string} */
+    AnalyticsDimension:
+      'product' | 'source' | 'content_type' | 'payment_method' | 'payment_status' | 'web_platform';
+    /** @enum {string} */
+    AnalyticsBucket: 'hour' | 'day' | 'week' | 'month';
+    MetricDef: {
+      /** @example gross_sales */
+      key: string;
+      /** @example Gross sales */
+      name: string;
+      section: components['schemas']['AnalyticsSection'];
+      unit: components['schemas']['MetricUnit'];
+      kind: components['schemas']['MetricKind'];
+      /** @example F11 */
+      module: string;
+      /** @description The app's feature flag that must be on (release modules), else null. */
+      flag: string | null;
+      /** @description What exactly the metric counts (the info tooltip). */
+      description: string;
+      /** @description Whether an increase is good news (false for the refund rate). */
+      higherIsBetter: boolean;
+      breakdowns: components['schemas']['AnalyticsDimension'][];
+    };
+    MetricDefPage: {
+      data: components['schemas']['MetricDef'][];
+      nextCursor: null;
+    };
+    /** @description Worked out by the server; the app only shows it. */
+    MetricChange: {
+      /** @description Null when the previous value is 0. */
+      percent: number | null;
+      /** @enum {string} */
+      direction: 'up' | 'down' | 'flat';
+      /** @description Whether this change is good news (colour); null for neutral. */
+      good: boolean | null;
+      /** @example +12% vs previous 7 days */
+      label: string;
+    };
+    MetricValue: {
+      key: string;
+      /** @description In the metric's unit (kobo, count, percent with 1 decimal, seconds). */
+      value: number;
+      previousValue: number | null;
+      change: components['schemas']['MetricChange'] | null;
+      sparkline: number[];
+    };
+    MetricError: {
+      key: string;
+      code: string;
+      message: string;
+    };
+    AnalyticsSummary: {
+      range: components['schemas']['AnalyticsRange'];
+      previousRange: components['schemas']['AnalyticsRange'] | null;
+      /**
+       * Format: date-time
+       * @description When the figures were last brought up to date.
+       */
+      dataAsOf: string;
+      metrics: components['schemas']['MetricValue'][];
+      errors: components['schemas']['MetricError'][];
+    };
+    SeriesPoint: {
+      /** Format: date-time */
+      start: string;
+      /** @example Mon 1 Dec */
+      label: string;
+      value: number;
+    };
+    AnalyticsTimeseries: {
+      metric: string;
+      range: components['schemas']['AnalyticsRange'];
+      previousRange: components['schemas']['AnalyticsRange'] | null;
+      bucket: components['schemas']['AnalyticsBucket'];
+      points: components['schemas']['SeriesPoint'][];
+      previous: components['schemas']['SeriesPoint'][] | null;
+      breakdown: {
+        by: components['schemas']['AnalyticsDimension'];
+        series: {
+          key: string;
+          label: string;
+          points: components['schemas']['SeriesPoint'][];
+        }[];
+      } | null;
+      /** @description A sentence for screen readers, written by the server. */
+      summary: string;
+    };
+    BreakdownRow: {
+      key: string;
+      label: string;
+      value: number;
+      /** @description Percent of the total (1 decimal), from the server. */
+      share: number;
+      count?: number | null;
+    };
+    AnalyticsBreakdown: {
+      metric: string;
+      by: components['schemas']['AnalyticsDimension'];
+      range: components['schemas']['AnalyticsRange'];
+      rows: components['schemas']['BreakdownRow'][];
+      total: number;
+    };
+    /** @enum {string} */
+    AnalyticsProductTag: 'best_seller' | 'rising' | 'needs_attention';
+    AnalyticsProductRow: {
+      productId: string;
+      title: string;
+      imageUrl: string | null;
+      typeName: string;
+      /** @description Estimated. */
+      views: number;
+      /** @description Estimated, percent. */
+      conversionRate: number | null;
+      sales: number;
+      gross: components['schemas']['Money'];
+      net: components['schemas']['Money'];
+      refunds: components['schemas']['Money'];
+      refundRate: number;
+      tags: components['schemas']['AnalyticsProductTag'][];
+      /** @description Why it needs attention, written by the server. */
+      reason?: string | null;
+    };
+    AnalyticsProductPage: {
+      range: components['schemas']['AnalyticsRange'];
+      data: components['schemas']['AnalyticsProductRow'][];
+      nextCursor: string | null;
+    };
+    /** @description Estimated, from library progress (F5). */
+    ContentEngagement: {
+      /** @enum {string} */
+      contentKind: 'pdf' | 'video' | 'audio' | 'image' | 'file' | 'link';
+      buyers: number;
+      openedBy: number;
+      /** @description Percent read or watched. */
+      averageCompletion: number | null;
+      medianTimeSpentSec: number | null;
+      downloadsUsed: number | null;
+      downloadLimit: number | null;
+      /** @description Share of buyers still reading/watching at each page or minute. */
+      dropOff: {
+        label: string;
+        value: number;
+      }[];
+      /** @example Most buyers stop at page 6 */
+      dropOffLabel: string | null;
+    };
+    AnalyticsProductDetail: {
+      range: components['schemas']['AnalyticsRange'];
+      product: components['schemas']['AnalyticsProductRow'];
+      metrics: components['schemas']['MetricValue'][];
+      funnel: components['schemas']['AnalyticsFunnel'];
+      engagement: components['schemas']['ContentEngagement'] | null;
+    };
+    /** @description Never a phone number, email address or surname. */
+    TopBuyer: {
+      /**
+       * @description Masked reference, stable per seller.
+       * @example ••7Q2
+       */
+      buyerRef: string;
+      firstName: string;
+      orders: number;
+      spend: components['schemas']['Money'];
+      /** Format: date-time */
+      lastPurchaseAt: string;
+    };
+    AnalyticsCustomers: {
+      range: components['schemas']['AnalyticsRange'];
+      newVsReturning: {
+        /** Format: date-time */
+        start: string;
+        label: string;
+        new: number;
+        returning: number;
+      }[];
+      topBuyers: components['schemas']['TopBuyer'][];
+    };
+    FunnelStep: {
+      /** @enum {string} */
+      key: 'views' | 'buy_taps' | 'checkouts' | 'paid';
+      label: string;
+      value: number;
+      rateFromPrevious: number | null;
+      percentOfTop: number;
+    };
+    AnalyticsFunnel: {
+      range: components['schemas']['AnalyticsRange'];
+      productId: string | null;
+      steps: components['schemas']['FunnelStep'][];
+      /** @description The key of the step after which most people leave. */
+      biggestDropOff: string | null;
+      estimated: boolean;
+    };
+    SourceRow: {
+      source: components['schemas']['EventSource'];
+      webPlatform: components['schemas']['WebPlatform'] | null;
+      label: string;
+      /** @description Estimated. */
+      views: number;
+      sales: number;
+      revenue: components['schemas']['Money'];
+    };
+    AnalyticsSources: {
+      range: components['schemas']['AnalyticsRange'];
+      rows: components['schemas']['SourceRow'][];
+      /** @description Estimated. */
+      webLinks: {
+        visitors: number;
+        openedApp: number;
+        droppedOff: number;
+        openedAppRate: number | null;
+      };
+    };
+    HeatmapCell: {
+      /** @description 0 = Monday. */
+      day: number;
+      /** @description Africa/Lagos. */
+      hour: number;
+      value: number;
+      level: number;
+    };
+    AnalyticsHeatmap: {
+      range: components['schemas']['AnalyticsRange'];
+      metric: string;
+      cells: components['schemas']['HeatmapCell'][];
+      /** @example Your best time: Fri 7–9 pm */
+      best: string | null;
+      legend: {
+        level: number;
+        label: string;
+      }[];
+    };
+    AnalyticsInsight: {
+      id: string;
+      text: string;
+      /** @enum {string} */
+      tone: 'positive' | 'neutral' | 'warning';
+      /** @description The metric to open when tapped. */
+      metric: string | null;
+    };
+    AnalyticsInsightPage: {
+      data: components['schemas']['AnalyticsInsight'][];
+      nextCursor: null;
+    };
+    AnalyticsDashboard: {
+      widgets: {
+        metric: string;
+      }[];
+      isDefault: boolean;
+      /** Format: date-time */
+      updatedAt: string | null;
+    };
+    AnalyticsDashboardUpdate: {
+      widgets: {
+        metric: string;
+      }[];
+    };
+    AnalyticsExportRequest: {
+      range: components['schemas']['AnalyticsRangeKey'];
+      /** Format: date */
+      from?: string;
+      /** Format: date */
+      to?: string;
+      /** @enum {string} */
+      format: 'csv';
     };
     /** @description An amount of Nigerian naira as integer kobo (₦1 = 100 kobo). */
     Money: {
@@ -3723,6 +4413,48 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description RANGE_TOO_LARGE, or VALIDATION_ERROR (bad range, dates or metric list) */
+    AnalyticsBadRequest: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description METRIC_NOT_AVAILABLE (unknown metric, or its module is off) */
+    MetricNotAvailable: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "METRIC_NOT_AVAILABLE",
+         *       "message": "This figure isn’t available for your store yet."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description DATA_NOT_READY (rollups still processing; try again after retryAfterSec) */
+    DataNotReady: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "DATA_NOT_READY",
+         *       "message": "Your numbers are being prepared. This usually takes a few minutes.",
+         *       "details": {
+         *         "retryAfterSec": 60
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description The user is not a seller */
     NotSeller: {
       headers: {
@@ -3920,6 +4652,14 @@ export interface components {
     };
   };
   parameters: {
+    /** @description Africa/Lagos calendar days. custom needs from and to. */
+    AnalyticsRangeParam: components['schemas']['AnalyticsRangeKey'];
+    /** @description range=custom only (inclusive, YYYY-MM-DD). */
+    AnalyticsFrom: string;
+    /** @description range=custom only (inclusive, not after today). */
+    AnalyticsTo: string;
+    /** @description Also return the previous period of the same length. */
+    AnalyticsCompare: boolean;
     /** @description The `nextCursor` from the previous page. Omit for the first page. */
     Cursor: string;
     SearchLimit: number;
@@ -7047,6 +7787,511 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  sendEvents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "events": [
+         *         {
+         *           "type": "product_view",
+         *           "at": "2026-12-02T18:04:11Z",
+         *           "anonymousId": "anon_7f3k2p9q",
+         *           "productId": "prd_001",
+         *           "storeId": "str_adaeze",
+         *           "source": "web_link",
+         *           "webPlatform": "whatsapp"
+         *         }
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['EventBatch'];
+      };
+    };
+    responses: {
+      /** @description Accepted (invalid events are dropped and counted) */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EventBatchResult'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  listAnalyticsMetrics: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The catalogue */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MetricDefPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getAnalyticsSummary: {
+    parameters: {
+      query: {
+        /**
+         * @description Comma-separated metric keys (at most 24).
+         * @example gross_sales,net_earnings,orders,store_views
+         */
+        metrics: string;
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+        /** @description Also return the previous period of the same length. */
+        compare?: components['parameters']['AnalyticsCompare'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The values */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsSummary'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsTimeseries: {
+    parameters: {
+      query: {
+        metric: string;
+        bucket?: components['schemas']['AnalyticsBucket'];
+        breakdown?: components['schemas']['AnalyticsDimension'];
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+        /** @description Also return the previous period of the same length. */
+        compare?: components['parameters']['AnalyticsCompare'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The series */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsTimeseries'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['MetricNotAvailable'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsBreakdown: {
+    parameters: {
+      query: {
+        metric: string;
+        by: components['schemas']['AnalyticsDimension'];
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The rows */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsBreakdown'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['MetricNotAvailable'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  listAnalyticsProducts: {
+    parameters: {
+      query: {
+        sort?:
+          'gross' | 'net' | 'sales' | 'views' | 'conversion' | 'refunds' | 'refund_rate' | 'title';
+        order?: 'asc' | 'desc';
+        q?: string;
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of rows */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsProductPage'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsProduct: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+        /** @description Also return the previous period of the same length. */
+        compare?: components['parameters']['AnalyticsCompare'];
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The product's analytics */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsProductDetail'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsCustomers: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Customers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsCustomers'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsFunnel: {
+    parameters: {
+      query: {
+        productId?: string;
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The funnel */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsFunnel'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsSources: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Sources */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsSources'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsHeatmap: {
+    parameters: {
+      query: {
+        metric?: 'orders' | 'gross_sales';
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The heatmap */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsHeatmap'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  listAnalyticsInsights: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Tips */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsInsightPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  dismissAnalyticsInsight: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Dismissed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getAnalyticsDashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The layout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsDashboard'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  saveAnalyticsDashboard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AnalyticsDashboardUpdate'];
+      };
+    };
+    responses: {
+      /** @description The saved layout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsDashboard'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['MetricNotAvailable'];
+    };
+  };
+  createAnalyticsExport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "range": "30d",
+         *       "format": "csv"
+         *     }
+         */
+        'application/json': components['schemas']['AnalyticsExportRequest'];
+      };
+    };
+    responses: {
+      /** @description Where to download it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StatementFile'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
     };

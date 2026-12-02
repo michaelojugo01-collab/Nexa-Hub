@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.12.0
+  version: 0.13.0
   description: |
-    Contract v0.12 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.13 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
     payouts), F8 (orders, refunds and disputes), F9 (notifications), chat (owner's addition)
-    and F10 (search and discovery).
+    F10 (search and discovery) and F11 (seller analytics).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -44,6 +44,8 @@ tags:
     description: Inbox, devices and preferences. The server's worker picks channels.
   - name: Chat
     description: One-to-one chat (owner's addition to the spec; all proposed).
+  - name: Analytics
+    description: Seller analytics (F11) and behaviour events; all proposed.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -3424,6 +3426,544 @@ paths:
         '403':
           $ref: '#/components/responses/NotSeller'
 
+  /v1/events:
+    post:
+      tags: [Analytics]
+      operationId: sendEvents
+      summary: A batch of behaviour events (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11; the spec has a user_events table but no endpoint). Up to 50 events per
+        call, signed in or not. Events never carry personal data (no names, phone numbers,
+        emails, tokens). The SERVER removes the seller's own views and obvious bots, and counts
+        "paid" from real payments (payment_succeeded only links the session). Behaviour
+        figures built from events are estimates.
+      security:
+        - {}
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventBatch'
+            example:
+              events:
+                - type: product_view
+                  at: '2026-12-02T18:04:11Z'
+                  anonymousId: anon_7f3k2p9q
+                  productId: prd_001
+                  storeId: str_adaeze
+                  source: web_link
+                  webPlatform: whatsapp
+      responses:
+        '202':
+          description: Accepted (invalid events are dropped and counted)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventBatchResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/analytics/metrics:
+    get:
+      tags: [Analytics]
+      operationId: listAnalyticsMetrics
+      summary: The metric catalogue (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). Every metric the seller can add to the dashboard: key, name, section,
+        unit, kind (money / record / estimated), module and feature flag, and the text for the
+        info tooltip. Bounded list (nextCursor is always null).
+      responses:
+        '200':
+          description: The catalogue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricDefPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/analytics/summary:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsSummary
+      summary: Values for chosen metrics over a range (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). For each requested metric: the value, the previous period's value, the
+        change (percent, direction, a ready-made label) and a sparkline, all computed by the
+        server. A metric that fails or isn't available comes back in `errors` so one widget's
+        problem never breaks the others. Money metrics are built from the same entries as
+        GET /v1/earnings/* and match them to the kobo.
+      parameters:
+        - name: metrics
+          in: query
+          required: true
+          description: Comma-separated metric keys (at most 24).
+          schema:
+            type: string
+          example: gross_sales,net_earnings,orders,store_views
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+        - $ref: '#/components/parameters/AnalyticsCompare'
+      responses:
+        '200':
+          description: The values
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSummary'
+              examples:
+                default:
+                  $ref: '#/components/examples/AnalyticsSummaryDefault'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/timeseries:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsTimeseries
+      summary: One metric over a range, bucketed by the server (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). At most 100 points. Without `bucket` the server chooses (≤ 2 days →
+        hour, ≤ 90 days → day, ≤ 12 months → week, longer → month); a bucket that would give
+        more than 100 points is RANGE_TOO_LARGE. Buckets start at Africa/Lagos midnight.
+        `previous` is the previous period on the same buckets (compare=true). `breakdown`
+        splits the metric (top 5 + "Other"). `summary` is a sentence for screen readers.
+      parameters:
+        - name: metric
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: bucket
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AnalyticsBucket'
+        - name: breakdown
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AnalyticsDimension'
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+        - $ref: '#/components/parameters/AnalyticsCompare'
+      responses:
+        '200':
+          description: The series
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsTimeseries'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/MetricNotAvailable'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/breakdown:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsBreakdown
+      summary: One metric split by a dimension, as rows (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). E.g. sales by payment method, payments by status, revenue by content
+        type. Each row has its value and its share of the total, computed by the server.
+      parameters:
+        - name: metric
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: by
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/AnalyticsDimension'
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: The rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsBreakdown'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/MetricNotAvailable'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/products:
+    get:
+      tags: [Analytics]
+      operationId: listAnalyticsProducts
+      summary: Product performance table (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). One row per product with sales and money (exact) and views and
+        conversion (estimated), plus server tags (best_seller, rising, needs_attention).
+        Sortable by any column; cursor-paginated (stable within a range).
+      parameters:
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [gross, net, sales, views, conversion, refunds, refund_rate, title]
+            default: gross
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: One page of rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsProductPage'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/products/{id}:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsProduct
+      summary: One product's analytics and content engagement (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). The product's metrics, its funnel and content engagement (buyers who
+        opened it, average completion, median time spent, downloads used vs limit, the
+        drop-off curve from F5 progress). Engagement is estimated.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+        - $ref: '#/components/parameters/AnalyticsCompare'
+      responses:
+        '200':
+          description: The product's analytics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsProductDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/customers:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsCustomers
+      summary: New vs returning buyers and top buyers (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). Buyers appear as a first name and a masked reference only (Nigeria
+        Data Protection Act): never a phone number, email address or full name. Spend excludes
+        refunds.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: Customers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsCustomers'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/funnel:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsFunnel
+      summary: Views → buy taps → checkouts → paid (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). Estimated (paid comes from real payments). Each step has its count,
+        the rate from the previous step, its percentage of the first step, and the step with
+        the biggest drop-off is named. Optional `productId`.
+      parameters:
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: The funnel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsFunnel'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/sources:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsSources
+      summary: Traffic sources with views, sales and revenue (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). Views are estimated; sales and revenue come from orders. `webLinks` is
+        the F3 measurement: visitors of the public pages who opened the app vs dropped off.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: Sources
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsSources'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/heatmap:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsHeatmap
+      summary: Sales by day of week × hour, Africa/Lagos (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). 168 cells; each has its value and a level 0–4 chosen by the server (so
+        the app never divides to colour a cell), plus the best time as a sentence.
+      parameters:
+        - name: metric
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [orders, gross_sales]
+            default: orders
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: The heatmap
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsHeatmap'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/insights:
+    get:
+      tags: [Analytics]
+      operationId: listAnalyticsInsights
+      summary: Up to 3 short tips written by the server (proposed)
+      x-status: proposed
+      description: PROPOSED (F11). Rule-based on the server; dismissed tips don't come back.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: Tips
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsInsightPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/analytics/insights/{id}/dismiss:
+    post:
+      tags: [Analytics]
+      operationId: dismissAnalyticsInsight
+      summary: Hide a tip (proposed)
+      x-status: proposed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Dismissed
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/analytics/dashboard:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsDashboard
+      summary: The seller's dashboard layout (proposed)
+      x-status: proposed
+      description: PROPOSED (F11). A default layout until the seller saves one.
+      responses:
+        '200':
+          description: The layout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsDashboard'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    put:
+      tags: [Analytics]
+      operationId: saveAnalyticsDashboard
+      summary: Save the layout (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11). 1–16 widgets, no duplicates, only metrics from the catalogue
+        (METRIC_NOT_AVAILABLE otherwise). An empty list resets to the default.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyticsDashboardUpdate'
+      responses:
+        '200':
+          description: The saved layout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsDashboard'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/MetricNotAvailable'
+
+  /v1/analytics/exports:
+    post:
+      tags: [Analytics]
+      operationId: createAnalyticsExport
+      summary: A CSV of the analytics for a range (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F11, the F7 statement pattern). A short-lived signed URL to a CSV with one
+        row per day: money columns (exact) and behaviour columns (marked estimated). Buyers
+        are never in it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalyticsExportRequest'
+            example: { range: '30d', format: csv }
+      responses:
+        '200':
+          description: Where to download it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementFile'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
   /v1/banks:
     get:
       tags: [Earnings]
@@ -3645,6 +4185,707 @@ components:
               $ref: '#/components/schemas/Money'
             entitlementId:
               type: string
+            retryAfterSec:
+              type: integer
+              description: DATA_NOT_READY (F11) — when to ask again.
+
+    EventType:
+      type: string
+      enum:
+        [store_view, product_view, buy_tapped, checkout_started, payment_succeeded,
+         content_opened, share_tapped, follow, unfollow, open_in_app, search]
+
+    EventSource:
+      type: string
+      enum:
+        [search, home, discover, store_page, product_page, library, web_link, qr, notification,
+         ref_code, other]
+
+    WebPlatform:
+      type: string
+      enum: [whatsapp, instagram, tiktok, x, facebook, other]
+
+    TrackedEvent:
+      type: object
+      required: [type, at, anonymousId]
+      properties:
+        type:
+          $ref: '#/components/schemas/EventType'
+        at:
+          type: string
+          format: date-time
+        anonymousId:
+          type: string
+          description: Random per install (or per browser); never a user, device or phone id.
+          maxLength: 64
+        sessionId:
+          type: [string, 'null']
+          maxLength: 64
+        productId:
+          type: [string, 'null']
+        storeId:
+          type: [string, 'null']
+        source:
+          oneOf:
+            - $ref: '#/components/schemas/EventSource'
+            - type: 'null'
+        webPlatform:
+          oneOf:
+            - $ref: '#/components/schemas/WebPlatform'
+            - type: 'null'
+        refCode:
+          type: [string, 'null']
+          maxLength: 32
+        platform:
+          type: [string, 'null']
+          enum: [ios, android, web, null]
+        props:
+          type: object
+          description: |
+            A few extra facts (e.g. a search query, scrubbed of digit runs and email-like text
+            on the phone). Never personal data.
+          additionalProperties:
+            type: [string, number, boolean, 'null']
+
+    EventBatch:
+      type: object
+      required: [events]
+      properties:
+        events:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/TrackedEvent'
+
+    EventBatchResult:
+      type: object
+      required: [accepted, rejected]
+      properties:
+        accepted:
+          type: integer
+        rejected:
+          type: integer
+
+    AnalyticsRangeKey:
+      type: string
+      enum: [today, yesterday, 7d, 30d, 90d, 12m, all, custom]
+
+    AnalyticsRange:
+      type: object
+      required: [key, from, to, label, timezone]
+      description: Calendar dates in Africa/Lagos, both inclusive.
+      properties:
+        key:
+          $ref: '#/components/schemas/AnalyticsRangeKey'
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        label:
+          type: string
+          example: Last 7 days
+        timezone:
+          type: string
+          example: Africa/Lagos
+
+    MetricUnit:
+      type: string
+      enum: [kobo, count, percent, seconds]
+
+    MetricKind:
+      type: string
+      description: |
+        money = from the earnings entries, matches F7 to the kobo; record = counted from
+        orders, follows or payments (exact); estimated = from behaviour events.
+      enum: [money, record, estimated]
+
+    AnalyticsSection:
+      type: string
+      enum:
+        [revenue, sales, customers, traffic, products, content, timing, subscriptions, tips,
+         referrals, physical, services]
+
+    AnalyticsDimension:
+      type: string
+      enum: [product, source, content_type, payment_method, payment_status, web_platform]
+
+    AnalyticsBucket:
+      type: string
+      enum: [hour, day, week, month]
+
+    MetricDef:
+      type: object
+      required:
+        [key, name, section, unit, kind, module, flag, description, higherIsBetter, breakdowns]
+      properties:
+        key:
+          type: string
+          example: gross_sales
+        name:
+          type: string
+          example: Gross sales
+        section:
+          $ref: '#/components/schemas/AnalyticsSection'
+        unit:
+          $ref: '#/components/schemas/MetricUnit'
+        kind:
+          $ref: '#/components/schemas/MetricKind'
+        module:
+          type: string
+          example: F11
+        flag:
+          type: [string, 'null']
+          description: The app's feature flag that must be on (release modules), else null.
+        description:
+          type: string
+          description: What exactly the metric counts (the info tooltip).
+        higherIsBetter:
+          type: boolean
+          description: Whether an increase is good news (false for the refund rate).
+        breakdowns:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsDimension'
+
+    MetricDefPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricDef'
+        nextCursor:
+          type: 'null'
+
+    MetricChange:
+      type: object
+      required: [percent, direction, good, label]
+      description: Worked out by the server; the app only shows it.
+      properties:
+        percent:
+          type: [number, 'null']
+          description: Null when the previous value is 0.
+        direction:
+          type: string
+          enum: [up, down, flat]
+        good:
+          type: [boolean, 'null']
+          description: Whether this change is good news (colour); null for neutral.
+        label:
+          type: string
+          example: +12% vs previous 7 days
+
+    MetricValue:
+      type: object
+      required: [key, value, previousValue, change, sparkline]
+      properties:
+        key:
+          type: string
+        value:
+          type: number
+          description: In the metric's unit (kobo, count, percent with 1 decimal, seconds).
+        previousValue:
+          type: [number, 'null']
+        change:
+          oneOf:
+            - $ref: '#/components/schemas/MetricChange'
+            - type: 'null'
+        sparkline:
+          type: array
+          maxItems: 31
+          items:
+            type: number
+
+    MetricError:
+      type: object
+      required: [key, code, message]
+      properties:
+        key:
+          type: string
+        code:
+          type: string
+        message:
+          type: string
+
+    AnalyticsSummary:
+      type: object
+      required: [range, previousRange, dataAsOf, metrics, errors]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        previousRange:
+          oneOf:
+            - $ref: '#/components/schemas/AnalyticsRange'
+            - type: 'null'
+        dataAsOf:
+          type: string
+          format: date-time
+          description: When the figures were last brought up to date.
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricValue'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricError'
+
+    SeriesPoint:
+      type: object
+      required: [start, label, value]
+      properties:
+        start:
+          type: string
+          format: date-time
+        label:
+          type: string
+          example: Mon 1 Dec
+        value:
+          type: number
+
+    AnalyticsTimeseries:
+      type: object
+      required: [metric, range, previousRange, bucket, points, previous, breakdown, summary]
+      properties:
+        metric:
+          type: string
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        previousRange:
+          oneOf:
+            - $ref: '#/components/schemas/AnalyticsRange'
+            - type: 'null'
+        bucket:
+          $ref: '#/components/schemas/AnalyticsBucket'
+        points:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+        previous:
+          type: [array, 'null']
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+        breakdown:
+          type: [object, 'null']
+          required: [by, series]
+          properties:
+            by:
+              $ref: '#/components/schemas/AnalyticsDimension'
+            series:
+              type: array
+              maxItems: 6
+              items:
+                type: object
+                required: [key, label, points]
+                properties:
+                  key:
+                    type: string
+                  label:
+                    type: string
+                  points:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SeriesPoint'
+        summary:
+          type: string
+          description: A sentence for screen readers, written by the server.
+
+    BreakdownRow:
+      type: object
+      required: [key, label, value, share]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        value:
+          type: number
+        share:
+          type: number
+          description: Percent of the total (1 decimal), from the server.
+        count:
+          type: [integer, 'null']
+
+    AnalyticsBreakdown:
+      type: object
+      required: [metric, by, range, rows, total]
+      properties:
+        metric:
+          type: string
+        by:
+          $ref: '#/components/schemas/AnalyticsDimension'
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/BreakdownRow'
+        total:
+          type: number
+
+    AnalyticsProductTag:
+      type: string
+      enum: [best_seller, rising, needs_attention]
+
+    AnalyticsProductRow:
+      type: object
+      required:
+        [productId, title, imageUrl, typeName, views, conversionRate, sales, gross, net,
+         refunds, refundRate, tags]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        typeName:
+          type: string
+        views:
+          type: integer
+          description: Estimated.
+        conversionRate:
+          type: [number, 'null']
+          description: Estimated, percent.
+        sales:
+          type: integer
+        gross:
+          $ref: '#/components/schemas/Money'
+        net:
+          $ref: '#/components/schemas/Money'
+        refunds:
+          $ref: '#/components/schemas/Money'
+        refundRate:
+          type: number
+        tags:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsProductTag'
+        reason:
+          type: [string, 'null']
+          description: Why it needs attention, written by the server.
+
+    AnalyticsProductPage:
+      type: object
+      required: [range, data, nextCursor]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalyticsProductRow'
+        nextCursor:
+          type: [string, 'null']
+
+    ContentEngagement:
+      type: object
+      required:
+        [contentKind, buyers, openedBy, averageCompletion, medianTimeSpentSec, downloadsUsed,
+         downloadLimit, dropOff, dropOffLabel]
+      description: Estimated, from library progress (F5).
+      properties:
+        contentKind:
+          type: string
+          enum: [pdf, video, audio, image, file, link]
+        buyers:
+          type: integer
+        openedBy:
+          type: integer
+        averageCompletion:
+          type: [number, 'null']
+          description: Percent read or watched.
+        medianTimeSpentSec:
+          type: [integer, 'null']
+        downloadsUsed:
+          type: [integer, 'null']
+        downloadLimit:
+          type: [integer, 'null']
+        dropOff:
+          type: array
+          description: Share of buyers still reading/watching at each page or minute.
+          items:
+            type: object
+            required: [label, value]
+            properties:
+              label:
+                type: string
+              value:
+                type: number
+        dropOffLabel:
+          type: [string, 'null']
+          example: Most buyers stop at page 6
+
+    AnalyticsProductDetail:
+      type: object
+      required: [range, product, metrics, funnel, engagement]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        product:
+          $ref: '#/components/schemas/AnalyticsProductRow'
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricValue'
+        funnel:
+          $ref: '#/components/schemas/AnalyticsFunnel'
+        engagement:
+          oneOf:
+            - $ref: '#/components/schemas/ContentEngagement'
+            - type: 'null'
+
+    TopBuyer:
+      type: object
+      required: [buyerRef, firstName, orders, spend, lastPurchaseAt]
+      description: Never a phone number, email address or surname.
+      properties:
+        buyerRef:
+          type: string
+          description: Masked reference, stable per seller.
+          example: '••7Q2'
+        firstName:
+          type: string
+        orders:
+          type: integer
+        spend:
+          $ref: '#/components/schemas/Money'
+        lastPurchaseAt:
+          type: string
+          format: date-time
+
+    AnalyticsCustomers:
+      type: object
+      required: [range, newVsReturning, topBuyers]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        newVsReturning:
+          type: array
+          items:
+            type: object
+            required: [start, label, new, returning]
+            properties:
+              start:
+                type: string
+                format: date-time
+              label:
+                type: string
+              new:
+                type: integer
+              returning:
+                type: integer
+        topBuyers:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/TopBuyer'
+
+    FunnelStep:
+      type: object
+      required: [key, label, value, rateFromPrevious, percentOfTop]
+      properties:
+        key:
+          type: string
+          enum: [views, buy_taps, checkouts, paid]
+        label:
+          type: string
+        value:
+          type: integer
+        rateFromPrevious:
+          type: [number, 'null']
+        percentOfTop:
+          type: number
+
+    AnalyticsFunnel:
+      type: object
+      required: [range, productId, steps, biggestDropOff, estimated]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        productId:
+          type: [string, 'null']
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/FunnelStep'
+        biggestDropOff:
+          type: [string, 'null']
+          description: The key of the step after which most people leave.
+        estimated:
+          type: boolean
+
+    SourceRow:
+      type: object
+      required: [source, webPlatform, label, views, sales, revenue]
+      properties:
+        source:
+          $ref: '#/components/schemas/EventSource'
+        webPlatform:
+          oneOf:
+            - $ref: '#/components/schemas/WebPlatform'
+            - type: 'null'
+        label:
+          type: string
+        views:
+          type: integer
+          description: Estimated.
+        sales:
+          type: integer
+        revenue:
+          $ref: '#/components/schemas/Money'
+
+    AnalyticsSources:
+      type: object
+      required: [range, rows, webLinks]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceRow'
+        webLinks:
+          type: object
+          required: [visitors, openedApp, droppedOff, openedAppRate]
+          description: Estimated.
+          properties:
+            visitors:
+              type: integer
+            openedApp:
+              type: integer
+            droppedOff:
+              type: integer
+            openedAppRate:
+              type: [number, 'null']
+
+    HeatmapCell:
+      type: object
+      required: [day, hour, value, level]
+      properties:
+        day:
+          type: integer
+          minimum: 0
+          maximum: 6
+          description: 0 = Monday.
+        hour:
+          type: integer
+          minimum: 0
+          maximum: 23
+          description: Africa/Lagos.
+        value:
+          type: number
+        level:
+          type: integer
+          minimum: 0
+          maximum: 4
+
+    AnalyticsHeatmap:
+      type: object
+      required: [range, metric, cells, best, legend]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        metric:
+          type: string
+        cells:
+          type: array
+          maxItems: 168
+          items:
+            $ref: '#/components/schemas/HeatmapCell'
+        best:
+          type: [string, 'null']
+          example: 'Your best time: Fri 7–9 pm'
+        legend:
+          type: array
+          items:
+            type: object
+            required: [level, label]
+            properties:
+              level:
+                type: integer
+              label:
+                type: string
+
+    AnalyticsInsight:
+      type: object
+      required: [id, text, tone, metric]
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        tone:
+          type: string
+          enum: [positive, neutral, warning]
+        metric:
+          type: [string, 'null']
+          description: The metric to open when tapped.
+
+    AnalyticsInsightPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/AnalyticsInsight'
+        nextCursor:
+          type: 'null'
+
+    AnalyticsDashboard:
+      type: object
+      required: [widgets, isDefault, updatedAt]
+      properties:
+        widgets:
+          type: array
+          items:
+            type: object
+            required: [metric]
+            properties:
+              metric:
+                type: string
+        isDefault:
+          type: boolean
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+
+    AnalyticsDashboardUpdate:
+      type: object
+      required: [widgets]
+      properties:
+        widgets:
+          type: array
+          maxItems: 16
+          items:
+            type: object
+            required: [metric]
+            properties:
+              metric:
+                type: string
+
+    AnalyticsExportRequest:
+      type: object
+      required: [range, format]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRangeKey'
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        format:
+          type: string
+          enum: [csv]
 
     Money:
       type: object
@@ -7014,6 +8255,37 @@ components:
           format: date-time
 
   parameters:
+    AnalyticsRangeParam:
+      name: range
+      in: query
+      required: true
+      description: Africa/Lagos calendar days. custom needs from and to.
+      schema:
+        $ref: '#/components/schemas/AnalyticsRangeKey'
+    AnalyticsFrom:
+      name: from
+      in: query
+      required: false
+      description: range=custom only (inclusive, YYYY-MM-DD).
+      schema:
+        type: string
+        format: date
+    AnalyticsTo:
+      name: to
+      in: query
+      required: false
+      description: range=custom only (inclusive, not after today).
+      schema:
+        type: string
+        format: date
+    AnalyticsCompare:
+      name: compare
+      in: query
+      required: false
+      description: Also return the previous period of the same length.
+      schema:
+        type: boolean
+        default: true
     Cursor:
       name: cursor
       in: query
@@ -7135,6 +8407,40 @@ components:
               value:
                 code: FILE_TYPE_NOT_ALLOWED
                 message: Use a JPEG, PNG or WebP image.
+    AnalyticsBadRequest:
+      description: RANGE_TOO_LARGE, or VALIDATION_ERROR (bad range, dates or metric list)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            rangeTooLarge:
+              value:
+                code: RANGE_TOO_LARGE
+                message: Choose a range of up to 2 years, or a weekly or monthly view.
+            badDates:
+              value:
+                code: VALIDATION_ERROR
+                message: The start date must be on or before the end date.
+    MetricNotAvailable:
+      description: METRIC_NOT_AVAILABLE (unknown metric, or its module is off)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: METRIC_NOT_AVAILABLE
+            message: This figure isn’t available for your store yet.
+    DataNotReady:
+      description: DATA_NOT_READY (rollups still processing; try again after retryAfterSec)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: DATA_NOT_READY
+            message: Your numbers are being prepared. This usually takes a few minutes.
+            details: { retryAfterSec: 60 }
     NotSeller:
       description: The user is not a seller
       content:
@@ -7392,6 +8698,27 @@ components:
             message: You’re sending messages too quickly. Try again in a little while.
 
   examples:
+    AnalyticsSummaryDefault:
+      value:
+        range: { key: 7d, from: '2026-11-26', to: '2026-12-02', label: Last 7 days, timezone: Africa/Lagos }
+        previousRange:
+          { key: custom, from: '2026-11-19', to: '2026-11-25', label: Previous 7 days, timezone: Africa/Lagos }
+        dataAsOf: '2026-12-02T14:05:00Z'
+        metrics:
+          - key: net_earnings
+            value: 4123500
+            previousValue: 3681000
+            change: { percent: 12.0, direction: up, good: true, label: +12% vs previous 7 days }
+            sparkline: [412000, 655000, 380000, 701000, 932000, 588500, 455000]
+          - key: store_views
+            value: 1840
+            previousValue: 1920
+            change: { percent: -4.2, direction: down, good: false, label: −4.2% vs previous 7 days }
+            sparkline: [210, 244, 198, 260, 371, 305, 252]
+        errors:
+          - key: mrr
+            code: METRIC_NOT_AVAILABLE
+            message: This figure isn’t available for your store yet.
     MeSeller:
       value:
         id: usr_01HZX3K9Q2
