@@ -28,7 +28,7 @@ const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
 /** Where each "no payout" reason sends the seller (the reason itself comes from the server). */
 const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
   no_payout_account: '/seller/bank-account',
-  tier_limit: '/seller/verify-identity',
+  tier_limit: '/seller/verification',
   frozen: '/seller/payout-help',
 };
 
@@ -323,17 +323,17 @@ function TierNotice({ summary: s }: { summary: EarningsSummary }) {
   return (
     <Card className="gap-2 border-warning bg-warning-bg" testID="earnings-tier">
       <Text className="text-sm text-text" testID="earnings-tier-text">
-        {copy.tier.notice(fmt(t.limit))}
+        {copy.tier.notice(t.tier, fmt(t.limit))}
       </Text>
       <Text className="text-xs text-text-muted">
         {copy.tier.received(fmt(t.received), fmt(t.limit))}
       </Text>
       <Button
-        label={copy.tier.action}
+        label={copy.tier.action(t.tier)}
         size="sm"
         variant="secondary"
         className="self-start"
-        onPress={() => router.push('/seller/verify-identity')}
+        onPress={() => router.push('/seller/verification')}
         testID="earnings-tier-action"
       />
     </Card>

@@ -184,12 +184,3 @@ export function PayoutHelpScreen() {
   );
 }
 
-/** /seller/verify-identity — placeholder until the KYC module. */
-export function VerifyIdentityScreen() {
-  return (
-    <Screen padded={false} edges={['top', 'bottom']} testID="verify-identity">
-      <ItemHeader title={copy.verify.title} />
-      <Text className="p-4 text-sm text-text">{copy.verify.body}</Text>
-    </Screen>
-  );
-}

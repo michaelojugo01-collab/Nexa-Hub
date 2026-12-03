@@ -53,6 +53,8 @@ export const queryKeys = {
   legalDocument: (id: string, version: number | null) => ['legal', 'document', id, version] as const,
   legalRequired: ['legal', 'required'] as const,
   legalAcceptances: ['legal', 'acceptances'] as const,
+  /** F13 verification (tiers, Tier 1, Tier 2 documents): the server's view, never the number. */
+  verification: ['verification'] as const,
   /** Public store reads, by the slug in the URL. Prefix ['stores'] invalidates all of them. */
   store: (slug: string) => ['stores', slug] as const,
   stores: ['stores'] as const,

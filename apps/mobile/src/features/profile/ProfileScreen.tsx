@@ -22,6 +22,7 @@ import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
 import { copy as legalCopy } from '@/features/legal/copy';
+import { copy as verificationCopy } from '@/features/verification/copy';
 
 import { BecomeSellerSheet } from './BecomeSellerSheet';
 import { isSeller } from './is-seller';
@@ -162,6 +163,15 @@ export function ProfileScreen() {
           }
           testID="profile-seller-row"
         />
+        {seller ? (
+          <ListItem
+            icon="shield-checkmark-outline"
+            title={verificationCopy.hub.title}
+            subtitle={verificationCopy.hub.profileSubtitle}
+            onPress={() => router.push('/seller/verification')}
+            testID="profile-verification"
+          />
+        ) : null}
         <ListItem
           icon="create-outline"
           title="Edit profile"
