@@ -7,16 +7,16 @@ and `packages/api-contract/openapi.yaml`. Never invent features or endpoints. De
 
 ## Stack and layout (pnpm workspaces, `node-linker=hoisted`)
 
-| Path                     | What                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| `apps/mobile`            | Expo + TypeScript (strict) + Expo Router. Routes in `src/app/`, everything else outside it |
-| `apps/web`               | Next.js public pages (F3): read-only, server-rendered, no checkout or sign-in              |
-| `apps/admin`             | Admin panel (F12): Vite + React + React Router, desktop-first, never indexed               |
-| `apps/api`               | Not started                                                                                |
-| `packages/api-contract`  | `openapi.yaml` → generated types (`src/generated/`) + thin typed client + shared rules     |
-| `packages/mocks`         | Mock backend (fixtures, fake API), shared by the app, the web and tests                    |
-| `packages/ui`            | Design tokens (colours, spacing, radius, type) + Tailwind preset + `formatKobo`            |
-| `packages/config`        | Shared ESLint, Prettier, tsconfig; `site.ts` = domain and store IDs (ONE placeholder file) |
+| Path                    | What                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `apps/mobile`           | Expo + TypeScript (strict) + Expo Router. Routes in `src/app/`, everything else outside it |
+| `apps/web`              | Next.js public pages (F3): read-only, server-rendered, no checkout or sign-in              |
+| `apps/admin`            | Admin panel (F12): Vite + React + React Router, desktop-first, never indexed               |
+| `apps/api`              | Not started                                                                                |
+| `packages/api-contract` | `openapi.yaml` → generated types (`src/generated/`) + thin typed client + shared rules     |
+| `packages/mocks`        | Mock backend (fixtures, fake API), shared by the app, the web and tests                    |
+| `packages/ui`           | Design tokens (colours, spacing, radius, type) + Tailwind preset + `formatKobo`            |
+| `packages/config`       | Shared ESLint, Prettier, tsconfig; `site.ts` = domain and store IDs (ONE placeholder file) |
 
 App libraries: TanStack Query, Zustand, react-hook-form + zod, NativeWind, FlashList, expo-image,
 expo-network, expo-linear-gradient, @expo/vector-icons, expo-dev-client, expo-secure-store,

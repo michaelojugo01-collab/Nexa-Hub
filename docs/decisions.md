@@ -33,22 +33,23 @@ Part A only; **stop for review before Part B.** Defaults below are **not final**
    SIGNUPS_DISABLED (sign-in), ACCOUNT_RESTRICTED, PUBLISHING_DISABLED, UPLOADS_DISABLED.
 4. **Permission matrix (proposal approved; the server enforces it, the panel only hides):**
 
-   | Permission                        | Support | Moderator | Finance | Super-admin |
-   | --------------------------------- | :-----: | :-------: | :-----: | :---------: |
-   | View users and sellers (masked)   |    ✓    |     ✓     |    ✓    |      ✓      |
-   | Restrict                          |    ✓    |     ✓     |         |      ✓      |
-   | Suspend                           |         |     ✓     |         |      ✓      |
-   | Reveal phone / email              |         |           |    ✓    |      ✓      |
-   | Reveal bank account               |         |           |    ✓    |      ✓      |
-   | View flags / kill switches        |    ✓    |     ✓     |    ✓    |      ✓      |
-   | Change flags                      |         |           |         |      ✓      |
-   | Checkout and payouts switches     |         |           |    ✓    |      ✓      |
-   | Publishing and uploads switches   |         |     ✓     |         |      ✓      |
-   | Sign-ups switch                   |         |           |         |      ✓      |
-   | Audit log                         |   own   |    own    |   own   |     all     |
-   | CSV export (audited)              |    ✓    |     ✓     |    ✓    |      ✓      |
+   | Permission                      | Support | Moderator | Finance | Super-admin |
+   | ------------------------------- | :-----: | :-------: | :-----: | :---------: |
+   | View users and sellers (masked) |    ✓    |     ✓     |    ✓    |      ✓      |
+   | Restrict                        |    ✓    |     ✓     |         |      ✓      |
+   | Suspend                         |         |     ✓     |         |      ✓      |
+   | Reveal phone / email            |         |           |    ✓    |      ✓      |
+   | Reveal bank account             |         |           |    ✓    |      ✓      |
+   | View flags / kill switches      |    ✓    |     ✓     |    ✓    |      ✓      |
+   | Change flags                    |         |           |         |      ✓      |
+   | Checkout and payouts switches   |         |           |    ✓    |      ✓      |
+   | Publishing and uploads switches |         |     ✓     |         |      ✓      |
+   | Sign-ups switch                 |         |           |         |      ✓      |
+   | Audit log                       |   own   |    own    |   own   |     all     |
+   | CSV export (audited)            |    ✓    |     ✓     |    ✓    |      ✓      |
 
    Reinstating needs the permission that set the status (restrict or suspend).
+
 5. **Every change** needs a reason (10–500 characters after trimming) and the record's
    `expectedVersion` (STALE_VERSION otherwise; the dialog offers Reload). Every action writes
    an audit entry (who, role, action, target, before → after, reason, time); sign-ins, reveals
