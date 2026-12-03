@@ -1,4 +1,6 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { AnalyticsSources } from '@nexa/api-contract';
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -6,6 +8,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Badge, ErrorState, Skeleton } from '@/components';
 import { cn } from '@/lib/cn';
 import { useOnline } from '@/lib/use-online';
+import { useTheme } from '@/theme/ThemeProvider';
 
 import { FunnelChart } from './charts/FunnelChart';
 import { Heatmap } from './charts/Heatmap';
@@ -16,6 +19,7 @@ import {
   isProcessing,
   useAnalyticsFunnel,
   useAnalyticsHeatmap,
+  useAnalyticsProducts,
   useAnalyticsSources,
 } from './use-analytics';
 
@@ -223,6 +227,49 @@ export function HeatmapBlock({ hidden }: { hidden: boolean }) {
       </View>
       <QueryState query={query} testID="timing-heatmap">
         {(data) => <Heatmap heatmap={data} hidden={hidden} testID="timing-heatmap" />}
+      </QueryState>
+    </Block>
+  );
+}
+
+/** Content engagement: products to open for their drop-off (the server's best sellers first). */
+export function ContentProductsBlock() {
+  const { colors } = useTheme();
+  const range = useRangeQuery();
+  const query = useAnalyticsProducts({ ...range, sort: 'sales', order: 'desc' });
+  return (
+    <Block title="Where buyers stop, by product" testID="content-products-block">
+      <QueryState query={query} testID="content-products">
+        {(data) => {
+          const rows = data.pages[0]?.data.slice(0, 5) ?? [];
+          return rows.length ? (
+            <View className="rounded-md border border-border">
+              {rows.map((r) => (
+                <Pressable
+                  key={r.productId}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/seller/analytics/product/[id]',
+                      params: { id: r.productId },
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.title}: see how buyers use it`}
+                  testID={`content-product-${r.productId}`}
+                  className="min-h-12 flex-row items-center gap-2 border-b border-border px-3 py-2 active:opacity-80">
+                  <Text className="flex-1 text-sm text-text" numberOfLines={1}>
+                    {r.title}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                </Pressable>
+              ))}
+            </View>
+          ) : (
+            <Text className="text-sm text-text-muted" testID="content-products-empty">
+              No products yet.
+            </Text>
+          );
+        }}
       </QueryState>
     </Block>
   );

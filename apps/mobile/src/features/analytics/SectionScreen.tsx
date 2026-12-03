@@ -14,7 +14,7 @@ import { StackedBars } from './charts/StackedBars';
 import { TrendChart } from './charts/TrendChart';
 import { formatValue } from './format';
 import { MetricWidget } from './MetricWidget';
-import { Block, FunnelBlock, HeatmapBlock, SourcesBlock } from './blocks';
+import { Block, ContentProductsBlock, FunnelBlock, HeatmapBlock, SourcesBlock } from './blocks';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
 import { SECTIONS, sectionTitle } from './sections';
@@ -29,7 +29,7 @@ import {
   useMetricCatalogue,
 } from './use-analytics';
 
-type Extra = 'customers' | 'funnel' | 'sources' | 'heatmap';
+type Extra = 'customers' | 'funnel' | 'sources' | 'heatmap' | 'content-products';
 type Plan = {
   /** The main chart's metric; null for none, undefined for the section's first metric. */
   chart?: string | null;
@@ -68,6 +68,7 @@ const PLAN: Partial<Record<AnalyticsSection, Plan>> = {
   content: {
     chart: 'content_opens',
     breakdowns: [{ metric: 'content_opens', by: 'product', title: 'Opens by product' }],
+    extras: ['content-products'],
   },
   // Release modules: shown only when their flag is on (the catalogue drops their metrics).
   subscriptions: { breakdowns: [] },
@@ -331,6 +332,8 @@ function MetricSection({ section }: { section: string }) {
                 return <SourcesBlock hidden={hidden} />;
               case 'heatmap':
                 return <HeatmapBlock hidden={hidden} />;
+              case 'content-products':
+                return <ContentProductsBlock />;
             }
           }}
         />

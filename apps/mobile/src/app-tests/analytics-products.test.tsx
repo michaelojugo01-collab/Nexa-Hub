@@ -132,4 +132,19 @@ describe('seller analytics: products (F11)', () => {
     await act(async () => appRouter.push('/seller/analytics/product/not-mine' as never));
     expect(await find('product-error')).toHaveTextContent(/Product not found/);
   });
+
+  it('content engagement: estimated opens and completion, then a product’s drop-off', async () => {
+    await signInAs(ADAEZE);
+    await openApp('/seller/analytics/content');
+    expect(await find('section-widget-content_opens-estimated')).toBeOnTheScreen();
+    expect(screen.getByTestId('section-widget-average_completion')).toBeOnTheScreen();
+    const page = await api.listAnalyticsProducts({
+      ...RANGE,
+      sort: 'sales',
+      order: 'desc',
+      limit: 1,
+    });
+    await fireEvent.press(await find(`content-product-${page.data[0]!.productId}`));
+    expect(await find('product-dropoff')).toBeOnTheScreen();
+  });
 });
