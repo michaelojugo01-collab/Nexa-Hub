@@ -4,6 +4,7 @@ import type { MockAdminServer } from './admin/server';
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
 import type { MockChatServer } from './chat/server';
+import type { MockComplianceServer } from './compliance/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
@@ -59,6 +60,7 @@ type Ctx = {
   search: MockSearchServer | undefined;
   analytics: MockAnalyticsServer | undefined;
   admin: MockAdminServer | undefined;
+  compliance: MockComplianceServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -118,6 +120,7 @@ const emptySearch = (kind: string) =>
     nextCursor: null,
   });
 
+const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 
 /** F12: kill switches and restricted sellers, for publish/republish/upload. */
@@ -185,6 +188,58 @@ const routes = [
   route('POST', '/v1/me/data-export', ({ server, authorization }) =>
     server.requestDataExport(authorization),
   ),
+  route('GET', '/v1/me/deletion', ({ compliance, authorization }) =>
+    compliance ? compliance.getDeletion(authorization) : noCompliance(),
+  ),
+  route('POST', '/v1/me/deletion/cancel', ({ server, authorization }) =>
+    server.cancelDeletion(authorization),
+  ),
+
+  // Legal, consents, verification (F13, proposed)
+  route('GET', '/v1/legal/documents', ({ compliance, authorization }) =>
+    compliance ? compliance.listDocuments(authorization) : noCompliance(),
+  ),
+  route('GET', '/v1/legal/documents/{id}', ({ compliance, params, query }) =>
+    compliance
+      ? compliance.getDocument(
+          params.id!,
+          query.get('version') ? Number(query.get('version')) : undefined,
+        )
+      : noCompliance(),
+  ),
+  route('GET', '/v1/legal/required', ({ compliance, authorization }) =>
+    compliance ? compliance.required(authorization) : noCompliance(),
+  ),
+  route('GET', '/v1/legal/acceptances', ({ compliance, authorization }) =>
+    compliance ? compliance.listAcceptances(authorization) : noCompliance(),
+  ),
+  route('POST', '/v1/legal/acceptances', ({ compliance, authorization, body }) =>
+    compliance ? compliance.accept(authorization, body) : noCompliance(),
+  ),
+  route('GET', '/v1/me/consents', ({ compliance, authorization }) =>
+    compliance ? compliance.getConsents(authorization) : noCompliance(),
+  ),
+  route('PATCH', '/v1/me/consents', ({ compliance, authorization, body }) =>
+    compliance
+      ? compliance.updateConsents(authorization, body as { consents?: Record<string, unknown> })
+      : noCompliance(),
+  ),
+  route('GET', '/v1/me/verification', ({ compliance, authorization }) =>
+    compliance ? compliance.getVerification(authorization) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/tier1', ({ compliance, authorization, body }) =>
+    compliance ? compliance.startTier1(authorization, body) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/documents/uploads', ({ compliance, authorization, body }) =>
+    compliance ? compliance.requestUpload(authorization, body) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/documents', ({ compliance, authorization, body }) =>
+    compliance ? compliance.attachDocument(authorization, body) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/tier2', ({ compliance, authorization }) =>
+    compliance ? compliance.submitTier2(authorization) : noCompliance(),
+  ),
+
   route('GET', '/v1/usernames/availability', ({ server, authorization, query }) =>
     server.checkUsername(authorization, query.get('username') ?? ''),
   ),
@@ -783,6 +838,29 @@ const routes = [
   route('POST', '/admin/v1/disputes/{id}/notes', ({ admin, authorization, params, body }) =>
     admin ? admin.partB.addDisputeNote(authorization, params.id ?? '', body as never) : noAdmin(),
   ),
+  route('GET', '/admin/v1/kyc', ({ admin, authorization, query }) =>
+    admin ? admin.kyc.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/kyc/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.kyc.get(authorization, params.id!) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/kyc/{id}/approve', ({ admin, authorization, params, body }) =>
+    admin ? admin.kyc.decide(authorization, params.id!, 'approve', body) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/kyc/{id}/reject', ({ admin, authorization, params, body }) =>
+    admin ? admin.kyc.decide(authorization, params.id!, 'reject', body) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/kyc/{id}/documents/{documentId}/url',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.kyc.documentUrl(authorization, params.id!, params.documentId!, body)
+        : noAdmin(),
+  ),
+  route('POST', '/admin/v1/kyc/{id}/reveal', ({ admin, authorization, params, body }) =>
+    admin ? admin.kyc.reveal(authorization, params.id!, body) : noAdmin(),
+  ),
   route('POST', '/admin/v1/disputes/{id}/decide', ({ admin, authorization, params, body }) =>
     admin ? admin.partB.decideDispute(authorization, params.id ?? '', body as never) : noAdmin(),
   ),
@@ -829,6 +907,7 @@ export async function handleMockRequest(
     search?: MockSearchServer;
     analytics?: MockAnalyticsServer;
     admin?: MockAdminServer;
+    compliance?: MockComplianceServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -860,6 +939,7 @@ export async function handleMockRequest(
       search: options.search,
       analytics: options.analytics,
       admin: options.admin,
+      compliance: options.compliance,
       headers: request.headers ?? {},
     });
   }

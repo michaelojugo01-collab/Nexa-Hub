@@ -2,6 +2,7 @@ import { MockAdminServer } from './admin/server';
 import { MockAnalyticsServer } from './analytics/server';
 import { MockAuthServer } from './auth/server';
 import { MockChatServer } from './chat/server';
+import { MockComplianceServer } from './compliance/server';
 import { MockDisputeServer } from './disputes/server';
 import { MockEarningsServer } from './earnings/server';
 import type { CatalogueEntry } from '@nexa/api-contract';
@@ -92,6 +93,13 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     persistence: persist('nexa-mock-analytics-v1.json'),
   });
   search.attachSales({ orders, earnings });
+  const compliance = new MockComplianceServer({
+    auth,
+    orders,
+    earnings,
+    disputes,
+    persistence: persist('nexa-mock-compliance-v1.json'),
+  });
   const admin = new MockAdminServer({
     auth,
     stores,
@@ -101,6 +109,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     earnings,
     disputes,
     chat,
+    compliance,
     environment: options.environment,
   });
   const notifications = new MockNotificationServer({
@@ -126,6 +135,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     search,
     analytics,
     admin,
+    compliance,
   };
   return {
     ...servers,

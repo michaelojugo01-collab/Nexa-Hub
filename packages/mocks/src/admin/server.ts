@@ -1,3 +1,5 @@
+import type { MockComplianceServer } from '../compliance/server';
+import { AdminKyc } from './kyc';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -55,6 +57,8 @@ export type MockAdminServerOptions = {
   library?: MockLibraryServer;
   chat?: MockChatServer;
   disputes?: MockDisputeServer;
+  /** F13: KYC queue and the user's compliance facts. */
+  compliance?: MockComplianceServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -170,6 +174,8 @@ export class MockAdminServer {
   private readonly random: () => string;
   /** Moderation, reports, lists and the disputes console (Part B). */
   readonly partB: AdminPartB;
+  /** F13 KYC queue. */
+  readonly kyc: AdminKyc;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -177,6 +183,7 @@ export class MockAdminServer {
     options.auth.setAccountStatusLookup((id) => this.statusOf(id));
     options.auth.onReset(async () => this.reset());
     this.partB = new AdminPartB(this);
+    this.kyc = new AdminKyc(this);
   }
 
   private fresh(): Db {
@@ -545,7 +552,7 @@ export class MockAdminServer {
     };
   }
 
-  private detail(row: UserRow, role: AdminRole): AdminUserDetail {
+  private async detail(row: UserRow, role: AdminRole): Promise<AdminUserDetail> {
     const s = this.summary(row);
     const m = this.db.moderation.get(row.id);
     const status = s.status;
@@ -559,7 +566,13 @@ export class MockAdminServer {
         : null,
       statusReason: m?.reason ?? null,
       // F13: filled from the legal/verification servers in the mock step.
-      compliance: { tier: 0, tierHistory: [], acceptances: [], consents: [], deletesAt: null },
+      compliance: (await this.options.compliance?.complianceOf(row.id)) ?? {
+        tier: 0,
+        tierHistory: [],
+        acceptances: [],
+        consents: [],
+        deletesAt: null,
+      },
       statusHistory: m ? [...m.history] : [],
       productsCount: row.productsCount,
       openDisputes: row.openDisputes,
@@ -654,7 +667,7 @@ export class MockAdminServer {
     if ('error' in auth) return auth.error;
     const row = await this.findRow(id);
     if (!row) return err(404, 'NOT_FOUND', 'We couldn’t find that user.');
-    return ok(this.detail(row, auth.account.role));
+    return ok(await this.detail(row, auth.account.role));
   }
 
   async userAction(
@@ -711,7 +724,7 @@ export class MockAdminServer {
       { status: next },
       reason.reason,
     );
-    return ok(this.detail(row, account.role));
+    return ok(await this.detail(row, account.role));
   }
 
   /** @internal Part B: restrict a user from a report (same rules and audit as the button). */

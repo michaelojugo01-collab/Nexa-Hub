@@ -70,7 +70,12 @@ const REASONS: RefundReason[] = [
 ];
 /** Reasons the "used" rule doesn't apply to (you can't use what you never got). */
 const USE_EXEMPT: RefundReason[] = ['no_access', 'charged_twice'];
-const FINAL: DisputeStatus[] = ['refunded', 'decided_no_refund', 'closed', 'cancelled'];
+export const FINAL_DISPUTE_STATUSES: DisputeStatus[] = [
+  'refunded',
+  'decided_no_refund',
+  'closed',
+  'cancelled',
+];
 export const DISPUTE_GROUPS: Record<'open' | 'escalated' | 'closed', DisputeStatus[]> = {
   open: [
     'requested',
@@ -81,7 +86,7 @@ export const DISPUTE_GROUPS: Record<'open' | 'escalated' | 'closed', DisputeStat
     'refund_failed',
   ],
   escalated: ['escalated', 'chargeback_open'],
-  closed: FINAL,
+  closed: FINAL_DISPUTE_STATUSES,
 };
 
 type EventRecord = {
@@ -621,7 +626,7 @@ export class MockDisputeServer {
   private async view(d: DisputeRecord, role: 'buyer' | 'seller'): Promise<Dispute> {
     const facts = (await this.options.orders.refundFacts(d.orderId))!;
     const now = this.now();
-    const open = !FINAL.includes(d.status);
+    const open = !FINAL_DISPUTE_STATUSES.includes(d.status);
     const net = naira(facts.sellerNetKobo);
     let earningsEffect: Dispute['earningsEffect'] = null;
     let usage: Dispute['usage'] = null;
@@ -722,7 +727,7 @@ export class MockDisputeServer {
         id: latest.id,
         kind: latest.kind,
         status: latest.status,
-        open: !FINAL.includes(latest.status),
+        open: !FINAL_DISPUTE_STATUSES.includes(latest.status),
       },
     };
   }
@@ -1036,7 +1041,7 @@ export class MockDisputeServer {
   async openCases() {
     await this.advance();
     const rows = Object.values(this.db.disputes)
-      .filter((d) => !FINAL.includes(d.status))
+      .filter((d) => !FINAL_DISPUTE_STATUSES.includes(d.status))
       .sort((a, b) => b.createdAt - a.createdAt);
     return Promise.all(
       rows.map(async (d) => ({
@@ -1052,7 +1057,7 @@ export class MockDisputeServer {
   async adminDecide(id: string, outcome: 'refund' | 'no_refund', note: string) {
     await this.advance();
     const d = this.db.disputes[id];
-    if (!d || d.kind !== 'request' || FINAL.includes(d.status)) return false;
+    if (!d || d.kind !== 'request' || FINAL_DISPUTE_STATUSES.includes(d.status)) return false;
     if (['seller_approved', 'decided_refund', 'refunding', 'refund_failed'].includes(d.status)) {
       return false;
     }
@@ -1079,7 +1084,7 @@ export class MockDisputeServer {
     const candidates = orderId ? [orderId] : await this.options.orders.latestPaidOrderIds();
     const target = candidates.find((id) => {
       const latest = this.latestFor(id);
-      return !latest || FINAL.includes(latest.status);
+      return !latest || FINAL_DISPUTE_STATUSES.includes(latest.status);
     });
     if (!target) return null;
     const facts = (await this.options.orders.refundFacts(target))!;

@@ -5,6 +5,7 @@ import { MockAuthServer } from './auth/server';
 import { memoryPersistence } from './persistence';
 import { handleMockRequest, type MockFlags, type MockScenario } from './handlers';
 import type { MockChatServer } from './chat/server';
+import type { MockComplianceServer } from './compliance/server';
 import type { MockSearchServer } from './search/server';
 import type { MockAnalyticsServer } from './analytics/server';
 import type { MockDisputeServer } from './disputes/server';
@@ -45,6 +46,8 @@ export type MockFetchOptions = {
   analytics?: MockAnalyticsServer;
   /** The fake admin backend (F12): /admin/v1, GET /v1/flags and the kill switches. */
   admin?: MockAdminServer;
+  /** Legal, consents, verification, data rights (F13). */
+  compliance?: MockComplianceServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -97,6 +100,7 @@ export function createMockFetch({
   search,
   analytics,
   admin,
+  compliance,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -117,6 +121,8 @@ export function createMockFetch({
       flags.uploadsDisabled = !!flags.uploadsDisabled || off.uploadsDisabled;
     }
 
+    // F13: tiers come from the compliance state (earnings reads them synchronously).
+    await compliance?.ready();
     // Like a real fetch with no network: reject instead of responding.
     if (flags.offline) throw new TypeError('Network request failed');
 
@@ -152,6 +158,7 @@ export function createMockFetch({
         search,
         analytics,
         admin,
+        compliance,
         scenario,
         flags,
       },

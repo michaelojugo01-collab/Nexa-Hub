@@ -53,6 +53,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'audit.view_own',
     'exports.create',
     'disputes.view',
+    'kyc.view',
+    'kyc.decide',
+    'kyc.reveal',
   ],
   super_admin: [
     'users.view',
@@ -83,10 +86,13 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'disputes.view',
     'disputes.note',
     'disputes.decide',
+    'kyc.view',
+    'kyc.decide',
+    'kyc.reveal',
   ],
 };
 
-/** Sections built so far (Parts A and B), in sidebar order, per role. */
+/** Sections built so far (Parts A and B, F13 KYC), in sidebar order, per role. */
 export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
   support: ['home', 'users', 'reports', 'lists', 'disputes', 'flags', 'kill_switches', 'audit_log'],
   moderator: [
@@ -100,7 +106,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'kill_switches',
     'audit_log',
   ],
-  finance: ['home', 'users', 'disputes', 'flags', 'kill_switches', 'audit_log'],
+  finance: ['home', 'users', 'disputes', 'kyc', 'flags', 'kill_switches', 'audit_log'],
   super_admin: [
     'home',
     'users',
@@ -108,6 +114,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'reports',
     'lists',
     'disputes',
+    'kyc',
     'flags',
     'kill_switches',
     'audit_log',

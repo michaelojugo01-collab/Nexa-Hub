@@ -35,6 +35,23 @@ export const DIGITAL_HOLD_DAYS = 3;
 export const MINIMUM_PAYOUT_KOBO = 100_000;
 /** Decision #12 (default): Tier 0 sellers can receive up to ₦50,000 in total. */
 export const TIER0_PAYOUT_LIMIT_KOBO = 5_000_000;
+/** F13 (default, not final): Tier 1 (BVN or NIN) sellers can receive ₦5,000,000 a calendar month. */
+export const TIER1_MONTHLY_LIMIT_KOBO = 500_000_000;
+
+/** The limit a tier puts on payouts (F13). Tier 2 has no Nexa limit. */
+export function payoutLimitFor(
+  tier: number,
+): { limitKobo: number; period: 'total' | 'month' } | null {
+  if (tier <= 0) return { limitKobo: TIER0_PAYOUT_LIMIT_KOBO, period: 'total' };
+  if (tier === 1) return { limitKobo: TIER1_MONTHLY_LIMIT_KOBO, period: 'month' };
+  return null;
+}
+
+/** The start of the Lagos calendar month that `ms` falls in (WAT = UTC+1, no DST). */
+export function lagosMonthStart(ms: number) {
+  const wat = new Date(ms + 3_600_000);
+  return Date.UTC(wat.getUTCFullYear(), wat.getUTCMonth(), 1) - 3_600_000;
+}
 /** Proposed (F7): changing the payout account holds payouts for 24 hours. */
 export const ACCOUNT_CHANGE_HOLD_HOURS = 24;
 /** Proposed (F7): weekly payouts on Mondays at 10:00 in Lagos (09:00 UTC). */
@@ -535,12 +552,28 @@ export class MockEarningsServer {
       .sort((a, b) => a.createdAt - b.createdAt);
   }
 
+  /** F13: the verification server owns tiers; without it, the F7 fixture tiers. */
+  private tierOf: (sellerId: string) => number = (id) => this.db.tiers[id] ?? 0;
+  setTierLookup(lookup: (sellerId: string) => number) {
+    this.tierOf = lookup;
+  }
+
   private tierLimitOf(sellerId: string) {
-    if ((this.db.tiers[sellerId] ?? 0) > 0) return null;
+    const tier = this.tierOf(sellerId);
+    const rule = payoutLimitFor(tier);
+    if (!rule) return null;
+    const from = rule.period === 'month' ? lagosMonthStart(this.now()) : 0;
+    // Paid payouts count towards the limit (by the day they were paid).
     const received = this.payoutsOf(sellerId)
-      .filter((p) => p.status === 'paid')
+      .filter((p) => p.status === 'paid' && (p.paidAt ?? p.createdAt) >= from)
       .reduce((total, p) => total + p.amountKobo, 0);
-    return { limit: TIER0_PAYOUT_LIMIT_KOBO, received };
+    return { tier, limit: rule.limitKobo, received, period: rule.period };
+  }
+
+  /** F13 (GET /v1/me/verification): the limit, what counts towards it, and the period. */
+  async payoutLimit(sellerId: string) {
+    await this.ensureLoaded();
+    return this.tierLimitOf(sellerId);
   }
 
   /** Why there is no next payout, or the next payout. */
@@ -590,10 +623,13 @@ export class MockEarningsServer {
     const tier = this.tierLimitOf(sellerId);
     if (tier) {
       const room = tier.limit - tier.received;
+      const upgrade = tier.tier === 0 ? 'Verify your identity' : 'Upgrade to Tier 2 (documents)';
       if (room <= 0) {
         return none(
           'tier_limit',
-          `You’ve received ${naira(tier.limit)} in payouts. Verify your identity to receive more.`,
+          tier.period === 'month'
+            ? `You’ve received ${naira(tier.limit)} this month. ${upgrade} to receive more, or wait until next month.`
+            : `You’ve received ${naira(tier.limit)} in payouts. ${upgrade} to receive more.`,
         );
       }
       // Whole entries only, oldest first, while they fit under the limit.
@@ -608,7 +644,9 @@ export class MockEarningsServer {
       if (heldBack > 0 && this.sum(due) < MINIMUM_PAYOUT_KOBO) {
         return none(
           'tier_limit',
-          `You can receive up to ${naira(tier.limit)} until you verify your identity.`,
+          tier.period === 'month'
+            ? `You can receive up to ${naira(tier.limit)} a month at your level. ${upgrade} to receive more.`
+            : `You can receive up to ${naira(tier.limit)} until you verify your identity.`,
         );
       }
     }
@@ -751,7 +789,7 @@ export class MockEarningsServer {
       minimumPayout: money(MINIMUM_PAYOUT_KOBO),
       tierLimit: tier
         ? {
-            tier: 0,
+            tier: tier.tier,
             limit: money(tier.limit),
             received: money(tier.received),
             reached: tier.received >= tier.limit,
@@ -1226,7 +1264,19 @@ export class MockEarningsServer {
   async adminPayoutAccount(sellerId: string) {
     await this.ensureLoaded();
     const a = this.db.accounts[sellerId];
-    return a ? { bankName: a.bankName, accountNumber: a.accountNumber } : null;
+    return a
+      ? { bankName: a.bankName, accountNumber: a.accountNumber, accountName: a.accountName }
+      : null;
+  }
+
+  /** F13 (deletion blockers): a payout that is still on its way, if any. */
+  async openPayout(sellerId: string) {
+    await this.ensureLoaded();
+    await this.advancePayouts(sellerId);
+    const p = this.payoutsOf(sellerId).find((x) =>
+      ['scheduled', 'processing', 'failed', 'retrying', 'frozen'].includes(x.status),
+    );
+    return p ? { id: p.id, amountKobo: p.amountKobo, status: p.status } : null;
   }
 
   async payoutsDisabled() {
@@ -1305,6 +1355,22 @@ export class MockEarningsServer {
         .filter((p) => p.status === 'paid')
         .reduce((t, p) => t + p.amountKobo, 0),
     };
+  }
+
+  /** Tests (F13): give a seller a payout account without the resolve/step-up flow. */
+  async addTestAccount(sellerId: string, accountName: string) {
+    await this.ensureLoaded();
+    const bank = bankFixtures[0]!;
+    this.db.accounts[sellerId] = {
+      bankCode: bank.code,
+      bankName: bank.name,
+      accountName,
+      accountNumber: '0123456789',
+      verifiedAt: this.now(),
+      payoutsHeldUntil: null,
+      changes: [],
+    };
+    await this.persist();
   }
 
   /** Tests: add a sale for a seller (the consistency property test). */

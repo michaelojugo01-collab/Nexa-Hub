@@ -31,6 +31,10 @@ export const OTP_TTL_MS = 5 * 60_000;
 export const OTP_RESEND_MS = 60_000;
 export const OTP_MAX_ATTEMPTS = 5;
 export const DELETION_GRACE_DAYS = 30;
+/** F13 (mock): an export is ready ~5 s after the request; its link works for 15 minutes. */
+export const DATA_EXPORT_READY_MS = 5_000;
+export const DATA_EXPORT_LINK_TTL_MS = 15 * 60_000;
+export const MOCK_EXPORT_ORIGIN = 'https://exports.mock.nexahub.app';
 
 export type MockResult<T = unknown> = { status: number; body: T | ApiErrorBody | null };
 
@@ -95,8 +99,9 @@ function freshDb(): Db {
 }
 
 function publicUser(u: UserRecord): Me {
-  const { deactivatedAt: _a, deletesAt: _d, ...me } = u;
-  return me;
+  const { deactivatedAt: _a, deletesAt, ...me } = u;
+  // F13: during the deletion waiting period the app shows a banner with Cancel deletion.
+  return deletesAt ? { ...me, deletesAt } : me;
 }
 
 export class MockAuthServer {
@@ -228,6 +233,15 @@ export class MockAuthServer {
     await this.ensureLoaded();
     for (const r of Object.values(this.db.refreshTokens)) if (r.userId === userId) r.used = true;
     await this.persist();
+  }
+
+  /** F13: the deletion waiting period of a user, if any. */
+  async deletionOf(userId: string) {
+    await this.ensureLoaded();
+    const u = this.db.users[userId];
+    return u?.deletesAt && u.deactivatedAt
+      ? { deactivatedAt: u.deactivatedAt, deletesAt: u.deletesAt }
+      : null;
   }
 
   /** For other mock services: save after changing a user record from resolveUser. */
@@ -606,25 +620,50 @@ export class MockAuthServer {
     return ok({ deactivatedAt: user.deactivatedAt, deletesAt: user.deletesAt }, 202);
   }
 
+  /** F13: pending → ready (link for 15 minutes) → expired, by the clock. */
+  private exportView(e: DataExport | undefined): DataExport {
+    if (!e) return { status: 'none', requestedAt: null, readyAt: null, url: null, expiresAt: null };
+    const now = this.now();
+    const requested = Date.parse(e.requestedAt!);
+    const readyAt = requested + DATA_EXPORT_READY_MS;
+    if (now < readyAt)
+      return { ...e, status: 'pending', readyAt: null, url: null, expiresAt: null };
+    const expiresAt = readyAt + DATA_EXPORT_LINK_TTL_MS;
+    if (now >= expiresAt) {
+      return {
+        ...e,
+        status: 'expired',
+        readyAt: this.iso(readyAt),
+        url: null,
+        expiresAt: this.iso(expiresAt),
+      };
+    }
+    return {
+      ...e,
+      status: 'ready',
+      readyAt: this.iso(readyAt),
+      url: `${MOCK_EXPORT_ORIGIN}/${encodeURIComponent(e.requestedAt!)}.json?signature=mock&expires=${expiresAt}`,
+      expiresAt: this.iso(expiresAt),
+    };
+  }
+
   async getDataExport(authorization?: string) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
-    return ok<DataExport>(
-      this.db.exports[user.id] ?? {
-        status: 'none',
-        requestedAt: null,
-        readyAt: null,
-        url: null,
-        expiresAt: null,
-      },
-    );
+    return ok<DataExport>(this.exportView(this.db.exports[user.id]));
   }
 
   async requestDataExport(authorization?: string) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
-    const existing = this.db.exports[user.id];
-    if (existing?.status === 'pending') return ok(existing, 202);
+    const existing = this.exportView(this.db.exports[user.id]);
+    if (existing.status === 'pending') {
+      return err(
+        409,
+        'EXPORT_IN_PROGRESS',
+        'We’re already preparing your data. It’s ready in a few minutes.',
+      );
+    }
     const created: DataExport = {
       status: 'pending',
       requestedAt: this.iso(this.now()),
@@ -634,6 +673,33 @@ export class MockAuthServer {
     };
     this.db.exports[user.id] = created;
     await this.persist();
-    return ok(created, 202);
+    return ok(this.exportView(created), 202);
+  }
+
+  /** F13: the export file (mock): who you are and what you accepted, never tokens. */
+  async exportFile(url: string) {
+    await this.ensureLoaded();
+    const entry = Object.entries(this.db.exports).find(
+      ([, e]) =>
+        e.requestedAt &&
+        url.startsWith(`${MOCK_EXPORT_ORIGIN}/${encodeURIComponent(e.requestedAt)}.json`),
+    );
+    if (!entry) return null;
+    const [userId, e] = entry;
+    if (this.exportView(e).status !== 'ready') return null;
+    const user = this.db.users[userId];
+    return user ? { exportedAt: this.iso(this.now()), profile: publicUser(user) } : null;
+  }
+
+  async cancelDeletion(authorization?: string): Promise<MockResult<Me>> {
+    const { user, error } = await this.authenticate(authorization);
+    if (error) return error;
+    if (!user.deletesAt) {
+      return err(409, 'INVALID_STATE', 'Your account isn’t scheduled for deletion.');
+    }
+    user.deactivatedAt = null;
+    user.deletesAt = null;
+    await this.persist();
+    return ok(publicUser(user));
   }
 }
