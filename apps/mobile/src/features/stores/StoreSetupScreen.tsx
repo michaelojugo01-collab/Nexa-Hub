@@ -1,13 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { OwnStore } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { router, useNavigation, usePreventRemove, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, Text, View } from 'react-native';
 
-import { Button, Card, Input, Screen, StoreHeader } from '@/components';
+import { Button, Card, IconButton, Input, Screen, StepProgress, StoreHeader } from '@/components';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
@@ -18,7 +17,6 @@ import { storeLinkLabel } from '@/lib/store-links';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { toast } from '@/stores/toast-store';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { ImageField } from './images/ImageField';
 import { isUploadBusy, uploadedUri, uploadIdOf, useImageUpload } from './images/use-image-upload';
@@ -34,7 +32,6 @@ const SLUG_ERRORS = ['SLUG_TAKEN', 'SLUG_RESERVED', 'SLUG_INVALID'];
  * in memory: closing the app starts again from step 1.
  */
 export function StoreSetupScreen() {
-  const { colors } = useTheme();
   const navigation = useNavigation();
   const [step, setStep] = useState(0);
   const [slugEdited, setSlugEdited] = useState(false);
@@ -136,30 +133,21 @@ export function StoreSetupScreen() {
   return (
     <Screen testID="store-setup" edges={['top', 'bottom']}>
       <View className="flex-row items-center gap-3 py-3">
-        <Pressable
+        <IconButton
+          icon={step === 0 ? 'close' : 'arrow-back'}
           onPress={back}
-          accessibilityRole="button"
           accessibilityLabel={step === 0 ? 'Close store setup' : 'Previous step'}
-          hitSlop={12}
-          testID="setup-back">
-          <Ionicons name={step === 0 ? 'close' : 'arrow-back'} size={24} color={colors.text} />
-        </Pressable>
-        <View className="flex-1 gap-1">
-          <Text className="text-xs text-text-muted" testID="setup-step-label">
-            Step {step + 1} of {STEPS.length} · {STEPS[step]}
-          </Text>
-          <View
-            className="h-1 w-full overflow-hidden rounded-full bg-surface-muted"
-            accessibilityRole="progressbar"
-            accessibilityLabel="Store setup progress"
-            accessibilityValue={{ min: 1, max: STEPS.length, now: step + 1 }}
-            testID="setup-progress">
-            <View
-              className="h-full bg-primary"
-              style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-            />
-          </View>
-        </View>
+          className="-ml-3"
+          testID="setup-back"
+        />
+        <StepProgress
+          step={step + 1}
+          total={STEPS.length}
+          label={STEPS[step]}
+          className="flex-1"
+          testID="setup-progress"
+          labelTestID="setup-step-label"
+        />
       </View>
 
       <ScrollView

@@ -10,6 +10,7 @@ import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { startSession } from '@/lib/auth/session';
 import { formatSeconds, useCountdown } from '@/lib/use-countdown';
+import { useMotion } from '@/lib/motion/use-motion';
 import { useSignInStore } from '@/stores/sign-in-store';
 
 import { AuthHeader } from './AuthHeader';
@@ -33,6 +34,8 @@ export function VerifyScreen() {
   return <VerifyForm key={challenge.challengeId} />;
 }
 
+const SUCCESS_FLASH_MS = 350;
+
 function VerifyForm() {
   const destination = useSignInStore((s) => s.destination)!;
   const challenge = useSignInStore((s) => s.challenge)!;
@@ -40,8 +43,10 @@ function VerifyForm() {
   const resetFlow = useSignInStore((s) => s.reset);
   const [code, setCode] = useState('');
   const [locked, setLocked] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const resend = useRequestOtp();
   const secondsLeft = useCountdown(challenge?.resendAvailableAt);
+  const m = useMotion();
 
   const verify = useMutation({
     mutationFn: async (value: string) =>
@@ -51,6 +56,9 @@ function VerifyForm() {
         deviceId: await secureStorage.getDeviceId(),
       }),
     onSuccess: async (session) => {
+      // The boxes flash chrome for a moment before the route guards move on.
+      setAccepted(true);
+      if (!m.reduced) await new Promise((resolve) => setTimeout(resolve, SUCCESS_FLASH_MS));
       resetFlow();
       await startSession(session); // route guards move to onboarding or Home
     },
@@ -118,11 +126,12 @@ function VerifyForm() {
           }}
           disabled={locked || verify.isPending}
           error={!!notice && notice.tone === 'error'}
+          success={accepted}
           testID="otp-input"
         />
 
         {verify.isPending ? (
-          <Text className="text-sm text-text-muted" testID="otp-verifying">
+          <Text className="text-body-sm text-text-muted" testID="otp-verifying">
             Checking your code…
           </Text>
         ) : null}
@@ -140,7 +149,7 @@ function VerifyForm() {
               testID="otp-resend"
             />
           ) : (
-            <Text className="text-center text-sm text-text-muted" testID="otp-countdown">
+            <Text className="text-center text-body-sm text-text-muted" testID="otp-countdown">
               {resend.isPending ? 'Sending…' : `Resend code in ${formatSeconds(secondsLeft)}`}
             </Text>
           )}

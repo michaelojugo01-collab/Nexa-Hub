@@ -18,11 +18,11 @@ export function AuthScreen({ children, footer, testID }: AuthScreenProps) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           className="flex-1"
-          contentContainerClassName="flex-grow px-4 pb-6"
+          contentContainerClassName="flex-grow px-5 pb-6"
           keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
-        {footer ? <View className="gap-3 px-4 pb-4 pt-2">{footer}</View> : null}
+        {footer ? <View className="gap-3 px-5 pb-4 pt-2">{footer}</View> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

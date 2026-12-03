@@ -153,7 +153,7 @@ export function ProductScreen() {
         action={
           p.viewer?.isOwnProduct ? (
             <Text
-              className="rounded-md bg-surface-muted px-3 py-3 text-center text-sm text-text-muted"
+              className="rounded-full bg-surface-muted px-4 py-3 text-center text-body-sm text-text-muted"
               testID="product-own">
               This is your product
             </Text>

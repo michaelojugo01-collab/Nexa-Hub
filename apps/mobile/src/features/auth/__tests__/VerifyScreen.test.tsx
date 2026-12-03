@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { mockServer, publicApi } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth-store';
@@ -63,10 +63,10 @@ describe('VerifyScreen', () => {
     await startChallenge();
     await renderWithProviders(<VerifyScreen />);
     await typeCode('123456');
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 0));
-    });
-    expect(useAuthStore.getState()).toMatchObject({ status: 'signedIn', onboarding: true });
+    // The boxes flash chrome briefly (UI polish), then the session starts.
+    await waitFor(() =>
+      expect(useAuthStore.getState()).toMatchObject({ status: 'signedIn', onboarding: true }),
+    );
   });
 
   describe('resend countdown', () => {

@@ -1,9 +1,5 @@
-import { Text } from 'react-native';
+import { StepProgress } from '@/components';
 
 export function OnboardingProgress({ step, total }: { step: number; total: number }) {
-  return (
-    <Text className="pt-2 text-xs font-display uppercase text-text-subtle" testID="onboarding-step">
-      Step {step} of {total}
-    </Text>
-  );
+  return <StepProgress step={step} total={total} className="pt-2" labelTestID="onboarding-step" />;
 }

@@ -7,7 +7,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
-import { Button, Card, CopyButton, ErrorState, Screen } from '@/components';
+import {
+  Button,
+  Card,
+  Celebration,
+  CopyButton,
+  ErrorState,
+  IconButton,
+  PendingPulse,
+  Screen,
+} from '@/components';
 import { startTiming } from '@/features/library/timing';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { track } from '@/lib/analytics';
@@ -173,7 +182,7 @@ export function OrderStatusScreen() {
 
   return (
     <Screen padded={false} edges={['top', 'bottom']} testID="order-status">
-      <View className="flex-row items-center px-4 py-2">
+      <View className="flex-row items-center px-2">
         <CloseButton />
       </View>
       <View className="flex-1">{body}</View>
@@ -182,28 +191,28 @@ export function OrderStatusScreen() {
 }
 
 function CloseButton() {
-  const { colors } = useTheme();
   return (
-    <Pressable
+    <IconButton
+      icon="close"
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      accessibilityRole="button"
       accessibilityLabel="Close"
-      hitSlop={12}
-      testID="order-status-close">
-      <Ionicons name="close" size={26} color={colors.text} />
-    </Pressable>
+      testID="order-status-close"
+    />
   );
 }
 
 function Hero({
   icon,
   tone,
+  visual,
   title,
   children,
   testID,
 }: {
   icon: 'checkmark-circle' | 'time' | 'alert-circle';
   tone: 'success' | 'warning' | 'error';
+  /** Replaces the icon disc (e.g. the calm pending pulse) */
+  visual?: ReactNode;
   title: string;
   children?: ReactNode;
   testID: string;
@@ -212,12 +221,14 @@ function Hero({
   const bg = { success: 'bg-success-bg', warning: 'bg-warning-bg', error: 'bg-error-bg' }[tone];
   return (
     <View className="items-center gap-3 px-6 pt-6" testID={testID}>
-      <View className={`h-20 w-20 items-center justify-center rounded-full ${bg}`}>
-        <Ionicons name={icon} size={44} color={colors[tone]} />
-      </View>
+      {visual ?? (
+        <View className={`h-20 w-20 items-center justify-center rounded-full ${bg}`}>
+          <Ionicons name={icon} size={44} color={colors[tone]} />
+        </View>
+      )}
       <Text
         accessibilityRole="header"
-        className="text-center text-2xl font-display text-text"
+        className="text-center font-display text-title text-text"
         testID={`${testID}-title`}>
         {title}
       </Text>
@@ -227,12 +238,13 @@ function Hero({
 }
 
 function Processing({ offline }: { offline: boolean }) {
-  const { colors } = useTheme();
   return (
     <View className="flex-1 items-center justify-center gap-4 px-8" testID="order-processing">
-      <ActivityIndicator size="large" color={colors.text} />
-      <Text className="text-center text-xl font-display text-text">Confirming your payment…</Text>
-      <Text className="text-center text-sm text-text-muted">
+      <PendingPulse />
+      <Text className="text-center font-display text-heading text-text">
+        Confirming your payment…
+      </Text>
+      <Text className="text-center text-body-sm text-text-muted">
         {offline
           ? 'You’re offline. We’ll check as soon as you’re back. Your order is saved.'
           : 'We’re checking with the payment provider. This usually takes a few seconds.'}
@@ -245,13 +257,16 @@ function Success({ order }: { order: Order }) {
   const ready = !!order.entitlementId;
   return (
     <View className="flex-1 justify-between pb-4">
-      <Hero icon="checkmark-circle" tone="success" title="You own it" testID="order-success">
-        <Text className="text-center text-base text-text">{order.item.title}</Text>
-        <Text className="text-center text-sm text-text-muted">
+      <View className="gap-2 px-6 pt-6" testID="order-success">
+        <Celebration place="purchase-success" headline="You own it" testID="order-success-moment" />
+        <Text className="text-center font-display text-subheading text-text">
+          {order.item.title}
+        </Text>
+        <Text className="text-center text-body-sm text-text-muted">
           {formatKobo(order.price.amountKobo)} · {order.item.store.name}
         </Text>
-      </Hero>
-      <View className="gap-3 px-4">
+      </View>
+      <View className="gap-3 px-5">
         <Button
           label={ready ? 'Open now' : 'Getting it ready…'}
           loading={!ready}
@@ -293,7 +308,12 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
   return (
     <View className="flex-1 justify-between pb-4">
       <View className="gap-5">
-        <Hero icon="time" tone="warning" title="Waiting for your bank" testID="order-pending">
+        <Hero
+          icon="time"
+          tone="warning"
+          visual={<PendingPulse icon="time-outline" />}
+          title="Waiting for your bank"
+          testID="order-pending">
           <Text className="text-center text-sm text-text-muted">
             Payments by {method} can take a few minutes to be confirmed. You don’t need to stay
             here.
