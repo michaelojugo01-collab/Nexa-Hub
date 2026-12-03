@@ -35,7 +35,7 @@ export function RefCodeBox({ path }: { path: string }) {
       <button
         type="button"
         onClick={copy}
-        className="rounded-md border border-text bg-surface px-3 py-1 text-sm font-semibold text-text"
+        className="rounded-md border border-text bg-surface px-3 py-1 font-display text-label uppercase text-text"
         data-testid="ref-copy">
         {copied ? 'Copied' : 'Copy'}
       </button>

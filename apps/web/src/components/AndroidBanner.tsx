@@ -31,7 +31,7 @@ export function AndroidBanner({ path }: { path: string }) {
 
   return (
     <div
-      className="flex items-center gap-3 border-b border-border bg-surface-muted px-4 py-2"
+      className="flex items-center gap-3 border-b border-border bg-surface-muted px-5 py-2"
       role="region"
       aria-label="Get the Nexa Hub app"
       data-testid="android-banner">
@@ -51,13 +51,13 @@ export function AndroidBanner({ path }: { path: string }) {
         ×
       </button>
       <div className="flex-1 leading-tight">
-        <p className="text-sm font-semibold text-text">{site.name}</p>
+        <p className="font-display text-label uppercase text-text">{site.name}</p>
         <p className="text-xs text-text-muted">Faster in the app</p>
       </div>
       <a
         href={openInAppHref('android', path, ref)}
         onClick={() => track('open_in_app_click', { platform, path, ref })}
-        className="rounded-full bg-primary px-4 py-1 text-sm font-semibold text-text-inverse"
+        className="rounded-full bg-primary px-4 py-1 font-display text-overline uppercase text-text-inverse"
         data-testid="android-banner-open">
         Open
       </a>

@@ -6,9 +6,13 @@ module.exports = {
   theme: {
     extend: {
       maxWidth: { page: '640px' },
-      // TEMPORARY (UI polish Phase 3 moves the web pages to Nexa Bogle without weights).
-      // The shared preset has no weight classes; these keep the pages as they are until then.
-      fontWeight: { medium: '500', semibold: '600', bold: '700' },
+      // The fonts are loaded with next/font (src/app/fonts.ts) under these CSS variables.
+      // No weight classes: Nexa Bogle has one weight, and hierarchy comes from size and case.
+      fontFamily: {
+        display: ['var(--font-display)'],
+        // The wordmark only (SiteHeader), like AccentText in the app.
+        accent: ['var(--font-accent)'],
+      },
     },
   },
 };

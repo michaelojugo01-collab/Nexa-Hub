@@ -54,7 +54,7 @@ export default async function StorePage({ params }: Props) {
           <div className="chrome-bar h-full w-full" aria-hidden />
         )}
       </div>
-      <section className="-mt-12 flex flex-col gap-3 px-4">
+      <section className="-mt-12 flex flex-col gap-3 px-5">
         <Avatar
           name={store.name}
           src={store.avatar?.medium ?? store.avatarUrl}
@@ -62,10 +62,10 @@ export default async function StorePage({ params }: Props) {
           ring={store.verified}
         />
         <div>
-          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-text">
+          <h1 className="flex flex-wrap items-center gap-2 font-display text-title uppercase text-text">
             {store.name}
             {store.verified ? (
-              <span className="rounded-full bg-accent-muted px-2 py-0.5 text-xs font-semibold text-text">
+              <span className="rounded-full bg-accent-muted px-2 py-0.5 font-display text-overline uppercase text-text">
                 Verified
               </span>
             ) : null}
@@ -86,8 +86,8 @@ export default async function StorePage({ params }: Props) {
         <AppActions path={path} />
       </section>
 
-      <section className="px-4 pt-8" aria-labelledby="products-heading">
-        <h2 id="products-heading" className="pb-3 text-lg font-bold text-text">
+      <section className="px-5 pt-8" aria-labelledby="products-heading">
+        <h2 id="products-heading" className="pb-3 font-display text-heading uppercase text-text">
           Products
         </h2>
         {products.length ? (

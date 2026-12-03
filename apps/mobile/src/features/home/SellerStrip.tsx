@@ -36,7 +36,7 @@ function Action({
         <Ionicons name={icon} size={22} color={colors.text} />
         {badge ? (
           <View
-            className="absolute -right-3 -top-2 min-w-4 items-center rounded-full bg-error px-1"
+            className="absolute -right-3 -top-2 min-w-4 items-center rounded-full bg-primary px-1"
             testID={`${testID}-badge`}>
             <Text className="text-xs font-display text-text-inverse">
               {badge > 99 ? '99+' : badge}

@@ -41,10 +41,10 @@ export default async function ProfilePage({ params }: Props) {
   return (
     <PageShell path={path} type="profile">
       <JsonLd data={profileJsonLd(profile)} />
-      <section className="flex flex-col items-start gap-3 px-4 pt-6">
+      <section className="flex flex-col items-start gap-3 px-5 pt-6">
         <Avatar name={name} src={profile.avatarUrl} size="lg" />
         <div>
-          <h1 className="text-2xl font-bold text-text">{name}</h1>
+          <h1 className="font-display text-title uppercase text-text">{name}</h1>
           <p className="text-sm text-text-muted">
             @{profile.username} · Joined {joined}
           </p>
@@ -62,7 +62,7 @@ export default async function ProfilePage({ params }: Props) {
               ring={profile.store.verified}
             />
             <span className="flex-1">
-              <span className="block text-base font-semibold text-text">{profile.store.name}</span>
+              <span className="block font-display text-subheading uppercase text-text">{profile.store.name}</span>
               <span className="block text-sm text-text-muted">Visit store</span>
             </span>
           </Link>

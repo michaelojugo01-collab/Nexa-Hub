@@ -79,11 +79,11 @@ export default async function ProductPage({ params }: Props) {
           <div className="chrome-bar h-full w-full" aria-hidden />
         )}
       </div>
-      <section className="flex flex-col gap-3 px-4 pt-5">
-        <span className="text-xs font-medium uppercase text-text-muted" data-testid="product-facts">
+      <section className="flex flex-col gap-3 px-5 pt-5">
+        <span className="font-display text-overline uppercase text-text-muted" data-testid="product-facts">
           {productFacts(product).join(' · ')}
         </span>
-        <h1 className="text-2xl font-bold text-text">{product.title}</h1>
+        <h1 className="font-display text-title uppercase text-text">{product.title}</h1>
         <Price price={product.price} compareAt={product.compareAtPrice} large />
         {product.description ? <p className="text-base text-text">{product.description}</p> : null}
         {product.preview.pages.length ? (
@@ -107,7 +107,7 @@ export default async function ProductPage({ params }: Props) {
         </p>
       </section>
 
-      <section className="px-4 pt-6" aria-label="Sold by">
+      <section className="px-5 pt-6" aria-label="Sold by">
         <Link
           href={storePath(store)}
           prefetch={false}
@@ -115,14 +115,14 @@ export default async function ProductPage({ params }: Props) {
           data-testid="product-store-card">
           <Avatar name={store.name} src={store.avatarUrl} ring={store.verified} />
           <span className="flex-1">
-            <span className="block text-base font-semibold text-text">{store.name}</span>
+            <span className="block font-display text-subheading uppercase text-text">{store.name}</span>
             <span className="block text-sm text-text-muted">
               {[store.location, `${store.followerCount.toLocaleString('en-NG')} followers`]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
           </span>
-          <span className="text-sm font-semibold text-text">Visit store</span>
+          <span className="font-display text-label uppercase text-text">Visit store</span>
         </Link>
       </section>
     </PageShell>

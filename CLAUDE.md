@@ -41,7 +41,10 @@ Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's ad
 each). Phase 1 done (brand black/white/chrome, Nexa Bogle + Black Ops One via `AccentText`,
 light/dark tokens, Design tab, `docs/design/ui-audit.md`). Phase 2 done (`useMotion`,
 `lib/haptics.ts` + Profile → Vibration, polished components on the Components screen).
-Next: Phase 3 (screens), Phase 4 (quality checks + a "Design rules" section here).
+Phase 3 done (20 px edges, `Screen footer` thumb-zone actions, `StepProgress`, list entrance
+via `useEntrance`, Celebration/SuccessMark/PendingPulse moments, web pages on Nexa Bogle;
+copy proposals waiting in `docs/decisions.md`). Next: Phase 4 (quality checks + a "Design
+rules" section here).
 Paused: **F12 Admin panel** (`apps/admin`, not started; brief summarised in
 `docs/decisions.md`): show the plan and wait for approval, then build Part A only and stop.
 F11 phone measurements are still owed (`docs/performance-f11.md`).

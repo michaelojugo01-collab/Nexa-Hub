@@ -31,17 +31,17 @@ const points = [
 export default function HomePage() {
   return (
     <PageShell path="/" type="home">
-      <section className="flex flex-col gap-5 px-4 pb-8 pt-6">
+      <section className="flex flex-col gap-5 px-5 pb-8 pt-6">
         <span className="chrome-bar h-1.5 w-20 rounded-full" aria-hidden />
-        <h1 className="text-3xl font-bold text-text">{site.tagline}</h1>
+        <h1 className="font-display text-display uppercase text-text">{site.tagline}</h1>
         <p className="text-base text-text-muted">{site.description}</p>
         <RefCodeBox path="/" />
         <AppActions path="/" />
       </section>
-      <section className="grid gap-3 px-4" aria-label="Why Nexa Hub">
+      <section className="grid gap-3 px-5" aria-label="Why Nexa Hub">
         {points.map(([title, text]) => (
           <div key={title} className="rounded-lg border border-border p-4">
-            <h2 className="text-base font-semibold text-text">{title}</h2>
+            <h2 className="font-display text-subheading uppercase text-text">{title}</h2>
             <p className="mt-1 text-sm text-text-muted">{text}</p>
           </div>
         ))}

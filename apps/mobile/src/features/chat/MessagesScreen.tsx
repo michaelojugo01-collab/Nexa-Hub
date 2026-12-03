@@ -105,9 +105,20 @@ export function MessagesScreen() {
               </Text>
               {f === 'requests' && requestCount > 0 ? (
                 <View
-                  className="min-w-5 items-center rounded-full bg-error px-1.5"
+                  className={
+                    folder === f
+                      ? 'min-w-5 items-center rounded-full bg-bg px-1.5'
+                      : 'min-w-5 items-center rounded-full bg-primary px-1.5'
+                  }
                   testID="messages-requests-count">
-                  <Text className="text-xs font-display text-text-inverse">{requestCount}</Text>
+                  <Text
+                    className={
+                      folder === f
+                        ? 'font-display text-caption text-text'
+                        : 'font-display text-caption text-text-inverse'
+                    }>
+                    {requestCount}
+                  </Text>
                 </View>
               ) : null}
             </Pressable>

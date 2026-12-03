@@ -14,7 +14,7 @@ export function Price({
   return (
     <span className="flex items-baseline gap-2">
       <span
-        className={large ? 'text-2xl font-bold text-text' : 'text-base font-semibold text-text'}>
+        className={large ? 'font-display text-title text-text' : 'font-display text-subheading text-text'}>
         {formatKobo(price.amountKobo)}
       </span>
       {compareAt ? (

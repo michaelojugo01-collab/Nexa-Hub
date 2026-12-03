@@ -31,14 +31,14 @@ export function ProductCard({
           />
         ) : null}
         {product.featured ? (
-          <span className="absolute left-2 top-2 rounded-full bg-surface px-2 py-0.5 text-xs font-semibold text-text">
+          <span className="absolute left-2 top-2 rounded-full bg-surface px-2 py-0.5 font-display text-overline uppercase text-text">
             Featured
           </span>
         ) : null}
       </div>
       <div className="flex flex-col gap-1 p-3">
-        <span className="text-xs font-medium uppercase text-text-muted">{product.typeName}</span>
-        <span className="line-clamp-2 text-sm font-semibold text-text">{product.title}</span>
+        <span className="font-display text-overline uppercase text-text-muted">{product.typeName}</span>
+        <span className="line-clamp-2 font-display text-label uppercase text-text">{product.title}</span>
         <Price price={product.price} compareAt={product.compareAtPrice} />
       </div>
     </Link>

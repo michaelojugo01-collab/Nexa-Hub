@@ -2,6 +2,79 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — UI/UX polish, Phase 3: screens, special moments, web pages
+
+1. **Layout rules applied everywhere:** 20 px screen edges (`Screen` pads `px-5`; every
+   screen-edge `px-4`/`mx-4`/`p-4` moved to 20); two-column grids pad by column
+   (`lib/grid.ts`: outer side 20, inner 4, so cards line up with headers and sit 8 apart);
+   horizontal rails start at 20 (`spacing[4]` + item padding). Headings are Nexa Bogle by
+   size and case (title / heading / subheading / label / overline), never bold.
+2. **One main action in the thumb zone:** `Screen footer` (new) pins it to the bottom, above
+   the keyboard (`BottomBar`, also used on its own). Used on: product page (price + Buy, always
+   visible), onboarding steps, product editor (Next / Publish), store and product published,
+   order detail (Open in library / Check status / Pay again), report a problem (Send).
+   Secondary actions stay in the content as secondary or ghost buttons.
+3. **Shared pieces instead of one-offs:** `StepProgress` (segmented bar + "STEP 2 OF 5 ·
+   DETAILS") in onboarding, store setup, type picker and editor; `IconButton` for back/close;
+   `SelectionMark` for report-a-problem reasons; `Chip` (as a checkbox) for interests,
+   categories and tags (`InterestChip` is now a thin wrapper).
+4. **List entrance:** the first 6 items fade up 30 ms apart (`Appear index`), on Home,
+   product grids, store products, Library, Orders, Messages and Inbox, **only when the list
+   first shows** (`useEntrance(ready)`: a 600 ms window that starts when data arrives), so a
+   recycled cell never animates while scrolling. Reduce Motion: no movement.
+5. **Special moments** (Reanimated + react-native-svg, no Lottie):
+   - Welcome: `AccentWordmark` (Black Ops One, chrome fill on dark) with one slow chrome sweep;
+     headline in Black Ops One.
+   - Sign-in code accepted: boxes flash chrome for 350 ms before Home (skipped with Reduce
+     Motion).
+   - Purchase success and first sale: `Celebration`: chrome confetti (28 pieces, decorative
+     only), drawn check (`SuccessMark`), success haptic once, one Black Ops One headline
+     ("You own it", "You made your first sale!"). Nothing waits for the animation: buttons
+     work at once. The first-sale card sits above an **animated Available balance**
+     (odometer, server figure only).
+   - Store/product published: the smaller moment: `SuccessMark` (drawn check + success haptic)
+     without confetti; "Sent for review" gets the calm `PendingPulse` instead.
+   - Payment processing/pending: `PendingPulse` (a slow breathing chrome ring).
+6. **Smaller fixes:** order detail no longer shows the raw order id under the title (the
+   payment reference is in the facts); analytics widget names wrap to two lines with the
+   Estimated badge under them; dispute rows give the status badge its own line; count badges
+   (requests, bell, seller strip) are primary contrast, not red; "Ask the seller" is a quiet
+   secondary pill; the web preview skips the cold-start push check (web has no pushes).
+7. **Web pages (F3):** Nexa Bogle and Black Ops One load with `next/font/local` straight from
+   `packages/ui/fonts` (one copy of the files; OFL licences there). Headings, labels, prices
+   and buttons use the shared type scale; the temporary weight classes are gone (the preset
+   has none). The wordmark is Black Ops One at 24 px. Colours follow the phone's light/dark
+   setting with plain CSS (`prefers-color-scheme`), so pages stay cacheable. 20 px edges, pill
+   buttons. Admin panel: not built yet, nothing to restyle.
+8. **Taps and seconds per flow** (taps counted from the code paths, not counting typing;
+   seconds are what Phase 3 adds or removes, **not phone measurements**, which the owner
+   still owes with the F11 ones):
+
+   | Flow                                        | Taps before → after | Scrolls before → after                          | Time added by motion                                         |
+   | ------------------------------------------- | ------------------- | ----------------------------------------------- | ------------------------------------------------------------ |
+   | 1. Sign up → first purchase                 | 11 → 11             | 1 (find Buy on a long product page) → 0         | +0.35 s (code accepted flash); success moment does not block |
+   | 2. Seller sign-up → first published product | unchanged           | 0 → 0                                           | 0 (published check does not block)                           |
+   | 3. First sale → first payout                | unchanged           | 0 → 0                                           | 0                                                            |
+   | 4. Problem → resolution (report)            | 6 → 5               | 1 (Send below the form, under the keyboard) → 0 | 0                                                            |
+
+   Flow 1 taps: Get started, Send code, Skip email, Continue, Skip photo, an interest +
+   Finish, a product, Buy, Pay in the sheet, Pay on the hosted page. Flow 4: Orders, the
+   order, Report a problem, a reason, (dismiss keyboard, before only), Send.
+
+9. **Copy changes proposed, not applied** (owner to approve; no legal text touched):
+   - Dispute status title "Nexa is reviewing your request." → "Nexa is reviewing your
+     request" (no full stop in titles, like the other statuses).
+   - First-sale button "Nice!" → "Got it".
+   - Product page mode line "Buyers open or download the file in the app (up to 5
+     downloads)." → "Open or download it in the app, up to 5 times."
+   - Analytics change "New vs previous 30 days" → "New this period".
+   - Profile "Become a seller · Open a store in one tap" (a switch) → a row "Start selling"
+     that opens store setup (a switch reads as a setting, not a step).
+   - Published screens "Adaeze Prints is live!" → "Your store is live" with the name under it
+     (long names wrap badly in the title size).
+   - Notifications empty "We’ll let you know when something happens." → "Sales, orders and
+     replies show up here."
+
 ## 2026-12-03 — UI/UX polish, Phase 2: motion, haptics and components
 
 1. **Motion:** Reanimated 4.7 on the UI thread, transform and opacity only (the Input focus

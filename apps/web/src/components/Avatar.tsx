@@ -39,7 +39,7 @@ export function Avatar({
   ) : (
     <span
       aria-hidden
-      className={`${box} ${ringClass} flex items-center justify-center rounded-full bg-primary font-bold text-text-inverse`}>
+      className={`${box} ${ringClass} flex items-center justify-center rounded-full bg-primary font-display uppercase text-text-inverse`}>
       {initials(name)}
     </span>
   );

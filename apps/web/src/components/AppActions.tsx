@@ -15,7 +15,7 @@ type Props = {
 };
 
 const button =
-  'flex w-full items-center justify-center rounded-md px-4 py-3 text-base font-semibold';
+  'flex w-full items-center justify-center rounded-full px-5 py-3 font-display text-label uppercase';
 
 /**
  * "Open in app" + "Get the app". Android: intent:// link (opens the app via App Links, or the
