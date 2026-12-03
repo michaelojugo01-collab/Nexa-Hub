@@ -165,6 +165,7 @@ export type AnalyticsRangeQuery = {
 export type AnalyticsProductsQuery = NonNullable<
   operations['listAnalyticsProducts']['parameters']['query']
 >;
+export type AppFlags = Schemas['AppFlags'];
 export type Bank = Schemas['Bank'];
 export type BankPage = Schemas['BankPage'];
 export type NameCheck = Schemas['NameCheck'];
@@ -297,9 +298,9 @@ export type ApiClientOptions = {
 };
 
 type Query = Record<string, string | number | boolean | undefined>;
-type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-type RequestOptions = {
+export type RequestOptions = {
   query?: Query;
   body?: unknown;
   /** Public endpoints that must not trigger a refresh (auth endpoints themselves). */
@@ -335,8 +336,8 @@ const invalidResponse = {
   message: 'Something went wrong.',
 };
 
-/** Thin typed client over the generated OpenAPI types. One method per operation. */
-export function createApiClient(options: ApiClientOptions) {
+/** The shared transport: timeouts, cancellation, `{ code, message }` errors, one refresh on 401. */
+export function createRequester(options: ApiClientOptions) {
   const { baseUrl, auth, timeoutMs = 15_000 } = options;
   const doFetch: FetchLike = options.fetch ?? ((url, init) => fetch(url, init));
 
@@ -416,7 +417,19 @@ export function createApiClient(options: ApiClientOptions) {
     return parse<T>(retried);
   }
 
+  return request;
+}
+
+export type Requester = ReturnType<typeof createRequester>;
+
+/** Thin typed client over the generated OpenAPI types. One method per operation. */
+export function createApiClient(options: ApiClientOptions) {
+  const request = createRequester(options);
+
   return {
+    // Feature flags (F12, proposed). Public; the app keeps its defaults as the fallback.
+    getAppFlags: () => request<AppFlags>('GET', '/v1/flags', { skipAuth: true }),
+
     // Auth (public; never trigger a refresh)
     requestOtp: (body: OtpRequest) =>
       request<OtpChallenge>('POST', '/v1/auth/otp/request', { body, skipAuth: true }),
