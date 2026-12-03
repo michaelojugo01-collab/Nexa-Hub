@@ -170,7 +170,16 @@ describe('admin permission matrix (server enforced)', () => {
   it('me lists the sections and permissions the panel may show', async () => {
     const { as } = setup();
     const me = await (await as('support')).getMe();
-    expect(me.sections).toEqual(['home', 'users', 'flags', 'kill_switches', 'audit_log']);
+    expect(me.sections).toEqual([
+      'home',
+      'users',
+      'reports',
+      'lists',
+      'disputes',
+      'flags',
+      'kill_switches',
+      'audit_log',
+    ]);
     expect(me.permissions).not.toContain('users.reveal_contact');
     expect(me.idleTimeoutSec).toBe(900);
   });

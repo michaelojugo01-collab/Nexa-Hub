@@ -71,7 +71,7 @@ const REASONS: RefundReason[] = [
 /** Reasons the "used" rule doesn't apply to (you can't use what you never got). */
 const USE_EXEMPT: RefundReason[] = ['no_access', 'charged_twice'];
 const FINAL: DisputeStatus[] = ['refunded', 'decided_no_refund', 'closed', 'cancelled'];
-const GROUPS: Record<'open' | 'escalated' | 'closed', DisputeStatus[]> = {
+export const DISPUTE_GROUPS: Record<'open' | 'escalated' | 'closed', DisputeStatus[]> = {
   open: [
     'requested',
     'seller_approved',
@@ -822,7 +822,7 @@ export class MockDisputeServer {
     if (role !== 'buyer' && role !== 'seller') {
       return err(400, 'VALIDATION_ERROR', 'role must be buyer or seller.');
     }
-    if (status && !(status in GROUPS)) {
+    if (status && !(status in DISPUTE_GROUPS)) {
       return err(400, 'VALIDATION_ERROR', 'status must be open, escalated or closed.');
     }
     if (role === 'seller' && !user.roles.includes('seller')) {
@@ -838,7 +838,7 @@ export class MockDisputeServer {
         : 0;
     return ok({
       data: views.filter(
-        (v) => !status || GROUPS[status as keyof typeof GROUPS].includes(v.status),
+        (v) => !status || DISPUTE_GROUPS[status as keyof typeof DISPUTE_GROUPS].includes(v.status),
       ),
       needsAttention,
     });
@@ -1185,5 +1185,48 @@ export class MockDisputeServer {
   async allDisputes() {
     await this.ensureLoaded();
     return Object.values(this.db.disputes);
+  }
+
+  // ── Admin console (F12 Part B) ────────────────────────────────────────────
+
+  /** Whether Nexa can still decide this request (same rule as adminDecide). */
+  /** The admin console decides only cases the buyer escalated (or that escalated on their own). */
+  private decidable(d: DisputeRecord) {
+    return d.kind === 'request' && d.status === 'escalated';
+  }
+
+  /**
+   * Every case as the admin console needs it: the seller's view (it has usage), plus who,
+   * whether the seller answered in time, the version (changes with every event).
+   */
+  async adminCases() {
+    await this.advance();
+    const rows = [];
+    for (const d of Object.values(this.db.disputes)) {
+      const facts = await this.options.orders.refundFacts(d.orderId);
+      if (!facts) continue;
+      const view = await this.view(d, 'seller');
+      const last = d.events[d.events.length - 1];
+      rows.push({
+        record: d,
+        view,
+        storeName: facts.item.store.name,
+        sellerOverdue: view.open && d.events.some((e) => e.type === 'auto_escalated'),
+        lastEventAt: this.iso(last?.at ?? d.createdAt),
+        version: d.events.length,
+        decidable: this.decidable(d),
+      });
+    }
+    return rows;
+  }
+
+  /** Admin: a note on the timeline buyer and seller see. */
+  async adminTimelineNote(id: string, note: string) {
+    await this.advance();
+    const d = this.db.disputes[id];
+    if (!d) return false;
+    this.event(d, 'admin', 'note_added', note);
+    await this.persist();
+    return true;
   }
 }

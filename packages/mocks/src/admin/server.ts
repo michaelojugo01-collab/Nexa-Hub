@@ -25,6 +25,10 @@ import {
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
+import type { MockChatServer } from '../chat/server';
+import type { MockDisputeServer } from '../disputes/server';
+import type { MockLibraryServer } from '../library/server';
+import type { MockStoreServer } from '../stores/server';
 import type { MockEarningsServer } from '../earnings/server';
 import type { MockOrderServer } from '../orders/server';
 import type { MockProductServer } from '../products/server';
@@ -39,18 +43,24 @@ import {
   ROLE_SECTIONS,
 } from './catalogue';
 import { directoryUsers, type DirectoryUser } from './directory';
+import { AdminPartB } from './part-b';
 
 export type MockAdminServerOptions = {
   auth: MockAuthServer;
   products?: MockProductServer;
   orders?: MockOrderServer;
   earnings?: MockEarningsServer;
+  /** Part B (moderation, reports, lists, disputes). */
+  stores?: MockStoreServer;
+  library?: MockLibraryServer;
+  chat?: MockChatServer;
+  disputes?: MockDisputeServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
 };
 
-type Account = (typeof adminAccounts)[number];
+export type Account = (typeof adminAccounts)[number];
 
 type Session = {
   token: string;
@@ -141,8 +151,8 @@ type UserRow = {
   bank: { bankName: string; accountNumber: string } | null;
 };
 
-type Fail = { error: MockResult<never> };
-type Authed = Fail | { account: Account };
+export type Fail = { error: MockResult<never> };
+export type Authed = Fail | { account: Account };
 
 const STATUS_PERMISSION: Record<Exclude<AdminUserStatus, 'active'>, AdminPermission> = {
   restricted: 'users.restrict',
@@ -156,14 +166,17 @@ const STATUS_PERMISSION: Record<Exclude<AdminUserStatus, 'active'>, AdminPermiss
  */
 export class MockAdminServer {
   private db: Db = this.fresh();
-  private readonly now: () => number;
+  readonly now: () => number;
   private readonly random: () => string;
+  /** Moderation, reports, lists and the disputes console (Part B). */
+  readonly partB: AdminPartB;
 
-  constructor(private readonly options: MockAdminServerOptions) {
+  constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
     this.random = options.random ?? (() => Math.random().toString(36).slice(2, 12));
     options.auth.setAccountStatusLookup((id) => this.statusOf(id));
     options.auth.onReset(async () => this.reset());
+    this.partB = new AdminPartB(this);
   }
 
   private fresh(): Db {
@@ -191,14 +204,17 @@ export class MockAdminServer {
 
   async reset() {
     this.db = this.fresh();
+    this.partB.reset();
     await this.options.earnings?.setPayoutsDisabled(false);
   }
 
-  private iso(ms = this.now()) {
+  /** @internal shared with part-b.ts */
+  iso(ms = this.now()) {
     return new Date(ms).toISOString();
   }
 
-  private id(prefix: string) {
+  /** @internal shared with part-b.ts */
+  id(prefix: string) {
     return `${prefix}_${(this.db.seq++).toString(36)}${this.random()}`;
   }
 
@@ -244,7 +260,8 @@ export class MockAdminServer {
 
   // ── Sessions ───────────────────────────────────────────────────────────────
 
-  private actor(a: Account): AdminActor {
+  /** @internal shared with part-b.ts */
+  actor(a: Account): AdminActor {
     return { id: a.id, name: a.name, role: a.role };
   }
 
@@ -295,7 +312,8 @@ export class MockAdminServer {
   }
 
   /** Authenticate and check one permission. Every endpoint goes through here. */
-  private guard(authorization: string | undefined, permission: AdminPermission | null): Authed {
+  /** @internal shared with part-b.ts */
+  guard(authorization: string | undefined, permission: AdminPermission | null): Authed {
     const auth = this.authenticate(authorization);
     if ('error' in auth) return auth;
     if (permission && !this.can(auth.account.role, permission)) {
@@ -304,11 +322,13 @@ export class MockAdminServer {
     return auth;
   }
 
-  private can(role: AdminRole, permission: AdminPermission) {
+  /** @internal shared with part-b.ts */
+  can(role: AdminRole, permission: AdminPermission) {
     return ROLE_PERMISSIONS[role].includes(permission);
   }
 
-  private forbidden(role: AdminRole) {
+  /** @internal shared with part-b.ts */
+  forbidden(role: AdminRole) {
     return err(
       403,
       'FORBIDDEN_ROLE',
@@ -316,7 +336,8 @@ export class MockAdminServer {
     );
   }
 
-  private checkReason(reason: unknown): Fail | { reason: string } {
+  /** @internal shared with part-b.ts */
+  checkReason(reason: unknown): Fail | { reason: string } {
     const text = typeof reason === 'string' ? reason.trim() : '';
     if (text.length < ADMIN_REASON_MIN || text.length > ADMIN_REASON_MAX) {
       return {
@@ -330,7 +351,8 @@ export class MockAdminServer {
     return { reason: text };
   }
 
-  private checkVersion(expected: unknown, current: number) {
+  /** @internal shared with part-b.ts */
+  checkVersion(expected: unknown, current: number) {
     if (typeof expected !== 'number' || !Number.isInteger(expected)) {
       return err(400, 'VALIDATION_ERROR', 'expectedVersion is required.');
     }
@@ -344,7 +366,8 @@ export class MockAdminServer {
     return null;
   }
 
-  private audit(
+  /** @internal shared with part-b.ts */
+  audit(
     account: Account,
     action: string,
     target: { type: AuditTargetType; id: string; label: string },
@@ -591,7 +614,8 @@ export class MockAdminServer {
     );
   }
 
-  private page<T>(
+  /** @internal shared with part-b.ts */
+  page<T>(
     all: T[],
     query: Map<string, string>,
   ): Fail | { data: T[]; nextCursor: string | null; total: number } {
@@ -618,7 +642,8 @@ export class MockAdminServer {
     return ok({ ...page, data: page.data.map((r) => this.summary(r)) });
   }
 
-  private async findRow(id: string) {
+  /** @internal shared with part-b.ts */
+  async findRow(id: string) {
     return (await this.rows()).find((r) => r.id === id);
   }
 
@@ -687,6 +712,32 @@ export class MockAdminServer {
     return ok(this.detail(row, account.role));
   }
 
+  /** @internal Part B: restrict a user from a report (same rules and audit as the button). */
+  async restrictBy(
+    account: Account,
+    id: string,
+    reason: string,
+  ): Promise<MockResult<never> | null> {
+    const row = await this.findRow(id);
+    if (!row) return err(404, 'NOT_FOUND', 'We couldn’t find that user.');
+    const m = this.moderationOf(id);
+    if (m.status !== 'active')
+      return err(409, 'INVALID_STATE', `This user is already ${m.status}.`);
+    m.status = 'restricted';
+    m.reason = reason;
+    m.version += 1;
+    m.history.unshift({ status: 'restricted', reason, by: this.actor(account), at: this.iso() });
+    this.audit(
+      account,
+      'users.restrict',
+      { type: 'user', id, label: row.displayName ?? row.username ?? id },
+      { status: 'active' },
+      { status: 'restricted' },
+      reason,
+    );
+    return null;
+  }
+
   async reveal(
     authorization: string | undefined,
     id: string,
@@ -753,6 +804,7 @@ export class MockAdminServer {
       }
       if (results.length >= 10) break;
     }
+    if (results.length < 10) results.push(...(await this.partB.searchExtra(text)));
     return ok({ data: results.slice(0, 10) });
   }
 
@@ -943,8 +995,17 @@ export class MockAdminServer {
         e.after ? JSON.stringify(e.after) : '',
         e.reason ?? '',
       ]);
+    } else if (
+      body.table === 'moderation' ||
+      body.table === 'reports' ||
+      body.table === 'disputes'
+    ) {
+      const table = await this.partB.exportTable(account, body.table, query);
+      if ('error' in table) return table.error;
+      header = table.header;
+      lines = table.lines.slice(0, EXPORT_MAX_ROWS);
     } else {
-      return err(400, 'VALIDATION_ERROR', 'table is users or audit_log.');
+      return err(400, 'VALIDATION_ERROR', 'Unknown table.');
     }
     const csv = [header, ...lines].map((r) => r.map(csvCell).join(',')).join('\n');
     const fileName = `nexa-${String(body.table).replace('_', '-')}-${this.iso().slice(0, 10)}.csv`;

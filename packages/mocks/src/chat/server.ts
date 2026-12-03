@@ -1156,6 +1156,31 @@ export class MockChatServer {
     if (m) m.createdAt -= ms;
   }
 
+  /** Admin (F12 Part B): every chat report, oldest first. */
+  async allReports() {
+    await this.ensureLoaded();
+    return this.db.reports.map((r) => ({ ...r, target: { ...r.target } }));
+  }
+
+  /** Admin (F12 Part B): one message as reported (text only), or null. */
+  async messageForAdmin(id: string) {
+    await this.ensureLoaded();
+    const m = this.db.messages[id];
+    if (!m) return null;
+    return { id: m.id, senderId: m.senderId, text: m.text, createdAt: m.createdAt };
+  }
+
+  /** Admin (F12 Part B): who a report is about (message sender, or the other person). */
+  async reportedUserId(
+    reporterId: string,
+    target: { type: 'message' | 'conversation' | 'user'; id: string },
+  ) {
+    await this.ensureLoaded();
+    if (target.type === 'user') return target.id;
+    if (target.type === 'message') return this.db.messages[target.id]?.senderId ?? null;
+    return this.db.conversations[target.id]?.members.find((m) => m !== reporterId) ?? null;
+  }
+
   async reportsOf(userId: string) {
     await this.ensureLoaded();
     return this.db.reports.filter((r) => r.reporterId === userId);

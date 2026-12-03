@@ -71,6 +71,22 @@ const PREVIEW_RULES = {
 /** Listing words that send a product to review (academic dishonesty, Ways To Earn Part 4). */
 const FLAGGED = /\bleak(ed|s)?\b|\bexpo\b|answers? to (the )?(jamb|waec|neco)|\bcheat(ing)?\b/i;
 
+/** Prohibited categories and screening keywords (F12). The admin lists replace the default. */
+export type ProductScreening = {
+  /** The category's name when it is prohibited now, else null. */
+  prohibited: (slug: string) => string | null;
+  /** The screening keywords found in this text (empty: none). */
+  keywordHits: (text: string) => string[];
+};
+
+const defaultScreening: ProductScreening = {
+  prohibited: (slug) => prohibitedCategories.find((c) => c.slug === slug)?.name ?? null,
+  keywordHits: (text) => {
+    const m = FLAGGED.exec(text);
+    return m ? [m[0].toLowerCase()] : [];
+  },
+};
+
 type UploadSession = {
   uploadId: string;
   productId: string;
@@ -413,15 +429,51 @@ export class MockProductServer {
 
   // ── Validation ────────────────────────────────────────────────────────────
 
+  // ── Screening (F12 Part B: the admin lists drive these) ──────────────────
+
+  private screening: ProductScreening = defaultScreening;
+  private onHeld: (productId: string, matched: string[]) => void = () => {};
+
+  /** The admin server plugs in its prohibited-category and keyword lists. */
+  setScreening(
+    screening: ProductScreening,
+    onHeld: (productId: string, matched: string[]) => void,
+  ) {
+    this.screening = screening;
+    this.onHeld = onHeld;
+  }
+
+  private prohibitedError(slug: string, status: 400 | 409) {
+    const name = this.screening.prohibited(slug);
+    if (!name) return null;
+    return err(
+      status,
+      'PROHIBITED_CATEGORY',
+      `Products in “${name}” aren’t allowed on Nexa Hub. Choose another category.`,
+    );
+  }
+
   private categoryError(slug: string | undefined | null) {
     if (slug === undefined || slug === null) return null;
-    if (
-      prohibitedCategories.some((c) => c.slug === slug) ||
-      !categories.some((c) => c.slug === slug)
-    ) {
+    const prohibited = this.prohibitedError(slug, 400);
+    if (prohibited) return prohibited;
+    if (!categories.some((c) => c.slug === slug)) {
       return err(400, 'CATEGORY_NOT_ALLOWED', 'That category isn’t allowed on Nexa Hub.');
     }
     return null;
+  }
+
+  /** Publish or republish: held for review when a screening keyword matches. */
+  private screenAndPublish(product: ProductRecord) {
+    const matched = this.screening.keywordHits(`${product.title} ${product.description}`);
+    if (matched.length > 0) {
+      product.state = 'pending_review';
+      product.review = { status: 'in_review', note: null, decidedAt: null };
+      this.onHeld(product.id, matched);
+    } else {
+      product.state = 'live';
+      product.review = null;
+    }
   }
 
   private uniqueSlug(storeSlug: string, title: string, selfId: string) {
@@ -442,6 +494,9 @@ export class MockProductServer {
     const type = findProductType(product.typeCode)!;
     if (!product.title.trim()) return err(409, 'VALIDATION_ERROR', 'Add a title.');
     if (!product.categorySlug) return err(409, 'VALIDATION_ERROR', 'Choose a category.');
+    // The list can change after the draft was saved: check it again at publish.
+    const prohibited = this.prohibitedError(product.categorySlug, 409);
+    if (prohibited) return prohibited;
     if (!product.price || product.price.amountKobo < PRODUCT_MIN_PRICE_KOBO) {
       return err(409, 'PRICE_TOO_LOW', 'The minimum price is ₦100.');
     }
@@ -673,9 +728,7 @@ export class MockProductServer {
     const blocker = this.publishBlocker(product);
     if (blocker) return blocker;
     product.visibility = visibility;
-    product.state = FLAGGED.test(`${product.title} ${product.description}`)
-      ? 'pending_review'
-      : 'live';
+    this.screenAndPublish(product);
     product.publishedAt = this.iso();
     product.updatedAt = product.publishedAt;
     await this.persist();
@@ -704,9 +757,7 @@ export class MockProductServer {
     }
     const blocker = this.publishBlocker(product);
     if (blocker) return blocker;
-    product.state = FLAGGED.test(`${product.title} ${product.description}`)
-      ? 'pending_review'
-      : 'live';
+    this.screenAndPublish(product);
     product.updatedAt = this.iso();
     await this.persist();
     return ok(this.ownView(product));
@@ -716,9 +767,45 @@ export class MockProductServer {
   async approveReview(id?: string) {
     await this.ensureLoaded();
     for (const product of Object.values(this.db.products)) {
-      if (product.state === 'pending_review' && (!id || product.id === id)) product.state = 'live';
+      if (product.state === 'pending_review' && (!id || product.id === id)) {
+        product.state = 'live';
+        product.review = null;
+      }
     }
     await this.persist();
+  }
+
+  // ── Admin (F12 Part B) ────────────────────────────────────────────────────
+
+  /** Every product, any state (the admin server reads; it never deletes). */
+  async allRecords(): Promise<ProductRecord[]> {
+    await this.ensureLoaded();
+    await this.refreshStoreNames();
+    return this.all();
+  }
+
+  storeNameOf(storeSlug: string) {
+    return this.storeNames.get(storeSlug) ?? storeSlug;
+  }
+
+  /** Moderation decided: approve (live again) or reject / take down (unpublished + note). */
+  async moderate(id: string, outcome: 'approve' | 'reject', sellerNote: string | null) {
+    await this.ensureLoaded();
+    const product = this.lookup(id);
+    if (!product) return null;
+    const at = this.iso();
+    if (outcome === 'approve') {
+      if (product.state === 'pending_review') product.state = 'live';
+      product.review = null;
+    } else {
+      if (product.state === 'live' || product.state === 'pending_review') {
+        product.state = 'unpublished';
+      }
+      product.review = { status: 'not_approved', note: sellerNote, decidedAt: at };
+    }
+    product.updatedAt = at;
+    await this.persist();
+    return product;
   }
 
   // ── Multipart uploads ─────────────────────────────────────────────────────

@@ -94,9 +94,13 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   search.attachSales({ orders, earnings });
   const admin = new MockAdminServer({
     auth,
+    stores,
     products,
+    library,
     orders,
     earnings,
+    disputes,
+    chat,
     environment: options.environment,
   });
   const notifications = new MockNotificationServer({

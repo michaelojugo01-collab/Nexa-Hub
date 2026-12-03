@@ -210,6 +210,13 @@ export class MockAuthServer {
     return Object.values(this.db.users).map(publicUser);
   }
 
+  /** Admin (F12 Part B): the reserved-names list (a claim can hold a name for one user). */
+  private isReserved: (name: string, userId: string | null) => boolean = (name) =>
+    reservedUsernames.includes(name);
+  setReservedLookup(lookup: (name: string, userId: string | null) => boolean) {
+    this.isReserved = lookup;
+  }
+
   /** Admin (F12): who is restricted or suspended. Suspended users can't sign in or call. */
   private accountStatus: (userId: string) => 'active' | 'restricted' | 'suspended' = () => 'active';
   setAccountStatusLookup(lookup: (userId: string) => 'active' | 'restricted' | 'suspended') {
@@ -497,7 +504,7 @@ export class MockAuthServer {
 
   private usernameStatus(username: string, selfId: string): UsernameAvailability['reason'] {
     if (!USERNAME.test(username)) return 'invalid';
-    if (reservedUsernames.includes(username)) return 'reserved';
+    if (this.isReserved(username, selfId)) return 'reserved';
     const owner = Object.values(this.db.users).find((u) => u.username === username);
     if (owner && owner.id !== selfId) return 'taken';
     if (!owner && takenUsernames.includes(username)) return 'taken';

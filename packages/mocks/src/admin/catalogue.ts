@@ -3,7 +3,7 @@ import type { AdminPermission, AdminRole, AdminSection, KillSwitchKey } from '@n
 /**
  * The permission matrix (F12, the owner approved the proposal of 2026-12-03). The SERVER
  * enforces it on every call; the panel only reads `permissions` to hide what it can't use.
- * Part A permissions only; Parts B and C add theirs.
+ * Parts A and B; Part C adds its own.
  */
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   support: [
@@ -13,6 +13,13 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'kill_switches.view',
     'audit.view_own',
     'exports.create',
+    'reports.view',
+    'reports.triage',
+    'lists.view',
+    'name_claims.file',
+    'disputes.view',
+    'disputes.note',
+    'disputes.decide',
   ],
   moderator: [
     'users.view',
@@ -24,6 +31,16 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'kill_switches.uploads',
     'audit.view_own',
     'exports.create',
+    'moderation.view',
+    'moderation.decide',
+    'reports.view',
+    'reports.triage',
+    'reports.act',
+    'lists.view',
+    'lists.edit',
+    'name_claims.file',
+    'name_claims.decide',
+    'disputes.view',
   ],
   finance: [
     'users.view',
@@ -35,6 +52,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'kill_switches.payouts',
     'audit.view_own',
     'exports.create',
+    'disputes.view',
   ],
   super_admin: [
     'users.view',
@@ -53,15 +71,47 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'audit.view_own',
     'audit.view_all',
     'exports.create',
+    'moderation.view',
+    'moderation.decide',
+    'reports.view',
+    'reports.triage',
+    'reports.act',
+    'lists.view',
+    'lists.edit',
+    'name_claims.file',
+    'name_claims.decide',
+    'disputes.view',
+    'disputes.note',
+    'disputes.decide',
   ],
 };
 
-/** Sections built so far (Part A), in sidebar order. Every role can open these. */
+/** Sections built so far (Parts A and B), in sidebar order, per role. */
 export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
-  support: ['home', 'users', 'flags', 'kill_switches', 'audit_log'],
-  moderator: ['home', 'users', 'flags', 'kill_switches', 'audit_log'],
-  finance: ['home', 'users', 'flags', 'kill_switches', 'audit_log'],
-  super_admin: ['home', 'users', 'flags', 'kill_switches', 'audit_log'],
+  support: ['home', 'users', 'reports', 'lists', 'disputes', 'flags', 'kill_switches', 'audit_log'],
+  moderator: [
+    'home',
+    'users',
+    'moderation',
+    'reports',
+    'lists',
+    'disputes',
+    'flags',
+    'kill_switches',
+    'audit_log',
+  ],
+  finance: ['home', 'users', 'disputes', 'flags', 'kill_switches', 'audit_log'],
+  super_admin: [
+    'home',
+    'users',
+    'moderation',
+    'reports',
+    'lists',
+    'disputes',
+    'flags',
+    'kill_switches',
+    'audit_log',
+  ],
 };
 
 export const ROLE_LABEL: Record<AdminRole, string> = {

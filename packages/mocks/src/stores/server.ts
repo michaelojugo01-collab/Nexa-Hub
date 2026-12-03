@@ -236,9 +236,20 @@ export class MockStoreServer {
 
   // ── Slugs ─────────────────────────────────────────────────────────────────
 
-  private slugStatus(slug: string, ownStoreId?: string): SlugAvailability['reason'] {
+  /** Admin (F12 Part B): the reserved-names list (a claim can hold a name for one user). */
+  private isReserved: (name: string, userId: string | null) => boolean = (name) =>
+    reservedSlugs.includes(name);
+  setReservedLookup(lookup: (name: string, userId: string | null) => boolean) {
+    this.isReserved = lookup;
+  }
+
+  private slugStatus(
+    slug: string,
+    ownStoreId: string | undefined,
+    userId: string | null,
+  ): SlugAvailability['reason'] {
     if (!isValidSlug(slug)) return 'invalid';
-    if (reservedSlugs.includes(slug)) return 'reserved';
+    if (this.isReserved(slug, userId)) return 'reserved';
     const owner = this.bySlug(slug);
     if (owner && owner.id !== ownStoreId) return 'taken';
     // Your own old slug is held for the redirect; you can't move back to it.
@@ -258,7 +269,7 @@ export class MockStoreServer {
     await this.ensureLoaded();
     const { user, error } = await this.auth.resolveUser(authorization);
     if (error) return error;
-    const reason = this.slugStatus(slug, this.byOwner(user.id)?.id);
+    const reason = this.slugStatus(slug, this.byOwner(user.id)?.id, user.id);
     return ok<SlugAvailability>({ slug, available: reason === null, reason });
   }
 
@@ -336,7 +347,7 @@ export class MockStoreServer {
     }
     const invalid = this.validateFields(body);
     if (invalid) return invalid;
-    const reason = this.slugStatus(body.slug);
+    const reason = this.slugStatus(body.slug, undefined, user.id);
     if (reason) return this.slugError(reason);
     const avatar = this.takeUpload(body.avatarUploadId, 'avatar', user.id);
     if (avatar.error) return avatar.error;
@@ -386,7 +397,7 @@ export class MockStoreServer {
       if (record.slugChangesRemaining < 1) {
         return err(409, 'SLUG_CHANGE_USED', 'You’ve already changed your store link once.');
       }
-      const reason = this.slugStatus(body.slug!, record.id);
+      const reason = this.slugStatus(body.slug!, record.id, user.id);
       if (reason) return this.slugError(reason);
     }
     const avatar = this.takeUpload(body.avatarUploadId, 'avatar', user.id);

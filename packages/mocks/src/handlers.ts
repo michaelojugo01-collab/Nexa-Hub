@@ -697,6 +697,95 @@ const routes = [
   route('POST', '/admin/v1/exports', ({ admin, authorization, body }) =>
     admin ? admin.createExport(authorization, body) : noAdmin(),
   ),
+
+  // Admin panel Part B (F12): moderation, reports, lists, name claims, disputes.
+  route('GET', '/admin/v1/moderation', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listModeration(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/moderation/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.partB.getModerationItem(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/moderation/{id}/approve', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.partB.decideListing(authorization, params.id ?? '', 'approve', body as never)
+      : noAdmin(),
+  ),
+  route('POST', '/admin/v1/moderation/{id}/reject', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.partB.decideListing(authorization, params.id ?? '', 'reject', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reports', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listReports(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reports/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.partB.getReport(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/reports/{id}/resolve', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.resolveReport(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/lists/prohibited-categories', ({ admin, authorization }) =>
+    admin ? admin.partB.listProhibitedCategories(authorization) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/lists/prohibited-categories', ({ admin, authorization, body }) =>
+    admin ? admin.partB.addProhibitedCategory(authorization, body as never) : noAdmin(),
+  ),
+  route(
+    'PATCH',
+    '/admin/v1/lists/prohibited-categories/{id}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.partB.updateProhibitedCategory(authorization, params.id ?? '', body as never)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/lists/keywords', ({ admin, authorization }) =>
+    admin ? admin.partB.listKeywords(authorization) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/lists/keywords', ({ admin, authorization, body }) =>
+    admin ? admin.partB.addKeyword(authorization, body as never) : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/lists/keywords/{id}', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.updateKeyword(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/lists/reserved-names', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listReservedNames(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/lists/reserved-names', ({ admin, authorization, body }) =>
+    admin ? admin.partB.addReservedName(authorization, body as never) : noAdmin(),
+  ),
+  route(
+    'DELETE',
+    '/admin/v1/lists/reserved-names/{name}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.partB.removeReservedName(
+            authorization,
+            decodeURIComponent(params.name ?? ''),
+            (body ?? {}) as never,
+          )
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/name-claims', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listNameClaims(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/name-claims', ({ admin, authorization, body }) =>
+    admin ? admin.partB.fileNameClaim(authorization, body as never) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/name-claims/{id}/decide', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.decideNameClaim(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/disputes', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listDisputes(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/disputes/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.partB.getDispute(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/disputes/{id}/notes', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.addDisputeNote(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/disputes/{id}/decide', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.decideDispute(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
 ];
 
 /**
