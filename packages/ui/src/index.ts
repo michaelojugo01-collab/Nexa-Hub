@@ -1,7 +1,13 @@
-export { palette, chromeGradient } from './colors';
-export { colorVar, lightColors, themes, toKebab } from './theme';
+export { palette, gradients, premiumSurface, chromeGradient } from './colors';
+export type { Gradient } from './colors';
+export { colorVar, darkColors, lightColors, themes, toKebab } from './theme';
 export type { Theme, ThemeColors, ThemeName } from './theme';
-export { spacing, radius } from './spacing';
-export { fontFamily, fontSize, fontWeight } from './typography';
+export { elevation } from './elevation';
+export type { ElevationLevel } from './elevation';
+export { spacing, radius, layout } from './spacing';
+export { ACCENT_MIN_SIZE, fontFamily, fontFiles, fontSize, typeScale } from './typography';
+export type { TypeStyle, TypeVariant } from './typography';
+export { cssEasing, duration as motionDuration, easing, motion, spring } from './motion';
+export { contrastPairs, contrastRatio, contrastTable } from './contrast';
 export * from './money';
 export * from './duration';

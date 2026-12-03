@@ -72,7 +72,7 @@ export function MessagesScreen() {
   return (
     <Screen padded={false} edges={['top']} testID="messages-screen">
       <View className="gap-3 px-4 pb-2 pt-4">
-        <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-2xl font-display text-text">
           {copy.tab.title}
         </Text>
         <View className="flex-row gap-2" accessibilityRole="tablist">
@@ -95,7 +95,7 @@ export function MessagesScreen() {
                 <View
                   className="min-w-5 items-center rounded-full bg-error px-1.5"
                   testID="messages-requests-count">
-                  <Text className="text-xs font-bold text-text-inverse">{requestCount}</Text>
+                  <Text className="text-xs font-display text-text-inverse">{requestCount}</Text>
                 </View>
               ) : null}
             </Pressable>
@@ -188,7 +188,7 @@ function ConversationRow({
         <View className="flex-row items-center gap-2">
           <Text
             className={
-              unread ? 'flex-1 text-base font-semibold text-text' : 'flex-1 text-base text-text'
+              unread ? 'flex-1 text-base font-display text-text' : 'flex-1 text-base text-text'
             }
             numberOfLines={1}>
             {name}
@@ -217,7 +217,7 @@ function ConversationRow({
             <View
               className="min-w-5 items-center rounded-full bg-primary px-1.5"
               testID={`chat-row-${c.id}-unread`}>
-              <Text className="text-xs font-bold text-text-inverse">{c.unreadCount}</Text>
+              <Text className="text-xs font-display text-text-inverse">{c.unreadCount}</Text>
             </View>
           ) : null}
         </View>

@@ -88,10 +88,10 @@ export function ProductBuyerView({
         )}
       </View>
       <View className="gap-3 px-4">
-        <Text className="text-xs font-medium uppercase text-text-muted" testID={`${testID}-facts`}>
+        <Text className="text-xs uppercase text-text-muted" testID={`${testID}-facts`}>
           {facts.join(' · ')}
         </Text>
-        <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-2xl font-display text-text">
           {product.title || 'Untitled product'}
         </Text>
         {product.price ? (
@@ -120,7 +120,7 @@ export function ProductBuyerView({
 
         {product.preview.pages.length ? (
           <View className="gap-2">
-            <Text className="text-sm font-semibold text-text">Preview</Text>
+            <Text className="text-sm font-display text-text">Preview</Text>
             <PreviewPages pages={product.preview.pages} testID={`${testID}-pages`} />
           </View>
         ) : null}
@@ -145,7 +145,7 @@ export function ProductBuyerView({
             ring={product.store.verified}
           />
           <View className="flex-1">
-            <Text className="text-base font-semibold text-text">{product.store.name}</Text>
+            <Text className="text-base font-display text-text">{product.store.name}</Text>
             <Text className="text-sm text-text-muted">
               {[
                 product.store.location,

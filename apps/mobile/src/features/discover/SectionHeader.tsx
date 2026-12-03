@@ -10,7 +10,7 @@ type Props = {
 export function SectionHeader({ title, onSeeAll, testID }: Props) {
   return (
     <View className="flex-row items-center justify-between px-4 pb-2 pt-5" testID={testID}>
-      <Text accessibilityRole="header" className="flex-1 text-lg font-bold text-text">
+      <Text accessibilityRole="header" className="flex-1 text-lg font-display text-text">
         {title}
       </Text>
       {onSeeAll ? (
@@ -20,7 +20,7 @@ export function SectionHeader({ title, onSeeAll, testID }: Props) {
           accessibilityLabel={`See all: ${title}`}
           hitSlop={12}
           testID={testID ? `${testID}-see-all` : undefined}>
-          <Text className="text-sm font-semibold text-text-muted">See all</Text>
+          <Text className="text-sm font-display text-text-muted">See all</Text>
         </Pressable>
       ) : null}
     </View>

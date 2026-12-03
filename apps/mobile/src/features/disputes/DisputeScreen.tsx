@@ -96,10 +96,10 @@ export function DisputeScreen() {
             variant={statusVariant[d.status]}
             testID="dispute-status-chip"
           />
-          <Text className="text-lg font-semibold text-text" testID="dispute-now">
+          <Text className="text-lg font-display text-text" testID="dispute-now">
             {now}
           </Text>
-          <Text className="text-xs font-semibold uppercase text-text-muted">
+          <Text className="text-xs font-display uppercase text-text-muted">
             {copy.status.whatNext}
           </Text>
           <Text className="text-sm text-text" testID="dispute-next">
@@ -159,7 +159,7 @@ export function DisputeScreen() {
         ) : null}
 
         <Card className="gap-2" testID="dispute-order">
-          <Text className="text-base font-semibold text-text">{d.item.title}</Text>
+          <Text className="text-base font-display text-text">{d.item.title}</Text>
           <Text className="text-sm text-text-muted">{d.item.store.name}</Text>
           <Fact label={copy.status.ordered}>
             <Text className="text-sm text-text">{dayWords(d.orderedAt)}</Text>
@@ -187,7 +187,7 @@ export function DisputeScreen() {
         </Card>
 
         <View className="gap-2">
-          <Text className="text-base font-semibold text-text">{copy.status.timeline}</Text>
+          <Text className="text-base font-display text-text">{copy.status.timeline}</Text>
           <Timeline events={d.timeline} viewer={d.viewerRole} testID="dispute-timeline" />
         </View>
 
@@ -237,7 +237,7 @@ function Outcome({ d }: { d: Dispute }) {
   if (r.status === 'failed') {
     return (
       <Card className="gap-1 bg-error-bg" testID="dispute-refund-failed">
-        <Text className="text-base font-semibold text-text">{copy.outcome.failedTitle}</Text>
+        <Text className="text-base font-display text-text">{copy.outcome.failedTitle}</Text>
         {r.failureMessage ? <Text className="text-sm text-text">{r.failureMessage}</Text> : null}
         <Text className="text-xs text-text-muted">{copy.outcome.retrying}</Text>
       </Card>
@@ -246,7 +246,7 @@ function Outcome({ d }: { d: Dispute }) {
   if (r.status !== 'succeeded') return null;
   return (
     <Card className="gap-2 bg-success-bg" testID="dispute-refunded">
-      <Text className="text-base font-semibold text-text">{copy.outcome.refundedTitle}</Text>
+      <Text className="text-base font-display text-text">{copy.outcome.refundedTitle}</Text>
       <Fact label={copy.outcome.amount}>
         <PriceText amountKobo={r.amount.amountKobo} testID="dispute-refund-amount" />
       </Fact>
@@ -267,7 +267,7 @@ function Outcome({ d }: { d: Dispute }) {
 function Quote({ label, text, testID }: { label: string; text: string; testID: string }) {
   return (
     <Card className="gap-1" testID={testID}>
-      <Text className="text-xs font-semibold uppercase text-text-muted">{label}</Text>
+      <Text className="text-xs font-display uppercase text-text-muted">{label}</Text>
       <Text className="text-sm text-text">{text}</Text>
     </Card>
   );

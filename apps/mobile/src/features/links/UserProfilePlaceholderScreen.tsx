@@ -55,7 +55,7 @@ export function UserProfilePlaceholderScreen() {
     body = (
       <View className="gap-3 px-4">
         <Avatar name={name} uri={profile.avatarUrl} size="xl" />
-        <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-2xl font-display text-text">
           {name}
         </Text>
         <Text className="text-sm text-text-muted">@{profile.username}</Text>

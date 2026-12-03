@@ -36,7 +36,7 @@ function AssetStatusLine({
   ].filter(Boolean);
   return (
     <View className="gap-1 rounded-lg border border-border p-3" testID={testID}>
-      <Text className="text-sm font-medium text-text" numberOfLines={1}>
+      <Text className="text-sm text-text" numberOfLines={1}>
         {asset.fileName}
       </Text>
       <Text

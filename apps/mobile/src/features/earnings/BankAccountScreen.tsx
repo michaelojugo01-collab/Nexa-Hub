@@ -113,7 +113,7 @@ export function BankAccountScreen() {
           <CurrentAccount account={account.data} />
         ) : (
           <Card className="gap-1" testID="bank-none">
-            <Text className="text-base font-semibold text-text">{copy.bank.none}</Text>
+            <Text className="text-base font-display text-text">{copy.bank.none}</Text>
             <Text className="text-sm text-text-muted">{copy.bank.noneBody}</Text>
           </Card>
         )}
@@ -148,7 +148,7 @@ export function BankAccountScreen() {
           accessibilityLabel={`${bank!.name}. ${copy.bank.chooseBank}`}
           testID="bank-selected">
           <Card>
-            <Text className="text-sm font-semibold text-text">{bank!.name}</Text>
+            <Text className="text-sm font-display text-text">{bank!.name}</Text>
           </Card>
         </Pressable>
         <Input
@@ -202,11 +202,11 @@ export function BankAccountScreen() {
     const warning = resolution.nameCheck === 'warning';
     body = (
       <View className="gap-4 p-4" testID="bank-confirm">
-        <Text accessibilityRole="header" className="text-xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-xl font-display text-text">
           {copy.bank.confirmTitle}
         </Text>
         <Card className="gap-1">
-          <Text className="text-lg font-bold text-text" testID="bank-confirm-name">
+          <Text className="text-lg font-display text-text" testID="bank-confirm-name">
             {resolution.accountName}
           </Text>
           <Text className="text-sm text-text-muted">{resolution.bankName}</Text>
@@ -272,7 +272,7 @@ export function BankAccountScreen() {
   } else if (step === 'saved' && saved) {
     body = (
       <View className="gap-4 p-4" testID="bank-saved">
-        <Text accessibilityRole="header" className="text-xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-xl font-display text-text">
           {copy.bank.savedTitle}
         </Text>
         <CurrentAccount account={saved} />
@@ -308,7 +308,7 @@ function CurrentAccount({ account }: { account: PayoutAccount }) {
   return (
     <Card className="gap-1" testID="bank-current">
       <Text className="text-xs text-text-muted">{copy.bank.current}</Text>
-      <Text className="text-base font-semibold text-text">{account.accountName}</Text>
+      <Text className="text-base font-display text-text">{account.accountName}</Text>
       <Text className="text-sm text-text" testID="bank-current-number">
         {account.bankName} {account.accountNumberMasked}
       </Text>
@@ -332,7 +332,7 @@ function BankPicker({ onPick }: { onPick: (bank: Bank) => void }) {
   );
   return (
     <View className="flex-1 gap-3 px-4 pt-4">
-      <Text accessibilityRole="header" className="text-lg font-semibold text-text">
+      <Text accessibilityRole="header" className="text-lg font-display text-text">
         {copy.bank.chooseBank}
       </Text>
       <Input
@@ -421,7 +421,7 @@ function StepUpOtp({
     isApiError(saveError) && saveError.code === EarningsErrorCode.STEP_UP_REQUIRED;
   return (
     <View className="gap-4 p-4" testID="bank-otp">
-      <Text accessibilityRole="header" className="text-xl font-bold text-text">
+      <Text accessibilityRole="header" className="text-xl font-display text-text">
         {copy.bank.otpTitle}
       </Text>
       <Text className="text-sm text-text-muted">{copy.bank.otpBody(challenge.sentTo)}</Text>

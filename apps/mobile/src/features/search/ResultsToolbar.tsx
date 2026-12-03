@@ -46,7 +46,7 @@ export function ResultsToolbar({
           testID={`${testID}-filters`}
           className="h-10 flex-row items-center gap-1 rounded-full border border-border px-3 active:opacity-80">
           <Ionicons name="options-outline" size={18} color={colors.text} />
-          <Text className="text-sm font-semibold text-text">
+          <Text className="text-sm font-display text-text">
             Filters{activeCount ? ` (${activeCount})` : ''}
           </Text>
         </Pressable>

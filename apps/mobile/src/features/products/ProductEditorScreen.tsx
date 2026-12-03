@@ -171,7 +171,7 @@ function Editor({
         </Pressable>
         <View className="flex-1 gap-1">
           <View className="flex-row justify-between">
-            <Text className="text-xs font-medium text-text-muted" testID="editor-step-label">
+            <Text className="text-xs text-text-muted" testID="editor-step-label">
               {isDraft ? `Step ${index + 2} of 5 · ` : ''}
               {STEP_TITLES[step]}
             </Text>
@@ -195,7 +195,7 @@ function Editor({
         className="flex-1"
         contentContainerClassName="gap-5 pb-8 pt-2"
         keyboardShouldPersistTaps="handled">
-        <Text className="text-xs font-semibold uppercase text-text-muted" testID="editor-type">
+        <Text className="text-xs font-display uppercase text-text-muted" testID="editor-type">
           {type.name}
         </Text>
         {draft.status === 'error' && draft.error ? (
@@ -251,7 +251,7 @@ function Editor({
         <ThemeScope>
           <SafeAreaView className="flex-1 bg-bg" testID="buyer-preview">
             <View className="flex-row items-center justify-between px-4 py-2">
-              <Text className="text-base font-semibold text-text">Preview as a buyer</Text>
+              <Text className="text-base font-display text-text">Preview as a buyer</Text>
               <Button
                 label="Close"
                 size="sm"
@@ -435,7 +435,7 @@ function ContentStep({
     <View className="gap-5" testID="step-content">
       {canChooseMode ? (
         <View className="gap-2">
-          <Text className="text-sm font-medium text-text">How do buyers get it?</Text>
+          <Text className="text-sm text-text">How do buyers get it?</Text>
           <View className="flex-row flex-wrap gap-2">
             {type.modes.map((mode) => (
               <InterestChip
@@ -493,7 +493,7 @@ function CoverStep({
     <View className="gap-5" testID="step-cover">
       <CoverField product={product} />
       <View className="gap-2">
-        <Text accessibilityRole="header" className="text-base font-semibold text-text">
+        <Text accessibilityRole="header" className="text-base font-display text-text">
           Free preview (optional)
         </Text>
         {type.preview === 'pages' && values.contentMode !== 'LINK' ? (
@@ -577,7 +577,7 @@ function PublishStep({
               color={colors.text}
             />
             <View className="flex-1">
-              <Text className="text-base font-semibold text-text">{v.title}</Text>
+              <Text className="text-base font-display text-text">{v.title}</Text>
               <Text className="text-sm text-text-muted">{v.line}</Text>
             </View>
           </Pressable>

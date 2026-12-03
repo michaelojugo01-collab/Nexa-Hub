@@ -163,7 +163,7 @@ export function LibraryScreen() {
           testID="library-back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <Text accessibilityRole="header" className="flex-1 text-xl font-semibold text-text">
+        <Text accessibilityRole="header" className="flex-1 text-xl font-display text-text">
           Library
         </Text>
         <Pressable

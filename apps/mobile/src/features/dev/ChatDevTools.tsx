@@ -24,7 +24,7 @@ export function ChatDevTools({ userId }: { userId: string }) {
 
   return (
     <Card className="gap-3" testID="dev-chat">
-      <Text className="text-sm font-semibold text-text">Chat</Text>
+      <Text className="text-sm font-display text-text">Chat</Text>
       <Button
         label="Reply in my newest chat"
         size="sm"

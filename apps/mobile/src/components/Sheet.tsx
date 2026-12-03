@@ -44,7 +44,7 @@ export function Sheet({ visible, onClose, title, children, className, testID }: 
               <View className="h-1 w-10 rounded-full bg-border-strong" />
             </View>
             {title ? (
-              <Text accessibilityRole="header" className="mb-3 text-lg font-semibold text-text">
+              <Text accessibilityRole="header" className="mb-3 text-lg font-display text-text">
                 {title}
               </Text>
             ) : null}

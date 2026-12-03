@@ -29,7 +29,7 @@ export function StoreRail({ stores, onPress, testID }: Props) {
             accessibilityLabel={`${item.name}${item.location ? `, ${item.location}` : ''}${item.verified ? ', verified' : ''}`}>
             <View className="items-start gap-2">
               <Avatar name={item.name} uri={item.avatarUrl} size="md" ring={item.verified} />
-              <Text className="text-sm font-semibold text-text" numberOfLines={1}>
+              <Text className="text-sm font-display text-text" numberOfLines={1}>
                 {item.name}
               </Text>
               {item.location ? (

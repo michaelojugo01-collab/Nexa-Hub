@@ -82,7 +82,7 @@ export function FileItemScreen({ item }: { item: LibraryItem }) {
           />
         ) : null}
         <Card>
-          <Text className="text-sm font-semibold text-text" testID="file-name">
+          <Text className="text-sm font-display text-text" testID="file-name">
             {item.fileName ?? 'File'}
           </Text>
           <Text className="text-xs text-text-muted">

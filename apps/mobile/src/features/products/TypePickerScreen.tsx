@@ -37,8 +37,8 @@ export function TypePickerScreen() {
   return (
     <Screen testID="type-picker" edges={[]} padded={false}>
       <View className="gap-2 px-4 pb-2 pt-3">
-        <Text className="text-xs font-medium text-text-muted">Step 1 of 5 · Type</Text>
-        <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+        <Text className="text-xs text-text-muted">Step 1 of 5 · Type</Text>
+        <Text accessibilityRole="header" className="text-2xl font-display text-text">
           What are you selling?
         </Text>
         <Input
@@ -97,7 +97,7 @@ export function TypePickerScreen() {
           renderSectionHeader={({ section }) => (
             <Text
               accessibilityRole="header"
-              className="pb-2 pt-4 text-sm font-semibold text-text-muted">
+              className="pb-2 pt-4 text-sm font-display text-text-muted">
               {section.title}
             </Text>
           )}
@@ -112,9 +112,9 @@ export function TypePickerScreen() {
               }}
               testID={`type-${item.code}`}
               className="mb-2 gap-1 rounded-lg border border-border bg-surface p-4 active:bg-surface-muted">
-              <Text className="text-base font-semibold text-text">{item.name}</Text>
+              <Text className="text-base font-display text-text">{item.name}</Text>
               <Text className="text-sm text-text-muted">{item.description}</Text>
-              <Text className="text-xs font-medium text-text" testID={`type-${item.code}-mode`}>
+              <Text className="text-xs text-text" testID={`type-${item.code}-mode`}>
                 {item.modes.map((m) => modeWords[m].buyer).join(' Or: ')}
               </Text>
             </Pressable>

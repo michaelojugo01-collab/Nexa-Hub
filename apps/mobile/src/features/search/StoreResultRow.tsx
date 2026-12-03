@@ -33,7 +33,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
         />
         <View className="flex-1 gap-0.5">
           <View className="flex-row items-center gap-2">
-            <Text className="shrink text-base font-semibold text-text" numberOfLines={1}>
+            <Text className="shrink text-base font-display text-text" numberOfLines={1}>
               {store.name}
             </Text>
             {store.verified ? <Badge label="Verified" variant="chrome" /> : null}

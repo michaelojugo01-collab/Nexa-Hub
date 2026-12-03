@@ -32,7 +32,7 @@ export function EmptyState({
       <View className="h-16 w-16 items-center justify-center rounded-full bg-accent-muted">
         <Ionicons name={icon} size={28} color={colors.textMuted} accessible={false} />
       </View>
-      <Text accessibilityRole="header" className="text-center text-lg font-semibold text-text">
+      <Text accessibilityRole="header" className="text-center text-lg font-display text-text">
         {title}
       </Text>
       {description ? (

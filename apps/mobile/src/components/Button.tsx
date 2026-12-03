@@ -79,7 +79,7 @@ export function Button({
         <View className="flex-row items-center gap-2">
           {icon}
           <Text
-            className={cn('font-semibold', size === 'md' ? 'text-base' : 'text-sm', text[variant])}>
+            className={cn('font-display', size === 'md' ? 'text-base' : 'text-sm', text[variant])}>
             {label}
           </Text>
         </View>

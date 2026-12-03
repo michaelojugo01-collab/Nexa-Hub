@@ -42,7 +42,7 @@ export function BreakdownBars({
                 <Text className="flex-1 text-sm text-text" numberOfLines={1}>
                   {r.label}
                 </Text>
-                <Text className="text-sm font-semibold text-text">
+                <Text className="text-sm font-display text-text">
                   {formatValue(r.value, unit, hidden)}
                 </Text>
                 <Text className="w-12 text-right text-xs text-text-muted">{r.share}%</Text>

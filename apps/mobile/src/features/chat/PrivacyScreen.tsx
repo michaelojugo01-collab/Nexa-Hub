@@ -64,7 +64,7 @@ export function PrivacyScreen() {
         <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
           <Card className="flex-row items-center gap-3">
             <View className="flex-1 gap-1">
-              <Text className="text-base font-semibold text-text">{copy.privacy.readReceipts}</Text>
+              <Text className="text-base font-display text-text">{copy.privacy.readReceipts}</Text>
               <Text className="text-sm text-text-muted">{copy.privacy.readReceiptsBody}</Text>
             </View>
             <Switch
@@ -75,7 +75,7 @@ export function PrivacyScreen() {
             />
           </Card>
           <Card className="gap-3" testID="privacy-blocked">
-            <Text className="text-base font-semibold text-text">{copy.privacy.blocked}</Text>
+            <Text className="text-base font-display text-text">{copy.privacy.blocked}</Text>
             {blocks.data.data.length === 0 ? (
               <Text className="text-sm text-text-muted" testID="privacy-blocked-empty">
                 {copy.privacy.blockedEmpty}

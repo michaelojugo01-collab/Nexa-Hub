@@ -63,7 +63,7 @@ function Option({
 
 function Heading({ children }: { children: string }) {
   return (
-    <Text accessibilityRole="header" className="pb-1 pt-4 text-sm font-semibold text-text">
+    <Text accessibilityRole="header" className="pb-1 pt-4 text-sm font-display text-text">
       {children}
     </Text>
   );

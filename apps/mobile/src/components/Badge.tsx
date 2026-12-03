@@ -35,7 +35,7 @@ export function Badge({
     accessible: true,
     accessibilityLabel: accessibilityLabel ?? label,
   };
-  const textClass = 'text-xs font-semibold';
+  const textClass = 'text-xs font-display';
 
   if (variant === 'chrome') {
     return (

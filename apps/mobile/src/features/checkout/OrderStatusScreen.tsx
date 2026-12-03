@@ -162,7 +162,7 @@ export function OrderStatusScreen() {
   } else if (phase === 'refunded' || phase === 'disputed') {
     body = (
       <View className="gap-3 p-6" testID={`order-status-${phase}`}>
-        <Text className="text-xl font-semibold text-text">
+        <Text className="text-xl font-display text-text">
           {phase === 'refunded' ? 'This order was refunded' : 'This order is in dispute'}
         </Text>
         <Button label="See the order" onPress={() => router.replace(`/orders/${order.id}`)} />
@@ -218,7 +218,7 @@ function Hero({
       </View>
       <Text
         accessibilityRole="header"
-        className="text-center text-2xl font-bold text-text"
+        className="text-center text-2xl font-display text-text"
         testID={`${testID}-title`}>
         {title}
       </Text>
@@ -232,7 +232,7 @@ function Processing({ offline }: { offline: boolean }) {
   return (
     <View className="flex-1 items-center justify-center gap-4 px-8" testID="order-processing">
       <ActivityIndicator size="large" color={colors.text} />
-      <Text className="text-center text-xl font-semibold text-text">Confirming your payment…</Text>
+      <Text className="text-center text-xl font-display text-text">Confirming your payment…</Text>
       <Text className="text-center text-sm text-text-muted">
         {offline
           ? 'You’re offline. We’ll check as soon as you’re back. Your order is saved.'
@@ -318,7 +318,7 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
               accessibilityLabel={`Copy reference ${p.reference}`}
               className="flex-row items-center gap-1"
               testID="order-pending-reference">
-              <Text className="text-sm font-semibold text-text">{p.reference}</Text>
+              <Text className="text-sm font-display text-text">{p.reference}</Text>
               <Ionicons name="copy-outline" size={16} color={colors.textMuted} />
             </Pressable>
           </View>
@@ -451,7 +451,7 @@ function Row({ label, value, testID }: { label: string; value: string; testID?: 
   return (
     <View className="flex-row items-center justify-between gap-3">
       <Text className="text-sm text-text-muted">{label}</Text>
-      <Text className="flex-1 text-right text-sm font-semibold text-text" testID={testID}>
+      <Text className="flex-1 text-right text-sm font-display text-text" testID={testID}>
         {value}
       </Text>
     </View>

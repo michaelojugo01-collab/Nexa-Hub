@@ -10,14 +10,14 @@ export function CorrectionBanner({ corrected, original, onSearchOriginal }: Prop
       testID="search-corrected"
       accessibilityLiveRegion="polite">
       <Text className="text-sm text-text">
-        Showing results for <Text className="font-semibold">{corrected}</Text>
+        Showing results for <Text className="font-display">{corrected}</Text>
       </Text>
       <Text className="text-sm text-text-muted">
         Search instead for{' '}
         <Text
           onPress={onSearchOriginal}
           accessibilityRole="link"
-          className="font-semibold text-text underline"
+          className="font-display text-text underline"
           testID="search-instead">
           {original}
         </Text>

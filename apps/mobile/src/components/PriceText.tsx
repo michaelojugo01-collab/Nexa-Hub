@@ -34,9 +34,9 @@ export function PriceText({
     <Text
       testID={testID}
       accessibilityLabel={label}
-      className={cn('font-semibold text-text', sizes[size], className)}>
+      className={cn('font-display text-text', sizes[size], className)}>
       {hasCompare ? (
-        <Text className="font-normal text-text-subtle line-through">
+        <Text className="text-text-subtle line-through">
           {formatKobo(compareAtKobo, { alwaysShowKobo })}{' '}
         </Text>
       ) : null}

@@ -31,7 +31,7 @@ export function NotificationBell({ testID = 'notification-bell' }: { testID?: st
         <View
           className="absolute right-0.5 top-0.5 min-w-4 items-center rounded-full bg-error px-1"
           testID={`${testID}-badge`}>
-          <Text className="text-[10px] font-bold text-text-inverse">
+          <Text className="text-[10px] font-display text-text-inverse">
             {unread > 99 ? '99+' : unread}
           </Text>
         </View>

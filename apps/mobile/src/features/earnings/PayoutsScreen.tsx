@@ -146,7 +146,7 @@ export function PayoutDetailScreen() {
                 ) : null}
               </Card>
             ) : null}
-            <Text className="text-sm font-semibold text-text">{copy.payouts.covers}</Text>
+            <Text className="text-sm font-display text-text">{copy.payouts.covers}</Text>
           </View>
           <View testID="payout-detail-entries">
             {p.entries.map((e) => (

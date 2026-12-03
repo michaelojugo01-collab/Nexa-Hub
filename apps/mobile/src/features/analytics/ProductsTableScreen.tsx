@@ -62,7 +62,7 @@ function Figure({ label, value }: { label: string; value: string }) {
   return (
     <View className="flex-1">
       <Text className="text-xs text-text-muted">{label}</Text>
-      <Text className="text-sm font-semibold text-text">{value}</Text>
+      <Text className="text-sm font-display text-text">{value}</Text>
     </View>
   );
 }
@@ -94,7 +94,7 @@ function ProductRow({ row, hidden }: { row: AnalyticsProductRow; hidden: boolean
           <View className="h-12 w-12 rounded-md bg-surface-muted" />
         )}
         <View className="flex-1 gap-1">
-          <Text className="text-base font-semibold text-text" numberOfLines={1}>
+          <Text className="text-base font-display text-text" numberOfLines={1}>
             {row.title}
           </Text>
           <Text className="text-xs text-text-muted">{row.typeName}</Text>

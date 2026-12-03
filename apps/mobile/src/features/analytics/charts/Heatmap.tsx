@@ -48,7 +48,7 @@ export function Heatmap({
   return (
     <View className="gap-3" testID={testID}>
       {heatmap.best ? (
-        <Text className="text-base font-semibold text-text" testID={`${testID}-best`}>
+        <Text className="text-base font-display text-text" testID={`${testID}-best`}>
           {heatmap.best}
         </Text>
       ) : (

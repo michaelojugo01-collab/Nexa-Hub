@@ -16,7 +16,7 @@ export function AnalyticsDevTools() {
   const [log, setLog] = useState(() => mockAnalytics?.recentEvents() ?? []);
   return (
     <Card flush className="px-4" testID="dev-analytics-tools">
-      <Text className="pt-3 text-sm font-semibold text-text">Seller analytics (F11)</Text>
+      <Text className="pt-3 text-sm font-display text-text">Seller analytics (F11)</Text>
       <Toggle
         title="Analytics processing"
         subtitle="Analytics answers DATA_NOT_READY (figures still being prepared)"

@@ -61,7 +61,7 @@ export function LockScreen() {
       <View className="flex-1 justify-center gap-6 px-6">
         <View className="items-center gap-3">
           <ChromeGradient className="h-1.5 w-16 rounded-full" />
-          <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+          <Text accessibilityRole="header" className="text-2xl font-display text-text">
             Nexa Hub is locked
           </Text>
           <Text className="text-center text-sm text-text-muted">

@@ -47,7 +47,7 @@ export function ReportChatSheet({
   return (
     <Sheet visible={!!target} onClose={close} title={copy.report.title} testID="chat-report-sheet">
       <View className="gap-2 pb-2">
-        <Text className="text-sm font-semibold text-text">{copy.report.question}</Text>
+        <Text className="text-sm font-display text-text">{copy.report.question}</Text>
         {REASONS.map((r) => (
           <Pressable
             key={r}

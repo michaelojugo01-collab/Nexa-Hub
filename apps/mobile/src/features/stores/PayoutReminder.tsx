@@ -21,7 +21,7 @@ export function PayoutReminder() {
       <View className="flex-row items-start gap-3">
         <Ionicons name="card-outline" size={22} color={colors.text} accessible={false} />
         <View className="flex-1 gap-1">
-          <Text className="text-base font-semibold text-text">
+          <Text className="text-base font-display text-text">
             Add your bank account to get paid
           </Text>
           <Text className="text-sm text-text-muted">

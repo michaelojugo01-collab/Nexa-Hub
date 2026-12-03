@@ -169,7 +169,7 @@ export function MetricDetailScreen() {
           </View>
           {value ? (
             <>
-              <Text className="text-3xl font-bold text-text" testID="metric-value-text">
+              <Text className="text-3xl font-display text-text" testID="metric-value-text">
                 {formatValue(value.value, def.unit, hidden)}
               </Text>
               {value.change ? (

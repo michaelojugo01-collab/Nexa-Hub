@@ -117,7 +117,7 @@ export function ImageCropper({
               <HeaderAction label="Cancel" onPress={onCancel} testID={`${testID}-cancel`} />
               <Text
                 accessibilityRole="header"
-                className="text-base font-semibold text-text-inverse">
+                className="text-base font-display text-text-inverse">
                 {title}
               </Text>
               <HeaderAction label="Reset" onPress={reset} testID={`${testID}-reset`} />
@@ -176,7 +176,7 @@ function HeaderAction({
       hitSlop={8}
       className="justify-center px-2 py-2"
       testID={testID}>
-      <Text className="text-base font-medium text-text-inverse">{label}</Text>
+      <Text className="text-base text-text-inverse">{label}</Text>
     </Pressable>
   );
 }

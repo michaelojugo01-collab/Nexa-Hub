@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { fontFamily, typeScale } from '@nexa/ui';
 import { router, Tabs } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
@@ -52,7 +53,11 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSubtle,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarLabelStyle: {
+          fontFamily: fontFamily.display,
+          fontSize: typeScale.overline.size,
+          letterSpacing: typeScale.overline.letterSpacing,
+        },
       }}>
       <Tabs.Screen
         name="index"

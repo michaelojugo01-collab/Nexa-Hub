@@ -149,7 +149,7 @@ export function BuySheet({
             <View className="h-14 w-16 rounded-md bg-surface-muted" />
           )}
           <View className="flex-1">
-            <Text className="text-sm font-semibold text-text" numberOfLines={2}>
+            <Text className="text-sm font-display text-text" numberOfLines={2}>
               {product.title}
             </Text>
             <Text className="text-xs text-text-muted">{product.storeName}</Text>
@@ -204,7 +204,7 @@ export function BuySheet({
                       color={selected ? colors.text : colors.textMuted}
                     />
                     <View className="flex-1">
-                      <Text className="text-sm font-medium text-text">{methodWords[m].label}</Text>
+                      <Text className="text-sm text-text">{methodWords[m].label}</Text>
                       <Text className="text-xs text-text-muted">{methodWords[m].hint}</Text>
                     </View>
                   </Pressable>
@@ -253,7 +253,7 @@ function BuyError({
     const price = error.details.currentPrice.amountKobo;
     return (
       <View className="gap-3" testID={`${testID}-price-changed`}>
-        <Text className="text-base font-semibold text-text">The price changed</Text>
+        <Text className="text-base font-display text-text">The price changed</Text>
         <Text className="text-sm text-text-muted">
           The seller changed the price to {formatKobo(price)}. Nothing was charged.
         </Text>
@@ -270,7 +270,7 @@ function BuyError({
     const entitlementId = isApiError(error) ? error.details?.entitlementId : undefined;
     return (
       <View className="gap-3" testID={`${testID}-owned`}>
-        <Text className="text-base font-semibold text-text">You already own this</Text>
+        <Text className="text-base font-display text-text">You already own this</Text>
         <Button
           label="Open in library"
           onPress={() => {
@@ -302,7 +302,7 @@ function BuyError({
   }
   return (
     <View className="gap-3" testID={`${testID}-${code ? code.toLowerCase() : 'unknown'}`}>
-      <Text className="text-base font-semibold text-text">
+      <Text className="text-base font-display text-text">
         {known?.title ?? 'Something went wrong'}
       </Text>
       <Text className="text-sm text-text-muted">{message}</Text>

@@ -142,7 +142,7 @@ export function PdfReaderScreen({ item }: { item: LibraryItem }) {
     body = (
       <View className="flex-1 items-center justify-center gap-3 p-6" testID="reader-preparing">
         <ActivityIndicator color={colors.text} />
-        <Text className="text-center text-base font-semibold text-text">Preparing your copy…</Text>
+        <Text className="text-center text-base font-display text-text">Preparing your copy…</Text>
         <Text className="text-center text-sm text-text-muted">
           We add your name to every page the first time you open it. This takes a few seconds.
         </Text>
@@ -214,7 +214,7 @@ export function PdfReaderScreen({ item }: { item: LibraryItem }) {
               hitSlop={8}
               testID="reader-page-indicator"
               className="rounded-full bg-surface-muted px-3 py-1">
-              <Text className="text-xs font-semibold text-text">
+              <Text className="text-xs font-display text-text">
                 {page} / {pageCount}
               </Text>
             </Pressable>

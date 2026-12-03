@@ -58,7 +58,7 @@ export function ErrorState({
           accessible={false}
         />
       </View>
-      <Text accessibilityRole="header" className="text-center text-lg font-semibold text-text">
+      <Text accessibilityRole="header" className="text-center text-lg font-display text-text">
         {title ?? c.title}
       </Text>
       <Text className="text-center text-sm text-text-muted">{message ?? c.message}</Text>

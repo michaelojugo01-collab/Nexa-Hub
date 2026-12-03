@@ -46,13 +46,13 @@ export function StorePublishedScreen() {
         <View className="h-20 w-20 items-center justify-center rounded-full bg-primary">
           <Ionicons name="checkmark" size={40} color={colors.textInverse} />
         </View>
-        <Text accessibilityRole="header" className="text-center text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-center text-2xl font-display text-text">
           {data.name} is live!
         </Text>
         <Text className="text-center text-base text-text-muted">
           Share your link on WhatsApp, Instagram and your status so buyers can find you.
         </Text>
-        <Text className="text-lg font-semibold text-text" testID="store-published-link">
+        <Text className="text-lg font-display text-text" testID="store-published-link">
           {storeLinkLabel(data.slug)}
         </Text>
       </View>

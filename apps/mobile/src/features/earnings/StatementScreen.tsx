@@ -60,7 +60,7 @@ export function StatementScreen() {
     <Screen padded={false} edges={['top', 'bottom']} scroll testID="statement-screen">
       <ItemHeader title={copy.statement.title} testID="statement-header" />
       <View className="gap-4 p-4">
-        <Text className="text-sm font-semibold text-text">{copy.statement.range}</Text>
+        <Text className="text-sm font-display text-text">{copy.statement.range}</Text>
         <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
           {(
             [
@@ -107,7 +107,7 @@ export function StatementScreen() {
             {range.from} → {range.to}
           </Text>
         )}
-        <Text className="text-sm font-semibold text-text">{copy.statement.format}</Text>
+        <Text className="text-sm font-display text-text">{copy.statement.format}</Text>
         <View className="flex-row gap-2" accessibilityRole="radiogroup">
           {(
             [

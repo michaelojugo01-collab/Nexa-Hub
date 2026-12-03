@@ -124,7 +124,7 @@ export function CategoryPicker({
   }
   return (
     <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel="Category">
-      <Text className="text-sm font-medium text-text">Category</Text>
+      <Text className="text-sm text-text">Category</Text>
       <View className="flex-row flex-wrap gap-2" testID={testID}>
         {categories.data.map((c) => (
           <InterestChip

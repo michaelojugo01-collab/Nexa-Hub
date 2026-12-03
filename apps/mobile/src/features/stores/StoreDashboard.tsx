@@ -101,7 +101,7 @@ export function StoreDashboard({ store }: Props) {
         testID="dashboard-analytics">
         <View className="flex-row items-center justify-between">
           <View>
-            <Text className="text-base font-semibold text-text">Analytics</Text>
+            <Text className="text-base font-display text-text">Analytics</Text>
             <Text className="text-sm text-text-muted">Sales, buyers, views and what’s working</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
@@ -114,7 +114,7 @@ export function StoreDashboard({ store }: Props) {
         testID="dashboard-earnings">
         <View className="flex-row items-center justify-between">
           <View>
-            <Text className="text-base font-semibold text-text">
+            <Text className="text-base font-display text-text">
               {earningsCopy.dashboard.title}
             </Text>
             <Text className="text-sm text-text-muted">{earningsCopy.dashboard.body}</Text>
@@ -125,11 +125,11 @@ export function StoreDashboard({ store }: Props) {
 
       <View className="flex-row gap-3" testID="dashboard-stats">
         <Card className="flex-1 gap-1">
-          <Text className="text-2xl font-bold text-text">{store.followerCount}</Text>
+          <Text className="text-2xl font-display text-text">{store.followerCount}</Text>
           <Text className="text-sm text-text-muted">Followers</Text>
         </Card>
         <Card className="flex-1 gap-1">
-          <Text className="text-2xl font-bold text-text">{store.productCount}</Text>
+          <Text className="text-2xl font-display text-text">{store.productCount}</Text>
           <Text className="text-sm text-text-muted">Products</Text>
         </Card>
       </View>
@@ -137,7 +137,7 @@ export function StoreDashboard({ store }: Props) {
       <Card className="gap-2">
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-1">
-            <Text className="text-base font-semibold text-text">
+            <Text className="text-base font-display text-text">
               {isPublic ? 'Public' : 'Private'}
             </Text>
             <Text className="text-xs text-text-muted">{storeLinkLabel(store.slug)}</Text>

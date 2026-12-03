@@ -35,7 +35,7 @@ export function Block({
 }) {
   return (
     <View className="gap-3 px-4 pt-6" testID={testID}>
-      <Text accessibilityRole="header" className="text-lg font-bold text-text">
+      <Text accessibilityRole="header" className="text-lg font-display text-text">
         {title}
       </Text>
       {children}
@@ -109,10 +109,10 @@ function SourcesList({ data, hidden }: { data: AnalyticsSources; hidden: boolean
   return (
     <View className="rounded-md border border-border" testID="traffic-sources">
       <View className="flex-row border-b border-border bg-surface-muted px-3 py-2">
-        <Text className="flex-1 text-xs font-semibold text-text">Source</Text>
-        <Text className="w-16 text-right text-xs font-semibold text-text">Views</Text>
-        <Text className="w-16 text-right text-xs font-semibold text-text">Sales</Text>
-        <Text className="w-24 text-right text-xs font-semibold text-text">Revenue</Text>
+        <Text className="flex-1 text-xs font-display text-text">Source</Text>
+        <Text className="w-16 text-right text-xs font-display text-text">Views</Text>
+        <Text className="w-16 text-right text-xs font-display text-text">Sales</Text>
+        <Text className="w-24 text-right text-xs font-display text-text">Revenue</Text>
       </View>
       {data.rows.map((r) => {
         const key = `${r.source}-${r.webPlatform ?? 'all'}`;
@@ -161,7 +161,7 @@ function WebLinks({ links }: { links: AnalyticsSources['webLinks'] }) {
       {items.map((i) => (
         <View key={i.key} className="flex-row justify-between" testID={`traffic-web-${i.key}`}>
           <Text className="text-sm text-text">{i.label}</Text>
-          <Text className="text-sm font-semibold text-text">{i.value}</Text>
+          <Text className="text-sm font-display text-text">{i.value}</Text>
         </View>
       ))}
       {links.openedAppRate !== null ? (

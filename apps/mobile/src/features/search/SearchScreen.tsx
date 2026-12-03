@@ -75,7 +75,7 @@ function StartPanel({ onPick }: { onPick: (q: string) => void }) {
       {recent.items.length ? (
         <View testID="search-recent">
           <View className="flex-row items-center justify-between px-4 pb-2 pt-4">
-            <Text accessibilityRole="header" className="text-lg font-bold text-text">
+            <Text accessibilityRole="header" className="text-lg font-display text-text">
               Recent searches
             </Text>
             <Pressable
@@ -84,7 +84,7 @@ function StartPanel({ onPick }: { onPick: (q: string) => void }) {
               accessibilityLabel="Clear recent searches"
               hitSlop={12}
               testID="search-recent-clear">
-              <Text className="text-sm font-semibold text-text-muted">Clear</Text>
+              <Text className="text-sm font-display text-text-muted">Clear</Text>
             </Pressable>
           </View>
           {recent.items.map((q) => (
@@ -280,7 +280,7 @@ export function SearchScreen() {
                 )}>
                 <Text
                   className={cn(
-                    'text-sm font-semibold',
+                    'text-sm font-display',
                     kind === t.key ? 'text-text-inverse' : 'text-text',
                   )}>
                   {t.label}

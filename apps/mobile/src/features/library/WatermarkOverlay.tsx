@@ -23,7 +23,7 @@ export function WatermarkOverlay({
         <Text
           key={i}
           numberOfLines={1}
-          className={`-rotate-12 text-center text-sm font-semibold text-text-muted opacity-20 ${
+          className={`-rotate-12 text-center text-sm font-display text-text-muted opacity-20 ${
             i % 2 ? 'pl-16' : 'pr-16'
           }`}>
           {label}

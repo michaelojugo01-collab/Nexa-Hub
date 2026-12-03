@@ -145,7 +145,7 @@ export function StoreSetupScreen() {
           <Ionicons name={step === 0 ? 'close' : 'arrow-back'} size={24} color={colors.text} />
         </Pressable>
         <View className="flex-1 gap-1">
-          <Text className="text-xs font-medium text-text-muted" testID="setup-step-label">
+          <Text className="text-xs text-text-muted" testID="setup-step-label">
             Step {step + 1} of {STEPS.length} · {STEPS[step]}
           </Text>
           <View
@@ -168,7 +168,7 @@ export function StoreSetupScreen() {
         keyboardShouldPersistTaps="handled">
         {step === 0 ? (
           <View className="gap-5" testID="setup-step-name">
-            <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+            <Text accessibilityRole="header" className="text-2xl font-display text-text">
               Name your store
             </Text>
             <Controller
@@ -208,7 +208,7 @@ export function StoreSetupScreen() {
             {slug ? (
               <Card className="gap-1 bg-surface-muted" testID="setup-link-preview">
                 <Text className="text-xs text-text-muted">Your link</Text>
-                <Text className="text-base font-semibold text-text">{storeLinkLabel(slug)}</Text>
+                <Text className="text-base font-display text-text">{storeLinkLabel(slug)}</Text>
               </Card>
             ) : null}
           </View>
@@ -216,7 +216,7 @@ export function StoreSetupScreen() {
 
         {step === 1 ? (
           <View className="gap-5" testID="setup-step-about">
-            <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+            <Text accessibilityRole="header" className="text-2xl font-display text-text">
               What do you sell?
             </Text>
             <Controller
@@ -250,7 +250,7 @@ export function StoreSetupScreen() {
         {step === 2 ? (
           <View className="gap-5" testID="setup-step-photos">
             <View className="gap-1">
-              <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+              <Text accessibilityRole="header" className="text-2xl font-display text-text">
                 Add photos
               </Text>
               <Text className="text-sm text-text-muted">
@@ -285,7 +285,7 @@ export function StoreSetupScreen() {
 
         {step === 3 ? (
           <View className="gap-5" testID="setup-step-review">
-            <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+            <Text accessibilityRole="header" className="text-2xl font-display text-text">
               Review and publish
             </Text>
             <Card flush>

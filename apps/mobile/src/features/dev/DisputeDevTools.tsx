@@ -40,7 +40,7 @@ export function DisputeDevTools() {
 
   return (
     <Card className="gap-3" testID="dev-disputes">
-      <Text className="text-sm font-semibold text-text">Refunds and disputes (F8)</Text>
+      <Text className="text-sm font-display text-text">Refunds and disputes (F8)</Text>
       <Input label="Admin note" value={note} onChangeText={setNote} testID="dev-admin-note" />
       {(cases.data ?? []).map((c) => (
         <View key={c.id} className="gap-1 border-t border-border pt-2" testID={`dev-case-${c.id}`}>

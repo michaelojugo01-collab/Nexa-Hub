@@ -70,12 +70,12 @@ function Engagement({ e }: { e: ContentEngagement }) {
             className="flex-row justify-between"
             testID={`product-engagement-${f.key}`}>
             <Text className="text-sm text-text">{f.label}</Text>
-            <Text className="text-sm font-semibold text-text">{f.value}</Text>
+            <Text className="text-sm font-display text-text">{f.value}</Text>
           </View>
         ))}
       </View>
       {e.dropOffLabel ? (
-        <Text className="text-base font-semibold text-text" testID="product-dropoff-label">
+        <Text className="text-base font-display text-text" testID="product-dropoff-label">
           {e.dropOffLabel}
         </Text>
       ) : null}
@@ -133,7 +133,7 @@ export function ProductAnalyticsScreen() {
             />
           ) : null}
           <View className="flex-1 gap-1">
-            <Text className="text-lg font-bold text-text" testID="product-title">
+            <Text className="text-lg font-display text-text" testID="product-title">
               {p.title}
             </Text>
             <Text className="text-xs text-text-muted">

@@ -298,7 +298,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                       )}>
                       <Text
                         className={cn(
-                          'text-base font-semibold',
+                          'text-base font-display',
                           tab === t.key ? 'text-text' : 'text-text-muted',
                         )}>
                         {t.label}
@@ -380,7 +380,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
 function AboutRow({ label, value }: { label: string; value: string }) {
   return (
     <View className="gap-1">
-      <Text className="text-xs font-medium uppercase text-text-muted">{label}</Text>
+      <Text className="text-xs uppercase text-text-muted">{label}</Text>
       <Text className="text-base text-text">{value}</Text>
     </View>
   );

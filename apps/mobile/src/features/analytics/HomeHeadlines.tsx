@@ -27,7 +27,7 @@ export function HomeHeadlines() {
       testID="home-analytics"
       className="mx-4 gap-2 rounded-lg border border-border bg-surface p-3 active:opacity-80">
       <View className="flex-row items-center justify-between">
-        <Text className="text-xs font-semibold text-text-muted">Today in Analytics</Text>
+        <Text className="text-xs font-display text-text-muted">Today in Analytics</Text>
         <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
       </View>
       <View className="flex-row gap-3">
@@ -40,7 +40,7 @@ export function HomeHeadlines() {
                 {def.name}
               </Text>
               <Text
-                className="text-base font-bold text-text"
+                className="text-base font-display text-text"
                 numberOfLines={1}
                 testID={`home-analytics-${m.key}-value`}>
                 {formatValue(m.value, def.unit, hidden)}

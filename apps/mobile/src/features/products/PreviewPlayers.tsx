@@ -74,7 +74,7 @@ export function PreviewAudio({ uri, testID = 'preview-audio' }: { uri: string; t
         <Ionicons name={playing ? 'pause' : 'play'} size={22} color={colors.textInverse} />
       </Pressable>
       <View className="flex-1">
-        <Text className="text-sm font-semibold text-text">Listen to a preview</Text>
+        <Text className="text-sm font-display text-text">Listen to a preview</Text>
         <Text className="text-xs text-text-muted">
           {formatDuration(Math.floor(status.currentTime ?? 0))}
           {status.duration ? ` / ${formatDuration(Math.floor(status.duration))}` : ''}

@@ -105,12 +105,12 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
           accessibilityLabel={`Copy link ${label}`}
           testID="share-copy"
           className="flex-row items-center justify-between rounded-md border border-border bg-surface-muted px-4 py-3 active:bg-border">
-          <Text className="flex-1 text-base font-medium text-text" numberOfLines={1}>
+          <Text className="flex-1 text-base text-text" numberOfLines={1}>
             {label}
           </Text>
           <View className="flex-row items-center gap-1">
             <Ionicons name="copy-outline" size={18} color={colors.text} accessible={false} />
-            <Text className="text-sm font-semibold text-text">Copy</Text>
+            <Text className="text-sm font-display text-text">Copy</Text>
           </View>
         </Pressable>
 

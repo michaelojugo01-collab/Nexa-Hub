@@ -482,7 +482,7 @@ function Header({
       </Pressable>
       {avatar}
       <View className="flex-1">
-        <Text className="text-base font-semibold text-text" numberOfLines={1} testID="chat-title">
+        <Text className="text-base font-display text-text" numberOfLines={1} testID="chat-title">
           {title}
         </Text>
         {subtitle ? <Text className="text-xs text-text-muted">{subtitle}</Text> : null}

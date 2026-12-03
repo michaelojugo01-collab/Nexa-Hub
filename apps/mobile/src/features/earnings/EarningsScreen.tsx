@@ -232,7 +232,7 @@ function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void })
         testID="earnings-back">
         <Ionicons name="arrow-back" size={24} color={colors.text} />
       </Pressable>
-      <Text accessibilityRole="header" className="flex-1 text-xl font-semibold text-text">
+      <Text accessibilityRole="header" className="flex-1 text-xl font-display text-text">
         {copy.earnings.title}
       </Text>
       <Pressable
@@ -281,7 +281,7 @@ function NextPayout({ summary: s }: { summary: EarningsSummary }) {
       <Card className="flex-row items-center gap-3" testID="earnings-next-payout">
         <Ionicons name="calendar-outline" size={22} color={colors.text} />
         <View className="flex-1">
-          <Text className="text-sm font-semibold text-text">{copy.earnings.nextPayout}</Text>
+          <Text className="text-sm font-display text-text">{copy.earnings.nextPayout}</Text>
           <Text className="text-xs text-text-muted" testID="earnings-next-payout-date">
             {copy.earnings.nextPayoutOn(longDate(s.nextPayout.date))}
           </Text>
@@ -295,7 +295,7 @@ function NextPayout({ summary: s }: { summary: EarningsSummary }) {
   const action = reason ? copy.reasonActions[reason] : undefined;
   return (
     <Card className="gap-2 bg-surface-muted" testID={`earnings-no-payout-${reason ?? 'none'}`}>
-      <Text className="text-sm font-semibold text-text">
+      <Text className="text-sm font-display text-text">
         {reason ? copy.reasonTitles[reason] : copy.earnings.noPayout}
       </Text>
       {s.noPayoutMessage ? (
@@ -356,7 +356,7 @@ function FirstSaleCard({
   const tx = items.find((t) => t.id === s.firstSale!.transactionId);
   return (
     <Card className="gap-2 border-success bg-success-bg" testID="earnings-first-sale">
-      <Text className="text-lg font-bold text-text">{copy.firstSale.title}</Text>
+      <Text className="text-lg font-display text-text">{copy.firstSale.title}</Text>
       {tx ? (
         <>
           <Text className="text-sm text-text">

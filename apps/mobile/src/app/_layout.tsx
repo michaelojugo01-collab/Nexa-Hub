@@ -1,6 +1,7 @@
 import '../global.css';
 import '../theme/interop';
 
+import { themes } from '@nexa/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
@@ -19,7 +20,8 @@ import { LibrarySync } from '@/features/library/LibrarySync';
 import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
 import { useLockStore } from '@/stores/lock-store';
-import { ThemeProvider } from '@/theme/ThemeProvider';
+import { ThemeProvider, useResolvedThemeName } from '@/theme/ThemeProvider';
+import { useWebFonts } from '@/theme/use-web-fonts';
 import { config } from '@/lib/config';
 import { startEventQueue } from '@/lib/events/queue';
 
@@ -30,7 +32,9 @@ export default function RootLayout() {
   const status = useAuthStore((s) => s.status);
   const onboarding = useAuthStore((s) => s.onboarding);
   const locked = useLockStore((s) => s.locked);
+  const themeName = useResolvedThemeName();
   useAppLock();
+  useWebFonts();
 
   useEffect(() => {
     void restoreSession();
@@ -51,8 +55,13 @@ export default function RootLayout() {
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider>
         <ThemeProvider>
-          <StatusBar style="dark" />
-          <Stack screenOptions={{ headerShown: false }}>
+          <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              // No white flash behind screens in dark mode.
+              contentStyle: { backgroundColor: themes[themeName].colors.bg },
+            }}>
             <Stack.Protected guard={signedIn && !onboarding}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="account" />

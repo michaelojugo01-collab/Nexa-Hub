@@ -5,6 +5,7 @@
   "description": "Shared ESLint, Prettier and TypeScript settings",
   "exports": {
     "./eslint": "./eslint.config.js",
+    "./eslint-design": "./eslint-design.js",
     "./prettier": "./prettier.config.js",
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./site": "./site.ts"

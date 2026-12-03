@@ -76,7 +76,7 @@ export function NotificationLogScreen() {
         ) : null}
         {[...groups.entries()].map(([id, rows]) => (
           <Card key={id} className="gap-1" testID={`dev-log-${rows[0]!.event}`}>
-            <Text className="text-sm font-semibold text-text">
+            <Text className="text-sm font-display text-text">
               {rows[0]!.event} → {rows[0]!.userId}
             </Text>
             <Text className="text-xs text-text-muted">

@@ -143,7 +143,7 @@ export function InboxScreen() {
           renderItem={({ item }) =>
             item.kind === 'header' ? (
               <Text
-                className="px-4 pb-1 pt-3 text-xs font-semibold uppercase text-text-muted"
+                className="px-4 pb-1 pt-3 text-xs font-display uppercase text-text-muted"
                 testID={`inbox-day-${item.label.toLowerCase()}`}>
                 {item.label}
               </Text>
@@ -205,7 +205,7 @@ function InboxRow({ n }: { n: AppNotification }) {
         <View className="flex-row items-center gap-2">
           <Text
             className={
-              n.read ? 'flex-1 text-sm text-text' : 'flex-1 text-sm font-semibold text-text'
+              n.read ? 'flex-1 text-sm text-text' : 'flex-1 text-sm font-display text-text'
             }
             numberOfLines={1}
             testID={`inbox-item-${n.id}-title`}>

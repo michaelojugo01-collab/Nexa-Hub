@@ -61,7 +61,7 @@ export function Timeline({
             {i < events.length - 1 ? <View className="w-px flex-1 bg-border" /> : null}
           </View>
           <View className="flex-1 gap-1 pb-4">
-            <Text className="text-sm font-medium text-text" testID={`${testID}-${i}-type`}>
+            <Text className="text-sm text-text" testID={`${testID}-${i}-type`}>
               {copy.events[e.type]}
             </Text>
             <Text className="text-xs text-text-muted" testID={`${testID}-${i}-meta`}>

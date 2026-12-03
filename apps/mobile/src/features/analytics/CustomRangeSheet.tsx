@@ -68,7 +68,7 @@ export function CustomRangeSheet({ visible, onClose }: { visible: boolean; onClo
             testID="calendar-prev">
             <Ionicons name="chevron-back" size={22} color={colors.text} />
           </Pressable>
-          <Text className="text-base font-semibold text-text" testID="calendar-title">
+          <Text className="text-base font-display text-text" testID="calendar-title">
             {title}
           </Text>
           <Pressable

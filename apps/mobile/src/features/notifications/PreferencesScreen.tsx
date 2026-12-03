@@ -49,7 +49,7 @@ export function PreferencesScreen() {
         <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
           {permission === 'denied' ? (
             <Card className="gap-2 bg-warning-bg" testID="notification-prefs-off">
-              <Text className="text-base font-semibold text-text">{copy.prefs.offTitle}</Text>
+              <Text className="text-base font-display text-text">{copy.prefs.offTitle}</Text>
               <Text className="text-sm text-text">{copy.prefs.offBody}</Text>
               <Button
                 label={copy.prefs.offAction}
@@ -64,7 +64,7 @@ export function PreferencesScreen() {
 
           <Card className="flex-row items-center gap-3">
             <View className="flex-1">
-              <Text className="text-base font-semibold text-text">{copy.prefs.hideAmounts}</Text>
+              <Text className="text-base font-display text-text">{copy.prefs.hideAmounts}</Text>
               <Text className="text-sm text-text-muted">{copy.prefs.hideAmountsBody}</Text>
             </View>
             <Switch
@@ -96,7 +96,7 @@ function CategoryCard({
   const lockReasons = [...new Set(c.channels.filter((ch) => ch.locked).map((ch) => ch.lockReason))];
   return (
     <Card className="gap-2" testID={`notification-prefs-${c.category}`}>
-      <Text className="text-base font-semibold text-text">{words.title}</Text>
+      <Text className="text-base font-display text-text">{words.title}</Text>
       <Text className="text-sm text-text-muted">{words.body}</Text>
       {c.channels.map((ch) => {
         const id = `notification-prefs-${c.category}-${ch.channel}`;

@@ -102,7 +102,7 @@ export function DevSettingsScreen() {
         </Card>
 
         <Card flush className="px-4">
-          <Text className="pt-3 text-sm font-semibold text-text">Library (F5)</Text>
+          <Text className="pt-3 text-sm font-display text-text">Library (F5)</Text>
           <Toggle
             title="4G (throttled)"
             subtitle="170 ms per request and 4 Mbps for files, for the open-time check"
@@ -134,7 +134,7 @@ export function DevSettingsScreen() {
         </Card>
 
         <Card flush className="px-4">
-          <Text className="pt-3 text-sm font-semibold text-text">Checkout (F6)</Text>
+          <Text className="pt-3 text-sm font-display text-text">Checkout (F6)</Text>
           <Toggle
             title="Checkout kill switch"
             subtitle="Orders and payments answer CHECKOUT_DISABLED"
@@ -174,7 +174,7 @@ export function DevSettingsScreen() {
         />
 
         <Card testID="dev-timings">
-          <Text className="pb-2 text-sm font-semibold text-text">Open times (tap → content)</Text>
+          <Text className="pb-2 text-sm font-display text-text">Open times (tap → content)</Text>
           {timings.length ? (
             timings.map((t) => (
               <Text key={t.at} className="text-xs text-text-muted">
@@ -220,7 +220,7 @@ export function DevSettingsScreen() {
         </Card>
 
         <Card>
-          <Text className="pb-2 text-sm font-semibold text-text">Returning accounts</Text>
+          <Text className="pb-2 text-sm font-display text-text">Returning accounts</Text>
           {fixtureUsers.map((u) => (
             <Text key={u.id} className="text-sm text-text-muted">
               {u.phone ? formatNigerianPhone(u.phone) : u.email} — @{u.username} (
@@ -292,7 +292,7 @@ function EarningsDevTools({ userId }: { userId: string }) {
   if (!mockEarnings) return null;
   return (
     <Card className="gap-3" testID="dev-earnings">
-      <Text className="text-sm font-semibold text-text">Earnings (F7)</Text>
+      <Text className="text-sm font-display text-text">Earnings (F7)</Text>
       <View className="flex-row items-end gap-2">
         <View className="flex-1">
           <Input

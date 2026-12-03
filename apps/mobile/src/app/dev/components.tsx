@@ -28,7 +28,7 @@ const SAMPLE_IMAGE = 'https://picsum.photos/seed/nexa-ankara/600/600';
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="gap-3 border-b border-border py-6">
-      <Text accessibilityRole="header" className="text-lg font-bold text-text">
+      <Text accessibilityRole="header" className="text-lg font-display text-text">
         {title}
       </Text>
       {children}
@@ -37,7 +37,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Label({ children }: { children: string }) {
-  return <Text className="text-xs font-medium uppercase text-text-subtle">{children}</Text>;
+  return <Text className="text-xs uppercase text-text-subtle">{children}</Text>;
 }
 
 /** Dev-only gallery: every component in every state. Not reachable in production builds. */
@@ -93,11 +93,11 @@ export default function ComponentsGallery() {
 
       <Section title="Card">
         <Card>
-          <Text className="text-base font-semibold text-text">Static card</Text>
+          <Text className="text-base font-display text-text">Static card</Text>
           <Text className="text-sm text-text-muted">Content grouped on a surface.</Text>
         </Card>
         <Card onPress={() => toast.show('Card pressed')} accessibilityLabel="Pressable card">
-          <Text className="text-base font-semibold text-text">Pressable card</Text>
+          <Text className="text-base font-display text-text">Pressable card</Text>
           <Text className="text-sm text-text-muted">Tap me.</Text>
         </Card>
       </Section>

@@ -59,7 +59,7 @@ export function OtpInput({
                     : 'border-border',
               disabled && 'bg-surface-muted opacity-60',
             )}>
-            <Text className="text-2xl font-semibold text-text">
+            <Text className="text-2xl font-display text-text">
               {digits[i] ? (secure ? '•' : digits[i]) : ''}
             </Text>
           </View>

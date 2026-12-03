@@ -141,7 +141,7 @@ function ReleaseEntries() {
           <View className="flex-row items-center gap-3">
             <Ionicons name={e.icon} size={22} color={colors.text} />
             <View className="flex-1">
-              <Text className="text-base font-semibold text-text">{e.title}</Text>
+              <Text className="text-base font-display text-text">{e.title}</Text>
               <Text className="text-sm text-text-muted">{e.body} Coming soon.</Text>
             </View>
           </View>
@@ -176,7 +176,7 @@ export function DiscoverScreen() {
             colors={[colors.primary]}
           />
         }>
-        <Text accessibilityRole="header" className="px-4 pb-3 pt-4 text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="px-4 pb-3 pt-4 text-2xl font-display text-text">
           Discover
         </Text>
         <SearchBarButton testID="discover-search" />

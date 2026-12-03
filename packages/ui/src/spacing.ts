@@ -1,6 +1,10 @@
 /**
- * 4px spacing scale. Key = step, value = pixels (step × 4).
- * Used for padding, margin, gap, and width/height (so h-24 = 96px).
+ * 4-point spacing. Key = step, value = pixels (step × 4). Used for padding, margin, gap, and
+ * width/height (so h-24 = 96px).
+ *
+ * The spacing SCALE for layout is 1, 2, 3, 4, 5, 6, 8, 10, 12, 16 (4–64 px). The other keys
+ * (0.5, 1.5, 14, 20+) exist for sizes (icons, avatars, images), not for gaps.
+ * White space is a feature: when in doubt, add space.
  */
 export const spacing = {
   0: 0,
@@ -23,11 +27,27 @@ export const spacing = {
   40: 160,
 } as const;
 
+/** Layout rules, in pixels (classes: px-5 = screen padding, gap-8 = between sections). */
+export const layout = {
+  /** Left and right padding of every screen: px-5 */
+  screenPadding: 20,
+  /** Between sections of a screen: gap-8 / mt-8 */
+  sectionGap: 32,
+  /** Between related items in a group: gap-2 to gap-3 */
+  itemGap: 8,
+  groupGap: 12,
+  /** Minimum tap target (48 dp Android, ≥ 44 pt iOS): h-12 / min-h-12; icon buttons use hitSlop */
+  minTapTarget: 48,
+  /** Space between neighbouring tap targets */
+  tapTargetGap: 8,
+} as const;
+
+/** Buttons and chips are pills; cards lg; sheets xl at the top corners. */
 export const radius = {
   none: 0,
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 20,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
   full: 9999,
 } as const;

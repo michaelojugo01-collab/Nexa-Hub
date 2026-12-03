@@ -35,7 +35,7 @@ export function Input({
 
   return (
     <View className={cn('gap-1', className)} testID={testID}>
-      <Text className="text-sm font-medium text-text">{label}</Text>
+      <Text className="text-sm text-text">{label}</Text>
       <View
         className={cn(
           'min-h-12 flex-row items-center rounded-md border bg-surface',
@@ -45,7 +45,7 @@ export function Input({
         {prefix ? (
           <Text
             testID={testID ? `${testID}-prefix` : undefined}
-            className="border-r border-border pl-3 pr-2 text-base font-medium text-text">
+            className="border-r border-border pl-3 pr-2 text-base text-text">
             {prefix}
           </Text>
         ) : null}

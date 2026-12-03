@@ -23,7 +23,7 @@ export function NeedsAttentionCard() {
         <View className="flex-row items-center gap-3">
           <Ionicons name="alert-circle" size={22} color={colors.warning} />
           <View className="flex-1">
-            <Text className="text-base font-semibold text-text">{copy.seller.attentionTitle}</Text>
+            <Text className="text-base font-display text-text">{copy.seller.attentionTitle}</Text>
             <Text className="text-sm text-text" testID="dashboard-attention-count">
               {copy.seller.attentionBody(count)}
             </Text>
@@ -40,7 +40,7 @@ export function NeedsAttentionCard() {
       testID="dashboard-requests">
       <View className="flex-row items-center justify-between">
         <View>
-          <Text className="text-base font-semibold text-text">{copy.seller.dashboardTitle}</Text>
+          <Text className="text-base font-display text-text">{copy.seller.dashboardTitle}</Text>
           <Text className="text-sm text-text-muted">{copy.seller.dashboardBody}</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />

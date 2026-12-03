@@ -52,7 +52,7 @@ export function OrderDetailScreen() {
       <View className="gap-4 p-4">
         <Card className="gap-2">
           <View className="flex-row items-start justify-between gap-3">
-            <Text className="flex-1 text-base font-semibold text-text">{o.item.title}</Text>
+            <Text className="flex-1 text-base font-display text-text">{o.item.title}</Text>
             <Badge label={chip.label} variant={chip.variant} testID="order-detail-chip" />
           </View>
           <Text className="text-sm text-text-muted">
@@ -124,7 +124,7 @@ export function OrderDetailScreen() {
         />
         {o.timeline.length ? (
           <View className="gap-2">
-            <Text className="text-base font-semibold text-text">{disputeCopy.status.timeline}</Text>
+            <Text className="text-base font-display text-text">{disputeCopy.status.timeline}</Text>
             <Timeline events={o.timeline} viewer="buyer" testID="order-timeline" />
           </View>
         ) : null}
@@ -180,7 +180,7 @@ export function ReceiptScreen() {
       ) : (
         <View className="gap-4 p-4">
           <Card className="gap-2" testID="receipt-card">
-            <Text className="text-lg font-bold text-text">Nexa Hub</Text>
+            <Text className="text-lg font-display text-text">Nexa Hub</Text>
             <Text className="text-xs text-text-muted">Receipt {r.number}</Text>
             <View className="my-2 h-px bg-border" />
             <Fact label="Date" value={dateTime(r.issuedAt)} />
@@ -194,7 +194,7 @@ export function ReceiptScreen() {
             <Fact label="Reference" value={o.payment?.reference ?? '—'} />
             <View className="my-2 h-px bg-border" />
             <View className="flex-row items-center justify-between">
-              <Text className="text-base font-semibold text-text">Total paid</Text>
+              <Text className="text-base font-display text-text">Total paid</Text>
               <PriceText amountKobo={o.price.amountKobo} size="lg" testID="receipt-total" />
             </View>
           </Card>

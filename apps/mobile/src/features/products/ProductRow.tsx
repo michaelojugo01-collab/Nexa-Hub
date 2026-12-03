@@ -57,7 +57,7 @@ export function ProductRow({
           </View>
         )}
         <View className="flex-1 gap-1">
-          <Text className="text-sm font-semibold text-text" numberOfLines={1}>
+          <Text className="text-sm font-display text-text" numberOfLines={1}>
             {product.title || 'Untitled product'}
           </Text>
           <View className="flex-row flex-wrap items-center gap-2">

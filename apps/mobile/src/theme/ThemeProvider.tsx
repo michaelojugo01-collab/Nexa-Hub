@@ -1,9 +1,11 @@
 import { colorVar, themes, type Theme, type ThemeColors, type ThemeName } from '@nexa/ui';
 import { vars } from 'nativewind';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 
-const ThemeContext = createContext<Theme>(themes.light);
+import { useThemePreference } from './theme-preference';
+
+const ThemeContext = createContext<Theme>(themes.dark);
 
 /** Turns semantic colours into the CSS variables the Tailwind preset points at. */
 function toCssVars(theme: Theme) {
@@ -17,14 +19,26 @@ function toCssVars(theme: Theme) {
   );
 }
 
+/**
+ * The theme the user sees: their choice in Profile → Appearance, or the phone's setting.
+ * Designed dark-first: if the phone doesn't say, dark.
+ */
+export function useResolvedThemeName(): ThemeName {
+  const preference = useThemePreference((s) => s.preference);
+  const scheme = useColorScheme();
+  if (preference !== 'system') return preference;
+  return scheme === 'light' ? 'light' : 'dark';
+}
+
 type ThemeProviderProps = {
-  /** Only 'light' exists today; dark mode plugs in here later. */
+  /** Forces a theme for this subtree (the Design tab previews both). Default: the user's. */
   name?: ThemeName;
   children: ReactNode;
 };
 
-export function ThemeProvider({ name = 'light', children }: ThemeProviderProps) {
-  const theme = themes[name];
+export function ThemeProvider({ name, children }: ThemeProviderProps) {
+  const resolved = useResolvedThemeName();
+  const theme = themes[name ?? resolved];
   const style = useMemo(() => toCssVars(theme), [theme]);
 
   return (

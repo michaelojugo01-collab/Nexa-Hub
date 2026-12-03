@@ -101,14 +101,14 @@ export function MockCheckoutScreen() {
       </View>
       <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
         <View className="rounded-md bg-warning-bg px-3 py-2" testID="mock-checkout-banner">
-          <Text className="text-sm font-semibold text-warning">MOCK CHECKOUT</Text>
+          <Text className="text-sm font-display text-warning">MOCK CHECKOUT</Text>
           <Text className="text-xs text-warning">
             Not a real payment. Development only. Pick what the payment provider does.
           </Text>
         </View>
         {info.data ? (
           <View className="gap-1">
-            <Text className="text-2xl font-bold text-text" testID="mock-checkout-amount">
+            <Text className="text-2xl font-display text-text" testID="mock-checkout-amount">
               {formatKobo(info.data.amount.amountKobo)}
             </Text>
             <Text className="text-sm text-text">{info.data.title}</Text>
@@ -132,7 +132,7 @@ export function MockCheckoutScreen() {
               accessibilityLabel={o.title}
               testID={`mock-checkout-${o.key}`}
               className="rounded-md border border-border px-3 py-3 active:bg-surface-muted">
-              <Text className="text-sm font-semibold text-text">{o.title}</Text>
+              <Text className="text-sm font-display text-text">{o.title}</Text>
               <Text className="text-xs text-text-muted">
                 {o.key === 'transfer_confirms'
                   ? `Confirms after ${fast ? 15 : config.mockTransferConfirmSec} s`

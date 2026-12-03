@@ -40,7 +40,7 @@ export function ChartFrame({
         hitSlop={8}
         className="self-end pt-2"
         testID={`${testID}-toggle`}>
-        <Text className="text-xs font-semibold text-text-muted">
+        <Text className="text-xs font-display text-text-muted">
           {asTable ? 'View as chart' : 'View as table'}
         </Text>
       </Pressable>
@@ -66,8 +66,8 @@ export function ChartTable({
             key={h}
             className={
               i === 0
-                ? 'flex-1 text-xs font-semibold text-text'
-                : 'w-24 text-right text-xs font-semibold text-text'
+                ? 'flex-1 text-xs font-display text-text'
+                : 'w-24 text-right text-xs font-display text-text'
             }>
             {h}
           </Text>

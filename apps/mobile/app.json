@@ -6,7 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "nexahub",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon",
       "bundleIdentifier": "ng.nexahub.app",
@@ -31,6 +31,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "../../packages/ui/fonts/nexa-bogle/NexaBogle-Regular.ttf",
+            "../../packages/ui/fonts/black-ops-one/BlackOpsOne-Regular.ttf"
+          ]
+        }
+      ],
       [
         "expo-splash-screen",
         {

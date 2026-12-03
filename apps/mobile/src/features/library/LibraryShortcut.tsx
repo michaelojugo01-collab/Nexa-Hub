@@ -26,7 +26,7 @@ export function LibraryShortcut() {
       className="mx-4 mb-2 flex-row items-center gap-3 rounded-lg bg-surface-muted px-4 py-3">
       <Ionicons name="library-outline" size={22} color={colors.text} />
       <View className="flex-1">
-        <Text className="text-sm font-semibold text-text">Your library</Text>
+        <Text className="text-sm font-display text-text">Your library</Text>
         <Text className="text-xs text-text-muted" numberOfLines={1}>
           {latest.product.title}
           {progress ? ` · ${progress}` : ''}

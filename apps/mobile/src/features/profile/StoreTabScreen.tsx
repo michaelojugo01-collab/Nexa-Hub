@@ -27,7 +27,7 @@ export function StoreTabScreen() {
   return (
     <Screen testID="store-screen" scroll>
       <View className="flex-row items-center gap-2 pb-4 pt-4">
-        <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-2xl font-display text-text">
           {seller ? 'Your store' : 'Sell on Nexa'}
         </Text>
         {seller ? <Badge label="Seller" variant="chrome" testID="store-seller-badge" /> : null}

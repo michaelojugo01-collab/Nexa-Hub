@@ -70,7 +70,7 @@ export function SellerActions({ dispute: d }: { dispute: Dispute }) {
         <Card className="flex-row items-start gap-3 bg-error-bg" testID="seller-chargeback">
           <Ionicons name="business-outline" size={20} color={colors.error} />
           <View className="flex-1 gap-1">
-            <Text className="text-base font-semibold text-text">{copy.seller.chargeback}</Text>
+            <Text className="text-base font-display text-text">{copy.seller.chargeback}</Text>
             <Text className="text-sm text-text">{copy.seller.chargebackBody}</Text>
           </View>
         </Card>
@@ -84,7 +84,7 @@ export function SellerActions({ dispute: d }: { dispute: Dispute }) {
 
       {d.usage ? (
         <Card className="gap-1" testID="seller-usage">
-          <Text className="text-xs font-semibold uppercase text-text-muted">
+          <Text className="text-xs font-display uppercase text-text-muted">
             {copy.seller.usage}
           </Text>
           <Text className="text-sm text-text">{d.usage.summary}</Text>
@@ -93,7 +93,7 @@ export function SellerActions({ dispute: d }: { dispute: Dispute }) {
 
       {d.earningsEffect ? (
         <Card className="gap-1" testID="seller-earnings-effect">
-          <Text className="text-xs font-semibold uppercase text-text-muted">
+          <Text className="text-xs font-display uppercase text-text-muted">
             {copy.seller.earnings}
           </Text>
           <Text className="text-sm text-text">{d.earningsEffect.message}</Text>
@@ -136,7 +136,7 @@ export function SellerActions({ dispute: d }: { dispute: Dispute }) {
         <View className="gap-3 pb-2">
           <Text className="text-sm text-text">{copy.seller.approveBody}</Text>
           {d.earningsEffect ? (
-            <Text className="text-sm font-semibold text-text" testID="seller-approve-effect">
+            <Text className="text-sm font-display text-text" testID="seller-approve-effect">
               {d.earningsEffect.message}
             </Text>
           ) : null}

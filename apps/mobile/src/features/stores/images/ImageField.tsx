@@ -72,7 +72,7 @@ export function ImageField({
 
   return (
     <View className="gap-2" testID={testID}>
-      <Text className="text-sm font-medium text-text">{label}</Text>
+      <Text className="text-sm text-text">{label}</Text>
       <Pressable
         onPress={busy ? undefined : choose}
         accessibilityRole="button"

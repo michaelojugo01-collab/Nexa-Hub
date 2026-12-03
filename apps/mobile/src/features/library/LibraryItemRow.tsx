@@ -68,7 +68,7 @@ export function LibraryItemRow({
           </View>
         )}
         <View className="flex-1 gap-0.5">
-          <Text className="text-sm font-semibold text-text" numberOfLines={2}>
+          <Text className="text-sm font-display text-text" numberOfLines={2}>
             {item.product.title}
           </Text>
           <Text className="text-xs text-text-muted" numberOfLines={1}>

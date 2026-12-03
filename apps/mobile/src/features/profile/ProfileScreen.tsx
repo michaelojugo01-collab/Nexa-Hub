@@ -76,7 +76,7 @@ export function ProfileScreen() {
         />
         <Text
           accessibilityRole="header"
-          className="text-xl font-semibold text-text"
+          className="text-xl font-display text-text"
           testID="profile-name">
           {user.displayName ?? 'Your name'}
         </Text>
@@ -105,7 +105,7 @@ export function ProfileScreen() {
           testID="profile-email-reminder"
           onPress={() => router.push('/account/email')}
           accessibilityLabel="Add and verify your email">
-          <Text className="text-sm font-semibold text-text">
+          <Text className="text-sm font-display text-text">
             {user.email ? 'Verify your email' : 'Add your email'}
           </Text>
           <Text className="text-sm text-text-muted">

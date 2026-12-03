@@ -40,7 +40,7 @@ export function SearchDevTools() {
     void queryClient.invalidateQueries({ queryKey: queryKeys.discoverHome });
   return (
     <Card flush className="px-4" testID="dev-search-tools">
-      <Text className="pt-3 text-sm font-semibold text-text">
+      <Text className="pt-3 text-sm font-display text-text">
         Search and discovery (F10) · catalogue: {config.mockCatalogueSize} products
       </Text>
       <Text className="pt-2 text-xs text-text-muted">

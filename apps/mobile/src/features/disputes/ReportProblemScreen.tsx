@@ -115,7 +115,7 @@ export function ReportProblemScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="report-problem">
         {header}
         <View className="gap-4 p-4" testID="report-problem-sent">
-          <Text className="text-xl font-semibold text-text">{copy.report.sentTitle}</Text>
+          <Text className="text-xl font-display text-text">{copy.report.sentTitle}</Text>
           <Text className="text-base text-text">{copy.report.sentBody}</Text>
           <Button
             label={copy.report.seeRequest}
@@ -168,7 +168,7 @@ export function ReportProblemScreen() {
       {header}
       <View className="gap-4 p-4">
         <Card className="gap-1">
-          <Text className="text-base font-semibold text-text">{o.item.title}</Text>
+          <Text className="text-base font-display text-text">{o.item.title}</Text>
           <Text className="text-sm text-text-muted">{o.item.store.name}</Text>
           {base.data.deadline ? (
             <Text className="text-xs text-text-muted" testID="report-problem-deadline">
@@ -177,7 +177,7 @@ export function ReportProblemScreen() {
           ) : null}
         </Card>
 
-        <Text className="text-base font-semibold text-text">{copy.report.question}</Text>
+        <Text className="text-base font-display text-text">{copy.report.question}</Text>
         <View className="gap-2" accessibilityRole="radiogroup">
           {REASONS.map((r) => (
             <ReasonOption
@@ -208,7 +208,7 @@ export function ReportProblemScreen() {
           <>
             {tryFirst ? (
               <Card className="gap-2" testID="report-problem-try-first">
-                <Text className="text-sm font-semibold text-text">{copy.report.tryFirstTitle}</Text>
+                <Text className="text-sm font-display text-text">{copy.report.tryFirstTitle}</Text>
                 {tryFirst.map((tip) => (
                   <Text key={tip} className="text-sm text-text">
                     • {tip}
@@ -309,7 +309,7 @@ function NotEligible({
 }) {
   return (
     <Card className="gap-3" testID="report-problem-not-eligible">
-      <Text className="text-base font-semibold text-text">{copy.report.notEligibleTitle}</Text>
+      <Text className="text-base font-display text-text">{copy.report.notEligibleTitle}</Text>
       <Text
         className="text-sm text-text"
         testID={`report-problem-not-eligible-${(answer.code ?? 'unknown').toLowerCase()}`}>

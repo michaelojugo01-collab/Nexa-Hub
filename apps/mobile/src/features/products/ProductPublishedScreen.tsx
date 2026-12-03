@@ -51,7 +51,7 @@ export function ProductPublishedScreen() {
             color={colors.textInverse}
           />
         </View>
-        <Text accessibilityRole="header" className="text-center text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-center text-2xl font-display text-text">
           {inReview ? 'Sent for review' : `${p.title} is live!`}
         </Text>
         <Text className="text-center text-base text-text-muted" testID="product-published-note">
@@ -63,7 +63,7 @@ export function ProductPublishedScreen() {
         </Text>
         {!inReview ? (
           <Text
-            className="text-center text-base font-semibold text-text"
+            className="text-center text-base font-display text-text"
             testID="product-published-link">
             {link}
           </Text>

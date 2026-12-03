@@ -29,7 +29,7 @@ function Header() {
   return (
     <View className="flex-row items-center px-4 pb-2 pt-4">
       <View className="flex-1">
-        <Text accessibilityRole="header" className="text-3xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-3xl font-display text-text">
           Nexa Hub
         </Text>
         <Text className="text-sm text-text-muted">Discover Nigerian creators and sellers</Text>
@@ -148,7 +148,7 @@ export function HomeScreen() {
       {seller ? <SellerStrip /> : null}
       <LibraryShortcut />
       {seller && rows.length ? (
-        <Text accessibilityRole="header" className="px-4 pt-2 text-xl font-bold text-text">
+        <Text accessibilityRole="header" className="px-4 pt-2 text-xl font-display text-text">
           Shop
         </Text>
       ) : null}

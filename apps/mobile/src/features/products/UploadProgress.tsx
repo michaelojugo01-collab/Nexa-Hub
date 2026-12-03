@@ -35,7 +35,7 @@ export function UploadProgress({
 
   return (
     <View className="gap-2 rounded-lg border border-border p-3" testID={testID}>
-      <Text className="text-sm font-medium text-text" numberOfLines={1}>
+      <Text className="text-sm text-text" numberOfLines={1}>
         {job.fileName}
       </Text>
       <View

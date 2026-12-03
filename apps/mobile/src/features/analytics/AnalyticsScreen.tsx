@@ -112,7 +112,7 @@ export function AnalyticsScreen() {
         />
       ) : null}
       <View className="flex-row items-center justify-between px-4 pb-1 pt-4">
-        <Text accessibilityRole="header" className="text-lg font-bold text-text">
+        <Text accessibilityRole="header" className="text-lg font-display text-text">
           {editing ? 'Edit your dashboard' : 'Overview'}
         </Text>
         {editing ? (
@@ -179,7 +179,7 @@ export function AnalyticsScreen() {
         </>
       ) : (
         <>
-          <Text accessibilityRole="header" className="text-lg font-bold text-text">
+          <Text accessibilityRole="header" className="text-lg font-display text-text">
             Sections
           </Text>
           {visibleSections(catalogue.data).map((s) => (
@@ -192,7 +192,7 @@ export function AnalyticsScreen() {
               accessibilityLabel={s.title}
               testID={`analytics-section-${s.key}`}
               className="h-14 flex-row items-center justify-between rounded-lg border border-border bg-surface px-4 active:opacity-80">
-              <Text className="text-base font-semibold text-text">{s.title}</Text>
+              <Text className="text-base font-display text-text">{s.title}</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
           ))}

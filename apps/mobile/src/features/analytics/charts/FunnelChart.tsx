@@ -46,7 +46,7 @@ export function FunnelChart({ funnel, testID }: { funnel: AnalyticsFunnel; testI
                 <View key={s.key} className="gap-1" testID={`${testID}-step-${s.key}`}>
                   <View className="flex-row justify-between gap-2">
                     <Text className="flex-1 text-sm text-text">{s.label}</Text>
-                    <Text className="text-sm font-semibold text-text">
+                    <Text className="text-sm font-display text-text">
                       {formatValue(s.value, 'count')}
                     </Text>
                   </View>

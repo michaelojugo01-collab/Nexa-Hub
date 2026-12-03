@@ -15,7 +15,7 @@ export function ProcessingCard({ testID = 'analytics-processing' }: { testID?: s
       testID={testID}
       accessibilityLiveRegion="polite">
       <ActivityIndicator color={colors.textMuted} />
-      <Text className="text-center text-base font-semibold text-text">
+      <Text className="text-center text-base font-display text-text">
         Your numbers are being prepared
       </Text>
       <Text className="text-center text-sm text-text-muted">

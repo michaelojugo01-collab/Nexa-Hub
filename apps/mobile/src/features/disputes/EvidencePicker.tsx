@@ -21,7 +21,7 @@ export function EvidencePicker({
   const { colors } = useTheme();
   return (
     <View className="gap-2" testID={testID}>
-      {label ? <Text className="text-sm font-medium text-text">{label}</Text> : null}
+      {label ? <Text className="text-sm text-text">{label}</Text> : null}
       <View className="flex-row flex-wrap gap-2">
         {evidence.items.map((item, i) => (
           <View key={item.key} className="w-20 gap-1" testID={`${testID}-item-${i}`}>
@@ -56,7 +56,7 @@ export function EvidencePicker({
                     onPress={() => evidence.retry(item.key)}
                     accessibilityRole="button"
                     testID={`${testID}-item-${i}-retry`}>
-                    <Text className="text-xs font-semibold text-text underline">
+                    <Text className="text-xs font-display text-text underline">
                       {copy.evidence.retry}
                     </Text>
                   </Pressable>

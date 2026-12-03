@@ -34,7 +34,7 @@ export function Amount({
     tone === 'muted' ? 'text-text-muted' : tone === 'auto' && negative ? 'text-error' : 'text-text';
   return (
     <Text
-      className={cn('font-semibold', sizes[size], color, className)}
+      className={cn('font-display', sizes[size], color, className)}
       accessibilityLabel={hidden ? 'Amount hidden' : speakKobo(value.amountKobo)}
       testID={testID}>
       {hidden ? copy.earnings.hidden : formatKobo(value.amountKobo)}

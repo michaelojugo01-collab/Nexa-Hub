@@ -58,10 +58,10 @@ export function WelcomeScreen() {
       <View className="flex-1 justify-center gap-6 pt-16">
         <View className="gap-3">
           <ChromeGradient className="h-1.5 w-16 rounded-full" />
-          <Text accessibilityRole="header" className="text-3xl font-bold text-text">
+          <Text accessibilityRole="header" className="text-3xl font-display text-text">
             NEXA HUB
           </Text>
-          <Text className="text-2xl font-semibold text-text">Sell Anything. Earn Your Freedom</Text>
+          <Text className="text-2xl font-display text-text">Sell Anything. Earn Your Freedom</Text>
           <Text className="text-base text-text-muted">
             Buy from and sell to Nigerian creators, students and small businesses.
           </Text>

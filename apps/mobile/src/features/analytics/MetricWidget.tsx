@@ -57,7 +57,7 @@ export function MetricWidget({
       className="h-40 justify-between rounded-lg border border-border bg-surface p-3 active:opacity-80">
       <View className="gap-1">
         <View className="flex-row items-center gap-1">
-          <Text className="flex-1 text-xs font-semibold text-text-muted" numberOfLines={1}>
+          <Text className="flex-1 text-xs font-display text-text-muted" numberOfLines={1}>
             {def.name}
           </Text>
           {isEstimated(def) ? <Badge label="Estimated" testID={`${testID}-estimated`} /> : null}
@@ -70,7 +70,7 @@ export function MetricWidget({
           </Text>
         ) : value ? (
           <Text
-            className="text-xl font-bold text-text"
+            className="text-xl font-display text-text"
             numberOfLines={1}
             adjustsFontSizeToFit
             testID={`${testID}-value`}>

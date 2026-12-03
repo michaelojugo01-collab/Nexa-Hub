@@ -6,6 +6,9 @@ module.exports = {
   theme: {
     extend: {
       maxWidth: { page: '640px' },
+      // TEMPORARY (UI polish Phase 3 moves the web pages to Nexa Bogle without weights).
+      // The shared preset has no weight classes; these keep the pages as they are until then.
+      fontWeight: { medium: '500', semibold: '600', bold: '700' },
     },
   },
 };

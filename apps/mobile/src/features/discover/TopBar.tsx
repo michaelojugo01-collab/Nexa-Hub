@@ -29,7 +29,7 @@ export function TopBar({
       {title ? (
         <Text
           accessibilityRole="header"
-          className="flex-1 text-lg font-bold text-text"
+          className="flex-1 text-lg font-display text-text"
           numberOfLines={1}>
           {title}
         </Text>

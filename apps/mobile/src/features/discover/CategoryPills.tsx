@@ -36,7 +36,7 @@ export function CategoryPills({ categories, onPress, selected, testID }: Props) 
             )}>
             <Text
               className={cn(
-                'text-sm font-medium',
+                'text-sm',
                 selected === item.slug ? 'text-text-inverse' : 'text-text',
               )}>
               {item.name}
@@ -64,7 +64,7 @@ export function CategoryTiles({ categories, onPress, testID }: Omit<Props, 'sele
               accessibilityLabel={c.name}
               testID={`${testID}-${c.slug}`}
               className="h-12 flex-1 justify-center rounded-md border border-border bg-surface px-3 active:opacity-80">
-              <Text className="text-sm font-medium text-text" numberOfLines={1}>
+              <Text className="text-sm text-text" numberOfLines={1}>
                 {c.name}
               </Text>
             </Pressable>

@@ -238,7 +238,7 @@ function Customers({ hidden }: { hidden: boolean }) {
                   {b.orders === 1 ? '1 order' : `${b.orders} orders`}
                 </Text>
               </View>
-              <Text className="text-base font-semibold text-text">
+              <Text className="text-base font-display text-text">
                 {formatValue(b.spend.amountKobo, 'kobo', hidden)}
               </Text>
             </View>

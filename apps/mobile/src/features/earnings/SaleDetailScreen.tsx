@@ -65,7 +65,7 @@ export function SaleDetailScreen() {
         <View className="gap-4 p-4">
           <Card className="gap-3">
             {t.order ? (
-              <Text className="text-base font-semibold text-text">{t.order.productTitle}</Text>
+              <Text className="text-base font-display text-text">{t.order.productTitle}</Text>
             ) : null}
             <Row label={copy.sale.gross}>
               <Amount value={t.gross} testID="sale-detail-gross" />

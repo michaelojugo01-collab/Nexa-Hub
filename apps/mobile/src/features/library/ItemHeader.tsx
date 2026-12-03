@@ -31,7 +31,7 @@ export function ItemHeader({
         <Ionicons name="arrow-back" size={24} color={colors.text} />
       </Pressable>
       <View className="flex-1">
-        <Text className="text-base font-semibold text-text" numberOfLines={1}>
+        <Text className="text-base font-display text-text" numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (

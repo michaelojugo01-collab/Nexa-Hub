@@ -38,13 +38,13 @@ function Action({
           <View
             className="absolute -right-3 -top-2 min-w-4 items-center rounded-full bg-error px-1"
             testID={`${testID}-badge`}>
-            <Text className="text-xs font-bold text-text-inverse">
+            <Text className="text-xs font-display text-text-inverse">
               {badge > 99 ? '99+' : badge}
             </Text>
           </View>
         ) : null}
       </View>
-      <Text className="text-xs font-semibold text-text" numberOfLines={1}>
+      <Text className="text-xs font-display text-text" numberOfLines={1}>
         {label}
       </Text>
     </Pressable>

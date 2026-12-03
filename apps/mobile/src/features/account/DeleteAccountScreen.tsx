@@ -51,7 +51,7 @@ export function DeleteAccountScreen() {
         }>
         <Stack.Screen options={{ title: 'Delete account' }} />
         <View className="gap-4 pt-4">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-text">
+          <Text accessibilityRole="header" className="text-xl font-display text-text">
             Before you go
           </Text>
           <Text className="text-sm text-text-muted">
@@ -59,7 +59,7 @@ export function DeleteAccountScreen() {
             again before then to cancel.
           </Text>
           <View className="gap-2">
-            <Text className="text-sm font-semibold text-text">What we delete</Text>
+            <Text className="text-sm font-display text-text">What we delete</Text>
             {deleted.map((d) => (
               <Text key={d} className="text-sm text-text">
                 • {d}
@@ -67,7 +67,7 @@ export function DeleteAccountScreen() {
             ))}
           </View>
           <View className="gap-2">
-            <Text className="text-sm font-semibold text-text">What we keep</Text>
+            <Text className="text-sm font-display text-text">What we keep</Text>
             {kept.map((d) => (
               <Text key={d} className="text-sm text-text">
                 • {d}
@@ -100,7 +100,7 @@ export function DeleteAccountScreen() {
       }>
       <Stack.Screen options={{ title: 'Delete account' }} />
       <View className="gap-4 pt-4">
-        <Text accessibilityRole="header" className="text-xl font-semibold text-text">
+        <Text accessibilityRole="header" className="text-xl font-display text-text">
           Type DELETE to confirm
         </Text>
         <Input

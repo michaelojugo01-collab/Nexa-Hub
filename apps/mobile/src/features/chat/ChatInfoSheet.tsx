@@ -52,7 +52,7 @@ export function ChatInfoSheet({
     <Sheet visible={visible} onClose={onClose} title={copy.chat.info} testID="chat-info">
       {confirmBlock ? (
         <View className="gap-3 pb-2">
-          <Text className="text-base font-semibold text-text">
+          <Text className="text-base font-display text-text">
             {copy.info.blockTitle(c.other.displayName)}
           </Text>
           <Text className="text-sm text-text">{copy.info.blockBody}</Text>
@@ -69,7 +69,7 @@ export function ChatInfoSheet({
           <View className="flex-row items-center gap-3">
             <Avatar name={name} uri={c.other.avatarUrl} size="lg" />
             <View className="flex-1">
-              <Text className="text-base font-semibold text-text">{name}</Text>
+              <Text className="text-base font-display text-text">{name}</Text>
               {c.other.username ? (
                 <Text className="text-sm text-text-muted">@{c.other.username}</Text>
               ) : null}

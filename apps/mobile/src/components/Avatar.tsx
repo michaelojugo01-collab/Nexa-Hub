@@ -56,7 +56,7 @@ export function Avatar({ name, uri, size = 'md', ring = false, className, testID
     />
   ) : (
     <View className={cn('items-center justify-center rounded-full bg-primary', box[size])}>
-      <Text className={cn('font-semibold text-text-inverse', initialsSize[size])}>
+      <Text className={cn('font-display text-text-inverse', initialsSize[size])}>
         {initials(name)}
       </Text>
     </View>

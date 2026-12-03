@@ -28,7 +28,7 @@ export function InterestChip({ label, selected, disabled, onPress, testID }: Int
         disabled && 'opacity-40',
       )}>
       {selected ? <Ionicons name="checkmark" size={16} color={colors.textInverse} /> : null}
-      <Text className={cn('text-sm font-medium', selected ? 'text-text-inverse' : 'text-text')}>
+      <Text className={cn('text-sm', selected ? 'text-text-inverse' : 'text-text')}>
         {label}
       </Text>
     </Pressable>

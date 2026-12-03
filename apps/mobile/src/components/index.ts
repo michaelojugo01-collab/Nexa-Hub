@@ -13,3 +13,5 @@ export { Sheet } from './Sheet';
 export { Skeleton } from './Skeleton';
 export { StoreHeader } from './StoreHeader';
 export { Toast, ToastHost } from './Toast';
+export { AccentText } from './AccentText';
+export { Text } from './Text';

@@ -96,7 +96,7 @@ export function AppLockSettingsScreen() {
         }>
         <Stack.Screen options={{ title: 'App lock' }} />
         <View className="gap-4 pt-8">
-          <Text accessibilityRole="header" className="text-xl font-semibold text-text">
+          <Text accessibilityRole="header" className="text-xl font-display text-text">
             {title}
           </Text>
           <OtpInput
@@ -120,7 +120,7 @@ export function AppLockSettingsScreen() {
       <View className="gap-4 pt-4">
         <Text className="text-sm text-text-muted">
           Ask for your face, fingerprint or PIN when you come back to Nexa Hub after 5 minutes away.
-          Currently: <Text className="font-semibold text-text">{modeLabel[mode]}</Text>
+          Currently: <Text className="font-display text-text">{modeLabel[mode]}</Text>
         </Text>
         <Card flush className="px-4">
           <ListItem

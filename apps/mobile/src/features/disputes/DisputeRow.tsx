@@ -26,7 +26,7 @@ export function DisputeRow({ dispute: d, onPress }: { dispute: Dispute; onPress:
         color={d.kind === 'chargeback' ? colors.error : colors.textMuted}
       />
       <View className="flex-1 gap-0.5">
-        <Text className="text-sm font-semibold text-text" numberOfLines={1}>
+        <Text className="text-sm font-display text-text" numberOfLines={1}>
           {d.item.title}
         </Text>
         <Text className="text-xs text-text-muted" numberOfLines={1}>
@@ -34,7 +34,7 @@ export function DisputeRow({ dispute: d, onPress }: { dispute: Dispute; onPress:
           {what}
         </Text>
         {seller && d.canRespond && d.respondBy ? (
-          <Text className="text-xs font-semibold text-warning" testID={`dispute-row-${d.id}-left`}>
+          <Text className="text-xs font-display text-warning" testID={`dispute-row-${d.id}-left`}>
             {copy.seller.timeLeft(timeLeftWords(d.respondBy))}
           </Text>
         ) : (

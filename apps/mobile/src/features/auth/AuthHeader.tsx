@@ -26,7 +26,7 @@ export function AuthHeader({ title, subtitle, back = true }: AuthHeaderProps) {
           <Ionicons name="chevron-back" size={24} color={colors.text} />
         </Pressable>
       ) : null}
-      <Text accessibilityRole="header" className="text-3xl font-bold text-text">
+      <Text accessibilityRole="header" className="text-3xl font-display text-text">
         {title}
       </Text>
       {subtitle ? <Text className="text-base text-text-muted">{subtitle}</Text> : null}

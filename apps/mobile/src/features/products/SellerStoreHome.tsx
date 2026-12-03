@@ -64,14 +64,14 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
   const header = (
     <View className="gap-4 px-4 pb-2 pt-4">
       <View className="flex-row items-center gap-2">
-        <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+        <Text accessibilityRole="header" className="text-2xl font-display text-text">
           Your store
         </Text>
         <Badge label="Seller" variant="chrome" testID="store-seller-badge" />
       </View>
       <StoreDashboard store={store} />
       <View className="flex-row items-center justify-between pt-2">
-        <Text accessibilityRole="header" className="text-lg font-bold text-text">
+        <Text accessibilityRole="header" className="text-lg font-display text-text">
           Products
         </Text>
         <Button
@@ -95,7 +95,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
             )}>
             <Text
               className={cn(
-                'text-sm font-semibold',
+                'text-sm font-display',
                 tab === t.key ? 'text-text' : 'text-text-muted',
               )}>
               {t.label}

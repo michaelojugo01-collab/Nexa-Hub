@@ -27,7 +27,7 @@ export function OrderRow({ order, onPress }: { order: Order; onPress: () => void
         <View className="h-14 w-14 rounded-md bg-surface-muted" />
       )}
       <View className="flex-1 gap-1">
-        <Text className="text-sm font-semibold text-text" numberOfLines={1}>
+        <Text className="text-sm font-display text-text" numberOfLines={1}>
           {order.item.title}
         </Text>
         <Text className="text-xs text-text-muted">

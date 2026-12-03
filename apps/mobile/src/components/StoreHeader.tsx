@@ -89,7 +89,7 @@ export function StoreHeader({
 
         <View className="gap-1">
           <View className="flex-row items-center gap-2">
-            <Text accessibilityRole="header" className="text-2xl font-bold text-text">
+            <Text accessibilityRole="header" className="text-2xl font-display text-text">
               {name}
             </Text>
             {verified ? <Badge label="Verified" variant="chrome" /> : null}
@@ -116,10 +116,10 @@ export function StoreHeader({
           accessible
           accessibilityLabel={`${followerCount} followers, ${productCount} products`}>
           <Text className="text-sm text-text-muted">
-            <Text className="font-semibold text-text">{compact(followerCount)}</Text> followers
+            <Text className="font-display text-text">{compact(followerCount)}</Text> followers
           </Text>
           <Text className="text-sm text-text-muted">
-            <Text className="font-semibold text-text">{compact(productCount)}</Text> products
+            <Text className="font-display text-text">{compact(productCount)}</Text> products
           </Text>
         </View>
       </View>

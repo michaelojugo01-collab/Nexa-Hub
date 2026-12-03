@@ -86,7 +86,7 @@ export function MessageBubble({
               />
             ) : null}
             <View className="gap-0.5 px-2 pb-2">
-              <Text className="text-sm font-semibold text-text" numberOfLines={2}>
+              <Text className="text-sm font-display text-text" numberOfLines={2}>
                 {m.product.title}
               </Text>
               <PriceText amountKobo={m.product.price.amountKobo} />
@@ -99,7 +99,7 @@ export function MessageBubble({
               <Ionicons name="receipt-outline" size={14} color={colors.textMuted} />
               <Text className="text-xs text-text-muted">{copy.chat.orderCard}</Text>
             </View>
-            <Text className="text-sm font-semibold text-text" numberOfLines={2}>
+            <Text className="text-sm font-display text-text" numberOfLines={2}>
               {m.order.title}
             </Text>
             <PriceText amountKobo={m.order.price.amountKobo} />
@@ -108,7 +108,7 @@ export function MessageBubble({
                 <Pressable
                   onPress={() => router.push(`/orders/${m.order!.orderId}`)}
                   testID={`message-${m.id}-order-open`}>
-                  <Text className="text-xs font-semibold text-text underline">
+                  <Text className="text-xs font-display text-text underline">
                     {copy.chat.viewOrder}
                   </Text>
                 </Pressable>
@@ -120,7 +120,7 @@ export function MessageBubble({
                     })
                   }
                   testID={`message-${m.id}-order-report`}>
-                  <Text className="text-xs font-semibold text-text underline">
+                  <Text className="text-xs font-display text-text underline">
                     {copy.chat.reportProblem}
                   </Text>
                 </Pressable>
@@ -156,7 +156,7 @@ export function MessageBubble({
                 onPress={onReportFlag}
                 accessibilityRole="button"
                 testID={`message-${m.id}-flag-report`}>
-                <Text className="text-xs font-semibold text-text underline">
+                <Text className="text-xs font-display text-text underline">
                   {copy.chat.flagReport}
                 </Text>
               </Pressable>
