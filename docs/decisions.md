@@ -2,6 +2,37 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — F11 Seller analytics, session B (front end)
+
+Builds the rest of the F11 split on the session A contract (v0.13) and mock; no contract change.
+**Money-related: owner review before merging.**
+
+1. **Traffic & conversion:** store views chart, the traffic figures, the funnel (views → buy
+   taps → checkouts → paid; bar lengths are the server's `percentOfTop`, the rate under each
+   step its `rateFromPrevious`, the step in `biggestDropOff` marked "most people leave here"),
+   where visitors come from (views estimated; sales and revenue from orders) and the web-link
+   card (visited, opened the app, left, the server's rate). Breakdowns: product views by
+   product, web visitors by platform.
+2. **Timing:** a 7 × 24 heatmap in Lagos hours, orders or gross sales. Shades are the server's
+   `level` (0–4) mapped to existing colour tokens (surface-muted → accent-muted → accent →
+   text-muted → primary), not new colours. The best-time sentence and legend are the server's.
+3. **Products:** a table of every product (gross, sales, views and conversion estimated,
+   refund rate, the server's tags Best seller / Rising / Needs attention and its reason). Sort
+   (tap again to flip) and search are sent to the server, rows shown in its order, 20 per page.
+   **Product analytics** (`/seller/analytics/product/[id]`): its figures, its funnel and "How
+   buyers use it" (opened by, completion, typical time, downloads used of the limit, the
+   server's drop-off sentence and bars). Another store's product → "Product not found".
+4. **Content engagement:** content opens and average completion (estimated), opens by product,
+   and the server's best sellers listed to open their drop-off.
+5. **Flagged sections** (Subscriptions, Tips, Referrals, Physical products, Services) are
+   built from their catalogue figures and listed only when their flag is on; opened by link
+   with the flag off they say "Not available yet". Products and Timing are always listed.
+6. **Performance:** see `docs/performance-f11.md`. Stand-ins only (no phone here): the mock's
+   slowest analytics call 72 ms, repeats p95 ≤ 13 ms (Node); bundles 8.92 MB Android, 8.74 MB
+   iOS. Not yet measured on a mid-range Android phone.
+7. **Not built:** real rollups and reconciliation, pre-computed product rankings, a web
+   analytics dashboard, drag-and-drop, per-product heatmaps, cohort charts.
+
 ## 2026-12-02 — F11 Seller analytics, session A (front end)
 
 **Scope change (owner's decision):** a detailed dashboard well beyond the spec's "v1" (total
