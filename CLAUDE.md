@@ -36,8 +36,9 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 ## Status (what exists, so a new session can pick up)
 
 Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition).
-Next: the owner chooses (raise the For You feed below). F11 phone measurements are still owed
-(`docs/performance-f11.md`).
+Next: **F12 Admin panel** (`apps/admin`, not started; brief of 2026-12-03 summarised in
+`docs/decisions.md`): show the plan and wait for approval, then build Part A only and stop.
+F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
 the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs

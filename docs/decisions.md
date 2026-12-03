@@ -2,6 +2,24 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — Status: F10 and F11 published to the default branch; F12 not started
+
+1. **Published (owner's request):** F10 (search and discovery), the F7 sale-lookup fix, the
+   rate-limited retry test fix, and F11 (seller analytics, sessions A and B, with screenshots
+   in `docs/screenshots/f11/`) were moved to the default branch
+   (`claude/expo-react-native-setup-seo81t`). F11 shows money figures (equal to Earnings to
+   the kobo): the owner's review is still expected before anything goes live.
+2. **Front ends done against the mocks:** F0–F11 and Chat. No real backend yet.
+3. **F12 (Admin panel) is NOT built.** The owner's brief (2026-12-03) is: a separate web app
+   `apps/admin`, built in three parts (A: shared local mock server, shell, sign-in, roles,
+   audit log, users and sellers, flags and kill switches; B: moderation, reports, disputes
+   console; C: payout queue, ledger explorer and two-person adjustments, featured, metrics,
+   admin users), each stopping for review. Next step: show the plan (permission matrix,
+   screens and states, endpoints, proposed endpoints, libraries to add, what's out of scope)
+   and wait for approval before writing code.
+4. **Still owed:** F11 measurements on a mid-range Android phone (`docs/performance-f11.md`);
+   the For You feed (R10) when the owner chooses it.
+
 ## 2026-12-03 — F11 Seller analytics, session B (front end)
 
 Builds the rest of the F11 split on the session A contract (v0.13) and mock; no contract change.
