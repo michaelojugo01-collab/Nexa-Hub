@@ -558,6 +558,8 @@ export class MockAdminServer {
           }
         : null,
       statusReason: m?.reason ?? null,
+      // F13: filled from the legal/verification servers in the mock step.
+      compliance: { tier: 0, tierHistory: [], acceptances: [], consents: [], deletesAt: null },
       statusHistory: m ? [...m.history] : [],
       productsCount: row.productsCount,
       openDisputes: row.openDisputes,

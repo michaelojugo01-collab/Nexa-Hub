@@ -70,12 +70,19 @@ export type AdminDisputeNote = S['AdminDisputeNote'];
 export type AdminDisputeNoteCreate = S['AdminDisputeNoteCreate'];
 export type AdminDisputeDecision = S['AdminDisputeDecision'];
 export type AdminReasonOnly = S['AdminReasonOnly'];
+export type KycCaseKind = S['KycCaseKind'];
+export type KycCase = S['KycCase'];
+export type KycCasePage = S['KycCasePage'];
+export type KycRejectRequest = S['KycRejectRequest'];
+export type KycDocumentLink = S['KycDocumentLink'];
+export type AdminUserCompliance = S['AdminUserCompliance'];
 type Q<Op extends keyof operations> = NonNullable<operations[Op]['parameters']['query']>;
 export type ModerationQuery = Q<'adminListModeration'>;
 export type AdminReportsQuery = Q<'adminListReports'>;
 export type ReservedNamesQuery = Q<'adminListReservedNames'>;
 export type NameClaimsQuery = Q<'adminListNameClaims'>;
 export type AdminDisputesQuery = Q<'adminListDisputes'>;
+export type KycQuery = Q<'adminListKyc'>;
 export type AdminUsersQuery = NonNullable<operations['adminListUsers']['parameters']['query']>;
 export type AuditLogQuery = NonNullable<operations['adminListAuditLog']['parameters']['query']>;
 export type AdminUserAction = 'restrict' | 'suspend' | 'reinstate';
@@ -194,6 +201,23 @@ export function createAdminClient(options: AdminClientOptions) {
       request<AdminDispute>('POST', `/admin/v1/disputes/${enc(id)}/notes`, { body }),
     decideDispute: (id: string, body: AdminDisputeDecision) =>
       request<AdminDispute>('POST', `/admin/v1/disputes/${enc(id)}/decide`, { body }),
+
+    // F13 KYC queue (proposed)
+    listKyc: (query: KycQuery = {}, call: Call = {}) =>
+      request<KycCasePage>('GET', '/admin/v1/kyc', { query, ...call }),
+    getKyc: (id: string) => request<KycCase>('GET', `/admin/v1/kyc/${enc(id)}`),
+    approveKyc: (id: string, body: AdminActionRequest) =>
+      request<KycCase>('POST', `/admin/v1/kyc/${enc(id)}/approve`, { body }),
+    rejectKyc: (id: string, body: KycRejectRequest) =>
+      request<KycCase>('POST', `/admin/v1/kyc/${enc(id)}/reject`, { body }),
+    kycDocumentUrl: (id: string, documentId: string, body: AdminReasonOnly) =>
+      request<KycDocumentLink>(
+        'POST',
+        `/admin/v1/kyc/${enc(id)}/documents/${enc(documentId)}/url`,
+        { body },
+      ),
+    revealKycNumber: (id: string, body: AdminReasonOnly) =>
+      request<AdminRevealedValue>('POST', `/admin/v1/kyc/${enc(id)}/reveal`, { body }),
   };
 }
 

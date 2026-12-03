@@ -220,6 +220,33 @@ export type RefundEligibility = Schemas['RefundEligibility'];
 export type DisputeResponse = Schemas['DisputeResponse'];
 export type DisputeNoteCreate = Schemas['DisputeNoteCreate'];
 export type EvidenceUploadRequest = Schemas['EvidenceUploadRequest'];
+export type LegalDocumentId = Schemas['LegalDocumentId'];
+export type LegalDocumentSummary = Schemas['LegalDocumentSummary'];
+export type LegalDocumentList = Schemas['LegalDocumentList'];
+export type LegalSection = Schemas['LegalSection'];
+export type LegalDocument = Schemas['LegalDocument'];
+export type LegalRequirement = Schemas['LegalRequirement'];
+export type LegalRequired = Schemas['LegalRequired'];
+export type LegalAcceptanceItem = Schemas['LegalAcceptanceItem'];
+export type LegalAcceptanceRequest = Schemas['LegalAcceptanceRequest'];
+export type LegalAcceptance = Schemas['LegalAcceptance'];
+export type LegalAcceptanceList = Schemas['LegalAcceptanceList'];
+export type ConsentKey = Schemas['ConsentKey'];
+export type Consent = Schemas['Consent'];
+export type ConsentList = Schemas['ConsentList'];
+export type ConsentUpdate = Schemas['ConsentUpdate'];
+export type VerificationTier = Schemas['VerificationTier'];
+export type Tier1Status = Schemas['Tier1Status'];
+export type VerificationDocumentKind = Schemas['VerificationDocumentKind'];
+export type VerificationDocumentStatus = Schemas['VerificationDocumentStatus'];
+export type Verification = Schemas['Verification'];
+export type VerificationDocument = Schemas['VerificationDocument'];
+export type VerificationEvent = Schemas['VerificationEvent'];
+export type Tier1Request = Schemas['Tier1Request'];
+export type VerificationUploadRequest = Schemas['VerificationUploadRequest'];
+export type VerificationDocumentAttach = Schemas['VerificationDocumentAttach'];
+export type DeletionBlocker = Schemas['DeletionBlocker'];
+export type DeletionInfo = Schemas['DeletionInfo'];
 export type ApiErrorDetails = NonNullable<ApiErrorBody['details']>;
 export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
@@ -443,13 +470,45 @@ export function createApiClient(options: ApiClientOptions) {
     // Me
     getMe: () => request<Me>('GET', '/v1/me'),
     updateMe: (body: MeUpdate) => request<Me>('PATCH', '/v1/me', { body }),
-    becomeSeller: () => request<Me>('POST', '/v1/me/seller'),
-    deleteMe: () =>
-      request<AccountDeletion>('DELETE', '/v1/me', { body: { confirmation: 'DELETE' } }),
+    /** F13: the server may answer 409 ACCEPTANCE_REQUIRED; resend with the acceptances. */
+    becomeSeller: (body?: LegalAcceptanceRequest) =>
+      request<Me>('POST', '/v1/me/seller', body ? { body } : {}),
+    /** F13: needs a step-up token; 409 DELETION_BLOCKED lists the blockers. */
+    deleteMe: (stepUpToken?: string) =>
+      request<AccountDeletion>('DELETE', '/v1/me', {
+        body: { confirmation: 'DELETE' },
+        headers: stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : undefined,
+      }),
+    getDeletion: () => request<DeletionInfo>('GET', '/v1/me/deletion'),
+    cancelDeletion: () => request<Me>('POST', '/v1/me/deletion/cancel'),
     sendEmailVerification: () =>
       request<EmailVerificationSent>('POST', '/v1/me/email/verification'),
     getDataExport: () => request<DataExport>('GET', '/v1/me/data-export'),
     requestDataExport: () => request<DataExport>('POST', '/v1/me/data-export'),
+    // Legal (F13, proposed). The documents are public; with a token they carry acceptedVersion.
+    listLegalDocuments: () => request<LegalDocumentList>('GET', '/v1/legal/documents'),
+    getLegalDocument: (id: LegalDocumentId, version?: number) =>
+      request<LegalDocument>('GET', `/v1/legal/documents/${encodeURIComponent(id)}`, {
+        query: version ? { version } : undefined,
+      }),
+    getRequiredLegal: () => request<LegalRequired>('GET', '/v1/legal/required'),
+    listMyLegalAcceptances: () => request<LegalAcceptanceList>('GET', '/v1/legal/acceptances'),
+    acceptLegalDocuments: (body: LegalAcceptanceRequest) =>
+      request<LegalAcceptanceList>('POST', '/v1/legal/acceptances', { body }),
+    getConsents: () => request<ConsentList>('GET', '/v1/me/consents'),
+    updateConsents: (body: ConsentUpdate) =>
+      request<ConsentList>('PATCH', '/v1/me/consents', { body }),
+
+    // Verification (F13, proposed). The server decides tiers, limits and results.
+    getVerification: () => request<Verification>('GET', '/v1/me/verification'),
+    startTier1Verification: (body: Tier1Request) =>
+      request<Verification>('POST', '/v1/me/verification/tier1', { body }),
+    requestVerificationUpload: (body: VerificationUploadRequest) =>
+      request<UploadTicket>('POST', '/v1/me/verification/documents/uploads', { body }),
+    attachVerificationDocument: (body: VerificationDocumentAttach) =>
+      request<Verification>('POST', '/v1/me/verification/documents', { body }),
+    submitTier2Verification: () => request<Verification>('POST', '/v1/me/verification/tier2'),
+
     checkUsername: (username: string) =>
       request<UsernameAvailability>('GET', '/v1/usernames/availability', { query: { username } }),
 

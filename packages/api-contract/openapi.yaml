@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.15.0
+  version: 0.16.0
   description: |
-    Contract v0.15 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.16 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
     payouts), F8 (orders, refunds and disputes), F9 (notifications), chat (owner's addition)
     F10 (search and discovery), F11 (seller analytics) and F12 (admin panel, Parts A and B:
-    under `/admin/v1`, tag Admin).
+    under `/admin/v1`, tag Admin), F13 (legal documents and acceptance, consents, identity
+    verification tiers, data export and deletion, admin KYC review; all proposed).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -32,6 +33,8 @@ security:
 tags:
   - name: Auth
   - name: Me
+  - name: Legal
+  - name: Verification
   - name: Discovery
   - name: Stores
   - name: Products
@@ -129,6 +132,10 @@ paths:
         At most 5 wrong attempts per challenge; the 6th attempt is refused with OTP_LOCKED and the
         user must request a new code. On success returns a 15-minute access token and a rotating
         refresh token bound to `deviceId`. `isNewUser` is true when this created the account.
+        PROPOSED (F13): when the phone has no account yet, the answer is 409
+        ACCEPTANCE_REQUIRED with the documents in `details.documents` and the challenge stays
+        valid; the app shows the tick-box and sends the same request with `acceptances`.
+        Nobody learns whether a number has an account before proving the code.
       security:
         - {}
       requestBody:
@@ -175,6 +182,8 @@ paths:
                   value:
                     code: OTP_LOCKED
                     message: Too many wrong attempts. Request a new code to try again.
+        '409':
+          $ref: '#/components/responses/AcceptanceRequired'
         '429':
           $ref: '#/components/responses/RateLimited'
         '403':
@@ -353,8 +362,16 @@ paths:
       description: |
         PROPOSED — not in the spec's endpoint list (see docs/decisions.md).
         Deactivates the account and signs out every device immediately. Permanent deletion
-        happens 30 days later; signing in again before then cancels it. Records the law requires
-        us to keep (orders, ledger) are retained.
+        happens 30 days later. Records the law requires us to keep (orders, ledger) are retained.
+        F13 (proposed): needs `X-Step-Up-Token` (OTP step-up) and no blockers (GET
+        /v1/me/deletion); signing in during the waiting period no longer cancels on its own,
+        POST /v1/me/deletion/cancel does.
+      parameters:
+        - name: X-Step-Up-Token
+          in: header
+          required: true
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -377,6 +394,29 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: The OTP step-up is missing or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: STEP_UP_REQUIRED
+                message: Confirm it’s you with the code we send to your phone.
+        '409':
+          description: Something must be finished first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DELETION_BLOCKED
+                message: Finish these first, then delete your account.
+                details:
+                  blockers:
+                    - reason: open_orders
+                      message: You have 1 order that isn’t finished yet.
+                      target: /orders
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -388,6 +428,19 @@ paths:
       description: |
         One tap, no approval, no re-login. Idempotent: calling it again returns the same user.
         The current access token stays valid; roles are always read from the returned user.
+        PROPOSED (F13): the Seller agreement and the Prohibited items policy must be accepted,
+        here (`acceptances`) or earlier; otherwise 409 ACCEPTANCE_REQUIRED.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalAcceptanceRequest'
+            example:
+              acceptances:
+                - { documentId: seller_agreement, version: 1 }
+                - { documentId: prohibited_items, version: 1 }
+              appVersion: 1.0.0
       responses:
         '200':
           description: The updated user, now with the seller role
@@ -398,6 +451,8 @@ paths:
               examples:
                 seller:
                   $ref: '#/components/examples/MeNewSeller'
+        '409':
+          $ref: '#/components/responses/AcceptanceRequired'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '500':
@@ -448,8 +503,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/DataExport'
               example:
-                status: requested
+                status: ready
                 requestedAt: '2026-11-28T10:00:00Z'
+                readyAt: '2026-11-28T10:00:05Z'
+                url: https://exports.nexahub.ng/exp_01J0/data.zip?expires=1764324905&signature=abc
+                expiresAt: '2026-11-28T10:15:05Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
     post:
@@ -458,8 +516,8 @@ paths:
       summary: Request a copy of the user's data (proposed)
       x-status: proposed
       description: |
-        PROPOSED. Queues an export; the user is emailed a download link when it is ready.
-        Idempotent while a request is pending.
+        PROPOSED. Queues an export: pending, then ready with a short-lived link (F13: 15
+        minutes), then expired. A new request while one is pending is EXPORT_IN_PROGRESS.
       responses:
         '202':
           description: Export requested
@@ -468,12 +526,513 @@ paths:
               schema:
                 $ref: '#/components/schemas/DataExport'
               example:
-                status: requested
+                status: pending
                 requestedAt: '2026-11-28T10:00:00Z'
+                readyAt: null
+                url: null
+                expiresAt: null
+        '409':
+          description: An export is already being prepared
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EXPORT_IN_PROGRESS
+                message: We’re still preparing your last request. It’ll be ready in a moment.
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/RateLimited'
+
+  /v1/legal/documents:
+    get:
+      tags: [Legal]
+      operationId: listLegalDocuments
+      summary: The legal documents and their current versions (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Public (sign-up shows them before there is an account). With a token,
+        `acceptedVersion` is the version this user last accepted. `draft` stays true until the
+        lawyer has reviewed the text: the app shows a "DRAFT, pending legal review" banner.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The documents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocumentList'
+              example:
+                data:
+                  - id: terms
+                    title: Terms of service
+                    version: 1
+                    effectiveDate: '2026-12-01'
+                    draft: true
+                    acceptedVersion: 1
+                    acceptedAt: '2026-12-02T09:00:00Z'
+                  - id: privacy
+                    title: Privacy policy
+                    version: 2
+                    effectiveDate: '2026-12-10'
+                    draft: true
+                    acceptedVersion: 1
+                    acceptedAt: '2026-12-02T09:00:00Z'
+
+  /v1/legal/documents/{id}:
+    get:
+      tags: [Legal]
+      operationId: getLegalDocument
+      summary: One legal document, its text and version (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Public. The text is structured (headings and paragraphs) so the app
+        renders it without a Markdown library; the app never has its own legal text.
+        `changeSummary` says in a few lines what changed from the previous version.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/LegalDocumentId'
+        - name: version
+          in: query
+          required: false
+          description: An older version; the current one by default.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: The document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocument'
+              example:
+                id: terms
+                title: Terms of service
+                version: 2
+                effectiveDate: '2026-12-10'
+                draft: true
+                changeSummary: We explain how refunds of digital products work in more detail.
+                sections:
+                  - heading: 1. Who we are
+                    paragraphs: [PLACEHOLDER TEXT — the lawyer's text replaces this.]
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/legal/required:
+    get:
+      tags: [Legal]
+      operationId: getRequiredLegal
+      summary: Documents this user still has to accept (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Empty when everything is accepted. When not empty the app shows a
+        blocking screen (Accept, or Sign out). The server also refuses actions that need a
+        document (becoming a seller, creating a store) with ACCEPTANCE_REQUIRED.
+      responses:
+        '200':
+          description: What to accept
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalRequired'
+              example:
+                data:
+                  - reason: new_version
+                    document:
+                      id: terms
+                      title: Terms of service
+                      version: 2
+                      effectiveDate: '2026-12-10'
+                      draft: true
+                      acceptedVersion: 1
+                      acceptedAt: '2026-12-02T09:00:00Z'
+                    changeSummary: We explain how refunds of digital products work in more detail.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/legal/acceptances:
+    get:
+      tags: [Legal]
+      operationId: listMyLegalAcceptances
+      summary: This user's acceptance record (proposed, F13)
+      x-status: proposed
+      responses:
+        '200':
+          description: Every acceptance, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalAcceptanceList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [Legal]
+      operationId: acceptLegalDocuments
+      summary: Record that the user accepted documents (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). The server records the time and the device (from the session); the app
+        sends the versions it showed and its own version. An old version is refused with
+        ACCEPTANCE_REQUIRED and the current versions in `details.documents`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalAcceptanceRequest'
+            example:
+              acceptances:
+                - documentId: terms
+                  version: 2
+              appVersion: 1.0.0
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalAcceptanceList'
+        '409':
+          $ref: '#/components/responses/AcceptanceRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/consents:
+    get:
+      tags: [Me]
+      operationId: getConsents
+      summary: Optional consents (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Only optional uses of data; everything needed to run the service is
+        covered by the Terms and Privacy policy. The server sends each consent's text.
+      responses:
+        '200':
+          description: The consents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentList'
+              example:
+                data:
+                  - key: marketing
+                    title: Offers and news
+                    description: Messages about offers and new features by SMS, WhatsApp or email.
+                    granted: false
+                    updatedAt: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [Me]
+      operationId: updateConsents
+      summary: Turn optional consents on or off (proposed, F13)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentUpdate'
+            example:
+              consents: { marketing: true }
+      responses:
+        '200':
+          description: The consents after the change (recorded with the time)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/verification:
+    get:
+      tags: [Verification]
+      operationId: getVerification
+      summary: My identity tier, payout limit and checks (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). The server decides the tier, the limit, what counts towards it and what
+        the next tier needs. `limit.progressPercent` is the server's; the app does no maths.
+        The BVN or NIN is only ever returned masked.
+      responses:
+        '200':
+          description: Verification status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+              examples:
+                tier0:
+                  $ref: '#/components/examples/VerificationTier0'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/verification/tier1:
+    post:
+      tags: [Verification]
+      operationId: startTier1Verification
+      summary: Check a BVN or NIN (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). The server sends the number and date of birth to the identity vendor
+        (behind one IdentityVerifier interface) and compares the name with the profile and the
+        payout account. The number is never stored by the app and never returned in full.
+        A limited number of failed attempts per day (KYC_ATTEMPTS_EXCEEDED, with
+        `details.retryAt`). A vendor outage does not count as an attempt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tier1Request'
+            example:
+              idType: bvn
+              number: '22200000001'
+              dateOfBirth: '1994-05-12'
+      responses:
+        '200':
+          description: Verified, or sent to manual review (`tier1.status`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '400':
+          description: The number is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid:
+                  value:
+                    code: KYC_INVALID_NUMBER
+                    message: We couldn’t find that BVN. Check the 11 digits and try again. 2 attempts left today.
+                validation:
+                  value:
+                    code: VALIDATION_ERROR
+                    message: A BVN has 11 digits.
+        '409':
+          description: Already verified elsewhere
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: KYC_ALREADY_USED
+                message: This BVN is already linked to another Nexa Hub account. Contact support if it’s yours.
+        '422':
+          description: The details don't match
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                name:
+                  value:
+                    code: KYC_NAME_MISMATCH
+                    message: The name on this BVN doesn’t match the name on your payout account (ADAEZE N. OKAFOR). Update your bank account or contact support.
+                dob:
+                  value:
+                    code: KYC_DOB_MISMATCH
+                    message: The date of birth doesn’t match this BVN. 2 attempts left today.
+        '429':
+          description: Too many failed attempts today
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: KYC_ATTEMPTS_EXCEEDED
+                message: You’ve used all 3 attempts for today. Try again tomorrow.
+                details:
+                  retryAt: '2026-12-04T00:00:00+01:00'
+        '503':
+          description: The identity service is down (try later; not counted)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: KYC_VENDOR_DOWN
+                message: We can’t check identities right now. Please try again in a few minutes.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/verification/documents/uploads:
+    post:
+      tags: [Verification]
+      operationId: requestVerificationUpload
+      summary: Pre-signed upload for a Tier 2 document (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Same pattern as store images: the app PUTs the file to `uploadUrl`, then
+        attaches it with POST /v1/me/verification/documents. JPEG, PNG or PDF, up to 10 MB.
+        Files are private: only the KYC reviewers open them, through audited signed URLs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationUploadRequest'
+            example:
+              kind: proof_of_address
+              contentType: application/pdf
+              sizeBytes: 482113
+      responses:
+        '201':
+          description: Where to upload the file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          description: The file type or size is not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FILE_TOO_LARGE
+                message: Documents can be up to 10 MB.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/verification/documents:
+    post:
+      tags: [Verification]
+      operationId: attachVerificationDocument
+      summary: Attach an uploaded Tier 2 document (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). Replaces an earlier upload of the same kind (unless approved).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationDocumentAttach'
+            example:
+              kind: proof_of_address
+              uploadId: upl_01J0KYCPOA
+      responses:
+        '200':
+          description: The verification status with the document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '409':
+          description: Tier 2 needs Tier 1 first, or the case is already in review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_STATE
+                message: Verify your BVN or NIN first.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/verification/tier2:
+    post:
+      tags: [Verification]
+      operationId: submitTier2Verification
+      summary: Send the Tier 2 documents for review (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). Every required document must be attached. A person reviews them.
+      responses:
+        '200':
+          description: In review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '409':
+          description: Something is missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_STATE
+                message: Add your proof of address first.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/deletion:
+    get:
+      tags: [Me]
+      operationId: getDeletion
+      summary: What deleting the account means, and what blocks it (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). `blockers` must all be cleared before DELETE /v1/me is accepted (open
+        orders, open disputes, unpaid earnings, a pending payout). `scheduled` is set during
+        the waiting period.
+      responses:
+        '200':
+          description: Deletion facts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionInfo'
+              example:
+                waitingPeriodDays: 30
+                deleted: [Your profile, photo and username, Your store and products, Your chats and saved items]
+                kept: [Orders and payment records (kept 6 years by law), Earnings and payout records]
+                blockers:
+                  - reason: unpaid_earnings
+                    message: You have ₦12,400 in earnings that hasn’t been paid out yet.
+                    target: /seller/earnings
+                scheduled: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/deletion/cancel:
+    post:
+      tags: [Me]
+      operationId: cancelDeletion
+      summary: Cancel a scheduled deletion (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). Signing in during the waiting period no longer cancels on its own.
+      responses:
+        '200':
+          description: Cancelled; the account is active again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '409':
+          description: Nothing to cancel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_STATE
+                message: Your account isn’t scheduled for deletion.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
 
   /v1/usernames/availability:
     get:
@@ -807,6 +1366,10 @@ paths:
                   value:
                     code: STORE_EXISTS
                     message: You already have a store.
+                acceptanceRequired:
+                  value:
+                    code: ACCEPTANCE_REQUIRED
+                    message: Accept the Seller agreement and the Prohibited items policy first.
         '500':
           $ref: '#/components/responses/InternalError'
     patch:
@@ -5557,6 +6120,192 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /admin/v1/kyc:
+    get:
+      tags: [Admin]
+      operationId: adminListKyc
+      summary: KYC review queue (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Manual-review Tier 1 checks and Tier 2 document cases. Finance and
+        super-admin (`kyc.view`). Numbers are masked.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [tier1_manual, tier2]
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Cases, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCasePage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/kyc/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetKyc
+      summary: One KYC case (proposed, F13)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The case
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCase'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/kyc/{id}/approve:
+    post:
+      tags: [Admin]
+      operationId: adminApproveKyc
+      summary: Approve a KYC case (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). `kyc.decide`. The seller's tier goes up at once. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCase'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/kyc/{id}/reject:
+    post:
+      tags: [Admin]
+      operationId: adminRejectKyc
+      summary: Reject a KYC case with a note the seller sees (proposed, F13)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KycRejectRequest'
+            example:
+              reason: The bill is older than three months.
+              sellerNote: Upload a utility bill or bank statement from the last three months.
+              expectedVersion: 1
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCase'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/kyc/{id}/documents/{documentId}/url:
+    post:
+      tags: [Admin]
+      operationId: adminKycDocumentUrl
+      summary: A short-lived signed URL to open a KYC document (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). `kyc.view` and a reason. Audited (`kyc.document_open`). 5 minutes.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReasonOnly'
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycDocumentLink'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/kyc/{id}/reveal:
+    post:
+      tags: [Admin]
+      operationId: adminKycReveal
+      summary: Reveal the full BVN or NIN for 60 seconds (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). `kyc.reveal` and a reason. Audited; the value is never logged.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReasonOnly'
+      responses:
+        '200':
+          description: The value, until `expiresAt`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRevealedValue'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
   /admin/v1/disputes/{id}/decide:
     parameters:
       - $ref: '#/components/parameters/AdminItemId'
@@ -5628,6 +6377,20 @@ components:
             PROPOSED (F6, F8). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
             ALREADY_OWNED → `entitlementId`; REFUND_ALREADY_REQUESTED → `disputeId`.
           properties:
+            documents:
+              type: array
+              description: ACCEPTANCE_REQUIRED (F13) — what to accept.
+              items:
+                $ref: '#/components/schemas/LegalDocumentSummary'
+            blockers:
+              type: array
+              description: DELETION_BLOCKED (F13).
+              items:
+                $ref: '#/components/schemas/DeletionBlocker'
+            retryAt:
+              type: string
+              format: date-time
+              description: KYC_ATTEMPTS_EXCEEDED (F13) — when to try again.
             disputeId:
               type: string
             currentPrice:
@@ -7521,6 +8284,9 @@ components:
 
     Me:
       type: object
+      description: |
+        F13 (proposed): `deletesAt` is set while the account is in the deletion waiting period
+        (the app shows a banner with Cancel deletion).
       required:
         [
           id,
@@ -7581,6 +8347,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        deletesAt:
+          type: [string, 'null']
+          format: date-time
+          description: PROPOSED (F13). Set during the deletion waiting period.
 
     Username:
       type: string
@@ -7678,6 +8448,15 @@ components:
         deviceId:
           type: string
           description: Random ID generated once per install and kept in secure storage.
+        acceptances:
+          type: array
+          description: |
+            PROPOSED (F13). New accounts only: the Terms and Privacy policy versions the user
+            ticked. Ignored for existing accounts.
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
 
     TokenPair:
       type: object
@@ -7760,12 +8539,22 @@ components:
 
     DataExport:
       type: object
-      required: [status, requestedAt]
+      required: [status, requestedAt, readyAt, url, expiresAt]
       properties:
         status:
           type: string
-          enum: [none, requested, ready]
+          enum: [none, pending, ready, expired]
         requestedAt:
+          type: [string, 'null']
+          format: date-time
+        readyAt:
+          type: [string, 'null']
+          format: date-time
+        url:
+          type: [string, 'null']
+          format: uri
+          description: Only while ready. Short-lived; never stored by the app.
+        expiresAt:
           type: [string, 'null']
           format: date-time
 
@@ -9739,7 +10528,7 @@ components:
         ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
         reports, lists, disputes.
       enum:
-        [home, users, moderation, reports, lists, disputes, payouts, ledger, adjustments,
+        [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
          featured, metrics, flags, kill_switches, audit_log, admin_users]
 
     AdminPermission:
@@ -9774,6 +10563,9 @@ components:
         - disputes.view
         - disputes.note
         - disputes.decide
+        - kyc.view
+        - kyc.decide
+        - kyc.reveal
 
     AdminActor:
       type: object
@@ -9988,12 +10780,596 @@ components:
           type: string
           format: date-time
 
+    # ── F13: legal, consents, verification, data (all PROPOSED) ─────────────────
+
+    LegalDocumentId:
+      type: string
+      enum: [terms, privacy, seller_agreement, prohibited_items]
+
+    LegalDocumentSummary:
+      type: object
+      required: [id, title, version, effectiveDate, draft, acceptedVersion, acceptedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/LegalDocumentId'
+        title:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        effectiveDate:
+          type: string
+          format: date
+        draft:
+          type: boolean
+          description: True until the lawyer has reviewed it. Show "DRAFT, pending legal review".
+        acceptedVersion:
+          type: [integer, 'null']
+          description: The version this user last accepted (null when signed out or never).
+        acceptedAt:
+          type: [string, 'null']
+          format: date-time
+
+    LegalDocumentList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+
+    LegalSection:
+      type: object
+      required: [heading, paragraphs]
+      properties:
+        heading:
+          type: [string, 'null']
+        paragraphs:
+          type: array
+          items:
+            type: string
+
+    LegalDocument:
+      type: object
+      required: [id, title, version, effectiveDate, draft, changeSummary, sections]
+      properties:
+        id:
+          $ref: '#/components/schemas/LegalDocumentId'
+        title:
+          type: string
+        version:
+          type: integer
+        effectiveDate:
+          type: string
+          format: date
+        draft:
+          type: boolean
+        changeSummary:
+          type: [string, 'null']
+          description: What changed from the previous version (null for version 1).
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalSection'
+
+    LegalRequirement:
+      type: object
+      required: [reason, document, changeSummary]
+      properties:
+        reason:
+          type: string
+          enum: [new_account, seller, new_version]
+        document:
+          $ref: '#/components/schemas/LegalDocumentSummary'
+        changeSummary:
+          type: [string, 'null']
+
+    LegalRequired:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalRequirement'
+
+    LegalAcceptanceItem:
+      type: object
+      required: [documentId, version]
+      properties:
+        documentId:
+          $ref: '#/components/schemas/LegalDocumentId'
+        version:
+          type: integer
+          minimum: 1
+
+    LegalAcceptanceRequest:
+      type: object
+      required: [acceptances, appVersion]
+      properties:
+        acceptances:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
+
+    LegalAcceptance:
+      type: object
+      required: [documentId, title, version, acceptedAt, appVersion, device]
+      properties:
+        documentId:
+          $ref: '#/components/schemas/LegalDocumentId'
+        title:
+          type: string
+        version:
+          type: integer
+        acceptedAt:
+          type: string
+          format: date-time
+          description: Recorded by the server.
+        appVersion:
+          type: [string, 'null']
+        device:
+          type: [string, 'null']
+          description: The session's device, recorded by the server.
+
+    LegalAcceptanceList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptance'
+
+    ConsentKey:
+      type: string
+      enum: [marketing, personalisation]
+
+    Consent:
+      type: object
+      required: [key, title, description, granted, updatedAt]
+      properties:
+        key:
+          $ref: '#/components/schemas/ConsentKey'
+        title:
+          type: string
+        description:
+          type: string
+        granted:
+          type: boolean
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+
+    ConsentList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+
+    ConsentUpdate:
+      type: object
+      required: [consents]
+      properties:
+        consents:
+          type: object
+          description: Only the keys being changed.
+          properties:
+            marketing:
+              type: boolean
+            personalisation:
+              type: boolean
+
+    VerificationTier:
+      type: integer
+      enum: [0, 1, 2]
+
+    Tier1Status:
+      type: string
+      enum: [not_started, verified, manual_review, rejected]
+
+    VerificationDocumentKind:
+      type: string
+      enum: [government_id, proof_of_address, cac_certificate]
+
+    VerificationDocumentStatus:
+      type: string
+      enum: [missing, uploaded, in_review, approved, rejected]
+
+    Verification:
+      type: object
+      required: [tier, tierName, allows, limit, nextTier, tier1, tier2, liveness, history]
+      properties:
+        tier:
+          $ref: '#/components/schemas/VerificationTier'
+        tierName:
+          type: string
+          example: Tier 0
+        allows:
+          type: string
+          description: What this tier allows, from the server.
+        limit:
+          description: The payout limit and use. Null when the tier has no Nexa limit.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [amount, used, period, periodLabel, progressPercent, reached]
+              properties:
+                amount:
+                  $ref: '#/components/schemas/Money'
+                used:
+                  $ref: '#/components/schemas/Money'
+                period:
+                  type: string
+                  enum: [total, month]
+                periodLabel:
+                  type: string
+                  example: in total
+                progressPercent:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Computed by the server (the app does no maths).
+                reached:
+                  type: boolean
+        nextTier:
+          description: What the next tier needs and unlocks. Null at the top tier.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [tier, tierName, unlocks, requirements]
+              properties:
+                tier:
+                  $ref: '#/components/schemas/VerificationTier'
+                tierName:
+                  type: string
+                unlocks:
+                  type: string
+                requirements:
+                  type: array
+                  items:
+                    type: string
+        tier1:
+          type: object
+          required: [status, idType, maskedNumber, attemptsLeft, retryAt, reviewEta, message]
+          properties:
+            status:
+              $ref: '#/components/schemas/Tier1Status'
+            idType:
+              type: [string, 'null']
+              enum: [bvn, nin, null]
+            maskedNumber:
+              type: [string, 'null']
+              example: •••••••0001
+            attemptsLeft:
+              type: integer
+            retryAt:
+              type: [string, 'null']
+              format: date-time
+              description: Set when today's attempts are used up.
+            reviewEta:
+              type: [string, 'null']
+              description: Manual review, e.g. "within 24 hours".
+            message:
+              type: [string, 'null']
+              description: The server's words for the current state (e.g. why it was rejected).
+        tier2:
+          type: object
+          required: [status, documents, note]
+          properties:
+            status:
+              type: string
+              enum: [not_started, collecting, in_review, approved, rejected, unavailable]
+              description: unavailable until Tier 1 is verified.
+            documents:
+              type: array
+              items:
+                $ref: '#/components/schemas/VerificationDocument'
+            note:
+              type: [string, 'null']
+              description: The reviewer's note to the seller.
+        liveness:
+          type: object
+          required: [required, status]
+          description: Selfie or liveness check, from the vendor's SDK later. Not built.
+          properties:
+            required:
+              type: boolean
+            status:
+              type: string
+              enum: [not_available, pending, passed, failed]
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/VerificationEvent'
+
+    VerificationDocument:
+      type: object
+      required: [kind, title, hint, optional, status, fileName, rejectionReason, updatedAt]
+      properties:
+        kind:
+          $ref: '#/components/schemas/VerificationDocumentKind'
+        title:
+          type: string
+        hint:
+          type: string
+        optional:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/VerificationDocumentStatus'
+        fileName:
+          type: [string, 'null']
+        rejectionReason:
+          type: [string, 'null']
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+
+    VerificationEvent:
+      type: object
+      required: [at, type, tier, note]
+      properties:
+        at:
+          type: string
+          format: date-time
+        type:
+          type: string
+          enum:
+            [tier1_verified, tier1_failed, tier1_manual_review, tier1_rejected, tier2_submitted,
+             tier2_approved, tier2_rejected]
+        tier:
+          $ref: '#/components/schemas/VerificationTier'
+        note:
+          type: [string, 'null']
+
+    Tier1Request:
+      type: object
+      required: [idType, number, dateOfBirth]
+      properties:
+        idType:
+          type: string
+          enum: [bvn, nin]
+        number:
+          type: string
+          pattern: '^\d{11}$'
+          description: Never logged, never stored by the app.
+        dateOfBirth:
+          type: string
+          format: date
+
+    VerificationUploadRequest:
+      type: object
+      required: [kind, contentType, sizeBytes]
+      properties:
+        kind:
+          $ref: '#/components/schemas/VerificationDocumentKind'
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, application/pdf]
+        sizeBytes:
+          type: integer
+          minimum: 1
+
+    VerificationDocumentAttach:
+      type: object
+      required: [kind, uploadId]
+      properties:
+        kind:
+          $ref: '#/components/schemas/VerificationDocumentKind'
+        uploadId:
+          type: string
+        fileName:
+          type: string
+
+    DeletionBlocker:
+      type: object
+      required: [reason, message, target]
+      properties:
+        reason:
+          type: string
+          enum: [open_orders, open_disputes, unpaid_earnings, pending_payout]
+        message:
+          type: string
+        target:
+          type: string
+          description: Where the app sends the user to fix it (an app route).
+
+    DeletionInfo:
+      type: object
+      required: [waitingPeriodDays, deleted, kept, blockers, scheduled]
+      properties:
+        waitingPeriodDays:
+          type: integer
+        deleted:
+          type: array
+          items:
+            type: string
+        kept:
+          type: array
+          items:
+            type: string
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeletionBlocker'
+        scheduled:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/AccountDeletion'
+
+    # ── F13 admin ───────────────────────────────────────────────────────────────
+
+    KycCaseKind:
+      type: string
+      enum: [tier1_manual, tier2]
+
+    KycCase:
+      type: object
+      required:
+        [id, kind, status, user, tierBefore, idType, maskedNumber, dateOfBirth, nameOnRecord,
+         vendorName, vendorResult, documents, decision, createdAt, version, can]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/KycCaseKind'
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        user:
+          type: object
+          required: [userId, name, storeName]
+          properties:
+            userId:
+              type: string
+            name:
+              type: string
+            storeName:
+              type: [string, 'null']
+        tierBefore:
+          $ref: '#/components/schemas/VerificationTier'
+        idType:
+          type: [string, 'null']
+          enum: [bvn, nin, null]
+        maskedNumber:
+          type: [string, 'null']
+        dateOfBirth:
+          type: [string, 'null']
+          description: Masked (year only) until revealed.
+        nameOnRecord:
+          type: [string, 'null']
+          description: Profile or payout-account name the vendor's name was compared with.
+        vendorName:
+          type: [string, 'null']
+          description: The name the identity vendor returned.
+        vendorResult:
+          type: [string, 'null']
+          description: Why it needs a person (vendor's words, no raw data).
+        documents:
+          type: array
+          items:
+            type: object
+            required: [id, kind, title, fileName, contentType, status]
+            properties:
+              id:
+                type: string
+              kind:
+                $ref: '#/components/schemas/VerificationDocumentKind'
+              title:
+                type: string
+              fileName:
+                type: [string, 'null']
+              contentType:
+                type: string
+              status:
+                $ref: '#/components/schemas/VerificationDocumentStatus'
+        decision:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [by, at, reason, sellerNote]
+              properties:
+                by:
+                  $ref: '#/components/schemas/AdminActor'
+                at:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+                sellerNote:
+                  type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        can:
+          type: object
+          required: [decide, reveal]
+          properties:
+            decide:
+              type: boolean
+            reveal:
+              type: boolean
+
+    KycCasePage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/KycCase'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    KycRejectRequest:
+      type: object
+      required: [reason, sellerNote, expectedVersion]
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        sellerNote:
+          type: string
+          minLength: 10
+          maxLength: 300
+        expectedVersion:
+          type: integer
+
+    KycDocumentLink:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+
+    AdminUserCompliance:
+      type: object
+      description: F13 facts on the user detail page.
+      required: [tier, tierHistory, acceptances, consents, deletesAt]
+      properties:
+        tier:
+          $ref: '#/components/schemas/VerificationTier'
+        tierHistory:
+          type: array
+          items:
+            $ref: '#/components/schemas/VerificationEvent'
+        acceptances:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptance'
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+        deletesAt:
+          type: [string, 'null']
+          format: date-time
+
     AdminUserDetail:
       allOf:
         - $ref: '#/components/schemas/AdminUserSummary'
         - type: object
-          required: [bankAccount, statusReason, statusHistory, productsCount, openDisputes, can]
+          required:
+            [bankAccount, statusReason, statusHistory, productsCount, openDisputes, compliance, can]
           properties:
+            compliance:
+              $ref: '#/components/schemas/AdminUserCompliance'
             bankAccount:
               description: The payout account, masked (sellers only).
               oneOf:
@@ -10072,7 +11448,7 @@ components:
       properties:
         field:
           type: string
-          enum: [phone, email, bank_account]
+          enum: [phone, email, bank_account, id_number]
         value:
           type: string
         expiresAt:
@@ -10195,7 +11571,7 @@ components:
       type: string
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
-         keyword, reserved_name, name_claim, dispute]
+         keyword, reserved_name, name_claim, dispute, kyc_case]
 
     AuditEntry:
       type: object
@@ -11124,6 +12500,24 @@ components:
         type: string
 
   responses:
+    AcceptanceRequired:
+      description: Legal documents must be accepted first (F13, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: ACCEPTANCE_REQUIRED
+            message: Please accept the Terms of service and the Privacy policy to continue.
+            details:
+              documents:
+                - id: terms
+                  title: Terms of service
+                  version: 1
+                  effectiveDate: '2026-12-01'
+                  draft: true
+                  acceptedVersion: null
+                  acceptedAt: null
     ValidationError:
       description: The request was invalid
       content:
@@ -11540,6 +12934,39 @@ components:
                 message: This user is already suspended.
 
   examples:
+    VerificationTier0:
+      value:
+        tier: 0
+        tierName: Tier 0
+        allows: Payouts up to ₦50,000 in total.
+        limit:
+          amount: { amountKobo: 5000000, currency: NGN }
+          used: { amountKobo: 3200000, currency: NGN }
+          period: total
+          periodLabel: in total
+          progressPercent: 64
+          reached: false
+        nextTier:
+          tier: 1
+          tierName: Tier 1
+          unlocks: Payouts up to ₦5,000,000 a month.
+          requirements: [Your BVN or NIN, Your date of birth]
+        tier1:
+          status: not_started
+          idType: null
+          maskedNumber: null
+          attemptsLeft: 3
+          retryAt: null
+          reviewEta: null
+          message: null
+        tier2:
+          status: unavailable
+          documents: []
+          note: null
+        liveness:
+          required: false
+          status: not_available
+        history: []
     AnalyticsSummaryDefault:
       value:
         range: { key: 7d, from: '2026-11-26', to: '2026-12-02', label: Last 7 days, timezone: Africa/Lagos }

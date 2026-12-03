@@ -609,15 +609,29 @@ export class MockAuthServer {
   async getDataExport(authorization?: string) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
-    return ok<DataExport>(this.db.exports[user.id] ?? { status: 'none', requestedAt: null });
+    return ok<DataExport>(
+      this.db.exports[user.id] ?? {
+        status: 'none',
+        requestedAt: null,
+        readyAt: null,
+        url: null,
+        expiresAt: null,
+      },
+    );
   }
 
   async requestDataExport(authorization?: string) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
     const existing = this.db.exports[user.id];
-    if (existing?.status === 'requested') return ok(existing, 202);
-    const created: DataExport = { status: 'requested', requestedAt: this.iso(this.now()) };
+    if (existing?.status === 'pending') return ok(existing, 202);
+    const created: DataExport = {
+      status: 'pending',
+      requestedAt: this.iso(this.now()),
+      readyAt: null,
+      url: null,
+      expiresAt: null,
+    };
     this.db.exports[user.id] = created;
     await this.persist();
     return ok(created, 202);

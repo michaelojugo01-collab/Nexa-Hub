@@ -42,6 +42,10 @@ export interface paths {
      * @description At most 5 wrong attempts per challenge; the 6th attempt is refused with OTP_LOCKED and the
      *     user must request a new code. On success returns a 15-minute access token and a rotating
      *     refresh token bound to `deviceId`. `isNewUser` is true when this created the account.
+     *     PROPOSED (F13): when the phone has no account yet, the answer is 409
+     *     ACCEPTANCE_REQUIRED with the documents in `details.documents` and the challenge stays
+     *     valid; the app shows the tick-box and sends the same request with `acceptances`.
+     *     Nobody learns whether a number has an account before proving the code.
      */
     post: operations['verifyOtp'];
     delete?: never;
@@ -106,8 +110,10 @@ export interface paths {
      * Delete the signed-in user's account (proposed)
      * @description PROPOSED — not in the spec's endpoint list (see docs/decisions.md).
      *     Deactivates the account and signs out every device immediately. Permanent deletion
-     *     happens 30 days later; signing in again before then cancels it. Records the law requires
-     *     us to keep (orders, ledger) are retained.
+     *     happens 30 days later. Records the law requires us to keep (orders, ledger) are retained.
+     *     F13 (proposed): needs `X-Step-Up-Token` (OTP step-up) and no blockers (GET
+     *     /v1/me/deletion); signing in during the waiting period no longer cancels on its own,
+     *     POST /v1/me/deletion/cancel does.
      */
     delete: operations['deleteMe'];
     options?: never;
@@ -133,6 +139,8 @@ export interface paths {
      * Upgrade the signed-in buyer to a seller
      * @description One tap, no approval, no re-login. Idempotent: calling it again returns the same user.
      *     The current access token stays valid; roles are always read from the returned user.
+     *     PROPOSED (F13): the Seller agreement and the Prohibited items policy must be accepted,
+     *     here (`acceptances`) or earlier; otherwise 409 ACCEPTANCE_REQUIRED.
      */
     post: operations['becomeSeller'];
     delete?: never;
@@ -176,10 +184,271 @@ export interface paths {
     put?: never;
     /**
      * Request a copy of the user's data (proposed)
-     * @description PROPOSED. Queues an export; the user is emailed a download link when it is ready.
-     *     Idempotent while a request is pending.
+     * @description PROPOSED. Queues an export: pending, then ready with a short-lived link (F13: 15
+     *     minutes), then expired. A new request while one is pending is EXPORT_IN_PROGRESS.
      */
     post: operations['requestDataExport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/documents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The legal documents and their current versions (proposed, F13)
+     * @description PROPOSED (F13). Public (sign-up shows them before there is an account). With a token,
+     *     `acceptedVersion` is the version this user last accepted. `draft` stays true until the
+     *     lawyer has reviewed the text: the app shows a "DRAFT, pending legal review" banner.
+     */
+    get: operations['listLegalDocuments'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/documents/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One legal document, its text and version (proposed, F13)
+     * @description PROPOSED (F13). Public. The text is structured (headings and paragraphs) so the app
+     *     renders it without a Markdown library; the app never has its own legal text.
+     *     `changeSummary` says in a few lines what changed from the previous version.
+     */
+    get: operations['getLegalDocument'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/required': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Documents this user still has to accept (proposed, F13)
+     * @description PROPOSED (F13). Empty when everything is accepted. When not empty the app shows a
+     *     blocking screen (Accept, or Sign out). The server also refuses actions that need a
+     *     document (becoming a seller, creating a store) with ACCEPTANCE_REQUIRED.
+     */
+    get: operations['getRequiredLegal'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/acceptances': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** This user's acceptance record (proposed, F13) */
+    get: operations['listMyLegalAcceptances'];
+    put?: never;
+    /**
+     * Record that the user accepted documents (proposed, F13)
+     * @description PROPOSED (F13). The server records the time and the device (from the session); the app
+     *     sends the versions it showed and its own version. An old version is refused with
+     *     ACCEPTANCE_REQUIRED and the current versions in `details.documents`.
+     */
+    post: operations['acceptLegalDocuments'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/consents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Optional consents (proposed, F13)
+     * @description PROPOSED (F13). Only optional uses of data; everything needed to run the service is
+     *     covered by the Terms and Privacy policy. The server sends each consent's text.
+     */
+    get: operations['getConsents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Turn optional consents on or off (proposed, F13) */
+    patch: operations['updateConsents'];
+    trace?: never;
+  };
+  '/v1/me/verification': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My identity tier, payout limit and checks (proposed, F13)
+     * @description PROPOSED (F13). The server decides the tier, the limit, what counts towards it and what
+     *     the next tier needs. `limit.progressPercent` is the server's; the app does no maths.
+     *     The BVN or NIN is only ever returned masked.
+     */
+    get: operations['getVerification'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/tier1': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check a BVN or NIN (proposed, F13)
+     * @description PROPOSED (F13). The server sends the number and date of birth to the identity vendor
+     *     (behind one IdentityVerifier interface) and compares the name with the profile and the
+     *     payout account. The number is never stored by the app and never returned in full.
+     *     A limited number of failed attempts per day (KYC_ATTEMPTS_EXCEEDED, with
+     *     `details.retryAt`). A vendor outage does not count as an attempt.
+     */
+    post: operations['startTier1Verification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/documents/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pre-signed upload for a Tier 2 document (proposed, F13)
+     * @description PROPOSED (F13). Same pattern as store images: the app PUTs the file to `uploadUrl`, then
+     *     attaches it with POST /v1/me/verification/documents. JPEG, PNG or PDF, up to 10 MB.
+     *     Files are private: only the KYC reviewers open them, through audited signed URLs.
+     */
+    post: operations['requestVerificationUpload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/documents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Attach an uploaded Tier 2 document (proposed, F13)
+     * @description PROPOSED (F13). Replaces an earlier upload of the same kind (unless approved).
+     */
+    post: operations['attachVerificationDocument'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/tier2': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the Tier 2 documents for review (proposed, F13)
+     * @description PROPOSED (F13). Every required document must be attached. A person reviews them.
+     */
+    post: operations['submitTier2Verification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/deletion': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What deleting the account means, and what blocks it (proposed, F13)
+     * @description PROPOSED (F13). `blockers` must all be cleared before DELETE /v1/me is accepted (open
+     *     orders, open disputes, unpaid earnings, a pending payout). `scheduled` is set during
+     *     the waiting period.
+     */
+    get: operations['getDeletion'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/deletion/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a scheduled deletion (proposed, F13)
+     * @description PROPOSED (F13). Signing in during the waiting period no longer cancels on its own.
+     */
+    post: operations['cancelDeletion'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3011,6 +3280,121 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/v1/kyc': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * KYC review queue (proposed, F13)
+     * @description PROPOSED (F13). Manual-review Tier 1 checks and Tier 2 document cases. Finance and
+     *     super-admin (`kyc.view`). Numbers are masked.
+     */
+    get: operations['adminListKyc'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One KYC case (proposed, F13) */
+    get: operations['adminGetKyc'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a KYC case (proposed, F13)
+     * @description PROPOSED (F13). `kyc.decide`. The seller's tier goes up at once. Audited.
+     */
+    post: operations['adminApproveKyc'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject a KYC case with a note the seller sees (proposed, F13) */
+    post: operations['adminRejectKyc'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/documents/{documentId}/url': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A short-lived signed URL to open a KYC document (proposed, F13)
+     * @description PROPOSED (F13). `kyc.view` and a reason. Audited (`kyc.document_open`). 5 minutes.
+     */
+    post: operations['adminKycDocumentUrl'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/reveal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reveal the full BVN or NIN for 60 seconds (proposed, F13)
+     * @description PROPOSED (F13). `kyc.reveal` and a reason. Audited; the value is never logged.
+     */
+    post: operations['adminKycReveal'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/v1/disputes/{id}/decide': {
     parameters: {
       query?: never;
@@ -3049,6 +3433,15 @@ export interface components {
        *     ALREADY_OWNED → `entitlementId`; REFUND_ALREADY_REQUESTED → `disputeId`.
        */
       details?: {
+        /** @description ACCEPTANCE_REQUIRED (F13) — what to accept. */
+        documents?: components['schemas']['LegalDocumentSummary'][];
+        /** @description DELETION_BLOCKED (F13). */
+        blockers?: components['schemas']['DeletionBlocker'][];
+        /**
+         * Format: date-time
+         * @description KYC_ATTEMPTS_EXCEEDED (F13) — when to try again.
+         */
+        retryAt?: string;
         disputeId?: string;
         currentPrice?: components['schemas']['Money'];
         entitlementId?: string;
@@ -3988,6 +4381,10 @@ export interface components {
       data: components['schemas']['SearchSuggestion'][];
       nextCursor: null;
     };
+    /**
+     * @description F13 (proposed): `deletesAt` is set while the account is in the deletion waiting period
+     *     (the app shows a banner with Cancel deletion).
+     */
     Me: {
       id: string;
       /** @description Null until the user picks one during onboarding. */
@@ -4008,6 +4405,11 @@ export interface components {
       store: components['schemas']['StoreSummary'] | null;
       /** Format: date-time */
       createdAt: string;
+      /**
+       * Format: date-time
+       * @description PROPOSED (F13). Set during the deletion waiting period.
+       */
+      deletesAt?: string | null;
     };
     /**
      * @description 3–20 characters, starts with a letter, lowercase a–z, 0–9 and underscore.
@@ -4059,6 +4461,12 @@ export interface components {
       code: string;
       /** @description Random ID generated once per install and kept in secure storage. */
       deviceId: string;
+      /**
+       * @description PROPOSED (F13). New accounts only: the Terms and Privacy policy versions the user
+       *     ticked. Ignored for existing accounts.
+       */
+      acceptances?: components['schemas']['LegalAcceptanceItem'][];
+      appVersion?: string;
     };
     TokenPair: {
       /** @description Valid for 15 minutes. */
@@ -4100,9 +4508,18 @@ export interface components {
     };
     DataExport: {
       /** @enum {string} */
-      status: 'none' | 'requested' | 'ready';
+      status: 'none' | 'pending' | 'ready' | 'expired';
       /** Format: date-time */
       requestedAt: string | null;
+      /** Format: date-time */
+      readyAt: string | null;
+      /**
+       * Format: uri
+       * @description Only while ready. Short-lived; never stored by the app.
+       */
+      url: string | null;
+      /** Format: date-time */
+      expiresAt: string | null;
     };
     Category: {
       id: string;
@@ -5165,6 +5582,7 @@ export interface components {
       | 'reports'
       | 'lists'
       | 'disputes'
+      | 'kyc'
       | 'payouts'
       | 'ledger'
       | 'adjustments'
@@ -5206,7 +5624,10 @@ export interface components {
       | 'name_claims.decide'
       | 'disputes.view'
       | 'disputes.note'
-      | 'disputes.decide';
+      | 'disputes.decide'
+      | 'kyc.view'
+      | 'kyc.decide'
+      | 'kyc.reveal';
     AdminActor: {
       id: string;
       name: string;
@@ -5317,7 +5738,294 @@ export interface components {
       /** Format: date-time */
       at: string;
     };
+    /** @enum {string} */
+    LegalDocumentId: 'terms' | 'privacy' | 'seller_agreement' | 'prohibited_items';
+    LegalDocumentSummary: {
+      id: components['schemas']['LegalDocumentId'];
+      title: string;
+      version: number;
+      /** Format: date */
+      effectiveDate: string;
+      /** @description True until the lawyer has reviewed it. Show "DRAFT, pending legal review". */
+      draft: boolean;
+      /** @description The version this user last accepted (null when signed out or never). */
+      acceptedVersion: number | null;
+      /** Format: date-time */
+      acceptedAt: string | null;
+    };
+    LegalDocumentList: {
+      data: components['schemas']['LegalDocumentSummary'][];
+    };
+    LegalSection: {
+      heading: string | null;
+      paragraphs: string[];
+    };
+    LegalDocument: {
+      id: components['schemas']['LegalDocumentId'];
+      title: string;
+      version: number;
+      /** Format: date */
+      effectiveDate: string;
+      draft: boolean;
+      /** @description What changed from the previous version (null for version 1). */
+      changeSummary: string | null;
+      sections: components['schemas']['LegalSection'][];
+    };
+    LegalRequirement: {
+      /** @enum {string} */
+      reason: 'new_account' | 'seller' | 'new_version';
+      document: components['schemas']['LegalDocumentSummary'];
+      changeSummary: string | null;
+    };
+    LegalRequired: {
+      data: components['schemas']['LegalRequirement'][];
+    };
+    LegalAcceptanceItem: {
+      documentId: components['schemas']['LegalDocumentId'];
+      version: number;
+    };
+    LegalAcceptanceRequest: {
+      acceptances: components['schemas']['LegalAcceptanceItem'][];
+      appVersion: string;
+    };
+    LegalAcceptance: {
+      documentId: components['schemas']['LegalDocumentId'];
+      title: string;
+      version: number;
+      /**
+       * Format: date-time
+       * @description Recorded by the server.
+       */
+      acceptedAt: string;
+      appVersion: string | null;
+      /** @description The session's device, recorded by the server. */
+      device: string | null;
+    };
+    LegalAcceptanceList: {
+      data: components['schemas']['LegalAcceptance'][];
+    };
+    /** @enum {string} */
+    ConsentKey: 'marketing' | 'personalisation';
+    Consent: {
+      key: components['schemas']['ConsentKey'];
+      title: string;
+      description: string;
+      granted: boolean;
+      /** Format: date-time */
+      updatedAt: string | null;
+    };
+    ConsentList: {
+      data: components['schemas']['Consent'][];
+    };
+    ConsentUpdate: {
+      /** @description Only the keys being changed. */
+      consents: {
+        marketing?: boolean;
+        personalisation?: boolean;
+      };
+    };
+    /** @enum {integer} */
+    VerificationTier: 0 | 1 | 2;
+    /** @enum {string} */
+    Tier1Status: 'not_started' | 'verified' | 'manual_review' | 'rejected';
+    /** @enum {string} */
+    VerificationDocumentKind: 'government_id' | 'proof_of_address' | 'cac_certificate';
+    /** @enum {string} */
+    VerificationDocumentStatus: 'missing' | 'uploaded' | 'in_review' | 'approved' | 'rejected';
+    Verification: {
+      tier: components['schemas']['VerificationTier'];
+      /** @example Tier 0 */
+      tierName: string;
+      /** @description What this tier allows, from the server. */
+      allows: string;
+      /** @description The payout limit and use. Null when the tier has no Nexa limit. */
+      limit: null | {
+        amount: components['schemas']['Money'];
+        used: components['schemas']['Money'];
+        /** @enum {string} */
+        period: 'total' | 'month';
+        /** @example in total */
+        periodLabel: string;
+        /** @description Computed by the server (the app does no maths). */
+        progressPercent: number;
+        reached: boolean;
+      };
+      /** @description What the next tier needs and unlocks. Null at the top tier. */
+      nextTier: null | {
+        tier: components['schemas']['VerificationTier'];
+        tierName: string;
+        unlocks: string;
+        requirements: string[];
+      };
+      tier1: {
+        status: components['schemas']['Tier1Status'];
+        /** @enum {string|null} */
+        idType: 'bvn' | 'nin' | null;
+        /** @example •••••••0001 */
+        maskedNumber: string | null;
+        attemptsLeft: number;
+        /**
+         * Format: date-time
+         * @description Set when today's attempts are used up.
+         */
+        retryAt: string | null;
+        /** @description Manual review, e.g. "within 24 hours". */
+        reviewEta: string | null;
+        /** @description The server's words for the current state (e.g. why it was rejected). */
+        message: string | null;
+      };
+      tier2: {
+        /**
+         * @description unavailable until Tier 1 is verified.
+         * @enum {string}
+         */
+        status:
+          'not_started' | 'collecting' | 'in_review' | 'approved' | 'rejected' | 'unavailable';
+        documents: components['schemas']['VerificationDocument'][];
+        /** @description The reviewer's note to the seller. */
+        note: string | null;
+      };
+      /** @description Selfie or liveness check, from the vendor's SDK later. Not built. */
+      liveness: {
+        required: boolean;
+        /** @enum {string} */
+        status: 'not_available' | 'pending' | 'passed' | 'failed';
+      };
+      history: components['schemas']['VerificationEvent'][];
+    };
+    VerificationDocument: {
+      kind: components['schemas']['VerificationDocumentKind'];
+      title: string;
+      hint: string;
+      optional: boolean;
+      status: components['schemas']['VerificationDocumentStatus'];
+      fileName: string | null;
+      rejectionReason: string | null;
+      /** Format: date-time */
+      updatedAt: string | null;
+    };
+    VerificationEvent: {
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      type:
+        | 'tier1_verified'
+        | 'tier1_failed'
+        | 'tier1_manual_review'
+        | 'tier1_rejected'
+        | 'tier2_submitted'
+        | 'tier2_approved'
+        | 'tier2_rejected';
+      tier: components['schemas']['VerificationTier'];
+      note: string | null;
+    };
+    Tier1Request: {
+      /** @enum {string} */
+      idType: 'bvn' | 'nin';
+      /** @description Never logged, never stored by the app. */
+      number: string;
+      /** Format: date */
+      dateOfBirth: string;
+    };
+    VerificationUploadRequest: {
+      kind: components['schemas']['VerificationDocumentKind'];
+      /** @enum {string} */
+      contentType: 'image/jpeg' | 'image/png' | 'application/pdf';
+      sizeBytes: number;
+    };
+    VerificationDocumentAttach: {
+      kind: components['schemas']['VerificationDocumentKind'];
+      uploadId: string;
+      fileName?: string;
+    };
+    DeletionBlocker: {
+      /** @enum {string} */
+      reason: 'open_orders' | 'open_disputes' | 'unpaid_earnings' | 'pending_payout';
+      message: string;
+      /** @description Where the app sends the user to fix it (an app route). */
+      target: string;
+    };
+    DeletionInfo: {
+      waitingPeriodDays: number;
+      deleted: string[];
+      kept: string[];
+      blockers: components['schemas']['DeletionBlocker'][];
+      scheduled: null | components['schemas']['AccountDeletion'];
+    };
+    /** @enum {string} */
+    KycCaseKind: 'tier1_manual' | 'tier2';
+    KycCase: {
+      id: string;
+      kind: components['schemas']['KycCaseKind'];
+      /** @enum {string} */
+      status: 'pending' | 'approved' | 'rejected';
+      user: {
+        userId: string;
+        name: string;
+        storeName: string | null;
+      };
+      tierBefore: components['schemas']['VerificationTier'];
+      /** @enum {string|null} */
+      idType: 'bvn' | 'nin' | null;
+      maskedNumber: string | null;
+      /** @description Masked (year only) until revealed. */
+      dateOfBirth: string | null;
+      /** @description Profile or payout-account name the vendor's name was compared with. */
+      nameOnRecord: string | null;
+      /** @description The name the identity vendor returned. */
+      vendorName: string | null;
+      /** @description Why it needs a person (vendor's words, no raw data). */
+      vendorResult: string | null;
+      documents: {
+        id: string;
+        kind: components['schemas']['VerificationDocumentKind'];
+        title: string;
+        fileName: string | null;
+        contentType: string;
+        status: components['schemas']['VerificationDocumentStatus'];
+      }[];
+      decision: null | {
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+        sellerNote: string | null;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      version: number;
+      can: {
+        decide: boolean;
+        reveal: boolean;
+      };
+    };
+    KycCasePage: {
+      data: components['schemas']['KycCase'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    KycRejectRequest: {
+      reason: string;
+      sellerNote: string;
+      expectedVersion: number;
+    };
+    KycDocumentLink: {
+      /** Format: uri */
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    /** @description F13 facts on the user detail page. */
+    AdminUserCompliance: {
+      tier: components['schemas']['VerificationTier'];
+      tierHistory: components['schemas']['VerificationEvent'][];
+      acceptances: components['schemas']['LegalAcceptance'][];
+      consents: components['schemas']['Consent'][];
+      /** Format: date-time */
+      deletesAt: string | null;
+    };
     AdminUserDetail: components['schemas']['AdminUserSummary'] & {
+      compliance: components['schemas']['AdminUserCompliance'];
       /** @description The payout account, masked (sellers only). */
       bankAccount: {
         bankName: string;
@@ -5353,7 +6061,7 @@ export interface components {
     };
     AdminRevealedValue: {
       /** @enum {string} */
-      field: 'phone' | 'email' | 'bank_account';
+      field: 'phone' | 'email' | 'bank_account' | 'id_number';
       value: string;
       /**
        * Format: date-time
@@ -5427,7 +6135,8 @@ export interface components {
       | 'keyword'
       | 'reserved_name'
       | 'name_claim'
-      | 'dispute';
+      | 'dispute'
+      | 'kyc_case';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -5817,6 +6526,34 @@ export interface components {
     };
   };
   responses: {
+    /** @description Legal documents must be accepted first (F13, proposed) */
+    AcceptanceRequired: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "ACCEPTANCE_REQUIRED",
+         *       "message": "Please accept the Terms of service and the Privacy policy to continue.",
+         *       "details": {
+         *         "documents": [
+         *           {
+         *             "id": "terms",
+         *             "title": "Terms of service",
+         *             "version": 1,
+         *             "effectiveDate": "2026-12-01",
+         *             "draft": true,
+         *             "acceptedVersion": null,
+         *             "acceptedAt": null
+         *           }
+         *         ]
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description The request was invalid */
     ValidationError: {
       headers: {
@@ -6273,6 +7010,7 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      409: components['responses']['AcceptanceRequired'];
       429: components['responses']['RateLimited'];
       500: components['responses']['InternalError'];
       /** @description Sign-ups are switched off (F12 kill switch). Existing accounts still sign in. */
@@ -6399,7 +7137,9 @@ export interface operations {
   deleteMe: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        'X-Step-Up-Token': string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -6431,6 +7171,45 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
+      /** @description The OTP step-up is missing or expired */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "STEP_UP_REQUIRED",
+           *       "message": "Confirm it’s you with the code we send to your phone."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Something must be finished first */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "DELETION_BLOCKED",
+           *       "message": "Finish these first, then delete your account.",
+           *       "details": {
+           *         "blockers": [
+           *           {
+           *             "reason": "open_orders",
+           *             "message": "You have 1 order that isn’t finished yet.",
+           *             "target": "/orders"
+           *           }
+           *         ]
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       500: components['responses']['InternalError'];
     };
   };
@@ -6491,7 +7270,26 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        /**
+         * @example {
+         *       "acceptances": [
+         *         {
+         *           "documentId": "seller_agreement",
+         *           "version": 1
+         *         },
+         *         {
+         *           "documentId": "prohibited_items",
+         *           "version": 1
+         *         }
+         *       ],
+         *       "appVersion": "1.0.0"
+         *     }
+         */
+        'application/json': components['schemas']['LegalAcceptanceRequest'];
+      };
+    };
     responses: {
       /** @description The updated user, now with the seller role */
       200: {
@@ -6503,6 +7301,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      409: components['responses']['AcceptanceRequired'];
       500: components['responses']['InternalError'];
     };
   };
@@ -6565,8 +7364,11 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "status": "requested",
-           *       "requestedAt": "2026-11-28T10:00:00Z"
+           *       "status": "ready",
+           *       "requestedAt": "2026-11-28T10:00:00Z",
+           *       "readyAt": "2026-11-28T10:00:05Z",
+           *       "url": "https://exports.nexahub.ng/exp_01J0/data.zip?expires=1764324905&signature=abc",
+           *       "expiresAt": "2026-11-28T10:15:05Z"
            *     }
            */
           'application/json': components['schemas']['DataExport'];
@@ -6592,15 +7394,618 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "status": "requested",
-           *       "requestedAt": "2026-11-28T10:00:00Z"
+           *       "status": "pending",
+           *       "requestedAt": "2026-11-28T10:00:00Z",
+           *       "readyAt": null,
+           *       "url": null,
+           *       "expiresAt": null
            *     }
            */
           'application/json': components['schemas']['DataExport'];
         };
       };
       401: components['responses']['Unauthenticated'];
+      /** @description An export is already being prepared */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "EXPORT_IN_PROGRESS",
+           *       "message": "We’re still preparing your last request. It’ll be ready in a moment."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       429: components['responses']['RateLimited'];
+    };
+  };
+  listLegalDocuments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The documents */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "terms",
+           *           "title": "Terms of service",
+           *           "version": 1,
+           *           "effectiveDate": "2026-12-01",
+           *           "draft": true,
+           *           "acceptedVersion": 1,
+           *           "acceptedAt": "2026-12-02T09:00:00Z"
+           *         },
+           *         {
+           *           "id": "privacy",
+           *           "title": "Privacy policy",
+           *           "version": 2,
+           *           "effectiveDate": "2026-12-10",
+           *           "draft": true,
+           *           "acceptedVersion": 1,
+           *           "acceptedAt": "2026-12-02T09:00:00Z"
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['LegalDocumentList'];
+        };
+      };
+    };
+  };
+  getLegalDocument: {
+    parameters: {
+      query?: {
+        /** @description An older version; the current one by default. */
+        version?: number;
+      };
+      header?: never;
+      path: {
+        id: components['schemas']['LegalDocumentId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "id": "terms",
+           *       "title": "Terms of service",
+           *       "version": 2,
+           *       "effectiveDate": "2026-12-10",
+           *       "draft": true,
+           *       "changeSummary": "We explain how refunds of digital products work in more detail.",
+           *       "sections": [
+           *         {
+           *           "heading": "1. Who we are",
+           *           "paragraphs": [
+           *             "PLACEHOLDER TEXT — the lawyer's text replaces this."
+           *           ]
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['LegalDocument'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getRequiredLegal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What to accept */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "reason": "new_version",
+           *           "document": {
+           *             "id": "terms",
+           *             "title": "Terms of service",
+           *             "version": 2,
+           *             "effectiveDate": "2026-12-10",
+           *             "draft": true,
+           *             "acceptedVersion": 1,
+           *             "acceptedAt": "2026-12-02T09:00:00Z"
+           *           },
+           *           "changeSummary": "We explain how refunds of digital products work in more detail."
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['LegalRequired'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listMyLegalAcceptances: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every acceptance, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalAcceptanceList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  acceptLegalDocuments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "acceptances": [
+         *         {
+         *           "documentId": "terms",
+         *           "version": 2
+         *         }
+         *       ],
+         *       "appVersion": "1.0.0"
+         *     }
+         */
+        'application/json': components['schemas']['LegalAcceptanceRequest'];
+      };
+    };
+    responses: {
+      /** @description Recorded */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalAcceptanceList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['AcceptanceRequired'];
+    };
+  };
+  getConsents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The consents */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "key": "marketing",
+           *           "title": "Offers and news",
+           *           "description": "Messages about offers and new features by SMS, WhatsApp or email.",
+           *           "granted": false,
+           *           "updatedAt": null
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['ConsentList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateConsents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "consents": {
+         *         "marketing": true
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['ConsentUpdate'];
+      };
+    };
+    responses: {
+      /** @description The consents after the change (recorded with the time) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentList'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getVerification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Verification status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  startTier1Verification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "idType": "bvn",
+         *       "number": "22200000001",
+         *       "dateOfBirth": "1994-05-12"
+         *     }
+         */
+        'application/json': components['schemas']['Tier1Request'];
+      };
+    };
+    responses: {
+      /** @description Verified, or sent to manual review (`tier1.status`) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      /** @description The number is not valid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      /** @description Already verified elsewhere */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "KYC_ALREADY_USED",
+           *       "message": "This BVN is already linked to another Nexa Hub account. Contact support if it’s yours."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The details don't match */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Too many failed attempts today */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "KYC_ATTEMPTS_EXCEEDED",
+           *       "message": "You’ve used all 3 attempts for today. Try again tomorrow.",
+           *       "details": {
+           *         "retryAt": "2026-12-04T00:00:00+01:00"
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The identity service is down (try later; not counted) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "KYC_VENDOR_DOWN",
+           *       "message": "We can’t check identities right now. Please try again in a few minutes."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  requestVerificationUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "proof_of_address",
+         *       "contentType": "application/pdf",
+         *       "sizeBytes": 482113
+         *     }
+         */
+        'application/json': components['schemas']['VerificationUploadRequest'];
+      };
+    };
+    responses: {
+      /** @description Where to upload the file */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UploadTicket'];
+        };
+      };
+      /** @description The file type or size is not allowed */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "FILE_TOO_LARGE",
+           *       "message": "Documents can be up to 10 MB."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  attachVerificationDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "proof_of_address",
+         *       "uploadId": "upl_01J0KYCPOA"
+         *     }
+         */
+        'application/json': components['schemas']['VerificationDocumentAttach'];
+      };
+    };
+    responses: {
+      /** @description The verification status with the document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      /** @description Tier 2 needs Tier 1 first, or the case is already in review */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_STATE",
+           *       "message": "Verify your BVN or NIN first."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  submitTier2Verification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description In review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      /** @description Something is missing */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_STATE",
+           *       "message": "Add your proof of address first."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getDeletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deletion facts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "waitingPeriodDays": 30,
+           *       "deleted": [
+           *         "Your profile",
+           *         "photo and username",
+           *         "Your store and products",
+           *         "Your chats and saved items"
+           *       ],
+           *       "kept": [
+           *         "Orders and payment records (kept 6 years by law)",
+           *         "Earnings and payout records"
+           *       ],
+           *       "blockers": [
+           *         {
+           *           "reason": "unpaid_earnings",
+           *           "message": "You have ₦12,400 in earnings that hasn’t been paid out yet.",
+           *           "target": "/seller/earnings"
+           *         }
+           *       ],
+           *       "scheduled": null
+           *     }
+           */
+          'application/json': components['schemas']['DeletionInfo'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  cancelDeletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cancelled; the account is active again */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Me'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description Nothing to cancel */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_STATE",
+           *       "message": "Your account isn’t scheduled for deletion."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   checkUsername: {
@@ -11348,6 +12753,185 @@ export interface operations {
       401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
+    };
+  };
+  adminListKyc: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'approved' | 'rejected';
+        kind?: 'tier1_manual' | 'tier2';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cases, oldest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCasePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetKyc: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The case */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCase'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminApproveKyc: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCase'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRejectKyc: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "The bill is older than three months.",
+         *       "sellerNote": "Upload a utility bill or bank statement from the last three months.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['KycRejectRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCase'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminKycDocumentUrl: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonOnly'];
+      };
+    };
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycDocumentLink'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminKycReveal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonOnly'];
+      };
+    };
+    responses: {
+      /** @description The value, until `expiresAt` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRevealedValue'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
     };
   };
   adminDecideDispute: {
