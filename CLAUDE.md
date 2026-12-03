@@ -23,7 +23,8 @@ expo-local-authentication, expo-image-picker, @hookform/resolvers, expo-image-ma
 expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-qrcode-svg,
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
-react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient). Local native module:
+react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
+(only via `lib/haptics.ts`). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. **No new libraries without asking first.**
 
@@ -38,8 +39,9 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition).
 **In progress: UI/UX polish** (owner's brief, 2026-12-03; four phases, stop for review after
 each). Phase 1 done (brand black/white/chrome, Nexa Bogle + Black Ops One via `AccentText`,
-light/dark tokens, Design tab, `docs/design/ui-audit.md`). Next: Phase 2 (motion, haptics,
-components), Phase 3 (screens), Phase 4 (quality checks + a "Design rules" section here).
+light/dark tokens, Design tab, `docs/design/ui-audit.md`). Phase 2 done (`useMotion`,
+`lib/haptics.ts` + Profile → Vibration, polished components on the Components screen).
+Next: Phase 3 (screens), Phase 4 (quality checks + a "Design rules" section here).
 Paused: **F12 Admin panel** (`apps/admin`, not started; brief summarised in
 `docs/decisions.md`): show the plan and wait for approval, then build Part A only and stop.
 F11 phone measurements are still owed (`docs/performance-f11.md`).

@@ -19,7 +19,7 @@ export function StatusIcon({
   size?: number;
 }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
+    <Svg width={size} height={size} viewBox="0 0 24 24">
       <Circle cx={12} cy={12} r={11} fill={color} />
       {kind === 'success' ? (
         <Path

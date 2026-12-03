@@ -43,7 +43,7 @@ export function FollowButton({
           following ? (
             <Animated.View key="check" entering={m.entering('pop')}>
               {/* SVG, not an icon font: no stray glyph in the button's text */}
-              <Svg width={14} height={14} viewBox="0 0 24 24" accessible={false}>
+              <Svg width={14} height={14} viewBox="0 0 24 24">
                 <Path
                   d="M5 12.5l4.5 4.5L19 7.5"
                   stroke={colors.text}

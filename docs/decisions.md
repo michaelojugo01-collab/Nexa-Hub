@@ -2,6 +2,66 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — UI/UX polish, Phase 2: motion, haptics and components
+
+1. **Motion:** Reanimated 4.7 on the UI thread, transform and opacity only (the Input focus
+   ring is an overlay that fades, not a border-colour animation; the segmented indicator's
+   width is set once from layout, only its position moves). One helper,
+   `lib/motion/use-motion.ts` (`useMotion()`): timings, springs, enter/exit builders, list
+   stagger (first 6 items, 30 ms apart). Every animation passes `reduceMotion: Never` so that
+   **we** decide: with Reduce Motion on there is no scaling, sliding, shaking, sheen or
+   shimmer, only quick crossfades. Components screen has a Phone / Reduced / Full preview.
+   State changes use shared values + `withTiming`/`withSpring` (Reanimated's CSS transitions
+   were not needed).
+2. **Haptics** (`expo-haptics`, approved): only through `lib/haptics.ts`: tap (primary
+   button), selection (tab, segment, toggle, chip, copy), success, error (a new field error,
+   a wrong code). Never on scroll. **Profile → Vibration** turns it off (saved on the phone,
+   `display-prefs.json`). Success haptics for payment success, publish and first sale are
+   wired with those moments in Phase 3.
+3. **Components** (all states on the Components screen, light and dark):
+   - Button: pill, 40/48/56 tall (sm gets a 48 touch area via hitSlop), Nexa Bogle capitals
+     with spacing, press scale 0.97 on the snappy spring, chrome sheen on primary, loading
+     keeps the width, `success` check; new `destructive` variant (error colour, for delete
+     and irreversible actions only).
+   - Input: label style, chrome focus ring (150 ms), helper/error fade in, shake + buzz on a
+     new error, `kind` presets (keyboard, autofill, capitalisation), clear button, password
+     show/hide. OTP boxes: pop per digit, row shake on error, chrome flash on `success`.
+   - Card/ProductCard press scale; product images fade in over the muted surface (no
+     blurhash: the API has none).
+   - Sheet: own build on Reanimated + Gesture Handler (no new library needed): spring in,
+     drag the top bar to close, optional snap points, keyboard-aware, backdrop fades (the
+     Modal's own fade, also the exit).
+   - Toast: drops in from the top, swipe up/sideways to dismiss, auto-hide, **queued** (max
+     3 waiting, no repeats of the same text).
+   - Skeleton: chrome shimmer from **one shared clock** for all blocks on screen (still under
+     Reduce Motion), plus presets (text, product card, list row) and `Appear` for the
+     crossfade to content. Screens already draw shaped skeletons; Phase 3 tidies each.
+   - New core components (the brief asked for them): Toggle (the platform switch, themed:
+     "on" is the primary contrast colour, never Android's teal), SegmentedControl (sliding
+     chrome indicator), Chip, SelectionMark (radio/checkbox mark), IconButton (48 × 48),
+     CopyButton (icon → check + "Copied" for 2 s), FollowButton (check pops in),
+     RefreshControl (chrome spinner), AnimatedAmount.
+   - **AnimatedAmount does no maths on money:** instead of counting through numbers, the
+     characters of the server's formatted figure roll into place (odometer), so every frame
+     shows the old or the new server figure. Respects Hide amounts and Reduce Motion.
+     `features/earnings/Amount.tsx` takes `animated` (used on hero figures in Phase 3).
+   - Status badges always show a drawn mark (✓ clock ! i) with the words; marks are SVG so
+     no stray characters end up in the badge's text. Count badges on tabs are primary
+     contrast, not red. Tab icons fill and grow slightly when selected.
+   - EmptyState/ErrorState: our own SVG drawings (box, search, messages, bell, books, receipt,
+     offline cloud, torn page; any other icon on a raised card), monochrome with one chrome
+     stroke and sparkle; titles in `heading`, one action.
+4. **Swapped in across screens now** (no behaviour change): every Switch → Toggle, every
+   RefreshControl → ours, StoreHeader and store search rows → FollowButton, order reference
+   and "Copy link" → CopyButton, analytics range chips → Chip. Other ad-hoc radios, chips and
+   icon buttons move to the shared ones screen by screen in Phase 3.
+5. Root layout is wrapped in `GestureHandlerRootView` (toast swipe). Jest loads Gesture
+   Handler's own mocks (`jest.config.js`) and stubs its UI-runtime install
+   (`jest.setup.ts`); `expo-haptics` is mocked and recorded.
+6. Screenshots: `docs/design/phase2/` (web build of the Components screen, dark and light).
+   **Owed by the owner, on a phone:** press feel (scale, sheen, haptics), the Sheet drag,
+   toast swipe, and the shimmer's cost on a low-end Android (Phase 4 measures it).
+
 ## 2026-12-03 — UI/UX polish, Phase 1: brand, fonts and design tokens (owner's brief)
 
 A visual and interaction pass in four phases, each stopping for review (1 audit and

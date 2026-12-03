@@ -78,7 +78,7 @@ export function Chip({
           disabled && 'opacity-40',
         )}>
         {selected && !onRemove ? (
-          <Svg width={14} height={14} viewBox="0 0 24 24" accessible={false}>
+          <Svg width={14} height={14} viewBox="0 0 24 24">
             <Path
               d="M5 12.5l4.5 4.5L19 7.5"
               stroke={tone}
@@ -95,7 +95,7 @@ export function Chip({
           {label}
         </Text>
         {onRemove ? (
-          <Svg width={14} height={14} viewBox="0 0 24 24" accessible={false}>
+          <Svg width={14} height={14} viewBox="0 0 24 24">
             <Path d="M7 7l10 10M17 7L7 17" stroke={tone} strokeWidth={2.4} strokeLinecap="round" />
           </Svg>
         ) : null}
