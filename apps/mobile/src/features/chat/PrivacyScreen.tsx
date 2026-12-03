@@ -55,13 +55,13 @@ export function PrivacyScreen() {
             testID="privacy-error"
           />
         ) : (
-          <View className="gap-3 p-4" testID="privacy-loading">
+          <View className="gap-3 px-5 py-4" testID="privacy-loading">
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-32 w-full" />
           </View>
         )
       ) : (
-        <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
+        <ScrollView contentContainerClassName="gap-4 px-5 pt-4 pb-10">
           <Card className="flex-row items-center gap-3">
             <View className="flex-1 gap-1">
               <Text className="text-base font-display text-text">{copy.privacy.readReceipts}</Text>

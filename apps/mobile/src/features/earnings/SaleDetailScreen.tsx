@@ -55,14 +55,14 @@ export function SaleDetailScreen() {
       />
       {!t ? (
         tx.isPending ? (
-          <View className="p-4">
+          <View className="px-5 py-4">
             <Skeleton className="h-40 w-full" />
           </View>
         ) : (
           <EmptyState title={copy.sale.notFound} testID="sale-detail-missing" />
         )
       ) : (
-        <View className="gap-4 p-4">
+        <View className="gap-4 px-5 py-4">
           <Card className="gap-3">
             {t.order ? (
               <Text className="text-base font-display text-text">{t.order.productTitle}</Text>

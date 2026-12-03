@@ -33,7 +33,7 @@ export function LinkRevealScreen({ item }: { item: LibraryItem }) {
         onReport={() => setReportOpen(true)}
         testID="link-header"
       />
-      <View className="flex-1 gap-4 p-4">
+      <View className="flex-1 gap-4 px-5 py-4">
         <View className="items-center gap-2 py-4">
           <View className="h-16 w-16 items-center justify-center rounded-full bg-accent-muted">
             <Ionicons name="link-outline" size={28} color={colors.text} />

@@ -59,7 +59,7 @@ export function StatementScreen() {
   return (
     <Screen padded={false} edges={['top', 'bottom']} scroll testID="statement-screen">
       <ItemHeader title={copy.statement.title} testID="statement-header" />
-      <View className="gap-4 p-4">
+      <View className="gap-4 px-5 py-4">
         <Text className="text-sm font-display text-text">{copy.statement.range}</Text>
         <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
           {(

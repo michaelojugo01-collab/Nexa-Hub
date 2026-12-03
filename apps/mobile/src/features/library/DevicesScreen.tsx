@@ -44,7 +44,7 @@ export function DevicesScreen({ entitlementId, title }: { entitlementId: string;
   return (
     <Screen padded={false} edges={['top', 'bottom']} scroll testID="devices-screen">
       <ItemHeader title="Devices" subtitle={title} testID="devices-header" />
-      <View className="gap-4 p-4">
+      <View className="gap-4 px-5 py-4">
         <Text className="text-sm text-text-muted">
           Each purchase works on up to {LIBRARY_DEVICE_LIMIT} devices, so it stays yours. A phone is
           added the first time you open the item on it.

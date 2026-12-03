@@ -32,7 +32,7 @@ export function PreferencesScreen() {
       <Stack.Screen options={{ title: copy.prefs.title }} />
       {!p ? (
         prefs.isPending ? (
-          <View className="gap-3 p-4" testID="notification-prefs-loading">
+          <View className="gap-3 px-5 py-4" testID="notification-prefs-loading">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-24 w-full" />
           </View>
@@ -46,7 +46,7 @@ export function PreferencesScreen() {
           />
         )
       ) : (
-        <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
+        <ScrollView contentContainerClassName="gap-4 px-5 pt-4 pb-10">
           {permission === 'denied' ? (
             <Card className="gap-2 bg-warning-bg" testID="notification-prefs-off">
               <Text className="text-base font-display text-text">{copy.prefs.offTitle}</Text>

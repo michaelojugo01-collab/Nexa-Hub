@@ -297,7 +297,7 @@ function MetricSection({ section }: { section: string }) {
       <TopBar title={known.title} right={<HideAmountsButton />} />
       <RangeBar />
       {catalogue.isPending ? (
-        <View className="p-4">
+        <View className="px-5 py-4">
           <Skeleton className="h-40 w-full" />
         </View>
       ) : (

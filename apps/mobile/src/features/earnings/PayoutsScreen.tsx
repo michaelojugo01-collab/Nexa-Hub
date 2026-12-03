@@ -32,7 +32,7 @@ export function PayoutsScreen() {
     <Screen padded={false} edges={['top']} testID="payouts-screen">
       <ItemHeader title={copy.payouts.title} testID="payouts-header" />
       {payouts.isPending ? (
-        <View className="gap-3 p-4" testID="payouts-loading">
+        <View className="gap-3 px-5 py-4" testID="payouts-loading">
           <Skeleton className="h-14 w-full" />
           <Skeleton className="h-14 w-full" />
         </View>
@@ -104,7 +104,7 @@ export function PayoutDetailScreen() {
       <ItemHeader title={copy.payouts.detailTitle} testID="payout-detail-header" />
       {!p ? (
         payout.isPending ? (
-          <View className="p-4">
+          <View className="px-5 py-4">
             <Skeleton className="h-40 w-full" />
           </View>
         ) : (

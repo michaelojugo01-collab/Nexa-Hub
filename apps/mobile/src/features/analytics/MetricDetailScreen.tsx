@@ -122,7 +122,7 @@ export function MetricDetailScreen() {
     return (
       <Screen padded={false} testID="metric-detail">
         <TopBar title="" />
-        <View className="p-4">
+        <View className="px-5 py-4">
           <Skeleton className="h-40 w-full" />
         </View>
       </Screen>
@@ -161,7 +161,7 @@ export function MetricDetailScreen() {
         }
       />
       <RangeBar />
-      <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
+      <ScrollView contentContainerClassName="gap-4 px-5 pt-4 pb-10">
         <View className="gap-1" testID="metric-value">
           <View className="flex-row items-center gap-2">
             <Text className="text-sm text-text-muted">{summary.data?.range.label ?? ''}</Text>

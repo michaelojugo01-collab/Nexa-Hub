@@ -1,19 +1,16 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, ErrorState, Screen, Skeleton } from '@/components';
+import { Button, ErrorState, PendingPulse, Screen, Skeleton, SuccessMark } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { useOwnProduct } from './use-own-product';
 
 /** After publishing: Share product is the main action. */
 export function ProductPublishedScreen() {
-  const { colors } = useTheme();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const product = useOwnProduct(id);
   const [sharing, setSharing] = useState(false);
@@ -41,20 +38,53 @@ export function ProductPublishedScreen() {
   const inReview = p.state === 'pending_review';
   const link = `${storeLinkLabel(p.store.slug)}/${p.slug}`;
 
+  const viewProduct = () =>
+    router.push({
+      pathname: '/product/[store]/[product]',
+      params: { store: p.store.slug, product: p.slug },
+    });
+
   return (
-    <Screen testID="product-published" edges={['top', 'bottom']} scroll>
-      <View className="items-center gap-4 pb-6 pt-16">
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-primary">
-          <Ionicons
-            name={inReview ? 'time-outline' : 'checkmark'}
-            size={40}
-            color={colors.textInverse}
+    <Screen
+      testID="product-published"
+      edges={['top', 'bottom']}
+      scroll
+      footer={
+        <View className="gap-2">
+          {inReview ? (
+            <Button
+              label="Add another product"
+              onPress={() => router.replace('/seller/products/new')}
+              fullWidth
+              testID="product-published-another"
+            />
+          ) : (
+            <Button
+              label="Share product"
+              onPress={() => setSharing(true)}
+              fullWidth
+              testID="product-published-share"
+            />
+          )}
+          <Button
+            label="Back to my store"
+            variant="ghost"
+            onPress={() => router.dismissTo('/store')}
+            fullWidth
+            testID="product-published-store"
           />
         </View>
-        <Text accessibilityRole="header" className="text-center text-2xl font-display text-text">
+      }>
+      <View className="items-center gap-4 pb-8 pt-16">
+        {inReview ? (
+          <PendingPulse icon="time-outline" testID="product-published-pending" />
+        ) : (
+          <SuccessMark size={80} testID="product-published-mark" />
+        )}
+        <Text accessibilityRole="header" className="text-center text-title font-display text-text">
           {inReview ? 'Sent for review' : `${p.title} is live!`}
         </Text>
-        <Text className="text-center text-base text-text-muted" testID="product-published-note">
+        <Text className="text-center text-body text-text-muted" testID="product-published-note">
           {inReview
             ? 'Our team checks listings like this one before they go on sale. We’ll let you know.'
             : p.visibility === 'unlisted'
@@ -63,50 +93,31 @@ export function ProductPublishedScreen() {
         </Text>
         {!inReview ? (
           <Text
-            className="text-center text-base font-display text-text"
+            className="rounded-full bg-surface px-4 py-2 text-center text-body-sm text-text"
+            selectable
             testID="product-published-link">
             {link}
           </Text>
         ) : null}
       </View>
-      <View className="gap-3">
-        {!inReview ? (
-          <>
-            <Button
-              label="Share product"
-              onPress={() => setSharing(true)}
-              fullWidth
-              testID="product-published-share"
-            />
-            <Button
-              label="View product"
-              variant="secondary"
-              onPress={() =>
-                router.push({
-                  pathname: '/product/[store]/[product]',
-                  params: { store: p.store.slug, product: p.slug },
-                })
-              }
-              fullWidth
-              testID="product-published-view"
-            />
-          </>
-        ) : null}
-        <Button
-          label="Add another product"
-          variant={inReview ? 'primary' : 'ghost'}
-          onPress={() => router.replace('/seller/products/new')}
-          fullWidth
-          testID="product-published-another"
-        />
-        <Button
-          label="Back to my store"
-          variant="ghost"
-          onPress={() => router.dismissTo('/store')}
-          fullWidth
-          testID="product-published-store"
-        />
-      </View>
+      {!inReview ? (
+        <View className="gap-2">
+          <Button
+            label="View product"
+            variant="secondary"
+            onPress={viewProduct}
+            fullWidth
+            testID="product-published-view"
+          />
+          <Button
+            label="Add another product"
+            variant="ghost"
+            onPress={() => router.replace('/seller/products/new')}
+            fullWidth
+            testID="product-published-another"
+          />
+        </View>
+      ) : null}
       <ShareStoreSheet
         visible={sharing}
         onClose={() => setSharing(false)}

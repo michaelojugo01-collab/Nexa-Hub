@@ -114,7 +114,7 @@ export function ProductAnalyticsScreen() {
         testID="product-error"
       />
     ) : (
-      <View className="gap-3 p-4" testID="product-loading">
+      <View className="gap-3 px-5 py-4" testID="product-loading">
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-40 w-full" />
       </View>

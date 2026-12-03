@@ -201,7 +201,7 @@ export function ProductsTableScreen() {
     body = <ProcessingCard testID="products-processing" />;
   } else if (query.isPending) {
     body = (
-      <View className="gap-3 p-4" testID="products-loading">
+      <View className="gap-3 px-5 py-4" testID="products-loading">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-24 w-full" />
         ))}

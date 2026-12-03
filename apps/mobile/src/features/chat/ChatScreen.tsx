@@ -140,7 +140,7 @@ export function ChatScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="chat-screen">
         <Header title="" onInfo={undefined} />
         {conv.isPending ? (
-          <View className="gap-3 p-4" testID="chat-loading">
+          <View className="gap-3 px-5 py-4" testID="chat-loading">
             <Skeleton className="h-12 w-2/3" />
             <Skeleton className="ml-auto h-12 w-1/2" />
           </View>
@@ -206,7 +206,7 @@ export function ChatScreen() {
         className="flex-1"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {messages.isPending ? (
-          <View className="flex-1 gap-3 p-4" testID="chat-messages-loading">
+          <View className="flex-1 gap-3 px-5 py-4" testID="chat-messages-loading">
             <Skeleton className="h-12 w-2/3" />
             <Skeleton className="ml-auto h-12 w-1/2" />
           </View>

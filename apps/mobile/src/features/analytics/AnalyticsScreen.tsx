@@ -206,7 +206,7 @@ export function AnalyticsScreen() {
   let body: React.ReactNode;
   if (pending) {
     body = (
-      <View className="flex-row flex-wrap gap-3 p-4" testID="analytics-loading">
+      <View className="flex-row flex-wrap gap-3 px-5 py-4" testID="analytics-loading">
         {[0, 1, 2, 3].map((i) => (
           <View key={i} className="flex-1 basis-40">
             <WidgetSkeleton />

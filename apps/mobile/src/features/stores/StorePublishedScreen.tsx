@@ -1,12 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Button, ErrorState, Screen, Skeleton } from '@/components';
+import { Button, ErrorState, Screen, Skeleton, SuccessMark } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { PayoutReminder } from './PayoutReminder';
 import { ShareStoreSheet } from './ShareStoreSheet';
@@ -14,7 +12,6 @@ import { useMyStore } from './use-my-store';
 
 /** After publishing: Share store is the main action. */
 export function StorePublishedScreen() {
-  const { colors } = useTheme();
   const store = useMyStore();
   const [sharing, setSharing] = useState(false);
 
@@ -41,28 +38,43 @@ export function StorePublishedScreen() {
   const data = store.data;
 
   return (
-    <Screen testID="store-published" edges={['top', 'bottom']} scroll>
-      <View className="items-center gap-4 pb-6 pt-16">
-        <View className="h-20 w-20 items-center justify-center rounded-full bg-primary">
-          <Ionicons name="checkmark" size={40} color={colors.textInverse} />
+    <Screen
+      testID="store-published"
+      edges={['top', 'bottom']}
+      scroll
+      footer={
+        <View className="gap-2">
+          <Button
+            label="Share store"
+            onPress={() => setSharing(true)}
+            fullWidth
+            testID="store-published-share"
+          />
+          <Button
+            label="Go to dashboard"
+            variant="ghost"
+            onPress={() => router.dismissTo('/store')}
+            fullWidth
+            testID="store-published-dashboard"
+          />
         </View>
-        <Text accessibilityRole="header" className="text-center text-2xl font-display text-text">
+      }>
+      <View className="items-center gap-4 pb-8 pt-16">
+        <SuccessMark size={80} testID="store-published-mark" />
+        <Text accessibilityRole="header" className="text-center text-title font-display text-text">
           {data.name} is live!
         </Text>
-        <Text className="text-center text-base text-text-muted">
+        <Text className="text-center text-body text-text-muted">
           Share your link on WhatsApp, Instagram and your status so buyers can find you.
         </Text>
-        <Text className="text-lg font-display text-text" testID="store-published-link">
+        <Text
+          className="rounded-full bg-surface px-4 py-2 text-center text-body-sm text-text"
+          selectable
+          testID="store-published-link">
           {storeLinkLabel(data.slug)}
         </Text>
       </View>
-      <View className="gap-3">
-        <Button
-          label="Share store"
-          onPress={() => setSharing(true)}
-          fullWidth
-          testID="store-published-share"
-        />
+      <View className="gap-4">
         <Button
           label="View my store"
           variant="secondary"
@@ -70,16 +82,7 @@ export function StorePublishedScreen() {
           fullWidth
           testID="store-published-view"
         />
-        <Button
-          label="Go to dashboard"
-          variant="ghost"
-          onPress={() => router.dismissTo('/store')}
-          fullWidth
-          testID="store-published-dashboard"
-        />
-        <View className="pt-3">
-          <PayoutReminder />
-        </View>
+        <PayoutReminder />
       </View>
       <ShareStoreSheet visible={sharing} onClose={() => setSharing(false)} store={data} />
     </Screen>

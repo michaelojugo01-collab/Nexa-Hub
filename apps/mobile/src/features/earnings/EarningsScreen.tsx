@@ -9,6 +9,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import {
   Button,
   Card,
+  Celebration,
   EmptyState,
   ErrorState,
   RefreshControl,
@@ -69,7 +70,7 @@ export function EarningsScreen() {
       <Screen padded={false} edges={['top']} testID="earnings-screen">
         <Header hidden={hidden} onToggle={toggleHidden} />
         {summary.isPending ? (
-          <View className="gap-3 p-4" testID="earnings-loading">
+          <View className="gap-3 px-5 py-4" testID="earnings-loading">
             <Skeleton className="h-28 w-full" />
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-14 w-full" />
@@ -257,13 +258,17 @@ function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void })
 function Balances({ summary: s }: { summary: EarningsSummary }) {
   return (
     <View className="gap-3" testID="earnings-balances">
-      <Card className="gap-1">
-        <Text className="text-sm text-text-muted">{copy.earnings.available}</Text>
-        <Amount value={s.available} size="xl" testID="earnings-available" />
+      <Card className="gap-2 border-border-strong py-6">
+        <Text className="font-display text-overline uppercase text-text-muted">
+          {copy.earnings.available}
+        </Text>
+        <Amount value={s.available} size="xl" animated testID="earnings-available" />
       </Card>
       <View className="flex-row gap-3">
         <Card className="flex-1 gap-1">
-          <Text className="text-sm text-text-muted">{copy.earnings.pending}</Text>
+          <Text className="font-display text-overline uppercase text-text-muted">
+            {copy.earnings.pending}
+          </Text>
           <Amount value={s.pending} size="lg" testID="earnings-pending" />
           <Text className="text-xs text-text-muted" testID="earnings-pending-from">
             {s.nextAvailableAt
@@ -272,7 +277,9 @@ function Balances({ summary: s }: { summary: EarningsSummary }) {
           </Text>
         </Card>
         <Card className="flex-1 gap-1">
-          <Text className="text-sm text-text-muted">{copy.earnings.paidToDate}</Text>
+          <Text className="font-display text-overline uppercase text-text-muted">
+            {copy.earnings.paidToDate}
+          </Text>
           <Amount value={s.paidToDate} size="lg" testID="earnings-paid" />
         </Card>
       </View>
@@ -361,11 +368,15 @@ function FirstSaleCard({
   if (!s.firstSale || seen === undefined || seen === s.firstSale.transactionId) return null;
   const tx = items.find((t) => t.id === s.firstSale!.transactionId);
   return (
-    <Card className="gap-2 border-success bg-success-bg" testID="earnings-first-sale">
-      <Text className="text-lg font-display text-text">{copy.firstSale.title}</Text>
+    <Card className="items-center gap-3 border-border-strong" testID="earnings-first-sale">
+      <Celebration
+        place="first-sale"
+        headline={copy.firstSale.title}
+        testID="earnings-first-sale-moment"
+      />
       {tx ? (
         <>
-          <Text className="text-sm text-text">
+          <Text className="text-center text-body text-text">
             {copy.firstSale.body(tx.order?.productTitle ?? '', tx.buyerFirstName)}
           </Text>
           <View className="flex-row items-center gap-1">
@@ -376,21 +387,20 @@ function FirstSaleCard({
             <Amount value={tx.net} size="sm" testID="earnings-first-sale-net" />
           </View>
           {tx.availableAt ? (
-            <Text className="text-xs text-text-muted">
+            <Text className="text-center text-caption text-text-muted">
               {copy.firstSale.availableOn(longDate(tx.availableAt))}
             </Text>
           ) : null}
         </>
       ) : null}
       {s.nextPayout ? (
-        <Text className="text-xs text-text-muted">
+        <Text className="text-center text-caption text-text-muted">
           {copy.firstSale.payoutOn(longDate(s.nextPayout.date))}
         </Text>
       ) : null}
       <Button
         label={copy.firstSale.dismiss}
-        size="sm"
-        className="self-start"
+        fullWidth
         onPress={() => {
           setSeen(s.firstSale!.transactionId);
           void secureStorage.setFirstSaleSeen(s.firstSale!.transactionId);

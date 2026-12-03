@@ -51,7 +51,7 @@ export function DisputeScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="dispute-screen">
         <ItemHeader title={copy.status.title} testID="dispute-header" />
         {query.isPending ? (
-          <View className="gap-3 p-4" testID="dispute-loading">
+          <View className="gap-3 px-5 py-4" testID="dispute-loading">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-40 w-full" />
           </View>
@@ -83,7 +83,7 @@ export function DisputeScreen() {
     <Screen padded={false} edges={['top', 'bottom']} testID="dispute-screen">
       <ItemHeader title={title} subtitle={d.item.title} testID="dispute-header" />
       <ScrollView
-        contentContainerClassName="gap-4 p-4 pb-10"
+        contentContainerClassName="gap-4 px-5 pt-4 pb-10"
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -197,7 +197,11 @@ export function DisputeScreen() {
         </Card>
 
         <View className="gap-2">
-          <Text className="text-base font-display text-text">{copy.status.timeline}</Text>
+          <Text
+            accessibilityRole="header"
+            className="font-display text-overline uppercase text-text-muted">
+            {copy.status.timeline}
+          </Text>
           <Timeline events={d.timeline} viewer={d.viewerRole} testID="dispute-timeline" />
         </View>
 

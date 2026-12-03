@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   isApiError,
   REFUND_DETAILS_MAX,
@@ -11,14 +10,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Button, Card, ErrorState, Input, Screen, Skeleton } from '@/components';
+import { Button, Card, ErrorState, Input, Screen, SelectionMark, Skeleton } from '@/components';
 import { newIdempotencyKey } from '@/features/checkout/keys';
 import { useOrder } from '@/features/checkout/use-orders';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { ReportSheet } from '@/features/library/ReportSheet';
 import { api } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
-import { useTheme } from '@/theme/ThemeProvider';
+import { haptics } from '@/lib/haptics';
 
 import { copy } from './copy';
 import { dayWords } from './dispute-ui';
@@ -80,7 +79,7 @@ export function ReportProblemScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="report-problem">
         {header}
         {(order.isPending || base.isPending) && !failed ? (
-          <View className="gap-3 p-4" testID="report-problem-loading">
+          <View className="gap-3 px-5 py-4" testID="report-problem-loading">
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-48 w-full" />
           </View>
@@ -114,7 +113,7 @@ export function ReportProblemScreen() {
     return (
       <Screen padded={false} edges={['top', 'bottom']} testID="report-problem">
         {header}
-        <View className="gap-4 p-4" testID="report-problem-sent">
+        <View className="gap-4 px-5 py-4" testID="report-problem-sent">
           <Text className="text-xl font-display text-text">{copy.report.sentTitle}</Text>
           <Text className="text-base text-text">{copy.report.sentBody}</Text>
           <Button
@@ -134,7 +133,7 @@ export function ReportProblemScreen() {
     return (
       <Screen padded={false} edges={['top', 'bottom']} scroll testID="report-problem">
         {header}
-        <View className="gap-4 p-4">
+        <View className="gap-4 px-5 py-4">
           <NotEligible
             answer={base.data}
             onReportContent={o.entitlementId ? () => setReportOpen(true) : undefined}
@@ -164,9 +163,25 @@ export function ReportProblemScreen() {
   const tryFirst = reason ? copy.report.tryFirst[reason] : undefined;
 
   return (
-    <Screen padded={false} edges={['top', 'bottom']} scroll testID="report-problem">
+    <Screen
+      padded={false}
+      edges={['top', 'bottom']}
+      scroll
+      footer={
+        !notAllowed ? (
+          <Button
+            label={send.isPending ? copy.report.sending : copy.report.send}
+            onPress={() => send.mutate()}
+            disabled={!canSend}
+            loading={send.isPending}
+            fullWidth
+            testID="report-problem-send"
+          />
+        ) : undefined
+      }
+      testID="report-problem">
       {header}
-      <View className="gap-4 p-4">
+      <View className="gap-4 px-5 py-4">
         <Card className="gap-1">
           <Text className="text-base font-display text-text">{o.item.title}</Text>
           <Text className="text-sm text-text-muted">{o.item.store.name}</Text>
@@ -177,7 +192,11 @@ export function ReportProblemScreen() {
           ) : null}
         </Card>
 
-        <Text className="text-base font-display text-text">{copy.report.question}</Text>
+        <Text
+          accessibilityRole="header"
+          className="pt-2 font-display text-overline uppercase text-text-muted">
+          {copy.report.question}
+        </Text>
         <View className="gap-2" accessibilityRole="radiogroup">
           {REASONS.map((r) => (
             <ReasonOption
@@ -250,16 +269,6 @@ export function ReportProblemScreen() {
             ) : null}
           </>
         ) : null}
-
-        {!notAllowed ? (
-          <Button
-            label={send.isPending ? copy.report.sending : copy.report.send}
-            onPress={() => send.mutate()}
-            disabled={!canSend}
-            loading={send.isPending}
-            testID="report-problem-send"
-          />
-        ) : null}
       </View>
       {reportSheet}
     </Screen>
@@ -277,24 +286,22 @@ function ReasonOption({
   onPress: () => void;
   testID: string;
 }) {
-  const { colors } = useTheme();
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        haptics.selection();
+        onPress();
+      }}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       testID={testID}
       className={
         selected
-          ? 'flex-row items-center gap-3 rounded-md border border-primary bg-surface-muted p-3'
-          : 'flex-row items-center gap-3 rounded-md border border-border p-3'
+          ? 'min-h-12 flex-row items-center gap-3 rounded-md border border-primary bg-surface-muted p-4'
+          : 'min-h-12 flex-row items-center gap-3 rounded-md border border-border bg-surface p-4'
       }>
-      <Ionicons
-        name={selected ? 'radio-button-on' : 'radio-button-off'}
-        size={18}
-        color={selected ? colors.primary : colors.textMuted}
-      />
-      <Text className="flex-1 text-base text-text">{label}</Text>
+      <SelectionMark kind="radio" selected={selected} />
+      <Text className="flex-1 text-body text-text">{label}</Text>
     </Pressable>
   );
 }

@@ -26,7 +26,7 @@ export function OrderDetailScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="order-detail">
         <ItemHeader title="Order" testID="order-detail-header" />
         {order.isPending ? (
-          <View className="gap-3 p-4" testID="order-detail-loading">
+          <View className="gap-3 px-5 py-4" testID="order-detail-loading">
             <Skeleton className="h-24 w-full" />
             <Skeleton className="h-40 w-full" />
           </View>
@@ -46,13 +46,31 @@ export function OrderDetailScreen() {
   const phase = phaseOf(o);
   const chip = chipFor[phase];
   const p = o.payment;
+  const main =
+    phase === 'paid' && o.entitlementId ? (
+      <Button
+        label="Open in library"
+        onPress={() => router.push(`/library/${o.entitlementId}`)}
+        fullWidth
+        testID="order-detail-open"
+      />
+    ) : phase === 'pending' || phase === 'failed' || phase === 'not_started' ? (
+      <Button
+        label={phase === 'pending' ? 'Check status' : 'Pay again'}
+        onPress={() => router.push({ pathname: '/orders/[id]/status', params: { id: o.id } })}
+        fullWidth
+        testID="order-detail-status"
+      />
+    ) : undefined;
   return (
-    <Screen padded={false} edges={['top', 'bottom']} scroll testID="order-detail">
-      <ItemHeader title="Order" subtitle={o.id} testID="order-detail-header" />
-      <View className="gap-4 p-4">
+    <Screen padded={false} edges={['top', 'bottom']} scroll footer={main} testID="order-detail">
+      <ItemHeader title="Order" testID="order-detail-header" />
+      <View className="gap-4 px-5 py-4">
         <Card className="gap-2">
           <View className="flex-row items-start justify-between gap-3">
-            <Text className="flex-1 text-base font-display text-text">{o.item.title}</Text>
+            <Text className="flex-1 font-display text-subheading uppercase text-text">
+              {o.item.title}
+            </Text>
             <Badge label={chip.label} variant={chip.variant} testID="order-detail-chip" />
           </View>
           <Text className="text-sm text-text-muted">
@@ -70,24 +88,11 @@ export function OrderDetailScreen() {
           ) : null}
         </Card>
         {phase === 'paid' && o.entitlementId ? (
-          <>
-            <Button
-              label="Open in library"
-              onPress={() => router.push(`/library/${o.entitlementId}`)}
-              testID="order-detail-open"
-            />
-            <Button
-              label="View receipt"
-              variant="secondary"
-              onPress={() => router.push(`/orders/${o.id}/receipt`)}
-              testID="order-detail-receipt"
-            />
-          </>
-        ) : phase === 'pending' || phase === 'failed' || phase === 'not_started' ? (
           <Button
-            label={phase === 'pending' ? 'Check status' : 'Pay again'}
-            onPress={() => router.push({ pathname: '/orders/[id]/status', params: { id: o.id } })}
-            testID="order-detail-status"
+            label="View receipt"
+            variant="secondary"
+            onPress={() => router.push(`/orders/${o.id}/receipt`)}
+            testID="order-detail-receipt"
           />
         ) : null}
         {phase === 'paid' || phase === 'refunded' || phase === 'disputed' ? (
@@ -124,7 +129,11 @@ export function OrderDetailScreen() {
         />
         {o.timeline.length ? (
           <View className="gap-2">
-            <Text className="text-base font-display text-text">{disputeCopy.status.timeline}</Text>
+            <Text
+              accessibilityRole="header"
+              className="font-display text-overline uppercase text-text-muted">
+              {disputeCopy.status.timeline}
+            </Text>
             <Timeline events={o.timeline} viewer="buyer" testID="order-timeline" />
           </View>
         ) : null}
@@ -161,7 +170,7 @@ export function ReceiptScreen() {
       <ItemHeader title="Receipt" testID="receipt-header" />
       {!o ? (
         order.isPending ? (
-          <View className="p-4" testID="receipt-loading">
+          <View className="px-5 py-4" testID="receipt-loading">
             <Skeleton className="h-64 w-full" />
           </View>
         ) : (
@@ -178,7 +187,7 @@ export function ReceiptScreen() {
           testID="receipt-none"
         />
       ) : (
-        <View className="gap-4 p-4">
+        <View className="gap-4 px-5 py-4">
           <Card className="gap-2" testID="receipt-card">
             <Text className="text-lg font-display text-text">Nexa Hub</Text>
             <Text className="text-xs text-text-muted">Receipt {r.number}</Text>
@@ -227,7 +236,7 @@ export function OrderHelpScreen() {
   return (
     <Screen padded={false} edges={['top', 'bottom']} testID="order-help">
       <ItemHeader title="Help with an order" testID="order-help-header" />
-      <View className="gap-3 p-4">
+      <View className="gap-3 px-5 py-4">
         <Text className="text-base text-text">
           To ask for a refund, open the order and tap “Report a problem”. Support is coming soon.
         </Text>

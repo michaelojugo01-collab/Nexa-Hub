@@ -62,7 +62,7 @@ export function FileItemScreen({ item }: { item: LibraryItem }) {
     );
   } else {
     body = (
-      <View className="gap-4 p-4">
+      <View className="gap-4 px-5 py-4">
         {item.contentKind === 'image' && imageUri ? (
           <View>
             <Image

@@ -98,7 +98,7 @@ export function BankAccountScreen() {
   let body;
   if (step === 'view') {
     body = account.isPending ? (
-      <View className="p-4" testID="bank-loading">
+      <View className="px-5 py-4" testID="bank-loading">
         <Skeleton className="h-24 w-full" />
       </View>
     ) : account.isError ? (
@@ -108,7 +108,7 @@ export function BankAccountScreen() {
         testID="bank-error"
       />
     ) : (
-      <View className="gap-4 p-4">
+      <View className="gap-4 px-5 py-4">
         {account.data ? (
           <CurrentAccount account={account.data} />
         ) : (
@@ -141,7 +141,7 @@ export function BankAccountScreen() {
     const left = ACCOUNT_NUMBER_LENGTH - number.length;
     const ready = digitsOnly && left === 0;
     body = (
-      <View className="gap-4 p-4">
+      <View className="gap-4 px-5 py-4">
         <Pressable
           onPress={() => setStep('bank')}
           accessibilityRole="button"
@@ -201,7 +201,7 @@ export function BankAccountScreen() {
     const checkColor = colors.text;
     const warning = resolution.nameCheck === 'warning';
     body = (
-      <View className="gap-4 p-4" testID="bank-confirm">
+      <View className="gap-4 px-5 py-4" testID="bank-confirm">
         <Text accessibilityRole="header" className="text-xl font-display text-text">
           {copy.bank.confirmTitle}
         </Text>
@@ -271,7 +271,7 @@ export function BankAccountScreen() {
     );
   } else if (step === 'saved' && saved) {
     body = (
-      <View className="gap-4 p-4" testID="bank-saved">
+      <View className="gap-4 px-5 py-4" testID="bank-saved">
         <Text accessibilityRole="header" className="text-xl font-display text-text">
           {copy.bank.savedTitle}
         </Text>
@@ -420,7 +420,7 @@ function StepUpOtp({
   const stepUpAgain =
     isApiError(saveError) && saveError.code === EarningsErrorCode.STEP_UP_REQUIRED;
   return (
-    <View className="gap-4 p-4" testID="bank-otp">
+    <View className="gap-4 px-5 py-4" testID="bank-otp">
       <Text accessibilityRole="header" className="text-xl font-display text-text">
         {copy.bank.otpTitle}
       </Text>

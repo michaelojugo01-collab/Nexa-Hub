@@ -32,7 +32,7 @@ export function OpenItemScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="open-item">
         <ItemHeader title="Library" testID="open-item-header" />
         {item.isPending ? (
-          <View className="gap-3 p-4" testID="open-item-loading">
+          <View className="gap-3 px-5 py-4" testID="open-item-loading">
             <Skeleton className="h-64 w-full" />
             <Skeleton className="h-6 w-1/2" />
           </View>

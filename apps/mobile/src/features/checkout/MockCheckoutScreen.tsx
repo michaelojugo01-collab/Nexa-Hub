@@ -99,7 +99,7 @@ export function MockCheckoutScreen() {
           checkout.mock.nexahub.app
         </Text>
       </View>
-      <ScrollView contentContainerClassName="gap-4 p-4 pb-10">
+      <ScrollView contentContainerClassName="gap-4 px-5 pt-4 pb-10">
         <View className="rounded-md bg-warning-bg px-3 py-2" testID="mock-checkout-banner">
           <Text className="text-sm font-display text-warning">MOCK CHECKOUT</Text>
           <Text className="text-xs text-warning">

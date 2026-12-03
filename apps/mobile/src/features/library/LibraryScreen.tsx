@@ -268,7 +268,7 @@ export function LibraryScreen() {
           }
           ListFooterComponent={
             library.isFetchingNextPage ? (
-              <View className="p-4" testID="library-more">
+              <View className="px-5 py-4" testID="library-more">
                 <Skeleton className="h-16 w-full" />
               </View>
             ) : null

@@ -14,7 +14,15 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, ErrorState, Input, Screen, Skeleton } from '@/components';
+import {
+  Button,
+  ErrorState,
+  IconButton,
+  Input,
+  Screen,
+  Skeleton,
+  StepProgress,
+} from '@/components';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { useOnline } from '@/lib/use-online';
@@ -111,7 +119,6 @@ function Editor({
   type: ProductTypeDef;
   initialStep: Step;
 }) {
-  const { colors } = useTheme();
   const online = useOnline();
   const draft = useProductDraft(product, online);
   const { values, update } = draft;
@@ -159,37 +166,68 @@ function Editor({
   }
 
   return (
-    <Screen testID="product-editor" edges={['top', 'bottom']}>
-      <View className="flex-row items-center gap-3 py-3">
-        <Pressable
-          onPress={() => (index === 0 ? void leave() : setStep(STEPS[index - 1]!))}
-          accessibilityRole="button"
+    <Screen
+      testID="product-editor"
+      edges={['top', 'bottom']}
+      footer={
+        <View className="gap-2">
+          {step !== 'publish' ? (
+            <Button
+              label="Next"
+              onPress={() => setStep(STEPS[index + 1]!)}
+              fullWidth
+              testID="editor-next"
+            />
+          ) : isDraft ? (
+            <Button
+              label={values.visibility === 'draft' ? 'Save draft' : 'Publish'}
+              onPress={() => void onPublish()}
+              loading={publish.isPending}
+              disabled={!online && values.visibility !== 'draft'}
+              fullWidth
+              testID="editor-publish"
+            />
+          ) : (
+            <Button label="Done" onPress={() => void leave()} fullWidth testID="editor-done" />
+          )}
+          {!online && isDraft && step === 'publish' ? (
+            <Text className="text-center text-caption text-text-muted">
+              You’re offline. Your work is saved on this phone.
+            </Text>
+          ) : null}
+        </View>
+      }>
+      <View className="flex-row items-center gap-2 py-2">
+        <IconButton
+          icon={index === 0 ? 'close' : 'arrow-back'}
           accessibilityLabel={index === 0 ? 'Close' : 'Previous step'}
-          hitSlop={12}
-          testID="editor-back">
-          <Ionicons name={index === 0 ? 'close' : 'arrow-back'} size={24} color={colors.text} />
-        </Pressable>
+          onPress={() => (index === 0 ? void leave() : setStep(STEPS[index - 1]!))}
+          className="-ml-3"
+          testID="editor-back"
+        />
         <View className="flex-1 gap-1">
-          <View className="flex-row justify-between">
-            <Text className="text-xs text-text-muted" testID="editor-step-label">
-              {isDraft ? `Step ${index + 2} of 5 · ` : ''}
+          {isDraft ? (
+            <StepProgress
+              step={index + 2}
+              total={5}
+              label={STEP_TITLES[step]}
+              labelTestID="editor-step-label"
+            />
+          ) : (
+            <Text
+              className="font-display text-overline uppercase text-text-muted"
+              testID="editor-step-label">
               {STEP_TITLES[step]}
             </Text>
-            <Text
-              className="text-xs text-text-muted"
-              accessibilityLiveRegion="polite"
-              testID="editor-save-status">
-              {saveStatusText(draft.status, online)}
-            </Text>
-          </View>
-          <View
-            className="h-1 w-full overflow-hidden rounded-full bg-surface-muted"
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 1, max: 5, now: index + 2 }}>
-            <View className="h-full bg-primary" style={{ width: `${((index + 2) / 5) * 100}%` }} />
-          </View>
+          )}
         </View>
       </View>
+      <Text
+        className="text-right text-caption text-text-muted"
+        accessibilityLiveRegion="polite"
+        testID="editor-save-status">
+        {saveStatusText(draft.status, online)}
+      </Text>
 
       <ScrollView
         className="flex-1"
@@ -219,33 +257,6 @@ function Editor({
           />
         ) : null}
       </ScrollView>
-
-      <View className="gap-2 py-3">
-        {step !== 'publish' ? (
-          <Button
-            label="Next"
-            onPress={() => setStep(STEPS[index + 1]!)}
-            fullWidth
-            testID="editor-next"
-          />
-        ) : isDraft ? (
-          <Button
-            label={values.visibility === 'draft' ? 'Save draft' : 'Publish'}
-            onPress={() => void onPublish()}
-            loading={publish.isPending}
-            disabled={!online && values.visibility !== 'draft'}
-            fullWidth
-            testID="editor-publish"
-          />
-        ) : (
-          <Button label="Done" onPress={() => void leave()} fullWidth testID="editor-done" />
-        )}
-        {!online && isDraft && step === 'publish' ? (
-          <Text className="text-center text-xs text-text-muted">
-            You’re offline. Your work is saved on this phone.
-          </Text>
-        ) : null}
-      </View>
 
       <Modal visible={previewing} animationType="slide" onRequestClose={() => setPreviewing(false)}>
         <ThemeScope>
@@ -435,7 +446,9 @@ function ContentStep({
     <View className="gap-5" testID="step-content">
       {canChooseMode ? (
         <View className="gap-2">
-          <Text className="text-sm text-text">How do buyers get it?</Text>
+          <Text className="font-display text-label uppercase text-text-muted">
+            How do buyers get it?
+          </Text>
           <View className="flex-row flex-wrap gap-2">
             {type.modes.map((mode) => (
               <InterestChip

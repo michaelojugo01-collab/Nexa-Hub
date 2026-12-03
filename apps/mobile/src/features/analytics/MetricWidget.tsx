@@ -54,14 +54,14 @@ export function MetricWidget({
       accessibilityRole={editing ? undefined : 'button'}
       accessibilityLabel={label}
       testID={testID}
-      className="h-40 justify-between rounded-lg border border-border bg-surface p-3 active:opacity-80">
+      className="min-h-40 justify-between gap-2 rounded-lg border border-border bg-surface p-3 active:opacity-80">
       <View className="gap-1">
-        <View className="flex-row items-center gap-1">
-          <Text className="flex-1 text-xs font-display text-text-muted" numberOfLines={1}>
-            {def.name}
-          </Text>
-          {isEstimated(def) ? <Badge label="Estimated" testID={`${testID}-estimated`} /> : null}
-        </View>
+        <Text className="font-display text-overline uppercase text-text-muted" numberOfLines={2}>
+          {def.name}
+        </Text>
+        {isEstimated(def) ? (
+          <Badge label="Estimated" className="self-start" testID={`${testID}-estimated`} />
+        ) : null}
         {loading && !value ? (
           <Skeleton className="h-7 w-24" />
         ) : error ? (
@@ -82,10 +82,10 @@ export function MetricWidget({
         {change ? (
           <Text
             className={cn(
-              'text-xs',
+              'text-caption',
               tone === 'good' ? 'text-success' : tone === 'bad' ? 'text-error' : 'text-text-muted',
             )}
-            numberOfLines={1}
+            numberOfLines={2}
             testID={`${testID}-change`}>
             {change.direction === 'up' ? '▲ ' : change.direction === 'down' ? '▼ ' : ''}
             {change.label}

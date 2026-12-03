@@ -1,10 +1,11 @@
 import type { ProductTypeDef } from '@nexa/api-contract';
+import { layout, spacing } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SectionList, Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, Input, Screen, Skeleton } from '@/components';
+import { EmptyState, ErrorState, Input, Screen, Skeleton, StepProgress } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { InlineNotice } from '@/features/auth/InlineNotice';
@@ -36,9 +37,9 @@ export function TypePickerScreen() {
 
   return (
     <Screen testID="type-picker" edges={[]} padded={false}>
-      <View className="gap-2 px-5 pb-2 pt-3">
-        <Text className="text-xs text-text-muted">Step 1 of 5 · Type</Text>
-        <Text accessibilityRole="header" className="text-2xl font-display text-text">
+      <View className="gap-3 px-5 pb-2 pt-3">
+        <StepProgress step={1} total={5} label="Type" />
+        <Text accessibilityRole="header" className="pt-2 text-title font-display text-text">
           What are you selling?
         </Text>
         <Input
@@ -91,13 +92,16 @@ export function TypePickerScreen() {
         <SectionList
           sections={sections}
           keyExtractor={(t) => t.code}
-          contentContainerClassName="px-5 pb-8"
+          contentContainerStyle={{
+            paddingHorizontal: layout.screenPadding,
+            paddingBottom: spacing[8],
+          }}
           keyboardShouldPersistTaps="handled"
           stickySectionHeadersEnabled={false}
           renderSectionHeader={({ section }) => (
             <Text
               accessibilityRole="header"
-              className="pb-2 pt-4 text-sm font-display text-text-muted">
+              className="pb-2 pt-6 font-display text-overline uppercase text-text-muted">
               {section.title}
             </Text>
           )}
@@ -112,9 +116,9 @@ export function TypePickerScreen() {
               }}
               testID={`type-${item.code}`}
               className="mb-2 gap-1 rounded-lg border border-border bg-surface p-4 active:bg-surface-muted">
-              <Text className="text-base font-display text-text">{item.name}</Text>
-              <Text className="text-sm text-text-muted">{item.description}</Text>
-              <Text className="text-xs text-text" testID={`type-${item.code}-mode`}>
+              <Text className="font-display text-subheading uppercase text-text">{item.name}</Text>
+              <Text className="text-body-sm text-text-muted">{item.description}</Text>
+              <Text className="text-caption text-text" testID={`type-${item.code}-mode`}>
                 {item.modes.map((m) => modeWords[m].buyer).join(' Or: ')}
               </Text>
             </Pressable>
