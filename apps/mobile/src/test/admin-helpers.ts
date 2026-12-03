@@ -43,3 +43,35 @@ export async function setServerFlag(key: string, enabled: boolean) {
   });
   if (res.status !== 200) throw new Error(`updateFlag ${key}: ${res.status}`);
 }
+
+/**
+ * What a moderator does in the admin panel (F12 Part B): the product's category goes on the
+ * prohibited list, its listing is rejected with a note for the seller, then the category is
+ * taken off the list again (so only this listing changes).
+ */
+export async function rejectListingAsModerator(productId: string, sellerNote: string) {
+  const auth = await superAdmin();
+  const reason = 'Test: rejecting from the moderation queue.';
+  const record = (await mockAdmin!.options.products!.allRecords()).find((p) => p.id === productId)!;
+  const added = await mockAdmin!.partB.addProhibitedCategory(auth, {
+    slug: record.categorySlug,
+    name: 'Test ban',
+    reason,
+  });
+  const category = added.body as { id: string };
+  const queue = await mockAdmin!.partB.listModeration(auth, new Map([['limit', '100']]));
+  const item = (queue.body as { data: { id: string; product: { id: string } }[] }).data.find(
+    (i) => i.product.id === productId,
+  )!;
+  const res = await mockAdmin!.partB.decideListing(auth, item.id, 'reject', {
+    reason,
+    sellerNote,
+    expectedVersion: 1,
+  });
+  if (res.status !== 200) throw new Error(`reject ${productId}: ${res.status}`);
+  await mockAdmin!.partB.updateProhibitedCategory(auth, category.id, {
+    status: 'retired',
+    reason,
+    expectedVersion: 1,
+  });
+}

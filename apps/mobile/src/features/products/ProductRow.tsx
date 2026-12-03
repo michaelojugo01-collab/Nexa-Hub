@@ -7,7 +7,7 @@ import { Pressable, Text, View } from 'react-native';
 import { Badge } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { assetWords, stateBadge } from './product-ui';
+import { assetWords, productBadge } from './product-ui';
 import { useUploadJob } from './use-product-upload';
 
 /** One row of the seller's product list. */
@@ -33,7 +33,8 @@ export function ProductRow({
         ? 'File rejected'
         : assetWords[main.status]
       : null;
-  const badge = stateBadge[product.state];
+  const badge = productBadge(product);
+  const notApproved = product.review?.status === 'not_approved';
 
   return (
     <View
@@ -74,6 +75,14 @@ export function ProductRow({
               {product.salesCount} sold
             </Text>
           </View>
+          {notApproved ? (
+            <Text
+              className="text-xs text-error"
+              numberOfLines={2}
+              testID={`product-row-${product.id}-review`}>
+              {product.review?.note}
+            </Text>
+          ) : null}
           {upload ? (
             <Text
               className={

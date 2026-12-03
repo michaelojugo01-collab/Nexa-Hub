@@ -371,7 +371,11 @@ export class MockProductServer {
       publishedAt: product.publishedAt,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
-      review: product.review ?? null,
+      review:
+        product.review ??
+        (product.state === 'pending_review'
+          ? { status: 'in_review', note: null, decidedAt: null }
+          : null),
     };
   }
 
