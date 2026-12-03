@@ -18,6 +18,7 @@ import { Block, FunnelBlock, HeatmapBlock, SourcesBlock } from './blocks';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
 import { SECTIONS, sectionTitle } from './sections';
+import { ProductsTableScreen } from './ProductsTableScreen';
 import { ProcessingCard } from './states';
 import {
   isProcessing,
@@ -255,6 +256,11 @@ function Customers({ hidden }: { hidden: boolean }) {
 /** A section of analytics: its main chart, its figures and its breakdowns. */
 export function SectionScreen() {
   const { section = '' } = useLocalSearchParams<{ section: string }>();
+  return section === 'products' ? <ProductsTableScreen /> : <MetricSection section={section} />;
+}
+
+/** A section built from the metric catalogue (everything except the products table). */
+function MetricSection({ section }: { section: string }) {
   const catalogue = useMetricCatalogue();
   const hidden = useHideAmounts((s) => s.hidden);
   const plan = PLAN[section as AnalyticsSection];

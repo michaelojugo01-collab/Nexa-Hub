@@ -128,7 +128,7 @@ export function useSaveLayout() {
   });
 }
 
-const retryUnlessProcessing = (count: number, error: unknown) =>
+const retryUnlessProcessing = (count: number, error: Error) =>
   !isProcessing(error) && count < 2 && (!isApiError(error) || error.isRetryable);
 
 /** Traffic & conversion: views → buy taps → checkouts → paid (estimated, server's rates). */

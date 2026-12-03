@@ -18,7 +18,7 @@ export const SECTIONS: SectionInfo[] = [
   { key: 'sales', title: 'Sales', built: true },
   { key: 'customers', title: 'Customers', built: true },
   { key: 'traffic', title: 'Traffic & conversion', built: true },
-  { key: 'products', title: 'Products', built: false, standalone: true },
+  { key: 'products', title: 'Products', built: true, standalone: true },
   { key: 'content', title: 'Content engagement', built: true },
   { key: 'timing', title: 'Timing', built: true, standalone: true },
   { key: 'subscriptions', title: 'Subscriptions', built: true },
