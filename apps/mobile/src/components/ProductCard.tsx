@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 import { speakKobo } from '@/lib/money';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Badge } from './Badge';
+import { PressableScale } from './internal/PressableScale';
 import { PriceText } from './PriceText';
 
 type ProductCardProps = {
@@ -45,7 +46,8 @@ export function ProductCard({
     <Image
       source={{ uri: imageUrl }}
       contentFit="cover"
-      transition={150}
+      // Fades in over a quiet surface; with Reduce Motion it is still a crossfade (allowed).
+      transition={200}
       accessible={false}
       className={cn(
         'bg-surface-muted',
@@ -63,14 +65,14 @@ export function ProductCard({
   );
 
   return (
-    <Pressable
+    <PressableScale
       testID={testID}
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={a11yLabel}
       className={cn(
-        'overflow-hidden rounded-lg border border-border bg-surface active:opacity-80',
+        'overflow-hidden rounded-lg border border-border bg-surface',
         layout === 'row' && 'flex-row items-center gap-3 p-2',
         className,
       )}>
@@ -82,7 +84,7 @@ export function ProductCard({
       </View>
       <View className={cn('gap-1', layout === 'grid' ? 'p-3' : 'flex-1')}>
         {typeLabel ? (
-          <Text className="text-xs uppercase text-text-subtle" numberOfLines={1}>
+          <Text className="font-display text-overline uppercase text-text-subtle" numberOfLines={1}>
             {typeLabel}
           </Text>
         ) : null}
@@ -96,6 +98,6 @@ export function ProductCard({
         </Text>
         <PriceText amountKobo={priceKobo} compareAtKobo={compareAtKobo} size="sm" />
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }

@@ -1,7 +1,18 @@
-import { useRef, type ComponentRef } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, type ComponentRef } from 'react';
+import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 
+import { Animated } from '@/components/internal/animated';
+import { ChromeGradient } from '@/components/internal/ChromeGradient';
 import { cn } from '@/lib/cn';
+import { haptics } from '@/lib/haptics';
+import { useMotion } from '@/lib/motion/use-motion';
 
 export const OTP_LENGTH = 6;
 
@@ -14,6 +25,8 @@ type OtpInputProps = {
   onChange: (code: string) => void;
   disabled?: boolean;
   error?: boolean;
+  /** The code was accepted: the boxes flash chrome once before the screen moves on */
+  success?: boolean;
   autoFocus?: boolean;
   testID?: string;
 };
@@ -29,12 +42,32 @@ export function OtpInput({
   onChange,
   disabled,
   error,
+  success = false,
   autoFocus = true,
   testID,
 }: OtpInputProps) {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const digits = value.split('');
   const active = Math.min(value.length, length - 1);
+  const m = useMotion();
+
+  // Wrong code: one shake of the row (not with Reduce Motion) and one error buzz.
+  const shakeX = useSharedValue(0);
+  const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: shakeX.get() }] }));
+  useEffect(() => {
+    if (!error) return;
+    haptics.error();
+    if (!m.shake) return;
+    const d = m.shake;
+    shakeX.set(
+      withSequence(
+        withTiming(-d, { duration: 50 }),
+        withTiming(d, { duration: 50 }),
+        withTiming(-d / 2, { duration: 50 }),
+        withTiming(0, { duration: 50 }),
+      ),
+    );
+  }, [error, m.shake, shakeX]);
 
   return (
     <Pressable
@@ -42,29 +75,29 @@ export function OtpInput({
       disabled={disabled}
       accessible={false}
       className="relative">
-      <View
+      <Animated.View
+        style={rowStyle}
         className="flex-row justify-between gap-2"
         importantForAccessibility="no-hide-descendants">
         {Array.from({ length }, (_, i) => (
-          <View
+          <OtpBox
             key={i}
-            className={cn(
-              'h-14 flex-1 items-center justify-center rounded-md border bg-surface',
+            digit={digits[i] ? (secure ? '•' : digits[i]) : ''}
+            state={
               error
-                ? 'border-error'
-                : !disabled && i === active
-                  ? 'border-text'
-                  : digits[i]
-                    ? 'border-border-strong'
-                    : 'border-border',
-              disabled && 'bg-surface-muted opacity-60',
-            )}>
-            <Text className="text-2xl font-display text-text">
-              {digits[i] ? (secure ? '•' : digits[i]) : ''}
-            </Text>
-          </View>
+                ? 'error'
+                : success
+                  ? 'success'
+                  : !disabled && i === active
+                    ? 'active'
+                    : digits[i]
+                      ? 'filled'
+                      : 'empty'
+            }
+            disabled={disabled}
+          />
         ))}
-      </View>
+      </Animated.View>
       <TextInput
         ref={input}
         testID={testID}
@@ -84,5 +117,58 @@ export function OtpInput({
         className="absolute inset-0 text-transparent opacity-0"
       />
     </Pressable>
+  );
+}
+
+type BoxState = 'empty' | 'filled' | 'active' | 'error' | 'success';
+
+const border: Record<BoxState, string> = {
+  empty: 'border-border',
+  filled: 'border-border-strong',
+  active: 'border-text',
+  error: 'border-error',
+  success: 'border-accent',
+};
+
+/** One box: pops gently when its digit arrives, flashes chrome on success. */
+function OtpBox({
+  digit,
+  state,
+  disabled,
+}: {
+  digit: string;
+  state: BoxState;
+  disabled?: boolean;
+}) {
+  const m = useMotion();
+  const scale = useSharedValue(1);
+  const flash = useSharedValue(0);
+  const boxStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.get() }));
+
+  useEffect(() => {
+    if (!digit || m.reduced) return;
+    scale.set(withSequence(withTiming(1.08, m.timing('micro')), withSpring(1, m.spring('snappy'))));
+  }, [digit, m, scale]);
+
+  useEffect(() => {
+    if (state !== 'success') return;
+    // Reduce Motion: a plain crossfade of the chrome (no sweep), which is still allowed.
+    flash.set(withSequence(withTiming(1, m.timing('short')), withTiming(0, m.timing('medium'))));
+  }, [state, m, flash]);
+
+  return (
+    <Animated.View
+      style={boxStyle}
+      className={cn(
+        'h-14 flex-1 items-center justify-center overflow-hidden rounded-md border bg-surface',
+        border[state],
+        disabled && 'bg-surface-muted opacity-60',
+      )}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, flashStyle]}>
+        <ChromeGradient kind="chrome" style={StyleSheet.absoluteFill} />
+      </Animated.View>
+      <Text className="font-display text-title text-text">{digit}</Text>
+    </Animated.View>
   );
 }

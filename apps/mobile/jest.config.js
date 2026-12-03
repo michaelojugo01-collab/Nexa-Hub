@@ -3,6 +3,8 @@
 const shared = {
   // Reanimated 4 / Worklets: load their JS (web) implementations instead of native modules.
   resolver: 'react-native-reanimated/jest/resolver',
+  // Gesture handler's own mocks (the Sheet's drag, the image cropper's pinch).
+  setupFiles: ['react-native-gesture-handler/jestSetup.js'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
   // Packages that ship untranspiled ESM/TS and must go through Babel.
   transformIgnorePatterns: [
