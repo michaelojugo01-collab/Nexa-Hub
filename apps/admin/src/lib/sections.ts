@@ -1,5 +1,6 @@
 import type { AdminPermission, AdminSection } from '@nexa/api-contract';
 import {
+  BadgeCheck,
   Flag,
   Gavel,
   Home,
@@ -23,6 +24,7 @@ export const SECTIONS: { key: AdminSection; label: string; path: string; icon: L
   { key: 'reports', label: 'Reports', path: '/reports', icon: MessageSquareWarning },
   { key: 'lists', label: 'Lists', path: '/lists', icon: ListChecks },
   { key: 'disputes', label: 'Disputes', path: '/disputes', icon: Gavel },
+  { key: 'kyc', label: 'Identity checks', path: '/kyc', icon: BadgeCheck },
   { key: 'flags', label: 'Feature flags', path: '/flags', icon: Flag },
   { key: 'kill_switches', label: 'Kill switches', path: '/kill-switches', icon: Power },
   { key: 'audit_log', label: 'Audit log', path: '/audit-log', icon: ScrollText },

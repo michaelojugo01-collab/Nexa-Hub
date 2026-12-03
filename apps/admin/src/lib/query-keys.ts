@@ -3,6 +3,7 @@ import type {
   AdminReportsQuery,
   AdminUsersQuery,
   AuditLogQuery,
+  KycQuery,
   ModerationQuery,
   NameClaimsQuery,
   ReservedNamesQuery,
@@ -28,4 +29,6 @@ export const queryKeys = {
   nameClaims: (query: NameClaimsQuery) => ['admin', 'lists', 'claims', query] as const,
   disputes: (query: AdminDisputesQuery) => ['admin', 'disputes', 'list', query] as const,
   dispute: (id: string) => ['admin', 'disputes', 'detail', id] as const,
+  kyc: (query: KycQuery) => ['admin', 'kyc', 'list', query] as const,
+  kycCase: (id: string) => ['admin', 'kyc', 'detail', id] as const,
 };

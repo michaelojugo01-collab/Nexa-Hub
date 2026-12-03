@@ -109,6 +109,83 @@ function RevealableField({
   );
 }
 
+const EVENT_LABEL: Record<AdminUserDetail['compliance']['tierHistory'][number]['type'], string> = {
+  tier1_verified: 'BVN/NIN verified',
+  tier1_failed: 'BVN/NIN check failed',
+  tier1_manual_review: 'BVN/NIN sent for a manual check',
+  tier1_rejected: 'BVN/NIN rejected',
+  tier2_submitted: 'Documents sent',
+  tier2_approved: 'Documents approved',
+  tier2_rejected: 'Documents rejected',
+};
+
+/** F13: verification tier, accepted documents, consents and any scheduled deletion (all server facts). */
+function ComplianceCards({ u }: { u: AdminUserDetail }) {
+  const c = u.compliance;
+  return (
+    <div className="grid grid-cols-2 gap-4" data-testid="user-compliance">
+      <Card>
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-medium text-text">Identity verification</h2>
+          <Badge variant={c.tier > 0 ? 'success' : 'neutral'} data-testid="user-tier">
+            Tier {c.tier}
+          </Badge>
+        </div>
+        {c.deletesAt ? (
+          <p className="mb-2 text-sm text-error" data-testid="user-deletes-at">
+            Account scheduled for deletion on {formatDate(c.deletesAt)}.
+          </p>
+        ) : null}
+        {c.tierHistory.length ? (
+          <ol className="flex flex-col gap-2 text-sm" data-testid="user-tier-history">
+            {c.tierHistory.map((e, i) => (
+              <li key={i} className="flex justify-between gap-2">
+                <span className="text-text">
+                  {EVENT_LABEL[e.type]}
+                  {e.note ? <span className="text-text-muted"> · {e.note}</span> : null}
+                </span>
+                <span className="text-xs text-text-muted">{formatDateTime(e.at)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="text-sm text-text-muted">No checks yet.</p>
+        )}
+      </Card>
+      <Card>
+        <h2 className="mb-2 font-medium text-text">Accepted documents</h2>
+        {c.acceptances.length ? (
+          <ul className="divide-y divide-border text-sm" data-testid="user-acceptances">
+            {c.acceptances.map((a) => (
+              <li key={`${a.documentId}-${a.version}`} className="flex justify-between gap-2 py-2">
+                <span className="text-text">
+                  {a.title} <span className="text-text-muted">v{a.version}</span>
+                </span>
+                <span className="text-xs text-text-muted">
+                  {formatDateTime(a.acceptedAt)}
+                  {a.appVersion ? ` · app ${a.appVersion}` : ''}
+                  {a.device ? ` · ${a.device}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-text-muted">Nothing accepted yet.</p>
+        )}
+        <h3 className="mb-1 mt-4 text-sm font-medium text-text">Consents</h3>
+        <ul className="text-sm" data-testid="user-consents">
+          {c.consents.map((x) => (
+            <li key={x.key} className="flex justify-between py-1">
+              <span className="text-text">{x.title}</span>
+              <span className="text-text-muted">{x.granted ? 'On' : 'Off'}</span>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    </div>
+  );
+}
+
 export function UserDetailPage() {
   const { id = '' } = useParams();
   const queryClient = useQueryClient();
@@ -259,6 +336,7 @@ export function UserDetailPage() {
         </Card>
       </div>
 
+      <ComplianceCards u={u} />
       {action ? (
         <ReasonDialog
           open
