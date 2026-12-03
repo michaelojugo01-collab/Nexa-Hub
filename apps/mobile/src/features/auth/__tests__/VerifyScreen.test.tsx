@@ -60,14 +60,23 @@ describe('VerifyScreen', () => {
     expect(useAuthStore.getState().status).toBe('signedOut');
   });
 
-  it('signs in with the right code', async () => {
+  it('a new phone with the right code goes to the acceptance step (F13), no account yet', async () => {
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    router.push.mockClear();
     await startChallenge();
     await renderWithProviders(<VerifyScreen />);
     await typeCode('123456');
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
-    expect(useAuthStore.getState()).toMatchObject({ status: 'signedIn', onboarding: true });
+    expect(router.push).toHaveBeenCalledWith('/accept-terms');
+    const pending = useSignInStore.getState().pendingAcceptance;
+    expect(pending?.code).toBe('123456');
+    expect(pending?.documents.map((d) => [d.id, d.version])).toEqual([
+      ['terms', 1],
+      ['privacy', 1],
+    ]);
+    expect(useAuthStore.getState().status).toBe('signedOut');
   });
 
   it('says sign-ups are paused when the admin panel switched them off (F12)', async () => {

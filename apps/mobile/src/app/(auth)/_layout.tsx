@@ -9,6 +9,7 @@ export default function AuthLayout() {
       <Stack.Screen name="phone" />
       <Stack.Screen name="email-sign-in" />
       <Stack.Screen name="verify" />
+      <Stack.Screen name="accept-terms" />
     </Stack>
   );
 }

@@ -21,6 +21,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
+import { copy as legalCopy } from '@/features/legal/copy';
 
 import { BecomeSellerSheet } from './BecomeSellerSheet';
 import { isSeller } from './is-seller';
@@ -203,6 +204,13 @@ export function ProfileScreen() {
       </Card>
 
       <Card flush className="mt-4 px-4">
+        <ListItem
+          icon="document-text-outline"
+          title={legalCopy.list.title}
+          subtitle={legalCopy.list.profileSubtitle}
+          onPress={() => router.push('/account/legal')}
+          testID="profile-legal"
+        />
         <ListItem
           icon="download-outline"
           title="Export my data"

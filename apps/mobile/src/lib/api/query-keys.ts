@@ -47,6 +47,12 @@ export const queryKeys = {
   categories: ['discover', 'categories'] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,
+  /** F13 legal. Prefix ['legal'] refreshes all of it (e.g. after a new version). */
+  legal: ['legal'] as const,
+  legalDocuments: ['legal', 'documents'] as const,
+  legalDocument: (id: string, version: number | null) => ['legal', 'document', id, version] as const,
+  legalRequired: ['legal', 'required'] as const,
+  legalAcceptances: ['legal', 'acceptances'] as const,
   /** Public store reads, by the slug in the URL. Prefix ['stores'] invalidates all of them. */
   store: (slug: string) => ['stores', slug] as const,
   stores: ['stores'] as const,

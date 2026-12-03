@@ -178,7 +178,9 @@ const routes = [
   route('DELETE', '/v1/me', ({ server, authorization, body }) =>
     server.deleteMe(authorization, body),
   ),
-  route('POST', '/v1/me/seller', ({ server, authorization }) => server.becomeSeller(authorization)),
+  route('POST', '/v1/me/seller', ({ server, authorization, body }) =>
+    server.becomeSeller(authorization, body),
+  ),
   route('POST', '/v1/me/email/verification', ({ server, authorization }) =>
     server.sendEmailVerification(authorization),
   ),

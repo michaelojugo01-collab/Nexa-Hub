@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { renderWithProviders } from '@/test/render';
-import { resetAppState, signInAs } from '@/test/session-helpers';
+import { becomeSeller, resetAppState, signInAs } from '@/test/session-helpers';
 
 import { StoreTabScreen } from '@/features/profile/StoreTabScreen';
 
@@ -25,10 +25,9 @@ describe('Create/Store tab', () => {
 
   it('shows store setup to a seller without a store', async () => {
     await signInAs('+2348091112222'); // new user
-    const { api } = require('@/lib/api/client') as typeof import('@/lib/api/client');
     const { applyMe } =
       require('@/features/profile/use-me') as typeof import('@/features/profile/use-me');
-    applyMe(await api.becomeSeller());
+    applyMe(await becomeSeller());
     await renderWithProviders(<StoreTabScreen />, { queryClient });
     expect(await screen.findByTestId('store-setup-intro')).toBeOnTheScreen();
 

@@ -87,6 +87,8 @@ export const mockAnalytics = backend?.analytics ?? null;
 export const mockNotifications = backend?.notifications ?? null;
 /** The fake admin backend (F12): kill switches, flags and suspensions (driven by the panel). */
 export const mockAdmin = backend?.admin ?? null;
+/** F13: legal, consents, verification, data rights. */
+export const mockCompliance = backend?.compliance ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

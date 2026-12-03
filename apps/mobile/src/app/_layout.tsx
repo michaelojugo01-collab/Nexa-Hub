@@ -12,6 +12,7 @@ import { ToastHost } from '@/components';
 import { queryClient, wireQueryManagers } from '@/lib/api/query-client';
 import { restoreSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/auth-store';
+import { LegalGate } from '@/features/legal/LegalGate';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
 import { NotificationHost } from '@/features/notifications/NotificationHost';
@@ -75,6 +76,8 @@ export default function RootLayout() {
               <Stack.Screen name="category/[slug]" />
               <Stack.Screen name="discover/[list]" />
             </Stack.Protected>
+            {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
+            <Stack.Screen name="legal/[id]" />
             <Stack.Protected guard={signedIn && onboarding}>
               <Stack.Screen name="(onboarding)" />
             </Stack.Protected>
@@ -108,6 +111,7 @@ export default function RootLayout() {
           {signedIn && !onboarding ? <LibrarySync /> : null}
           {signedIn && !onboarding ? <OrderWatcher /> : null}
           {signedIn && !onboarding ? <NotificationHost /> : null}
+          {signedIn && !onboarding ? <LegalGate /> : null}
           {signedIn && locked ? <LockScreen /> : null}
           <ToastHost />
         </ThemeProvider>

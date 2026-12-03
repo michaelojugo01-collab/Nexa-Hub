@@ -215,6 +215,26 @@ export class MockAuthServer {
     return Object.values(this.db.users).map(publicUser);
   }
 
+  /** F13: once the waiting period is over the account is gone (the real job deletes it). */
+  private isDeleted(u: UserRecord) {
+    return !!u.deletesAt && Date.parse(u.deletesAt) <= this.now();
+  }
+
+  /** F13: legal acceptances for new accounts and new sellers (the compliance server). */
+  private legal: {
+    checkNewAccount: (items: unknown) => Promise<MockResult<never> | null>;
+    record: (userId: string, items: unknown, appVersion: unknown, device: unknown) => Promise<void>;
+    checkSeller: (
+      userId: string,
+      items: unknown,
+      appVersion: unknown,
+      device: string | null,
+    ) => Promise<MockResult<never> | null>;
+  } | null = null;
+  setLegalGate(gate: NonNullable<MockAuthServer['legal']>) {
+    this.legal = gate;
+  }
+
   /** Admin (F12 Part B): the reserved-names list (a claim can hold a name for one user). */
   private isReserved: (name: string, userId: string | null) => boolean = (name) =>
     reservedUsernames.includes(name);
@@ -282,7 +302,7 @@ export class MockAuthServer {
     if (
       prefix !== 'at' ||
       !user ||
-      user.deactivatedAt ||
+      this.isDeleted(user) ||
       this.accountStatus(user.id) === 'suspended'
     ) {
       return { error: err(401, 'UNAUTHENTICATED', 'Please sign in again.') };
@@ -377,7 +397,13 @@ export class MockAuthServer {
   }
 
   async verifyOtp(
-    body: { challengeId?: string; code?: string; deviceId?: string },
+    body: {
+      challengeId?: string;
+      code?: string;
+      deviceId?: string;
+      acceptances?: unknown;
+      appVersion?: unknown;
+    },
     flags: { rateLimited: boolean; signupsDisabled?: boolean },
   ): Promise<MockResult<AuthSession | StepUpGrant>> {
     await this.ensureLoaded();
@@ -408,8 +434,8 @@ export class MockAuthServer {
       );
     }
 
-    this.challenges.delete(challenge.id);
     if (challenge.stepUpUserId) {
+      this.challenges.delete(challenge.id);
       // Step-up: a short-lived, single-use token, not a new session.
       const token = `su_${this.random()}${this.random()}`;
       const expiresAt = this.now() + STEP_UP_TTL_MS;
@@ -436,6 +462,13 @@ export class MockAuthServer {
         'New sign-ups are paused for a short while. Please try again later.',
       );
     }
+    // F13: a new account accepts the Terms and Privacy policy first. The code was right, so
+    // the challenge stays valid: the app sends it again with the acceptances.
+    if (!user && this.legal) {
+      const refused = await this.legal.checkNewAccount(body.acceptances);
+      if (refused) return refused;
+    }
+    this.challenges.delete(challenge.id);
     if (!user) {
       user = {
         id: this.id('usr'),
@@ -454,11 +487,10 @@ export class MockAuthServer {
         deletesAt: null,
       };
       this.db.users[user.id] = user;
-    } else if (user.deactivatedAt) {
-      // Signing in during the 30-day grace period cancels deletion.
-      user.deactivatedAt = null;
-      user.deletesAt = null;
+      await this.legal?.record(user.id, body.acceptances, body.appVersion, body.deviceId);
     }
+    // F13: signing in during the waiting period no longer cancels deletion on its own; the
+    // app shows a banner with Cancel deletion (POST /v1/me/deletion/cancel).
 
     const deviceId = body.deviceId;
     // A "new sign-in" alert: the account was used on other phones before, never this one.
@@ -492,7 +524,7 @@ export class MockAuthServer {
       return invalid;
     }
     const user = this.db.users[record.userId];
-    if (!user || user.deactivatedAt) return invalid;
+    if (!user || this.isDeleted(user)) return invalid;
 
     record.used = true;
     const tokens = this.issueTokens(record.userId, record.deviceId);
@@ -589,10 +621,23 @@ export class MockAuthServer {
     return ok(publicUser(user));
   }
 
-  async becomeSeller(authorization?: string): Promise<MockResult<Me>> {
+  async becomeSeller(
+    authorization?: string,
+    body?: { acceptances?: unknown; appVersion?: unknown },
+  ): Promise<MockResult<Me>> {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
-    if (!user.roles.includes('seller')) user.roles = [...user.roles, 'seller'];
+    if (!user.roles.includes('seller')) {
+      // F13: the Seller agreement and Prohibited items policy come first.
+      const refused = await this.legal?.checkSeller(
+        user.id,
+        body?.acceptances,
+        body?.appVersion,
+        this.deviceOf(authorization),
+      );
+      if (refused) return refused;
+      user.roles = [...user.roles, 'seller'];
+    }
     await this.persist();
     return ok(publicUser(user));
   }

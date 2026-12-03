@@ -230,6 +230,19 @@ export class MockComplianceServer {
     this.verifier = options.verifier ?? new MockIdentityVerifier();
     options.auth.onReset(() => this.reset());
     options.earnings?.setTierLookup((id) => this.db.verification[id]?.tier ?? 0);
+    options.auth.setLegalGate({
+      checkNewAccount: (items) => this.checkNewAccount(items),
+      record: async (userId, items, appVersion, device) => {
+        await this.recordAcceptances(
+          userId,
+          items,
+          appVersion,
+          typeof device === 'string' ? device : null,
+        );
+      },
+      checkSeller: (userId, items, appVersion, device) =>
+        this.recordAcceptances(userId, items, appVersion, device, SELLER_DOCUMENTS, 'seller'),
+    });
   }
 
   // ── State ─────────────────────────────────────────────────────────────────
@@ -482,6 +495,21 @@ export class MockComplianceServer {
     return ids
       .filter((id) => (this.latestAcceptance(userId, id)?.version ?? 0) < this.current(id).version)
       .map((id) => this.summaryOf(id, userId));
+  }
+
+  /** A new account must send the current Terms and Privacy policy versions. */
+  async checkNewAccount(items: unknown): Promise<MockResult<never> | null> {
+    await this.ensureLoaded();
+    const list = Array.isArray(items) ? (items as LegalAcceptanceItem[]) : [];
+    const ok = ACCOUNT_DOCUMENTS.every((id) =>
+      list.some((i) => i?.documentId === id && i.version === this.current(id).version),
+    );
+    return ok
+      ? null
+      : this.acceptanceRequired(
+          ACCOUNT_DOCUMENTS.map((id) => this.summaryOf(id, null)),
+          'account',
+        );
   }
 
   /** The ACCEPTANCE_REQUIRED error with the documents to show. */

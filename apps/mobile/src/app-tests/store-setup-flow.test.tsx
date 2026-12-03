@@ -4,7 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { applyMe } from '@/features/profile/use-me';
 import { api, mockServer } from '@/lib/api/client';
-import { resetAppState, signInAs } from '@/test/session-helpers';
+import { becomeSeller, resetAppState, signInAs } from '@/test/session-helpers';
 
 jest.mock('@/lib/config', () => require('@/test/mock-config'));
 jest.setTimeout(30_000);
@@ -12,7 +12,7 @@ jest.setTimeout(30_000);
 async function newSellerOnSetup() {
   await signInAs('+2348091112222');
   applyMe(await api.updateMe({ displayName: 'Bisi Ade', username: 'bisi_ade' }));
-  applyMe(await api.becomeSeller());
+  applyMe(await becomeSeller());
   const rendered = await renderRouter('./src/app', { initialUrl: '/' });
   await screen.findByTestId('home-screen', {}, { timeout: 10_000 }); // session restored
   await act(async () => appRouter.push('/seller/setup'));

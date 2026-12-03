@@ -7,6 +7,7 @@ import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButto
 import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
+import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
 import { SearchDevTools } from './SearchDevTools';
 import { Toggle } from './Toggle';
@@ -166,6 +167,7 @@ export function DevSettingsScreen() {
 
         {user ? <EarningsDevTools userId={user.id} /> : null}
         {user ? <DisputeDevTools /> : null}
+        {user ? <LegalDevTools /> : null}
         {user ? <ChatDevTools userId={user.id} /> : null}
         <Button
           label="Notification log (F9)"
