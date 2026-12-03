@@ -3,11 +3,14 @@ import { fontFamily, typeScale } from '@nexa/ui';
 import { router, Tabs } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { useChatUnread } from '@/features/chat/use-chat';
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
 import { isSeller } from '@/features/profile/is-seller';
 import { useReturnTo } from '@/features/stores/return-to';
+import { haptics } from '@/lib/haptics';
+import { useMotion } from '@/lib/motion/use-motion';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -23,9 +26,41 @@ function tabIcon(active: IconName, inactive: IconName) {
     focused: boolean;
     size: number;
   }) {
-    return <Ionicons name={focused ? active : inactive} size={size} color={String(color)} />;
+    return (
+      <AnimatedTabIcon
+        name={focused ? active : inactive}
+        focused={focused}
+        size={size}
+        color={String(color)}
+      />
+    );
   }
   return TabIcon;
+}
+
+/** The selected tab's icon fills in and grows a little (Reduce Motion: fills only). */
+function AnimatedTabIcon({
+  name,
+  focused,
+  size,
+  color,
+}: {
+  name: IconName;
+  focused: boolean;
+  size: number;
+  color: string;
+}) {
+  const m = useMotion();
+  const scale = useSharedValue(1);
+  useEffect(() => {
+    scale.set(m.reduced ? 1 : withSpring(focused ? 1.1 : 1, m.spring('snappy')));
+  }, [focused, m, scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return (
+    <Animated.View style={style}>
+      <Ionicons name={name} size={size} color={color} />
+    </Animated.View>
+  );
 }
 
 export default function TabsLayout() {
@@ -48,12 +83,20 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      screenListeners={{ tabPress: () => haptics.selection() }}
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSubtle,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
         sceneStyle: { backgroundColor: colors.bg },
+        // Counts are information, not alarms: primary contrast, not red (status colour).
+        tabBarBadgeStyle: {
+          backgroundColor: colors.primary,
+          color: colors.textInverse,
+          fontFamily: fontFamily.display,
+          fontSize: typeScale.overline.size,
+        },
         tabBarLabelStyle: {
           fontFamily: fontFamily.display,
           fontSize: typeScale.overline.size,

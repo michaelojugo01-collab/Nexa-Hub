@@ -1,8 +1,6 @@
-import { ScrollView, Pressable, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { Toggle } from '@/components';
-
-import { cn } from '@/lib/cn';
+import { Chip, Toggle } from '@/components';
 
 import { RANGE_OPTIONS, useAnalyticsRange } from './range-store';
 
@@ -21,19 +19,7 @@ export function RangeBar({
   const setRange = useAnalyticsRange((s) => s.setRange);
   const setCompare = useAnalyticsRange((s) => s.setCompare);
   const chip = (id: string, label: string, selected: boolean, onPress: () => void) => (
-    <Pressable
-      key={id}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      accessibilityLabel={label}
-      testID={`${testID}-${id}`}
-      className={cn(
-        'h-10 justify-center rounded-full border px-3 active:opacity-80',
-        selected ? 'border-primary bg-primary' : 'border-border bg-surface',
-      )}>
-      <Text className={cn('text-sm', selected ? 'text-text-inverse' : 'text-text')}>{label}</Text>
-    </Pressable>
+    <Chip key={id} label={label} selected={selected} onPress={onPress} testID={`${testID}-${id}`} />
   );
   return (
     <View className="gap-2 border-b border-border bg-bg pb-2" testID={testID}>

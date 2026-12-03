@@ -7,6 +7,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '@/components';
@@ -53,72 +54,74 @@ export default function RootLayout() {
   const signedIn = status === 'signedIn';
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <SafeAreaProvider>
-        <ThemeProvider>
-          <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
-          <Stack
-            screenOptions={{
-              ...stackOptions(themes[themeName]),
-              headerShown: false,
-            }}>
-            <Stack.Protected guard={signedIn && !onboarding}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="account" />
-              <Stack.Screen name="seller" />
-              <Stack.Screen name="library" />
-              <Stack.Screen name="checkout" />
-              <Stack.Screen name="orders" />
-              <Stack.Screen name="disputes" />
-              <Stack.Screen name="notifications" />
-              <Stack.Screen name="chat" />
-            </Stack.Protected>
-            {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
-            <Stack.Protected guard={!(signedIn && onboarding)}>
-              <Stack.Screen name="store/[slug]" />
-              <Stack.Screen name="[slug]" />
-              <Stack.Screen name="product/[store]/[product]" />
-              <Stack.Screen name="user/[username]" />
-              <Stack.Screen name="search" />
-              <Stack.Screen name="category/[slug]" />
-              <Stack.Screen name="discover/[list]" />
-            </Stack.Protected>
-            <Stack.Protected guard={signedIn && onboarding}>
-              <Stack.Screen name="(onboarding)" />
-            </Stack.Protected>
-            <Stack.Protected guard={!signedIn}>
-              <Stack.Screen name="(auth)" />
-            </Stack.Protected>
-            {/* F10: the list benchmark also runs in mock preview builds (release JS). */}
-            <Stack.Protected guard={__DEV__ || config.useMocks}>
-              <Stack.Screen
-                name="dev/list-benchmark"
-                options={{ headerShown: true, title: 'List benchmark' }}
-              />
-            </Stack.Protected>
-            <Stack.Protected guard={__DEV__}>
-              <Stack.Screen
-                name="dev/components"
-                options={{ headerShown: true, title: 'Components' }}
-              />
-              <Stack.Screen
-                name="dev/settings"
-                options={{ headerShown: true, title: 'Dev settings' }}
-              />
-              <Stack.Screen
-                name="dev/notifications"
-                options={{ headerShown: true, title: 'Notification log' }}
-              />
-            </Stack.Protected>
-          </Stack>
-          {signedIn && !onboarding ? <UploadResumer /> : null}
-          {signedIn && !onboarding ? <LibrarySync /> : null}
-          {signedIn && !onboarding ? <OrderWatcher /> : null}
-          {signedIn && !onboarding ? <NotificationHost /> : null}
-          {signedIn && locked ? <LockScreen /> : null}
-          <ToastHost />
-        </ThemeProvider>
-      </SafeAreaProvider>
-    </QueryClientProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <QueryClientProvider client={queryClient}>
+        <SafeAreaProvider>
+          <ThemeProvider>
+            <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
+            <Stack
+              screenOptions={{
+                ...stackOptions(themes[themeName]),
+                headerShown: false,
+              }}>
+              <Stack.Protected guard={signedIn && !onboarding}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="account" />
+                <Stack.Screen name="seller" />
+                <Stack.Screen name="library" />
+                <Stack.Screen name="checkout" />
+                <Stack.Screen name="orders" />
+                <Stack.Screen name="disputes" />
+                <Stack.Screen name="notifications" />
+                <Stack.Screen name="chat" />
+              </Stack.Protected>
+              {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
+              <Stack.Protected guard={!(signedIn && onboarding)}>
+                <Stack.Screen name="store/[slug]" />
+                <Stack.Screen name="[slug]" />
+                <Stack.Screen name="product/[store]/[product]" />
+                <Stack.Screen name="user/[username]" />
+                <Stack.Screen name="search" />
+                <Stack.Screen name="category/[slug]" />
+                <Stack.Screen name="discover/[list]" />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn && onboarding}>
+                <Stack.Screen name="(onboarding)" />
+              </Stack.Protected>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="(auth)" />
+              </Stack.Protected>
+              {/* F10: the list benchmark also runs in mock preview builds (release JS). */}
+              <Stack.Protected guard={__DEV__ || config.useMocks}>
+                <Stack.Screen
+                  name="dev/list-benchmark"
+                  options={{ headerShown: true, title: 'List benchmark' }}
+                />
+              </Stack.Protected>
+              <Stack.Protected guard={__DEV__}>
+                <Stack.Screen
+                  name="dev/components"
+                  options={{ headerShown: true, title: 'Components' }}
+                />
+                <Stack.Screen
+                  name="dev/settings"
+                  options={{ headerShown: true, title: 'Dev settings' }}
+                />
+                <Stack.Screen
+                  name="dev/notifications"
+                  options={{ headerShown: true, title: 'Notification log' }}
+                />
+              </Stack.Protected>
+            </Stack>
+            {signedIn && !onboarding ? <UploadResumer /> : null}
+            {signedIn && !onboarding ? <LibrarySync /> : null}
+            {signedIn && !onboarding ? <OrderWatcher /> : null}
+            {signedIn && !onboarding ? <NotificationHost /> : null}
+            {signedIn && locked ? <LockScreen /> : null}
+            <ToastHost />
+          </ThemeProvider>
+        </SafeAreaProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
