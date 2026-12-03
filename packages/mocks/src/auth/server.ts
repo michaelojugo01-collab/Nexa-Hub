@@ -204,6 +204,25 @@ export class MockAuthServer {
     return user ? publicUser(user) : undefined;
   }
 
+  /** Admin (F12): every account, including the personal data (masked by the admin server). */
+  async allUsers(): Promise<Me[]> {
+    await this.ensureLoaded();
+    return Object.values(this.db.users).map(publicUser);
+  }
+
+  /** Admin (F12): who is restricted or suspended. Suspended users can't sign in or call. */
+  private accountStatus: (userId: string) => 'active' | 'restricted' | 'suspended' = () => 'active';
+  setAccountStatusLookup(lookup: (userId: string) => 'active' | 'restricted' | 'suspended') {
+    this.accountStatus = lookup;
+  }
+
+  /** Admin (F12): sign a suspended user out everywhere. */
+  async revokeSessions(userId: string) {
+    await this.ensureLoaded();
+    for (const r of Object.values(this.db.refreshTokens)) if (r.userId === userId) r.used = true;
+    await this.persist();
+  }
+
   /** For other mock services: save after changing a user record from resolveUser. */
   saveUsers() {
     return this.persist();
@@ -239,7 +258,12 @@ export class MockAuthServer {
     if (!token) return { error: err(401, 'UNAUTHENTICATED', 'Please sign in again.') };
     const [prefix, userId, exp] = token.split('.');
     const user = userId ? this.db.users[userId] : undefined;
-    if (prefix !== 'at' || !user || user.deactivatedAt) {
+    if (
+      prefix !== 'at' ||
+      !user ||
+      user.deactivatedAt ||
+      this.accountStatus(user.id) === 'suspended'
+    ) {
       return { error: err(401, 'UNAUTHENTICATED', 'Please sign in again.') };
     }
     if (Number(exp) <= this.now()) {
@@ -333,7 +357,7 @@ export class MockAuthServer {
 
   async verifyOtp(
     body: { challengeId?: string; code?: string; deviceId?: string },
-    flags: { rateLimited: boolean },
+    flags: { rateLimited: boolean; signupsDisabled?: boolean },
   ): Promise<MockResult<AuthSession | StepUpGrant>> {
     await this.ensureLoaded();
     if (flags.rateLimited) {
@@ -377,6 +401,20 @@ export class MockAuthServer {
         : u.email === challenge.destination,
     );
     const isNewUser = !user;
+    if (user && this.accountStatus(user.id) === 'suspended') {
+      return err(
+        403,
+        'ACCOUNT_SUSPENDED',
+        'This account is suspended. Contact support@nexahub.ng if you think this is a mistake.',
+      );
+    }
+    if (!user && flags.signupsDisabled) {
+      return err(
+        503,
+        'SIGNUPS_DISABLED',
+        'New sign-ups are paused for a short while. Please try again later.',
+      );
+    }
     if (!user) {
       user = {
         id: this.id('usr'),

@@ -177,6 +177,15 @@ paths:
                     message: Too many wrong attempts. Request a new code to try again.
         '429':
           $ref: '#/components/responses/RateLimited'
+        '403':
+          description: The account is suspended by Nexa (F12)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: ACCOUNT_SUSPENDED
+                message: This account is suspended. Contact support@nexahub.ng if you think this is a mistake.
         '503':
           description: Sign-ups are switched off (F12 kill switch). Existing accounts still sign in.
           content:
@@ -1303,6 +1312,15 @@ paths:
                   value: { code: FILE_TOO_LARGE, message: Ebooks can be up to 200 MB. }
                 typeNotAllowed:
                   value: { code: FILE_TYPE_NOT_ALLOWED, message: Upload a PDF. }
+        '403':
+          description: The seller is restricted by Nexa (F12) and can't sell for now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: ACCOUNT_RESTRICTED
+                message: Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng.
         '503':
           description: Uploads are switched off (F12 kill switch, proposed)
           content:
@@ -1426,6 +1444,15 @@ paths:
                   value: { code: PRICE_TOO_LOW, message: The minimum price is ₦100. }
                 linkInvalid:
                   value: { code: LINK_INVALID, message: Add the link buyers get. }
+        '403':
+          description: The seller is restricted by Nexa (F12) and can't sell for now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: ACCOUNT_RESTRICTED
+                message: Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng.
         '503':
           description: Publishing is switched off (F12 kill switch, proposed)
           content:
@@ -9958,6 +9985,10 @@ components:
               value:
                 code: ALREADY_DECIDED
                 message: This was already decided by another admin.
+            state:
+              value:
+                code: INVALID_STATE
+                message: This user is already suspended.
 
   examples:
     AnalyticsSummaryDefault:

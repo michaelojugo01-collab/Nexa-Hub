@@ -282,6 +282,13 @@ export const AdminErrorCode = {
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   TWO_STEP_INVALID: 'TWO_STEP_INVALID',
   TWO_STEP_EXPIRED: 'TWO_STEP_EXPIRED',
+  INVALID_STATE: 'INVALID_STATE',
+} as const;
+
+/** What a user sees after an admin restricted or suspended them (F12). */
+export const AccountStatusErrorCode = {
+  ACCOUNT_SUSPENDED: 'ACCOUNT_SUSPENDED',
+  ACCOUNT_RESTRICTED: 'ACCOUNT_RESTRICTED',
 } as const;
 
 /** What the app sees while a kill switch is off (503). Checkout and payouts predate F12. */

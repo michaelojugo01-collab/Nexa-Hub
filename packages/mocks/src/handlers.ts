@@ -1,5 +1,6 @@
 import type { ApiErrorBody } from '@nexa/api-contract';
 
+import type { MockAdminServer } from './admin/server';
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
 import type { MockChatServer } from './chat/server';
@@ -31,6 +32,12 @@ export type MockFlags = {
   homeUnknownSection?: boolean;
   /** Dev (F11): analytics answers DATA_NOT_READY (rollups still processing). */
   analyticsProcessing?: boolean;
+  /** Kill switches (F12, set from the admin panel): new accounts refused. */
+  signupsDisabled?: boolean;
+  /** Kill switches (F12, proposed): publish and republish refused. */
+  publishingDisabled?: boolean;
+  /** Kill switches (F12, proposed): product file uploads refused. */
+  uploadsDisabled?: boolean;
 };
 
 type Ctx = {
@@ -51,6 +58,7 @@ type Ctx = {
   chat: MockChatServer | undefined;
   search: MockSearchServer | undefined;
   analytics: MockAnalyticsServer | undefined;
+  admin: MockAdminServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -109,6 +117,35 @@ const emptySearch = (kind: string) =>
     data: [],
     nextCursor: null,
   });
+
+const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
+
+/** F12: kill switches and restricted sellers, for publish/republish/upload. */
+async function sellingBlocked(
+  ctx: Ctx,
+  kind: 'publishing' | 'uploads',
+): Promise<MockResponse | null> {
+  if (kind === 'publishing' && ctx.flags.publishingDisabled) {
+    return error(503, {
+      code: 'PUBLISHING_DISABLED',
+      message: 'Publishing is paused for a short while. Your product is saved as a draft.',
+    });
+  }
+  if (kind === 'uploads' && ctx.flags.uploadsDisabled) {
+    return error(503, {
+      code: 'UPLOADS_DISABLED',
+      message: 'Uploads are paused for a short while. Your draft is saved; try again later.',
+    });
+  }
+  const who = await ctx.server.resolveUser(ctx.authorization);
+  if ('user' in who && who.user && ctx.admin?.statusOf(who.user.id) === 'restricted') {
+    return error(403, {
+      code: 'ACCOUNT_RESTRICTED',
+      message: 'Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng.',
+    });
+  }
+  return null;
+}
 
 const route = (method: string, path: string, handler: Handler) => {
   const keys: string[] = [];
@@ -275,8 +312,12 @@ const routes = [
   route('PATCH', '/v1/products/{id}', ({ products, authorization, params, body }) =>
     products.update(authorization, params.id ?? '', body as never),
   ),
-  route('POST', '/v1/products/{id}/uploads', ({ products, authorization, params, body }) =>
-    products.startUpload(authorization, params.id ?? '', body as never),
+  route(
+    'POST',
+    '/v1/products/{id}/uploads',
+    async (ctx) =>
+      (await sellingBlocked(ctx, 'uploads')) ??
+      ctx.products.startUpload(ctx.authorization, ctx.params.id ?? '', ctx.body as never),
   ),
   route(
     'POST',
@@ -292,14 +333,22 @@ const routes = [
   route('DELETE', '/v1/products/{id}/uploads/{uploadId}', ({ products, authorization, params }) =>
     products.abortUpload(authorization, params.id ?? '', params.uploadId ?? ''),
   ),
-  route('POST', '/v1/products/{id}/publish', ({ products, authorization, params, body }) =>
-    products.publish(authorization, params.id ?? '', body.visibility as never),
+  route(
+    'POST',
+    '/v1/products/{id}/publish',
+    async (ctx) =>
+      (await sellingBlocked(ctx, 'publishing')) ??
+      ctx.products.publish(ctx.authorization, ctx.params.id ?? '', ctx.body.visibility as never),
   ),
   route('POST', '/v1/products/{id}/unpublish', ({ products, authorization, params }) =>
     products.unpublish(authorization, params.id ?? ''),
   ),
-  route('POST', '/v1/products/{id}/republish', ({ products, authorization, params }) =>
-    products.republish(authorization, params.id ?? ''),
+  route(
+    'POST',
+    '/v1/products/{id}/republish',
+    async (ctx) =>
+      (await sellingBlocked(ctx, 'publishing')) ??
+      ctx.products.republish(ctx.authorization, ctx.params.id ?? ''),
   ),
 
   // Public web (F3)
@@ -598,6 +647,56 @@ const routes = [
   route('DELETE', '/v1/stores/{id}/follow', ({ stores, authorization, params }) =>
     stores.unfollow(authorization, params.id ?? ''),
   ),
+
+  // Feature flags for the app (F12, proposed). Without the admin mock: everything off.
+  route('GET', '/v1/flags', ({ admin }) =>
+    admin ? admin.appFlags() : ok({ flags: {}, updatedAt: '2026-12-01T00:00:00Z' }),
+  ),
+
+  // Admin panel (F12). The admin server checks the role on every call.
+  route('POST', '/admin/v1/auth/sign-in', ({ admin, body }) => admin?.signIn(body) ?? noAdmin()),
+  route('POST', '/admin/v1/auth/two-step', ({ admin, body }) => admin?.twoStep(body) ?? noAdmin()),
+  route('POST', '/admin/v1/auth/sign-out', ({ admin, authorization }) =>
+    admin ? admin.signOut(authorization) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/me', ({ admin, authorization }) =>
+    admin ? admin.me(authorization) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/search', ({ admin, authorization, query }) =>
+    admin ? admin.search(authorization, query.get('q') ?? '') : noAdmin(),
+  ),
+  route('GET', '/admin/v1/users', ({ admin, authorization, query }) =>
+    admin ? admin.listUsers(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/users/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.getUser(authorization, params.id ?? '') : noAdmin(),
+  ),
+  ...(['restrict', 'suspend', 'reinstate'] as const).map((action) =>
+    route('POST', `/admin/v1/users/{id}/${action}`, ({ admin, authorization, params, body }) =>
+      admin ? admin.userAction(authorization, params.id ?? '', action, body) : noAdmin(),
+    ),
+  ),
+  route('POST', '/admin/v1/users/{id}/reveal', ({ admin, authorization, params, body }) =>
+    admin ? admin.reveal(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/flags', ({ admin, authorization }) =>
+    admin ? admin.listFlags(authorization) : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/flags/{key}', ({ admin, authorization, params, body }) =>
+    admin ? admin.updateFlag(authorization, params.key ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/kill-switches', ({ admin, authorization }) =>
+    admin ? admin.listKillSwitches(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/kill-switches/{key}', ({ admin, authorization, params, body }) =>
+    admin ? admin.setKillSwitch(authorization, params.key ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/audit-log', ({ admin, authorization, query }) =>
+    admin ? admin.listAuditLog(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/exports', ({ admin, authorization, body }) =>
+    admin ? admin.createExport(authorization, body) : noAdmin(),
+  ),
 ];
 
 /**
@@ -640,6 +739,7 @@ export async function handleMockRequest(
     chat?: MockChatServer;
     search?: MockSearchServer;
     analytics?: MockAnalyticsServer;
+    admin?: MockAdminServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -670,6 +770,7 @@ export async function handleMockRequest(
       chat: options.chat,
       search: options.search,
       analytics: options.analytics,
+      admin: options.admin,
       headers: request.headers ?? {},
     });
   }

@@ -588,11 +588,7 @@ export function createApiClient(options: ApiClientOptions) {
     // Events and seller analytics (F11, all proposed)
     sendEvents: (body: EventBatch) => request<EventBatchResult>('POST', '/v1/events', { body }),
     listAnalyticsMetrics: () => request<MetricDefPage>('GET', '/v1/analytics/metrics'),
-    getAnalyticsSummary: (
-      metrics: string[],
-      range: AnalyticsRangeQuery,
-      call: CallOptions = {},
-    ) =>
+    getAnalyticsSummary: (metrics: string[], range: AnalyticsRangeQuery, call: CallOptions = {}) =>
       request<AnalyticsSummary>('GET', '/v1/analytics/summary', {
         query: { metrics: metrics.join(','), ...range },
         ...call,

@@ -5479,6 +5479,21 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The account is suspended by Nexa (F12) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "ACCOUNT_SUSPENDED",
+           *       "message": "This account is suspended. Contact support@nexahub.ng if you think this is a mistake."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       429: components['responses']['RateLimited'];
       500: components['responses']['InternalError'];
       /** @description Sign-ups are switched off (F12 kill switch). Existing accounts still sign in. */
@@ -6538,6 +6553,21 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      /** @description The seller is restricted by Nexa (F12) and can't sell for now */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "ACCOUNT_RESTRICTED",
+           *       "message": "Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       404: components['responses']['NotFound'];
       /** @description Uploads are switched off (F12 kill switch, proposed) */
       503: {
@@ -6632,6 +6662,21 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      /** @description The seller is restricted by Nexa (F12) and can't sell for now */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "ACCOUNT_RESTRICTED",
+           *       "message": "Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       404: components['responses']['NotFound'];
       /** @description Not ready to publish */
       409: {

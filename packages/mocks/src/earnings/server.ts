@@ -1214,6 +1214,21 @@ export class MockEarningsServer {
     await this.persist();
   }
 
+  /** Admin (F12): a seller's sales count (sale entries). */
+  async salesCountOf(sellerId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.entries).filter(
+      (e) => e.sellerId === sellerId && e.type === 'sale',
+    ).length;
+  }
+
+  /** Admin (F12) only: the payout account incl. the full number, for an audited reveal. */
+  async adminPayoutAccount(sellerId: string) {
+    await this.ensureLoaded();
+    const a = this.db.accounts[sellerId];
+    return a ? { bankName: a.bankName, accountNumber: a.accountNumber } : null;
+  }
+
   async payoutsDisabled() {
     await this.ensureLoaded();
     return this.db.payoutsDisabled;
