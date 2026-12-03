@@ -36,7 +36,11 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 ## Status (what exists, so a new session can pick up)
 
 Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition).
-Next: **F12 Admin panel** (`apps/admin`, not started; brief of 2026-12-03 summarised in
+**In progress: UI/UX polish** (owner's brief, 2026-12-03; four phases, stop for review after
+each). Phase 1 done (brand black/white/chrome, Nexa Bogle + Black Ops One via `AccentText`,
+light/dark tokens, Design tab, `docs/design/ui-audit.md`). Next: Phase 2 (motion, haptics,
+components), Phase 3 (screens), Phase 4 (quality checks + a "Design rules" section here).
+Paused: **F12 Admin panel** (`apps/admin`, not started; brief summarised in
 `docs/decisions.md`): show the plan and wait for approval, then build Part A only and stop.
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured

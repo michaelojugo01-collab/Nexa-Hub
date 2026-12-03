@@ -2,6 +2,71 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — UI/UX polish, Phase 1: brand, fonts and design tokens (owner's brief)
+
+A visual and interaction pass in four phases, each stopping for review (1 audit and
+foundation, 2 motion, haptics and components, 3 screen by screen, 4 quality check). No
+business logic, API, money rule or navigation changes. F12 (admin panel) is paused.
+
+1. **Brand: BLACK, WHITE and CHROME** (replaces the spec's "red, black, gold, white" brand
+   kit). The F0 tokens were already black/white/chrome with no red or gold brand colours;
+   the only red is the error status colour. Status colours (success, warning, error, and
+   now **info**) are muted, used only for status, always with an icon and text.
+2. **Fonts (SIL Open Font License, files and licences in `packages/ui/fonts/`):**
+   - **BBH Bogle turned out to be capitals-only** (lowercase drawn as capitals) and lacked
+     ₦ and every accented letter. **Owner's choice:** Nexa Bogle for interface text
+     (titles, labels, buttons, tabs, prices, numbers) and **the phone's own font for long
+     and user-written text** (descriptions, chat, helper and error lines, legal text).
+     BBH Hegarty was not used (heavy and wide, same missing characters).
+   - **Owner's choice C: "Nexa Bogle"**, our modified BBH Bogle (renamed; the licence has
+     no Reserved Font Name): ₦ (N with two bars), accented capitals for Yoruba, Igbo, Hausa
+     and common French names, combining marks, ready-made tone stacks (Ọ̀ Ẹ́ Ị̄ M̀ … via a
+     `ccmp` ligature, because FreeType renderers dropped separate stacked marks), tabular
+     digits (all 444 units) with digit kerning removed. 20 KB. Built by
+     `packages/ui/fonts/build/build_fonts.py`; proof sheet `docs/design/fonts/fonts-proof.png`.
+     The accent shapes are our simple drawings, not the type designers'.
+   - **Black Ops One**, subset to Latin + Yoruba/Igbo letters, unhinted: 78 KB (was 164).
+     Only through `AccentText`, 24 px and up, in **4 approved places**: the wordmark, the
+     welcome headline, purchase success, first sale (plus the dev-only Design tab).
+   - **No font weights anywhere** (Android can silently swap a custom font for the system
+     font when asked for a weight it lacks). The Tailwind preset has no weight classes;
+     lint (`@nexa/config/eslint-design`) and a source scan block `fontWeight`,
+     `font-semibold` etc. and stray uses of the accent font. The 228 old weight classes were
+     mapped to `font-display` (Nexa Bogle): a mechanical first step, refined per screen in
+     Phase 3.
+   - Embedded at build time by the **expo-font config plugin** (no flash of the system
+     font); loaded at runtime only on web. **Expo Go shows the system font** (it can't
+     embed fonts). Needs a new development build.
+3. **Light and dark (owner: dark-first).** Both themes complete; the app follows the
+   phone's setting, falls back to dark, and Profile → **Appearance** offers Same as my
+   phone / Dark / Light (saved on the phone in `display-prefs.json`, not secret).
+   `userInterfaceStyle: automatic`. Contrast: every text pair ≥ 4.5:1 and non-text UI
+   ≥ 3:1 in both themes (`docs/design/contrast.md`, checked by `app-tests/contrast.test.ts`).
+   New roles: `surfaceRaised`, `accentText`, `onChrome` (always dark text on chrome),
+   `info`/`infoBg`.
+4. **Tokens (`packages/ui`, one source of truth):** spacing scale 4–64 with layout rules
+   (screen padding 20, sections 32, related items 8–12, tap targets ≥ 48); radius sm 8,
+   md 12, lg 16, xl 24, pill; type scale hero/display/title/heading/subheading/label/
+   overline (Nexa Bogle, letter spacing grows as size drops) and bodyLg/body/bodySm/caption
+   (system), each with a cap on the phone's text-size multiplier; elevation (3 soft shadows
+   on light; surface steps, hairline and inner highlight on dark; React Native's built-in
+   `boxShadow`); gradients chrome, sheen and premium surface (via the approved
+   `expo-linear-gradient`: React Native's built-in gradient is still experimental);
+   motion durations 0/120/150/200/300/400 ms, easings out/in/inOut, springs snappy
+   (400/30/1) and gentle (170/26/1). Defaults, **not final**: tune on a real phone.
+5. **Components:** `Text` (variant + tone, no weights) and `AccentText` (place-typed) join
+   the core components (owner's brief). The Components screen opens on a **Design** tab.
+6. **Libraries:** `expo-haptics` approved (installed in Phase 2). Already installed and
+   used: react-native-reanimated 4.7 (worklets 0.13), gesture-handler 3.3, expo-font,
+   expo-linear-gradient. Dev-only, not shipped: fonttools and pillow (Python) for the font
+   build. Nothing else added.
+7. **Audit:** `docs/design/ui-audit.md` with screenshots from the web build (no Android
+   emulator in the cloud container). **Owed by the owner:** the Design tab's legibility
+   block and key screens on a low-end Android phone, dark and light.
+8. **Web pages (F3)** keep their weight classes through a temporary Tailwind extension
+   until their Phase 3 font pass. The admin panel doesn't exist yet: it starts on these
+   tokens and fonts.
+
 ## 2026-12-03 — Status: F10 and F11 published to the default branch; F12 not started
 
 1. **Published (owner's request):** F10 (search and discovery), the F7 sale-lookup fix, the
