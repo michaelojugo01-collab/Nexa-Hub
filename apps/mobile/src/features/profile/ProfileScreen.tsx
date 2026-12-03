@@ -22,6 +22,7 @@ import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
 import { copy as legalCopy } from '@/features/legal/copy';
+import { copy as privacyCopy } from '@/features/privacy/copy';
 import { copy as verificationCopy } from '@/features/verification/copy';
 
 import { BecomeSellerSheet } from './BecomeSellerSheet';
@@ -220,6 +221,13 @@ export function ProfileScreen() {
           subtitle={legalCopy.list.profileSubtitle}
           onPress={() => router.push('/account/legal')}
           testID="profile-legal"
+        />
+        <ListItem
+          icon="options-outline"
+          title={privacyCopy.consents.title}
+          subtitle={privacyCopy.consents.profileSubtitle}
+          onPress={() => router.push('/account/consents')}
+          testID="profile-consents"
         />
         <ListItem
           icon="download-outline"

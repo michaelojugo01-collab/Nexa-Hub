@@ -175,8 +175,8 @@ const routes = [
   route('PATCH', '/v1/me', ({ server, authorization, body }) =>
     server.updateMe(authorization, body),
   ),
-  route('DELETE', '/v1/me', ({ server, authorization, body }) =>
-    server.deleteMe(authorization, body),
+  route('DELETE', '/v1/me', ({ server, authorization, body, headers }) =>
+    server.deleteMe(authorization, body, headers['x-step-up-token']),
   ),
   route('POST', '/v1/me/seller', ({ server, authorization, body }) =>
     server.becomeSeller(authorization, body),

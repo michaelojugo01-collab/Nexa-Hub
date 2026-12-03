@@ -230,6 +230,7 @@ export class MockComplianceServer {
     this.verifier = options.verifier ?? new MockIdentityVerifier();
     options.auth.onReset(() => this.reset());
     options.earnings?.setTierLookup((id) => this.db.verification[id]?.tier ?? 0);
+    options.auth.setDeletionBlockers((userId) => this.blockersOf(userId));
     options.auth.setLegalGate({
       checkNewAccount: (items) => this.checkNewAccount(items),
       record: async (userId, items, appVersion, device) => {

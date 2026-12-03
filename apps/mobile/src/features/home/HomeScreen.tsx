@@ -17,6 +17,7 @@ import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
 import { useDiscoverHome } from '@/lib/api/use-discover-home';
 import { useOnline } from '@/lib/use-online';
+import { DeletionBanner } from '@/features/privacy/DeletionBanner';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -145,6 +146,7 @@ export function HomeScreen() {
     <View className="gap-3 pb-1">
       <SearchBarButton testID="home-search" />
       {!online && data ? <OfflineBanner /> : null}
+      <DeletionBanner />
       {seller ? <SellerStrip /> : null}
       <LibraryShortcut />
       {seller && rows.length ? (

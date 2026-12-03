@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   ACCOUNT_NUMBER_LENGTH,
   EarningsErrorCode,
-  isApiError,
   type AccountResolution,
   type Bank,
   type OtpChallenge,
@@ -15,15 +14,12 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 
 import { Button, Card, ErrorState, Input, Screen, Skeleton } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
-import { OTP_LENGTH, OtpInput } from '@/features/auth/OtpInput';
-import { useSmsCode } from '@/features/auth/use-sms-code';
+import { StepUpOtp } from '@/features/auth/StepUpOtp';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
-import { secureStorage } from '@/lib/auth/secure-storage';
-import { formatSeconds, useCountdown } from '@/lib/use-countdown';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
@@ -264,9 +260,20 @@ export function BankAccountScreen() {
         key={challenge.challengeId}
         challenge={challenge}
         onResent={setChallenge}
-        saving={save.isPending}
-        saveError={save.isError ? save.error : null}
+        working={save.isPending}
+        actionError={save.isError ? save.error : null}
         onVerified={(token) => save.mutate(token)}
+        copy={{
+          title: copy.bank.otpTitle,
+          body: copy.bank.otpBody,
+          checking: copy.bank.otpChecking,
+          resend: copy.bank.otpResend,
+          resendIn: copy.bank.otpResendIn,
+          working: copy.bank.saving,
+          offline: copy.common.offline,
+        }}
+        testID="bank-otp"
+        workingTestID="bank-saving"
       />
     );
   } else if (step === 'saved' && saved) {
@@ -369,99 +376,6 @@ function BankPicker({ onPick }: { onPick: (bank: Bank) => void }) {
             <Text className="py-4 text-sm text-text-muted">{copy.bank.noBanks}</Text>
           )}
         </ScrollView>
-      )}
-    </View>
-  );
-}
-
-/**
- * OTP step-up, built from the F1 sign-in pieces (OtpInput, the resend countdown, Android SMS
- * auto-read). The code goes to the signed-in user's own phone; the server picks it.
- */
-function StepUpOtp({
-  challenge,
-  onResent,
-  onVerified,
-  saving,
-  saveError,
-}: {
-  challenge: OtpChallenge;
-  onResent: (c: OtpChallenge) => void;
-  onVerified: (stepUpToken: string) => void;
-  saving: boolean;
-  saveError: unknown;
-}) {
-  const [code, setCode] = useState('');
-  const secondsLeft = useCountdown(challenge.resendAvailableAt);
-  const verify = useMutation({
-    mutationFn: async (value: string) =>
-      api.verifyStepUpOtp({
-        challengeId: challenge.challengeId,
-        code: value,
-        deviceId: await secureStorage.getDeviceId(),
-      }),
-    onSuccess: (grant) => onVerified(grant.stepUpToken),
-    onError: () => setCode(''),
-  });
-  const resend = useMutation({
-    mutationFn: () => api.requestStepUpOtp(challenge.channel === 'whatsapp' ? 'whatsapp' : 'sms'),
-    onSuccess: onResent,
-  });
-
-  const submit = (value: string) => {
-    if (value.length === OTP_LENGTH && !verify.isPending) verify.mutate(value);
-  };
-  useSmsCode((smsCode) => {
-    setCode(smsCode);
-    submit(smsCode);
-  });
-
-  const error = verify.error ?? resend.error ?? saveError;
-  const stepUpAgain =
-    isApiError(saveError) && saveError.code === EarningsErrorCode.STEP_UP_REQUIRED;
-  return (
-    <View className="gap-4 p-4" testID="bank-otp">
-      <Text accessibilityRole="header" className="text-xl font-bold text-text">
-        {copy.bank.otpTitle}
-      </Text>
-      <Text className="text-sm text-text-muted">{copy.bank.otpBody(challenge.sentTo)}</Text>
-      <OtpInput
-        value={code}
-        onChange={(v) => {
-          setCode(v);
-          if (verify.isError) verify.reset();
-          submit(v);
-        }}
-        disabled={verify.isPending || saving}
-        error={!!error && !stepUpAgain}
-        testID="bank-otp-input"
-      />
-      {verify.isPending ? (
-        <Text className="text-sm text-text-muted">{copy.bank.otpChecking}</Text>
-      ) : saving ? (
-        <Text className="text-sm text-text-muted" testID="bank-saving">
-          {copy.bank.saving}
-        </Text>
-      ) : null}
-      {error ? (
-        <InlineNotice
-          tone="error"
-          message={isOfflineError(error) ? copy.common.offline : errorMessage(error)}
-          testID="bank-otp-notice"
-        />
-      ) : null}
-      {secondsLeft === 0 ? (
-        <Button
-          label={copy.bank.otpResend}
-          variant="secondary"
-          loading={resend.isPending}
-          onPress={() => resend.mutate()}
-          testID="bank-otp-resend"
-        />
-      ) : (
-        <Text className="text-sm text-text-muted" testID="bank-otp-countdown">
-          {copy.bank.otpResendIn(formatSeconds(secondsLeft))}
-        </Text>
       )}
     </View>
   );

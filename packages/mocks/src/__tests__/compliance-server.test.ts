@@ -517,4 +517,35 @@ describe('data rights', () => {
     expect((await amaka.getDeletion()).blockers).toEqual([]);
     expect((await failure(amaka.cancelDeletion())).code).toBe('INVALID_STATE');
   });
+
+  it('deletion: blockers first, then the OTP step-up; signing in again does not cancel', async () => {
+    const { user } = setup();
+    const stepUp = async (c: ApiClient) => {
+      const { challengeId } = await c.requestStepUpOtp('sms');
+      return (await c.verifyStepUpOtp({ challengeId, code: MOCK_OTP_CODE, deviceId: 'phone-1' }))
+        .stepUpToken;
+    };
+    const adaeze = await user(PHONES.adaeze);
+    const blocked = await failure(adaeze.deleteMe(await stepUp(adaeze)));
+    expect(blocked.code).toBe('DELETION_BLOCKED');
+    expect(
+      (blocked.details as { blockers: { reason: string }[] }).blockers.map((b) => b.reason),
+    ).toContain('unpaid_earnings');
+
+    const amaka = await user(PHONES.amaka);
+    expect((await failure(amaka.deleteMe())).code).toBe('STEP_UP_REQUIRED');
+    expect((await failure(amaka.deleteMe('made-up'))).code).toBe('STEP_UP_REQUIRED');
+    const scheduled = await amaka.deleteMe(await stepUp(amaka));
+    expect(Date.parse(scheduled.deletesAt) - Date.parse(scheduled.deactivatedAt)).toBe(
+      30 * 86_400_000,
+    );
+
+    const again = await user(PHONES.amaka);
+    expect((await again.getDeletion()).scheduled).toMatchObject({
+      deletesAt: scheduled.deletesAt,
+    });
+    expect((await again.getMe()).deletesAt).toBe(scheduled.deletesAt);
+    expect((await again.cancelDeletion()).deletesAt ?? null).toBeNull();
+    expect((await again.getDeletion()).scheduled).toBeNull();
+  });
 });

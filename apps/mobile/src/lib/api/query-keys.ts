@@ -47,6 +47,9 @@ export const queryKeys = {
   categories: ['discover', 'categories'] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,
+  /** F13 privacy: consents and the deletion facts (blockers, what's kept). */
+  consents: ['me', 'consents'] as const,
+  deletion: ['me', 'deletion'] as const,
   /** F13 legal. Prefix ['legal'] refreshes all of it (e.g. after a new version). */
   legal: ['legal'] as const,
   legalDocuments: ['legal', 'documents'] as const,

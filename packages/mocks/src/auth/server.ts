@@ -3,6 +3,7 @@ import type {
   AuthSession,
   StepUpGrant,
   DataExport,
+  DeletionBlocker,
   Me,
   MeUpdate,
   OtpChallenge,
@@ -233,6 +234,12 @@ export class MockAuthServer {
   } | null = null;
   setLegalGate(gate: NonNullable<MockAuthServer['legal']>) {
     this.legal = gate;
+  }
+
+  /** F13: what must be finished before an account can be deleted (from the compliance mock). */
+  private deletionBlockers: (userId: string) => Promise<DeletionBlocker[]> = async () => [];
+  setDeletionBlockers(fn: (userId: string) => Promise<DeletionBlocker[]>) {
+    this.deletionBlockers = fn;
   }
 
   /** Admin (F12 Part B): the reserved-names list (a claim can hold a name for one user). */
@@ -651,11 +658,33 @@ export class MockAuthServer {
     return ok({ sentTo: maskEmail(user.email) }, 202);
   }
 
-  async deleteMe(authorization: string | undefined, body: { confirmation?: string }) {
+  async deleteMe(
+    authorization: string | undefined,
+    body: { confirmation?: string },
+    stepUpToken?: string,
+  ) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
     if (body?.confirmation !== 'DELETE') {
       return err(400, 'VALIDATION_ERROR', 'Type DELETE to confirm.');
+    }
+    if (user.deletesAt) {
+      return err(409, 'INVALID_STATE', 'Your account is already scheduled for deletion.');
+    }
+    // F13: blockers first (nothing changes, the step-up is kept), then the OTP step-up.
+    const blockers = await this.deletionBlockers(user.id);
+    if (blockers.length) {
+      return {
+        status: 409,
+        body: {
+          code: 'DELETION_BLOCKED',
+          message: 'Finish these first, then delete your account.',
+          details: { blockers },
+        },
+      } as MockResult<never>;
+    }
+    if (!this.consumeStepUp(user.id, stepUpToken)) {
+      return err(403, 'STEP_UP_REQUIRED', 'Confirm it’s you with the code we send to your phone.');
     }
     const now = this.now();
     user.deactivatedAt = this.iso(now);
