@@ -1,5 +1,6 @@
 import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
+import { AdminPartC } from './part-c';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -66,6 +67,15 @@ export type MockAdminServerOptions = {
 
 export type Account = (typeof adminAccounts)[number];
 
+/** F12 Part C: an admin account as the server keeps it (role and status can change). */
+export type AccountRecord = Account & {
+  status: 'active' | 'disabled';
+  twoStep: 'set' | 'reset_pending';
+  lastSignInAt: number | null;
+  createdAt: number;
+  version: number;
+};
+
 type Session = {
   token: string;
   adminId: string;
@@ -106,6 +116,8 @@ type Db = {
   flags: Map<string, FlagState>;
   audit: AuditEntry[];
   seq: number;
+  /** F12 Part C: admin accounts (start as the catalogue's five). */
+  accounts: AccountRecord[];
 };
 
 const ABSOLUTE_SESSION_MS = 12 * 3_600_000;
@@ -176,6 +188,8 @@ export class MockAdminServer {
   readonly partB: AdminPartB;
   /** F13 KYC queue. */
   readonly kyc: AdminKyc;
+  /** Payouts, ledger, adjustments, featured, metrics, admin accounts (Part C). */
+  readonly partC: AdminPartC;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -184,6 +198,7 @@ export class MockAdminServer {
     options.auth.onReset(async () => this.reset());
     this.partB = new AdminPartB(this);
     this.kyc = new AdminKyc(this);
+    this.partC = new AdminPartC(this);
   }
 
   private fresh(): Db {
@@ -206,12 +221,34 @@ export class MockAdminServer {
       ),
       audit: [],
       seq: 1,
+      accounts: adminAccounts.map((a) => ({
+        ...a,
+        status: 'active' as const,
+        twoStep: 'set' as const,
+        lastSignInAt: null,
+        createdAt: Date.parse('2026-10-01T09:00:00Z'),
+        version: 1,
+      })),
     };
+  }
+
+  /** @internal Part C: the admin accounts (live records). */
+  accountsList() {
+    return this.db.accounts;
+  }
+
+  /** @internal Part C: end every session (and pending two-step) of one admin. */
+  endSessionsOf(adminId: string) {
+    for (const [token, s] of this.db.sessions)
+      if (s.adminId === adminId) this.db.sessions.delete(token);
+    for (const [token, t] of this.db.twoSteps)
+      if (t.adminId === adminId) this.db.twoSteps.delete(token);
   }
 
   async reset() {
     this.db = this.fresh();
     this.partB.reset();
+    this.partC.reset();
     await this.options.earnings?.setPayoutsDisabled(false);
   }
 
@@ -313,8 +350,12 @@ export class MockAdminServer {
         ),
       };
     }
+    const account = this.db.accounts.find((a) => a.id === session.adminId);
+    if (!account || account.status !== 'active') {
+      this.db.sessions.delete(token);
+      return { error: err(401, 'SESSION_EXPIRED', 'Your admin access changed. Sign in again.') };
+    }
     session.lastSeenAt = now;
-    const account = adminAccounts.find((a) => a.id === session.adminId)!;
     return { account };
   }
 
@@ -404,7 +445,7 @@ export class MockAdminServer {
     if (failed && failed.count >= MAX_SIGN_IN_FAILURES && failed.until > now) {
       return err(429, 'RATE_LIMITED', 'Too many tries. Wait 15 minutes, then try again.');
     }
-    const account = adminAccounts.find((a) => a.email === email);
+    const account = this.db.accounts.find((a) => a.email === email && a.status === 'active');
     if (!account || body.password !== MOCK_ADMIN_PASSWORD) {
       const count = (failed && failed.until > now ? failed.count : 0) + 1;
       this.db.failedSignIns.set(email, { count, until: now + SIGN_IN_LOCK_MS });
@@ -436,9 +477,12 @@ export class MockAdminServer {
       return err(400, 'TWO_STEP_INVALID', 'That code isn’t right. Try the newest one.');
     }
     this.db.twoSteps.delete(pending.token);
-    const account = adminAccounts.find((a) => a.id === pending.adminId)!;
+    const account = this.db.accounts.find((a) => a.id === pending.adminId)!;
     const token = `adm.${this.random()}${this.random()}`;
     const now = this.now();
+    account.lastSignInAt = now;
+    // Mock: a reset two-step is set up again with the mock code on the next sign-in.
+    account.twoStep = 'set';
     this.db.sessions.set(token, { token, adminId: account.id, createdAt: now, lastSeenAt: now });
     this.audit(
       account,
@@ -461,7 +505,7 @@ export class MockAdminServer {
     const session = this.db.sessions.get(token);
     if (session) {
       this.db.sessions.delete(token);
-      const account = adminAccounts.find((a) => a.id === session.adminId)!;
+      const account = this.db.accounts.find((a) => a.id === session.adminId)!;
       this.audit(
         account,
         'auth.sign_out',

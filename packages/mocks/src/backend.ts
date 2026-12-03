@@ -112,6 +112,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     compliance,
     environment: options.environment,
   });
+  search.setFeaturedSource(() => admin.partC.homeFeaturedIds());
   const notifications = new MockNotificationServer({
     auth,
     orders,

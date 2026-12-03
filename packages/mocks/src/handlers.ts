@@ -863,6 +863,106 @@ const routes = [
   route('POST', '/admin/v1/kyc/{id}/reveal', ({ admin, authorization, params, body }) =>
     admin ? admin.kyc.reveal(authorization, params.id!, body) : noAdmin(),
   ),
+  // Admin panel Part C (F12): payouts, ledger, adjustments, featured, metrics, admin users.
+  route('GET', '/admin/v1/payouts', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listPayouts(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/payouts/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.getPayout(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/payouts/{id}/{action}',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.payoutAction(
+            authorization,
+            params.id ?? '',
+            params.action ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ledger/accounts', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.ledgerAccounts(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ledger/entries', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.ledgerEntries(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ledger/entries/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.ledgerEntry(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('GET', '/admin/v1/adjustments', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listAdjustments(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/adjustments', ({ admin, authorization, params, query, body }) =>
+    admin
+      ? admin.partC.proposeAdjustment(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/adjustments/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.getAdjustment(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/adjustments/{id}/{decision}',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.decideAdjustment(
+            authorization,
+            params.id ?? '',
+            params.decision ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/featured', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listFeatured(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/featured', ({ admin, authorization, params, query, body }) =>
+    admin
+      ? admin.partC.createFeatured(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route('DELETE', '/admin/v1/featured/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.removeFeatured(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/metrics', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.metrics(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/admin-users', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listAdminAccounts(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/admin-users', ({ admin, authorization, params, query, body }) =>
+    admin
+      ? admin.partC.createAdminAccount(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/admin-users/{id}/role',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.changeAdminRole(
+            authorization,
+            params.id ?? '',
+            (body ?? {}) as Record<string, unknown>,
+          )
+        : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/admin-users/{id}/{action}',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.adminAccountAction(
+            authorization,
+            params.id ?? '',
+            params.action ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
   route('POST', '/admin/v1/disputes/{id}/decide', ({ admin, authorization, params, body }) =>
     admin ? admin.partB.decideDispute(authorization, params.id ?? '', body as never) : noAdmin(),
   ),

@@ -3,7 +3,8 @@ import type { AdminPermission, AdminRole, AdminSection, KillSwitchKey } from '@n
 /**
  * The permission matrix (F12, the owner approved the proposal of 2026-12-03). The SERVER
  * enforces it on every call; the panel only reads `permissions` to hide what it can't use.
- * Parts A and B; Part C adds its own.
+ * Parts A and B; Part C (approved 2026-12-03) adds payouts, ledger, adjustments, featured,
+ * metrics and admin users.
  */
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   support: [
@@ -20,6 +21,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'disputes.view',
     'disputes.note',
     'disputes.decide',
+    'payouts.view',
+    'metrics.view',
   ],
   moderator: [
     'users.view',
@@ -41,6 +44,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'name_claims.file',
     'name_claims.decide',
     'disputes.view',
+    'featured.view',
+    'featured.edit',
+    'metrics.view',
   ],
   finance: [
     'users.view',
@@ -56,6 +62,13 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'kyc.view',
     'kyc.decide',
     'kyc.reveal',
+    'payouts.view',
+    'payouts.act',
+    'payouts.freeze',
+    'ledger.view',
+    'adjustments.propose',
+    'adjustments.approve',
+    'metrics.view',
   ],
   super_admin: [
     'users.view',
@@ -89,12 +102,32 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'kyc.view',
     'kyc.decide',
     'kyc.reveal',
+    'payouts.view',
+    'payouts.act',
+    'payouts.freeze',
+    'ledger.view',
+    'adjustments.propose',
+    'adjustments.approve',
+    'featured.view',
+    'featured.edit',
+    'metrics.view',
+    'admin_users.manage',
   ],
 };
 
-/** Sections built so far (Parts A and B, F13 KYC), in sidebar order, per role. */
+/** Sections (Parts A, B and C, F13 KYC), in sidebar order, per role. Metrics are on Home. */
 export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
-  support: ['home', 'users', 'reports', 'lists', 'disputes', 'flags', 'kill_switches', 'audit_log'],
+  support: [
+    'home',
+    'users',
+    'reports',
+    'lists',
+    'disputes',
+    'payouts',
+    'flags',
+    'kill_switches',
+    'audit_log',
+  ],
   moderator: [
     'home',
     'users',
@@ -102,11 +135,23 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'reports',
     'lists',
     'disputes',
+    'featured',
     'flags',
     'kill_switches',
     'audit_log',
   ],
-  finance: ['home', 'users', 'disputes', 'kyc', 'flags', 'kill_switches', 'audit_log'],
+  finance: [
+    'home',
+    'users',
+    'disputes',
+    'kyc',
+    'payouts',
+    'ledger',
+    'adjustments',
+    'flags',
+    'kill_switches',
+    'audit_log',
+  ],
   super_admin: [
     'home',
     'users',
@@ -115,11 +160,23 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'lists',
     'disputes',
     'kyc',
+    'payouts',
+    'ledger',
+    'adjustments',
+    'featured',
     'flags',
     'kill_switches',
     'audit_log',
+    'admin_users',
   ],
 };
+
+/** F12 Part C defaults (not final, docs/decisions.md). */
+export const FEATURED_POSITIONS = 6;
+export const FEATURED_MAX_DAYS = 30;
+/** Adjustments above ₦500,000 need a super-admin as the second approver. */
+export const ADJUSTMENT_SUPER_ADMIN_ABOVE_KOBO = 50_000_000;
+export const ADJUSTMENT_EXPIRY_DAYS = 7;
 
 export const ROLE_LABEL: Record<AdminRole, string> = {
   support: 'support',

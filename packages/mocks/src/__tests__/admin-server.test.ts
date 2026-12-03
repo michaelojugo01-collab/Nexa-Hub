@@ -176,11 +176,14 @@ describe('admin permission matrix (server enforced)', () => {
       'reports',
       'lists',
       'disputes',
+      'payouts',
       'flags',
       'kill_switches',
       'audit_log',
     ]);
     expect(me.permissions).not.toContain('users.reveal_contact');
+    expect(me.permissions).toContain('payouts.view');
+    expect(me.permissions).not.toContain('payouts.act');
     expect(me.idleTimeoutSec).toBe(900);
   });
 });
