@@ -1,0 +1,19 @@
+FONTLOG for Nexa Bogle
+
+Nexa Bogle is a Modified Version of BBH Bogle 1.000
+(Copyright 2025 The BBH Project Authors, https://github.com/Studio-DRAMA/BBH),
+licensed under the SIL Open Font License 1.1 (see OFL.txt). It is renamed so it is not
+mistaken for the original.
+
+Changes (2026-12, Nexa Hub; built by ../build/build_fonts.py from ../source/BBHBogle-Regular.ttf):
+- Added the naira sign (U+20A6): the original N with two crossbars.
+- Added accented capitals for Nigerian (Yoruba, Igbo, Hausa) and common French names:
+  grave, acute, circumflex, macron, diaeresis, dot above (Ṅ) and dot below (Ẹ Ọ Ṣ Ị Ụ Ạ).
+  Lowercase code points map to the same glyphs, as the original does for a-z.
+- Added combining marks U+0300 U+0301 U+0302 U+0304 U+0307 U+0308 U+0323, and ready-made
+  tone stacks (Ẹ̀ Ẹ́ Ẹ̄ Ọ̀ Ọ́ Ọ̄ Ị̀ Ị́ Ị̄ Ụ̀ Ụ́ Ụ̄ M̀ Ḿ M̄ N̄) through a 'ccmp' ligature.
+  The accent shapes are simple drawings based on the original grave accent and full stop.
+- Spacing accents ´ ¨ ¯.
+- Digits made equal width (tabular, 444 units), and kerning involving digits removed.
+- GSUB rebuilt with 'ccmp' only (the original 'aalt' and stylistic set 'ss01' were dropped);
+  GDEF added to mark the combining marks. Kerning (GPOS) otherwise unchanged.
