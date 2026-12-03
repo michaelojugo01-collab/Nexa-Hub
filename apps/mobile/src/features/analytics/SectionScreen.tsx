@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import type { AnalyticsDimension, AnalyticsSection, MetricDef } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -305,7 +306,7 @@ function MetricSection({ section }: { section: string }) {
           data={rows}
           keyExtractor={(r) => r.key}
           getItemType={(r) => r.kind}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: spacing[10] }}
           renderItem={({ item }) => {
             switch (item.kind) {
               case 'chart':

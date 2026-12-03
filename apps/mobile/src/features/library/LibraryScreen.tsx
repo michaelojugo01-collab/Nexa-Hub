@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { LibraryItem, LibraryTab } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
@@ -273,7 +274,7 @@ export function LibraryScreen() {
               </View>
             ) : null
           }
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: spacing[6] }}
         />
       )}
 

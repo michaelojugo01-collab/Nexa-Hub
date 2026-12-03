@@ -14,6 +14,8 @@ import { assetWords, formatBytes, formatDuration } from './product-ui';
 import { UploadProgress } from './UploadProgress';
 import { useProductUpload } from './use-product-upload';
 
+// Pixel size of the exported cover file (data for the image manipulator, not a style).
+// eslint-disable-next-line no-restricted-syntax
 export const COVER_SIZE = { width: 1200, height: 900 };
 
 const extOf = (name: string) => name.toLowerCase().split('.').pop() ?? '';

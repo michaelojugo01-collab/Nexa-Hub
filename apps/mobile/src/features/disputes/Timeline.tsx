@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { TimelineActor, TimelineEvent, TimelineEventType } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
-import { Text, View } from 'react-native';
+import { StyleSheet, View, Text } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -75,14 +75,15 @@ export function Timeline({
             {e.evidence.length ? (
               <View className="flex-row flex-wrap gap-2">
                 {e.evidence.map((ev) => (
-                  <Image
-                    key={ev.id}
-                    source={{ uri: ev.url }}
-                    style={{ width: 56, height: 56, borderRadius: 6 }}
-                    contentFit="cover"
-                    cachePolicy="none"
-                    accessibilityLabel={copy.status.evidence}
-                  />
+                  <View key={ev.id} className="h-14 w-14 overflow-hidden rounded-sm">
+                    <Image
+                      source={{ uri: ev.url }}
+                      style={StyleSheet.absoluteFill}
+                      contentFit="cover"
+                      cachePolicy="none"
+                      accessibilityLabel={copy.status.evidence}
+                    />
+                  </View>
                 ))}
               </View>
             ) : null}

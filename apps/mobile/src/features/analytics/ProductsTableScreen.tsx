@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { spacing } from '@nexa/ui';
 
 import { Badge, EmptyState, ErrorState, Input, Screen, Skeleton } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
@@ -256,7 +257,7 @@ export function ProductsTableScreen() {
             </Pressable>
           ) : null
         }
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: spacing[10] }}
       />
     );
   }

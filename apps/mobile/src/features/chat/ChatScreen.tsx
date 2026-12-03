@@ -15,10 +15,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  StyleSheet,
+  View,
   Text,
   TextInput,
-  View,
 } from 'react-native';
+import { spacing } from '@nexa/ui';
 
 import { Avatar, Button, ErrorState, Screen, Sheet, Skeleton } from '@/components';
 import { pickEvidence } from '@/features/disputes/evidence-upload';
@@ -254,7 +256,7 @@ export function ChatScreen() {
                 </Text>
               ) : undefined
             }
-            contentContainerStyle={{ paddingVertical: 8 }}
+            contentContainerStyle={{ paddingVertical: spacing[2] }}
           />
         )}
 
@@ -334,10 +336,9 @@ export function ChatScreen() {
                     key={ph.uri + i}
                     onPress={() => setPhotos((p) => p.filter((_, j) => j !== i))}
                     accessibilityLabel={copy.chat.removeAttachment}>
-                    <Image
-                      source={{ uri: ph.uri }}
-                      style={{ width: 56, height: 56, borderRadius: 8 }}
-                    />
+                    <View className="h-14 w-14 overflow-hidden rounded-sm">
+                      <Image source={{ uri: ph.uri }} style={StyleSheet.absoluteFill} />
+                    </View>
                   </Pressable>
                 ))}
               </View>

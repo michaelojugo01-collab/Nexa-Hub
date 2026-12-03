@@ -3,6 +3,7 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { spacing } from '@nexa/ui';
 
 import { EmptyState, ErrorState, RefreshControl, Screen, Skeleton } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
@@ -119,7 +120,7 @@ function DisputeList({ role }: { role: 'buyer' | 'seller' }) {
               }}
             />
           }
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: spacing[6] }}
         />
       )}
     </Screen>

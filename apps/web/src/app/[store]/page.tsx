@@ -40,7 +40,7 @@ export default async function StorePage({ params }: Props) {
   return (
     <PageShell path={path} type="store" storeId={store.id}>
       <JsonLd data={storeJsonLd(store, products)} />
-      <div className="relative aspect-[3/1] w-full overflow-hidden bg-surface-muted sm:rounded-lg">
+      <div className="relative aspect-3/1 w-full overflow-hidden bg-surface-muted sm:rounded-lg">
         {banner ? (
           <Image
             src={banner}

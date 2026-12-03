@@ -79,7 +79,7 @@ export function ProductScreen() {
   if (query.isPending) {
     body = (
       <View className="gap-3" testID="product-loading">
-        <Skeleton className="aspect-[4/3] w-full" />
+        <Skeleton className="aspect-4/3 w-full" />
         <View className="gap-3 px-5">
           <Skeleton className="h-6 w-3/4" />
           <Skeleton className="h-6 w-1/3" />

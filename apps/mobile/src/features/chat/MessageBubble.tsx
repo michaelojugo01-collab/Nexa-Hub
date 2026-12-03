@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ChatMessage } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View, Text } from 'react-native';
 
 import { PriceText } from '@/components';
 import { cn } from '@/lib/cn';
@@ -41,7 +41,7 @@ export function MessageBubble({
         accessibilityRole="text"
         accessibilityHint={copy.chat.messageMenu}
         className={cn(
-          'max-w-[80%] gap-2 rounded-2xl px-3 py-2',
+          'max-w-4/5 gap-2 rounded-2xl px-3 py-2',
           mine ? 'bg-primary' : 'bg-surface-muted',
           removed && 'border border-border bg-surface',
         )}>
@@ -53,19 +53,21 @@ export function MessageBubble({
         {m.attachments.length ? (
           <View className="flex-row flex-wrap gap-1">
             {m.attachments.map((a) => (
-              <Image
+              <View
                 key={a.id}
-                source={{ uri: a.url }}
-                style={{
-                  width: m.attachments.length > 1 ? 110 : 220,
-                  height: m.attachments.length > 1 ? 110 : 165,
-                  borderRadius: 12,
-                }}
-                contentFit="cover"
-                cachePolicy="none"
-                accessibilityLabel={copy.chat.photo}
-                testID={`message-${m.id}-photo`}
-              />
+                className={cn(
+                  'overflow-hidden rounded-md',
+                  m.attachments.length > 1 ? 'h-24 w-24' : 'aspect-4/3 w-56',
+                )}>
+                <Image
+                  source={{ uri: a.url }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                  cachePolicy="none"
+                  accessibilityLabel={copy.chat.photo}
+                  testID={`message-${m.id}-photo`}
+                />
+              </View>
             ))}
           </View>
         ) : null}
@@ -79,11 +81,13 @@ export function MessageBubble({
             testID={`message-${m.id}-product`}
             className="w-56 gap-1 overflow-hidden rounded-xl bg-surface">
             {m.product.imageUrl ? (
-              <Image
-                source={{ uri: m.product.imageUrl }}
-                style={{ width: '100%', height: 110 }}
-                contentFit="cover"
-              />
+              <View className="aspect-video w-full">
+                <Image
+                  source={{ uri: m.product.imageUrl }}
+                  style={StyleSheet.absoluteFill}
+                  contentFit="cover"
+                />
+              </View>
             ) : null}
             <View className="gap-0.5 px-2 pb-2">
               <Text className="text-sm font-display text-text" numberOfLines={2}>
@@ -138,7 +142,7 @@ export function MessageBubble({
         ) : null}
         <Text
           className={cn(
-            'self-end text-[10px]',
+            'self-end text-caption',
             mine ? 'text-text-inverse opacity-70' : 'text-text-subtle',
           )}>
           {timeOf(m.createdAt)}
@@ -146,7 +150,7 @@ export function MessageBubble({
       </Pressable>
       {m.flag ? (
         <View
-          className="mt-1 max-w-[85%] flex-row gap-2 rounded-xl bg-warning-bg p-2"
+          className="mt-1 max-w-4/5 flex-row gap-2 rounded-xl bg-warning-bg p-2"
           testID={`message-${m.id}-flag`}>
           <Ionicons name="warning-outline" size={16} color={colors.warning} />
           <View className="flex-1 gap-1">
@@ -165,7 +169,7 @@ export function MessageBubble({
         </View>
       ) : null}
       {showStatus && mine && !removed ? (
-        <Text className="mt-0.5 text-[11px] text-text-muted" testID={`message-${m.id}-status`}>
+        <Text className="mt-0.5 text-caption text-text-muted" testID={`message-${m.id}-status`}>
           {m.status === 'seen' ? copy.chat.seen : copy.chat.sent}
         </Text>
       ) : null}
@@ -180,15 +184,13 @@ export function PendingBubble({ p, onRetry }: { p: Pending; onRetry: () => void 
       <Pressable
         onPress={p.status === 'failed' ? onRetry : undefined}
         accessibilityRole={p.status === 'failed' ? 'button' : 'text'}
-        className="max-w-[80%] gap-2 rounded-2xl bg-primary px-3 py-2 opacity-70">
+        className="max-w-4/5 gap-2 rounded-2xl bg-primary px-3 py-2 opacity-70">
         {p.photos.length ? (
           <View className="flex-row flex-wrap gap-1">
             {p.photos.map((ph) => (
-              <Image
-                key={ph.image.uri}
-                source={{ uri: ph.image.uri }}
-                style={{ width: 110, height: 110, borderRadius: 12 }}
-              />
+              <View key={ph.image.uri} className="h-24 w-24 overflow-hidden rounded-md">
+                <Image source={{ uri: ph.image.uri }} style={StyleSheet.absoluteFill} />
+              </View>
             ))}
           </View>
         ) : null}
@@ -196,7 +198,7 @@ export function PendingBubble({ p, onRetry }: { p: Pending; onRetry: () => void 
       </Pressable>
       <Text
         className={cn(
-          'mt-0.5 text-[11px]',
+          'mt-0.5 text-caption',
           p.status === 'failed' ? 'text-error' : 'text-text-muted',
         )}
         onPress={p.status === 'failed' ? onRetry : undefined}

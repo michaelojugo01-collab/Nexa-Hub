@@ -3,6 +3,7 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
+import { spacing } from '@nexa/ui';
 
 import { Appear, EmptyState, ErrorState, RefreshControl, Screen } from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
@@ -204,7 +205,7 @@ export function HomeScreen() {
             />
           ) : null
         }
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: spacing[6] }}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} />}
         renderItem={({ item, index }) => (
           <Appear index={entrance(index)}>

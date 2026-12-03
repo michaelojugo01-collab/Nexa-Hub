@@ -10,6 +10,9 @@ import type { Metadata } from 'next';
  */
 
 export const DEFAULT_OG_IMAGE = `${siteUrl}/og-default.png`;
+/** Pixel size of the default share image (Open Graph metadata, not a style). */
+// eslint-disable-next-line no-restricted-syntax
+export const DEFAULT_OG_SIZE = { width: 1200, height: 630 } as const;
 
 export function canonicalUrl(path: string) {
   return `${siteUrl}${path === '/' ? '' : path}`;
@@ -88,7 +91,7 @@ export function storeMetadata(store: Store): Metadata {
     clip(parts.join(' · ')),
     image
       ? { url: image, alt: store.name }
-      : { url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: site.name },
+      : { url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name },
   );
 }
 
@@ -113,7 +116,7 @@ function productMetadataBase(product: Product): Metadata {
     description,
     image
       ? { url: image, alt: product.title }
-      : { url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: site.name },
+      : { url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name },
   );
 }
 
@@ -141,7 +144,7 @@ export function profileMetadata(profile: PublicProfile): Metadata {
     description,
     profile.avatarUrl
       ? { url: profile.avatarUrl, alt: name }
-      : { url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: site.name },
+      : { url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name },
     'profile',
   );
 }

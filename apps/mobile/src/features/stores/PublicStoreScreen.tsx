@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ProductSummary, Store } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
@@ -217,7 +218,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
           }
         }}
         onEndReachedThreshold={0.5}
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: spacing[6] }}
         renderItem={({ item }) => {
           switch (item.kind) {
             case 'header':

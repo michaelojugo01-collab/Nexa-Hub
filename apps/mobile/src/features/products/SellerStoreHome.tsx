@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import type { OwnProduct, OwnStore } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
@@ -127,7 +128,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
         }}
         onEndReachedThreshold={0.5}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} />}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: spacing[8] }}
         renderItem={({ item }) => {
           if (item.kind === 'product') {
             return (

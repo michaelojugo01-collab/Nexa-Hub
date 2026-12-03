@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { AppNotification, NotificationCategory } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
@@ -177,7 +178,7 @@ export function InboxScreen() {
               }}
             />
           }
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: spacing[6] }}
         />
       )}
     </Screen>

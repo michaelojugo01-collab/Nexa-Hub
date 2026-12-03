@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { AppActions } from '@/components/AppActions';
 import { PageShell } from '@/components/PageShell';
 import { RefCodeBox } from '@/components/RefCodeBox';
-import { canonicalUrl, DEFAULT_OG_IMAGE } from '@/lib/seo';
+import { canonicalUrl, DEFAULT_OG_IMAGE, DEFAULT_OG_SIZE } from '@/lib/seo';
 
 export const metadata: Metadata = {
   title: `${site.name} · ${site.tagline}`,
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     siteName: site.name,
     title: `${site.name} · ${site.tagline}`,
     description: site.description,
-    images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: site.name }],
+    images: [{ url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name }],
   },
   twitter: { card: 'summary_large_image', images: [DEFAULT_OG_IMAGE] },
   itunes: { appId: site.ios.appStoreId },

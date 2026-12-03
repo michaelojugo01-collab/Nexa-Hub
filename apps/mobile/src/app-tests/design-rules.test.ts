@@ -34,3 +34,40 @@ it('sets no font weights', () => {
   );
   expect(offenders).toEqual([]);
 });
+
+describe('design lint rules (packages/config/eslint-design.js)', () => {
+  // The rules are AST selectors; run them through ESLint on small samples so a broken
+  // selector (one that silently matches nothing) fails here.
+  const { Linter } = require('eslint') as typeof import('eslint');
+  const { designRules } = require('@nexa/config/eslint-design') as {
+    designRules: import('eslint').Linter.RulesRecord;
+  };
+  const linter = new Linter({ configType: 'flat' });
+  const lint = (code: string) =>
+    linter.verify(code, [
+      {
+        languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+        rules: designRules,
+      },
+    ]);
+
+  it.each([
+    ['a raw hex colour', `const c = { color: '#1A1A1A' };`],
+    ['a raw rgba colour', `const c = { backgroundColor: 'rgba(0,0,0,0.5)' };`],
+    ['an arbitrary class', `const x = <Text className="text-[10px] text-text" />;`],
+    ['an arbitrary class in a template', 'const x = `mt-1 max-w-[80%] ${y}`;'],
+    ['a raw size', `const s = { width: 120, paddingBottom: 24 };`],
+    ['a font weight', `const s = { fontWeight: '600' };`],
+    ['a weight class', `const x = <Text className="font-bold" />;`],
+  ])('flags %s', (_name, code) => {
+    expect(lint(code).length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['token classes', `const x = <View className="max-w-4/5 aspect-4/3 p-4 text-caption" />;`],
+    ['theme colours', `const s = { color: colors.text, borderWidth: 1, flex: 1 };`],
+    ['spacing tokens', `const s = { paddingBottom: spacing[6], width: '100%', top: 0 };`],
+  ])('allows %s', (_name, code) => {
+    expect(lint(code)).toEqual([]);
+  });
+});

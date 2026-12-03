@@ -3,6 +3,7 @@ import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { spacing } from '@nexa/ui';
 
 import { Appear, EmptyState, ErrorState, RefreshControl, Screen, Skeleton } from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
@@ -120,7 +121,7 @@ export function OrdersScreen() {
               }}
             />
           }
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: spacing[6] }}
         />
       )}
     </Screen>

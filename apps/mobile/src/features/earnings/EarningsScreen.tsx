@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { EarningsSummary, EarningsTransaction, NoPayoutReason } from '@nexa/api-contract';
-import { formatKobo } from '@nexa/ui';
+import { formatKobo, spacing } from '@nexa/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -218,7 +218,7 @@ export function EarningsScreen() {
             }}
           />
         }
-        contentContainerStyle={{ paddingBottom: 24 }}
+        contentContainerStyle={{ paddingBottom: spacing[6] }}
       />
       {store.data ? (
         <ShareStoreSheet visible={sharing} onClose={() => setSharing(false)} store={store.data} />

@@ -50,5 +50,11 @@ module.exports = {
     fontFamily: { display: [fontFamily.display] },
     // Nexa Bogle has one weight: no weight classes exist (see packages/ui/fonts/README.md).
     fontWeight: {},
+    extend: {
+      // The few shapes screens need, as tokens (arbitrary values like aspect-[4/3] are linted).
+      aspectRatio: { '4/3': '4 / 3', '3/1': '3 / 1' },
+      // Chat bubbles and notes: at most 4/5 of the row.
+      maxWidth: { '4/5': '80%' },
+    },
   },
 };
