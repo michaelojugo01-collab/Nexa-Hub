@@ -220,6 +220,11 @@ export class MockAdminServer {
     };
   }
 
+  /** Whether a release-module flag is on (for the other mock servers). */
+  flagOn(key: string) {
+    return this.db.flags.get(key)?.enabled === true;
+  }
+
   /** GET /v1/flags (proposed): the app's flag values. */
   appFlags() {
     const flags: Record<string, boolean> = {};

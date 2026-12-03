@@ -121,3 +121,4 @@ export {
   ROLE_PERMISSIONS,
   ROLE_SECTIONS,
 } from './admin/catalogue';
+export { createMockBackend, type MockBackend, type MockBackendOptions } from './backend';

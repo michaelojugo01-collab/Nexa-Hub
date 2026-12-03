@@ -11,12 +11,14 @@
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "mock:server": "jiti scripts/mock-server.ts"
   },
   "dependencies": {
     "@nexa/api-contract": "workspace:*"
   },
   "devDependencies": {
+    "jiti": "1.21.7",
     "typescript": "~6.0.3",
     "vitest": "5.1.2"
   }

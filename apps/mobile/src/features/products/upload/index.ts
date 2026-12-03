@@ -20,7 +20,7 @@ export const uploader = createMultipartUploader({
     },
     abort: (productId, uploadId) => api.abortProductUpload(productId, uploadId),
   },
-  transport: config.useMocks ? mockPartTransport : httpPartTransport,
+  transport: mockProducts ? mockPartTransport : httpPartTransport,
   store: fileJobStore(),
   readPart,
   retryDelays: config.mockDelayMs === 0 && config.useMocks ? [0, 0, 0] : [1000, 3000, 8000],

@@ -11,6 +11,7 @@ import { AnalyticsDevTools } from './AnalyticsDevTools';
 import { SearchDevTools } from './SearchDevTools';
 import { Toggle } from './Toggle';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
+import { resetSharedMock, sharedMockUrl } from '@/lib/api/shared-mock';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { refreshMe } from '@/lib/auth/session';
@@ -254,12 +255,24 @@ export function DevSettingsScreen() {
           label="Reset mock database"
           variant="secondary"
           onPress={async () => {
-            await mockServer?.reset();
+            try {
+              await (sharedMockUrl ? resetSharedMock() : mockServer?.reset());
+            } catch {
+              toast.show('Couldn’t reach the shared mock server', 'error');
+              return;
+            }
             await signOutLocally(null);
             toast.show('Mock database reset', 'success');
           }}
           testID="dev-reset"
         />
+        {sharedMockUrl ? (
+          <Text className="text-xs text-text-subtle" testID="dev-shared-mock">
+            Using the shared mock server at {sharedMockUrl}. Reset also resets it for the admin
+            panel. Tools that change the in-app mock (payouts, admin decides, advance time, uploads,
+            the pretend checkout page) need the in-app mock: unset EXPO_PUBLIC_MOCK_SERVER_URL.
+          </Text>
+        ) : null}
 
         {Platform.OS === 'android' ? (
           <Text className="text-xs text-text-subtle">
