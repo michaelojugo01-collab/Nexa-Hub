@@ -1,10 +1,12 @@
 import { NOTIFICATION_CATALOGUE, type NotificationEvent } from '@nexa/api-contract';
 import type { DeliveryLogEntry } from '@nexa/mocks';
 import { useQuery } from '@tanstack/react-query';
+import { Redirect } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Badge, Button, Card, EmptyState, Screen } from '@/components';
 import { mockNotifications } from '@/lib/api/client';
+import { config } from '@/lib/config';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useAuthStore } from '@/stores/auth-store';
@@ -22,7 +24,13 @@ const reasons: Record<NonNullable<DeliveryLogEntry['reason']>, string> = {
  * Dev → Notification log: for every published event, which channels it went to and which were
  * skipped, and why. Email and SMS are only recorded here (no real sending in mock mode).
  */
+/** Dev and mock builds only: production redirects Home (it is also reachable by a link). */
 export function NotificationLogScreen() {
+  if (!__DEV__ && !config.useMocks) return <Redirect href="/" />;
+  return <NotificationLog />;
+}
+
+function NotificationLog() {
   const userId = useAuthStore((s) => s.user?.id);
   const log = useQuery({
     queryKey: ['dev', 'notification-log'],

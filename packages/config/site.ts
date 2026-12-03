@@ -36,6 +36,12 @@ export const site = {
     ],
   },
 
+  /**
+   * PLACEHOLDER until the payment provider is chosen: the only hosts the app opens a hosted
+   * checkout on (https only). Anything else the API returns is refused (security review, F13).
+   */
+  paymentCheckoutHosts: ['checkout.paystack.com', 'checkout.flutterwave.com'],
+
   /** Pages (and their data) are rebuilt at most this often. */
   revalidateSeconds: 60,
 } as const;

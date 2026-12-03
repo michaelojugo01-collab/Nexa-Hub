@@ -90,6 +90,8 @@ export function mapIncomingLink(url: string): string {
   if (segments.length === 0) return HOME;
   const [first, second] = segments as [string, string | undefined];
 
+  // Developer screens are never opened from a link in a release build.
+  if (first === 'dev' && !__DEV__) return HOME;
   if (APP_ROUTES.has(first)) return `${pathname}${query}`;
 
   if (first.startsWith('@') && segments.length === 1) {

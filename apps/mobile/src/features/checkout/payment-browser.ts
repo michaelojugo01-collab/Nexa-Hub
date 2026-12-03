@@ -1,4 +1,5 @@
 import type { PaymentStart } from '@nexa/api-contract';
+import { site } from '@nexa/config/site';
 import { MOCK_CHECKOUT_ORIGIN } from '@nexa/mocks';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -23,6 +24,19 @@ export function isMockCheckout(url: string) {
   return config.useMocks && url.startsWith(MOCK_CHECKOUT_ORIGIN);
 }
 
+/**
+ * Only the payment provider's own pages (https, an allowed host) and our own return link.
+ * A checkout URL from anywhere else is never opened: the buyer goes straight to the status
+ * screen, which asks the server.
+ */
+export function isAllowedCheckout(start: Pick<PaymentStart, 'checkoutUrl' | 'returnUrl'>) {
+  const m = /^https:\/\/([^/?#:]+)(?:[/?#]|$)/i.exec(start.checkoutUrl);
+  const host = m?.[1]?.toLowerCase();
+  const hostOk = !!host && (site.paymentCheckoutHosts as readonly string[]).includes(host);
+  const returnOk = start.returnUrl.startsWith(`${site.scheme}://checkout/return`);
+  return hostOk && returnOk;
+}
+
 export async function openHostedCheckout(start: PaymentStart): Promise<BrowserResult> {
   if (isMockCheckout(start.checkoutUrl)) {
     pendingMock?.({ type: 'closed' });
@@ -33,6 +47,10 @@ export async function openHostedCheckout(start: PaymentStart): Promise<BrowserRe
         params: { url: start.checkoutUrl, returnUrl: start.returnUrl },
       });
     });
+  }
+  if (!isAllowedCheckout(start)) {
+    logger.warn('Refused a checkout URL outside the allow-list');
+    return { type: 'closed' };
   }
   try {
     const result = await WebBrowser.openAuthSessionAsync(start.checkoutUrl, start.returnUrl, {
