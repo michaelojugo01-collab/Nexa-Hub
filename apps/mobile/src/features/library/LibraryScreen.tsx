@@ -3,9 +3,9 @@ import type { LibraryItem, LibraryTab } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, Input, Screen, Skeleton } from '@/components';
+import { EmptyState, ErrorState, Input, RefreshControl, Screen, Skeleton } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useDebouncedValue } from '@/lib/use-debounced-value';

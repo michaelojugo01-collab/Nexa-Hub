@@ -3,12 +3,11 @@ import { CheckoutErrorCode, isApiError, type Order, type PaymentMethod } from '@
 import { site } from '@nexa/config/site';
 import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
-import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
 
-import { Button, Card, ErrorState, Screen } from '@/components';
+import { Button, Card, CopyButton, ErrorState, Screen } from '@/components';
 import { startTiming } from '@/features/library/timing';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { track } from '@/lib/analytics';
@@ -309,18 +308,13 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
           <Row label="For" value={order.item.title} />
           <View className="flex-row items-center justify-between">
             <Text className="text-sm text-text-muted">Reference</Text>
-            <Pressable
-              onPress={async () => {
-                await Clipboard.setStringAsync(p.reference);
-                toast.show('Reference copied', 'success');
-              }}
-              accessibilityRole="button"
+            <CopyButton
+              variant="inline"
+              value={p.reference}
               accessibilityLabel={`Copy reference ${p.reference}`}
-              className="flex-row items-center gap-1"
-              testID="order-pending-reference">
-              <Text className="text-sm font-display text-text">{p.reference}</Text>
-              <Ionicons name="copy-outline" size={16} color={colors.textMuted} />
-            </Pressable>
+              onCopied={() => toast.show('Reference copied', 'success')}
+              testID="order-pending-reference"
+            />
           </View>
           <Row label="Open until" value={dateTime(p.expiresAt)} />
         </Card>

@@ -1,9 +1,9 @@
 import type { ProductSummary } from '@nexa/api-contract';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import type { ReactElement, Ref } from 'react';
-import { ActivityIndicator, RefreshControl, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { Button, ProductCard, Skeleton } from '@/components';
+import { Button, ProductCard, RefreshControl, Skeleton } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { smallImage } from './navigation';
@@ -73,14 +73,7 @@ export function ProductGrid({
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={!!refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.text}
-            colors={[colors.primary]}
-          />
-        ) : undefined
+        onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined
       }
       renderItem={({ item, index }) => (
         <View className="px-1 pb-3">

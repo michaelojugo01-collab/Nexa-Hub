@@ -2,9 +2,17 @@ import type { OwnProduct, OwnStore } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
-import { Badge, Button, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorState,
+  RefreshControl,
+  Screen,
+  Skeleton,
+} from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
@@ -118,14 +126,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
           if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
         }}
         onEndReachedThreshold={0.5}
-        refreshControl={
-          <RefreshControl
-            refreshing={pulling}
-            onRefresh={() => void refresh()}
-            tintColor={colors.text}
-            colors={[colors.primary]}
-          />
-        }
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refresh()} />}
         contentContainerStyle={{ paddingBottom: 32 }}
         renderItem={({ item }) => {
           if (item.kind === 'product') {

@@ -2,9 +2,9 @@ import type { HomeSection } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, Screen } from '@/components';
+import { EmptyState, ErrorState, RefreshControl, Screen } from '@/components';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openProduct, openStore } from '@/features/discover/navigation';
 import { ProductRail } from '@/features/discover/ProductRail';
@@ -19,7 +19,6 @@ import { useDiscoverHome } from '@/lib/api/use-discover-home';
 import { useOnline } from '@/lib/use-online';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { isHomeEmpty, toHomeRows, type HomeRow } from './home-items';
 import { HomeSkeleton } from './HomeSkeleton';
@@ -121,7 +120,6 @@ function HomeRowView({ row }: { row: HomeRow }) {
  * then the same sections under "Shop", because sellers buy too.
  */
 export function HomeScreen() {
-  const { colors } = useTheme();
   const online = useOnline();
   const seller = useAuthStore((s) => isSeller(s.user));
   const { data, error, isPending, isError, refetch, isRefetching } = useDiscoverHome();
@@ -205,14 +203,7 @@ export function HomeScreen() {
           ) : null
         }
         contentContainerStyle={{ paddingBottom: 24 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={pulling}
-            onRefresh={onRefresh}
-            tintColor={colors.text}
-            colors={[colors.primary]}
-          />
-        }
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} />}
         renderItem={({ item }) => <HomeRowView row={item} />}
       />
     );

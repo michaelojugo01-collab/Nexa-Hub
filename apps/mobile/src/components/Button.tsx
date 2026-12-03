@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import {
@@ -7,6 +6,7 @@ import {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { haptics } from '@/lib/haptics';
 import { cn } from '@/lib/cn';
@@ -174,13 +174,21 @@ export function Button({
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
           className="items-center justify-center">
-          <Ionicons
-            name="checkmark"
-            size={s.icon + 4}
-            color={spinnerColor}
+          <Svg
+            width={s.icon + 4}
+            height={s.icon + 4}
+            viewBox="0 0 24 24"
             testID={testID ? `${testID}-success` : undefined}
-            accessible={false}
-          />
+            accessible={false}>
+            <Path
+              d="M5 12.5l4.5 4.5L19 7.5"
+              stroke={spinnerColor}
+              strokeWidth={2.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </Svg>
         </Animated.View>
       ) : null}
     </PressableScale>

@@ -1,10 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { LibraryItem } from '@nexa/api-contract';
-import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Text, View } from 'react-native';
 
-import { Button, Card, Screen } from '@/components';
+import { Button, Card, CopyButton, Screen } from '@/components';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -68,13 +67,10 @@ export function LinkRevealScreen({ item }: { item: LibraryItem }) {
               onPress={() => void Linking.openURL(link)}
               testID="link-open"
             />
-            <Button
+            <CopyButton
+              value={link}
               label="Copy link"
-              variant="secondary"
-              onPress={async () => {
-                await Clipboard.setStringAsync(link);
-                toast.show('Link copied', 'success');
-              }}
+              onCopied={() => toast.show('Link copied', 'success')}
               testID="link-copy"
             />
             <Text className="text-xs text-text-muted">

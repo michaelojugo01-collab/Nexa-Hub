@@ -19,3 +19,8 @@ export { Toggle } from './Toggle';
 export { Chip } from './Chip';
 export { SegmentedControl } from './SegmentedControl';
 export { SelectionMark } from './SelectionMark';
+export { AnimatedAmount } from './AnimatedAmount';
+export { FollowButton } from './FollowButton';
+export { RefreshControl } from './RefreshControl';
+export { CopyButton } from './CopyButton';
+export { IconButton } from './IconButton';

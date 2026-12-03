@@ -4,9 +4,17 @@ import { formatKobo } from '@nexa/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { Button, Card, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  RefreshControl,
+  Screen,
+  Skeleton,
+} from '@/components';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { useMyStore } from '@/features/stores/use-my-store';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
@@ -34,7 +42,6 @@ const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
 
 /** /seller/earnings — available, pending, paid to date, next payout, and every entry. */
 export function EarningsScreen() {
-  const { colors } = useTheme();
   const online = useOnline();
   const hidden = useHideAmounts((s) => s.hidden);
   const toggleHidden = useHideAmounts((s) => s.toggle);
@@ -203,7 +210,6 @@ export function EarningsScreen() {
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            tintColor={colors.text}
             onRefresh={async () => {
               setRefreshing(true);
               await Promise.all([summary.refetch(), txs.refetch()]);

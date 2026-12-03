@@ -4,9 +4,18 @@ import { FlashList } from '@shopify/flash-list';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Avatar, Button, EmptyState, ErrorState, Screen, Sheet, Skeleton } from '@/components';
+import {
+  Avatar,
+  Button,
+  EmptyState,
+  ErrorState,
+  RefreshControl,
+  Screen,
+  Sheet,
+  Skeleton,
+} from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';

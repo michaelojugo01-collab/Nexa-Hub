@@ -2,9 +2,18 @@ import type { Payout } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Badge, Button, Card, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  RefreshControl,
+  Screen,
+  Skeleton,
+} from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { isOfflineError } from '@/lib/api/error-message';
 

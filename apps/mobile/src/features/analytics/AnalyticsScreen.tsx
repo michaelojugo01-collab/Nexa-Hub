@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { Button, ErrorState, Screen } from '@/components';
+import { Button, ErrorState, RefreshControl, Screen } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { queryClient } from '@/lib/api/query-client';
@@ -243,14 +243,7 @@ export function AnalyticsScreen() {
         ListHeaderComponent={header}
         ListFooterComponent={footer}
         contentContainerStyle={{ paddingHorizontal: 12 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={pulling}
-            onRefresh={refresh}
-            tintColor={colors.text}
-            colors={[colors.primary]}
-          />
-        }
+        refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} />}
         renderItem={({ item: key, index }) => {
           const def = catalogue.byKey(key)!;
           return (

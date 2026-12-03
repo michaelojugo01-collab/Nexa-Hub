@@ -4,9 +4,9 @@ import type { UseInfiniteQueryResult, InfiniteData } from '@tanstack/react-query
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { Card, ErrorState, Skeleton } from '@/components';
+import { Card, ErrorState, RefreshControl, Skeleton } from '@/components';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
@@ -153,7 +153,6 @@ function ReleaseEntries() {
 
 /** Discover tab (Part 1): search, category pills, Trending and New with See all. */
 export function DiscoverScreen() {
-  const { colors } = useTheme();
   const online = useOnline();
   const categories = useCategories();
   const trending = useTrending();
@@ -172,8 +171,6 @@ export function DiscoverScreen() {
               await Promise.all([trending.refetch(), fresh.refetch(), categories.refetch()]);
               setPulling(false);
             }}
-            tintColor={colors.text}
-            colors={[colors.primary]}
           />
         }>
         <Text accessibilityRole="header" className="px-4 pb-3 pt-4 text-2xl font-display text-text">

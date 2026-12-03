@@ -2,6 +2,7 @@ import type { Money } from '@nexa/api-contract';
 import { formatKobo, speakKobo } from '@nexa/ui';
 import { Text } from 'react-native';
 
+import { AnimatedAmount } from '@/components';
 import { cn } from '@/lib/cn';
 
 import { copy } from './copy';
@@ -20,6 +21,7 @@ export function Amount({
   tone = 'auto',
   className,
   testID,
+  animated = false,
 }: {
   value: Money;
   size?: keyof typeof sizes;
@@ -27,11 +29,24 @@ export function Amount({
   tone?: 'auto' | 'muted' | 'plain';
   className?: string;
   testID?: string;
+  /** The figure rolls into place when it changes (hero figures only, not lists) */
+  animated?: boolean;
 }) {
   const hidden = useHideAmounts((s) => s.hidden);
   const negative = value.amountKobo < 0;
   const color =
     tone === 'muted' ? 'text-text-muted' : tone === 'auto' && negative ? 'text-error' : 'text-text';
+  if (animated) {
+    return (
+      <AnimatedAmount
+        amountKobo={value.amountKobo}
+        hiddenText={hidden ? copy.earnings.hidden : undefined}
+        textClassName={cn('font-display', sizes[size], color)}
+        className={className}
+        testID={testID}
+      />
+    );
+  }
   return (
     <Text
       className={cn('font-display', sizes[size], color, className)}

@@ -2,9 +2,9 @@ import type { Order, OrderFilter } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import { EmptyState, ErrorState, RefreshControl, Screen, Skeleton } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { ItemHeader } from '@/features/library/ItemHeader';

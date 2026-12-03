@@ -1,5 +1,3 @@
-
-
 import { ListItem, Toggle as Switch } from '@/components';
 
 /** A labelled switch row for Dev settings. */
@@ -21,12 +19,7 @@ export function Toggle({
       title={title}
       subtitle={subtitle}
       right={
-        <Switch
-          value={value}
-          onValueChange={onChange}
-          accessibilityLabel={title}
-          testID={testID}
-        />
+        <Switch value={value} onValueChange={onChange} accessibilityLabel={title} testID={testID} />
       }
     />
   );

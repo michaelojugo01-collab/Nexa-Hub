@@ -2,7 +2,18 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { Avatar, Badge, Button, Card, ErrorState, ListItem, Screen, Sheet, Skeleton, Toggle } from '@/components';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  ListItem,
+  Screen,
+  Sheet,
+  Skeleton,
+  Toggle,
+} from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { logout } from '@/lib/auth/session';
 import { formatNigerianPhone } from '@/lib/phone';

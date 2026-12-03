@@ -1,7 +1,7 @@
 import type { StoreResult } from '@nexa/api-contract';
 import { Pressable, Text, View } from 'react-native';
 
-import { Avatar, Badge, Button } from '@/components';
+import { Avatar, Badge, FollowButton } from '@/components';
 
 type Props = {
   store: StoreResult;
@@ -48,12 +48,10 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
           </Text>
         </View>
       </Pressable>
-      <Button
-        label={isFollowing ? 'Following' : 'Follow'}
-        variant={isFollowing ? 'secondary' : 'primary'}
-        size="sm"
+      <FollowButton
+        following={isFollowing}
+        name={store.name}
         onPress={onFollow}
-        accessibilityLabel={isFollowing ? `Unfollow ${store.name}` : `Follow ${store.name}`}
         testID={`${testID}-follow`}
       />
     </View>

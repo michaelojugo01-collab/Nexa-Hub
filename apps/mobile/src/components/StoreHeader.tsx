@@ -8,7 +8,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
-import { Button } from './Button';
+import { FollowButton } from './FollowButton';
 import { ChromeGradient } from './internal/ChromeGradient';
 
 type StoreHeaderProps = {
@@ -75,13 +75,11 @@ export function StoreHeader({
           <Avatar name={name} uri={avatarUrl} size="xl" ring={verified} />
           {action ?? null}
           {!action && onFollowPress ? (
-            <Button
-              label={following ? 'Following' : 'Follow'}
-              variant={following ? 'secondary' : 'primary'}
-              size="sm"
+            <FollowButton
+              following={following}
+              name={name}
               loading={followLoading}
               onPress={onFollowPress}
-              accessibilityLabel={following ? `Unfollow ${name}` : `Follow ${name}`}
               testID={testID ? `${testID}-follow` : undefined}
             />
           ) : null}
