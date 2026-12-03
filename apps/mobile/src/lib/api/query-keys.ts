@@ -1,5 +1,6 @@
 import type {
   AnalyticsDimension,
+  AnalyticsProductsQuery,
   AnalyticsRangeQuery,
   ListProductsQuery,
   SearchKind,
@@ -32,6 +33,15 @@ export const queryKeys = {
   analyticsCustomers: (range: AnalyticsRangeQuery) => ['analytics', 'customers', range] as const,
   analyticsInsights: (range: AnalyticsRangeQuery) => ['analytics', 'insights', range] as const,
   analyticsDashboard: ['analytics', 'dashboard'] as const,
+  analyticsProducts: (query: Omit<AnalyticsProductsQuery, 'cursor' | 'limit'>) =>
+    ['analytics', 'products', query] as const,
+  analyticsProduct: (id: string, range: AnalyticsRangeQuery) =>
+    ['analytics', 'product', id, range] as const,
+  analyticsFunnel: (range: AnalyticsRangeQuery, productId: string | null) =>
+    ['analytics', 'funnel', range, productId] as const,
+  analyticsSources: (range: AnalyticsRangeQuery) => ['analytics', 'sources', range] as const,
+  analyticsHeatmap: (range: AnalyticsRangeQuery, metric: string) =>
+    ['analytics', 'heatmap', range, metric] as const,
   categories: ['discover', 'categories'] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,

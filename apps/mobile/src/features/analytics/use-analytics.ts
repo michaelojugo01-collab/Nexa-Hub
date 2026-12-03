@@ -1,11 +1,12 @@
 import type {
   AnalyticsDashboardUpdate,
+  AnalyticsProductsQuery,
   AnalyticsDimension,
   AnalyticsRangeQuery,
   AnalyticsBucket,
 } from '@nexa/api-contract';
 import { isApiError } from '@nexa/api-contract';
-import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { api } from '@/lib/api/client';
@@ -124,5 +125,64 @@ export function useSaveLayout() {
         isApiError(error) ? error.message : 'Couldn’t save your layout. Try again.',
         'error',
       ),
+  });
+}
+
+const retryUnlessProcessing = (count: number, error: unknown) =>
+  !isProcessing(error) && count < 2 && (!isApiError(error) || error.isRetryable);
+
+/** Traffic & conversion: views → buy taps → checkouts → paid (estimated, server's rates). */
+export function useAnalyticsFunnel(range: AnalyticsRangeQuery, productId: string | null = null) {
+  return useQuery({
+    queryKey: queryKeys.analyticsFunnel(range, productId),
+    queryFn: ({ signal }) =>
+      api.getAnalyticsFunnel({ ...range, productId: productId ?? undefined }, { signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => processingInterval(q.state.error),
+    retry: retryUnlessProcessing,
+  });
+}
+
+export function useAnalyticsSources(range: AnalyticsRangeQuery) {
+  return useQuery({
+    queryKey: queryKeys.analyticsSources(range),
+    queryFn: ({ signal }) => api.getAnalyticsSources(range, { signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => processingInterval(q.state.error),
+    retry: retryUnlessProcessing,
+  });
+}
+
+export function useAnalyticsHeatmap(range: AnalyticsRangeQuery, metric: 'orders' | 'gross_sales') {
+  return useQuery({
+    queryKey: queryKeys.analyticsHeatmap(range, metric),
+    queryFn: ({ signal }) => api.getAnalyticsHeatmap({ ...range, metric }, { signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => processingInterval(q.state.error),
+    retry: retryUnlessProcessing,
+  });
+}
+
+/** The products table: the server sorts, searches and pages; the app shows its order. */
+export function useAnalyticsProducts(query: Omit<AnalyticsProductsQuery, 'cursor' | 'limit'>) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.analyticsProducts(query),
+    queryFn: ({ pageParam, signal }) =>
+      api.listAnalyticsProducts({ ...query, cursor: pageParam, limit: 20 }, { signal }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+    retry: retryUnlessProcessing,
+  });
+}
+
+export function useAnalyticsProduct(id: string, range: AnalyticsRangeQuery) {
+  return useQuery({
+    queryKey: queryKeys.analyticsProduct(id, range),
+    queryFn: ({ signal }) => api.getAnalyticsProduct(id, range, { signal }),
+    enabled: !!id,
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => processingInterval(q.state.error),
+    retry: retryUnlessProcessing,
   });
 }

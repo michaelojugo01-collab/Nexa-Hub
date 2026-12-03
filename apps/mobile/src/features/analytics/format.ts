@@ -11,7 +11,6 @@ export const HIDDEN = earningsCopy.earnings.hidden;
 
 const count = (n: number) => n.toLocaleString('en-NG');
 
-
 export function formatValue(value: number, unit: MetricUnit, hidden = false): string {
   switch (unit) {
     case 'kobo':

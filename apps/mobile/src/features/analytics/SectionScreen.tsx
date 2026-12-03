@@ -1,7 +1,6 @@
 import type { AnalyticsDimension, AnalyticsSection, MetricDef } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, Screen, Skeleton } from '@/components';
@@ -15,6 +14,7 @@ import { StackedBars } from './charts/StackedBars';
 import { TrendChart } from './charts/TrendChart';
 import { formatValue } from './format';
 import { MetricWidget } from './MetricWidget';
+import { Block, FunnelBlock, HeatmapBlock, SourcesBlock } from './blocks';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
 import { SECTIONS, sectionTitle } from './sections';
@@ -28,13 +28,16 @@ import {
   useMetricCatalogue,
 } from './use-analytics';
 
-/** What each section leads with: its main chart, and the breakdowns under it. */
-const PLAN: Partial<
-  Record<
-    AnalyticsSection,
-    { chart: string; breakdowns: { metric: string; by: AnalyticsDimension; title: string }[] }
-  >
-> = {
+type Extra = 'customers' | 'funnel' | 'sources' | 'heatmap';
+type Plan = {
+  /** The main chart's metric; null for none, undefined for the section's first metric. */
+  chart?: string | null;
+  breakdowns: { metric: string; by: AnalyticsDimension; title: string }[];
+  extras?: Extra[];
+};
+
+/** What each section leads with: its main chart, breakdowns and its own blocks. */
+const PLAN: Partial<Record<AnalyticsSection, Plan>> = {
   revenue: {
     chart: 'net_earnings',
     breakdowns: [
@@ -51,33 +54,33 @@ const PLAN: Partial<
       { metric: 'abandoned_value', by: 'product', title: 'Money left on the table, by product' },
     ],
   },
-  customers: { chart: 'new_buyers', breakdowns: [] },
+  customers: { chart: 'new_buyers', breakdowns: [], extras: ['customers'] },
+  traffic: {
+    chart: 'store_views',
+    breakdowns: [
+      { metric: 'product_views', by: 'product', title: 'Product views by product' },
+      { metric: 'web_link_visitors', by: 'web_platform', title: 'Web link visitors by platform' },
+    ],
+    extras: ['funnel', 'sources'],
+  },
+  timing: { chart: null, breakdowns: [], extras: ['heatmap'] },
+  content: {
+    chart: 'content_opens',
+    breakdowns: [{ metric: 'content_opens', by: 'product', title: 'Opens by product' }],
+  },
+  // Release modules: shown only when their flag is on (the catalogue drops their metrics).
+  subscriptions: { breakdowns: [] },
+  tips: { breakdowns: [] },
+  referrals: { breakdowns: [] },
+  physical: { breakdowns: [] },
+  services: { breakdowns: [] },
 };
 
 type Row =
   | { kind: 'chart'; key: string }
   | { kind: 'metrics'; key: string }
   | { kind: 'breakdown'; key: string; metric: string; by: AnalyticsDimension; title: string }
-  | { kind: 'customers'; key: string };
-
-function Block({
-  title,
-  children,
-  testID,
-}: {
-  title: string;
-  children: ReactNode;
-  testID: string;
-}) {
-  return (
-    <View className="gap-3 px-4 pt-6" testID={testID}>
-      <Text accessibilityRole="header" className="text-lg font-bold text-text">
-        {title}
-      </Text>
-      {children}
-    </View>
-  );
-}
+  | { kind: Extra; key: string };
 
 function MainChart({ def, hidden }: { def: MetricDef; hidden: boolean }) {
   const range = useRangeQuery();
@@ -257,9 +260,10 @@ export function SectionScreen() {
   const plan = PLAN[section as AnalyticsSection];
   const known = SECTIONS.find((s) => s.key === section && s.built);
   const defs = catalogue.data?.filter((m) => m.section === section) ?? [];
-  const chartDef = plan ? catalogue.byKey(plan.chart) : undefined;
+  const chartKey = plan?.chart === undefined ? defs[0]?.key : plan.chart;
+  const chartDef = chartKey ? catalogue.byKey(chartKey) : undefined;
 
-  if (!known || !plan || (catalogue.data && !defs.length)) {
+  if (!known || !plan || (catalogue.data && !defs.length && !known.standalone)) {
     return (
       <Screen padded={false} testID="analytics-section">
         <TopBar title={sectionTitle(section)} />
@@ -274,13 +278,11 @@ export function SectionScreen() {
 
   const rows: Row[] = [
     ...(chartDef ? [{ kind: 'chart' as const, key: 'chart' }] : []),
-    { kind: 'metrics', key: 'metrics' },
-    ...plan.breakdowns.map((b) => ({
-      kind: 'breakdown' as const,
-      key: `${b.metric}-${b.by}`,
-      ...b,
-    })),
-    ...(section === 'customers' ? [{ kind: 'customers' as const, key: 'customers' }] : []),
+    ...(defs.length ? [{ kind: 'metrics' as const, key: 'metrics' }] : []),
+    ...(plan.extras ?? []).map((kind) => ({ kind, key: kind })),
+    ...plan.breakdowns
+      .filter((b) => catalogue.byKey(b.metric))
+      .map((b) => ({ kind: 'breakdown' as const, key: `${b.metric}-${b.by}`, ...b })),
   ];
 
   return (
@@ -317,6 +319,12 @@ export function SectionScreen() {
               }
               case 'customers':
                 return <Customers hidden={hidden} />;
+              case 'funnel':
+                return <FunnelBlock />;
+              case 'sources':
+                return <SourcesBlock hidden={hidden} />;
+              case 'heatmap':
+                return <HeatmapBlock hidden={hidden} />;
             }
           }}
         />

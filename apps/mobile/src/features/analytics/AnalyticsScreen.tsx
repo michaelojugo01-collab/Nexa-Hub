@@ -19,7 +19,7 @@ import { InsightsStrip } from './InsightsStrip';
 import { MetricWidget, WidgetSkeleton } from './MetricWidget';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
-import { SECTIONS } from './sections';
+import { visibleSections } from './sections';
 import { EmptyAnalytics, OfflineNote, ProcessingCard } from './states';
 import {
   isProcessing,
@@ -182,7 +182,7 @@ export function AnalyticsScreen() {
           <Text accessibilityRole="header" className="text-lg font-bold text-text">
             Sections
           </Text>
-          {SECTIONS.filter((s) => s.built).map((s) => (
+          {visibleSections(catalogue.data).map((s) => (
             <Pressable
               key={s.key}
               onPress={() =>
