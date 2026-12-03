@@ -1,7 +1,6 @@
-import { Switch } from 'react-native';
 
-import { ListItem } from '@/components';
-import { useTheme } from '@/theme/ThemeProvider';
+
+import { ListItem, Toggle as Switch } from '@/components';
 
 /** A labelled switch row for Dev settings. */
 export function Toggle({
@@ -17,7 +16,6 @@ export function Toggle({
   onChange: (v: boolean) => void;
   testID: string;
 }) {
-  const { colors } = useTheme();
   return (
     <ListItem
       title={title}
@@ -26,8 +24,6 @@ export function Toggle({
         <Switch
           value={value}
           onValueChange={onChange}
-          trackColor={{ true: colors.primary, false: colors.borderStrong }}
-          thumbColor={colors.surface}
           accessibilityLabel={title}
           testID={testID}
         />

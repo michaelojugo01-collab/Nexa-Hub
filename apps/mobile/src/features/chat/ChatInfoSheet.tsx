@@ -2,9 +2,9 @@ import type { Conversation } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Avatar, Button, Sheet } from '@/components';
+import { Avatar, Button, Sheet, Toggle } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
@@ -98,7 +98,7 @@ export function ChatInfoSheet({
           ) : null}
           <View className="flex-row items-center justify-between">
             <Text className="text-sm text-text">{copy.info.mute}</Text>
-            <Switch
+            <Toggle
               value={c.muted}
               onValueChange={(v) => mute.mutate(v)}
               accessibilityLabel={copy.info.mute}

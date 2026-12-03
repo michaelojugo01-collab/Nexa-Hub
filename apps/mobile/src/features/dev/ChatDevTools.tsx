@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Button, Card } from '@/components';
+import { Button, Card, Toggle } from '@/components';
 import { refreshChat } from '@/features/chat/use-chat';
 import { api, mockChat } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -67,12 +67,15 @@ export function ChatDevTools({ userId }: { userId: string }) {
       />
       <View className="flex-row items-center justify-between">
         <Text className="flex-1 text-sm text-text">Auto-reply to everything I send</Text>
-        <Switch
+        <Toggle
           value={!!auto.data}
-          onValueChange={async (v) => {
-            await mockChat!.setAutoReply(v);
-            await done(v ? 'Auto-reply on' : 'Auto-reply off');
+          onValueChange={(v) => {
+            void (async () => {
+              await mockChat!.setAutoReply(v);
+              await done(v ? 'Auto-reply on' : 'Auto-reply off');
+            })();
           }}
+          accessibilityLabel="Auto-reply to everything I send"
           testID="dev-chat-auto-reply"
         />
       </View>

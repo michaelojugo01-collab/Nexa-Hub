@@ -262,6 +262,15 @@ jest.mock('react-native-pdf', () => {
 });
 
 // Receipts (F6): PDF from HTML, and the share sheet.
+// expo-haptics: recorded, so tests can check which moments vibrate.
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(async () => {}),
+  selectionAsync: jest.fn(async () => {}),
+  notificationAsync: jest.fn(async () => {}),
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));
+
 jest.mock('expo-print', () => ({
   printToFileAsync: jest.fn(async () => ({ uri: 'file:///cache/receipt.pdf', numberOfPages: 1 })),
 }));

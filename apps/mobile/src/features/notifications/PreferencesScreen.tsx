@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NotificationPreferences } from '@nexa/api-contract';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { Button, Card, ErrorState, Screen, Skeleton } from '@/components';
+import { Button, Card, ErrorState, Screen, Skeleton, Toggle } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -67,7 +67,7 @@ export function PreferencesScreen() {
               <Text className="text-base font-display text-text">{copy.prefs.hideAmounts}</Text>
               <Text className="text-sm text-text-muted">{copy.prefs.hideAmountsBody}</Text>
             </View>
-            <Switch
+            <Toggle
               value={p.hideAmounts}
               onValueChange={(v) => update.mutate({ hideAmounts: v })}
               accessibilityLabel={copy.prefs.hideAmounts}
@@ -113,7 +113,7 @@ function CategoryCard({
                 <Text className="text-xs text-text-muted">{copy.prefs.locked}</Text>
               </View>
             ) : (
-              <Switch
+              <Toggle
                 value={ch.enabled}
                 onValueChange={(enabled) =>
                   onChange({ changes: [{ category: c.category, channel: ch.channel, enabled }] })

@@ -1,7 +1,8 @@
-import { ScrollView, Pressable, Switch, Text, View } from 'react-native';
+import { ScrollView, Pressable, Text, View } from 'react-native';
+
+import { Toggle } from '@/components';
 
 import { cn } from '@/lib/cn';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { RANGE_OPTIONS, useAnalyticsRange } from './range-store';
 
@@ -13,7 +14,6 @@ export function RangeBar({
   onCustom?: () => void;
   testID?: string;
 }) {
-  const { colors } = useTheme();
   const key = useAnalyticsRange((s) => s.key);
   const from = useAnalyticsRange((s) => s.from);
   const to = useAnalyticsRange((s) => s.to);
@@ -53,12 +53,10 @@ export function RangeBar({
       </ScrollView>
       <View className="flex-row items-center justify-between px-4">
         <Text className="text-sm text-text-muted">Compare with the previous period</Text>
-        <Switch
+        <Toggle
           value={compare && key !== 'all'}
           disabled={key === 'all'}
           onValueChange={setCompare}
-          trackColor={{ true: colors.primary, false: colors.borderStrong }}
-          thumbColor={colors.surface}
           accessibilityLabel="Compare with the previous period"
           testID={`${testID}-compare`}
         />

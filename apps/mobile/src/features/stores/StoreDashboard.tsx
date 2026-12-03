@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { OwnStore, StoreVisibility } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { Button, Card, StoreHeader } from '@/components';
+import { Button, Card, StoreHeader, Toggle } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';
@@ -140,12 +140,10 @@ export function StoreDashboard({ store }: Props) {
             </Text>
             <Text className="text-xs text-text-muted">{storeLinkLabel(store.slug)}</Text>
           </View>
-          <Switch
+          <Toggle
             value={isPublic}
             disabled={update.isPending}
             onValueChange={(on) => setVisibility(on ? 'public' : 'private')}
-            trackColor={{ true: colors.primary, false: colors.borderStrong }}
-            thumbColor={colors.surface}
             accessibilityLabel="Store is public"
             accessibilityHint="Turn off to make your store private"
             testID="dashboard-visibility"

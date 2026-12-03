@@ -1,9 +1,9 @@
 import type { Block, ChatSettings } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { Avatar, Button, Card, ErrorState, Screen, Skeleton } from '@/components';
+import { Avatar, Button, Card, ErrorState, Screen, Skeleton, Toggle } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
@@ -67,7 +67,7 @@ export function PrivacyScreen() {
               <Text className="text-base font-display text-text">{copy.privacy.readReceipts}</Text>
               <Text className="text-sm text-text-muted">{copy.privacy.readReceiptsBody}</Text>
             </View>
-            <Switch
+            <Toggle
               value={settings.data.readReceipts ?? true}
               onValueChange={(v) => save.mutate(v)}
               accessibilityLabel={copy.privacy.readReceipts}

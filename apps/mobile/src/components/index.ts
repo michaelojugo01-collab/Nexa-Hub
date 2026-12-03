@@ -15,3 +15,4 @@ export { StoreHeader } from './StoreHeader';
 export { Toast, ToastHost } from './Toast';
 export { AccentText } from './AccentText';
 export { Text } from './Text';
+export { Toggle } from './Toggle';

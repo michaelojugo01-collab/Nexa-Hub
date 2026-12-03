@@ -1,24 +1,14 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  ErrorState,
-  ListItem,
-  Screen,
-  Sheet,
-  Skeleton,
-} from '@/components';
+import { Avatar, Badge, Button, Card, ErrorState, ListItem, Screen, Sheet, Skeleton, Toggle } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { logout } from '@/lib/auth/session';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
-import { useTheme } from '@/theme/ThemeProvider';
 import { useThemePreference } from '@/theme/theme-preference';
+import { useHapticsPreference } from '@/lib/haptics';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
@@ -39,13 +29,14 @@ function ProfileSkeleton() {
 }
 
 export function ProfileScreen() {
-  const { colors } = useTheme();
   const me = useMe();
   const localAvatarUri = useAuthStore((s) => s.localAvatarUri);
   const [sellerSheet, setSellerSheet] = useState(false);
   const [logoutSheet, setLogoutSheet] = useState(false);
   const [appearanceSheet, setAppearanceSheet] = useState(false);
   const themePreference = useThemePreference((s) => s.preference);
+  const hapticsOn = useHapticsPreference((s) => s.enabled);
+  const setHapticsOn = useHapticsPreference((s) => s.setEnabled);
   const [loggingOut, setLoggingOut] = useState(false);
   const user = me.data;
 
@@ -151,14 +142,12 @@ export function ProfileScreen() {
           title="Become a seller"
           subtitle={seller ? 'You’re a seller' : 'Open a store in one tap'}
           right={
-            <Switch
+            <Toggle
               value={seller}
               disabled={seller}
               onValueChange={(on) => {
                 if (on) setSellerSheet(true);
               }}
-              trackColor={{ true: colors.primary, false: colors.borderStrong }}
-              thumbColor={colors.surface}
               accessibilityLabel="Become a seller"
               testID="profile-seller-switch"
             />
@@ -203,6 +192,20 @@ export function ProfileScreen() {
           subtitle={appearanceLabels[themePreference]}
           onPress={() => setAppearanceSheet(true)}
           testID="profile-appearance"
+        />
+        <ListItem
+          icon="phone-portrait-outline"
+          title="Vibration"
+          subtitle="A light buzz for taps that matter"
+          right={
+            <Toggle
+              value={hapticsOn}
+              onValueChange={setHapticsOn}
+              accessibilityLabel="Vibration"
+              testID="profile-haptics-switch"
+            />
+          }
+          testID="profile-haptics"
         />
         <ListItem
           icon="lock-closed-outline"
