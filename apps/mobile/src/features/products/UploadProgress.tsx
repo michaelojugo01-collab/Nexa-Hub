@@ -1,6 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button } from '@/components';
+import { Button, Text } from '@/components';
 
 import { formatBytes } from './product-ui';
 import type { UploadJob } from './upload';

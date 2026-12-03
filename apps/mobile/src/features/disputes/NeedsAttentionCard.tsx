@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Card } from '@/components';
+import { Card, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';

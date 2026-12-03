@@ -1,8 +1,9 @@
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import type { ComponentType, Ref } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { PdfProps, PdfRef } from 'react-native-pdf';
+import { Text } from '@/components';
 
 /**
  * react-native-pdf, loaded lazily: it is native code that Expo Go doesn't have, so in Expo Go

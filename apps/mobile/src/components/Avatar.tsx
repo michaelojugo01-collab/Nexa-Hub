@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 
 import { ChromeGradient } from './internal/ChromeGradient';
+import { Text } from './Text';
 
 export type AvatarSize = 'sm' | 'md' | 'lg' | 'xl';
 

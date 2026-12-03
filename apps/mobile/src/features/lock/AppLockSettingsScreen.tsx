@@ -1,8 +1,8 @@
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, ListItem } from '@/components';
+import { Button, Card, ListItem, Text } from '@/components';
 import { secureStorage, type LockMode } from '@/lib/auth/secure-storage';
 import { useLockStore } from '@/stores/lock-store';
 import { toast } from '@/stores/toast-store';

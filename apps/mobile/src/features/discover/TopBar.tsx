@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** Back button and title for pushed discovery screens (they have no native header). */

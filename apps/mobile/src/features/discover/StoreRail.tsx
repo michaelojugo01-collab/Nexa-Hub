@@ -1,9 +1,9 @@
 import { spacing } from '@nexa/ui';
 import type { StoreSummary } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Avatar, Badge, Card } from '@/components';
+import { Avatar, Badge, Card, Text } from '@/components';
 
 type Props = {
   stores: StoreSummary[];

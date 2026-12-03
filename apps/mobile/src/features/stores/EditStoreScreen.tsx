@@ -3,9 +3,9 @@ import type { OwnStore, StoreUpdate } from '@nexa/api-contract';
 import { router, Stack, useNavigation, usePreventRemove } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
-import { Button, ErrorState, Input, Screen, Skeleton } from '@/components';
+import { Button, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';

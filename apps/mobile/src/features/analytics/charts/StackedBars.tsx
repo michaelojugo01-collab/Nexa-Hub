@@ -1,7 +1,8 @@
 import { fontSize, spacing } from '@nexa/ui';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 
+import { Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { ChartFrame, ChartTable } from './ChartFrame';

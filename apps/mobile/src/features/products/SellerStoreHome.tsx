@@ -3,7 +3,7 @@ import type { OwnProduct, OwnStore } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import {
   Badge,
@@ -13,6 +13,7 @@ import {
   RefreshControl,
   Screen,
   Skeleton,
+  Text,
 } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';

@@ -11,9 +11,9 @@ import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button, ErrorState, PriceText, Sheet, Skeleton } from '@/components';
+import { Button, ErrorState, PriceText, Sheet, Skeleton, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';

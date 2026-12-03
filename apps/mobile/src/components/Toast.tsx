@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { useMotion } from '@/lib/motion/use-motion';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Animated } from './internal/animated';
+import { Text } from './Text';
 
 const DURATION_MS = 3500;
 

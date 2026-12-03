@@ -1,9 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { useTheme } from '@/theme/ThemeProvider';
+import { IconButton, Text } from '@/components';
 
 /** Top bar of the reader, players and item screens: back, title and actions. */
 export function ItemHeader({
@@ -19,37 +18,37 @@ export function ItemHeader({
   onReport?: () => void;
   testID?: string;
 }) {
-  const { colors } = useTheme();
   return (
-    <View className="flex-row items-center gap-3 border-b border-border px-5 py-2" testID={testID}>
-      <Pressable
+    <View className="flex-row items-center gap-2 border-b border-border px-5 py-1" testID={testID}>
+      <IconButton
+        icon="arrow-back"
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/library'))}
-        accessibilityRole="button"
         accessibilityLabel="Back"
-        hitSlop={12}
-        testID={`${testID}-back`}>
-        <Ionicons name="arrow-back" size={24} color={colors.text} />
-      </Pressable>
+        className="-ml-3"
+        testID={`${testID}-back`}
+      />
       <View className="flex-1">
-        <Text className="text-base font-display text-text" numberOfLines={1}>
+        <Text
+          accessibilityRole="header"
+          className="font-display text-subheading uppercase text-text"
+          numberOfLines={1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text className="text-xs text-text-muted" numberOfLines={1}>
+          <Text className="text-caption text-text-muted" numberOfLines={1}>
             {subtitle}
           </Text>
         ) : null}
       </View>
       {right}
       {onReport ? (
-        <Pressable
+        <IconButton
+          icon="flag-outline"
           onPress={onReport}
-          accessibilityRole="button"
           accessibilityLabel="Report this content"
-          hitSlop={8}
-          testID={`${testID}-report`}>
-          <Ionicons name="flag-outline" size={22} color={colors.text} />
-        </Pressable>
+          className="-mr-3"
+          testID={`${testID}-report`}
+        />
       ) : null}
     </View>
   );

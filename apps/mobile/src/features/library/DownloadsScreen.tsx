@@ -1,8 +1,8 @@
 import type { LibraryItem } from '@nexa/api-contract';
 import { router } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Card, EmptyState, Screen } from '@/components';
+import { Card, EmptyState, Screen, Text } from '@/components';
 import { formatBytes } from '@/features/products/product-ui';
 
 import { DownloadControls } from './DownloadControls';

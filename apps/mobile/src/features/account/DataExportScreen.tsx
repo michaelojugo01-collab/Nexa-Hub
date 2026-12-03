@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Badge, Button, Card, ErrorState, Screen, Skeleton } from '@/components';
+import { Badge, Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';

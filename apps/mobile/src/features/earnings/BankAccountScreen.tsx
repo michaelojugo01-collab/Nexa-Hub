@@ -11,9 +11,9 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
-import { Button, Card, ErrorState, Input, Screen, Skeleton } from '@/components';
+import { Button, Card, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { OTP_LENGTH, OtpInput } from '@/features/auth/OtpInput';
 import { useSmsCode } from '@/features/auth/use-sms-code';

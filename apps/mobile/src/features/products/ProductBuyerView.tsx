@@ -8,9 +8,9 @@ import type {
 } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { Avatar, Badge, BottomBar, Button, PriceText } from '@/components';
+import { Avatar, Badge, BottomBar, Button, PriceText, Text } from '@/components';
 
 import { formatBytes, formatDuration, modeWords } from './product-ui';
 import { PreviewAudio, PreviewPages, PreviewVideo } from './PreviewPlayers';

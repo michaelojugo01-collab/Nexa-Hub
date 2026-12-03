@@ -2,10 +2,18 @@ import type { Order, OrderFilter } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { spacing } from '@nexa/ui';
 
-import { Appear, EmptyState, ErrorState, RefreshControl, Screen, Skeleton } from '@/components';
+import {
+  Appear,
+  EmptyState,
+  ErrorState,
+  RefreshControl,
+  Screen,
+  Skeleton,
+  Text,
+} from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';

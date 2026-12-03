@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { EVIDENCE_MAX_FILES } from '@nexa/api-contract';
 import { Image } from 'expo-image';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';

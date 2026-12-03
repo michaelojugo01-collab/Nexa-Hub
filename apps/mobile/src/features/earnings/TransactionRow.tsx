@@ -1,7 +1,7 @@
 import type { EarningsTransaction } from '@nexa/api-contract';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Badge } from '@/components';
+import { Badge, Text } from '@/components';
 
 import { Amount } from './Amount';
 import { copy } from './copy';

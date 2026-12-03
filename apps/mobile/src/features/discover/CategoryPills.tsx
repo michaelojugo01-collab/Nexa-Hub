@@ -1,8 +1,9 @@
 import { spacing } from '@nexa/ui';
 import type { Category } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/components';
 import { cn } from '@/lib/cn';
 
 type Props = {

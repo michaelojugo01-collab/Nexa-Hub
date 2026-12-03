@@ -1,9 +1,9 @@
 import type { OwnProduct, ProductTypeDef } from '@nexa/api-contract';
 import * as DocumentPicker from 'expo-document-picker';
 import { useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
-import { Button } from '@/components';
+import { Button, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { ImageCropper } from '@/features/stores/images/ImageCropper';
 import { pickImage, type PickedImage } from '@/features/stores/images/pick-image';

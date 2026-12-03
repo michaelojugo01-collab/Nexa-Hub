@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Reanimated, {
   Easing,
   ReduceMotion,
@@ -18,6 +18,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { AccentText } from './AccentText';
 import { Animated } from './internal/animated';
+import { Text } from './Text';
 
 const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 const AnimatedPath = Reanimated.createAnimatedComponent(Path);
@@ -61,7 +62,12 @@ export function SuccessMark({
   const tickProps = useAnimatedProps(() => ({ strokeDashoffset: TICK * (1 - tick.get()) }));
 
   return (
-    <Animated.View entering={m.reduced ? m.entering('fade') : undefined} testID={testID}>
+    // Decorative: the headline or title next to it says what happened.
+    <Animated.View
+      entering={m.reduced ? m.entering('fade') : undefined}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      testID={testID}>
       <Svg width={size} height={size} viewBox="0 0 100 100">
         <Defs>
           <LinearGradient id="ok-chrome" x1="0" y1="0" x2="1" y2="1">
@@ -126,7 +132,11 @@ function Confetti() {
   }, [progress]);
 
   return (
-    <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+    <View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      className="absolute inset-0 items-center justify-center">
       {Array.from({ length: PIECES }, (_, i) => (
         <Piece
           key={i}

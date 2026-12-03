@@ -1,9 +1,9 @@
 import type { LibraryItem } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { Card, Screen } from '@/components';
+import { Card, Screen, Text } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { formatBytes } from '@/features/products/product-ui';

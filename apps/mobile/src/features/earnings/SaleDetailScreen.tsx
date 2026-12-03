@@ -1,9 +1,9 @@
 import type { EarningsTransaction, EarningsTransactionPage } from '@nexa/api-contract';
 import { useQuery, type InfiniteData } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Badge, Button, Card, EmptyState, Screen, Skeleton } from '@/components';
+import { Badge, Button, Card, EmptyState, Screen, Skeleton, Text } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';

@@ -2,9 +2,9 @@ import { spacing } from '@nexa/ui';
 import type { AnalyticsDimension, AnalyticsSection, MetricDef } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import { EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { useOnline } from '@/lib/use-online';

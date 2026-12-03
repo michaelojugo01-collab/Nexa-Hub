@@ -1,8 +1,9 @@
 import type { BreakdownRow, MetricUnit } from '@nexa/api-contract';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatValue } from '../format';
 import { ChartFrame, ChartTable } from './ChartFrame';
+import { Text } from '@/components';
 
 /**
  * A breakdown as horizontal bars. Each bar's length is the server's `share` (percent of the

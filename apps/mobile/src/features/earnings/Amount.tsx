@@ -1,8 +1,7 @@
 import type { Money } from '@nexa/api-contract';
 import { formatKobo, speakKobo } from '@nexa/ui';
-import { Text } from 'react-native';
 
-import { AnimatedAmount } from '@/components';
+import { AnimatedAmount, Text } from '@/components';
 import { cn } from '@/lib/cn';
 
 import { copy } from './copy';

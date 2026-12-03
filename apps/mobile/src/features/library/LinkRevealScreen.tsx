@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { LibraryItem } from '@nexa/api-contract';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, View } from 'react-native';
 
-import { Button, Card, CopyButton, Screen } from '@/components';
+import { Button, Card, CopyButton, Screen, Text } from '@/components';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 

@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { UploadKind } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { Button } from '@/components';
+import { Button, Text } from '@/components';
 import { cn } from '@/lib/cn';
 import { uploadLimits } from '@/lib/upload-limits';
 import { useTheme } from '@/theme/ThemeProvider';

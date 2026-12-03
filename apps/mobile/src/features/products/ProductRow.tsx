@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { OwnProduct } from '@nexa/api-contract';
 import { formatKobo } from '@nexa/ui';
 import { Image } from 'expo-image';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Badge } from '@/components';
+import { Badge, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { assetWords, stateBadge } from './product-ui';

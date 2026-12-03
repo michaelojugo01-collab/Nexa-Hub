@@ -1,11 +1,12 @@
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { cn } from '@/lib/cn';
 import { useMotion } from '@/lib/motion/use-motion';
 
 import { Animated } from './internal/animated';
+import { Text } from './Text';
 
 type StepProgressProps = {
   /** 1-based */

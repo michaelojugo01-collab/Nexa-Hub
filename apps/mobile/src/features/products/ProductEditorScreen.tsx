@@ -11,7 +11,7 @@ import {
 import { formatKobo, parseNairaToKobo } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -22,6 +22,7 @@ import {
   Screen,
   Skeleton,
   StepProgress,
+  Text,
 } from '@/components';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';

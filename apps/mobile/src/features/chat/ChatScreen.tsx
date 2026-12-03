@@ -17,12 +17,11 @@ import {
   Pressable,
   StyleSheet,
   View,
-  Text,
   TextInput,
 } from 'react-native';
 import { spacing } from '@nexa/ui';
 
-import { Avatar, Button, ErrorState, Screen, Sheet, Skeleton } from '@/components';
+import { Avatar, Button, ErrorState, Screen, Sheet, Skeleton, Text } from '@/components';
 import { pickEvidence } from '@/features/disputes/evidence-upload';
 import type { PreparedImage } from '@/features/stores/images/prepare-image';
 import { api } from '@/lib/api/client';
@@ -323,7 +322,9 @@ export function ChatScreen() {
                 </Text>
                 <Pressable
                   onPress={() => setCard(null)}
+                  accessibilityRole="button"
                   accessibilityLabel={copy.chat.removeAttachment}
+                  hitSlop={16}
                   testID="chat-card-remove">
                   <Ionicons name="close" size={16} color={colors.textMuted} />
                 </Pressable>
@@ -335,6 +336,7 @@ export function ChatScreen() {
                   <Pressable
                     key={ph.uri + i}
                     onPress={() => setPhotos((p) => p.filter((_, j) => j !== i))}
+                    accessibilityRole="button"
                     accessibilityLabel={copy.chat.removeAttachment}>
                     <View className="h-14 w-14 overflow-hidden rounded-sm">
                       <Image source={{ uri: ph.uri }} style={StyleSheet.absoluteFill} />
@@ -360,6 +362,7 @@ export function ChatScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={copy.chat.addPhoto}
                 testID="chat-add-photo"
+                hitSlop={4}
                 className="h-10 w-10 items-center justify-center">
                 <Ionicons
                   name="image-outline"
@@ -385,6 +388,7 @@ export function ChatScreen() {
                 accessibilityLabel={copy.chat.send}
                 accessibilityState={{ disabled: !canSend }}
                 testID="chat-send"
+                hitSlop={4}
                 className={
                   canSend
                     ? 'h-10 w-10 items-center justify-center rounded-full bg-primary'

@@ -2,10 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { z } from 'zod';
 
-import { Button, Input } from '@/components';
+import { Button, Input, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { emailSchema } from '@/lib/schemas';

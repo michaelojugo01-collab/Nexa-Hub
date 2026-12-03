@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { AnalyticsBucket, AnalyticsDimension, MetricDef } from '@nexa/api-contract';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { Badge, Button, EmptyState, ErrorState, Screen, Sheet, Skeleton } from '@/components';
+import { Badge, Button, EmptyState, ErrorState, Screen, Sheet, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { cn } from '@/lib/cn';

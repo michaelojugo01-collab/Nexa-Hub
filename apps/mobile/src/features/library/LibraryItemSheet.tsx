@@ -1,8 +1,8 @@
 import type { LibraryItem } from '@nexa/api-contract';
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ListItem, Sheet } from '@/components';
+import { ListItem, Sheet, Text } from '@/components';
 
 import { DownloadControls } from './DownloadControls';
 import { kindAction, reportStatusWords } from './library-ui';

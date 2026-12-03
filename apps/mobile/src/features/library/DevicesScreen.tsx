@@ -3,9 +3,9 @@ import { LIBRARY_DEVICE_LIMIT, type LibraryDevice } from '@nexa/api-contract';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, ErrorState, ListItem, Screen, Sheet, Skeleton } from '@/components';
+import { Button, Card, ErrorState, ListItem, Screen, Sheet, Skeleton, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';

@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { Text } from '@/components';
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
 import { HomeHeadlines } from '@/features/analytics/HomeHeadlines';
 import { SellerTodayCard } from '@/features/earnings/SellerTodayCard';

@@ -1,6 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Sheet } from '@/components';
+import { Button, Sheet, Text } from '@/components';
 
 import { useBecomeSeller } from './use-become-seller';
 

@@ -2,7 +2,7 @@ import type { Dispute } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import {
   Badge,
@@ -14,6 +14,7 @@ import {
   Screen,
   Sheet,
   Skeleton,
+  Text,
 } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';

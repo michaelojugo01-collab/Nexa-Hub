@@ -2,7 +2,7 @@ import type { Payout } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Badge,
@@ -13,6 +13,7 @@ import {
   RefreshControl,
   Screen,
   Skeleton,
+  Text,
 } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { isOfflineError } from '@/lib/api/error-message';

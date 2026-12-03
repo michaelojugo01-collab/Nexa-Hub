@@ -1,12 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Pressable,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, useWindowDimensions, View } from 'react-native';
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -21,6 +14,7 @@ import { useMotion } from '@/lib/motion/use-motion';
 import { ThemeScope } from '@/theme/ThemeProvider';
 
 import { Animated } from './internal/animated';
+import { Text } from './Text';
 
 type SheetProps = {
   visible: boolean;

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Avatar, Button, EmptyState, ErrorState, Skeleton } from '@/components';
+import { Avatar, Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 
 import { copy as chatCopy } from '@/features/chat/copy';

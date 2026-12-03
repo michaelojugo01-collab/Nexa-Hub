@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ChatMessage } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View, Text } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { PriceText } from '@/components';
+import { PriceText, Text } from '@/components';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -111,6 +111,8 @@ export function MessageBubble({
               <View className="flex-row gap-3 pt-1">
                 <Pressable
                   onPress={() => router.push(`/orders/${m.order!.orderId}`)}
+                  accessibilityRole="link"
+                  hitSlop={12}
                   testID={`message-${m.id}-order-open`}>
                   <Text className="text-xs font-display text-text underline">
                     {copy.chat.viewOrder}
@@ -123,6 +125,8 @@ export function MessageBubble({
                       params: { id: m.order!.orderId },
                     })
                   }
+                  accessibilityRole="link"
+                  hitSlop={12}
                   testID={`message-${m.id}-order-report`}>
                   <Text className="text-xs font-display text-text underline">
                     {copy.chat.reportProblem}

@@ -1,8 +1,8 @@
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
-import { AppState, Platform, Text, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 
-import { Button, Sheet } from '@/components';
+import { Button, Sheet, Text } from '@/components';
 import { mockNotifications } from '@/lib/api/client';
 import { track } from '@/lib/analytics';
 import { secureStorage } from '@/lib/auth/secure-storage';

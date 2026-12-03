@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { AccentText, AccentWordmark, Button } from '@/components';
+import { AccentText, AccentWordmark, Button, Text } from '@/components';
 import { useAuthStore, type SignOutReason } from '@/stores/auth-store';
 import { useSignInStore } from '@/stores/sign-in-store';
 

@@ -1,6 +1,6 @@
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Chip, Toggle } from '@/components';
+import { Chip, Text, Toggle } from '@/components';
 
 import { RANGE_OPTIONS, useAnalyticsRange } from './range-store';
 

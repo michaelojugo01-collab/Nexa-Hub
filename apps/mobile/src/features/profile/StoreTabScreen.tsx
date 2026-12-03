@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Badge, EmptyState, ErrorState, Screen, Skeleton } from '@/components';
+import { Badge, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { SellerStoreHome } from '@/features/products/SellerStoreHome';
 import { useMyStore } from '@/features/stores/use-my-store';

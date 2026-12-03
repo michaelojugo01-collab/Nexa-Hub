@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   AnimatedAmount,
@@ -29,6 +29,7 @@ import {
   SkeletonProductCard,
   SkeletonText,
   StoreHeader,
+  Text,
   Toast,
   Toggle,
 } from '@/components';

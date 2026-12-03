@@ -1,9 +1,9 @@
 import { NOTIFICATION_CATALOGUE, type NotificationEvent } from '@nexa/api-contract';
 import type { DeliveryLogEntry } from '@nexa/mocks';
 import { useQuery } from '@tanstack/react-query';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Badge, Button, Card, EmptyState, Screen } from '@/components';
+import { Badge, Button, Card, EmptyState, Screen, Text } from '@/components';
 import { mockNotifications } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';

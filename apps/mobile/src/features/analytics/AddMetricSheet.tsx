@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { MetricDef } from '@nexa/api-contract';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { Badge, Sheet } from '@/components';
+import { Badge, Sheet, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { KIND_LABEL } from './format';

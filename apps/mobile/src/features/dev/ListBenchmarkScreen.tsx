@@ -2,9 +2,9 @@ import type { ProductSummary } from '@nexa/api-contract';
 import { useBenchmark, type FlashListRef } from '@shopify/flash-list';
 import { Redirect } from 'expo-router';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { Button } from '@/components';
+import { Button, Text } from '@/components';
 import { ProductGrid } from '@/features/discover/ProductGrid';
 import { api } from '@/lib/api/client';
 import { config } from '@/lib/config';

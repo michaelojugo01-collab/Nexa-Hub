@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { SearchKind, SearchSuggestion } from '@nexa/api-contract';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import { Screen } from '@/components';
+import { Screen, Text } from '@/components';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openStore } from '@/features/discover/navigation';
 import { SectionHeader } from '@/features/discover/SectionHeader';

@@ -1,9 +1,9 @@
 import type { ContentEngagement } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Badge, ErrorState, Screen, Skeleton } from '@/components';
+import { Badge, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { isApiError } from '@nexa/api-contract';

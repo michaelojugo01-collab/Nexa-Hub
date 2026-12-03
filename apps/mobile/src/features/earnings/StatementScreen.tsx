@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button, Input, Screen } from '@/components';
+import { Button, Input, Screen, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';

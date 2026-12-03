@@ -2,9 +2,9 @@ import type { Conversation } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Avatar, Button, Sheet, Toggle } from '@/components';
+import { Avatar, Button, Sheet, Text, Toggle } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';

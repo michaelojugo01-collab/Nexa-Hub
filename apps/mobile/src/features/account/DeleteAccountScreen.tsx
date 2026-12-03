@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Input } from '@/components';
+import { Button, Input, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { signOutLocally } from '@/lib/auth/sign-out';

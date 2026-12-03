@@ -4,9 +4,9 @@ import type { UseInfiniteQueryResult, InfiniteData } from '@tanstack/react-query
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Card, ErrorState, RefreshControl, Skeleton } from '@/components';
+import { Card, ErrorState, RefreshControl, Skeleton, Text } from '@/components';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';

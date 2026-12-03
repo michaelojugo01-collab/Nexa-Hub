@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NotificationPreferences } from '@nexa/api-contract';
 import { Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Button, Card, ErrorState, Screen, Skeleton, Toggle } from '@/components';
+import { Button, Card, ErrorState, Screen, Skeleton, Text, Toggle } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
 

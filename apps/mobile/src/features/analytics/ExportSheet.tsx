@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Sheet } from '@/components';
+import { Button, Sheet, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';

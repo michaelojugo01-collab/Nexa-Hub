@@ -1,8 +1,8 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { Button, Card, Input, Screen } from '@/components';
+import { Button, Card, Input, Screen, Text } from '@/components';
 import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';

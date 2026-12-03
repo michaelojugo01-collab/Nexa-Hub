@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReportReason } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button, Input, Sheet } from '@/components';
+import { Button, Input, Sheet, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';

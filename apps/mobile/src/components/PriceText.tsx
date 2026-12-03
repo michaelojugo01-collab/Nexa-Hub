@@ -1,7 +1,6 @@
-import { Text } from 'react-native';
-
 import { cn } from '@/lib/cn';
 import { formatKobo, speakKobo } from '@/lib/money';
+import { Text } from './Text';
 
 type PriceTextProps = {
   /** Integer kobo from the server. Never a decimal. */

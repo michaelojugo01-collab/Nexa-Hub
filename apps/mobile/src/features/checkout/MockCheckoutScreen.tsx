@@ -4,9 +4,9 @@ import { formatKobo } from '@nexa/ui';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
-import { Screen } from '@/components';
+import { Screen, Text } from '@/components';
 import { mockOrders } from '@/lib/api/client';
 import { config } from '@/lib/config';
 import { useMockControl } from '@/mocks/mock-control';

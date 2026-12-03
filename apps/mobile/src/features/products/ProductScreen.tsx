@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, Skeleton } from '@/components';
+import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
 import { BuySheet } from '@/features/checkout/BuySheet';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';

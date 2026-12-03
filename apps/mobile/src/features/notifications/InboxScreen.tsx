@@ -4,7 +4,7 @@ import type { AppNotification, NotificationCategory } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactElement } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Appear,
@@ -14,6 +14,7 @@ import {
   RefreshControl,
   Screen,
   Skeleton,
+  Text,
 } from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { ItemHeader } from '@/features/library/ItemHeader';

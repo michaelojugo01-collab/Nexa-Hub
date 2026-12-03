@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import { Pressable, StyleSheet, TextInput } from 'react-native';
 import {
   useAnimatedStyle,
   useSharedValue,
@@ -8,6 +8,7 @@ import {
   withTiming,
 } from 'react-native-reanimated';
 
+import { Text } from '@/components';
 import { Animated } from '@/components/internal/animated';
 import { ChromeGradient } from '@/components/internal/ChromeGradient';
 import { cn } from '@/lib/cn';

@@ -2,9 +2,9 @@ import type { OtpChannel } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button } from '@/components';
+import { Button, Text } from '@/components';
 import { publicApi } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';

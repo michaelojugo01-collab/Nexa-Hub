@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Avatar,
@@ -12,6 +12,7 @@ import {
   Screen,
   Sheet,
   Skeleton,
+  Text,
   Toggle,
 } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';

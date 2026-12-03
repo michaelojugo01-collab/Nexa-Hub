@@ -3,10 +3,10 @@ import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, Share, Text, View } from 'react-native';
+import { Platform, Pressable, Share, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { Button, Sheet } from '@/components';
+import { Button, Sheet, Text } from '@/components';
 import { logger } from '@/lib/logger';
 import { storeLinkLabel, storeUrl } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';

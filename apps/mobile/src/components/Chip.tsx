@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import {
   useAnimatedStyle,
@@ -15,6 +15,7 @@ import { useMotion } from '@/lib/motion/use-motion';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Animated } from './internal/animated';
+import { Text } from './Text';
 
 type ChipProps = {
   label: string;

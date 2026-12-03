@@ -2,9 +2,9 @@ import { isApiError, LibraryErrorCode, type LibraryItem } from '@nexa/api-contra
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Sheet } from '@/components';
+import { Button, Sheet, Text } from '@/components';
 import { errorMessage } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { formatBytes } from '@/features/products/product-ui';

@@ -3,9 +3,9 @@ import { layout, spacing } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, SectionList, Text, View } from 'react-native';
+import { Pressable, SectionList, View } from 'react-native';
 
-import { EmptyState, ErrorState, Input, Screen, Skeleton, StepProgress } from '@/components';
+import { EmptyState, ErrorState, Input, Screen, Skeleton, StepProgress, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { InlineNotice } from '@/features/auth/InlineNotice';

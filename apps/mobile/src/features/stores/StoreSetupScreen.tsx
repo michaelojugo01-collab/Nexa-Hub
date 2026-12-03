@@ -4,9 +4,18 @@ import { useMutation } from '@tanstack/react-query';
 import { router, useNavigation, usePreventRemove, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Alert, Platform, ScrollView, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, View } from 'react-native';
 
-import { Button, Card, IconButton, Input, Screen, StepProgress, StoreHeader } from '@/components';
+import {
+  Button,
+  Card,
+  IconButton,
+  Input,
+  Screen,
+  StepProgress,
+  StoreHeader,
+  Text,
+} from '@/components';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';

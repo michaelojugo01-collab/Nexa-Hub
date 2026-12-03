@@ -5,7 +5,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Appear,
@@ -17,6 +17,7 @@ import {
   Screen,
   Sheet,
   Skeleton,
+  Text,
 } from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { api } from '@/lib/api/client';

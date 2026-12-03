@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, Toggle } from '@/components';
+import { Button, Card, Text, Toggle } from '@/components';
 import { refreshChat } from '@/features/chat/use-chat';
 import { api, mockChat } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';

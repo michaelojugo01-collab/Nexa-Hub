@@ -1,6 +1,7 @@
 import type { AnalyticsHeatmap } from '@nexa/api-contract';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Text } from '@/components';
 import { cn } from '@/lib/cn';
 
 import { formatValue } from '../format';

@@ -5,9 +5,9 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { Screen } from '@/components';
+import { Screen, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { AccessErrorState } from './AccessErrorState';
@@ -344,7 +344,8 @@ function Controls({
           disabled={disabled}
           accessibilityRole="button"
           accessibilityLabel="Back 15 seconds"
-          testID="player-back-15">
+          testID="player-back-15"
+          className="h-12 w-12 items-center justify-center">
           <Ionicons name="play-back-outline" size={30} color={colors.text} />
         </Pressable>
         <Pressable
@@ -361,7 +362,8 @@ function Controls({
           disabled={disabled}
           accessibilityRole="button"
           accessibilityLabel="Forward 15 seconds"
-          testID="player-forward-15">
+          testID="player-forward-15"
+          className="h-12 w-12 items-center justify-center">
           <Ionicons name="play-forward-outline" size={30} color={colors.text} />
         </Pressable>
       </View>

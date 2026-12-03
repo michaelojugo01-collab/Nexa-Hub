@@ -7,10 +7,10 @@ import {
 import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import type { PdfRef } from 'react-native-pdf';
 
-import { Button, Input, Screen, Sheet } from '@/components';
+import { Button, Input, Screen, Sheet, Text } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';

@@ -1,8 +1,8 @@
 import type { Order } from '@nexa/api-contract';
 import { Image } from 'expo-image';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Badge, PriceText } from '@/components';
+import { Badge, PriceText, Text } from '@/components';
 
 import { chipFor, dateTime, phaseOf } from './order-ui';
 

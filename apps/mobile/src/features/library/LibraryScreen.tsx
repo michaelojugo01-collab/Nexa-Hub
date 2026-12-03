@@ -4,7 +4,7 @@ import type { LibraryItem, LibraryTab } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Appear,
@@ -14,6 +14,7 @@ import {
   RefreshControl,
   Screen,
   Skeleton,
+  Text,
 } from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { isOfflineError } from '@/lib/api/error-message';

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 import { speakKobo } from '@/lib/money';
@@ -9,6 +9,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Badge } from './Badge';
 import { PressableScale } from './internal/PressableScale';
 import { PriceText } from './PriceText';
+import { Text } from './Text';
 
 type ProductCardProps = {
   title: string;

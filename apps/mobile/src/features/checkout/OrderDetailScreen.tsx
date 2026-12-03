@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton } from '@/components';
+import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton, Text } from '@/components';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { copy as disputeCopy } from '@/features/disputes/copy';

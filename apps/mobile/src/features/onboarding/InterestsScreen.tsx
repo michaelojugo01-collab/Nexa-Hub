@@ -1,8 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, Skeleton } from '@/components';
+import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { MAX_INTERESTS } from '@/lib/schemas';

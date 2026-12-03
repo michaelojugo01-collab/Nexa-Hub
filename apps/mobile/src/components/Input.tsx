@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import {
   useAnimatedStyle,
   useSharedValue,
@@ -14,6 +14,7 @@ import { useMotion } from '@/lib/motion/use-motion';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Animated } from './internal/animated';
+import { Text } from './Text';
 
 /** Keyboard, autofill and capitalisation presets. Props passed directly still win. */
 export type InputKind =

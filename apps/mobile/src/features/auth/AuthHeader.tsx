@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { IconButton } from '@/components';
+import { IconButton, Text } from '@/components';
 
 type AuthHeaderProps = {
   title: string;

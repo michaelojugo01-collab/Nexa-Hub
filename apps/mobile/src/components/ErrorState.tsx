@@ -1,9 +1,10 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 
 import { Button } from './Button';
 import { Illustration } from './internal/Illustration';
+import { Text } from './Text';
 
 type ErrorStateProps = {
   /** 'offline' shows the no-connection message */

@@ -3,9 +3,9 @@ import type { AnalyticsSources } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Badge, ErrorState, Skeleton } from '@/components';
+import { Badge, ErrorState, Skeleton, Text } from '@/components';
 import { cn } from '@/lib/cn';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';

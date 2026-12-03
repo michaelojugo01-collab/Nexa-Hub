@@ -7,9 +7,9 @@ import {
 } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, Input, Sheet } from '@/components';
+import { Button, Card, Input, Sheet, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';

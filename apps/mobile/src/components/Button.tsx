@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import {
   useAnimatedStyle,
   useSharedValue,
@@ -16,6 +16,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Animated } from './internal/animated';
 import { ChromeGradient } from './internal/ChromeGradient';
 import { PressableScale } from './internal/PressableScale';
+import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg';

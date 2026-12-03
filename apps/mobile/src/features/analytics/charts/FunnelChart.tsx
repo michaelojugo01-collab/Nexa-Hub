@@ -1,7 +1,7 @@
 import type { AnalyticsFunnel } from '@nexa/api-contract';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Badge } from '@/components';
+import { Badge, Text } from '@/components';
 import { cn } from '@/lib/cn';
 
 import { formatValue } from '../format';

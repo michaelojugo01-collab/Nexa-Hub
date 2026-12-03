@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { Button, EmptyState } from '@/components';
+import { Button, EmptyState, Text } from '@/components';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { useMyStore } from '@/features/stores/use-my-store';
 import { useTheme } from '@/theme/ThemeProvider';

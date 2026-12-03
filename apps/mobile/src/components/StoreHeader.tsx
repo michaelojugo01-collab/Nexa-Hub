@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -10,6 +10,7 @@ import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { FollowButton } from './FollowButton';
 import { ChromeGradient } from './internal/ChromeGradient';
+import { Text } from './Text';
 
 type StoreHeaderProps = {
   name: string;

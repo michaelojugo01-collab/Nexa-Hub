@@ -8,9 +8,18 @@ import {
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Button, Card, ErrorState, Input, Screen, SelectionMark, Skeleton } from '@/components';
+import {
+  Button,
+  Card,
+  ErrorState,
+  Input,
+  Screen,
+  SelectionMark,
+  Skeleton,
+  Text,
+} from '@/components';
 import { newIdempotencyKey } from '@/features/checkout/keys';
 import { useOrder } from '@/features/checkout/use-orders';
 import { ItemHeader } from '@/features/library/ItemHeader';

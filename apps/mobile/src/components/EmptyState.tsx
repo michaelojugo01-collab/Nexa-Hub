@@ -1,11 +1,12 @@
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 
 import { Button } from './Button';
 import { Illustration, illustrationFor, type IllustrationKind } from './internal/Illustration';
+import { Text } from './Text';
 
 type EmptyStateProps = {
   title: string;

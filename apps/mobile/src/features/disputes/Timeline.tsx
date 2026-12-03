@@ -2,8 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { TimelineActor, TimelineEvent, TimelineEventType } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View, Text } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';

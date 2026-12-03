@@ -1,8 +1,9 @@
 import type { ContentEngagement } from '@nexa/api-contract';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { formatValue } from '../format';
 import { ChartFrame, ChartTable } from './ChartFrame';
+import { Text } from '@/components';
 
 /**
  * Where buyers stop reading or watching: the server's share still going at each page or

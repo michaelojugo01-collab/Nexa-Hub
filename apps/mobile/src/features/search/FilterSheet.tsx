@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { SearchFacets, SearchKind } from '@nexa/api-contract';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { Button, Input, Sheet } from '@/components';
+import { Button, Input, Sheet, Text } from '@/components';
 import { koboToNairaInput } from '@/lib/money';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button } from '@/components';
+import { Button, Text } from '@/components';
 import { errorMessage } from '@/lib/api/error-message';
 
 import { canSimulatePurchase, simulatePurchase } from './use-simulate-purchase';

@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { LibraryItem } from '@nexa/api-contract';
 import { Image } from 'expo-image';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Badge } from '@/components';
+import { Badge, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { useDownload } from './downloads';

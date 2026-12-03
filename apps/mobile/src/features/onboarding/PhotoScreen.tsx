@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Avatar, Button } from '@/components';
+import { Avatar, Button, Text } from '@/components';
 import { useAuthStore } from '@/stores/auth-store';
 
 import { AuthHeader } from '../auth/AuthHeader';

@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Badge } from '@/components';
+import { Badge, Text } from '@/components';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { useTheme } from '@/theme/ThemeProvider';
 

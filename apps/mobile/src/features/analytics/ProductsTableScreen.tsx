@@ -4,10 +4,10 @@ import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { spacing } from '@nexa/ui';
 
-import { Badge, EmptyState, ErrorState, Input, Screen, Skeleton } from '@/components';
+import { Badge, EmptyState, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { cn } from '@/lib/cn';

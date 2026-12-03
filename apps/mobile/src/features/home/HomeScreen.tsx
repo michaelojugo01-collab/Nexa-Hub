@@ -2,10 +2,10 @@ import type { HomeSection } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { spacing } from '@nexa/ui';
 
-import { Appear, EmptyState, ErrorState, RefreshControl, Screen } from '@/components';
+import { Appear, EmptyState, ErrorState, RefreshControl, Screen, Text } from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openProduct, openStore } from '@/features/discover/navigation';

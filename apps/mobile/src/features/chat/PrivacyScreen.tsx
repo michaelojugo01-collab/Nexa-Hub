@@ -1,9 +1,9 @@
 import type { Block, ChatSettings } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { Avatar, Button, Card, ErrorState, Screen, Skeleton, Toggle } from '@/components';
+import { Avatar, Button, Card, ErrorState, Screen, Skeleton, Text, Toggle } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';

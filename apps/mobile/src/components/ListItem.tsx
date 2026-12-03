@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
+import { Text } from './Text';
 
 type ListItemProps = {
   title: string;

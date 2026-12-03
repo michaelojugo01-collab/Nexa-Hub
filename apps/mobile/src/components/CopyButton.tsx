@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Pressable, Text } from 'react-native';
+import { AccessibilityInfo, Pressable } from 'react-native';
 
 import { cn } from '@/lib/cn';
 import { haptics } from '@/lib/haptics';
@@ -10,6 +10,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { Button } from './Button';
 import { Animated } from './internal/animated';
+import { Text } from './Text';
 
 const COPIED_MS = 2000;
 

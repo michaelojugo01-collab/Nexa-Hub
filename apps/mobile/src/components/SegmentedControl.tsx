@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 import { cn } from '@/lib/cn';
@@ -8,6 +8,7 @@ import { useMotion } from '@/lib/motion/use-motion';
 
 import { Animated } from './internal/animated';
 import { ChromeGradient } from './internal/ChromeGradient';
+import { Text } from './Text';
 
 type Option<T extends string> = { value: T; label: string };
 

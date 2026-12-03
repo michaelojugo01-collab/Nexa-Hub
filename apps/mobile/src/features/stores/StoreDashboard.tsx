@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { OwnStore, StoreVisibility } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, StoreHeader, Toggle } from '@/components';
+import { Button, Card, StoreHeader, Text, Toggle } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';

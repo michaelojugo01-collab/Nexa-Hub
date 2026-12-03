@@ -4,7 +4,7 @@ import { formatKobo, spacing } from '@nexa/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import {
   Button,
@@ -15,6 +15,7 @@ import {
   RefreshControl,
   Screen,
   Skeleton,
+  Text,
 } from '@/components';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { useMyStore } from '@/features/stores/use-my-store';

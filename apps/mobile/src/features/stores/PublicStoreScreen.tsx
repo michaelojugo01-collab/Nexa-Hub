@@ -4,7 +4,7 @@ import type { ProductSummary, Store } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import {
   Appear,
@@ -15,6 +15,7 @@ import {
   Screen,
   Skeleton,
   StoreHeader,
+  Text,
 } from '@/components';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';

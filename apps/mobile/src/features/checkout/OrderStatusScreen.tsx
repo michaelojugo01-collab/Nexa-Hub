@@ -5,7 +5,7 @@ import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Share, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Share, View } from 'react-native';
 
 import {
   Button,
@@ -16,6 +16,7 @@ import {
   IconButton,
   PendingPulse,
   Screen,
+  Text,
 } from '@/components';
 import { startTiming } from '@/features/library/timing';
 import { maybeAskForPush } from '@/features/notifications/push-permission';

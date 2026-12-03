@@ -1,8 +1,8 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Dispute } from '@nexa/api-contract';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Badge, PriceText } from '@/components';
+import { Badge, PriceText, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';

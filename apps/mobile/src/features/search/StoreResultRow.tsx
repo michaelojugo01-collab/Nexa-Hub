@@ -1,7 +1,7 @@
 import type { StoreResult } from '@nexa/api-contract';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { Avatar, Badge, FollowButton } from '@/components';
+import { Avatar, Badge, FollowButton, Text } from '@/components';
 
 type Props = {
   store: StoreResult;

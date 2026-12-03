@@ -1,6 +1,6 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ErrorState, Input, Skeleton } from '@/components';
+import { ErrorState, Input, Skeleton, Text } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { STORE_BIO_MAX } from '@/lib/schemas';
 import { STORE_LINK_DOMAIN } from '@/lib/store-links';

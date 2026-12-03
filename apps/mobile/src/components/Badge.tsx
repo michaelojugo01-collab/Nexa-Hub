@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { ChromeGradient } from './internal/ChromeGradient';
 import { StatusIcon } from './internal/StatusIcon';
+import { Text } from './Text';
 
 export type BadgeVariant =
   'neutral' | 'chrome' | 'inverse' | 'success' | 'warning' | 'error' | 'info';
