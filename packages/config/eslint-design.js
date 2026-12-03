@@ -1,5 +1,5 @@
-// Design rules as lint (UI/UX polish, 2026-12). Used by the app; the web pages and the admin
-// panel join when their font pass is done. See CLAUDE.md "Design rules".
+// Design rules as lint (UI/UX polish, 2026-12). Used by the app and the web pages (the admin
+// panel joins when it is built). See CLAUDE.md "Design rules".
 const WEIGHT_CLASS = String.raw`(^|\s|:)font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)(\s|$)`;
 
 // className fragments like text-[10px], w-[73px], bg-[#fff], top-[3px]

@@ -2,6 +2,35 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — UI/UX polish, Phase 4: quality checks and design rules
+
+1. **Raw-value lint** (`packages/config/eslint-design.js`, now on the app and the web pages):
+   no raw colours (`#…`, `rgb(…)`), no raw numbers for size, spacing, radius or type in style
+   objects, no arbitrary Tailwind values. A test lints small samples so a broken selector
+   can't silently pass (`app-tests/design-rules.test.ts`). The few shapes screens needed became
+   tokens in the shared preset (`aspect-4/3`, `aspect-3/1`, `max-w-4/5`); chat and evidence
+   photos are sized by token classes. Pixel sizes that are data (cover export 1200 × 900, Open
+   Graph 1200 × 630) carry a one-line exception with the reason. Tests and the image-resize
+   maths are exempt.
+2. **Every text goes through `Text`** (144 files switched; lint blocks React Native's `Text`
+   elsewhere). Without a `variant` it adds nothing, so screens look exactly as before, but it
+   caps the phone's text-size setting by the size class (titles ×1.3, headings ×1.4, labels
+   ×1.5, body ×2, captions ×1.8), so very large type can't break a layout.
+3. **Accessibility scans** (`app-tests/a11y-rules.test.ts`): everything pressable has a role,
+   a name and a 48-point touch area. Fixed on the way: chat attachment and order-link buttons,
+   media player skip buttons, chat send/photo (48 with hitSlop), item headers (heading role,
+   `IconButton`s). Celebration drawings are hidden from screen readers (the headline says what
+   happened). Contrast was already tested for every pair in both themes.
+4. **Performance:** Android bundle 9.1 → 8.8 MB and assets 1.7 → 0.8 MB by not bundling
+   expo-router's unused optional peers (`expo-symbols`, `@expo/ui`, with a 975 KB font). All
+   motion is on the UI thread; lists never animate while scrolling. Found and left for the
+   owner: the mock server ships in every build (fix when `apps/api` arrives), `inlineRequires`
+   (measure cold start before and after on a phone), `css-tree` via the QR library, zod size.
+   Details and the phone checklist: `docs/performance-f11.md`. **Frame rate, cold start and
+   install size are not measured yet: they need a phone.**
+5. **"Design rules"** section added to `CLAUDE.md`: brand and type, tokens, layout, motion and
+   haptics, accessibility, copy.
+
 ## 2026-12-03 — UI/UX polish, Phase 3: screens, special moments, web pages
 
 1. **Layout rules applied everywhere:** 20 px screen edges (`Screen` pads `px-5`; every

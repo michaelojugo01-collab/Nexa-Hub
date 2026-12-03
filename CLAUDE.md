@@ -43,8 +43,10 @@ light/dark tokens, Design tab, `docs/design/ui-audit.md`). Phase 2 done (`useMot
 `lib/haptics.ts` + Profile → Vibration, polished components on the Components screen).
 Phase 3 done (20 px edges, `Screen footer` thumb-zone actions, `StepProgress`, list entrance
 via `useEntrance`, Celebration/SuccessMark/PendingPulse moments, web pages on Nexa Bogle;
-copy proposals waiting in `docs/decisions.md`). Next: Phase 4 (quality checks + a "Design
-rules" section here).
+copy proposals waiting in `docs/decisions.md`). Phase 4 done (raw-value lint, every text
+through `Text` with a size cap, accessibility scans, 1.2 MB less on Android, "Design rules"
+below). Owed by the owner: phone measurements (`docs/performance-f11.md`), the copy proposals,
+the purchase/first-sale moments on real phones.
 Paused: **F12 Admin panel** (`apps/admin`, not started; brief summarised in
 `docs/decisions.md`): show the plan and wait for approval, then build Part A only and stop.
 F11 phone measurements are still owed (`docs/performance-f11.md`).
@@ -115,9 +117,67 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
 - Release modules (R1–R13) go behind feature flags: `useFeatureFlag(key)` from `src/lib/flags.ts`.
 - No secrets in the app. `EXPO_PUBLIC_*` values are public.
 - Never hand-edit `packages/api-contract/src/generated/`. Change `openapi.yaml`, run `pnpm generate:api`.
-- No hard-coded colours or sizes in components: use token classes (`bg-surface`, `text-text-muted`, `p-4`)
-  or `useTheme()` for props that cannot take a class. Only the 15 core components until a screen needs more.
+- No hard-coded colours or sizes in components (lint): see "Design rules" below. Use the
+  components in `src/components` (all shown on the Components screen); add one only when two
+  screens need it.
 - Nothing touching the ledger, payouts, auth or webhooks merges without tests and a human review.
+
+## Design rules (UI/UX polish, 2026-12; lint and tests enforce the starred ones)
+
+Brand and type
+
+- Black, white and chrome only, plus muted status colours. A status always has an icon and
+  words (`Badge`), never colour alone. Count badges are primary contrast, not red.
+- Interface text is **Nexa Bogle** (capitals, one weight): `font-display` + a type class
+  (`text-title`, `text-heading`, `text-subheading`, `text-label`, `text-overline`). Long and
+  user-written text is the system font (`text-body-lg`, `text-body`, `text-body-sm`,
+  `text-caption`). Hierarchy comes from size, case, spacing and colour. **No font weights**\*.
+- **Black Ops One only through `AccentText`/`AccentWordmark`**\*, 24 px and up, in four places:
+  wordmark, welcome headline, purchase success, first sale.
+- **All text through `Text` from `@/components`**\* (React Native's `Text` is lint-blocked): it
+  caps the phone's text size per style (`typeScale.maxScale`). Give a `variant`, or size
+  classes in `className`.
+
+Tokens\*
+
+- No raw colours (`#…`, `rgb(…)`), no raw sizes in style objects, no arbitrary classes
+  (`text-[10px]`, `max-w-[80%]`). Use token classes, `useTheme().colors`, or `spacing` /
+  `radius` / `layout` / `typeScale` from `@nexa/ui`. Missing a shape? Add a token to the
+  preset (`aspect-4/3`, `max-w-4/5`). Pixel sizes that are data (image export, Open Graph)
+  get a one-line `eslint-disable` with the reason.
+
+Layout
+
+- Screens: `Screen` (20 px edges, `px-5`). Content never touches the edges. Two-column grids
+  pad by column (`lib/grid.ts`); rails start at 20.
+- **One primary action, in the thumb zone:** `Screen footer` (or `BottomBar`) pins it to the
+  bottom above the keyboard. Secondary actions are `secondary` or `ghost` buttons in content.
+- Headers: native stack header, `ItemHeader`, `AuthHeader`, or a `font-display text-title`
+  title with `accessibilityRole="header"`. Back and close are `IconButton`.
+- Multi-step flows use `StepProgress`. Quick tasks go in a `Sheet`; full tasks push a screen.
+- Every screen designs loading (shaped `Skeleton`), empty (`EmptyState`), error and offline
+  (`ErrorState`).
+
+Motion and haptics
+
+- Motion only through `useMotion()` (Reanimated, UI thread, transform and opacity). Reduce
+  Motion: crossfades only. Lists: `Appear index={entrance(i)}` with `useEntrance(ready)` (first
+  6 items, 30 ms apart, only on first show; **nothing animates while scrolling**).
+- Moments: `Celebration` (purchase success, first sale), `SuccessMark` (published),
+  `PendingPulse` (processing, pending, in review). Nothing waits for an animation.
+- Haptics only through `lib/haptics.ts` (tap, selection, success, error); never on scroll.
+
+Accessibility\*
+
+- Everything pressable has a role and a name (label or visible text) and a 48-point touch
+  area (`IconButton`, `min-h-12`, or `hitSlop`) (`app-tests/a11y-rules.test.ts`).
+- Text and controls meet 4.5:1 (3:1 for non-text) in both themes (`contrast.test.ts`).
+- Decorative drawings are hidden from screen readers; the words next to them carry the meaning.
+
+Copy
+
+- Plain and warm, sentence case in body text. Propose copy changes as a list for the owner;
+  never change legal text.
 
 ## Conventions
 
