@@ -33,6 +33,13 @@ export function speakValue(value: number, unit: MetricUnit, hidden = false): str
 
 /** Short axis labels ("₦12K", "1.2K"): Intl's compact notation, no rounding of our own. */
 export function formatAxis(value: number, unit: MetricUnit, hidden = false): string {
+  // The chart library can ask for a label that isn't a number (e.g. under zero): show none.
+  if (!Number.isFinite(value)) return '';
+  // Axes below zero (a day with more refunds than sales): format the size, then the sign.
+  if (value < 0) {
+    const label = formatAxis(Math.abs(value), unit, hidden);
+    return label ? `−${label}` : '';
+  }
   const compact = new Intl.NumberFormat('en-NG', { notation: 'compact', maximumFractionDigits: 1 });
   if (unit === 'kobo') return hidden ? '' : `₦${compact.format(Number(koboToNairaInput(value)))}`;
   if (unit === 'percent') return `${compact.format(value)}%`;

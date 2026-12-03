@@ -106,12 +106,17 @@ function ProductRow({ row, hidden }: { row: AnalyticsProductRow; hidden: boolean
           {row.reason}
         </Text>
       ) : null}
-      <View className="flex-row gap-2">
-        <Figure label="Gross sales" value={gross} />
-        <Figure label="Sales" value={formatValue(row.sales, 'count')} />
-        <Figure label="Views (est.)" value={formatValue(row.views, 'count')} />
-        <Figure label="Conv. (est.)" value={conversion} />
-        <Figure label="Refunds" value={formatValue(row.refundRate, 'percent')} />
+      <View className="gap-2">
+        <View className="flex-row gap-2">
+          <Figure label="Gross sales" value={gross} />
+          <Figure label="Net" value={formatValue(row.net.amountKobo, 'kobo', hidden)} />
+          <Figure label="Sales" value={formatValue(row.sales, 'count')} />
+        </View>
+        <View className="flex-row gap-2">
+          <Figure label="Views (est.)" value={formatValue(row.views, 'count')} />
+          <Figure label="Conversion (est.)" value={conversion} />
+          <Figure label="Refund rate" value={formatValue(row.refundRate, 'percent')} />
+        </View>
       </View>
     </Pressable>
   );

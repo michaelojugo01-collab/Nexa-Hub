@@ -44,7 +44,7 @@ the next module is being chosen; it is not built yet (F10 has no recommendation 
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
 `claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
 proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per module in
-`README.md`; screenshots in `docs/screenshots/`. Mock logins (OTP `123456`): Adaeze
+`README.md`; screenshots in `docs/screenshots/` (F11: `f11/`). Mock logins (OTP `123456`): Adaeze
 `0803 123 4567` (busy seller), Chidi `0805 555 0000` (buyer with orders, refunds, chats), Amaka
 `0807 777 0000` (seller, no sales), Tunde `0806 666 0000` (seller, one sale), Ngozi
 `0804 444 0000` (buyer over the refund limit).

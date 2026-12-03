@@ -179,7 +179,7 @@ export function SourcesBlock({ hidden }: { hidden: boolean }) {
   return (
     <>
       <Block title="Where visitors come from" testID="traffic-sources-block">
-        <Badge label="Estimated" testID="traffic-sources-estimated" />
+        <Badge label="Estimated" className="self-start" testID="traffic-sources-estimated" />
         <QueryState query={query} testID="traffic-sources">
           {(data) => <SourcesList data={data} hidden={hidden} />}
         </QueryState>

@@ -30,7 +30,9 @@ export function FunnelChart({ funnel, testID }: { funnel: AnalyticsFunnel; testI
   );
   return (
     <View className="gap-2" testID={testID}>
-      {funnel.estimated ? <Badge label="Estimated" testID={`${testID}-estimated`} /> : null}
+      {funnel.estimated ? (
+        <Badge label="Estimated" className="self-start" testID={`${testID}-estimated`} />
+      ) : null}
       <ChartFrame
         summary={`Conversion funnel: ${summary}.`}
         table={table}

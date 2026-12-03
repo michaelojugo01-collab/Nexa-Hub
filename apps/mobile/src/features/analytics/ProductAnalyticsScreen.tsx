@@ -62,7 +62,7 @@ function Engagement({ e }: { e: ContentEngagement }) {
   ].filter((f) => f !== null);
   return (
     <View className="gap-3" testID="product-engagement">
-      <Badge label="Estimated" testID="product-engagement-estimated" />
+      <Badge label="Estimated" className="self-start" testID="product-engagement-estimated" />
       <View className="gap-2 rounded-lg bg-surface-muted p-4">
         {facts.map((f) => (
           <View
