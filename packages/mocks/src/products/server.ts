@@ -355,6 +355,7 @@ export class MockProductServer {
       publishedAt: product.publishedAt,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
+      review: product.review ?? null,
     };
   }
 

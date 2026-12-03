@@ -300,6 +300,15 @@ export const KillSwitchErrorCode = {
   UPLOADS_DISABLED: 'UPLOADS_DISABLED',
 } as const;
 
+/** Moderation (F12 Part B): the category is on the prohibited list (listing and publish). */
+export const ModerationErrorCode = {
+  PROHIBITED_CATEGORY: 'PROHIBITED_CATEGORY',
+} as const;
+
+/** A rejected listing's note for the seller: this long at least (and at most 300). */
+export const SELLER_NOTE_MIN = 10;
+export const SELLER_NOTE_MAX = 300;
+
 /** Every admin change needs a reason of at least this many characters (after trimming). */
 export const ADMIN_REASON_MIN = 10;
 export const ADMIN_REASON_MAX = 500;

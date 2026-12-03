@@ -738,6 +738,7 @@ export class MockAdminServer {
       results.push({
         kind: 'user',
         id: r.id,
+        opens: { section: 'users', id: r.id },
         label: r.displayName ?? r.username ?? r.id,
         detail: parts.filter(Boolean).join(' · '),
       });
@@ -745,6 +746,7 @@ export class MockAdminServer {
         results.push({
           kind: 'store',
           id: r.id,
+          opens: { section: 'users', id: r.id },
           label: r.store.name,
           detail: `Store · /${r.store.slug}`,
         });

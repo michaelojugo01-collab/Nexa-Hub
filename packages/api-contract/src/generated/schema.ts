@@ -598,7 +598,10 @@ export interface paths {
      * Publish a draft
      * @description Refused until the main content is ready (file asset ready, or a valid link), the cover
      *     is set, the price is at least ₦100, and — for types that need it — the rights
-     *     declaration is recorded. Flagged listings go to pending_review instead of live.
+     *     declaration is recorded. A listing whose category is on the prohibited list now is
+     *     refused (409 PROHIBITED_CATEGORY), even if the draft was saved before. A screening
+     *     keyword in the title or description sends it to pending_review (the moderation queue,
+     *     F12) instead of live.
      */
     post: operations['publishProduct'];
     delete?: never;
@@ -2633,6 +2636,405 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/v1/moderation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Moderation queue (listings waiting for review)
+     * @description Listings in `pending_review`: a screening keyword matched, a report was sent here, or
+     *     their category was added to the prohibited list. Oldest first by default.
+     */
+    get: operations['adminListModeration'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/moderation/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One listing in the queue */
+    get: operations['adminGetModerationItem'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/moderation/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a listing (it goes live)
+     * @description A listing in a prohibited category can't be approved (PROHIBITED_CATEGORY): reject it.
+     */
+    post: operations['adminApproveListing'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/moderation/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject a listing (back to unpublished, with a note for the seller)
+     * @description The listing goes back to `unpublished` and the seller sees `sellerNote` on it
+     *     (OwnProduct.review). They can fix it and publish again, which is screened again.
+     */
+    post: operations['adminRejectListing'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reports from users (products and chat) (proposed) */
+    get: operations['adminListReports'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One report (proposed)
+     * @description For chat, only the reported message is shown, never the conversation.
+     */
+    get: operations['adminGetReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reports/{id}/resolve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Act on a report (proposed)
+     * @description dismiss and send_to_moderation are triage (support can); unpublish_product and
+     *     restrict_user need reports.act. The reporter's report becomes `resolved` (dismissed
+     *     or acted on) or `reviewing` (sent to moderation).
+     */
+    post: operations['adminResolveReport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/prohibited-categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Prohibited categories (proposed) */
+    get: operations['adminListProhibitedCategories'];
+    put?: never;
+    /**
+     * Prohibit a category (proposed)
+     * @description From now on the category is refused at listing and at publish (PROHIBITED_CATEGORY).
+     *     Listings already live in it are sent to the moderation queue (source category_change),
+     *     not taken down automatically.
+     */
+    post: operations['adminAddProhibitedCategory'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/prohibited-categories/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Retire or restore a prohibited category (proposed) */
+    patch: operations['adminUpdateProhibitedCategory'];
+    trace?: never;
+  };
+  '/admin/v1/lists/keywords': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Screening keywords (proposed) */
+    get: operations['adminListKeywords'];
+    put?: never;
+    /**
+     * Add a screening keyword (proposed)
+     * @description A whole-word, case-insensitive match in a title or description sends the listing to
+     *     review at publish. Existing listings are not re-screened.
+     */
+    post: operations['adminAddKeyword'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/keywords/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Retire or restore a screening keyword (proposed) */
+    patch: operations['adminUpdateKeyword'];
+    trace?: never;
+  };
+  '/admin/v1/lists/reserved-names': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reserved names (usernames and store links) (proposed) */
+    get: operations['adminListReservedNames'];
+    put?: never;
+    /**
+     * Reserve a name (proposed)
+     * @description Nobody can take it as a username or store link (already-taken names stay).
+     */
+    post: operations['adminAddReservedName'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/reserved-names/{name}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Stop reserving a name (proposed) */
+    delete: operations['adminRemoveReservedName'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/name-claims': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Claims for reserved names (proposed) */
+    get: operations['adminListNameClaims'];
+    put?: never;
+    /**
+     * File a claim for a reserved name on someone's behalf (proposed)
+     * @description Support files it after the person gets in touch (there is no claim screen in the app).
+     *     A moderator or super-admin decides.
+     */
+    post: operations['adminFileNameClaim'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/name-claims/{id}/decide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or reject a claim (proposed)
+     * @description Approving holds the name for the claimant: only they can take it as their username or
+     *     store link. Someone other than the person who filed it decides
+     *     (SELF_APPROVAL_NOT_ALLOWED).
+     */
+    post: operations['adminDecideNameClaim'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Disputes console (refund requests and chargebacks) */
+    get: operations['adminListDisputes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One dispute with its timeline and internal notes */
+    get: operations['adminGetDispute'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes/{id}/notes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a note (internal, or on the timeline buyer and seller see)
+     * @description The note is the reason in the audit log (10–500 characters).
+     */
+    post: operations['adminAddDisputeNote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes/{id}/decide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide a refund request (refund or no refund; Nexa's decision is final)
+     * @description Only refund requests that aren't final, approved or refunding (`can.decide`). The
+     *     amount is always the full price; the server starts the refund and reverses the
+     *     ledger (F8). `note` is shown to buyer and seller; `reason` goes in the audit log.
+     */
+    post: operations['adminDecideDispute'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3204,6 +3606,8 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
+      /** @description Moderation (F12), owner only. Null when it was never held for review. */
+      review: components['schemas']['ProductReview'] | null;
     };
     OwnProductPage: {
       data: components['schemas']['OwnProduct'][];
@@ -4750,7 +5154,8 @@ export interface components {
     AdminRole: 'support' | 'finance' | 'moderator' | 'super_admin';
     /**
      * @description Panel sections. The panel shows the ones it knows, in this order, and skips unknown
-     *     ones. Part A: home, users, flags, kill_switches, audit_log.
+     *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
+     *     reports, lists, disputes.
      * @enum {string}
      */
     AdminSection:
@@ -4789,7 +5194,19 @@ export interface components {
       | 'kill_switches.uploads'
       | 'audit.view_own'
       | 'audit.view_all'
-      | 'exports.create';
+      | 'exports.create'
+      | 'moderation.view'
+      | 'moderation.decide'
+      | 'reports.view'
+      | 'reports.triage'
+      | 'reports.act'
+      | 'lists.view'
+      | 'lists.edit'
+      | 'name_claims.file'
+      | 'name_claims.decide'
+      | 'disputes.view'
+      | 'disputes.note'
+      | 'disputes.decide';
     AdminActor: {
       id: string;
       name: string;
@@ -4842,9 +5259,18 @@ export interface components {
     };
     AdminSearchResult: {
       /** @enum {string} */
-      kind: 'user' | 'store';
+      kind: 'user' | 'store' | 'product' | 'order';
       /** @description For a store, the owner's user id (stores open the owner's page). */
       id: string;
+      /**
+       * @description Where the panel goes (server's choice): a product opens its moderation item if it
+       *     has one, else its seller; an order opens its dispute if it has one, else its buyer.
+       */
+      opens: {
+        /** @enum {string} */
+        section: 'users' | 'moderation' | 'disputes';
+        id: string;
+      };
       label: string;
       /** @description Masked context, e.g. "Seller · @adaeze · •••• 4567". */
       detail: string;
@@ -4989,7 +5415,19 @@ export interface components {
       expectedVersion: number;
     };
     /** @enum {string} */
-    AuditTargetType: 'user' | 'flag' | 'kill_switch' | 'export' | 'admin_session';
+    AuditTargetType:
+      | 'user'
+      | 'flag'
+      | 'kill_switch'
+      | 'export'
+      | 'admin_session'
+      | 'product'
+      | 'report'
+      | 'prohibited_category'
+      | 'keyword'
+      | 'reserved_name'
+      | 'name_claim'
+      | 'dispute';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -5021,7 +5459,7 @@ export interface components {
     };
     AdminExportRequest: {
       /** @enum {string} */
-      table: 'users' | 'audit_log';
+      table: 'users' | 'audit_log' | 'moderation' | 'reports' | 'disputes';
       /** @description The same query parameters the table's list endpoint takes. */
       filters: {
         [key: string]: string;
@@ -5036,6 +5474,346 @@ export interface components {
       rowCount: number;
       /** Format: date-time */
       expiresAt: string;
+    };
+    AdminReasonOnly: {
+      reason: string;
+    };
+    /**
+     * @description The moderation state the seller sees on their own product (F4). `in_review` while
+     *     it is in the queue; `not_approved` with the moderator's note after a rejection (the
+     *     product is then unpublished and can be fixed and published again).
+     */
+    ProductReview: {
+      /** @enum {string} */
+      status: 'in_review' | 'not_approved';
+      /** @example Listings that sell exam answers aren’t allowed. Study guides are fine. */
+      note: string | null;
+      /** Format: date-time */
+      decidedAt: string | null;
+    };
+    /** @enum {string} */
+    ModerationStatus: 'pending' | 'approved' | 'rejected';
+    /**
+     * @description keyword = a screening keyword matched at publish; report = a report was sent here;
+     *     category_change = its category was added to the prohibited list.
+     * @enum {string}
+     */
+    ModerationSource: 'keyword' | 'report' | 'category_change';
+    ModerationItem: {
+      id: string;
+      status: components['schemas']['ModerationStatus'];
+      source: components['schemas']['ModerationSource'];
+      /** @description The keywords or category that matched, as the server found them. */
+      matched: string[];
+      /** @description Open reports on this product. */
+      reportCount: number;
+      product: {
+        id: string;
+        title: string;
+        description: string;
+        typeName: string;
+        categorySlug: string | null;
+        categoryName: string | null;
+        /** Format: uri */
+        coverUrl: string | null;
+        price: components['schemas']['Money'] | null;
+        state: components['schemas']['ProductState'];
+        /** @description Its category is on the prohibited list now (cannot be approved). */
+        prohibitedCategory: boolean;
+      };
+      seller: {
+        userId: string;
+        name: string;
+        storeName: string;
+        storeSlug: string;
+      };
+      decision: {
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+        sellerNote: string | null;
+      } | null;
+      /** Format: date-time */
+      createdAt: string;
+      version: number;
+      can: {
+        approve: boolean;
+        reject: boolean;
+      };
+    };
+    ModerationPage: {
+      data: components['schemas']['ModerationItem'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    ModerationRejectRequest: {
+      /** @description For the audit log. */
+      reason: string;
+      /** @description Shown to the seller on the product. */
+      sellerNote: string;
+      expectedVersion: number;
+    };
+    /** @enum {string} */
+    AdminReportStatus: 'open' | 'sent_to_moderation' | 'actioned' | 'dismissed';
+    /** @enum {string} */
+    ReportAction: 'dismiss' | 'send_to_moderation' | 'unpublish_product' | 'restrict_user';
+    AdminReport: {
+      id: string;
+      /** @enum {string} */
+      kind: 'product' | 'chat';
+      reason: components['schemas']['ReportReason'];
+      detail: string | null;
+      status: components['schemas']['AdminReportStatus'];
+      reporter: {
+        userId: string;
+        name: string;
+      };
+      target: {
+        /** @enum {string} */
+        type: 'product' | 'message' | 'conversation' | 'user';
+        id: string;
+        label: string;
+      };
+      /** @description Product reports only. */
+      product: {
+        id: string;
+        title: string;
+        state: components['schemas']['ProductState'];
+        storeName: string;
+        sellerUserId: string;
+      } | null;
+      /**
+       * @description Chat reports on a message: only that message (never the conversation). Phone
+       *     numbers and emails in it are masked.
+       */
+      message: {
+        id: string;
+        body: string;
+        /** Format: date-time */
+        sentAt: string;
+        senderName: string;
+      } | null;
+      /** @description Who the report is about (seller of the product, or the chat user). */
+      reportedUser: {
+        userId: string;
+        name: string;
+        status: components['schemas']['AdminUserStatus'];
+      } | null;
+      /** @description Other open reports on the same target. */
+      otherOpenReports: number;
+      resolution: {
+        action: components['schemas']['ReportAction'];
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+      } | null;
+      /** Format: date-time */
+      createdAt: string;
+      version: number;
+      /** @description Which actions THIS admin may take on THIS report now (display only). */
+      can: {
+        dismiss: boolean;
+        send_to_moderation: boolean;
+        unpublish_product: boolean;
+        restrict_user: boolean;
+      };
+    };
+    AdminReportPage: {
+      data: components['schemas']['AdminReport'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    ReportResolveRequest: {
+      action: components['schemas']['ReportAction'];
+      reason: string;
+      expectedVersion: number;
+    };
+    /** @enum {string} */
+    ListEntryStatus: 'active' | 'retired';
+    ListEntryUpdate: {
+      status: components['schemas']['ListEntryStatus'];
+      reason: string;
+      expectedVersion: number;
+    };
+    ProhibitedCategory: {
+      id: string;
+      slug: string;
+      name: string;
+      status: components['schemas']['ListEntryStatus'];
+      /** @description A placeholder entry the owner hasn't approved yet (shown as such). */
+      needsOwnerApproval: boolean;
+      addedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      addedAt: string;
+      /** @description Listings in this category still live (waiting in the queue). */
+      liveListings: number;
+      version: number;
+    };
+    ProhibitedCategoryPage: {
+      data: components['schemas']['ProhibitedCategory'][];
+    };
+    ProhibitedCategoryCreate: {
+      slug: string;
+      name: string;
+      reason: string;
+    };
+    ScreeningKeyword: {
+      id: string;
+      /** @description Whole word or phrase, matched case-insensitively. */
+      term: string;
+      status: components['schemas']['ListEntryStatus'];
+      needsOwnerApproval: boolean;
+      addedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      addedAt: string;
+      version: number;
+    };
+    ScreeningKeywordPage: {
+      data: components['schemas']['ScreeningKeyword'][];
+    };
+    ScreeningKeywordCreate: {
+      term: string;
+      reason: string;
+    };
+    ReservedName: {
+      name: string;
+      /** @enum {string} */
+      kind: 'platform' | 'brand' | 'creator';
+      /** @description After an approved claim, the only account that can take it. */
+      heldFor: {
+        userId: string;
+        name: string;
+      } | null;
+      addedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      addedAt: string;
+    };
+    ReservedNamePage: {
+      data: components['schemas']['ReservedName'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    ReservedNameCreate: {
+      name: string;
+      /** @enum {string} */
+      kind: 'platform' | 'brand' | 'creator';
+      reason: string;
+    };
+    /** @enum {string} */
+    NameClaimStatus: 'pending' | 'approved' | 'rejected';
+    NameClaim: {
+      id: string;
+      name: string;
+      claimant: {
+        userId: string;
+        name: string;
+      };
+      evidence: string;
+      status: components['schemas']['NameClaimStatus'];
+      filedBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      filedAt: string;
+      decision: {
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+      } | null;
+      version: number;
+      can: {
+        decide: boolean;
+      };
+    };
+    NameClaimPage: {
+      data: components['schemas']['NameClaim'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    NameClaimCreate: {
+      name: string;
+      userId: string;
+      evidence: string;
+      reason: string;
+    };
+    NameClaimDecision: {
+      /** @enum {string} */
+      outcome: 'approve' | 'reject';
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminDisputeSummary: {
+      id: string;
+      orderId: string;
+      kind: components['schemas']['DisputeKind'];
+      status: components['schemas']['DisputeStatus'];
+      open: boolean;
+      reason: components['schemas']['RefundReason'] | null;
+      price: components['schemas']['Money'];
+      itemTitle: string;
+      buyer: {
+        userId: string;
+        firstName: string | null;
+      };
+      seller: {
+        userId: string;
+        storeName: string;
+      };
+      /** Format: date-time */
+      respondBy: string | null;
+      /** @description The seller didn't answer in time (server). */
+      sellerOverdue: boolean;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastEventAt: string;
+      version: number;
+    };
+    AdminDisputePage: {
+      data: components['schemas']['AdminDisputeSummary'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminDisputeNote: {
+      id: string;
+      by: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      at: string;
+      note: string;
+    };
+    AdminDispute: components['schemas']['AdminDisputeSummary'] & {
+      details: string | null;
+      declineReason: string | null;
+      decisionNote: string | null;
+      /**
+       * @description How much the buyer used, as the server measured it.
+       * @example Read 2 of 12 pages · not downloaded
+       */
+      usage: string | null;
+      refund: components['schemas']['RefundInfo'] | null;
+      evidence: components['schemas']['Evidence'][];
+      /** @description Oldest first; what buyer and seller see. */
+      timeline: components['schemas']['TimelineEvent'][];
+      /** @description Admins only. Oldest first. */
+      internalNotes: components['schemas']['AdminDisputeNote'][];
+      can: {
+        note: boolean;
+        decide: boolean;
+      };
+    };
+    AdminDisputeNoteCreate: {
+      note: string;
+      /** @enum {string} */
+      visibility: 'internal' | 'timeline';
+    };
+    AdminDisputeDecision: {
+      /** @enum {string} */
+      outcome: 'refund' | 'no_refund';
+      /** @description Nexa's decision note, shown to buyer and seller. */
+      note: string;
+      reason: string;
+      expectedVersion: number;
     };
   };
   responses: {
@@ -5371,6 +6149,7 @@ export interface components {
     AdminCursor: string;
     AdminLimit: number;
     AdminUserId: string;
+    AdminItemId: string;
     /** @description Africa/Lagos calendar days. custom needs from and to. */
     AnalyticsRangeParam: components['schemas']['AnalyticsRangeKey'];
     /** @description range=custom only (inclusive, YYYY-MM-DD). */
@@ -9886,6 +10665,728 @@ export interface operations {
       400: components['responses']['ValidationError'];
       401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminListModeration: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['ModerationStatus'];
+        source?: components['schemas']['ModerationSource'];
+        sort?: 'created' | '-created';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetModerationItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationItem'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminApproveListing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Study notes, not exam answers. \"Leak\" is in the brand name.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationItem'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRejectListing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Sells WAEC answers; against the prohibited-items policy.",
+         *       "sellerNote": "Listings that sell exam answers aren’t allowed. Study guides are fine.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['ModerationRejectRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationItem'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListReports: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['AdminReportStatus'];
+        kind?: 'product' | 'chat';
+        reason?: components['schemas']['ReportReason'];
+        sort?: 'created' | '-created';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReportPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReport'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminResolveReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "action": "send_to_moderation",
+         *       "reason": "Three buyers say the pages are blank; checking the file.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['ReportResolveRequest'];
+      };
+    };
+    responses: {
+      /** @description The report, resolved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReport'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListProhibitedCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All entries, active first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProhibitedCategoryPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminAddProhibitedCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "slug": "crypto-signals",
+         *       "name": "Crypto trading signals",
+         *       "reason": "Paid signal groups are a common scam pattern."
+         *     }
+         */
+        'application/json': components['schemas']['ProhibitedCategoryCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProhibitedCategory'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminUpdateProhibitedCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "status": "retired",
+         *       "reason": "Allowed again after the policy review.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['ListEntryUpdate'];
+      };
+    };
+    responses: {
+      /** @description Updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProhibitedCategory'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListKeywords: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All entries, active first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScreeningKeywordPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminAddKeyword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "term": "runs",
+         *       "reason": "Slang for leaked exam answers."
+         *     }
+         */
+        'application/json': components['schemas']['ScreeningKeywordCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScreeningKeyword'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminUpdateKeyword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ListEntryUpdate'];
+      };
+    };
+    responses: {
+      /** @description Updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScreeningKeyword'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListReservedNames: {
+    parameters: {
+      query?: {
+        q?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page, A–Z */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReservedNamePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminAddReservedName: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "burnaboy",
+         *       "kind": "creator",
+         *       "reason": "Well-known artist; impersonation risk."
+         *     }
+         */
+        'application/json': components['schemas']['ReservedNameCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReservedName'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRemoveReservedName: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonOnly'];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListNameClaims: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['NameClaimStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameClaimPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminFileNameClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "burnaboy",
+         *       "userId": "usr_dir_014",
+         *       "evidence": "Verified Instagram @burnaboygram linked to this phone; DM'd support.",
+         *       "reason": "Creator asked for their name; evidence attached."
+         *     }
+         */
+        'application/json': components['schemas']['NameClaimCreate'];
+      };
+    };
+    responses: {
+      /** @description Filed */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameClaim'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminDecideNameClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "outcome": "approve",
+         *       "reason": "Evidence checked against their verified account.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['NameClaimDecision'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameClaim'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListDisputes: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['DisputeListStatus'];
+        kind?: components['schemas']['DisputeKind'];
+        /** @description Only requests whose seller didn't answer in time. */
+        overdue?: boolean;
+        sort?: 'created' | '-created';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDisputePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The dispute */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDispute'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminAddDisputeNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "note": "Asked the seller for the original file; waiting 24 h.",
+         *       "visibility": "internal"
+         *     }
+         */
+        'application/json': components['schemas']['AdminDisputeNoteCreate'];
+      };
+    };
+    responses: {
+      /** @description The dispute with the note */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDispute'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminDecideDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "outcome": "refund",
+         *       "note": "The file doesn't open on any device we tried, so you get a full refund.",
+         *       "reason": "Reproduced the broken file on iOS and Android.",
+         *       "expectedVersion": 3
+         *     }
+         */
+        'application/json': components['schemas']['AdminDisputeDecision'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDispute'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
     };
   };
 }

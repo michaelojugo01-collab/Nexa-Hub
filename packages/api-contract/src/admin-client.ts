@@ -36,6 +36,46 @@ export type AuditEntry = S['AuditEntry'];
 export type AuditPage = S['AuditPage'];
 export type AdminExportRequest = S['AdminExportRequest'];
 export type AdminExport = S['AdminExport'];
+export type ProductReview = S['ProductReview'];
+export type ModerationStatus = S['ModerationStatus'];
+export type ModerationSource = S['ModerationSource'];
+export type ModerationItem = S['ModerationItem'];
+export type ModerationPage = S['ModerationPage'];
+export type ModerationRejectRequest = S['ModerationRejectRequest'];
+export type AdminReportStatus = S['AdminReportStatus'];
+export type ReportAction = S['ReportAction'];
+export type AdminReport = S['AdminReport'];
+export type AdminReportPage = S['AdminReportPage'];
+export type ReportResolveRequest = S['ReportResolveRequest'];
+export type ListEntryStatus = S['ListEntryStatus'];
+export type ListEntryUpdate = S['ListEntryUpdate'];
+export type ProhibitedCategory = S['ProhibitedCategory'];
+export type ProhibitedCategoryPage = S['ProhibitedCategoryPage'];
+export type ProhibitedCategoryCreate = S['ProhibitedCategoryCreate'];
+export type ScreeningKeyword = S['ScreeningKeyword'];
+export type ScreeningKeywordPage = S['ScreeningKeywordPage'];
+export type ScreeningKeywordCreate = S['ScreeningKeywordCreate'];
+export type ReservedName = S['ReservedName'];
+export type ReservedNamePage = S['ReservedNamePage'];
+export type ReservedNameCreate = S['ReservedNameCreate'];
+export type NameClaimStatus = S['NameClaimStatus'];
+export type NameClaim = S['NameClaim'];
+export type NameClaimPage = S['NameClaimPage'];
+export type NameClaimCreate = S['NameClaimCreate'];
+export type NameClaimDecision = S['NameClaimDecision'];
+export type AdminDisputeSummary = S['AdminDisputeSummary'];
+export type AdminDisputePage = S['AdminDisputePage'];
+export type AdminDispute = S['AdminDispute'];
+export type AdminDisputeNote = S['AdminDisputeNote'];
+export type AdminDisputeNoteCreate = S['AdminDisputeNoteCreate'];
+export type AdminDisputeDecision = S['AdminDisputeDecision'];
+export type AdminReasonOnly = S['AdminReasonOnly'];
+type Q<Op extends keyof operations> = NonNullable<operations[Op]['parameters']['query']>;
+export type ModerationQuery = Q<'adminListModeration'>;
+export type AdminReportsQuery = Q<'adminListReports'>;
+export type ReservedNamesQuery = Q<'adminListReservedNames'>;
+export type NameClaimsQuery = Q<'adminListNameClaims'>;
+export type AdminDisputesQuery = Q<'adminListDisputes'>;
 export type AdminUsersQuery = NonNullable<operations['adminListUsers']['parameters']['query']>;
 export type AuditLogQuery = NonNullable<operations['adminListAuditLog']['parameters']['query']>;
 export type AdminUserAction = 'restrict' | 'suspend' | 'reinstate';
@@ -52,6 +92,7 @@ export type AdminClientOptions = {
 };
 
 const enc = encodeURIComponent;
+type Call = { signal?: AbortSignal };
 
 /** Typed client for `/admin/v1` (F12). The server checks the role on every call. */
 export function createAdminClient(options: AdminClientOptions) {
@@ -102,6 +143,57 @@ export function createAdminClient(options: AdminClientOptions) {
 
     createExport: (body: AdminExportRequest) =>
       request<AdminExport>('POST', '/admin/v1/exports', { body }),
+
+    // ── Part B ──
+    listModeration: (query: ModerationQuery = {}, call: Call = {}) =>
+      request<ModerationPage>('GET', '/admin/v1/moderation', { query, ...call }),
+    getModerationItem: (id: string) =>
+      request<ModerationItem>('GET', `/admin/v1/moderation/${enc(id)}`),
+    approveListing: (id: string, body: AdminActionRequest) =>
+      request<ModerationItem>('POST', `/admin/v1/moderation/${enc(id)}/approve`, { body }),
+    rejectListing: (id: string, body: ModerationRejectRequest) =>
+      request<ModerationItem>('POST', `/admin/v1/moderation/${enc(id)}/reject`, { body }),
+
+    listReports: (query: AdminReportsQuery = {}, call: Call = {}) =>
+      request<AdminReportPage>('GET', '/admin/v1/reports', { query, ...call }),
+    getReport: (id: string) => request<AdminReport>('GET', `/admin/v1/reports/${enc(id)}`),
+    resolveReport: (id: string, body: ReportResolveRequest) =>
+      request<AdminReport>('POST', `/admin/v1/reports/${enc(id)}/resolve`, { body }),
+
+    listProhibitedCategories: () =>
+      request<ProhibitedCategoryPage>('GET', '/admin/v1/lists/prohibited-categories'),
+    addProhibitedCategory: (body: ProhibitedCategoryCreate) =>
+      request<ProhibitedCategory>('POST', '/admin/v1/lists/prohibited-categories', { body }),
+    updateProhibitedCategory: (id: string, body: ListEntryUpdate) =>
+      request<ProhibitedCategory>('PATCH', `/admin/v1/lists/prohibited-categories/${enc(id)}`, {
+        body,
+      }),
+    listKeywords: () => request<ScreeningKeywordPage>('GET', '/admin/v1/lists/keywords'),
+    addKeyword: (body: ScreeningKeywordCreate) =>
+      request<ScreeningKeyword>('POST', '/admin/v1/lists/keywords', { body }),
+    updateKeyword: (id: string, body: ListEntryUpdate) =>
+      request<ScreeningKeyword>('PATCH', `/admin/v1/lists/keywords/${enc(id)}`, { body }),
+    listReservedNames: (query: ReservedNamesQuery = {}, call: Call = {}) =>
+      request<ReservedNamePage>('GET', '/admin/v1/lists/reserved-names', { query, ...call }),
+    addReservedName: (body: ReservedNameCreate) =>
+      request<ReservedName>('POST', '/admin/v1/lists/reserved-names', { body }),
+    removeReservedName: (name: string, body: AdminReasonOnly) =>
+      request<void>('DELETE', `/admin/v1/lists/reserved-names/${enc(name)}`, { body }),
+
+    listNameClaims: (query: NameClaimsQuery = {}, call: Call = {}) =>
+      request<NameClaimPage>('GET', '/admin/v1/name-claims', { query, ...call }),
+    fileNameClaim: (body: NameClaimCreate) =>
+      request<NameClaim>('POST', '/admin/v1/name-claims', { body }),
+    decideNameClaim: (id: string, body: NameClaimDecision) =>
+      request<NameClaim>('POST', `/admin/v1/name-claims/${enc(id)}/decide`, { body }),
+
+    listDisputes: (query: AdminDisputesQuery = {}, call: Call = {}) =>
+      request<AdminDisputePage>('GET', '/admin/v1/disputes', { query, ...call }),
+    getDispute: (id: string) => request<AdminDispute>('GET', `/admin/v1/disputes/${enc(id)}`),
+    addDisputeNote: (id: string, body: AdminDisputeNoteCreate) =>
+      request<AdminDispute>('POST', `/admin/v1/disputes/${enc(id)}/notes`, { body }),
+    decideDispute: (id: string, body: AdminDisputeDecision) =>
+      request<AdminDispute>('POST', `/admin/v1/disputes/${enc(id)}/decide`, { body }),
   };
 }
 

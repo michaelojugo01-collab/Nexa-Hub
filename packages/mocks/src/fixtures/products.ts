@@ -69,6 +69,8 @@ export type ProductRecord = {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
+  review?: { status: 'in_review' | 'not_approved'; note: string | null; decidedAt: string | null } | null;
 };
 
 type Seed = {
