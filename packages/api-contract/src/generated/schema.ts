@@ -3419,6 +3419,339 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/v1/payouts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Payout queue (F12 Part C)
+     * @description Spec endpoint (`/admin/v1/payouts`). `payouts.view` (support, finance, super-admin).
+     *     Newest scheduled first unless `sort` says otherwise. Bank accounts are masked.
+     */
+    get: operations['adminListPayouts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/payouts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One payout with what it covers and its history (F12 Part C) */
+    get: operations['adminGetPayout'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/payouts/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pause, resume, retry, freeze or unfreeze a payout (F12 Part C)
+     * @description Spec: "payout queue with pause, retry and freeze". `payouts.act` for pause, resume and
+     *     retry; `payouts.freeze` for freeze and unfreeze (finance, super-admin). Reason and
+     *     `expectedVersion` required; audited. Pause: a scheduled payout waits (the seller sees
+     *     the server's `notice`). Retry: a failed, retrying or frozen-after-failures payout is
+     *     sent again now (409 PAYOUTS_DISABLED while the payouts kill switch is off). Freeze:
+     *     anything not paid yet stops, retries included, until unfrozen. Unfreeze: only a payout
+     *     an admin froze; it goes back to where it was. INVALID_STATE when the action doesn't fit
+     *     the payout's state.
+     */
+    post: operations['adminPayoutAction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ledger/accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ledger account balances (F12 Part C)
+     * @description Spec endpoint (`/admin/v1/ledger`). `ledger.view` (finance, super-admin). Read only:
+     *     the panel never edits the ledger. With `sellerId`, the balances of that seller's
+     *     accounts (seller pending, seller available, escrow hold, payouts clearing).
+     */
+    get: operations['adminLedgerAccounts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ledger/entries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ledger postings, newest first (F12 Part C)
+     * @description `ledger.view`. Every posting balances (debits = credits). With `account` (and
+     *     `sellerId` for a seller account), each posting carries `balanceAfter` for that account,
+     *     so a balance can be explained from the entries alone.
+     */
+    get: operations['adminLedgerEntries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ledger/entries/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One ledger posting (F12 Part C) */
+    get: operations['adminLedgerEntry'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Manual ledger adjustments (proposed, F12 Part C)
+     * @description PROPOSED. `adjustments.propose` or `adjustments.approve`. Newest first.
+     */
+    get: operations['adminListAdjustments'];
+    put?: never;
+    /**
+     * Propose a manual ledger adjustment (proposed, F12 Part C)
+     * @description PROPOSED. Spec: "Two-person approval for manual ledger adjustments". `adjustments.propose`
+     *     (finance, super-admin). Nothing is posted until a different admin approves. One side
+     *     may be a seller's available balance (the seller then sees an "Adjustment" line with
+     *     `sellerNote`); the other side is a platform account. Seller pending, escrow hold and
+     *     payouts clearing are never adjusted by hand. ADJUSTMENT_NOT_ALLOWED (400) for any other
+     *     pair. Same `idempotencyKey` = the same proposal. Expires after 7 days.
+     */
+    post: operations['adminProposeAdjustment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/adjustments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One adjustment (proposed, F12 Part C) */
+    get: operations['adminGetAdjustment'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/adjustments/{id}/{decision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or reject an adjustment (proposed, F12 Part C)
+     * @description PROPOSED. `adjustments.approve`. Never by the admin who proposed it
+     *     (SELF_APPROVAL_NOT_ALLOWED). Above ₦500,000 only a super-admin approves (FORBIDDEN_ROLE).
+     *     Approving posts one balanced ledger entry (idempotent: a repeated approval never posts
+     *     twice). INSUFFICIENT_BALANCE (409) if it would take a seller's available balance below
+     *     zero; INVALID_STATE if it expired.
+     */
+    post: operations['adminDecideAdjustment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/featured': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Featured slots on Home (F12 Part C)
+     * @description Spec endpoint (`/admin/v1/featured`; R10 "Admin can schedule and remove featured
+     *     items"). `featured.view` (moderator, super-admin). Live first, then scheduled, then
+     *     ended and removed.
+     */
+    get: operations['adminListFeatured'];
+    put?: never;
+    /**
+     * Schedule a product into a featured position (F12 Part C)
+     * @description `featured.edit`. Only a public, live product; at most 30 days; one product per position
+     *     at a time and a product in one position at a time (INVALID_STATE otherwise). Reason
+     *     required; audited.
+     */
+    post: operations['adminCreateFeatured'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/featured/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a featured slot early (F12 Part C)
+     * @description `featured.edit`. Reason and `expectedVersion`; audited. The slot is kept as removed.
+     */
+    delete: operations['adminRemoveFeatured'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/metrics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Platform metrics (proposed, F12 Part C)
+     * @description PROPOSED (spec: "platform metrics"). `metrics.view` (every role). Every figure is the
+     *     server's. Money comes from the ledger; counts are counts. Lagos calendar days.
+     */
+    get: operations['adminMetrics'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/admin-users': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin accounts (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage` (super-admin).
+     */
+    get: operations['adminListAdminUsers'];
+    put?: never;
+    /**
+     * Add an admin (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage`. The new admin sets a password and two-step on first
+     *     sign-in (an invitation; the mock uses the mock password and code). Audited.
+     */
+    post: operations['adminCreateAdminUser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/admin-users/{id}/role': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change an admin's role (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage`. Never your own (SELF_CHANGE_NOT_ALLOWED); the last
+     *     active super-admin keeps the role (INVALID_STATE). Their open sessions end. Audited.
+     */
+    post: operations['adminChangeAdminRole'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/admin-users/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Disable, enable or reset an admin's two-step (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage`. Never yourself (SELF_CHANGE_NOT_ALLOWED); the last
+     *     active super-admin can't be disabled (INVALID_STATE). Disabling and resetting two-step
+     *     end their sessions. Audited.
+     */
+    post: operations['adminAdminUserAction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5397,6 +5730,8 @@ export interface components {
         /** Format: date-time */
         date: string;
         amount: components['schemas']['Money'];
+        /** @description F12 Part C. The server's words when the team paused this payout. */
+        notice?: string | null;
       } | null;
       noPayoutReason: components['schemas']['NoPayoutReason'] | null;
       /** @description Plain words from the server, e.g. "Payouts start at ₦1,000." */
@@ -5532,6 +5867,11 @@ export interface components {
       };
       /** @description Plain words for failed, retrying and frozen payouts. */
       reason: string | null;
+      /**
+       * @description F12 Part C. The server's words when the team paused or froze this payout (e.g.
+       *     "We're checking this payout before we send it."). Shown as is.
+       */
+      notice?: string | null;
       attempts: number;
       /** Format: date-time */
       createdAt: string;
@@ -5572,7 +5912,8 @@ export interface components {
     /**
      * @description Panel sections. The panel shows the ones it knows, in this order, and skips unknown
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
-     *     reports, lists, disputes.
+     *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
+     *     admin_users (metrics are on home; `metrics` is reserved).
      * @enum {string}
      */
     AdminSection:
@@ -5627,7 +5968,17 @@ export interface components {
       | 'disputes.decide'
       | 'kyc.view'
       | 'kyc.decide'
-      | 'kyc.reveal';
+      | 'kyc.reveal'
+      | 'payouts.view'
+      | 'payouts.act'
+      | 'payouts.freeze'
+      | 'ledger.view'
+      | 'adjustments.propose'
+      | 'adjustments.approve'
+      | 'featured.view'
+      | 'featured.edit'
+      | 'metrics.view'
+      | 'admin_users.manage';
     AdminActor: {
       id: string;
       name: string;
@@ -6136,7 +6487,11 @@ export interface components {
       | 'reserved_name'
       | 'name_claim'
       | 'dispute'
-      | 'kyc_case';
+      | 'kyc_case'
+      | 'payout'
+      | 'adjustment'
+      | 'featured_slot'
+      | 'admin_user';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -6183,6 +6538,355 @@ export interface components {
       rowCount: number;
       /** Format: date-time */
       expiresAt: string;
+    };
+    AdminSellerRef: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+    };
+    /** @enum {string} */
+    AdminPayoutAction: 'pause' | 'resume' | 'retry' | 'freeze' | 'unfreeze';
+    AdminPayoutSummary: {
+      id: string;
+      status: components['schemas']['PayoutStatus'];
+      /** @description A scheduled payout an admin paused (the status stays `scheduled`). */
+      paused: boolean;
+      /**
+       * @description system = frozen after failed attempts; admin = frozen from the panel.
+       * @enum {string|null}
+       */
+      frozenBy: 'system' | 'admin' | null;
+      seller: components['schemas']['AdminSellerRef'];
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      scheduledFor: string;
+      /** Format: date-time */
+      paidAt: string | null;
+      attempts: number;
+      account: {
+        bankName: string;
+        accountNumberMasked: string;
+      };
+      reference: string;
+      /** @description The seller-facing words for failed, retrying and frozen payouts. */
+      reason: string | null;
+      /** @description What the seller sees about a paused or admin-frozen payout. */
+      notice: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+      version: number;
+    };
+    AdminPayoutPage: {
+      data: components['schemas']['AdminPayoutSummary'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminPayoutEvent: {
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      action:
+        | 'created'
+        | 'sent'
+        | 'returned'
+        | 'retrying'
+        | 'paid'
+        | 'frozen'
+        | 'paused'
+        | 'resumed'
+        | 'retried'
+        | 'unfrozen';
+      /** @description The admin, or null for the system. */
+      by: components['schemas']['AdminActor'] | null;
+      note: string | null;
+    };
+    AdminPayout: components['schemas']['AdminPayoutSummary'] & {
+      /** @description The sales, refunds and adjustments this payout covers. */
+      entries: components['schemas']['EarningsTransaction'][];
+      /** @description Oldest first. */
+      history: components['schemas']['AdminPayoutEvent'][];
+      /** @description What this admin may do now (state and role). Display only. */
+      can: {
+        pause: boolean;
+        resume: boolean;
+        retry: boolean;
+        freeze: boolean;
+        unfreeze: boolean;
+      };
+    };
+    /**
+     * @description Spec F7 accounts. Seller accounts are kept per seller.
+     * @enum {string}
+     */
+    LedgerAccountKey:
+      | 'payments_clearing'
+      | 'seller_pending'
+      | 'seller_available'
+      | 'escrow_hold'
+      | 'platform_revenue'
+      | 'referral_payable'
+      | 'processor_fees'
+      | 'refunds'
+      | 'payouts_clearing'
+      | 'marketing_budget';
+    LedgerAccount: {
+      key: components['schemas']['LedgerAccountKey'];
+      name: string;
+      description: string;
+      /**
+       * @description The balance is shown on this side (positive = the usual direction).
+       * @enum {string}
+       */
+      normalSide: 'debit' | 'credit';
+      balance: components['schemas']['Money'];
+      perSeller: boolean;
+      /** @description false for accounts only release modules post to (none yet). */
+      inUse: boolean;
+    };
+    LedgerAccountList: {
+      data: components['schemas']['LedgerAccount'][];
+      /** @description Set when the list is for one seller's accounts. */
+      seller: components['schemas']['AdminSellerRef'] | null;
+      totals: {
+        debits: components['schemas']['Money'];
+        credits: components['schemas']['Money'];
+        /** @description The server's own check that every posting balances. */
+        balanced: boolean;
+      };
+      /** Format: date-time */
+      asOf: string;
+    };
+    /** @enum {string} */
+    LedgerPostingKind:
+      | 'sale'
+      | 'release'
+      | 'hold'
+      | 'hold_release'
+      | 'refund'
+      | 'reversal'
+      | 'payout_sent'
+      | 'payout_paid'
+      | 'adjustment';
+    LedgerLine: {
+      account: components['schemas']['LedgerAccountKey'];
+      seller: components['schemas']['AdminSellerRef'] | null;
+      debit: components['schemas']['Money'] | null;
+      credit: components['schemas']['Money'] | null;
+    };
+    /** @description One immutable journal entry. Its lines always balance. */
+    LedgerPosting: {
+      id: string;
+      /** Format: date-time */
+      at: string;
+      kind: components['schemas']['LedgerPostingKind'];
+      description: string;
+      /** @description Posting the same key twice changes nothing. */
+      idempotencyKey: string;
+      lines: components['schemas']['LedgerLine'][];
+      refs: {
+        orderId: string | null;
+        payoutId: string | null;
+        adjustmentId: string | null;
+        earningsEntryId: string | null;
+      };
+      /**
+       * @description Only when the list is filtered by `account` (and `sellerId` for a seller account):
+       *     that account's balance right after this posting, on its normal side.
+       */
+      balanceAfter: components['schemas']['Money'] | null;
+    };
+    LedgerPostingPage: {
+      data: components['schemas']['LedgerPosting'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    /** @enum {string} */
+    AdjustmentStatus: 'pending' | 'approved' | 'rejected' | 'expired';
+    AdjustmentSide: {
+      account: components['schemas']['LedgerAccountKey'];
+      /** @description Required for seller_available; null for platform accounts. */
+      sellerId: string | null;
+    };
+    Adjustment: {
+      id: string;
+      status: components['schemas']['AdjustmentStatus'];
+      debit: components['schemas']['AdjustmentSide'];
+      credit: components['schemas']['AdjustmentSide'];
+      amount: components['schemas']['Money'];
+      seller: components['schemas']['AdminSellerRef'] | null;
+      /** @description The line the seller sees in Earnings (seller adjustments only). */
+      sellerNote: string | null;
+      reason: string;
+      orderId: string | null;
+      payoutId: string | null;
+      proposedBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      proposedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      decidedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      decidedAt: string | null;
+      decisionReason: string | null;
+      /** @description The ledger posting, once approved. */
+      postingId: string | null;
+      /** @description Above the limit only a super-admin can approve (server's rule). */
+      needsSuperAdmin: boolean;
+      version: number;
+      can: {
+        approve: boolean;
+        reject: boolean;
+      };
+    };
+    AdjustmentPage: {
+      data: components['schemas']['Adjustment'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdjustmentCreate: {
+      debit: components['schemas']['AdjustmentSide'];
+      credit: components['schemas']['AdjustmentSide'];
+      amountKobo: number;
+      sellerNote?: string | null;
+      reason: string;
+      orderId?: string | null;
+      payoutId?: string | null;
+      idempotencyKey: string;
+    };
+    /** @enum {string} */
+    FeaturedSlotStatus: 'scheduled' | 'live' | 'ended' | 'removed';
+    FeaturedSlot: {
+      id: string;
+      position: number;
+      product: {
+        id: string;
+        title: string;
+        storeName: string;
+        imageUrl: string | null;
+      };
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      status: components['schemas']['FeaturedSlotStatus'];
+      /**
+       * @description Why a live slot isn't on Home right now (the product was unpublished or its seller
+       *     suspended). It comes back by itself if that changes.
+       */
+      hiddenReason: string | null;
+      createdBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      createdAt: string;
+      removedBy: components['schemas']['AdminActor'] | null;
+      removedReason: string | null;
+      version: number;
+      can: {
+        remove: boolean;
+      };
+    };
+    FeaturedSlotPage: {
+      data: components['schemas']['FeaturedSlot'][];
+      nextCursor: string | null;
+      total: number;
+      /**
+       * @description How many featured positions Home has (server's setting).
+       * @example 6
+       */
+      positions: number;
+      /** @example 30 */
+      maxDays: number;
+    };
+    FeaturedSlotCreate: {
+      position: number;
+      productId: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      reason: string;
+    };
+    PlatformMetric: {
+      key: string;
+      label: string;
+      /** @enum {string} */
+      kind: 'money' | 'count' | 'rate';
+      /** @description Money for `money`; an integer for `count`; null for `rate` (see display). */
+      value: components['schemas']['Money'] | number | null;
+      /** @description Ready to show (the server formats rates, e.g. "2.4%"). */
+      display: string;
+      /** @description The previous period of the same length. */
+      previousDisplay: string | null;
+      change: {
+        /** @enum {string} */
+        direction: 'up' | 'down' | 'flat';
+        /** @example +12% */
+        label: string;
+        /** @description Whether this direction is good news (null = neither). */
+        good: boolean | null;
+      } | null;
+      help: string;
+      /** @description A launch target (go/no-go), if this metric has one. */
+      target: {
+        value: number;
+        label: string;
+        reached: boolean;
+      } | null;
+    };
+    PlatformMetrics: {
+      range: {
+        /** Format: date */
+        from: string;
+        /** Format: date */
+        to: string;
+        label: string;
+      };
+      groups: {
+        /** @enum {string} */
+        key: 'money' | 'orders' | 'payouts' | 'people';
+        title: string;
+        metrics: components['schemas']['PlatformMetric'][];
+      }[];
+      /** Format: date-time */
+      asOf: string;
+    };
+    AdminAccount: {
+      id: string;
+      name: string;
+      email: string;
+      role: components['schemas']['AdminRole'];
+      /** @enum {string} */
+      status: 'active' | 'disabled';
+      /** @enum {string} */
+      twoStep: 'set' | 'reset_pending';
+      /** Format: date-time */
+      lastSignInAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      isYou: boolean;
+      version: number;
+      can: {
+        changeRole: boolean;
+        disable: boolean;
+        enable: boolean;
+        resetTwoStep: boolean;
+      };
+    };
+    AdminAccountPage: {
+      data: components['schemas']['AdminAccount'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminAccountCreate: {
+      name: string;
+      /** Format: email */
+      email: string;
+      role: components['schemas']['AdminRole'];
+      reason: string;
+    };
+    AdminRoleChange: {
+      role: components['schemas']['AdminRole'];
+      reason: string;
+      expectedVersion: number;
     };
     AdminReasonOnly: {
       reason: string;
@@ -12964,6 +13668,516 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminDispute'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListPayouts: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['PayoutStatus'];
+        /** @description attention = failed, retrying or frozen; paused = paused by an admin. */
+        view?: 'all' | 'attention' | 'paused';
+        sellerId?: string;
+        minKobo?: number;
+        maxKobo?: number;
+        sort?: 'scheduled_desc' | 'scheduled_asc' | 'amount_desc';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Payouts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPayoutPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetPayout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The payout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPayout'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminPayoutAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: components['schemas']['AdminPayoutAction'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The payout after the action */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPayout'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminLedgerAccounts: {
+    parameters: {
+      query?: {
+        sellerId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Balances, worked out by the server */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerAccountList'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminLedgerEntries: {
+    parameters: {
+      query?: {
+        account?: components['schemas']['LedgerAccountKey'];
+        sellerId?: string;
+        orderId?: string;
+        payoutId?: string;
+        adjustmentId?: string;
+        kind?: components['schemas']['LedgerPostingKind'];
+        from?: string;
+        to?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Postings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerPostingPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminLedgerEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The posting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerPosting'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListAdjustments: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['AdjustmentStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Adjustments */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdjustmentPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminProposeAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdjustmentCreate'];
+      };
+    };
+    responses: {
+      /** @description Proposed, waiting for a second person */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Adjustment'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The adjustment */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Adjustment'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminDecideAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        decision: 'approve' | 'reject';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Adjustment'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListFeatured: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['FeaturedSlotStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Slots */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeaturedSlotPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateFeatured: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeaturedSlotCreate'];
+      };
+    };
+    responses: {
+      /** @description Scheduled */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeaturedSlot'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRemoveFeatured: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeaturedSlot'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminMetrics: {
+    parameters: {
+      query: {
+        range: 'today' | '7d' | '30d' | 'custom';
+        /** @description custom only, YYYY-MM-DD (Lagos) */
+        from?: string;
+        /** @description custom only, YYYY-MM-DD (Lagos), at most 366 days after `from` */
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The figures */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformMetrics'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminListAdminUsers: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Admin accounts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccountPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateAdminUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminAccountCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccount'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminChangeAdminRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminRoleChange'];
+      };
+    };
+    responses: {
+      /** @description Changed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccount'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminAdminUserAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'disable' | 'enable' | 'reset-two-step';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Done */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccount'];
         };
       };
       400: components['responses']['AdminReasonRequired'];

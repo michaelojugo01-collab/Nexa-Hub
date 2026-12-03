@@ -76,6 +76,34 @@ export type KycCasePage = S['KycCasePage'];
 export type KycRejectRequest = S['KycRejectRequest'];
 export type KycDocumentLink = S['KycDocumentLink'];
 export type AdminUserCompliance = S['AdminUserCompliance'];
+export type AdminSellerRef = S['AdminSellerRef'];
+export type AdminPayoutAction = S['AdminPayoutAction'];
+export type AdminPayoutSummary = S['AdminPayoutSummary'];
+export type AdminPayoutPage = S['AdminPayoutPage'];
+export type AdminPayoutEvent = S['AdminPayoutEvent'];
+export type AdminPayout = S['AdminPayout'];
+export type LedgerAccountKey = S['LedgerAccountKey'];
+export type LedgerAccount = S['LedgerAccount'];
+export type LedgerAccountList = S['LedgerAccountList'];
+export type LedgerPostingKind = S['LedgerPostingKind'];
+export type LedgerLine = S['LedgerLine'];
+export type LedgerPosting = S['LedgerPosting'];
+export type LedgerPostingPage = S['LedgerPostingPage'];
+export type AdjustmentStatus = S['AdjustmentStatus'];
+export type AdjustmentSide = S['AdjustmentSide'];
+export type Adjustment = S['Adjustment'];
+export type AdjustmentPage = S['AdjustmentPage'];
+export type AdjustmentCreate = S['AdjustmentCreate'];
+export type FeaturedSlotStatus = S['FeaturedSlotStatus'];
+export type FeaturedSlot = S['FeaturedSlot'];
+export type FeaturedSlotPage = S['FeaturedSlotPage'];
+export type FeaturedSlotCreate = S['FeaturedSlotCreate'];
+export type PlatformMetric = S['PlatformMetric'];
+export type PlatformMetrics = S['PlatformMetrics'];
+export type AdminAccount = S['AdminAccount'];
+export type AdminAccountPage = S['AdminAccountPage'];
+export type AdminAccountCreate = S['AdminAccountCreate'];
+export type AdminRoleChange = S['AdminRoleChange'];
 type Q<Op extends keyof operations> = NonNullable<operations[Op]['parameters']['query']>;
 export type ModerationQuery = Q<'adminListModeration'>;
 export type AdminReportsQuery = Q<'adminListReports'>;
@@ -83,6 +111,13 @@ export type ReservedNamesQuery = Q<'adminListReservedNames'>;
 export type NameClaimsQuery = Q<'adminListNameClaims'>;
 export type AdminDisputesQuery = Q<'adminListDisputes'>;
 export type KycQuery = Q<'adminListKyc'>;
+export type AdminPayoutsQuery = Q<'adminListPayouts'>;
+export type LedgerEntriesQuery = Q<'adminLedgerEntries'>;
+export type AdjustmentsQuery = Q<'adminListAdjustments'>;
+export type FeaturedQuery = Q<'adminListFeatured'>;
+export type MetricsQuery = Q<'adminMetrics'>;
+export type AdminAccountsQuery = Q<'adminListAdminUsers'>;
+export type AdminAccountAction = 'disable' | 'enable' | 'reset-two-step';
 export type AdminUsersQuery = NonNullable<operations['adminListUsers']['parameters']['query']>;
 export type AuditLogQuery = NonNullable<operations['adminListAuditLog']['parameters']['query']>;
 export type AdminUserAction = 'restrict' | 'suspend' | 'reinstate';
@@ -218,6 +253,47 @@ export function createAdminClient(options: AdminClientOptions) {
       ),
     revealKycNumber: (id: string, body: AdminReasonOnly) =>
       request<AdminRevealedValue>('POST', `/admin/v1/kyc/${enc(id)}/reveal`, { body }),
+
+    // ── Part C ──
+    listPayouts: (query: AdminPayoutsQuery = {}, call: Call = {}) =>
+      request<AdminPayoutPage>('GET', '/admin/v1/payouts', { query, ...call }),
+    getPayout: (id: string) => request<AdminPayout>('GET', `/admin/v1/payouts/${enc(id)}`),
+    payoutAction: (id: string, action: AdminPayoutAction, body: AdminActionRequest) =>
+      request<AdminPayout>('POST', `/admin/v1/payouts/${enc(id)}/${action}`, { body }),
+
+    ledgerAccounts: (query: { sellerId?: string } = {}, call: Call = {}) =>
+      request<LedgerAccountList>('GET', '/admin/v1/ledger/accounts', { query, ...call }),
+    ledgerEntries: (query: LedgerEntriesQuery = {}, call: Call = {}) =>
+      request<LedgerPostingPage>('GET', '/admin/v1/ledger/entries', { query, ...call }),
+    ledgerEntry: (id: string) =>
+      request<LedgerPosting>('GET', `/admin/v1/ledger/entries/${enc(id)}`),
+
+    listAdjustments: (query: AdjustmentsQuery = {}, call: Call = {}) =>
+      request<AdjustmentPage>('GET', '/admin/v1/adjustments', { query, ...call }),
+    getAdjustment: (id: string) => request<Adjustment>('GET', `/admin/v1/adjustments/${enc(id)}`),
+    proposeAdjustment: (body: AdjustmentCreate) =>
+      request<Adjustment>('POST', '/admin/v1/adjustments', { body }),
+    decideAdjustment: (id: string, decision: 'approve' | 'reject', body: AdminActionRequest) =>
+      request<Adjustment>('POST', `/admin/v1/adjustments/${enc(id)}/${decision}`, { body }),
+
+    listFeatured: (query: FeaturedQuery = {}, call: Call = {}) =>
+      request<FeaturedSlotPage>('GET', '/admin/v1/featured', { query, ...call }),
+    createFeatured: (body: FeaturedSlotCreate) =>
+      request<FeaturedSlot>('POST', '/admin/v1/featured', { body }),
+    removeFeatured: (id: string, body: AdminActionRequest) =>
+      request<FeaturedSlot>('DELETE', `/admin/v1/featured/${enc(id)}`, { body }),
+
+    metrics: (query: MetricsQuery, call: Call = {}) =>
+      request<PlatformMetrics>('GET', '/admin/v1/metrics', { query, ...call }),
+
+    listAdminAccounts: (query: AdminAccountsQuery = {}, call: Call = {}) =>
+      request<AdminAccountPage>('GET', '/admin/v1/admin-users', { query, ...call }),
+    createAdminAccount: (body: AdminAccountCreate) =>
+      request<AdminAccount>('POST', '/admin/v1/admin-users', { body }),
+    changeAdminRole: (id: string, body: AdminRoleChange) =>
+      request<AdminAccount>('POST', `/admin/v1/admin-users/${enc(id)}/role`, { body }),
+    adminAccountAction: (id: string, action: AdminAccountAction, body: AdminActionRequest) =>
+      request<AdminAccount>('POST', `/admin/v1/admin-users/${enc(id)}/${action}`, { body }),
   };
 }
 

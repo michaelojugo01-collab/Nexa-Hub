@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.16.0
+  version: 0.17.0
   description: |
-    Contract v0.16 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.17 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
     payouts), F8 (orders, refunds and disputes), F9 (notifications), chat (owner's addition)
-    F10 (search and discovery), F11 (seller analytics) and F12 (admin panel, Parts A and B:
-    under `/admin/v1`, tag Admin), F13 (legal documents and acceptance, consents, identity
+    F10 (search and discovery), F11 (seller analytics) and F12 (admin panel, Parts A, B and C:
+    under `/admin/v1`, tag Admin; Part C = payouts, ledger, adjustments, featured, metrics,
+    admin users), F13 (legal documents and acceptance, consents, identity
     verification tiers, data export and deletion, admin KYC review; all proposed).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
@@ -57,7 +58,8 @@ tags:
       audit entry for every change, which always needs a reason. Personal data is masked
       unless revealed (audited). Errors: FORBIDDEN_ROLE 403, REASON_REQUIRED 400,
       SELF_APPROVAL_NOT_ALLOWED 403, ALREADY_DECIDED 409, STALE_VERSION 409,
-      SESSION_EXPIRED 401, TWO_STEP_REQUIRED 401.
+      SESSION_EXPIRED 401, TWO_STEP_REQUIRED 401. Part C: SELF_CHANGE_NOT_ALLOWED 403,
+      ADJUSTMENT_NOT_ALLOWED 400, INSUFFICIENT_BALANCE 409, PAYOUTS_DISABLED 409.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -6348,6 +6350,611 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  # ── Admin (F12) Part C: payouts, ledger, adjustments, featured, metrics, admin users ──
+
+  /admin/v1/payouts:
+    get:
+      tags: [Admin]
+      operationId: adminListPayouts
+      summary: Payout queue (F12 Part C)
+      description: |
+        Spec endpoint (`/admin/v1/payouts`). `payouts.view` (support, finance, super-admin).
+        Newest scheduled first unless `sort` says otherwise. Bank accounts are masked.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/PayoutStatus'
+        - name: view
+          in: query
+          description: attention = failed, retrying or frozen; paused = paused by an admin.
+          schema:
+            type: string
+            enum: [all, attention, paused]
+        - name: sellerId
+          in: query
+          schema:
+            type: string
+        - name: minKobo
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: maxKobo
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [scheduled_desc, scheduled_asc, amount_desc]
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Payouts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPayoutPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/payouts/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetPayout
+      summary: One payout with what it covers and its history (F12 Part C)
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The payout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPayout'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/payouts/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminPayoutAction
+      summary: Pause, resume, retry, freeze or unfreeze a payout (F12 Part C)
+      description: |
+        Spec: "payout queue with pause, retry and freeze". `payouts.act` for pause, resume and
+        retry; `payouts.freeze` for freeze and unfreeze (finance, super-admin). Reason and
+        `expectedVersion` required; audited. Pause: a scheduled payout waits (the seller sees
+        the server's `notice`). Retry: a failed, retrying or frozen-after-failures payout is
+        sent again now (409 PAYOUTS_DISABLED while the payouts kill switch is off). Freeze:
+        anything not paid yet stops, retries included, until unfrozen. Unfreeze: only a payout
+        an admin froze; it goes back to where it was. INVALID_STATE when the action doesn't fit
+        the payout's state.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: action
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/AdminPayoutAction'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The payout after the action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPayout'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/ledger/accounts:
+    get:
+      tags: [Admin]
+      operationId: adminLedgerAccounts
+      summary: Ledger account balances (F12 Part C)
+      description: |
+        Spec endpoint (`/admin/v1/ledger`). `ledger.view` (finance, super-admin). Read only:
+        the panel never edits the ledger. With `sellerId`, the balances of that seller's
+        accounts (seller pending, seller available, escrow hold, payouts clearing).
+      parameters:
+        - name: sellerId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Balances, worked out by the server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerAccountList'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/ledger/entries:
+    get:
+      tags: [Admin]
+      operationId: adminLedgerEntries
+      summary: Ledger postings, newest first (F12 Part C)
+      description: |
+        `ledger.view`. Every posting balances (debits = credits). With `account` (and
+        `sellerId` for a seller account), each posting carries `balanceAfter` for that account,
+        so a balance can be explained from the entries alone.
+      parameters:
+        - name: account
+          in: query
+          schema:
+            $ref: '#/components/schemas/LedgerAccountKey'
+        - name: sellerId
+          in: query
+          schema:
+            type: string
+        - name: orderId
+          in: query
+          schema:
+            type: string
+        - name: payoutId
+          in: query
+          schema:
+            type: string
+        - name: adjustmentId
+          in: query
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/LedgerPostingKind'
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Postings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPostingPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/ledger/entries/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminLedgerEntry
+      summary: One ledger posting (F12 Part C)
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The posting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPosting'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/adjustments:
+    get:
+      tags: [Admin]
+      operationId: adminListAdjustments
+      summary: Manual ledger adjustments (proposed, F12 Part C)
+      x-status: proposed
+      description: PROPOSED. `adjustments.propose` or `adjustments.approve`. Newest first.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AdjustmentStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Adjustments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminProposeAdjustment
+      summary: Propose a manual ledger adjustment (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. Spec: "Two-person approval for manual ledger adjustments". `adjustments.propose`
+        (finance, super-admin). Nothing is posted until a different admin approves. One side
+        may be a seller's available balance (the seller then sees an "Adjustment" line with
+        `sellerNote`); the other side is a platform account. Seller pending, escrow hold and
+        payouts clearing are never adjusted by hand. ADJUSTMENT_NOT_ALLOWED (400) for any other
+        pair. Same `idempotencyKey` = the same proposal. Expires after 7 days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustmentCreate'
+      responses:
+        '201':
+          description: Proposed, waiting for a second person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/adjustments/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetAdjustment
+      summary: One adjustment (proposed, F12 Part C)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The adjustment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/adjustments/{id}/{decision}:
+    post:
+      tags: [Admin]
+      operationId: adminDecideAdjustment
+      summary: Approve or reject an adjustment (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `adjustments.approve`. Never by the admin who proposed it
+        (SELF_APPROVAL_NOT_ALLOWED). Above ₦500,000 only a super-admin approves (FORBIDDEN_ROLE).
+        Approving posts one balanced ledger entry (idempotent: a repeated approval never posts
+        twice). INSUFFICIENT_BALANCE (409) if it would take a seller's available balance below
+        zero; INVALID_STATE if it expired.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: decision
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [approve, reject]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/featured:
+    get:
+      tags: [Admin]
+      operationId: adminListFeatured
+      summary: Featured slots on Home (F12 Part C)
+      description: |
+        Spec endpoint (`/admin/v1/featured`; R10 "Admin can schedule and remove featured
+        items"). `featured.view` (moderator, super-admin). Live first, then scheduled, then
+        ended and removed.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeaturedSlotStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Slots
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedSlotPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateFeatured
+      summary: Schedule a product into a featured position (F12 Part C)
+      description: |
+        `featured.edit`. Only a public, live product; at most 30 days; one product per position
+        at a time and a product in one position at a time (INVALID_STATE otherwise). Reason
+        required; audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeaturedSlotCreate'
+      responses:
+        '201':
+          description: Scheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedSlot'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/featured/{id}:
+    delete:
+      tags: [Admin]
+      operationId: adminRemoveFeatured
+      summary: Remove a featured slot early (F12 Part C)
+      description: '`featured.edit`. Reason and `expectedVersion`; audited. The slot is kept as removed.'
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedSlot'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/metrics:
+    get:
+      tags: [Admin]
+      operationId: adminMetrics
+      summary: Platform metrics (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED (spec: "platform metrics"). `metrics.view` (every role). Every figure is the
+        server's. Money comes from the ledger; counts are counts. Lagos calendar days.
+      parameters:
+        - name: range
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [today, 7d, 30d, custom]
+        - name: from
+          in: query
+          description: custom only, YYYY-MM-DD (Lagos)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: custom only, YYYY-MM-DD (Lagos), at most 366 days after `from`
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The figures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformMetrics'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/admin-users:
+    get:
+      tags: [Admin]
+      operationId: adminListAdminUsers
+      summary: Admin accounts (proposed, F12 Part C)
+      x-status: proposed
+      description: PROPOSED. `admin_users.manage` (super-admin).
+      parameters:
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Admin accounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccountPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateAdminUser
+      summary: Add an admin (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `admin_users.manage`. The new admin sets a password and two-step on first
+        sign-in (an invitation; the mock uses the mock password and code). Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAccountCreate'
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccount'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/admin-users/{id}/role:
+    post:
+      tags: [Admin]
+      operationId: adminChangeAdminRole
+      summary: Change an admin's role (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `admin_users.manage`. Never your own (SELF_CHANGE_NOT_ALLOWED); the last
+        active super-admin keeps the role (INVALID_STATE). Their open sessions end. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRoleChange'
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccount'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/admin-users/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminAdminUserAction
+      summary: Disable, enable or reset an admin's two-step (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `admin_users.manage`. Never yourself (SELF_CHANGE_NOT_ALLOWED); the last
+        active super-admin can't be disabled (INVALID_STATE). Disabling and resetting two-step
+        end their sessions. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [disable, enable, reset-two-step]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccount'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
 components:
   securitySchemes:
     adminBearer:
@@ -10181,6 +10788,9 @@ components:
                   format: date-time
                 amount:
                   $ref: '#/components/schemas/Money'
+                notice:
+                  type: [string, 'null']
+                  description: F12 Part C. The server's words when the team paused this payout.
             - type: 'null'
         noPayoutReason:
           oneOf:
@@ -10449,6 +11059,11 @@ components:
         reason:
           type: [string, 'null']
           description: Plain words for failed, retrying and frozen payouts.
+        notice:
+          type: [string, 'null']
+          description: |
+            F12 Part C. The server's words when the team paused or froze this payout (e.g.
+            "We're checking this payout before we send it."). Shown as is.
         attempts:
           type: integer
         createdAt:
@@ -10526,7 +11141,8 @@ components:
       description: |
         Panel sections. The panel shows the ones it knows, in this order, and skips unknown
         ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
-        reports, lists, disputes.
+        reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
+        admin_users (metrics are on home; `metrics` is reserved).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
          featured, metrics, flags, kill_switches, audit_log, admin_users]
@@ -10566,6 +11182,16 @@ components:
         - kyc.view
         - kyc.decide
         - kyc.reveal
+        - payouts.view
+        - payouts.act
+        - payouts.freeze
+        - ledger.view
+        - adjustments.propose
+        - adjustments.approve
+        - featured.view
+        - featured.edit
+        - metrics.view
+        - admin_users.manage
 
     AdminActor:
       type: object
@@ -11571,7 +12197,8 @@ components:
       type: string
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
-         keyword, reserved_name, name_claim, dispute, kyc_case]
+         keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
+         featured_slot, admin_user]
 
     AuditEntry:
       type: object
@@ -11653,6 +12280,662 @@ components:
         expiresAt:
           type: string
           format: date-time
+
+    # ── Admin (F12) Part C ──────────────────────────────────────────────────
+
+    AdminSellerRef:
+      type: object
+      required: [userId, name, storeName]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: [string, 'null']
+
+    AdminPayoutAction:
+      type: string
+      enum: [pause, resume, retry, freeze, unfreeze]
+
+    AdminPayoutSummary:
+      type: object
+      required:
+        [id, status, paused, frozenBy, seller, amount, scheduledFor, paidAt, attempts, account,
+         reference, reason, notice, updatedAt, version]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/PayoutStatus'
+        paused:
+          type: boolean
+          description: A scheduled payout an admin paused (the status stays `scheduled`).
+        frozenBy:
+          type: [string, 'null']
+          enum: [system, admin, null]
+          description: system = frozen after failed attempts; admin = frozen from the panel.
+        seller:
+          $ref: '#/components/schemas/AdminSellerRef'
+        amount:
+          $ref: '#/components/schemas/Money'
+        scheduledFor:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        attempts:
+          type: integer
+        account:
+          type: object
+          required: [bankName, accountNumberMasked]
+          properties:
+            bankName:
+              type: string
+            accountNumberMasked:
+              type: string
+        reference:
+          type: string
+        reason:
+          type: [string, 'null']
+          description: The seller-facing words for failed, retrying and frozen payouts.
+        notice:
+          type: [string, 'null']
+          description: What the seller sees about a paused or admin-frozen payout.
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+
+    AdminPayoutPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPayoutSummary'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminPayoutEvent:
+      type: object
+      required: [at, action, by, note]
+      properties:
+        at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+            [created, sent, returned, retrying, paid, frozen, paused, resumed, retried, unfrozen]
+        by:
+          description: The admin, or null for the system.
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        note:
+          type: [string, 'null']
+
+    AdminPayout:
+      allOf:
+        - $ref: '#/components/schemas/AdminPayoutSummary'
+        - type: object
+          required: [entries, history, can]
+          properties:
+            entries:
+              type: array
+              description: The sales, refunds and adjustments this payout covers.
+              items:
+                $ref: '#/components/schemas/EarningsTransaction'
+            history:
+              type: array
+              description: Oldest first.
+              items:
+                $ref: '#/components/schemas/AdminPayoutEvent'
+            can:
+              type: object
+              description: What this admin may do now (state and role). Display only.
+              required: [pause, resume, retry, freeze, unfreeze]
+              properties:
+                pause:
+                  type: boolean
+                resume:
+                  type: boolean
+                retry:
+                  type: boolean
+                freeze:
+                  type: boolean
+                unfreeze:
+                  type: boolean
+
+    LedgerAccountKey:
+      type: string
+      description: Spec F7 accounts. Seller accounts are kept per seller.
+      enum:
+        [payments_clearing, seller_pending, seller_available, escrow_hold, platform_revenue,
+         referral_payable, processor_fees, refunds, payouts_clearing, marketing_budget]
+
+    LedgerAccount:
+      type: object
+      required: [key, name, description, normalSide, balance, perSeller, inUse]
+      properties:
+        key:
+          $ref: '#/components/schemas/LedgerAccountKey'
+        name:
+          type: string
+        description:
+          type: string
+        normalSide:
+          type: string
+          enum: [debit, credit]
+          description: The balance is shown on this side (positive = the usual direction).
+        balance:
+          $ref: '#/components/schemas/Money'
+        perSeller:
+          type: boolean
+        inUse:
+          type: boolean
+          description: false for accounts only release modules post to (none yet).
+
+    LedgerAccountList:
+      type: object
+      required: [data, seller, totals, asOf]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerAccount'
+        seller:
+          description: Set when the list is for one seller's accounts.
+          oneOf:
+            - $ref: '#/components/schemas/AdminSellerRef'
+            - type: 'null'
+        totals:
+          type: object
+          required: [debits, credits, balanced]
+          properties:
+            debits:
+              $ref: '#/components/schemas/Money'
+            credits:
+              $ref: '#/components/schemas/Money'
+            balanced:
+              type: boolean
+              description: The server's own check that every posting balances.
+        asOf:
+          type: string
+          format: date-time
+
+    LedgerPostingKind:
+      type: string
+      enum:
+        [sale, release, hold, hold_release, refund, reversal, payout_sent, payout_paid,
+         adjustment]
+
+    LedgerLine:
+      type: object
+      required: [account, seller, debit, credit]
+      properties:
+        account:
+          $ref: '#/components/schemas/LedgerAccountKey'
+        seller:
+          oneOf:
+            - $ref: '#/components/schemas/AdminSellerRef'
+            - type: 'null'
+        debit:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        credit:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    LedgerPosting:
+      type: object
+      description: One immutable journal entry. Its lines always balance.
+      required: [id, at, kind, description, idempotencyKey, lines, refs, balanceAfter]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/LedgerPostingKind'
+        description:
+          type: string
+        idempotencyKey:
+          type: string
+          description: Posting the same key twice changes nothing.
+        lines:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/LedgerLine'
+        refs:
+          type: object
+          required: [orderId, payoutId, adjustmentId, earningsEntryId]
+          properties:
+            orderId:
+              type: [string, 'null']
+            payoutId:
+              type: [string, 'null']
+            adjustmentId:
+              type: [string, 'null']
+            earningsEntryId:
+              type: [string, 'null']
+        balanceAfter:
+          description: |
+            Only when the list is filtered by `account` (and `sellerId` for a seller account):
+            that account's balance right after this posting, on its normal side.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    LedgerPostingPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerPosting'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdjustmentStatus:
+      type: string
+      enum: [pending, approved, rejected, expired]
+
+    AdjustmentSide:
+      type: object
+      required: [account, sellerId]
+      properties:
+        account:
+          $ref: '#/components/schemas/LedgerAccountKey'
+        sellerId:
+          type: [string, 'null']
+          description: Required for seller_available; null for platform accounts.
+
+    Adjustment:
+      type: object
+      required:
+        [id, status, debit, credit, amount, seller, sellerNote, reason, orderId, payoutId,
+         proposedBy, proposedAt, expiresAt, decidedBy, decidedAt, decisionReason, postingId,
+         needsSuperAdmin, version, can]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/AdjustmentStatus'
+        debit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        credit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        amount:
+          $ref: '#/components/schemas/Money'
+        seller:
+          oneOf:
+            - $ref: '#/components/schemas/AdminSellerRef'
+            - type: 'null'
+        sellerNote:
+          type: [string, 'null']
+          description: The line the seller sees in Earnings (seller adjustments only).
+        reason:
+          type: string
+        orderId:
+          type: [string, 'null']
+        payoutId:
+          type: [string, 'null']
+        proposedBy:
+          $ref: '#/components/schemas/AdminActor'
+        proposedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        decidedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        decisionReason:
+          type: [string, 'null']
+        postingId:
+          type: [string, 'null']
+          description: The ledger posting, once approved.
+        needsSuperAdmin:
+          type: boolean
+          description: Above the limit only a super-admin can approve (server's rule).
+        version:
+          type: integer
+        can:
+          type: object
+          required: [approve, reject]
+          properties:
+            approve:
+              type: boolean
+            reject:
+              type: boolean
+
+    AdjustmentPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Adjustment'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdjustmentCreate:
+      type: object
+      required: [debit, credit, amountKobo, reason, idempotencyKey]
+      properties:
+        debit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        credit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        amountKobo:
+          type: integer
+          minimum: 1
+        sellerNote:
+          type: [string, 'null']
+          maxLength: 200
+        reason:
+          type: string
+          maxLength: 500
+        orderId:
+          type: [string, 'null']
+        payoutId:
+          type: [string, 'null']
+        idempotencyKey:
+          type: string
+
+    FeaturedSlotStatus:
+      type: string
+      enum: [scheduled, live, ended, removed]
+
+    FeaturedSlot:
+      type: object
+      required:
+        [id, position, product, startsAt, endsAt, status, hiddenReason, createdBy, createdAt,
+         removedBy, removedReason, version, can]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        product:
+          type: object
+          required: [id, title, storeName, imageUrl]
+          properties:
+            id:
+              type: string
+            title:
+              type: string
+            storeName:
+              type: string
+            imageUrl:
+              type: [string, 'null']
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/FeaturedSlotStatus'
+        hiddenReason:
+          type: [string, 'null']
+          description: |
+            Why a live slot isn't on Home right now (the product was unpublished or its seller
+            suspended). It comes back by itself if that changes.
+        createdBy:
+          $ref: '#/components/schemas/AdminActor'
+        createdAt:
+          type: string
+          format: date-time
+        removedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        removedReason:
+          type: [string, 'null']
+        version:
+          type: integer
+        can:
+          type: object
+          required: [remove]
+          properties:
+            remove:
+              type: boolean
+
+    FeaturedSlotPage:
+      type: object
+      required: [data, nextCursor, total, positions, maxDays]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturedSlot'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+        positions:
+          type: integer
+          description: How many featured positions Home has (server's setting).
+          example: 6
+        maxDays:
+          type: integer
+          example: 30
+
+    FeaturedSlotCreate:
+      type: object
+      required: [position, productId, startsAt, endsAt, reason]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        productId:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          maxLength: 500
+
+    PlatformMetric:
+      type: object
+      required: [key, label, kind, value, display, previousDisplay, change, help, target]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [money, count, rate]
+        value:
+          description: Money for `money`; an integer for `count`; null for `rate` (see display).
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: integer
+            - type: 'null'
+        display:
+          type: string
+          description: Ready to show (the server formats rates, e.g. "2.4%").
+        previousDisplay:
+          type: [string, 'null']
+          description: The previous period of the same length.
+        change:
+          oneOf:
+            - type: object
+              required: [direction, label, good]
+              properties:
+                direction:
+                  type: string
+                  enum: [up, down, flat]
+                label:
+                  type: string
+                  example: +12%
+                good:
+                  type: [boolean, 'null']
+                  description: Whether this direction is good news (null = neither).
+            - type: 'null'
+        help:
+          type: string
+        target:
+          description: A launch target (go/no-go), if this metric has one.
+          oneOf:
+            - type: object
+              required: [value, label, reached]
+              properties:
+                value:
+                  type: integer
+                label:
+                  type: string
+                reached:
+                  type: boolean
+            - type: 'null'
+
+    PlatformMetrics:
+      type: object
+      required: [range, groups, asOf]
+      properties:
+        range:
+          type: object
+          required: [from, to, label]
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            label:
+              type: string
+        groups:
+          type: array
+          items:
+            type: object
+            required: [key, title, metrics]
+            properties:
+              key:
+                type: string
+                enum: [money, orders, payouts, people]
+              title:
+                type: string
+              metrics:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformMetric'
+        asOf:
+          type: string
+          format: date-time
+
+    AdminAccount:
+      type: object
+      required:
+        [id, name, email, role, status, twoStep, lastSignInAt, createdAt, isYou, version, can]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        status:
+          type: string
+          enum: [active, disabled]
+        twoStep:
+          type: string
+          enum: [set, reset_pending]
+        lastSignInAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        isYou:
+          type: boolean
+        version:
+          type: integer
+        can:
+          type: object
+          required: [changeRole, disable, enable, resetTwoStep]
+          properties:
+            changeRole:
+              type: boolean
+            disable:
+              type: boolean
+            enable:
+              type: boolean
+            resetTwoStep:
+              type: boolean
+
+    AdminAccountPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAccount'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminAccountCreate:
+      type: object
+      required: [name, email, role, reason]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        reason:
+          type: string
+          maxLength: 500
+
+    AdminRoleChange:
+      type: object
+      required: [role, reason, expectedVersion]
+      properties:
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
 
     # ── Admin (F12) Part B ──────────────────────────────────────────────────
 
