@@ -9,6 +9,8 @@ import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
+import { cn } from '@/lib/cn';
+import { gridColumnPadding } from '@/lib/grid';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -111,7 +113,7 @@ export function AnalyticsScreen() {
           }
         />
       ) : null}
-      <View className="flex-row items-center justify-between px-4 pb-1 pt-4">
+      <View className="flex-row items-center justify-between px-5 pb-1 pt-4">
         <Text accessibilityRole="header" className="text-lg font-display text-text">
           {editing ? 'Edit your dashboard' : 'Overview'}
         </Text>
@@ -148,7 +150,7 @@ export function AnalyticsScreen() {
         )}
       </View>
       {summary.data && !editing ? (
-        <Text className="px-4 text-xs text-text-muted" testID="analytics-range-label">
+        <Text className="px-5 text-xs text-text-muted" testID="analytics-range-label">
           {summary.data.range.label}
           {summary.data.previousRange
             ? ` · compared with ${summary.data.previousRange.from} – ${summary.data.previousRange.to}`
@@ -159,7 +161,7 @@ export function AnalyticsScreen() {
   );
 
   const footer = (
-    <View className="gap-3 px-4 pb-10 pt-4">
+    <View className="gap-3 px-5 pb-10 pt-4">
       {editing ? (
         <>
           <Button
@@ -191,7 +193,7 @@ export function AnalyticsScreen() {
               accessibilityRole="button"
               accessibilityLabel={s.title}
               testID={`analytics-section-${s.key}`}
-              className="h-14 flex-row items-center justify-between rounded-lg border border-border bg-surface px-4 active:opacity-80">
+              className="h-14 flex-row items-center justify-between rounded-lg border border-border bg-surface px-5 active:opacity-80">
               <Text className="text-base font-display text-text">{s.title}</Text>
               <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </Pressable>
@@ -242,12 +244,11 @@ export function AnalyticsScreen() {
         keyExtractor={(k) => k}
         ListHeaderComponent={header}
         ListFooterComponent={footer}
-        contentContainerStyle={{ paddingHorizontal: 12 }}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={refresh} />}
         renderItem={({ item: key, index }) => {
           const def = catalogue.byKey(key)!;
           return (
-            <View className="px-1 pb-2">
+            <View className={cn('pb-2', gridColumnPadding(index))}>
               <MetricWidget
                 def={def}
                 value={values.get(key)}

@@ -50,7 +50,7 @@ function Suggestions({
               : `${s.kind === 'store' ? 'Store' : 'Category'}: ${s.text}`
           }
           testID={`search-suggestion-${i}`}
-          className="h-12 flex-row items-center gap-3 px-4 active:bg-surface-muted">
+          className="h-12 flex-row items-center gap-3 px-5 active:bg-surface-muted">
           <Ionicons name={icon[s.kind]} size={18} color={colors.textMuted} />
           <Text className="flex-1 text-base text-text" numberOfLines={1}>
             {s.text}
@@ -74,7 +74,7 @@ function StartPanel({ onPick }: { onPick: (q: string) => void }) {
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="pb-8">
       {recent.items.length ? (
         <View testID="search-recent">
-          <View className="flex-row items-center justify-between px-4 pb-2 pt-4">
+          <View className="flex-row items-center justify-between px-5 pb-2 pt-4">
             <Text accessibilityRole="header" className="text-lg font-display text-text">
               Recent searches
             </Text>
@@ -88,7 +88,7 @@ function StartPanel({ onPick }: { onPick: (q: string) => void }) {
             </Pressable>
           </View>
           {recent.items.map((q) => (
-            <View key={q} className="h-12 flex-row items-center px-4">
+            <View key={q} className="h-12 flex-row items-center px-5">
               <Pressable
                 onPress={() => onPick(q)}
                 accessibilityRole="button"

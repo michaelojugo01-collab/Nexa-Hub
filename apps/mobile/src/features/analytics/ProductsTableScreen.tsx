@@ -81,7 +81,7 @@ function ProductRow({ row, hidden }: { row: AnalyticsProductRow; hidden: boolean
       accessibilityRole="button"
       accessibilityLabel={`${row.title}: gross sales ${hidden ? 'hidden' : gross}, ${row.sales} sales, ${row.views} views estimated, conversion ${conversion} estimated, refund rate ${row.refundRate} percent${row.tags.map((t) => `, ${TAG_LABELS[t].label}`).join('')}`}
       testID={`products-row-${row.productId}`}
-      className="gap-3 border-b border-border px-4 py-3 active:opacity-80">
+      className="gap-3 border-b border-border px-5 py-3 active:opacity-80">
       <View className="flex-row items-center gap-3">
         {row.imageUrl ? (
           <Image
@@ -147,7 +147,7 @@ export function ProductsTableScreen() {
   };
 
   const header = (
-    <View className="gap-3 px-4 pb-2 pt-4">
+    <View className="gap-3 px-5 pb-2 pt-4">
       <Input
         label="Search your products"
         value={text}

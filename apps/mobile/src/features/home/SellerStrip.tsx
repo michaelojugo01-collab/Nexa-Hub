@@ -63,7 +63,7 @@ export function SellerStrip() {
     <View testID="home-seller-strip" className="gap-2 pb-2">
       <SellerTodayCard />
       <HomeHeadlines />
-      <View className="flex-row gap-2 px-4">
+      <View className="flex-row gap-2 px-5">
         <Action
           icon="add-circle-outline"
           label="Quick add"

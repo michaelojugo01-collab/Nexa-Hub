@@ -11,7 +11,7 @@ export function ProcessingCard({ testID = 'analytics-processing' }: { testID?: s
   const { colors } = useTheme();
   return (
     <View
-      className="mx-4 mt-4 items-center gap-2 rounded-lg bg-surface-muted p-6"
+      className="mx-5 mt-4 items-center gap-2 rounded-lg bg-surface-muted p-6"
       testID={testID}
       accessibilityLiveRegion="polite">
       <ActivityIndicator color={colors.textMuted} />
@@ -61,7 +61,7 @@ export function OfflineNote({ asOf }: { asOf: string }) {
     month: 'short',
   });
   return (
-    <View className="mx-4 mt-3 rounded-md bg-surface-muted px-3 py-2" testID="analytics-offline">
+    <View className="mx-5 mt-3 rounded-md bg-surface-muted px-3 py-2" testID="analytics-offline">
       <Text className="text-xs text-text-muted">You’re offline. Figures as of {time}.</Text>
     </View>
   );

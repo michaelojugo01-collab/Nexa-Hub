@@ -29,7 +29,7 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${copy.entryStatus[tx.status]}`}
       testID={`tx-row-${tx.id}`}
-      className="gap-1 border-b border-border px-4 py-3">
+      className="gap-1 border-b border-border px-5 py-3">
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
           <Text className="text-sm font-display text-text" numberOfLines={1}>

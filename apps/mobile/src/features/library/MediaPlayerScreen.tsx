@@ -279,7 +279,7 @@ function AudioBody({ item, source }: { item: LibraryItem; source: Source }) {
   useRenewWhilePlaying(source, status.playing, reload);
 
   return (
-    <View className="flex-1 items-center gap-6 px-4 pt-6" testID="player-audio">
+    <View className="flex-1 items-center gap-6 px-5 pt-6" testID="player-audio">
       {item.product.imageUrl ? (
         <Image
           source={{ uri: item.product.imageUrl }}
@@ -334,7 +334,7 @@ function Controls({
 }) {
   const { colors } = useTheme();
   return (
-    <View className="w-full gap-4 px-4">
+    <View className="w-full gap-4 px-5">
       <Text className="text-center text-sm text-text-muted" testID="player-time">
         {clock(time)} / {clock(duration)}
       </Text>

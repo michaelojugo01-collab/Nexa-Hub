@@ -64,7 +64,7 @@ export function DevicesScreen({ entitlementId, title }: { entitlementId: string;
           />
         ) : (
           <>
-            <Card flush className="px-4">
+            <Card flush className="px-5">
               {page!.data.map((d, i) => (
                 <ListItem
                   key={d.id}

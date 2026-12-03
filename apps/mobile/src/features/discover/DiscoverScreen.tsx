@@ -24,7 +24,7 @@ type Page = { data: ProductSummary[]; nextCursor: string | null };
 
 function RailSkeleton({ testID }: { testID: string }) {
   return (
-    <View className="flex-row gap-3 px-4" testID={testID} accessibilityLabel="Loading">
+    <View className="flex-row gap-3 px-5" testID={testID} accessibilityLabel="Loading">
       {[0, 1, 2].map((i) => (
         <View key={i} className="w-40 gap-2">
           <Skeleton className="aspect-square w-full rounded-lg" />
@@ -63,7 +63,7 @@ function ListSection({
     );
   } else if (!items.length) {
     body = (
-      <Text className="px-4 text-sm text-text-muted" testID={`discover-${list}-empty`}>
+      <Text className="px-5 text-sm text-text-muted" testID={`discover-${list}-empty`}>
         Nothing here yet. Check back soon.
       </Text>
     );
@@ -132,7 +132,7 @@ function ReleaseEntries() {
   const visible = RELEASE_ENTRIES.filter((e) => on[e.flag]);
   if (!visible.length) return null;
   return (
-    <View className="gap-2 px-4 pt-5">
+    <View className="gap-2 px-5 pt-5">
       {visible.map((e) => (
         <Card
           key={e.flag}
@@ -173,13 +173,13 @@ export function DiscoverScreen() {
             }}
           />
         }>
-        <Text accessibilityRole="header" className="px-4 pb-3 pt-4 text-2xl font-display text-text">
+        <Text accessibilityRole="header" className="px-5 pb-3 pt-4 text-2xl font-display text-text">
           Discover
         </Text>
         <SearchBarButton testID="discover-search" />
         {!online ? (
           <View
-            className="mx-4 mt-3 rounded-md bg-surface-muted px-3 py-2"
+            className="mx-5 mt-3 rounded-md bg-surface-muted px-3 py-2"
             testID="discover-offline-banner">
             <Text className="text-xs text-text-muted">
               You’re offline. Showing what we loaded earlier.
@@ -188,7 +188,7 @@ export function DiscoverScreen() {
         ) : null}
         <View className="pt-4">
           {categories.isPending ? (
-            <View className="flex-row gap-2 px-4" testID="discover-categories-loading">
+            <View className="flex-row gap-2 px-5" testID="discover-categories-loading">
               {[0, 1, 2, 3].map((i) => (
                 <Skeleton key={i} className="h-10 w-24 rounded-full" />
               ))}

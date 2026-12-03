@@ -36,7 +36,7 @@ export function TypePickerScreen() {
 
   return (
     <Screen testID="type-picker" edges={[]} padded={false}>
-      <View className="gap-2 px-4 pb-2 pt-3">
+      <View className="gap-2 px-5 pb-2 pt-3">
         <Text className="text-xs text-text-muted">Step 1 of 5 · Type</Text>
         <Text accessibilityRole="header" className="text-2xl font-display text-text">
           What are you selling?
@@ -63,7 +63,7 @@ export function TypePickerScreen() {
       </View>
 
       {types.isPending ? (
-        <View className="gap-3 px-4" testID="type-loading">
+        <View className="gap-3 px-5" testID="type-loading">
           {[0, 1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-16 w-full rounded-lg" />
           ))}
@@ -91,7 +91,7 @@ export function TypePickerScreen() {
         <SectionList
           sections={sections}
           keyExtractor={(t) => t.code}
-          contentContainerClassName="px-4 pb-8"
+          contentContainerClassName="px-5 pb-8"
           keyboardShouldPersistTaps="handled"
           stickySectionHeadersEnabled={false}
           renderSectionHeader={({ section }) => (

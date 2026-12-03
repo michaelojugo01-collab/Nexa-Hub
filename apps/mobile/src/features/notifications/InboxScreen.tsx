@@ -5,7 +5,16 @@ import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { Button, EmptyState, ErrorState, RefreshControl, Screen, Skeleton } from '@/components';
+import {
+  Appear,
+  Button,
+  EmptyState,
+  ErrorState,
+  RefreshControl,
+  Screen,
+  Skeleton,
+} from '@/components';
+import { useEntrance } from '@/lib/motion/use-entrance';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
@@ -56,6 +65,7 @@ export function InboxScreen() {
   const markAll = useMarkAllRead();
   const [refreshing, setRefreshing] = useState(false);
   const items = inbox.data?.pages.flatMap((p) => p.data) ?? [];
+  const entrance = useEntrance(inbox.data !== undefined);
 
   const rows: Row[] = [];
   let last = '';
@@ -71,7 +81,7 @@ export function InboxScreen() {
   let empty: ReactElement | null = null;
   if (inbox.isPending) {
     empty = (
-      <View className="gap-3 px-4 pt-2" testID="inbox-loading">
+      <View className="gap-3 px-5 pt-2" testID="inbox-loading">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-16 w-full" />
         ))}
@@ -100,7 +110,7 @@ export function InboxScreen() {
   }
 
   const header = (
-    <View className="gap-3 px-4 pb-2 pt-2">
+    <View className="gap-3 px-5 pb-2 pt-2">
       <View className="flex-row items-center justify-end">
         {unread > 0 ? (
           <Button
@@ -140,15 +150,17 @@ export function InboxScreen() {
           ListHeaderComponent={header}
           keyExtractor={(r) => r.key}
           getItemType={(r) => r.kind}
-          renderItem={({ item }) =>
+          renderItem={({ item, index }) =>
             item.kind === 'header' ? (
               <Text
-                className="px-4 pb-1 pt-3 text-xs font-display uppercase text-text-muted"
+                className="px-5 pb-1 pt-3 text-xs font-display uppercase text-text-muted"
                 testID={`inbox-day-${item.label.toLowerCase()}`}>
                 {item.label}
               </Text>
             ) : (
-              <InboxRow n={item.n} />
+              <Appear index={entrance(index)}>
+                <InboxRow n={item.n} />
+              </Appear>
             )
           }
           onEndReached={() => {
@@ -197,7 +209,7 @@ function InboxRow({ n }: { n: AppNotification }) {
       accessibilityRole="button"
       accessibilityLabel={`${n.read ? '' : `${copy.inbox.unread}. `}${n.title}. ${n.body}`}
       testID={`inbox-item-${n.id}`}
-      className="flex-row gap-3 border-b border-border px-4 py-3 active:opacity-80">
+      className="flex-row gap-3 border-b border-border px-5 py-3 active:opacity-80">
       <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-muted">
         <Ionicons name={icons[n.category]} size={18} color={colors.text} />
       </View>

@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, RefreshControl, Screen } from '@/components';
+import { Appear, EmptyState, ErrorState, RefreshControl, Screen } from '@/components';
+import { useEntrance } from '@/lib/motion/use-entrance';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openProduct, openStore } from '@/features/discover/navigation';
 import { ProductRail } from '@/features/discover/ProductRail';
@@ -26,7 +27,7 @@ import { SellerStrip } from './SellerStrip';
 
 function Header() {
   return (
-    <View className="flex-row items-center px-4 pb-2 pt-4">
+    <View className="flex-row items-center px-5 pb-2 pt-4">
       <View className="flex-1">
         <Text accessibilityRole="header" className="text-3xl font-display text-text">
           Nexa Hub
@@ -43,7 +44,7 @@ function OfflineBanner() {
     <View
       testID="home-offline-banner"
       accessibilityLiveRegion="polite"
-      className="mx-4 mb-2 rounded-md bg-surface-muted px-3 py-2">
+      className="mx-5 mb-2 rounded-md bg-surface-muted px-3 py-2">
       <Text className="text-xs text-text-muted">
         You’re offline. Showing what we loaded earlier.
       </Text>
@@ -123,6 +124,7 @@ export function HomeScreen() {
   const online = useOnline();
   const seller = useAuthStore((s) => isSeller(s.user));
   const { data, error, isPending, isError, refetch, isRefetching } = useDiscoverHome();
+  const entrance = useEntrance(data !== undefined);
   const [pulling, setPulling] = useState(false);
 
   const rows = useMemo(() => (data ? toHomeRows(data) : []), [data]);
@@ -146,7 +148,7 @@ export function HomeScreen() {
       {seller ? <SellerStrip /> : null}
       <LibraryShortcut />
       {seller && rows.length ? (
-        <Text accessibilityRole="header" className="px-4 pt-2 text-xl font-display text-text">
+        <Text accessibilityRole="header" className="px-5 pt-2 text-xl font-display text-text">
           Shop
         </Text>
       ) : null}
@@ -204,7 +206,11 @@ export function HomeScreen() {
         }
         contentContainerStyle={{ paddingBottom: 24 }}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} />}
-        renderItem={({ item }) => <HomeRowView row={item} />}
+        renderItem={({ item, index }) => (
+          <Appear index={entrance(index)}>
+            <HomeRowView row={item} />
+          </Appear>
+        )}
       />
     );
   }

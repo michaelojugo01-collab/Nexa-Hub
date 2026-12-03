@@ -1,9 +1,13 @@
 import type { ProductSummary } from '@nexa/api-contract';
+import { spacing } from '@nexa/ui';
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import type { ReactElement, Ref } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { Button, ProductCard, RefreshControl, Skeleton } from '@/components';
+import { Appear, Button, ProductCard, RefreshControl, Skeleton } from '@/components';
+import { cn } from '@/lib/cn';
+import { gridColumnPadding } from '@/lib/grid';
+import { useEntrance } from '@/lib/motion/use-entrance';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { smallImage } from './navigation';
@@ -53,6 +57,7 @@ export function ProductGrid({
   listRef,
   testID,
 }: Props) {
+  const entrance = useEntrance();
   const { colors } = useTheme();
   return (
     <FlashList
@@ -63,7 +68,7 @@ export function ProductGrid({
       keyExtractor={(p) => p.id}
       ListHeaderComponent={header}
       ListEmptyComponent={empty}
-      contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 32 }}
+      contentContainerStyle={{ paddingBottom: spacing[8] }}
       onEndReachedThreshold={PREFETCH_THRESHOLD}
       onEndReached={() => {
         if (hasNextPage && !fetchingNextPage && !nextPageError) onEndReached?.();
@@ -76,7 +81,7 @@ export function ProductGrid({
         onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined
       }
       renderItem={({ item, index }) => (
-        <View className="px-1 pb-3">
+        <Appear index={entrance(index)} className={cn('pb-2', gridColumnPadding(index))}>
           <ProductCard
             title={item.title}
             storeName={item.store.name}
@@ -88,7 +93,7 @@ export function ProductGrid({
             onPress={() => onPress(item, index)}
             testID={`${testID}-item-${item.id}`}
           />
-        </View>
+        </Appear>
       )}
       ListFooterComponent={
         nextPageError ? (
@@ -119,7 +124,7 @@ export function ProductGridSkeleton({ testID }: { testID: string }) {
       accessible
       accessibilityLabel="Loading"
       accessibilityState={{ busy: true }}
-      className="gap-4 px-4 pt-2">
+      className="gap-4 px-5 pt-2">
       {[0, 1, 2].map((row) => (
         <View key={row} className="flex-row gap-4">
           {[0, 1].map((col) => (

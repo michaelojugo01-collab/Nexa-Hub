@@ -18,7 +18,7 @@ const count = (n: number, one: string) =>
 export function StoreResultRow({ store, onPress, onFollow, following, testID }: Props) {
   const isFollowing = following ?? store.isFollowing;
   return (
-    <View className="h-20 flex-row items-center gap-3 px-4" testID={testID}>
+    <View className="h-20 flex-row items-center gap-3 px-5" testID={testID}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"

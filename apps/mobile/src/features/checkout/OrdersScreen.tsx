@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import { useState, type ReactElement } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, RefreshControl, Screen, Skeleton } from '@/components';
+import { Appear, EmptyState, ErrorState, RefreshControl, Screen, Skeleton } from '@/components';
+import { useEntrance } from '@/lib/motion/use-entrance';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { ItemHeader } from '@/features/library/ItemHeader';
@@ -27,11 +28,12 @@ export function OrdersScreen() {
   const orders = useOrders(filter);
   const [refreshing, setRefreshing] = useState(false);
   const items = orders.data?.pages.flatMap((p) => p.data) ?? [];
+  const entrance = useEntrance(orders.data !== undefined);
 
   let empty: ReactElement | null = null;
   if (orders.isPending) {
     empty = (
-      <View className="gap-3 px-4 pt-2" testID="orders-loading">
+      <View className="gap-3 px-5 pt-2" testID="orders-loading">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-14 w-full" />
         ))}
@@ -70,7 +72,7 @@ export function OrdersScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 px-4 py-2"
+          contentContainerClassName="gap-2 px-5 py-2"
           accessibilityRole="tablist">
           {filters.map((f) => (
             <Pressable
@@ -81,8 +83,8 @@ export function OrdersScreen() {
               testID={`orders-filter-${f.key}`}
               className={
                 filter === f.key
-                  ? 'rounded-full bg-primary px-4 py-2'
-                  : 'rounded-full bg-surface-muted px-4 py-2'
+                  ? 'rounded-full bg-primary px-5 py-2'
+                  : 'rounded-full bg-surface-muted px-5 py-2'
               }>
               <Text
                 className={filter === f.key ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
@@ -99,8 +101,10 @@ export function OrdersScreen() {
           testID="orders-list"
           data={items}
           keyExtractor={(o) => o.id}
-          renderItem={({ item }) => (
-            <OrderRow order={item} onPress={() => router.push(`/orders/${item.id}`)} />
+          renderItem={({ item, index }) => (
+            <Appear index={entrance(index)}>
+              <OrderRow order={item} onPress={() => router.push(`/orders/${item.id}`)} />
+            </Appear>
           )}
           onEndReached={() => {
             if (orders.hasNextPage && !orders.isFetchingNextPage) void orders.fetchNextPage();

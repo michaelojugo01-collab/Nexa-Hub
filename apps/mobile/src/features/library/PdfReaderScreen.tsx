@@ -189,7 +189,7 @@ export function PdfReaderScreen({ item }: { item: LibraryItem }) {
               onDisplay={() => stopTiming('first page')}
             />
             <WatermarkOverlay label={label} />
-            <View className="absolute bottom-6 self-center rounded-full bg-surface px-4 py-2">
+            <View className="absolute bottom-6 self-center rounded-full bg-surface px-5 py-2">
               <Text className="text-xs text-text-muted">Loading the rest…</Text>
             </View>
           </View>

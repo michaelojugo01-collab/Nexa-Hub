@@ -102,7 +102,7 @@ export function EarningsScreen() {
         data={noSales ? [] : items}
         keyExtractor={(t) => t.id}
         ListHeaderComponent={
-          <View className="gap-4 px-4 pb-2">
+          <View className="gap-4 px-5 pb-2">
             <FirstSaleCard summary={s} items={items} />
             <Balances summary={s} />
             <NextPayout summary={s} />
@@ -151,8 +151,8 @@ export function EarningsScreen() {
                     testID={`earnings-filter-${f}`}
                     className={
                       filter === f
-                        ? 'rounded-full bg-primary px-4 py-2'
-                        : 'rounded-full bg-surface-muted px-4 py-2'
+                        ? 'rounded-full bg-primary px-5 py-2'
+                        : 'rounded-full bg-surface-muted px-5 py-2'
                     }>
                     <Text
                       className={filter === f ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
@@ -175,7 +175,7 @@ export function EarningsScreen() {
               testID="earnings-empty"
             />
           ) : txs.isPending ? (
-            <View className="gap-2 px-4" testID="earnings-tx-loading">
+            <View className="gap-2 px-5" testID="earnings-tx-loading">
               <Skeleton className="h-14 w-full" />
               <Skeleton className="h-14 w-full" />
             </View>
@@ -187,7 +187,7 @@ export function EarningsScreen() {
             />
           ) : (
             <Text
-              className="px-4 py-6 text-center text-sm text-text-muted"
+              className="px-5 py-6 text-center text-sm text-text-muted"
               testID="earnings-tx-empty">
               {copy.earnings.emptyFilter}
             </Text>
@@ -229,7 +229,7 @@ export function EarningsScreen() {
 function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
   const { colors } = useTheme();
   return (
-    <View className="flex-row items-center gap-3 px-4 py-2">
+    <View className="flex-row items-center gap-3 px-5 py-2">
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
         accessibilityRole="button"

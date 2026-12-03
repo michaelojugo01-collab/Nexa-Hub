@@ -25,7 +25,7 @@ export function HomeHeadlines() {
       accessibilityRole="button"
       accessibilityLabel="Open analytics"
       testID="home-analytics"
-      className="mx-4 gap-2 rounded-lg border border-border bg-surface p-3 active:opacity-80">
+      className="mx-5 gap-2 rounded-lg border border-border bg-surface p-3 active:opacity-80">
       <View className="flex-row items-center justify-between">
         <Text className="text-xs font-display text-text-muted">Today in Analytics</Text>
         <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />

@@ -17,7 +17,7 @@ export function TopBar({
 }) {
   const { colors } = useTheme();
   return (
-    <View className="h-12 flex-row items-center gap-3 px-4" testID={testID}>
+    <View className="h-12 flex-row items-center gap-3 px-5" testID={testID}>
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         accessibilityRole="button"

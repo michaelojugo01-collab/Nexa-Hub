@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import {
+  Appear,
   Button,
   EmptyState,
   ErrorState,
@@ -37,7 +38,7 @@ type Tab = 'products' | 'services' | 'about';
 type Item =
   | { kind: 'header'; key: string }
   | { kind: 'tabs'; key: string }
-  | { kind: 'product'; key: string; product: ProductSummary }
+  | { kind: 'product'; key: string; product: ProductSummary; index: number }
   | { kind: 'state'; key: string; state: 'loading' | 'empty' | 'error' }
   | { kind: 'about'; key: string }
   | { kind: 'more'; key: string };
@@ -127,7 +128,7 @@ export function PublicStoreScreen() {
 function TopBar() {
   const { colors } = useTheme();
   return (
-    <View className="flex-row items-center px-4 py-2">
+    <View className="flex-row items-center px-5 py-2">
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         accessibilityRole="button"
@@ -144,7 +145,7 @@ function StoreSkeleton() {
   return (
     <View className="gap-3" testID="store-loading" accessibilityLabel="Loading store">
       <Skeleton className="h-32 w-full" />
-      <View className="gap-3 px-4">
+      <View className="gap-3 px-5">
         <Skeleton className="h-24 w-24 rounded-full" />
         <Skeleton className="h-6 w-1/2" />
         <Skeleton className="h-4 w-3/4" />
@@ -190,7 +191,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
       items.push({ kind: 'state', key: 'error', state: 'error' });
     else if (all.length === 0) items.push({ kind: 'state', key: 'empty', state: 'empty' });
     else {
-      for (const p of all) items.push({ kind: 'product', key: p.id, product: p });
+      all.forEach((p, index) => items.push({ kind: 'product', key: p.id, product: p, index }));
       if (products.isFetchingNextPage) items.push({ kind: 'more', key: 'more' });
     }
   } else if (tab === 'services') {
@@ -247,7 +248,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     }
                     testID="store-header"
                   />
-                  <View className="flex-row items-center gap-3 px-4 pt-3">
+                  <View className="flex-row items-center gap-3 px-5 pt-3">
                     {store.category ? (
                       <Text className="text-sm text-text-muted" testID="store-category">
                         {store.category.name}
@@ -273,7 +274,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                   </View>
                   {store.isOwner && asBuyer ? (
                     <Text
-                      className="mx-4 mt-3 rounded-md bg-surface-muted px-3 py-2 text-sm text-text-muted"
+                      className="mx-5 mt-3 rounded-md bg-surface-muted px-3 py-2 text-sm text-text-muted"
                       testID="store-viewing-as-buyer">
                       You’re viewing your store as a buyer sees it.
                     </Text>
@@ -283,7 +284,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
             case 'tabs':
               return (
                 <View
-                  className="mt-4 flex-row border-b border-border px-4"
+                  className="mt-4 flex-row border-b border-border px-5"
                   accessibilityRole="tablist">
                   {tabs.map((t) => (
                     <Pressable
@@ -309,7 +310,9 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
               );
             case 'product':
               return (
-                <View className="px-2 pt-4">
+                <Appear
+                  index={item.index}
+                  className={cn('pt-4', item.index % 2 === 0 ? 'pl-5 pr-1.5' : 'pl-1.5 pr-5')}>
                   <ProductCard
                     testID={`store-product-${item.product.id}`}
                     title={item.product.title}
@@ -320,7 +323,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     typeLabel={item.product.typeName}
                     featured={item.product.featured}
                   />
-                </View>
+                </Appear>
               );
             case 'more':
               return (
@@ -330,7 +333,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
               );
             case 'about':
               return (
-                <View className="gap-4 px-4 pt-4" testID="store-about">
+                <View className="gap-4 px-5 pt-4" testID="store-about">
                   <AboutRow label="About" value={store.bio ?? 'No bio yet.'} />
                   <AboutRow label="Category" value={store.category?.name ?? '—'} />
                   <AboutRow label="Member since" value={memberSince(store.createdAt)} />
@@ -340,7 +343,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
             case 'state':
               if (item.state === 'loading') {
                 return (
-                  <View className="flex-row gap-4 px-4 pt-4" testID="store-products-loading">
+                  <View className="flex-row gap-3 px-5 pt-4" testID="store-products-loading">
                     <Skeleton className="aspect-square flex-1 rounded-lg" />
                     <Skeleton className="aspect-square flex-1 rounded-lg" />
                   </View>

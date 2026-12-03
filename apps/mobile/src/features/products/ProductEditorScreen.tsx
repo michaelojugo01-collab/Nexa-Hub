@@ -250,7 +250,7 @@ function Editor({
       <Modal visible={previewing} animationType="slide" onRequestClose={() => setPreviewing(false)}>
         <ThemeScope>
           <SafeAreaView className="flex-1 bg-bg" testID="buyer-preview">
-            <View className="flex-row items-center justify-between px-4 py-2">
+            <View className="flex-row items-center justify-between px-5 py-2">
               <Text className="text-base font-display text-text">Preview as a buyer</Text>
               <Button
                 label="Close"

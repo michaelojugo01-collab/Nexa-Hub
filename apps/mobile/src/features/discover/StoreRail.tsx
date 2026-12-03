@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import type { StoreSummary } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { Text, View } from 'react-native';
@@ -18,7 +19,7 @@ export function StoreRail({ stores, onPress, testID }: Props) {
       data={stores}
       keyExtractor={(s) => s.id}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 12 }}
+      contentContainerStyle={{ paddingHorizontal: spacing[4] }}
       testID={testID}
       renderItem={({ item, index }) => (
         <View className="px-1 pb-2">

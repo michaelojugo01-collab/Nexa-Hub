@@ -319,7 +319,7 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
             here.
           </Text>
         </Hero>
-        <Card className="mx-4 gap-3">
+        <Card className="mx-5 gap-3">
           <Row
             label="Amount"
             value={formatKobo(p.amount.amountKobo)}
@@ -338,7 +338,7 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
           </View>
           <Row label="Open until" value={dateTime(p.expiresAt)} />
         </Card>
-        <View className="mx-4 flex-row gap-3 rounded-md bg-surface-muted p-3">
+        <View className="mx-5 flex-row gap-3 rounded-md bg-surface-muted p-3">
           <Ionicons name="library-outline" size={20} color={colors.text} />
           <Text className="flex-1 text-sm text-text" testID="order-pending-promise">
             We’ll add it to your library as soon as it’s confirmed, and let you know.
@@ -355,7 +355,7 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
           </View>
         )}
       </View>
-      <View className="gap-3 px-4">
+      <View className="gap-3 px-5">
         <Button
           label="Keep browsing"
           onPress={() => router.replace('/')}
@@ -399,7 +399,7 @@ function Failed({ order }: { order: Order }) {
           Your order is saved: you can try again.
         </Text>
       </Hero>
-      <View className="gap-3 px-4">
+      <View className="gap-3 px-5">
         {err ? (
           <Text className="text-center text-sm text-error" testID="order-failed-error">
             {errorMessage(err)}

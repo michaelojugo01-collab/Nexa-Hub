@@ -65,7 +65,8 @@ export function NotificationHost() {
       await setUpChannels();
       await usePushPermission.getState().refresh();
       await registerPushDevice();
-      // Opened from a notification while the app was closed.
+      // Opened from a notification while the app was closed (phones only; the web preview has no pushes).
+      if (Platform.OS === 'web') return;
       const last = await Notifications.getLastNotificationResponseAsync();
       if (alive && last && !handledColdStart) {
         handledColdStart = true;

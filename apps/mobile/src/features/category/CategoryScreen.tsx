@@ -29,7 +29,7 @@ function TopStores({ category }: { category: string }) {
   const items = stores.data?.pages[0]?.data ?? [];
   if (stores.isPending) {
     return (
-      <View className="flex-row gap-3 px-4 pb-2" testID="category-stores-loading">
+      <View className="flex-row gap-3 px-5 pb-2" testID="category-stores-loading">
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-24 w-40 rounded-lg" />
         ))}

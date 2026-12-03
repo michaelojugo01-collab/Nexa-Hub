@@ -122,7 +122,7 @@ export function ProfileScreen() {
         </Card>
       ) : null}
 
-      <Card flush className="mb-4 px-4">
+      <Card flush className="mb-4 px-5">
         <ListItem
           icon="library-outline"
           title="Library"
@@ -147,7 +147,7 @@ export function ProfileScreen() {
         />
       </Card>
 
-      <Card flush className="px-4">
+      <Card flush className="px-5">
         <ListItem
           icon="storefront-outline"
           title="Become a seller"
@@ -227,7 +227,7 @@ export function ProfileScreen() {
         />
       </Card>
 
-      <Card flush className="mt-4 px-4">
+      <Card flush className="mt-4 px-5">
         <ListItem
           icon="download-outline"
           title="Export my data"
@@ -250,7 +250,7 @@ export function ProfileScreen() {
       </Card>
 
       {__DEV__ ? (
-        <Card flush className="mt-4 px-4">
+        <Card flush className="mt-4 px-5">
           <ListItem
             icon="construct-outline"
             title="Components"

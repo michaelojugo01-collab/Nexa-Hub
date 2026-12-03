@@ -18,7 +18,7 @@ export function InsightsStrip({
   const { colors } = useTheme();
   if (!insights.length) return null;
   return (
-    <View className="gap-2 px-4 pt-3" testID="analytics-insights">
+    <View className="gap-2 px-5 pt-3" testID="analytics-insights">
       {insights.map((i) => (
         <View
           key={i.id}

@@ -5,7 +5,16 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { EmptyState, ErrorState, Input, RefreshControl, Screen, Skeleton } from '@/components';
+import {
+  Appear,
+  EmptyState,
+  ErrorState,
+  Input,
+  RefreshControl,
+  Screen,
+  Skeleton,
+} from '@/components';
+import { useEntrance } from '@/lib/motion/use-entrance';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
@@ -42,6 +51,7 @@ export function LibraryScreen() {
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 300);
   const library = useLibrary(tab, q);
+  const entrance = useEntrance(library.data !== undefined);
   const [sheetItem, setSheetItem] = useState<LibraryItem | null>(null);
   const [reportItem, setReportItem] = useState<LibraryItem | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -98,7 +108,7 @@ export function LibraryScreen() {
   } else if (!offline && library.isPending) {
     empty = (
       <View
-        className="gap-3 px-4 pt-2"
+        className="gap-3 px-5 pt-2"
         testID="library-loading"
         accessibilityLabel="Loading library">
         {[0, 1, 2, 3].map((i) => (
@@ -154,7 +164,7 @@ export function LibraryScreen() {
 
   return (
     <Screen padded={false} edges={['top']} testID="library-screen">
-      <View className="flex-row items-center gap-3 px-4 py-2">
+      <View className="flex-row items-center gap-3 px-5 py-2">
         <Pressable
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           accessibilityRole="button"
@@ -178,14 +188,14 @@ export function LibraryScreen() {
 
       {offline ? (
         <Text
-          className="mx-4 mb-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted"
+          className="mx-5 mb-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-text-muted"
           testID="library-offline-banner">
           You’re offline. Showing what’s downloaded on this phone.
         </Text>
       ) : (
         <>
           {tabs.length > 1 ? (
-            <View className="flex-row gap-2 px-4 pb-2" accessibilityRole="tablist">
+            <View className="flex-row gap-2 px-5 pb-2" accessibilityRole="tablist">
               {tabs.map((t) => (
                 <Pressable
                   key={t.key}
@@ -195,8 +205,8 @@ export function LibraryScreen() {
                   testID={`library-tab-${t.key}`}
                   className={
                     tab === t.key
-                      ? 'rounded-full bg-primary px-4 py-2'
-                      : 'rounded-full bg-surface-muted px-4 py-2'
+                      ? 'rounded-full bg-primary px-5 py-2'
+                      : 'rounded-full bg-surface-muted px-5 py-2'
                   }>
                   <Text
                     className={tab === t.key ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
@@ -207,7 +217,7 @@ export function LibraryScreen() {
             </View>
           ) : null}
           {tab === 'products' ? (
-            <View className="px-4 pb-2">
+            <View className="px-5 pb-2">
               <Input
                 label="Search your library"
                 value={search}
@@ -229,12 +239,14 @@ export function LibraryScreen() {
           testID="library-list"
           data={shown}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <LibraryItemRow
-              item={item}
-              onPress={() => open(item)}
-              onMore={offline ? undefined : () => setSheetItem(item)}
-            />
+          renderItem={({ item, index }) => (
+            <Appear index={entrance(index)}>
+              <LibraryItemRow
+                item={item}
+                onPress={() => open(item)}
+                onMore={offline ? undefined : () => setSheetItem(item)}
+              />
+            </Appear>
           )}
           onEndReached={() => {
             if (!offline && library.hasNextPage && !library.isFetchingNextPage) {

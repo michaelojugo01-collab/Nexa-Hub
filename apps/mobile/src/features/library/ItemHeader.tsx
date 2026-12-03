@@ -21,7 +21,7 @@ export function ItemHeader({
 }) {
   const { colors } = useTheme();
   return (
-    <View className="flex-row items-center gap-3 border-b border-border px-4 py-2" testID={testID}>
+    <View className="flex-row items-center gap-3 border-b border-border px-5 py-2" testID={testID}>
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/library'))}
         accessibilityRole="button"

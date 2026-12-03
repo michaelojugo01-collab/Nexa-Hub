@@ -61,7 +61,7 @@ export function PayoutsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${copy.payouts.detailTitle}, ${copy.payouts.status[item.status]}`}
               testID={`payout-row-${item.id}`}
-              className="flex-row items-center gap-3 border-b border-border px-4 py-3">
+              className="flex-row items-center gap-3 border-b border-border px-5 py-3">
               <View className="flex-1">
                 <Amount value={item.amount} testID={`payout-row-${item.id}-amount`} />
                 <Text className="text-xs text-text-muted">
@@ -116,7 +116,7 @@ export function PayoutDetailScreen() {
         )
       ) : (
         <View className="gap-4 pb-6">
-          <View className="gap-4 px-4 pt-4">
+          <View className="gap-4 px-5 pt-4">
             <Card className="gap-3">
               <View className="flex-row items-center justify-between">
                 <Amount value={p.amount} size="xl" testID="payout-detail-amount" />

@@ -22,7 +22,7 @@ export function UserProfilePlaceholderScreen() {
   let body;
   if (query.isPending) {
     body = (
-      <View className="gap-3 px-4" testID="user-loading">
+      <View className="gap-3 px-5" testID="user-loading">
         <Skeleton className="h-24 w-24 rounded-full" />
         <Skeleton className="h-6 w-1/2" />
       </View>
@@ -53,7 +53,7 @@ export function UserProfilePlaceholderScreen() {
     const profile = query.data;
     const name = profile.displayName ?? `@${profile.username}`;
     body = (
-      <View className="gap-3 px-4">
+      <View className="gap-3 px-5">
         <Avatar name={name} uri={profile.avatarUrl} size="xl" />
         <Text accessibilityRole="header" className="text-2xl font-display text-text">
           {name}

@@ -80,7 +80,7 @@ export function ProductScreen() {
     body = (
       <View className="gap-3" testID="product-loading">
         <Skeleton className="aspect-[4/3] w-full" />
-        <View className="gap-3 px-4">
+        <View className="gap-3 px-5">
           <Skeleton className="h-6 w-3/4" />
           <Skeleton className="h-6 w-1/3" />
           <Skeleton className="h-12 w-full" />
@@ -145,7 +145,8 @@ export function ProductScreen() {
               to={{ storeSlug: p.storeInfo.slug }}
               context={{ productId: p.id }}
               label={chatCopy.start.askSeller}
-              variant="ghost"
+              variant="secondary"
+              size="sm"
               testID="product-ask-seller"
             />
           ) : undefined
@@ -153,7 +154,7 @@ export function ProductScreen() {
         action={
           p.viewer?.isOwnProduct ? (
             <Text
-              className="rounded-full bg-surface-muted px-4 py-3 text-center text-body-sm text-text-muted"
+              className="rounded-full bg-surface-muted px-5 py-3 text-center text-body-sm text-text-muted"
               testID="product-own">
               This is your product
             </Text>

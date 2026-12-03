@@ -34,7 +34,7 @@ export function Block({
   testID: string;
 }) {
   return (
-    <View className="gap-3 px-4 pt-6" testID={testID}>
+    <View className="gap-3 px-5 pt-6" testID={testID}>
       <Text accessibilityRole="header" className="text-lg font-display text-text">
         {title}
       </Text>

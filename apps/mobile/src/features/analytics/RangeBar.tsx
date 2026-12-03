@@ -26,7 +26,7 @@ export function RangeBar({
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-2 px-4">
+        contentContainerClassName="gap-2 px-5">
         {RANGE_OPTIONS.map((o) => chip(o.key, o.label, key === o.key, () => setRange(o.key)))}
         {onCustom
           ? chip(
@@ -37,7 +37,7 @@ export function RangeBar({
             )
           : null}
       </ScrollView>
-      <View className="flex-row items-center justify-between px-4">
+      <View className="flex-row items-center justify-between px-5">
         <Text className="text-sm text-text-muted">Compare with the previous period</Text>
         <Toggle
           value={compare && key !== 'all'}

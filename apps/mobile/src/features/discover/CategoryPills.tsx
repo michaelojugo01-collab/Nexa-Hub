@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import type { Category } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { Pressable, Text, View } from 'react-native';
@@ -20,7 +21,7 @@ export function CategoryPills({ categories, onPress, selected, testID }: Props) 
       data={categories}
       keyExtractor={(c) => c.slug}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 12 }}
+      contentContainerStyle={{ paddingHorizontal: spacing[4] }}
       testID={testID}
       renderItem={({ item, index }) => (
         <View className="px-1">
@@ -31,7 +32,7 @@ export function CategoryPills({ categories, onPress, selected, testID }: Props) 
             accessibilityState={{ selected: selected === item.slug }}
             testID={`${testID}-${item.slug}`}
             className={cn(
-              'h-10 justify-center rounded-full border px-4 active:opacity-80',
+              'h-10 justify-center rounded-full border px-5 active:opacity-80',
               selected === item.slug ? 'border-primary bg-primary' : 'border-border bg-surface',
             )}>
             <Text
@@ -50,7 +51,7 @@ export function CategoryTiles({ categories, onPress, testID }: Omit<Props, 'sele
   const rows: Category[][] = [];
   for (let i = 0; i < categories.length; i += 2) rows.push(categories.slice(i, i + 2));
   return (
-    <View className="gap-2 px-4" testID={testID}>
+    <View className="gap-2 px-5" testID={testID}>
       {rows.map((row, r) => (
         <View key={row[0]!.slug} className="flex-row gap-2">
           {row.map((c, i) => (

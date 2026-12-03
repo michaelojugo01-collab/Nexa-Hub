@@ -124,7 +124,7 @@ function SectionMetrics({ defs, hidden }: { defs: MetricDef[]; hidden: boolean }
   const values = new Map(summary.data?.metrics.map((m) => [m.key, m]) ?? []);
   const errors = new Map(summary.data?.errors.map((e) => [e.key, e]) ?? []);
   return (
-    <View className="flex-row flex-wrap gap-2 px-4 pt-4" testID="section-metrics">
+    <View className="flex-row flex-wrap gap-2 px-5 pt-4" testID="section-metrics">
       {defs.map((def) => (
         <View key={def.key} className="flex-1 basis-40">
           <MetricWidget
@@ -198,9 +198,9 @@ function Customers({ hidden }: { hidden: boolean }) {
   const query = useAnalyticsCustomers(range);
   if (!query.data) {
     return query.isError ? (
-      <Text className="px-4 pt-6 text-sm text-error">{query.error?.message}</Text>
+      <Text className="px-5 pt-6 text-sm text-error">{query.error?.message}</Text>
     ) : (
-      <View className="px-4 pt-6">
+      <View className="px-5 pt-6">
         <Skeleton className="h-40 w-full" />
       </View>
     );

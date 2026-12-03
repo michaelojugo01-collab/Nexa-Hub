@@ -70,7 +70,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
   }
 
   const header = (
-    <View className="gap-4 px-4 pb-2 pt-4">
+    <View className="gap-4 px-5 pb-2 pt-4">
       <View className="flex-row items-center gap-2">
         <Text accessibilityRole="header" className="text-2xl font-display text-text">
           Your store
@@ -131,7 +131,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
         renderItem={({ item }) => {
           if (item.kind === 'product') {
             return (
-              <View className="px-4">
+              <View className="px-5">
                 <ProductRow
                   product={item.product}
                   onPress={() =>
@@ -154,7 +154,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
           }
           if (item.state === 'loading') {
             return (
-              <View className="gap-3 px-4 pt-3" testID="products-loading">
+              <View className="gap-3 px-5 pt-3" testID="products-loading">
                 <Skeleton className="h-14 w-full" />
                 <Skeleton className="h-14 w-full" />
               </View>
@@ -183,7 +183,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
             />
           ) : (
             <Text
-              className="px-4 py-8 text-center text-sm text-text-muted"
+              className="px-5 py-8 text-center text-sm text-text-muted"
               testID={`products-empty-${tab}`}>
               {TABS.find((t) => t.key === tab)?.empty}
             </Text>

@@ -44,7 +44,7 @@ export function LibraryItemRow({
 
   return (
     <View
-      className="flex-row items-center gap-3 border-b border-border px-4 py-3"
+      className="flex-row items-center gap-3 border-b border-border px-5 py-3"
       testID={`library-row-${item.id}`}>
       <Pressable
         onPress={onPress}

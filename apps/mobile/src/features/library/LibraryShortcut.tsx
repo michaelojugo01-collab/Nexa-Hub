@@ -23,7 +23,7 @@ export function LibraryShortcut() {
       accessibilityRole="button"
       accessibilityLabel="Open your library"
       testID="home-library"
-      className="mx-4 mb-2 flex-row items-center gap-3 rounded-lg bg-surface-muted px-4 py-3">
+      className="mx-5 mb-2 flex-row items-center gap-3 rounded-lg bg-surface-muted px-5 py-3">
       <Ionicons name="library-outline" size={22} color={colors.text} />
       <View className="flex-1">
         <Text className="text-sm font-display text-text">Your library</Text>

@@ -37,7 +37,7 @@ function DisputeList({ role }: { role: 'buyer' | 'seller' }) {
   let empty: ReactElement | null = null;
   if (list.isPending) {
     empty = (
-      <View className="gap-3 px-4 pt-2" testID={`${testID}-loading`}>
+      <View className="gap-3 px-5 pt-2" testID={`${testID}-loading`}>
         {[0, 1, 2].map((i) => (
           <Skeleton key={i} className="h-16 w-full" />
         ))}
@@ -72,7 +72,7 @@ function DisputeList({ role }: { role: 'buyer' | 'seller' }) {
         testID={`${testID}-header`}
       />
       {role === 'seller' ? (
-        <View className="flex-row gap-2 px-4 py-2" accessibilityRole="tablist">
+        <View className="flex-row gap-2 px-5 py-2" accessibilityRole="tablist">
           {TABS.map((t) => (
             <Pressable
               key={t}
@@ -82,8 +82,8 @@ function DisputeList({ role }: { role: 'buyer' | 'seller' }) {
               testID={`${testID}-tab-${t}`}
               className={
                 tab === t
-                  ? 'rounded-full bg-primary px-4 py-2'
-                  : 'rounded-full bg-surface-muted px-4 py-2'
+                  ? 'rounded-full bg-primary px-5 py-2'
+                  : 'rounded-full bg-surface-muted px-5 py-2'
               }>
               <Text className={tab === t ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
                 {copy.seller.tabs[t]}

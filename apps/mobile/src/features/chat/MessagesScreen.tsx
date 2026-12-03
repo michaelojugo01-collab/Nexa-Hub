@@ -7,6 +7,7 @@ import { useState, type ReactElement } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import {
+  Appear,
   Avatar,
   Button,
   EmptyState,
@@ -16,6 +17,7 @@ import {
   Sheet,
   Skeleton,
 } from '@/components';
+import { useEntrance } from '@/lib/motion/use-entrance';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
@@ -35,6 +37,7 @@ export function MessagesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [menu, setMenu] = useState<Conversation | null>(null);
   const items = list.data?.pages.flatMap((p) => p.data) ?? [];
+  const entrance = useEntrance(list.data !== undefined);
   const requestCount = requests.data?.pages[0]?.data.length ?? 0;
 
   const update = useMutation({
@@ -50,7 +53,7 @@ export function MessagesScreen() {
   let empty: ReactElement | null = null;
   if (list.isPending) {
     empty = (
-      <View className="gap-3 px-4 pt-2" testID="chats-loading">
+      <View className="gap-3 px-5 pt-2" testID="chats-loading">
         {[0, 1, 2, 3].map((i) => (
           <Skeleton key={i} className="h-16 w-full" />
         ))}
@@ -80,7 +83,7 @@ export function MessagesScreen() {
 
   return (
     <Screen padded={false} edges={['top']} testID="messages-screen">
-      <View className="gap-3 px-4 pb-2 pt-4">
+      <View className="gap-3 px-5 pb-2 pt-4">
         <Text accessibilityRole="header" className="text-2xl font-display text-text">
           {copy.tab.title}
         </Text>
@@ -94,8 +97,8 @@ export function MessagesScreen() {
               testID={`messages-tab-${f}`}
               className={
                 folder === f
-                  ? 'flex-row items-center gap-1 rounded-full bg-primary px-4 py-2'
-                  : 'flex-row items-center gap-1 rounded-full bg-surface-muted px-4 py-2'
+                  ? 'flex-row items-center gap-1 rounded-full bg-primary px-5 py-2'
+                  : 'flex-row items-center gap-1 rounded-full bg-surface-muted px-5 py-2'
               }>
               <Text className={folder === f ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
                 {f === 'chats' ? copy.tab.chats : copy.tab.requests}
@@ -123,12 +126,14 @@ export function MessagesScreen() {
           testID="chats-list"
           data={items}
           keyExtractor={(c) => c.id}
-          renderItem={({ item }) => (
-            <ConversationRow
-              c={item}
-              onPress={() => router.push({ pathname: '/chat/[id]', params: { id: item.id } })}
-              onLongPress={() => setMenu(item)}
-            />
+          renderItem={({ item, index }) => (
+            <Appear index={entrance(index)}>
+              <ConversationRow
+                c={item}
+                onPress={() => router.push({ pathname: '/chat/[id]', params: { id: item.id } })}
+                onLongPress={() => setMenu(item)}
+              />
+            </Appear>
           )}
           onEndReached={() => {
             if (list.hasNextPage && !list.isFetchingNextPage) void list.fetchNextPage();
@@ -191,7 +196,7 @@ function ConversationRow({
       accessibilityLabel={`${name}${unread ? `, ${c.unreadCount} unread` : ''}`}
       accessibilityHint={copy.tab.rowMenu}
       testID={`chat-row-${c.id}`}
-      className="flex-row items-center gap-3 px-4 py-3 active:opacity-80">
+      className="flex-row items-center gap-3 px-5 py-3 active:opacity-80">
       <Avatar name={name} uri={c.other.avatarUrl} size="md" />
       <View className="flex-1 gap-0.5">
         <View className="flex-row items-center gap-2">

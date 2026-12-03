@@ -15,7 +15,7 @@ export function OrderRow({ order, onPress }: { order: Order; onPress: () => void
       accessibilityRole="button"
       accessibilityLabel={`${order.item.title}, ${chip.label}`}
       testID={`order-row-${order.id}`}
-      className="flex-row items-center gap-3 border-b border-border px-4 py-3">
+      className="flex-row items-center gap-3 border-b border-border px-5 py-3">
       {order.item.imageUrl ? (
         <Image
           source={{ uri: order.item.imageUrl }}

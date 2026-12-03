@@ -70,7 +70,7 @@ export function StoreHeader({
         <ChromeGradient className="h-32 w-full" />
       )}
 
-      <View className="-mt-10 gap-3 px-4">
+      <View className="-mt-10 gap-3 px-5">
         <View className="flex-row items-end justify-between">
           <Avatar name={name} uri={avatarUrl} size="xl" ring={verified} />
           {action ?? null}

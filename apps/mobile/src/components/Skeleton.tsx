@@ -158,12 +158,26 @@ export function SkeletonListItem({ avatar = false }: { avatar?: boolean }) {
 
 /**
  * Swaps a skeleton for content with a quick crossfade. Wrap the loaded content:
- * `{query.data ? <Appear>…</Appear> : <Skeleton…/>}`.
+ * `{query.data ? <Appear>…</Appear> : <Skeleton…/>}`. With `index`, list items fade up in
+ * turn instead (only the first 6, 30 ms apart); `index={null}` shows the item with no entrance.
+ * In lists, get the index from `useEntrance()` so nothing animates while scrolling.
  */
-export function Appear({ children, className }: { children: ReactNode; className?: string }) {
+export function Appear({
+  children,
+  className,
+  index,
+}: {
+  children: ReactNode;
+  className?: string;
+  index?: number | null;
+}) {
   const m = useMotion();
   return (
-    <Animated.View entering={m.entering('fade')} className={className}>
+    <Animated.View
+      entering={
+        index === undefined ? m.entering('fade') : index === null ? undefined : m.stagger(index)
+      }
+      className={className}>
       {children}
     </Animated.View>
   );

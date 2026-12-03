@@ -10,7 +10,7 @@ export function HomeSkeleton() {
       accessible
       accessibilityLabel="Loading home"
       accessibilityState={{ busy: true }}
-      className="gap-4 px-4 pt-2">
+      className="gap-4 px-5 pt-2">
       <Skeleton className="h-5 w-40" />
       <View className="flex-row gap-3">
         {[0, 1, 2].map((i) => (

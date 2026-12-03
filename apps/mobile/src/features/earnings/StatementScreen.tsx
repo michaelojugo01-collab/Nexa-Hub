@@ -52,7 +52,7 @@ export function StatementScreen() {
   });
 
   const chip = (selected: boolean) =>
-    selected ? 'rounded-full bg-primary px-4 py-2' : 'rounded-full bg-surface-muted px-4 py-2';
+    selected ? 'rounded-full bg-primary px-5 py-2' : 'rounded-full bg-surface-muted px-5 py-2';
   const chipText = (selected: boolean) =>
     selected ? 'text-sm text-text-inverse' : 'text-sm text-text';
 

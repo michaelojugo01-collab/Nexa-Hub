@@ -26,6 +26,8 @@ type ChipProps = {
   className?: string;
   testID?: string;
   accessibilityLabel?: string;
+  /** "checkbox" for pick-several lists (announced as checked); default "button" */
+  accessibilityRole?: 'button' | 'checkbox';
 };
 
 /**
@@ -41,6 +43,7 @@ export function Chip({
   className,
   testID,
   accessibilityLabel,
+  accessibilityRole = 'button',
 }: ChipProps) {
   const { colors } = useTheme();
   const m = useMotion();
@@ -69,8 +72,12 @@ export function Chip({
           haptics.selection();
           (onRemove ?? onPress)?.();
         }}
-        accessibilityRole="button"
-        accessibilityState={{ selected, disabled }}
+        accessibilityRole={accessibilityRole}
+        accessibilityState={
+          accessibilityRole === 'checkbox'
+            ? { checked: selected, disabled }
+            : { selected, disabled }
+        }
         accessibilityLabel={accessibilityLabel ?? (onRemove ? `Remove ${label}` : label)}
         className={cn(
           'h-10 flex-row items-center gap-1.5 rounded-full border px-4',

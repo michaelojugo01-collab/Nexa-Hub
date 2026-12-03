@@ -123,7 +123,7 @@ export function ProductAnalyticsScreen() {
     const p = data.product;
     body = (
       <ScrollView contentContainerClassName="pb-10" testID="product-analytics">
-        <View className="flex-row items-center gap-3 px-4 pt-4">
+        <View className="flex-row items-center gap-3 px-5 pt-4">
           {p.imageUrl ? (
             <Image
               source={{ uri: p.imageUrl }}
@@ -143,11 +143,11 @@ export function ProductAnalyticsScreen() {
           </View>
         </View>
         {p.reason ? (
-          <Text className="px-4 pt-3 text-sm text-warning" testID="product-reason">
+          <Text className="px-5 pt-3 text-sm text-warning" testID="product-reason">
             {p.reason}
           </Text>
         ) : null}
-        <View className="flex-row flex-wrap gap-2 px-4 pt-4" testID="product-metrics">
+        <View className="flex-row flex-wrap gap-2 px-5 pt-4" testID="product-metrics">
           {data.metrics.map((m) => {
             const def = catalogue.byKey(m.key);
             if (!def) return null;

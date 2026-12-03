@@ -198,7 +198,7 @@ export function ChatScreen() {
         onInfo={() => setInfo(true)}
       />
       {!online ? (
-        <Text className="bg-warning-bg px-4 py-2 text-xs text-text" testID="chat-offline">
+        <Text className="bg-warning-bg px-5 py-2 text-xs text-text" testID="chat-offline">
           {copy.chat.offline}
         </Text>
       ) : null}
@@ -470,7 +470,7 @@ function Header({
   const { colors } = useTheme();
   return (
     <View
-      className="flex-row items-center gap-3 border-b border-border px-4 py-2"
+      className="flex-row items-center gap-3 border-b border-border px-5 py-2"
       testID="chat-header">
       <Pressable
         onPress={() => (router.canGoBack() ? router.back() : router.replace('/messages'))}

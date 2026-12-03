@@ -331,7 +331,7 @@ function BankPicker({ onPick }: { onPick: (bank: Bank) => void }) {
     [banks.data, q],
   );
   return (
-    <View className="flex-1 gap-3 px-4 pt-4">
+    <View className="flex-1 gap-3 px-5 pt-4">
       <Text accessibilityRole="header" className="text-lg font-display text-text">
         {copy.bank.chooseBank}
       </Text>

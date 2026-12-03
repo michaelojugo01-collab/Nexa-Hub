@@ -32,7 +32,7 @@ export function DownloadsScreen() {
         />
       ) : (
         <ScrollView contentContainerClassName="pb-8">
-          <Text className="px-4 py-3 text-xs text-text-muted">
+          <Text className="px-5 py-3 text-xs text-text-muted">
             Downloads are saved inside Nexa Hub only, not in your phone’s Downloads folder. Deleting
             one frees space but doesn’t give the download back.
           </Text>
@@ -44,7 +44,7 @@ export function DownloadsScreen() {
                   item={item}
                   onPress={() => router.push(`/library/${e.entitlementId}`)}
                 />
-                <Card className="mx-4 my-2">
+                <Card className="mx-5 my-2">
                   <DownloadControls item={item} testID={`downloads-${e.entitlementId}`} />
                 </Card>
               </View>

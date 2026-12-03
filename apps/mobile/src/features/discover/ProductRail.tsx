@@ -1,3 +1,4 @@
+import { spacing } from '@nexa/ui';
 import type { ProductSummary } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { View } from 'react-native';
@@ -20,7 +21,7 @@ export function ProductRail({ products, onPress, testID }: Props) {
       data={products}
       keyExtractor={(p) => p.id}
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 12 }}
+      contentContainerStyle={{ paddingHorizontal: spacing[4] }}
       testID={testID}
       renderItem={({ item, index }) => (
         <View className="w-40 px-1">

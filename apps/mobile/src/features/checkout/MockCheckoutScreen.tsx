@@ -86,7 +86,7 @@ export function MockCheckoutScreen() {
 
   return (
     <Screen padded={false} edges={['top', 'bottom']} testID="mock-checkout">
-      <View className="flex-row items-center gap-3 border-b border-border px-4 py-2">
+      <View className="flex-row items-center gap-3 border-b border-border px-5 py-2">
         <Pressable
           onPress={() => end(null)}
           accessibilityRole="button"

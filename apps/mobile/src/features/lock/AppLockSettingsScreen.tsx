@@ -122,7 +122,7 @@ export function AppLockSettingsScreen() {
           Ask for your face, fingerprint or PIN when you come back to Nexa Hub after 5 minutes away.
           Currently: <Text className="font-display text-text">{modeLabel[mode]}</Text>
         </Text>
-        <Card flush className="px-4">
+        <Card flush className="px-5">
           <ListItem
             title="Off"
             icon="lock-open-outline"

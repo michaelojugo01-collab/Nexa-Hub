@@ -19,7 +19,7 @@ export function DisputeRow({ dispute: d, onPress }: { dispute: Dispute; onPress:
       onPress={onPress}
       accessibilityRole="button"
       testID={`dispute-row-${d.id}`}
-      className="flex-row items-center gap-3 border-b border-border px-4 py-3 active:opacity-80">
+      className="flex-row items-center gap-3 border-b border-border px-5 py-3 active:opacity-80">
       <Ionicons
         name={d.kind === 'chargeback' ? 'business-outline' : 'flag-outline'}
         size={20}
