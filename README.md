@@ -215,7 +215,7 @@ product URL from the preview into WhatsApp. Run PageSpeed Insights on the same U
 Deep links (universal links / App Links), the real IDs to fill in, and testing on an Android
 dev build: [`docs/deep-links.md`](docs/deep-links.md).
 
-## Admin panel (apps/admin, F12 Part A)
+## Admin panel (apps/admin, F12 Parts A and B)
 
 Internal web app, desktop-first. Runs against the shared local mock server.
 
@@ -231,6 +231,14 @@ Sign in with password `nexa-admin`, then the code `123456`:
 `ifeoma@nexahub.ng` (finance), `ola@nexahub.ng` (super-admin). Try: switch Checkout off as
 Femi, then try to buy on the phone; suspend `@adaeze` as Kemi (type `adaeze` to confirm);
 reveal a phone number as Femi; read the audit log as Ola.
+
+Part B: as Kemi, open **Moderation** and reject “WAEC 2026 Leaked Questions…” with a note for
+the seller (Adaeze's phone shows "Not approved" and the note when the product is hers); report a
+product from Chidi's phone, then as Bisi open **Reports** and send it to moderation; as Kemi add a
+prohibited category or screening word under **Lists** (the placeholder lists say "Needs owner
+approval"); as Bisi file a name claim and decide it as Kemi (not as Bisi); as Bisi open
+**Disputes** and refund the escalated Gele case (type the order id). Screenshots:
+`docs/screenshots/f12/b1–b5`. On the shared server, Dev settings' "Admin decides" points here.
 
 **The phone on the same data:** start the app with
 `EXPO_PUBLIC_MOCK_SERVER_URL=http://<your LAN IP>:4010` (the mock server prints it). Kill

@@ -10,6 +10,8 @@ const MOCK = 4011;
 export default defineConfig({
   testDir: 'e2e',
   reporter: 'list',
+  // One shared mock server, reset before each test: run the specs one at a time.
+  workers: 1,
   use: { baseURL: `http://localhost:${PANEL}`, trace: 'off', ...devices['Desktop Chrome'] },
   webServer: [
     {

@@ -41,9 +41,11 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 ## Status (what exists, so a new session can pick up)
 
 Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition), and
-**F12 Admin panel Part A** (shared mock server, sign-in with 2 steps, roles, audit log, users and
-sellers, flags, kill switches; `docs/decisions.md` 2026-12-03). **Next: wait for the owner's review
-of Part A, then Part B** (moderation queue, prohibited categories, reports, lists, disputes console),
+**F12 Admin panel Parts A and B** (A: shared mock server, sign-in with 2 steps, roles, audit log,
+users and sellers, flags, kill switches; B: moderation queue, reports, lists (prohibited
+categories, screening words, reserved names, name claims), disputes console; `docs/decisions.md`
+2026-12-03). **Next: wait for the owner's review of Part B** (the disputes console touches refunds:
+money review before merging; the prohibited categories and screening words are placeholders),
 then Part C (payout queue, ledger explorer, two-person adjustments, featured, metrics, admin users).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
@@ -112,6 +114,12 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   need a reason, are audited, shown 60 s. The ledger is never edited from the panel (two-person
   adjustments, Part C). Never indexed; idle sign-out 15 min; no secrets, no localStorage. Tables use
   `DataTable` + `useUrlState` (state in the URL). Tests: Vitest against `createMockBackend()`.
+  Part B (`packages/mocks/src/admin/part-b.ts`): products are screened against the admin lists
+  (PROHIBITED_CATEGORY, screening words hold a listing for review); a rejected listing goes back
+  to unpublished with the moderator's note (`OwnProduct.review`, shown by the app, never
+  decided there); a new prohibited category queues live listings, never takes them down; reserved
+  names come from the admin list; a name claim is filed by one admin and decided by another;
+  Nexa decides only escalated disputes, the server refunds the full price.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform

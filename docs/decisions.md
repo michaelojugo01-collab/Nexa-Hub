@@ -2,6 +2,61 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — F12 Admin panel, Part B (front end against the mocks)
+
+The owner approved the plan ("go with your picks"). **Stop for review before Part C.** The
+disputes console touches refunds: **money review before merging.** Defaults are **not final**.
+
+1. **Contract v0.15.0** (all proposed): `/admin/v1/moderation` (list, item, approve, reject),
+   `/reports` (list, item, resolve), `/lists/prohibited-categories`, `/lists/keywords`,
+   `/lists/reserved-names`, `/name-claims` (file, decide), `/disputes` (list, case, notes,
+   decide). `OwnProduct.review` (`in_review` / `not_approved` + note). Search results say where
+   they open (`opens.section`, users / moderation / disputes) and now find products and orders.
+2. **Rejected listing:** goes back to **unpublished** with the moderator's note for the seller
+   (10–300 characters); no new product state. The seller fixes it and publishes again (screened
+   again). Approve: live, review cleared. A listing in a prohibited category can't be approved.
+3. **New prohibited category:** sellers can't pick it (PROHIBITED_CATEGORY, 400 on create/update,
+   409 on publish). Live listings in it go to the moderation queue (source `category_change`);
+   **nothing is taken down automatically**. Retiring a category frees it again.
+4. **Placeholder lists (need the owner's approval, marked in the panel):** prohibited categories
+   adult content, `food-items` (“Food items (to eat)”: physical food; the existing `food` slug is
+   the allowed Food & cooking category, so a different slug), drugs and medicines, weapons,
+   betting tips, counterfeit or pirated goods, leaked exam papers and answers, hacked accounts and
+   hacking tools, “money doubling” schemes. Screening words: leak, leaked, leaks, expo, cheat,
+   cheating, answers to / … answers for JAMB, WAEC, NECO, double your money. Whole word or phrase,
+   any case; only new and republished listings are screened.
+5. **Reports:** product (F5) and chat reports in one list, open first and oldest first. Support
+   can dismiss or send to moderation (`reports.triage`); moderators can also unpublish the
+   listing or restrict the user (`reports.act`). Sending to moderation keeps the listing live;
+   the moderator's decision closes the report (the reporter sees "reviewing", then "resolved").
+   Phone numbers and emails in reported messages and details are hidden in the panel.
+6. **Reserved names:** the admin list replaces the fixed username/store-link lists (seeded from
+   them). A claim is filed by support or a moderator with the evidence (`name_claims.file`) and
+   decided by a moderator or super-admin who did **not** file it (SELF_APPROVAL_NOT_ALLOWED);
+   an approved claim holds the name for that one user. No in-app claim screen (out of scope).
+7. **Disputes console:** everyone can read; support and super-admin decide (as in the approved
+   matrix); finance reads only. **Nexa decides escalated cases only** (the seller answers first,
+   the buyer escalates). Refund needs the order id typed; the decision note (10–500) is what
+   buyer and seller see; the server refunds the full price, removes access and adjusts the
+   seller's earnings (F8 rules unchanged). Notes are admin-only or on the timeline; **the note
+   is its own reason** in the audit log. Amounts are only formatted in the panel, never computed.
+   Chargebacks stay a Dev tool.
+8. **Roles (added to the matrix):** support: reports.view/triage, lists.view, name_claims.file,
+   disputes.view/note/decide. Moderator: moderation.view/decide, reports.view/triage/act,
+   lists.view/edit, name_claims.file/decide, disputes.view. Finance: disputes.view.
+   Super-admin: all. Sections follow (support doesn't see Moderation; finance sees Disputes).
+9. **Phone:** the editor sends PROHIBITED_CATEGORY back to Details with the server's message;
+   seller rows show "Not approved" with the note, the editor "In review" or "Not approved: …".
+   Dev settings' "Admin decides" stays on the in-process mock; on the shared mock server it
+   says to decide in the panel.
+10. **Out of scope:** AI moderation, an in-app claim screen, seller appeals, chargeback
+    decisions in the panel, Part C (payout queue, ledger, adjustments, featured, metrics, admin
+    users).
+
+Tests: mocks (matrix per role, moderation, screening, reports, lists, claims, disputes, search,
+exports), panel (Vitest, 12 new), phone (iOS + Android), Playwright: a buyer reports a listing,
+support sends it to moderation, a moderator rejects it, the seller sees the note.
+
 ## 2026-12-03 — F12 Admin panel, Part A (front end against the mocks)
 
 The owner approved the plan ("go with whichever you think is best" for the open choices).
