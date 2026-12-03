@@ -2,6 +2,68 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — F13 KYC, legal screens, data protection (front end against the mocks)
+
+The owner approved the plan ("Approved"). **Stop for review:** verification and money-related
+changes (tier limits in payouts, account deletion, the checkout allow-list) need the owner's own
+review before merging. Defaults are **not final**. Tracker: `docs/launch-readiness.md`; security
+review: `docs/app-security-review.md`.
+
+1. **Contract v0.16.0** (all proposed): `/v1/legal/documents` (+ `/{id}`, `/required`),
+   `/v1/legal/acceptances`, `/v1/me/legal-acceptances`, `/v1/me/consents`, `/v1/me/verification`
+   (+ `/tier1`, `/documents/uploads`, `/documents`, `/tier2`), `/v1/me/deletion` (+ `/cancel`),
+   the data export lifecycle, `DELETE /v1/me` with `X-Step-Up-Token`; admin `/admin/v1/kyc`
+   (list, case, approve, reject, document link, reveal). `Me.deletesAt`; `AdminUserDetail.compliance`.
+2. **Legal text only from the server, with a version.** Until the lawyer delivers, every
+   document is a v1 **DRAFT** and the app shows "DRAFT, pending legal review". Sign-up: after the
+   OTP the server answers 409 ACCEPTANCE_REQUIRED with `details.documents`; the challenge stays
+   valid and the app shows the tick-boxes (never pre-ticked), then verifies again with the
+   acceptances. Becoming a seller needs the seller agreement and prohibited items policy. A new
+   version covers the app (re-acceptance gate) until accepted or signed out; **offline, the gate
+   fails open** (the server refuses actions that need a document). Dev settings → Legal →
+   Publish v2 shows it.
+3. **Tiers (server decides; defaults):** Tier 0 phone and email, **₦50,000 in total**; Tier 1
+   BVN or NIN verified, **₦5,000,000 per calendar month** (Lagos time); Tier 2 government ID +
+   proof of address (CAC certificate optional), reviewed by a person, **no Nexa limit**. The
+   earnings notice says which. Fixtures: Adaeze Tier 1 (her Tier 2 documents are with a
+   reviewer), Tunde and Amaka Tier 0. Tier 0 earnings above the limit are held, then included
+   once verified.
+4. **One `IdentityVerifier` interface on the server** (`packages/mocks/src/compliance/identity-verifier.ts`);
+   the vendor is not chosen and the app has no vendor code. Mock test numbers (any 11 digits
+   after these prefixes are invalid): `22200000001` verified, `…002` name mismatch (against the
+   payout account name, else the profile), `…003` date-of-birth mismatch, `…004` not found,
+   `…005` already linked to another account, `…006` vendor down (not an attempt), `…007`
+   manual review. **3 failed attempts per day** (Lagos), then KYC_ATTEMPTS_EXCEEDED with
+   `retryAt`.
+5. **BVN / NIN in the app:** screen state only, cleared on blur, background and send; masked
+   after; never logged, tracked, cached (no TanStack mutation) or stored; Android FLAG_SECURE and
+   an iOS notice. The mock keeps the full number only in memory for manual review (admin reveal,
+   audited without the value, 60 s) and a one-way hash to spot reuse.
+6. **Tier 2 documents:** camera (expo-image-picker, permission asked only when tapped; the
+   camera permission text is now set) or a file (expo-document-picker); JPEG, PNG or PDF up to
+   10 MB; the single-PUT upload pattern; camera copies deleted after upload. Liveness is a
+   placeholder (vendor SDK later; ask first).
+7. **Consents:** marketing and personalisation, **both off by default**, changed one at a time.
+   **Analytics consent is a lawyer question** (not built).
+8. **Data export:** pending (~5 s in the mock) → ready (link valid **15 minutes**) → expired;
+   the app downloads into the cache, opens the share sheet and deletes the copy.
+9. **Deletion (changes the F1 behaviour):** blockers first (open orders, open disputes, unpaid
+   earnings, pending payout; each with a link), then type DELETE, then an **OTP step-up**; the
+   account is deactivated, signed out everywhere and deleted after **30 days**. **Signing in no
+   longer cancels it**: Home shows a banner with Cancel deletion (`POST /v1/me/deletion/cancel`).
+10. **Admin:** Identity checks (finance and super-admin): manual BVN/NIN cases and Tier 2
+    documents; documents open through audited 5-minute links; reject needs a note the seller
+    sees. User detail shows tier history, accepted documents (version, date, app, device),
+    consents and any scheduled deletion.
+11. **Security review quick fixes:** hosted checkout only on allowed https hosts
+    (`site.paymentCheckoutHosts`, **placeholder** Paystack/Flutterwave until the provider is
+    chosen) with our return link; `/dev` links open Home in release builds. **Before launch:**
+    keep the mock backend out of release bundles. **Owner:** Android `allowBackup`.
+12. **StepUpOtp** moved to `features/auth` (shared by the payout account change and deletion).
+
+Open questions for the owner/lawyer: the identity vendor, NDPA registration, the minimum age,
+analytics consent, liveness, Android backups, the store-listing privacy URL (needs the domain).
+
 ## 2026-12-03 — F12 Admin panel, Part B (front end against the mocks)
 
 The owner approved the plan ("go with your picks"). **Stop for review before Part C.** The

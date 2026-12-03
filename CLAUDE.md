@@ -40,11 +40,14 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 
 ## Status (what exists, so a new session can pick up)
 
-Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition), and
+Front ends done against the mocks: **F0–F11, Chat** (chat is the owner's addition), **F13** (KYC,
+legal screens, data protection; `docs/decisions.md` 2026-12-03, tracker `docs/launch-readiness.md`,
+security review `docs/app-security-review.md`; **awaiting the owner's review**: verification and
+money changes, tier limits, placeholder checkout hosts), and
 **F12 Admin panel Parts A and B** (A: shared mock server, sign-in with 2 steps, roles, audit log,
 users and sellers, flags, kill switches; B: moderation queue, reports, lists (prohibited
 categories, screening words, reserved names, name claims), disputes console; `docs/decisions.md`
-2026-12-03). **Next: wait for the owner's review of Part B** (the disputes console touches refunds:
+2026-12-03). **Next: wait for the owner's review of Part B and F13** (the disputes console touches refunds:
 money review before merging; the prohibited categories and screening words are placeholders),
 then Part C (payout queue, ledger explorer, two-person adjustments, featured, metrics, admin users).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
@@ -120,6 +123,14 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   decided there); a new prohibited category queues live listings, never takes them down; reserved
   names come from the admin list; a name claim is filed by one admin and decided by another;
   Nexa decides only escalated disputes, the server refunds the full price.
+- KYC, legal, privacy (F13): the server decides tiers, limits, verification results and which
+  documents must be accepted; the app only shows them. **BVN/NIN**: only in the Tier 1 screen's
+  state (cleared on blur, background and send), sent through `tier1-request.ts` (no TanStack
+  mutation, no react-hook-form), never logged, tracked or stored, masked afterwards,
+  `useSecureScreen` (a scan and tests check). Legal text only from the server, with a version;
+  DRAFT banner until the lawyer delivers. The identity vendor sits behind the server's
+  `IdentityVerifier` (no vendor code in the app). Deletion and payout account changes use
+  `features/auth/StepUpOtp.tsx`. Hosted checkout opens only on `site.paymentCheckoutHosts`.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform

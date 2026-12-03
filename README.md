@@ -146,6 +146,21 @@ screens to the kobo; views, taps and visitors are marked **Estimated**. **Amaka*
 (`0807 777 0000`) shows the new-store state; Dev settings → "Analytics processing" shows the
 "being prepared" state. Buy something as Chidi and it is in Adaeze's or Amaka's "Today" at once.
 
+**Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
+legal review" (the text comes from the server, never the app). Sign up with a new number: after
+the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller
+agreement and prohibited items policy. Dev settings → Legal → **Publish v2** and the app asks
+you to accept the new version before carrying on (Profile → Legal lists them all). As **Tunde**
+(`0806 666 0000`, Tier 0): Earnings says what your tier allows → Verify your identity → Tier 1
+with BVN or NIN and date of birth (any date): `22200000001` verified, `…002` name mismatch,
+`…003` date-of-birth mismatch, `…004` not found, `…005` already used, `…006` service down (not
+counted), `…007` manual review (decide it in the admin panel below, on the shared mock server); 3 failed tries a day.
+Then Tier 2: take a photo or choose a file for your ID and proof of address (CAC optional),
+Submit. **Adaeze** is Tier 1 with Tier 2 in review. Profile → Your data choices (marketing and
+personalisation, both off), Export my data (ready after ~5 s, link valid 15 min) and
+Delete account (blockers first; Adaeze has some, Amaka has none; type DELETE, then the code;
+signing in again shows the Cancel deletion banner on Home). See `docs/launch-readiness.md`.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:
@@ -215,7 +230,7 @@ product URL from the preview into WhatsApp. Run PageSpeed Insights on the same U
 Deep links (universal links / App Links), the real IDs to fill in, and testing on an Android
 dev build: [`docs/deep-links.md`](docs/deep-links.md).
 
-## Admin panel (apps/admin, F12 Parts A and B)
+## Admin panel (apps/admin, F12 Parts A and B, F13 identity checks)
 
 Internal web app, desktop-first. Runs against the shared local mock server.
 
@@ -239,6 +254,11 @@ prohibited category or screening word under **Lists** (the placeholder lists say
 approval"); as Bisi file a name claim and decide it as Kemi (not as Bisi); as Bisi open
 **Disputes** and refund the escalated Gele case (type the order id). Screenshots:
 `docs/screenshots/f12/b1–b5`. On the shared server, Dev settings' "Admin decides" points here.
+
+F13: as Femi (finance) or Ola, **Identity checks** lists manual BVN/NIN cases and Tier 2
+documents. Reveal a number or open a document (a reason, audited), approve, or reject with a note
+the seller sees. A user's page shows their tier history, accepted documents, consents and any
+scheduled deletion.
 
 **The phone on the same data:** start the app with
 `EXPO_PUBLIC_MOCK_SERVER_URL=http://<your LAN IP>:4010` (the mock server prints it). Kill
