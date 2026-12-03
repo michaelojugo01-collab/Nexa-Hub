@@ -5,9 +5,13 @@ import { AppShell } from '@/components/AppShell';
 import { NotFound, RequireSection, RequireSession } from '@/components/guards';
 import type { AdminSection } from '@nexa/api-contract';
 import { AuditLogPage } from '@/pages/AuditLogPage';
+import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { HomePage } from '@/pages/HomePage';
 import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
+import { ListsPage } from '@/pages/ListsPage';
+import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
+import { ReportDetailPage, ReportsPage } from '@/pages/ReportsPage';
 import { SignInPage } from '@/pages/SignInPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
 import { UsersPage } from '@/pages/UsersPage';
@@ -29,6 +33,13 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomePage /> },
       { path: 'users', element: section('users', <UsersPage />) },
       { path: 'users/:id', element: section('users', <UserDetailPage />) },
+      { path: 'moderation', element: section('moderation', <ModerationPage />) },
+      { path: 'moderation/:id', element: section('moderation', <ModerationItemPage />) },
+      { path: 'reports', element: section('reports', <ReportsPage />) },
+      { path: 'reports/:id', element: section('reports', <ReportDetailPage />) },
+      { path: 'lists', element: section('lists', <ListsPage />) },
+      { path: 'disputes', element: section('disputes', <DisputesPage />) },
+      { path: 'disputes/:id', element: section('disputes', <DisputeDetailPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },

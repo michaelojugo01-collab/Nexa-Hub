@@ -1,3 +1,4 @@
+import type { AdminSearchResult } from '@nexa/api-contract';
 import { useQuery } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -7,8 +8,10 @@ import { Input } from '@/components/ui/input';
 import { adminApi } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { queryKeys } from '@/lib/query-keys';
+import { SECTIONS } from '@/lib/sections';
+import { useMe } from '@/lib/use-me';
 
-/** Search across what the admin can open (users and stores in Part A). Server ranked. */
+/** Search users, stores, products and orders. Server ranked; each result says where it opens. */
 export function GlobalSearch() {
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -26,10 +29,15 @@ export function GlobalSearch() {
     enabled: q.length >= 2,
   });
 
-  const go = (id: string) => {
+  const sections = useMe().data?.sections ?? [];
+  // Only results that open a section this admin has (the server checks again).
+  const shown = (results.data?.data ?? []).filter((r) => sections.includes(r.opens.section));
+
+  const go = (r: AdminSearchResult) => {
     setOpen(false);
     setText('');
-    navigate(`/users/${encodeURIComponent(id)}`);
+    const path = SECTIONS.find((s) => s.key === r.opens.section)?.path ?? '/users';
+    navigate(`${path}/${encodeURIComponent(r.opens.id)}`);
   };
 
   return (
@@ -52,7 +60,7 @@ export function GlobalSearch() {
         onBlur={() => window.setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') setOpen(false);
-          if (e.key === 'Enter' && results.data?.data[0]) go(results.data.data[0].id);
+          if (e.key === 'Enter' && shown[0]) go(shown[0]);
         }}
         data-testid="global-search"
       />
@@ -65,10 +73,10 @@ export function GlobalSearch() {
             <p className="px-2 py-1.5 text-sm text-text-muted">Searching…</p>
           ) : results.error ? (
             <p className="px-2 py-1.5 text-sm text-error">{errorMessage(results.error)}</p>
-          ) : !results.data?.data.length ? (
+          ) : !shown.length ? (
             <p className="px-2 py-1.5 text-sm text-text-muted">No matches.</p>
           ) : (
-            results.data.data.map((r) => (
+            shown.map((r) => (
               <button
                 key={`${r.kind}-${r.id}`}
                 type="button"
@@ -76,7 +84,7 @@ export function GlobalSearch() {
                 aria-selected={false}
                 className="flex w-full flex-col items-start rounded-sm px-2 py-1.5 text-left hover:bg-surface-muted"
                 onMouseDown={(e) => e.preventDefault()}
-                onClick={() => go(r.id)}
+                onClick={() => go(r)}
                 data-testid={`global-search-${r.kind}-${r.id}`}>
                 <span className="text-sm font-medium text-text">{r.label}</span>
                 <span className="text-xs text-text-muted">{r.detail}</span>

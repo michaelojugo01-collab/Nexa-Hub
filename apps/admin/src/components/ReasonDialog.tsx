@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ADMIN_REASON_MAX, ADMIN_REASON_MIN } from '@nexa/api-contract';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
@@ -19,21 +19,37 @@ export type ReasonDialogProps = {
   destructive?: boolean;
   /** The most serious actions: type this exactly to enable the button. */
   typedConfirmation?: string;
+  /** A second text the other side reads (the seller's note, a dispute decision note). */
+  note?: { label: string; placeholder: string; min: number; max: number };
   /** Throws the server's ApiError on failure (shown in the dialog). */
-  onConfirm: (reason: string) => Promise<unknown>;
+  onConfirm: (reason: string, note: string) => Promise<unknown>;
+  /** Extra content above the reason (what is being decided). */
+  children?: ReactNode;
   /** STALE_VERSION: reload the record (the dialog offers it). */
   onStale?: () => void;
   testId: string;
 };
 
-const schema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(ADMIN_REASON_MIN, `Add a reason of at least ${ADMIN_REASON_MIN} characters.`)
-    .max(ADMIN_REASON_MAX, `Keep the reason under ${ADMIN_REASON_MAX} characters.`),
-  typed: z.string(),
-});
+const reasonSchema = z
+  .string()
+  .trim()
+  .min(ADMIN_REASON_MIN, `Add a reason of at least ${ADMIN_REASON_MIN} characters.`)
+  .max(ADMIN_REASON_MAX, `Keep the reason under ${ADMIN_REASON_MAX} characters.`);
+
+function schemaFor(note: ReasonDialogProps['note']) {
+  return z.object({
+    reason: reasonSchema,
+    typed: z.string(),
+    note: note
+      ? z
+          .string()
+          .trim()
+          .min(note.min, `Write at least ${note.min} characters.`)
+          .max(note.max, `Keep it under ${note.max} characters.`)
+      : z.string(),
+  });
+}
+type FormValues = z.infer<ReturnType<typeof schemaFor>>;
 
 /**
  * Every changing action goes through here: a required reason (it goes in the audit log) and,
@@ -53,19 +69,20 @@ export function ReasonDialog(props: ReasonDialogProps) {
 function ReasonForm(props: ReasonDialogProps) {
   const { onOpenChange, typedConfirmation, testId } = props;
   const [serverError, setServerError] = useState<unknown>(null);
-  const form = useForm<z.infer<typeof schema>>({
+  const [schema] = useState(() => schemaFor(props.note));
+  const form = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { reason: '', typed: '' },
+    defaultValues: { reason: '', typed: '', note: '' },
   });
   const typed = useWatch({ control: form.control, name: 'typed' });
 
   const typedOk = !typedConfirmation || typed.trim() === typedConfirmation;
   const stale = errorCode(serverError) === 'STALE_VERSION';
 
-  const submit = form.handleSubmit(async ({ reason }) => {
+  const submit = form.handleSubmit(async ({ reason, note }) => {
     setServerError(null);
     try {
-      await props.onConfirm(reason.trim());
+      await props.onConfirm(reason.trim(), note.trim());
       onOpenChange(false);
     } catch (e) {
       setServerError(e);
@@ -74,6 +91,24 @@ function ReasonForm(props: ReasonDialogProps) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+      {props.children}
+      {props.note ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor={`${testId}-note`}>{props.note.label}</Label>
+          <Textarea
+            id={`${testId}-note`}
+            data-testid={`${testId}-note`}
+            aria-invalid={!!form.formState.errors.note}
+            placeholder={props.note.placeholder}
+            {...form.register('note')}
+          />
+          {form.formState.errors.note ? (
+            <p className="text-sm text-error" data-testid={`${testId}-note-error`}>
+              {form.formState.errors.note.message}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${testId}-reason`}>Reason (goes in the audit log)</Label>
         <Textarea

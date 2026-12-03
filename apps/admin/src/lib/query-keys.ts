@@ -1,4 +1,12 @@
-import type { AdminUsersQuery, AuditLogQuery } from '@nexa/api-contract';
+import type {
+  AdminDisputesQuery,
+  AdminReportsQuery,
+  AdminUsersQuery,
+  AuditLogQuery,
+  ModerationQuery,
+  NameClaimsQuery,
+  ReservedNamesQuery,
+} from '@nexa/api-contract';
 
 /** All admin query keys. Prefix ['admin'] is cleared on sign-out. */
 export const queryKeys = {
@@ -10,4 +18,14 @@ export const queryKeys = {
   flags: ['admin', 'flags'] as const,
   killSwitches: ['admin', 'kill-switches'] as const,
   audit: (query: AuditLogQuery) => ['admin', 'audit', query] as const,
+  moderation: (query: ModerationQuery) => ['admin', 'moderation', 'list', query] as const,
+  moderationItem: (id: string) => ['admin', 'moderation', 'detail', id] as const,
+  reports: (query: AdminReportsQuery) => ['admin', 'reports', 'list', query] as const,
+  report: (id: string) => ['admin', 'reports', 'detail', id] as const,
+  prohibitedCategories: ['admin', 'lists', 'categories'] as const,
+  keywords: ['admin', 'lists', 'keywords'] as const,
+  reservedNames: (query: ReservedNamesQuery) => ['admin', 'lists', 'reserved', query] as const,
+  nameClaims: (query: NameClaimsQuery) => ['admin', 'lists', 'claims', query] as const,
+  disputes: (query: AdminDisputesQuery) => ['admin', 'disputes', 'list', query] as const,
+  dispute: (id: string) => ['admin', 'disputes', 'detail', id] as const,
 };
