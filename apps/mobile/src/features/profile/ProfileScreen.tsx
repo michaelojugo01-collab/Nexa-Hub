@@ -18,10 +18,12 @@ import { logout } from '@/lib/auth/session';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useThemePreference } from '@/theme/theme-preference';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
 
+import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { BecomeSellerSheet } from './BecomeSellerSheet';
 import { isSeller } from './is-seller';
 import { useMe } from './use-me';
@@ -42,6 +44,8 @@ export function ProfileScreen() {
   const localAvatarUri = useAuthStore((s) => s.localAvatarUri);
   const [sellerSheet, setSellerSheet] = useState(false);
   const [logoutSheet, setLogoutSheet] = useState(false);
+  const [appearanceSheet, setAppearanceSheet] = useState(false);
+  const themePreference = useThemePreference((s) => s.preference);
   const [loggingOut, setLoggingOut] = useState(false);
   const user = me.data;
 
@@ -194,6 +198,13 @@ export function ProfileScreen() {
           testID="profile-privacy"
         />
         <ListItem
+          icon="contrast-outline"
+          title="Appearance"
+          subtitle={appearanceLabels[themePreference]}
+          onPress={() => setAppearanceSheet(true)}
+          testID="profile-appearance"
+        />
+        <ListItem
           icon="lock-closed-outline"
           title="App lock"
           onPress={() => router.push('/account/app-lock')}
@@ -245,6 +256,7 @@ export function ProfileScreen() {
       ) : null}
 
       <BecomeSellerSheet visible={sellerSheet} onClose={() => setSellerSheet(false)} />
+      <AppearanceSheet visible={appearanceSheet} onClose={() => setAppearanceSheet(false)} />
 
       <Sheet
         visible={logoutSheet}

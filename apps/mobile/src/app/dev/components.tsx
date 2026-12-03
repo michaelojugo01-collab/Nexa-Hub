@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   Avatar,
@@ -20,8 +20,10 @@ import {
   StoreHeader,
   Toast,
 } from '@/components';
+import { DesignTab } from '@/features/dev/design/DesignTab';
+import { cn } from '@/lib/cn';
 import { toast } from '@/stores/toast-store';
-import { useTheme } from '@/theme/ThemeProvider';
+import { ThemeProvider, useResolvedThemeName, useTheme } from '@/theme/ThemeProvider';
 
 const SAMPLE_IMAGE = 'https://picsum.photos/seed/nexa-ankara/600/600';
 
@@ -40,16 +42,94 @@ function Label({ children }: { children: string }) {
   return <Text className="text-xs uppercase text-text-subtle">{children}</Text>;
 }
 
-/** Dev-only gallery: every component in every state. Not reachable in production builds. */
+function Segment<T extends string>({
+  options,
+  value,
+  onChange,
+  testID,
+}: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+  testID: string;
+}) {
+  return (
+    <View className="flex-1 flex-row rounded-full bg-surface-muted p-1" accessibilityRole="tablist">
+      {options.map((o) => {
+        const selected = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            testID={`${testID}-${o.value}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(o.value)}
+            className={cn(
+              'min-h-10 flex-1 items-center justify-center rounded-full',
+              selected && 'bg-primary',
+            )}>
+            <Text
+              className={cn(
+                'font-display text-label',
+                selected ? 'text-text-inverse' : 'text-text-muted',
+              )}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const TABS = [
+  { value: 'design', label: 'Design' },
+  { value: 'components', label: 'Components' },
+] as const;
+const THEMES = [
+  { value: 'dark', label: 'Dark' },
+  { value: 'light', label: 'Light' },
+] as const;
+
+/**
+ * Dev-only gallery: the design tokens (Design) and every component in every state
+ * (Components), previewed in dark or light. Not reachable in production builds.
+ */
 export default function ComponentsGallery() {
-  const { colors } = useTheme();
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [following, setFollowing] = useState(false);
+  const [tab, setTab] = useState<'design' | 'components'>('design');
+  const [preview, setPreview] = useState<'dark' | 'light'>(useResolvedThemeName());
 
   if (!__DEV__) return <Redirect href="/" />;
 
   return (
-    <Screen scroll edges={[]} testID="components-gallery">
+    <ThemeProvider name={preview}>
+      <Screen scroll edges={[]} testID="components-gallery">
+        <View className="gap-3 pt-4">
+          <View className="flex-row">
+            <Segment options={TABS} value={tab} onChange={setTab} testID="gallery-tab" />
+          </View>
+          <View className="flex-row">
+            <Segment
+              options={THEMES}
+              value={preview}
+              onChange={setPreview}
+              testID="gallery-theme"
+            />
+          </View>
+        </View>
+        {tab === 'design' ? <DesignTab /> : <ComponentsTab />}
+      </Screen>
+    </ThemeProvider>
+  );
+}
+
+function ComponentsTab() {
+  const { colors } = useTheme();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [following, setFollowing] = useState(false);
+
+  return (
+    <View testID="components-tab">
       <Section title="Button">
         <Label>Variants</Label>
         <Button label="Primary" testID="btn-primary" />
@@ -281,6 +361,6 @@ export default function ComponentsGallery() {
           This page is itself a Screen (safe-area wrapper with scroll).
         </Text>
       </Section>
-    </Screen>
+    </View>
   );
 }
