@@ -2,6 +2,90 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-03 — F12 Admin panel, Part A (front end against the mocks)
+
+The owner approved the plan ("go with whichever you think is best" for the open choices).
+Part A only; **stop for review before Part B.** Defaults below are **not final**.
+
+1. **Where:** `apps/admin`, a separate web app (Vite + React + TypeScript strict + React
+   Router), desktop-first, not Next.js: nothing is public, so server rendering buys nothing.
+   Libraries added (approved): react-router, @tanstack/react-table v9, @tanstack/react-query,
+   react-hook-form + zod + @hookform/resolvers, Radix primitives (dialog, dropdown-menu,
+   switch, checkbox, label, slot) with shadcn-style components written in the repo,
+   class-variance-authority, clsx, tailwind-merge, lucide-react; dev: vite, vitest, jsdom,
+   Testing Library, Playwright 1.63.0. `jiti` (packages/mocks, dev) runs the mock server.
+   Same colour tokens and Tailwind preset as the app (`@nexa/ui`).
+2. **Shared local mock server:** `pnpm mock:server` (port 4010, all interfaces) serves the
+   same handlers as the in-process mock (`createMockBackend()`, used by the app, the server
+   and tests). `POST /__mock/reset`, `GET/PUT /__mock/settings` (delay, failure rate, dropped
+   connections, the Dev settings switches). The phone uses it with
+   `EXPO_PUBLIC_MOCK_SERVER_URL=http://<LAN IP>:4010`; the panel with `VITE_API_URL`.
+   **Limits in shared mode:** file uploads, the pretend checkout page and the Dev settings
+   tools still need the in-process mock (they talk to the pretend servers directly). State is
+   in memory: restart or reset to go back to the fixtures.
+3. **Contract (v0.14.0):** `/admin/v1` under the `Admin` tag, its own `adminBearer` scheme.
+   Spec endpoints: users (list, detail, restrict, suspend, reinstate), flags, kill switches.
+   **Proposed:** sign-in, two-step, sign-out, `me`, global search, reveal, audit log,
+   exports, and the app's `GET /v1/flags`. Error codes with examples: FORBIDDEN_ROLE,
+   REASON_REQUIRED, SELF_APPROVAL_NOT_ALLOWED (used in Part C), ALREADY_DECIDED,
+   STALE_VERSION, SESSION_EXPIRED, TWO_STEP_REQUIRED, plus INVALID_CREDENTIALS,
+   TWO_STEP_INVALID, TWO_STEP_EXPIRED, INVALID_STATE. App errors added: ACCOUNT_SUSPENDED and
+   SIGNUPS_DISABLED (sign-in), ACCOUNT_RESTRICTED, PUBLISHING_DISABLED, UPLOADS_DISABLED.
+4. **Permission matrix (proposal approved; the server enforces it, the panel only hides):**
+
+   | Permission                        | Support | Moderator | Finance | Super-admin |
+   | --------------------------------- | :-----: | :-------: | :-----: | :---------: |
+   | View users and sellers (masked)   |    ✓    |     ✓     |    ✓    |      ✓      |
+   | Restrict                          |    ✓    |     ✓     |         |      ✓      |
+   | Suspend                           |         |     ✓     |         |      ✓      |
+   | Reveal phone / email              |         |           |    ✓    |      ✓      |
+   | Reveal bank account               |         |           |    ✓    |      ✓      |
+   | View flags / kill switches        |    ✓    |     ✓     |    ✓    |      ✓      |
+   | Change flags                      |         |           |         |      ✓      |
+   | Checkout and payouts switches     |         |           |    ✓    |      ✓      |
+   | Publishing and uploads switches   |         |     ✓     |         |      ✓      |
+   | Sign-ups switch                   |         |           |         |      ✓      |
+   | Audit log                         |   own   |    own    |   own   |     all     |
+   | CSV export (audited)              |    ✓    |     ✓     |    ✓    |      ✓      |
+
+   Reinstating needs the permission that set the status (restrict or suspend).
+5. **Every change** needs a reason (10–500 characters after trimming) and the record's
+   `expectedVersion` (STALE_VERSION otherwise; the dialog offers Reload). Every action writes
+   an audit entry (who, role, action, target, before → after, reason, time); sign-ins, reveals
+   and exports too. Revealed values are never written to the audit log. Suspending a user and
+   switching a kill switch off also need the name typed (username / switch name).
+6. **Personal data** is masked (`+234 ••• ••• 4567`, `a•••@example.com`, `•••• 6789`). A
+   reveal needs a reason, is audited and is shown for 60 seconds. Support can't reveal.
+   Exports mask personal data and defuse spreadsheet formulas; at most 10,000 rows.
+7. **Sessions (mock, not final):** password then a 6-digit code (always two steps; mock code
+   `123456`). Idle sign-out after **15 minutes** with a warning 60 seconds before (only "Stay
+   signed in" keeps the session once warned); the server also expires idle sessions, and ends
+   any session after 12 hours. 5 wrong passwords lock the email for 15 minutes. The token is
+   kept in memory and this tab's sessionStorage (mock only; production: an httpOnly cookie).
+   Never localStorage (a test scans for it).
+8. **Never indexed:** `<meta name="robots" content="noindex…">`, `robots.txt` Disallow all,
+   `X-Robots-Tag` from the dev/preview server and the mock server. Hosting must send the
+   header too.
+9. **Kill switches:** checkout and payouts (spec), sign-ups, publishing and uploads
+   (**proposed**, marked in the panel). They reach the app through the server: F6 shows
+   CHECKOUT_DISABLED and F7 PAYOUTS_DISABLED (checked, unchanged); F1 now shows
+   SIGNUPS_DISABLED to new numbers only (existing users still sign in); F4 shows
+   PUBLISHING_DISABLED and UPLOADS_DISABLED. Payouts uses the earnings server's existing
+   switch, so the Dev settings switch and the panel agree.
+10. **Flags:** the app now asks `GET /v1/flags` (every 5 minutes and on start). Order: a Dev
+    settings override, then the server, then the built-in defaults. 11 flags, the same keys as
+    `defaultFlags`.
+11. **Tables:** server paging (cursor + total), sort, filters, page and hidden columns in the
+    URL, a column picker, audited CSV export; loading, empty, no-match (Clear filters), error
+    and offline states. Users: 140 extra directory-only people (mock) plus the five logins.
+12. **Mock gaps (Part A):** suspending doesn't yet hide the user's store or products from
+    the public lists; restricting blocks publishing and uploads only (chat later). The Dev
+    settings checkout switch and the admin one are OR'ed. Global search covers users and
+    stores only (orders and products come with Parts B/C).
+13. **Not in Part A:** moderation, reports, lists, disputes console (Part B); payout queue,
+    ledger explorer, adjustments, featured, metrics, admin users (Part C). Home shows the
+    sections only (metrics in Part C).
+
 ## 2026-12-03 — Status: F10 and F11 published to the default branch; F12 not started
 
 1. **Published (owner's request):** F10 (search and discovery), the F7 sale-lookup fix, the

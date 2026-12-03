@@ -168,9 +168,10 @@ In **Expo Go** the scheme is Expo Go's own, so use the URL the dev server prints
 | Command             | What it does                                                   |
 | ------------------- | -------------------------------------------------------------- |
 | `pnpm dev`          | Start the Expo dev server                                      |
+| `pnpm mock:server`  | Shared local mock server on :4010 (phone over LAN + admin)     |
 | `pnpm lint`         | ESLint across all packages                                     |
 | `pnpm typecheck`    | TypeScript across all packages                                 |
-| `pnpm test`         | Jest tests                                                     |
+| `pnpm test`         | Jest and Vitest tests (app, web, admin, mocks)                 |
 | `pnpm generate:api` | Regenerate API types from `packages/api-contract/openapi.yaml` |
 | `pnpm format`       | Prettier                                                       |
 
@@ -180,7 +181,8 @@ In **Expo Go** the scheme is Expo Go's own, so use the URL the dev server prints
 apps/mobile            Expo app (src/app = routes, src/components = the 15 core components,
                        src/features = screen code)
 apps/web               Next.js public pages: /{store}, /{store}/{product}, /@{user} (F3)
-apps/api|admin         not started
+apps/admin             Admin panel (F12): Vite + React, desktop-first, never indexed
+apps/api               not started
 packages/api-contract  openapi.yaml, generated types, typed client, shared rules
 packages/mocks         mock backend: fixtures + fake API, used by the app, the web and tests
 packages/ui            design tokens, Tailwind preset, formatKobo
@@ -212,6 +214,31 @@ product URL from the preview into WhatsApp. Run PageSpeed Insights on the same U
 
 Deep links (universal links / App Links), the real IDs to fill in, and testing on an Android
 dev build: [`docs/deep-links.md`](docs/deep-links.md).
+
+## Admin panel (apps/admin, F12 Part A)
+
+Internal web app, desktop-first. Runs against the shared local mock server.
+
+```bash
+pnpm mock:server                      # terminal 1: http://localhost:4010 (and your LAN IP)
+pnpm --filter @nexa/admin dev         # terminal 2: http://localhost:5174
+pnpm --filter @nexa/admin test        # Vitest (also run by pnpm test)
+pnpm --filter @nexa/admin test:e2e    # Playwright: starts its own mock server and panel
+```
+
+Sign in with password `nexa-admin`, then the code `123456`:
+`bisi@nexahub.ng` (support), `kemi@nexahub.ng` (moderator), `femi@nexahub.ng` and
+`ifeoma@nexahub.ng` (finance), `ola@nexahub.ng` (super-admin). Try: switch Checkout off as
+Femi, then try to buy on the phone; suspend `@adaeze` as Kemi (type `adaeze` to confirm);
+reveal a phone number as Femi; read the audit log as Ola.
+
+**The phone on the same data:** start the app with
+`EXPO_PUBLIC_MOCK_SERVER_URL=http://<your LAN IP>:4010` (the mock server prints it). Kill
+switches, flags and suspensions made in the panel then reach the phone. Uploads, the pretend
+checkout page and the Dev settings tools still need the in-process mock (leave the variable
+unset). Reset everything: Dev settings → Reset, or `curl -X POST localhost:4010/__mock/reset`.
+Mock server settings: `MOCK_PORT`, `MOCK_DELAY_MS`, `MOCK_FAILURE_RATE`, `MOCK_DROP_RATE`,
+`MOCK_CATALOGUE_SIZE`, or `PUT /__mock/settings` while it runs.
 
 ## Builds (EAS, iOS and Android)
 

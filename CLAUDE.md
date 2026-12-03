@@ -11,7 +11,8 @@ and `packages/api-contract/openapi.yaml`. Never invent features or endpoints. De
 | ------------------------ | ------------------------------------------------------------------------------------------ |
 | `apps/mobile`            | Expo + TypeScript (strict) + Expo Router. Routes in `src/app/`, everything else outside it |
 | `apps/web`               | Next.js public pages (F3): read-only, server-rendered, no checkout or sign-in              |
-| `apps/api`, `apps/admin` | Not started                                                                                |
+| `apps/admin`             | Admin panel (F12): Vite + React + React Router, desktop-first, never indexed               |
+| `apps/api`               | Not started                                                                                |
 | `packages/api-contract`  | `openapi.yaml` → generated types (`src/generated/`) + thin typed client + shared rules     |
 | `packages/mocks`         | Mock backend (fixtures, fake API), shared by the app, the web and tests                    |
 | `packages/ui`            | Design tokens (colours, spacing, radius, type) + Tailwind preset + `formatKobo`            |
@@ -25,9 +26,13 @@ expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-b
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
-autoprefixer), vitest, @playwright/test. **No new libraries without asking first.**
+autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
+@tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
+class-variance-authority, clsx, tailwind-merge, lucide-react, vite, jsdom, Testing Library; `jiti`
+runs the mock server. **No new libraries without asking first.**
 
-Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`.
+Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`,
+`pnpm mock:server` (shared mock on :4010; the admin panel: `pnpm --filter @nexa/admin dev`).
 Add app packages with `npx expo install <pkg>` inside `apps/mobile` (in the cloud container the proxy
 blocks Expo's version API: use `EXPO_OFFLINE=1 npx expo install <pkg>`, which uses the SDK's
 bundled versions). Typed routes (`apps/mobile/.expo/types/router.d.ts`, gitignored) are regenerated
@@ -35,9 +40,11 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 
 ## Status (what exists, so a new session can pick up)
 
-Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition).
-Next: **F12 Admin panel** (`apps/admin`, not started; brief of 2026-12-03 summarised in
-`docs/decisions.md`): show the plan and wait for approval, then build Part A only and stop.
+Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition), and
+**F12 Admin panel Part A** (shared mock server, sign-in with 2 steps, roles, audit log, users and
+sellers, flags, kill switches; `docs/decisions.md` 2026-12-03). **Next: wait for the owner's review
+of Part A, then Part B** (moderation queue, prohibited categories, reports, lists, disputes console),
+then Part C (payout queue, ledger explorer, two-person adjustments, featured, metrics, admin users).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
@@ -98,6 +105,13 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   → `lib/events/queue.ts` (POST /v1/events, no personal data); pass `src` when opening a
   product or store. Charts: react-native-gifted-charts inside `ChartFrame` (server summary +
   "View as table"); Jest uses a stand-in chart.
+- Admin (F12): `/admin/v1` (tag Admin). The server enforces the role on every call (FORBIDDEN_ROLE);
+  the panel only hides what `me.permissions`/`me.sections` don't allow and never compares role
+  names (a scan checks). Every change takes a reason (10–500) and `expectedVersion`, through
+  `ReasonDialog` (typed name for the most serious), and is audited. Personal data masked; reveals
+  need a reason, are audited, shown 60 s. The ledger is never edited from the panel (two-person
+  adjustments, Part C). Never indexed; idle sign-out 15 min; no secrets, no localStorage. Tables use
+  `DataTable` + `useUrlState` (state in the URL). Tests: Vitest against `createMockBackend()`.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform
@@ -141,8 +155,9 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   status screen (`/orders/[id]/status`). Open orders are kept and re-checked (`open-orders.ts`);
   push (F9) calls `handleOrderUpdate(orderId)`. Analytics through `lib/analytics.ts`.
 - Mocks: one pretend server per area in `packages/mocks/src/<area>/server.ts` (auth, stores,
-  products, library, orders, earnings, disputes, notifications, chat, search), wired in
-  `apps/mobile/src/lib/api/client.ts` and reset together with the auth mock. Fixtures with
+  products, library, orders, earnings, disputes, notifications, chat, search, analytics, admin),
+  wired once in `createMockBackend()` (`packages/mocks/src/backend.ts`; used by
+  `apps/mobile/src/lib/api/client.ts`, the shared mock server and tests) and reset together with the auth mock. Fixtures with
   relative dates live in `packages/mocks/src/fixtures/` (F8 orders: `refunds.ts`). Dev settings
   has tools per area (advance time, payouts, admin decides, chargebacks, notification log, chat
   replies). `packages/mocks` has its own Vitest tests for the rules.
