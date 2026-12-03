@@ -35,10 +35,7 @@ export function CategoryPills({ categories, onPress, selected, testID }: Props) 
               selected === item.slug ? 'border-primary bg-primary' : 'border-border bg-surface',
             )}>
             <Text
-              className={cn(
-                'text-sm',
-                selected === item.slug ? 'text-text-inverse' : 'text-text',
-              )}>
+              className={cn('text-sm', selected === item.slug ? 'text-text-inverse' : 'text-text')}>
               {item.name}
             </Text>
           </Pressable>

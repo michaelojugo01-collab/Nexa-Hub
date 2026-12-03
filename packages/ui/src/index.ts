@@ -8,6 +8,6 @@ export { spacing, radius, layout } from './spacing';
 export { ACCENT_MIN_SIZE, fontFamily, fontFiles, fontSize, typeScale } from './typography';
 export type { TypeStyle, TypeVariant } from './typography';
 export { cssEasing, duration as motionDuration, easing, motion, spring } from './motion';
-export { contrastPairs, contrastRatio, contrastTable } from './contrast';
+export { contrastPairs, contrastRatio, contrastTable, onChromeGradientRatio } from './contrast';
 export * from './money';
 export * from './duration';

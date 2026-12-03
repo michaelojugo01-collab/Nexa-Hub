@@ -21,6 +21,7 @@ import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
 import { useLockStore } from '@/stores/lock-store';
 import { ThemeProvider, useResolvedThemeName } from '@/theme/ThemeProvider';
+import { stackOptions } from '@/theme/stack-options';
 import { useWebFonts } from '@/theme/use-web-fonts';
 import { config } from '@/lib/config';
 import { startEventQueue } from '@/lib/events/queue';
@@ -58,9 +59,8 @@ export default function RootLayout() {
           <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
+              ...stackOptions(themes[themeName]),
               headerShown: false,
-              // No white flash behind screens in dark mode.
-              contentStyle: { backgroundColor: themes[themeName].colors.bg },
             }}>
             <Stack.Protected guard={signedIn && !onboarding}>
               <Stack.Screen name="(tabs)" />

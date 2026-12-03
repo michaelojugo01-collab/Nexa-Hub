@@ -31,6 +31,7 @@ export const contrastPairs: { fg: Role; bg: Role; min: 3 | 4.5; use: string }[] 
   { fg: 'textInverse', bg: 'primary', min: 4.5, use: 'primary button label' },
   { fg: 'textInverse', bg: 'primaryPressed', min: 4.5, use: 'pressed primary button' },
   { fg: 'text', bg: 'accentMuted', min: 4.5, use: 'selected chip' },
+  { fg: 'onChrome', bg: 'accent', min: 4.5, use: 'chrome badge label (darkest flat chrome)' },
   ...(['success', 'warning', 'error', 'info'] as const).flatMap((s) => [
     { fg: s, bg: `${s}Bg` as Role, min: 4.5 as const, use: `${s} banner text` },
     { fg: s, bg: 'surface' as Role, min: 4.5 as const, use: `${s} text` },
@@ -41,6 +42,12 @@ export const contrastPairs: { fg: Role; bg: Role; min: 3 | 4.5; use: string }[] 
   { fg: 'borderStrong', bg: 'bg', min: 3, use: 'input outline, secondary button' },
   { fg: 'borderStrong', bg: 'surface', min: 3, use: 'input outline, secondary button' },
 ];
+
+/** Text on the chrome gradient: checked against its darkest stop. */
+export function onChromeGradientRatio(theme: ThemeName) {
+  const { colors, gradients } = themes[theme];
+  return Math.min(...gradients.chrome.colors.map((c) => contrastRatio(colors.onChrome, c)));
+}
 
 export function contrastTable(theme: ThemeName) {
   const colors = themes[theme].colors;

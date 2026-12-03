@@ -32,9 +32,7 @@ export function AddMetricSheet({
           if (!metrics.length) return null;
           return (
             <View key={section.key} className="pb-3">
-              <Text
-                accessibilityRole="header"
-                className="pb-1 pt-2 text-sm font-display text-text">
+              <Text accessibilityRole="header" className="pb-1 pt-2 text-sm font-display text-text">
                 {section.title}
               </Text>
               {metrics.map((m) => {

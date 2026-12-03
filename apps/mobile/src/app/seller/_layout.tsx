@@ -1,8 +1,11 @@
 import { Stack } from 'expo-router';
 
+import { useStackOptions } from '@/theme/stack-options';
+
 export default function SellerLayout() {
+  const options = useStackOptions();
   return (
-    <Stack screenOptions={{ headerShown: true, headerBackTitle: 'Back' }}>
+    <Stack screenOptions={{ ...options, headerShown: true, headerBackTitle: 'Back' }}>
       <Stack.Screen name="setup" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="published" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="edit" options={{ title: 'Edit store' }} />

@@ -28,6 +28,7 @@ hairline (no requirement): anything that must be seen uses `borderStrong`.
 | textInverse `#08090A` | primary `#F5F6F7` | primary button label | 4.5:1 | 18.42:1 | ✅ |
 | textInverse `#08090A` | primaryPressed `#D3D7DB` | pressed primary button | 4.5:1 | 13.77:1 | ✅ |
 | text `#F5F6F7` | accentMuted `#2E3237` | selected chip | 4.5:1 | 11.92:1 | ✅ |
+| onChrome `#08090A` | accent `#B1B8C1` | chrome badge label (darkest flat chrome) | 4.5:1 | 9.96:1 | ✅ |
 | success `#62C391` | successBg `#10231A` | success banner text | 4.5:1 | 7.62:1 | ✅ |
 | success `#62C391` | surface `#141618` | success text | 4.5:1 | 8.41:1 | ✅ |
 | success `#62C391` | bg `#08090A` | success text | 4.5:1 | 9.24:1 | ✅ |
@@ -68,6 +69,7 @@ hairline (no requirement): anything that must be seen uses `borderStrong`.
 | textInverse `#FFFFFF` | primary `#08090A` | primary button label | 4.5:1 | 19.93:1 | ✅ |
 | textInverse `#FFFFFF` | primaryPressed `#2E3237` | pressed primary button | 4.5:1 | 12.90:1 | ✅ |
 | text `#08090A` | accentMuted `#EEF1F4` | selected chip | 4.5:1 | 17.58:1 | ✅ |
+| onChrome `#08090A` | accent `#79818B` | chrome badge label (darkest flat chrome) | 4.5:1 | 5.05:1 | ✅ |
 | success `#1E7A48` | successBg `#E7F4EC` | success banner text | 4.5:1 | 4.72:1 | ✅ |
 | success `#1E7A48` | surface `#FFFFFF` | success text | 4.5:1 | 5.34:1 | ✅ |
 | success `#1E7A48` | bg `#F5F6F7` | success text | 4.5:1 | 4.94:1 | ✅ |

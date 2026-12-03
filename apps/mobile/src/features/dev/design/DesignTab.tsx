@@ -235,7 +235,7 @@ function Gradients() {
       note="Two or three per screen at most, never in long lists. Flat fallback: the accent colour.">
       <Caption>Chrome</Caption>
       <ChromeGradient className="h-16 items-center justify-center rounded-lg">
-        <AccentText place="design-preview" size="accentSm" tone="inverse">
+        <AccentText place="design-preview" size="accentSm" tone="onChrome">
           NEXA HUB
         </AccentText>
       </ChromeGradient>

@@ -41,7 +41,7 @@ export function Badge({
     return (
       <View {...a11y} className={cn('overflow-hidden rounded-full', className)}>
         <ChromeGradient className="px-2 py-0.5">
-          <Text className={cn(textClass, 'text-text')}>{label}</Text>
+          <Text className={cn(textClass, 'text-on-chrome')}>{label}</Text>
         </ChromeGradient>
       </View>
     );

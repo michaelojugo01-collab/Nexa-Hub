@@ -15,11 +15,17 @@ export type AccentTextProps = Omit<RNTextProps, 'style' | 'children'> & {
   place: AccentPlace;
   /** accentXl 40, accent 28, accentSm 24: never smaller (stencil faces break up) */
   size?: 'accentXl' | 'accent' | 'accentSm';
-  tone?: 'default' | 'inverse';
+  tone?: 'default' | 'inverse' | 'onChrome';
   /** Plain text only: no nested styled text */
   children: string;
   className?: string;
 };
+
+const toneClass = {
+  default: 'text-text',
+  inverse: 'text-text-inverse',
+  onChrome: 'text-on-chrome',
+} as const;
 
 /** Black Ops One, the single accent face. Not for body text, buttons, labels or prices. */
 export function AccentText({
@@ -35,7 +41,7 @@ export function AccentText({
     <RNText
       accessibilityRole={place === 'wordmark' ? 'image' : 'header'}
       maxFontSizeMultiplier={t.maxScale}
-      className={cn(tone === 'inverse' ? 'text-text-inverse' : 'text-text', className)}
+      className={cn(toneClass[tone], className)}
       style={{
         fontFamily: fontFamily.accent,
         fontSize: t.size,

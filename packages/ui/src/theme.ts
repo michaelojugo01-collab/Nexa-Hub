@@ -38,6 +38,8 @@ export type ThemeColors = {
   accentMuted: string;
   /** Chrome as text (4.5:1): earnings emphasis, links on dark */
   accentText: string;
+  /** Text on chrome (gradient or flat): always dark, in both themes */
+  onChrome: string;
   overlay: string;
   success: string;
   successBg: string;
@@ -65,6 +67,7 @@ export const darkColors: ThemeColors = {
   accent: palette.chrome[400],
   accentMuted: palette.graphite[800],
   accentText: palette.chrome[300],
+  onChrome: palette.graphite[975],
   overlay: 'rgba(0, 0, 0, 0.64)',
   success: palette.green.dark,
   successBg: palette.green.darkBg,
@@ -92,6 +95,7 @@ export const lightColors: ThemeColors = {
   accent: palette.chrome[600],
   accentMuted: palette.chrome[100],
   accentText: palette.chrome[700],
+  onChrome: palette.graphite[975],
   overlay: 'rgba(5, 6, 7, 0.48)',
   success: palette.green.light,
   successBg: palette.green.lightBg,

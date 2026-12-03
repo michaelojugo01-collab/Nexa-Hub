@@ -53,6 +53,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSubtle,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        sceneStyle: { backgroundColor: colors.bg },
         tabBarLabelStyle: {
           fontFamily: fontFamily.display,
           fontSize: typeScale.overline.size,

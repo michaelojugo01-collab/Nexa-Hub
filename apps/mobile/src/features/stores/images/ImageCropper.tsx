@@ -115,9 +115,7 @@ export function ImageCropper({
           <SafeAreaView className="flex-1 bg-primary" testID={testID}>
             <View className="flex-row items-center justify-between px-4 py-3">
               <HeaderAction label="Cancel" onPress={onCancel} testID={`${testID}-cancel`} />
-              <Text
-                accessibilityRole="header"
-                className="text-base font-display text-text-inverse">
+              <Text accessibilityRole="header" className="text-base font-display text-text-inverse">
                 {title}
               </Text>
               <HeaderAction label="Reset" onPress={reset} testID={`${testID}-reset`} />

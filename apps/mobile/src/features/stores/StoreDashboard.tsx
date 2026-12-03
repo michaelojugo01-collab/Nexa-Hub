@@ -114,9 +114,7 @@ export function StoreDashboard({ store }: Props) {
         testID="dashboard-earnings">
         <View className="flex-row items-center justify-between">
           <View>
-            <Text className="text-base font-display text-text">
-              {earningsCopy.dashboard.title}
-            </Text>
+            <Text className="text-base font-display text-text">{earningsCopy.dashboard.title}</Text>
             <Text className="text-sm text-text-muted">{earningsCopy.dashboard.body}</Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
