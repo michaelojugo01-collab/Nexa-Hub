@@ -4,6 +4,7 @@ import { mockServer, publicApi } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSignInStore } from '@/stores/sign-in-store';
 import { renderWithProviders } from '@/test/render';
+import { setKillSwitch } from '@/test/admin-helpers';
 import { resetAppState } from '@/test/session-helpers';
 
 import { VerifyScreen } from '../VerifyScreen';
@@ -67,6 +68,29 @@ describe('VerifyScreen', () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(useAuthStore.getState()).toMatchObject({ status: 'signedIn', onboarding: true });
+  });
+
+  it('says sign-ups are paused when the admin panel switched them off (F12)', async () => {
+    await setKillSwitch('signups', true);
+    await startChallenge();
+    await renderWithProviders(<VerifyScreen />);
+    await typeCode('123456');
+    expect(
+      await screen.findByText('New sign-ups are paused for a short while. Please try again later.'),
+    ).toBeOnTheScreen();
+    expect(useAuthStore.getState().status).toBe('signedOut');
+  });
+
+  it('still signs existing users in while sign-ups are switched off', async () => {
+    await setKillSwitch('signups', true);
+    const challenge = await publicApi.requestOtp({ phone: '+2348055550000', channel: 'sms' });
+    useSignInStore.getState().setChallenge({ kind: 'phone', phone: '+2348055550000' }, challenge);
+    await renderWithProviders(<VerifyScreen />);
+    await typeCode('123456');
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(useAuthStore.getState().status).toBe('signedIn');
   });
 
   describe('resend countdown', () => {

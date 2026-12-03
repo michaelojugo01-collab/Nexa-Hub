@@ -15,6 +15,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
 import { NotificationHost } from '@/features/notifications/NotificationHost';
+import { FlagsSync } from '@/features/flags/FlagsSync';
 import { LibrarySync } from '@/features/library/LibrarySync';
 import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
@@ -102,6 +103,7 @@ export default function RootLayout() {
               />
             </Stack.Protected>
           </Stack>
+          <FlagsSync />
           {signedIn && !onboarding ? <UploadResumer /> : null}
           {signedIn && !onboarding ? <LibrarySync /> : null}
           {signedIn && !onboarding ? <OrderWatcher /> : null}

@@ -10,6 +10,8 @@ import type {
 /** All query keys in one place so invalidation stays consistent. */
 export const queryKeys = {
   me: ['me'] as const,
+  /** F12: release-module flags from the server (GET /v1/flags). */
+  appFlags: ['flags'] as const,
   discoverHome: ['discover', 'home'] as const,
   /** F10. One key per kind and query: an old search can never overwrite a newer one. */
   search: (kind: SearchKind, query: Omit<SearchQuery, 'kind' | 'cursor' | 'limit'>) =>

@@ -79,7 +79,8 @@ function VerifyForm() {
     notice = { tone: 'error', message: 'Too many wrong attempts. Get a new code to try again.' };
   } else if (verify.isError) {
     notice = {
-      tone: verifyCode === 'OTP_EXPIRED' ? 'warning' : 'error',
+      // Sign-ups switched off (F12) is a pause, not the user's mistake.
+      tone: verifyCode === 'OTP_EXPIRED' || verifyCode === 'SIGNUPS_DISABLED' ? 'warning' : 'error',
       message: isOfflineError(verify.error)
         ? 'You’re offline. Check your connection, then enter the code again.'
         : errorMessage(verify.error),
