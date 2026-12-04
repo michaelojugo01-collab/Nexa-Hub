@@ -1919,6 +1919,43 @@ export class MockEarningsServer {
   }
 
   /**
+   * Tests and Dev settings (F12 Part C): create next week's payout as scheduled (not sent yet),
+   * covering what the summary's next payout says, so the team can pause or freeze it.
+   */
+  async scheduleTestPayout(sellerId: string, inDays = 2) {
+    await this.ensureLoaded();
+    await this.advancePayouts(sellerId);
+    const plan = this.plan(sellerId);
+    const account = this.db.accounts[sellerId];
+    if (!plan.next || !account) return null;
+    const id = this.id('pyt');
+    const p: PayoutRecord = {
+      id,
+      sellerId,
+      status: 'scheduled',
+      amountKobo: plan.next.amountKobo,
+      entryIds: plan.next.entryIds,
+      scheduledFor: this.now() + inDays * DAY,
+      paidAt: null,
+      reference: `NXP-${id.slice(4).toUpperCase()}`,
+      bankName: account.bankName,
+      accountNumberMasked: maskAccount(account.accountNumber),
+      reason: null,
+      attempts: 0,
+      createdAt: this.now(),
+      plan: null,
+      retryAt: null,
+      history: [{ at: this.now(), action: 'created', by: null, note: null }],
+      version: 1,
+      updatedAt: this.now(),
+    };
+    this.db.payouts[id] = p;
+    for (const eid of p.entryIds) this.db.entries[eid]!.payoutId = id;
+    await this.persist();
+    return this.payoutView(p);
+  }
+
+  /**
    * "Run weekly payout" for one seller, now. Covers exactly what the summary's next payout
    * says. Returns the payout, or the reason there was none.
    */

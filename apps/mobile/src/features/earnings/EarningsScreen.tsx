@@ -277,7 +277,7 @@ function Balances({ summary: s }: { summary: EarningsSummary }) {
 function NextPayout({ summary: s }: { summary: EarningsSummary }) {
   const { colors } = useTheme();
   if (s.nextPayout) {
-    return (
+    const card = (
       <Card className="flex-row items-center gap-3" testID="earnings-next-payout">
         <Ionicons name="calendar-outline" size={22} color={colors.text} />
         <View className="flex-1">
@@ -288,6 +288,17 @@ function NextPayout({ summary: s }: { summary: EarningsSummary }) {
         </View>
         <Amount value={s.nextPayout.amount} testID="earnings-next-payout-amount" />
       </Card>
+    );
+    // F12 Part C: when the team paused this payout, the server says so in its own words.
+    return s.nextPayout.notice ? (
+      <View className="gap-2">
+        {card}
+        <Card className="gap-1 border-warning bg-warning-bg" testID="earnings-next-payout-notice">
+          <Text className="text-sm text-text">{s.nextPayout.notice}</Text>
+        </Card>
+      </View>
+    ) : (
+      card
     );
   }
   const reason = s.noPayoutReason;
