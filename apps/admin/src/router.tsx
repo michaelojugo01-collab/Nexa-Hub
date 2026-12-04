@@ -4,12 +4,14 @@ import { createBrowserRouter, type RouteObject } from 'react-router';
 import { AppShell } from '@/components/AppShell';
 import { NotFound, RequireSection, RequireSession } from '@/components/guards';
 import type { AdminSection } from '@nexa/api-contract';
+import { AdjustmentDetailPage, AdjustmentsPage } from '@/pages/AdjustmentsPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { HomePage } from '@/pages/HomePage';
 import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
 import { KycCasePage, KycPage } from '@/pages/KycPage';
+import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
 import { ListsPage } from '@/pages/ListsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
@@ -46,6 +48,10 @@ export const routes: RouteObject[] = [
       { path: 'kyc/:id', element: section('kyc', <KycCasePage />) },
       { path: 'payouts', element: section('payouts', <PayoutsPage />) },
       { path: 'payouts/:id', element: section('payouts', <PayoutDetailPage />) },
+      { path: 'ledger', element: section('ledger', <LedgerPage />) },
+      { path: 'ledger/:id', element: section('ledger', <LedgerPostingPage />) },
+      { path: 'adjustments', element: section('adjustments', <AdjustmentsPage />) },
+      { path: 'adjustments/:id', element: section('adjustments', <AdjustmentDetailPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },
