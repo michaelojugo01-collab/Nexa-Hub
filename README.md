@@ -230,7 +230,7 @@ product URL from the preview into WhatsApp. Run PageSpeed Insights on the same U
 Deep links (universal links / App Links), the real IDs to fill in, and testing on an Android
 dev build: [`docs/deep-links.md`](docs/deep-links.md).
 
-## Admin panel (apps/admin, F12 Parts A and B, F13 identity checks)
+## Admin panel (apps/admin, F12 Parts A, B and C, F13 identity checks)
 
 Internal web app, desktop-first. Runs against the shared local mock server.
 
@@ -259,6 +259,15 @@ F13: as Femi (finance) or Ola, **Identity checks** lists manual BVN/NIN cases an
 documents. Reveal a number or open a document (a reason, audited), approve, or reject with a note
 the seller sees. A user's page shows their tier history, accepted documents, consents and any
 scheduled deletion.
+
+Part C: Home shows platform metrics (today, 7 days, 30 days, custom). As Femi, open **Payouts →
+Needs attention**, open a scheduled payout and freeze it (type the seller's name), then unfreeze
+it; the **Ledger** shows balanced totals, filter it by `usr_adaeze` and an account to see a
+running balance. Under **Adjustments** propose a ₦2,500 credit to `usr_adaeze` as Femi: Femi
+can't approve it, Ifeoma can, and Adaeze's Earnings shows an "Adjustment" line. As Kemi,
+**Featured** adds or removes a product on Home (6 positions, 30 days). As Ola, **Admin users**
+adds an admin, changes a role or disables one (never yourself). Screenshots:
+`docs/screenshots/f12c/`.
 
 **The phone on the same data:** start the app with
 `EXPO_PUBLIC_MOCK_SERVER_URL=http://<your LAN IP>:4010` (the mock server prints it). Kill

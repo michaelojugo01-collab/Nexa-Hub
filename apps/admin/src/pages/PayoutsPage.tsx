@@ -269,6 +269,14 @@ const ACTIONS: {
   },
 ];
 
+const ENTRY_LABEL: Record<AdminPayout['entries'][number]['type'], string> = {
+  sale: 'Sale',
+  refund: 'Refund',
+  reversal: 'Chargeback lost',
+  payout: 'Payout',
+  adjustment: 'Adjustment',
+};
+
 const HISTORY_LABEL: Record<string, string> = {
   created: 'Created',
   sent: 'Sent to the bank',
@@ -434,7 +442,7 @@ export function PayoutDetailPage() {
               {p.entries.map((e) => (
                 <tr key={e.id}>
                   <td className="py-1 text-text">
-                    {e.order?.productTitle ?? e.note ?? e.type}
+                    {e.order?.productTitle ?? e.note ?? ENTRY_LABEL[e.type]}
                     {e.order ? (
                       <span className="text-xs text-text-muted"> · {e.order.id}</span>
                     ) : null}

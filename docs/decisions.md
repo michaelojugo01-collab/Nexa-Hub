@@ -2,6 +2,65 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-04 — F12 Admin panel Part C (payouts, ledger, adjustments, featured, metrics, admin users)
+
+The owner approved the plan ("Approved"). **Stop for review:** this touches payouts and the
+ledger, so it needs the owner's own money review before merging. Defaults are **not final**.
+
+1. **Contract v0.17.0** (all proposed, tag Admin): `/admin/v1/payouts` (+ `/{id}`,
+   `/{id}/{pause|resume|retry|freeze|unfreeze}`), `/admin/v1/ledger/accounts`,
+   `/ledger/entries` (+ `/{id}`), `/admin/v1/adjustments` (+ `/{id}`, `/{id}/{approve|reject}`),
+   `/admin/v1/featured` (+ `DELETE /{id}`), `/admin/v1/metrics`, `/admin/v1/admin-users`
+   (+ `/{id}/role`, `/{id}/{disable|enable|reset-two-step}`). New errors:
+   SELF_APPROVAL_NOT_ALLOWED, SELF_CHANGE_NOT_ALLOWED, ADJUSTMENT_NOT_ALLOWED,
+   INSUFFICIENT_BALANCE, PAYOUTS_DISABLED. `Payout.notice` and `nextPayout.notice` for the seller.
+2. **Permissions (server enforced):** support: view payouts, metrics. Moderator: featured,
+   metrics. Finance: payouts (view, act, freeze), ledger, adjustments, metrics. Super-admin: all,
+   plus admin users.
+3. **Ledger in the mock** (`packages/mocks/src/earnings/ledger.ts`): an append-only,
+   double-entry journal **projected from the earnings mock** (every state change becomes a
+   balanced posting with an idempotency key; posting the same key again does nothing). Accounts:
+   payments clearing, seller pending, seller available, escrow hold, platform revenue, payouts
+   clearing, marketing budget, plus processor fees, refunds and referral payable (shown "Not
+   used yet"). Identities checked by a seeded property test: seller pending = Earnings pending;
+   seller available + payouts clearing = Earnings available; escrow hold = on hold; payouts paid
+   = paid to date, **to the kobo**. The real ledger (backend) is its own reviewed module; this
+   only lets the panel be built and tested. **Never edited from the panel.**
+4. **Payouts:** All / Needs attention (failed, retrying, frozen) / Paused. Pause and resume
+   (scheduled only); retry (failed, retrying, or frozen after failed attempts; refused with
+   PAYOUTS_DISABLED while the kill switch is off; in the mock a manual retry pays at once);
+   freeze (anything not paid, **type the seller's name**) and unfreeze (only an admin freeze; it
+   returns to where it was). The seller sees the server's notice ("We're checking this payout…"),
+   **never the admin's reason**. Seller-wide freezes: out of scope.
+5. **Adjustments (two-person):** a finance admin proposes from → to, amount (kobo), seller, the
+   line the seller sees, reason, optional order/payout; one idempotency key per proposal.
+   A **different** finance admin or super-admin approves (SELF_APPROVAL_NOT_ALLOWED); **above
+   ₦500,000 a super-admin**; proposals **expire after 7 days**. Only seller available and
+   platform accounts (marketing budget, platform revenue, payments clearing, processor fees,
+   refunds) can be adjusted; seller-to-seller is two adjustments. Approval posts once; a debit
+   that would take a seller below zero is refused (INSUFFICIENT_BALANCE). The seller's Earnings
+   shows an "Adjustment" line with the note, available at once.
+6. **Featured:** **6 positions, at most 30 days** per schedule, remove early with a reason.
+   Only public, live products from active sellers; a suspended seller or unpublished product
+   drops out of Home by itself (the panel shows why). Home's Featured section now comes from the
+   live slots (still behind the Dev "Featured" switch); the 4 fixture products are seeded as
+   slots. **Products only, not stores** (Home has no labelled featured stores yet): differs from
+   the plan's "product or store". For You / R10 scoring: not built.
+7. **Metrics on Home** (every role with metrics.view): today, 7 days, 30 days, custom (Lagos
+   days, up to a year), compared with the period before. Money (GMV, platform revenue, refunded,
+   paid to sellers) comes **from the ledger postings**; orders, refunds and refund rate; open and
+   escalated disputes, payouts by status (now); new buyers and sellers; **sellers with a live
+   product against the launch target of 1,000** (go/no-go #11). The panel shows the server's
+   text and adds nothing up.
+8. **Admin users** (super-admin): add (two-step set up at first sign-in), change role, reset
+   two-step, disable (type the name) and enable. A change signs the person out. **Nobody can
+   change their own access** (SELF_CHANGE_NOT_ALLOWED); Nexa keeps **at least one active
+   super-admin**.
+9. **App:** the Earnings next-payout card and the payout page show the server's notice; an
+   adjustment row shows the seller's note. Tests on iOS and Android.
+10. **Out of scope:** the real backend and reconciliation, R10 scoring, airdrops and grants, AI
+    moderation, seller-wide payout freezes.
+
 ## 2026-12-03 — F13 KYC, legal screens, data protection (front end against the mocks)
 
 The owner approved the plan ("Approved"). **Stop for review:** verification and money-related

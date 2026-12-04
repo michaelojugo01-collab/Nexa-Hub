@@ -44,12 +44,13 @@ Front ends done against the mocks: **F0–F11, Chat** (chat is the owner's addit
 legal screens, data protection; `docs/decisions.md` 2026-12-03, tracker `docs/launch-readiness.md`,
 security review `docs/app-security-review.md`; **awaiting the owner's review**: verification and
 money changes, tier limits, placeholder checkout hosts), and
-**F12 Admin panel Parts A and B** (A: shared mock server, sign-in with 2 steps, roles, audit log,
+**F12 Admin panel Parts A, B and C** (A: shared mock server, sign-in with 2 steps, roles, audit log,
 users and sellers, flags, kill switches; B: moderation queue, reports, lists (prohibited
-categories, screening words, reserved names, name claims), disputes console; `docs/decisions.md`
-2026-12-03). **Next: wait for the owner's review of Part B and F13** (the disputes console touches refunds:
-money review before merging; the prohibited categories and screening words are placeholders),
-then Part C (payout queue, ledger explorer, two-person adjustments, featured, metrics, admin users).
+categories, screening words, reserved names, name claims), disputes console; C: payouts queue,
+read-only ledger explorer, two-person adjustments, featured slots, metrics on Home, admin users;
+`docs/decisions.md` 2026-12-03 and 2026-12-04). **Next: wait for the owner's review of Parts B
+and C and F13** (the disputes console, payouts, adjustments and the ledger touch money: money
+review before merging; the prohibited categories and screening words are placeholders).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
@@ -57,7 +58,7 @@ the next module is being chosen; it is not built yet (F10 has no recommendation 
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
 `claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
 proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per module in
-`README.md`; screenshots in `docs/screenshots/` (F11: `f11/`, F13: `f13/`). Mock logins (OTP `123456`): Adaeze
+`README.md`; screenshots in `docs/screenshots/` (F11: `f11/`, F13: `f13/`, F12 Part C: `f12c/`). Mock logins (OTP `123456`): Adaeze
 `0803 123 4567` (busy seller), Chidi `0805 555 0000` (buyer with orders, refunds, chats), Amaka
 `0807 777 0000` (seller, no sales), Tunde `0806 666 0000` (seller, one sale), Ngozi
 `0804 444 0000` (buyer over the refund limit).
@@ -123,6 +124,11 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   decided there); a new prohibited category queues live listings, never takes them down; reserved
   names come from the admin list; a name claim is filed by one admin and decided by another;
   Nexa decides only escalated disputes, the server refunds the full price.
+  Part C (`packages/mocks/src/admin/part-c.ts`): the ledger is a journal projected from the
+  earnings mock (`earnings/ledger.ts`, idempotent balanced postings; a property test keeps it
+  equal to Earnings to the kobo); payout actions and adjustments run in the earnings mock;
+  adjustments need a second admin (super-admin above ₦500,000, 7-day expiry); the seller sees
+  the server's `notice`, never the admin's reason; Home's Featured section comes from live slots.
 - KYC, legal, privacy (F13): the server decides tiers, limits, verification results and which
   documents must be accepted; the app only shows them. **BVN/NIN**: only in the Tier 1 screen's
   state (cleared on blur, background and send), sent through `tier1-request.ts` (no TanStack
