@@ -90,8 +90,9 @@ export function ProductPublishedScreen() {
           <SuccessMark size={80} testID="product-published-mark" />
         )}
         <Text accessibilityRole="header" className="text-center text-title font-display text-text">
-          {inReview ? 'Sent for review' : `${p.title} is live!`}
+          {inReview ? 'Sent for review' : 'Your product is live'}
         </Text>
+        <Text className="text-center text-subheading font-display text-text">{p.title}</Text>
         <Text className="text-center text-body text-text-muted" testID="product-published-note">
           {inReview
             ? 'Our team checks listings like this one before they go on sale. We’ll let you know.'

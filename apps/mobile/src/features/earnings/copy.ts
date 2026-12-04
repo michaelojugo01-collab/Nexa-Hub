@@ -69,7 +69,7 @@ export const copy = {
       buyer ? `${buyer} bought ${product}.` : `Someone bought ${product}.`,
     availableOn: (date: string) => `It’s available for payout from ${date}.`,
     payoutOn: (date: string) => `Expected payout: ${date}.`,
-    dismiss: 'Nice!',
+    dismiss: 'Got it',
   },
   entryTypes: {
     sale: 'Sale',

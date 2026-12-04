@@ -99,7 +99,7 @@ export function ProductBuyerView({
               {product.title || 'Untitled product'}
             </Text>
             <Text className="text-body-sm text-text-muted">
-              {modeWords[product.contentMode].buyer}
+              {modeWords[product.contentMode].you}
             </Text>
           </View>
           {secondary ? <View className="flex-row">{secondary}</View> : null}

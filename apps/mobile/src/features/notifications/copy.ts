@@ -26,7 +26,7 @@ export const copy = {
     yesterday: 'Yesterday',
     earlier: 'Earlier',
     emptyTitle: 'No notifications yet',
-    emptyBody: 'We’ll let you know when something happens.',
+    emptyBody: 'Sales, orders and replies show up here.',
     error: 'We couldn’t load your notifications.',
     stale: 'Couldn’t refresh your notifications.',
     unread: 'Unread',

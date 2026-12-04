@@ -62,8 +62,9 @@ export function StorePublishedScreen() {
       <View className="items-center gap-4 pb-8 pt-16">
         <SuccessMark size={80} testID="store-published-mark" />
         <Text accessibilityRole="header" className="text-center text-title font-display text-text">
-          {data.name} is live!
+          Your store is live
         </Text>
+        <Text className="text-center text-subheading font-display text-text">{data.name}</Text>
         <Text className="text-center text-body text-text-muted">
           Share your link on WhatsApp, Instagram and your status so buyers can find you.
         </Text>

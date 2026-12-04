@@ -2,6 +2,30 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-04 — Copy proposals from Phase 3: what was applied
+
+The owner asked to apply the proposals that read better or are likely to convert more.
+
+Applied:
+
+1. Dispute status line: "Nexa is reviewing your request" (no full stop, like the other one-line
+   statuses).
+2. First-sale card button: "Nice!" → "Got it" (says what the tap does).
+3. Product page delivery line, buyer side only: "Open or download it in the app, up to 5 times."
+   (also "Watch or listen in the app." and "You get the link right after you pay."). Seller
+   screens (type picker, editor) keep the "Buyers …" wording, which explains the mode to the
+   seller. Words in `modeWords[mode].you`.
+4. Published screens: "Your store is live" / "Your product is live" as the title, with the name
+   under it (long names no longer break the headline).
+5. Empty inbox: "Sales, orders and replies show up here." (tells people what to expect).
+
+Not applied:
+
+- "vs previous 30 days" → "this period": the comparison label is the server's text
+  (`compareLabel`); the app must not rewrite it. Pass to the backend when F11 is built for real.
+- "Become a seller" switch → "Start selling" row: a behaviour change (a switch that can't be
+  turned off is the issue), not copy. Worth doing in a later screen pass; needs the owner's yes.
+
 ## 2026-12-03 — UI/UX polish, Phase 4: quality checks and design rules
 
 1. **Raw-value lint** (`packages/config/eslint-design.js`, now on the app and the web pages):

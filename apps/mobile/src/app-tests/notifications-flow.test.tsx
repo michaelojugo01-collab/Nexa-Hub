@@ -253,9 +253,7 @@ describe('notifications (F9)', () => {
     await waitLong(async () =>
       expect(await mockNotifications!.devicesOf('usr_adaeze')).toHaveLength(1),
     );
-    expect(await find('inbox-empty')).toHaveTextContent(
-      /We’ll let you know when something happens/,
-    );
+    expect(await find('inbox-empty')).toHaveTextContent(/Sales, orders and replies show up here/);
     await act(async () => {
       await api.respondToDispute('dsp_fx_waiting', { decision: 'approve' }); // a refund: buyer + seller
       await mockNotifications!.publishSample('usr_adaeze', 'payout_paid');

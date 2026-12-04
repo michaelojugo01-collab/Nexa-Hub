@@ -78,7 +78,7 @@ export const copy = {
         deadline ? `The seller has until ${deadline} to respond.` : 'The seller will respond soon.',
       seller_approved: () => 'The seller approved your refund.',
       seller_declined: () => 'The seller declined your request.',
-      escalated: () => 'Nexa is reviewing your request.',
+      escalated: () => 'Nexa is reviewing your request',
       decided_refund: () => 'Nexa decided you should get a refund.',
       decided_no_refund: () => 'Nexa reviewed your request and decided there’s no refund.',
       refunding: () => 'Your refund is on its way.',

@@ -6,13 +6,23 @@ import type { BadgeVariant } from '@/components/Badge';
  * Words for the contract's enums (content modes, states). Product TYPES are never named here:
  * their names, groups and rules come from GET /v1/product-types.
  */
-export const modeWords: Record<ContentMode, { short: string; buyer: string }> = {
-  STREAM_ONLY: { short: 'Stream in the app', buyer: 'Buyers watch or listen in the app.' },
+// `buyer` explains a mode to the seller; `you` says the same thing to the buyer.
+export const modeWords: Record<ContentMode, { short: string; buyer: string; you: string }> = {
+  STREAM_ONLY: {
+    short: 'Stream in the app',
+    buyer: 'Buyers watch or listen in the app.',
+    you: 'Watch or listen in the app.',
+  },
   DOWNLOAD_LIMITED: {
     short: 'File',
     buyer: 'Buyers open or download the file in the app (up to 5 downloads).',
+    you: 'Open or download it in the app, up to 5 times.',
   },
-  LINK: { short: 'Link', buyer: 'Buyers get your link after they pay.' },
+  LINK: {
+    short: 'Link',
+    buyer: 'Buyers get your link after they pay.',
+    you: 'You get the link right after you pay.',
+  },
 };
 
 export const stateBadge: Record<ProductState, { label: string; variant: BadgeVariant }> = {

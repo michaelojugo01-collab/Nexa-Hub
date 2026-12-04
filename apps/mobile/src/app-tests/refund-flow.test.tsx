@@ -244,9 +244,7 @@ describe('refunds and disputes (F8)', () => {
     await fireEvent.changeText(await find('note-sheet-input'), 'It still says damaged.');
     await fireEvent.press(screen.getByTestId('note-sheet-save'));
     await waitFor(() =>
-      expect(screen.getByTestId('dispute-now')).toHaveTextContent(
-        'Nexa is reviewing your request.',
-      ),
+      expect(screen.getByTestId('dispute-now')).toHaveTextContent('Nexa is reviewing your request'),
     );
     expect((await mockOrders!.allOrders()).find((o) => o.id === 'ord_fx_c_waiting')!.status).toBe(
       'disputed',
