@@ -9,6 +9,22 @@ release, which loads JavaScript from `pnpm dev`.
 - `pnpm dev:go` → Expo Go, still fine for screens without the new native code. The PDF reader
   shows "Needs the development build" there instead of crashing.
 
+## Publishing to Expo Go (EAS Update)
+
+The app is linked to the Expo project `@nexa_007/nexa-hub` (`owner`, `extra.eas.projectId` and
+`updates.url` in `apps/mobile/app.json`). The runtime version uses the `sdkVersion` policy
+(`exposdk:58.0.0`), which is what Expo Go loads; when real builds ship, move to `appVersion` or
+`fingerprint`. To publish the current code with the mocks on:
+
+```bash
+cd apps/mobile
+EXPO_PUBLIC_USE_MOCKS=true npx eas-cli@latest update --branch preview --message "<what changed>"
+```
+
+Open it in Expo Go with `exp://u.expo.dev/<projectId>/group/<update group ID>` (as a QR code),
+or from the update page on expo.dev. Screens with native code Expo Go lacks (PDF reader, SMS
+auto-read, screenshot blocking) show a notice or fall back; use the development build for those.
+
 ## One-time setup (owner)
 
 1. Create an Expo account and install the CLI: `npx eas-cli@latest login`.

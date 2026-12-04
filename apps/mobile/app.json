@@ -2,6 +2,7 @@
   "expo": {
     "name": "Nexa Hub",
     "slug": "nexa-hub",
+    "owner": "nexa_007",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -97,6 +98,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/92724958-8837-411c-84a2-b3ad75f70315"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "92724958-8837-411c-84a2-b3ad75f70315"
+      }
     }
   }
 }
