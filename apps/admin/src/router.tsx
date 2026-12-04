@@ -7,6 +7,7 @@ import type { AdminSection } from '@nexa/api-contract';
 import { AdjustmentDetailPage, AdjustmentsPage } from '@/pages/AdjustmentsPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
+import { FeaturedPage } from '@/pages/FeaturedPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { HomePage } from '@/pages/HomePage';
 import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
@@ -52,6 +53,7 @@ export const routes: RouteObject[] = [
       { path: 'ledger/:id', element: section('ledger', <LedgerPostingPage />) },
       { path: 'adjustments', element: section('adjustments', <AdjustmentsPage />) },
       { path: 'adjustments/:id', element: section('adjustments', <AdjustmentDetailPage />) },
+      { path: 'featured', element: section('featured', <FeaturedPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },
