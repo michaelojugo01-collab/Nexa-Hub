@@ -5,6 +5,7 @@ import { AppShell } from '@/components/AppShell';
 import { NotFound, RequireSection, RequireSession } from '@/components/guards';
 import type { AdminSection } from '@nexa/api-contract';
 import { AdjustmentDetailPage, AdjustmentsPage } from '@/pages/AdjustmentsPage';
+import { AdminUsersPage } from '@/pages/AdminUsersPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
 import { FeaturedPage } from '@/pages/FeaturedPage';
@@ -57,6 +58,7 @@ export const routes: RouteObject[] = [
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },
+      { path: 'admin-users', element: section('admin_users', <AdminUsersPage />) },
       { path: '*', element: <NotFound /> },
     ],
   },
