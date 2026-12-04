@@ -59,9 +59,13 @@ export const copy = {
     account_change_hold: 'New bank account: short safety wait',
   } satisfies Record<NoPayoutReason, string>,
   tier: {
-    notice: (limit: string) => `You can receive up to ${limit} until you verify your identity.`,
+    /** The tier is the server's; the app only picks the words for it. */
+    notice: (tier: number, limit: string) =>
+      tier === 0
+        ? `You can receive up to ${limit} until you verify your identity.`
+        : `You can receive up to ${limit} a month at your verification level. Add your documents to remove the limit.`,
     received: (received: string, limit: string) => `${received} of ${limit} received so far.`,
-    action: 'Verify your identity',
+    action: (tier: number) => (tier === 0 ? 'Verify your identity' : 'Add documents'),
   },
   firstSale: {
     title: 'You made your first sale!',
@@ -191,10 +195,6 @@ export const copy = {
     preparing: 'Preparing your statement…',
     badDates: 'Enter dates as YYYY-MM-DD, with the start before the end.',
     note: 'The statement opens in your share sheet: save it, print it or send it to your accountant.',
-  },
-  verify: {
-    title: 'Verify your identity',
-    body: 'Identity verification is coming soon. Once you’re verified (BVN or NIN), you can receive more in payouts.',
   },
   common: {
     retry: 'Try again',

@@ -3,6 +3,7 @@ import type {
   AuthSession,
   StepUpGrant,
   DataExport,
+  DeletionBlocker,
   Me,
   MeUpdate,
   OtpChallenge,
@@ -31,6 +32,10 @@ export const OTP_TTL_MS = 5 * 60_000;
 export const OTP_RESEND_MS = 60_000;
 export const OTP_MAX_ATTEMPTS = 5;
 export const DELETION_GRACE_DAYS = 30;
+/** F13 (mock): an export is ready ~5 s after the request; its link works for 15 minutes. */
+export const DATA_EXPORT_READY_MS = 5_000;
+export const DATA_EXPORT_LINK_TTL_MS = 15 * 60_000;
+export const MOCK_EXPORT_ORIGIN = 'https://exports.mock.nexahub.app';
 
 export type MockResult<T = unknown> = { status: number; body: T | ApiErrorBody | null };
 
@@ -95,8 +100,9 @@ function freshDb(): Db {
 }
 
 function publicUser(u: UserRecord): Me {
-  const { deactivatedAt: _a, deletesAt: _d, ...me } = u;
-  return me;
+  const { deactivatedAt: _a, deletesAt, ...me } = u;
+  // F13: during the deletion waiting period the app shows a banner with Cancel deletion.
+  return deletesAt ? { ...me, deletesAt } : me;
 }
 
 export class MockAuthServer {
@@ -204,6 +210,67 @@ export class MockAuthServer {
     return user ? publicUser(user) : undefined;
   }
 
+  /** Admin (F12): every account, including the personal data (masked by the admin server). */
+  async allUsers(): Promise<Me[]> {
+    await this.ensureLoaded();
+    return Object.values(this.db.users).map(publicUser);
+  }
+
+  /** F13: once the waiting period is over the account is gone (the real job deletes it). */
+  private isDeleted(u: UserRecord) {
+    return !!u.deletesAt && Date.parse(u.deletesAt) <= this.now();
+  }
+
+  /** F13: legal acceptances for new accounts and new sellers (the compliance server). */
+  private legal: {
+    checkNewAccount: (items: unknown) => Promise<MockResult<never> | null>;
+    record: (userId: string, items: unknown, appVersion: unknown, device: unknown) => Promise<void>;
+    checkSeller: (
+      userId: string,
+      items: unknown,
+      appVersion: unknown,
+      device: string | null,
+    ) => Promise<MockResult<never> | null>;
+  } | null = null;
+  setLegalGate(gate: NonNullable<MockAuthServer['legal']>) {
+    this.legal = gate;
+  }
+
+  /** F13: what must be finished before an account can be deleted (from the compliance mock). */
+  private deletionBlockers: (userId: string) => Promise<DeletionBlocker[]> = async () => [];
+  setDeletionBlockers(fn: (userId: string) => Promise<DeletionBlocker[]>) {
+    this.deletionBlockers = fn;
+  }
+
+  /** Admin (F12 Part B): the reserved-names list (a claim can hold a name for one user). */
+  private isReserved: (name: string, userId: string | null) => boolean = (name) =>
+    reservedUsernames.includes(name);
+  setReservedLookup(lookup: (name: string, userId: string | null) => boolean) {
+    this.isReserved = lookup;
+  }
+
+  /** Admin (F12): who is restricted or suspended. Suspended users can't sign in or call. */
+  private accountStatus: (userId: string) => 'active' | 'restricted' | 'suspended' = () => 'active';
+  setAccountStatusLookup(lookup: (userId: string) => 'active' | 'restricted' | 'suspended') {
+    this.accountStatus = lookup;
+  }
+
+  /** Admin (F12): sign a suspended user out everywhere. */
+  async revokeSessions(userId: string) {
+    await this.ensureLoaded();
+    for (const r of Object.values(this.db.refreshTokens)) if (r.userId === userId) r.used = true;
+    await this.persist();
+  }
+
+  /** F13: the deletion waiting period of a user, if any. */
+  async deletionOf(userId: string) {
+    await this.ensureLoaded();
+    const u = this.db.users[userId];
+    return u?.deletesAt && u.deactivatedAt
+      ? { deactivatedAt: u.deactivatedAt, deletesAt: u.deletesAt }
+      : null;
+  }
+
   /** For other mock services: save after changing a user record from resolveUser. */
   saveUsers() {
     return this.persist();
@@ -239,7 +306,12 @@ export class MockAuthServer {
     if (!token) return { error: err(401, 'UNAUTHENTICATED', 'Please sign in again.') };
     const [prefix, userId, exp] = token.split('.');
     const user = userId ? this.db.users[userId] : undefined;
-    if (prefix !== 'at' || !user || user.deactivatedAt) {
+    if (
+      prefix !== 'at' ||
+      !user ||
+      this.isDeleted(user) ||
+      this.accountStatus(user.id) === 'suspended'
+    ) {
       return { error: err(401, 'UNAUTHENTICATED', 'Please sign in again.') };
     }
     if (Number(exp) <= this.now()) {
@@ -332,8 +404,14 @@ export class MockAuthServer {
   }
 
   async verifyOtp(
-    body: { challengeId?: string; code?: string; deviceId?: string },
-    flags: { rateLimited: boolean },
+    body: {
+      challengeId?: string;
+      code?: string;
+      deviceId?: string;
+      acceptances?: unknown;
+      appVersion?: unknown;
+    },
+    flags: { rateLimited: boolean; signupsDisabled?: boolean },
   ): Promise<MockResult<AuthSession | StepUpGrant>> {
     await this.ensureLoaded();
     if (flags.rateLimited) {
@@ -363,8 +441,8 @@ export class MockAuthServer {
       );
     }
 
-    this.challenges.delete(challenge.id);
     if (challenge.stepUpUserId) {
+      this.challenges.delete(challenge.id);
       // Step-up: a short-lived, single-use token, not a new session.
       const token = `su_${this.random()}${this.random()}`;
       const expiresAt = this.now() + STEP_UP_TTL_MS;
@@ -377,6 +455,27 @@ export class MockAuthServer {
         : u.email === challenge.destination,
     );
     const isNewUser = !user;
+    if (user && this.accountStatus(user.id) === 'suspended') {
+      return err(
+        403,
+        'ACCOUNT_SUSPENDED',
+        'This account is suspended. Contact support@nexahub.ng if you think this is a mistake.',
+      );
+    }
+    if (!user && flags.signupsDisabled) {
+      return err(
+        503,
+        'SIGNUPS_DISABLED',
+        'New sign-ups are paused for a short while. Please try again later.',
+      );
+    }
+    // F13: a new account accepts the Terms and Privacy policy first. The code was right, so
+    // the challenge stays valid: the app sends it again with the acceptances.
+    if (!user && this.legal) {
+      const refused = await this.legal.checkNewAccount(body.acceptances);
+      if (refused) return refused;
+    }
+    this.challenges.delete(challenge.id);
     if (!user) {
       user = {
         id: this.id('usr'),
@@ -395,11 +494,10 @@ export class MockAuthServer {
         deletesAt: null,
       };
       this.db.users[user.id] = user;
-    } else if (user.deactivatedAt) {
-      // Signing in during the 30-day grace period cancels deletion.
-      user.deactivatedAt = null;
-      user.deletesAt = null;
+      await this.legal?.record(user.id, body.acceptances, body.appVersion, body.deviceId);
     }
+    // F13: signing in during the waiting period no longer cancels deletion on its own; the
+    // app shows a banner with Cancel deletion (POST /v1/me/deletion/cancel).
 
     const deviceId = body.deviceId;
     // A "new sign-in" alert: the account was used on other phones before, never this one.
@@ -433,7 +531,7 @@ export class MockAuthServer {
       return invalid;
     }
     const user = this.db.users[record.userId];
-    if (!user || user.deactivatedAt) return invalid;
+    if (!user || this.isDeleted(user)) return invalid;
 
     record.used = true;
     const tokens = this.issueTokens(record.userId, record.deviceId);
@@ -459,7 +557,7 @@ export class MockAuthServer {
 
   private usernameStatus(username: string, selfId: string): UsernameAvailability['reason'] {
     if (!USERNAME.test(username)) return 'invalid';
-    if (reservedUsernames.includes(username)) return 'reserved';
+    if (this.isReserved(username, selfId)) return 'reserved';
     const owner = Object.values(this.db.users).find((u) => u.username === username);
     if (owner && owner.id !== selfId) return 'taken';
     if (!owner && takenUsernames.includes(username)) return 'taken';
@@ -530,10 +628,23 @@ export class MockAuthServer {
     return ok(publicUser(user));
   }
 
-  async becomeSeller(authorization?: string): Promise<MockResult<Me>> {
+  async becomeSeller(
+    authorization?: string,
+    body?: { acceptances?: unknown; appVersion?: unknown },
+  ): Promise<MockResult<Me>> {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
-    if (!user.roles.includes('seller')) user.roles = [...user.roles, 'seller'];
+    if (!user.roles.includes('seller')) {
+      // F13: the Seller agreement and Prohibited items policy come first.
+      const refused = await this.legal?.checkSeller(
+        user.id,
+        body?.acceptances,
+        body?.appVersion,
+        this.deviceOf(authorization),
+      );
+      if (refused) return refused;
+      user.roles = [...user.roles, 'seller'];
+    }
     await this.persist();
     return ok(publicUser(user));
   }
@@ -547,11 +658,33 @@ export class MockAuthServer {
     return ok({ sentTo: maskEmail(user.email) }, 202);
   }
 
-  async deleteMe(authorization: string | undefined, body: { confirmation?: string }) {
+  async deleteMe(
+    authorization: string | undefined,
+    body: { confirmation?: string },
+    stepUpToken?: string,
+  ) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
     if (body?.confirmation !== 'DELETE') {
       return err(400, 'VALIDATION_ERROR', 'Type DELETE to confirm.');
+    }
+    if (user.deletesAt) {
+      return err(409, 'INVALID_STATE', 'Your account is already scheduled for deletion.');
+    }
+    // F13: blockers first (nothing changes, the step-up is kept), then the OTP step-up.
+    const blockers = await this.deletionBlockers(user.id);
+    if (blockers.length) {
+      return {
+        status: 409,
+        body: {
+          code: 'DELETION_BLOCKED',
+          message: 'Finish these first, then delete your account.',
+          details: { blockers },
+        },
+      } as MockResult<never>;
+    }
+    if (!this.consumeStepUp(user.id, stepUpToken)) {
+      return err(403, 'STEP_UP_REQUIRED', 'Confirm it’s you with the code we send to your phone.');
     }
     const now = this.now();
     user.deactivatedAt = this.iso(now);
@@ -561,20 +694,86 @@ export class MockAuthServer {
     return ok({ deactivatedAt: user.deactivatedAt, deletesAt: user.deletesAt }, 202);
   }
 
+  /** F13: pending → ready (link for 15 minutes) → expired, by the clock. */
+  private exportView(e: DataExport | undefined): DataExport {
+    if (!e) return { status: 'none', requestedAt: null, readyAt: null, url: null, expiresAt: null };
+    const now = this.now();
+    const requested = Date.parse(e.requestedAt!);
+    const readyAt = requested + DATA_EXPORT_READY_MS;
+    if (now < readyAt)
+      return { ...e, status: 'pending', readyAt: null, url: null, expiresAt: null };
+    const expiresAt = readyAt + DATA_EXPORT_LINK_TTL_MS;
+    if (now >= expiresAt) {
+      return {
+        ...e,
+        status: 'expired',
+        readyAt: this.iso(readyAt),
+        url: null,
+        expiresAt: this.iso(expiresAt),
+      };
+    }
+    return {
+      ...e,
+      status: 'ready',
+      readyAt: this.iso(readyAt),
+      url: `${MOCK_EXPORT_ORIGIN}/${encodeURIComponent(e.requestedAt!)}.json?signature=mock&expires=${expiresAt}`,
+      expiresAt: this.iso(expiresAt),
+    };
+  }
+
   async getDataExport(authorization?: string) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
-    return ok<DataExport>(this.db.exports[user.id] ?? { status: 'none', requestedAt: null });
+    return ok<DataExport>(this.exportView(this.db.exports[user.id]));
   }
 
   async requestDataExport(authorization?: string) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
-    const existing = this.db.exports[user.id];
-    if (existing?.status === 'requested') return ok(existing, 202);
-    const created: DataExport = { status: 'requested', requestedAt: this.iso(this.now()) };
+    const existing = this.exportView(this.db.exports[user.id]);
+    if (existing.status === 'pending') {
+      return err(
+        409,
+        'EXPORT_IN_PROGRESS',
+        'We’re already preparing your data. It’s ready in a few minutes.',
+      );
+    }
+    const created: DataExport = {
+      status: 'pending',
+      requestedAt: this.iso(this.now()),
+      readyAt: null,
+      url: null,
+      expiresAt: null,
+    };
     this.db.exports[user.id] = created;
     await this.persist();
-    return ok(created, 202);
+    return ok(this.exportView(created), 202);
+  }
+
+  /** F13: the export file (mock): who you are and what you accepted, never tokens. */
+  async exportFile(url: string) {
+    await this.ensureLoaded();
+    const entry = Object.entries(this.db.exports).find(
+      ([, e]) =>
+        e.requestedAt &&
+        url.startsWith(`${MOCK_EXPORT_ORIGIN}/${encodeURIComponent(e.requestedAt)}.json`),
+    );
+    if (!entry) return null;
+    const [userId, e] = entry;
+    if (this.exportView(e).status !== 'ready') return null;
+    const user = this.db.users[userId];
+    return user ? { exportedAt: this.iso(this.now()), profile: publicUser(user) } : null;
+  }
+
+  async cancelDeletion(authorization?: string): Promise<MockResult<Me>> {
+    const { user, error } = await this.authenticate(authorization);
+    if (error) return error;
+    if (!user.deletesAt) {
+      return err(409, 'INVALID_STATE', 'Your account isn’t scheduled for deletion.');
+    }
+    user.deactivatedAt = null;
+    user.deletesAt = null;
+    await this.persist();
+    return ok(publicUser(user));
   }
 }

@@ -1,25 +1,48 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
-import { api } from '@/lib/api/client';
-import { queryClient } from '@/lib/api/query-client';
+import { formatLegalDate } from '@/features/legal/use-legal';
+import { copy } from '@/features/privacy/copy';
+import { downloadAndShareExport } from '@/features/privacy/export-file';
+import { useDataExport, useRequestExport } from '@/features/privacy/use-privacy';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
-import { queryKeys } from '@/lib/api/query-keys';
 
 import { InlineNotice } from '../auth/InlineNotice';
 
-const dateFormat = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' });
+const time = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-NG', { hour: 'numeric', minute: '2-digit' });
 
-/** Request a copy of your data (proposed endpoints). Mock: shows the "requested" state. */
+/**
+ * /account/data-export (F13): request → preparing → ready (a short-lived link) → expired.
+ * The server decides each state; the link is only used to download, never kept.
+ */
 export function DataExportScreen() {
-  const status = useQuery({ queryKey: queryKeys.dataExport, queryFn: () => api.getDataExport() });
-  const request = useMutation({
-    mutationFn: () => api.requestDataExport(),
-    onSuccess: (data) => queryClient.setQueryData(queryKeys.dataExport, data),
-  });
+  const status = useDataExport();
+  const request = useRequestExport();
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const requestButton = (label: string) => (
+    <View className="gap-2">
+      <Button
+        label={label}
+        onPress={() => request.mutate()}
+        loading={request.isPending}
+        testID="export-request"
+      />
+      {request.isError ? (
+        <InlineNotice
+          tone="error"
+          testID="export-request-error"
+          message={
+            isOfflineError(request.error) ? copy.export.offline : errorMessage(request.error)
+          }
+        />
+      ) : null}
+    </View>
+  );
 
   let body;
   if (status.isPending) {
@@ -29,57 +52,68 @@ export function DataExportScreen() {
       <ErrorState
         testID="export-error"
         variant={isOfflineError(status.error) ? 'offline' : 'error'}
+        message={isOfflineError(status.error) ? undefined : status.error.message}
         onRetry={() => void status.refetch()}
         retrying={status.isRefetching}
       />
     );
-  } else if (status.data.status === 'none') {
-    body = (
-      <View className="gap-4">
-        <Button
-          label="Request my data"
-          onPress={() => request.mutate()}
-          loading={request.isPending}
-          testID="export-request"
-        />
-        {request.isError ? (
-          <InlineNotice
-            tone="error"
-            message={
-              isOfflineError(request.error)
-                ? 'You’re offline. Try again when you’re connected.'
-                : errorMessage(request.error)
-            }
-          />
-        ) : null}
-      </View>
-    );
   } else {
-    body = (
-      <Card testID={`export-${status.data.status}`}>
-        <View className="items-start gap-2">
+    const e = status.data;
+    if (e.status === 'none') {
+      body = requestButton(copy.export.request);
+    } else {
+      body = (
+        <Card testID={`export-${e.status}`} className="gap-3">
           <Badge
-            label={status.data.status === 'ready' ? 'Ready' : 'Requested'}
-            variant={status.data.status === 'ready' ? 'success' : 'warning'}
+            label={copy.export.status[e.status]}
+            variant={
+              e.status === 'ready' ? 'success' : e.status === 'pending' ? 'warning' : 'neutral'
+            }
+            className="self-start"
           />
-          <Text className="text-sm text-text">
-            {status.data.status === 'ready'
-              ? 'Your export is ready. Check your email for the download link.'
-              : `Requested on ${status.data.requestedAt ? dateFormat(status.data.requestedAt) : 'today'}. We’ll email you a download link when it’s ready.`}
+          <Text className="text-sm text-text" accessibilityLiveRegion="polite">
+            {e.status === 'pending'
+              ? copy.export.pending
+              : e.status === 'ready' && e.expiresAt
+                ? copy.export.ready(`${time(e.expiresAt)}, ${formatLegalDate(e.expiresAt)}`)
+                : copy.export.expired}
           </Text>
-        </View>
-      </Card>
-    );
+          {e.status === 'ready' && e.url ? (
+            <View className="gap-2">
+              <Button
+                label={downloading ? copy.export.downloading : copy.export.download}
+                loading={downloading}
+                disabled={downloading}
+                onPress={async () => {
+                  setDownloadError(null);
+                  setDownloading(true);
+                  try {
+                    await downloadAndShareExport(e.url!);
+                  } catch {
+                    setDownloadError(copy.export.downloadFailed);
+                    void status.refetch();
+                  } finally {
+                    setDownloading(false);
+                  }
+                }}
+                testID="export-download"
+              />
+              {downloadError ? (
+                <InlineNotice tone="error" message={downloadError} testID="export-download-error" />
+              ) : null}
+            </View>
+          ) : null}
+          {e.status === 'expired' ? requestButton(copy.export.requestAgain) : null}
+        </Card>
+      );
+    }
   }
 
   return (
     <Screen scroll edges={[]} testID="data-export-screen">
-      <Stack.Screen options={{ title: 'Export my data' }} />
+      <Stack.Screen options={{ title: copy.export.title }} />
       <View className="gap-4 pt-4">
-        <Text className="text-sm text-text-muted">
-          Get a copy of your profile, orders, purchases and messages. We prepare it in the
-          background and email you a link.
-        </Text>
+        <Text className="text-sm text-text-muted">{copy.export.intro}</Text>
         {body}
       </View>
     </Screen>

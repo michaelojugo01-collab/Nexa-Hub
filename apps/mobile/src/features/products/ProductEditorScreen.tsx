@@ -34,7 +34,7 @@ import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
 
 import { CoverField, MainFileField, PreviewClipField } from './ContentFields';
-import { modeWords } from './product-ui';
+import { modeWords, reviewText } from './product-ui';
 import { ProductBuyerView } from './ProductBuyerView';
 import { PreviewPages } from './PreviewPlayers';
 import { usePublishProduct } from './use-product-actions';
@@ -62,6 +62,7 @@ const STEP_FOR_ERROR: Record<string, Step> = {
   PRICE_TOO_LOW: 'details',
   TITLE_TOO_LONG: 'details',
   CATEGORY_NOT_ALLOWED: 'details',
+  PROHIBITED_CATEGORY: 'details',
   VALIDATION_ERROR: 'details',
   ASSET_NOT_READY: 'content',
   LINK_INVALID: 'content',
@@ -129,6 +130,7 @@ function Editor({
   const publish = usePublishProduct();
   const index = STEPS.indexOf(step);
   const isDraft = product.state === 'draft';
+  const review = reviewText(product);
 
   async function leave() {
     await draft.flush();
@@ -237,6 +239,13 @@ function Editor({
         <Text className="text-xs font-display uppercase text-text-muted" testID="editor-type">
           {type.name}
         </Text>
+        {review ? (
+          <InlineNotice
+            tone={product.review?.status === 'not_approved' ? 'error' : 'info'}
+            message={review}
+            testID="editor-review"
+          />
+        ) : null}
         {draft.status === 'error' && draft.error ? (
           <InlineNotice tone="error" message={draft.error} testID="editor-save-error" />
         ) : null}

@@ -4,13 +4,15 @@ import { View } from 'react-native';
 
 import { Button, Card, Input, Text } from '@/components';
 import { mockDisputes } from '@/lib/api/client';
+import { config } from '@/lib/config';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { toast } from '@/stores/toast-store';
 
 /**
- * Refunds and disputes (F8): the admin panel doesn't exist yet, so Nexa's decisions, bank
- * chargebacks and provider failures are simulated here.
+ * Refunds and disputes (F8). On the in-process mock, Nexa's decisions, bank chargebacks and
+ * provider failures are simulated here. On the shared mock server (F12) admins decide in the
+ * admin panel's disputes console instead.
  */
 export function DisputeDevTools() {
   const [note, setNote] = useState('Checked the order and the photos.');
@@ -24,7 +26,16 @@ export function DisputeDevTools() {
     queryFn: () => mockDisputes!.refundFailsNext(),
     enabled: !!mockDisputes,
   });
-  if (!mockDisputes) return null;
+  if (!mockDisputes) {
+    return config.useMocks && config.mockServerUrl ? (
+      <Card className="gap-1" testID="dev-disputes-shared">
+        <Text className="text-sm font-display text-text">Refunds and disputes (F8)</Text>
+        <Text className="text-xs text-text-muted">
+          Decide in the admin panel: Disputes, then open the case (support or super-admin).
+        </Text>
+      </Card>
+    ) : null;
+  }
 
   async function done(message: string, ok = true) {
     await Promise.all([

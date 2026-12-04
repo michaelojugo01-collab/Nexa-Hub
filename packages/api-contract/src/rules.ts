@@ -267,3 +267,51 @@ export const ChatErrorCode = {
   ATTACHMENT_TYPE_NOT_ALLOWED: 'ATTACHMENT_TYPE_NOT_ALLOWED',
   ORDER_NOT_IN_CONVERSATION: 'ORDER_NOT_IN_CONVERSATION',
 } as const;
+
+// ── Admin panel (F12) ───────────────────────────────────────────────────────
+
+/** Error codes of `/admin/v1` (openapi.yaml, tag Admin). */
+export const AdminErrorCode = {
+  FORBIDDEN_ROLE: 'FORBIDDEN_ROLE',
+  REASON_REQUIRED: 'REASON_REQUIRED',
+  SELF_APPROVAL_NOT_ALLOWED: 'SELF_APPROVAL_NOT_ALLOWED',
+  ALREADY_DECIDED: 'ALREADY_DECIDED',
+  STALE_VERSION: 'STALE_VERSION',
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
+  TWO_STEP_REQUIRED: 'TWO_STEP_REQUIRED',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  TWO_STEP_INVALID: 'TWO_STEP_INVALID',
+  TWO_STEP_EXPIRED: 'TWO_STEP_EXPIRED',
+  INVALID_STATE: 'INVALID_STATE',
+} as const;
+
+/** What a user sees after an admin restricted or suspended them (F12). */
+export const AccountStatusErrorCode = {
+  ACCOUNT_SUSPENDED: 'ACCOUNT_SUSPENDED',
+  ACCOUNT_RESTRICTED: 'ACCOUNT_RESTRICTED',
+} as const;
+
+/** What the app sees while a kill switch is off (503). Checkout and payouts predate F12. */
+export const KillSwitchErrorCode = {
+  CHECKOUT_DISABLED: 'CHECKOUT_DISABLED',
+  PAYOUTS_DISABLED: 'PAYOUTS_DISABLED',
+  SIGNUPS_DISABLED: 'SIGNUPS_DISABLED',
+  PUBLISHING_DISABLED: 'PUBLISHING_DISABLED',
+  UPLOADS_DISABLED: 'UPLOADS_DISABLED',
+} as const;
+
+/** Moderation (F12 Part B): the category is on the prohibited list (listing and publish). */
+export const ModerationErrorCode = {
+  PROHIBITED_CATEGORY: 'PROHIBITED_CATEGORY',
+} as const;
+
+/** A rejected listing's note for the seller: this long at least (and at most 300). */
+export const SELLER_NOTE_MIN = 10;
+export const SELLER_NOTE_MAX = 300;
+
+/** Every admin change needs a reason of at least this many characters (after trimming). */
+export const ADMIN_REASON_MIN = 10;
+export const ADMIN_REASON_MAX = 500;
+
+/** The admin session ends after this long without a request (proposal: 15 minutes). */
+export const ADMIN_IDLE_TIMEOUT_SEC = 900;

@@ -11,7 +11,7 @@ import { InlineNotice } from './InlineNotice';
 const signOutMessages: Partial<Record<SignOutReason, string>> = {
   expired: 'Your session ended. Please sign in again.',
   deleted:
-    'Your account is deactivated and will be deleted in 30 days. Sign in before then to keep it.',
+    'Your account is deactivated and will be deleted in 30 days. To keep it, sign in and tap Cancel deletion.',
   locked: 'Too many wrong PIN attempts. Please sign in again.',
 };
 

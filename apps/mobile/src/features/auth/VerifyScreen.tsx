@@ -1,4 +1,4 @@
-import type { OtpChannel } from '@nexa/api-contract';
+import { isApiError, type OtpChannel } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
@@ -41,6 +41,7 @@ function VerifyForm() {
   const challenge = useSignInStore((s) => s.challenge)!;
   const smsUnavailable = useSignInStore((s) => s.smsUnavailable);
   const resetFlow = useSignInStore((s) => s.reset);
+  const setPendingAcceptance = useSignInStore((s) => s.setPendingAcceptance);
   const [code, setCode] = useState('');
   const [locked, setLocked] = useState(false);
   const [accepted, setAccepted] = useState(false);
@@ -62,7 +63,14 @@ function VerifyForm() {
       resetFlow();
       await startSession(session); // route guards move to onboarding or Home
     },
-    onError: (error) => {
+    onError: (error, value) => {
+      // F13: a new account accepts the Terms and Privacy policy first (the code stays valid).
+      if (isApiError(error) && error.code === 'ACCEPTANCE_REQUIRED') {
+        setPendingAcceptance({ code: value, documents: error.details?.documents ?? [] });
+        verify.reset();
+        router.push('/accept-terms');
+        return;
+      }
       if (errorCode(error) === 'OTP_LOCKED') setLocked(true);
       setCode('');
     },
@@ -87,7 +95,8 @@ function VerifyForm() {
     notice = { tone: 'error', message: 'Too many wrong attempts. Get a new code to try again.' };
   } else if (verify.isError) {
     notice = {
-      tone: verifyCode === 'OTP_EXPIRED' ? 'warning' : 'error',
+      // Sign-ups switched off (F12) is a pause, not the user's mistake.
+      tone: verifyCode === 'OTP_EXPIRED' || verifyCode === 'SIGNUPS_DISABLED' ? 'warning' : 'error',
       message: isOfflineError(verify.error)
         ? 'You’re offline. Check your connection, then enter the code again.'
         : errorMessage(verify.error),

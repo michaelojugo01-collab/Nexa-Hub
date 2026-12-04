@@ -165,6 +165,7 @@ export type AnalyticsRangeQuery = {
 export type AnalyticsProductsQuery = NonNullable<
   operations['listAnalyticsProducts']['parameters']['query']
 >;
+export type AppFlags = Schemas['AppFlags'];
 export type Bank = Schemas['Bank'];
 export type BankPage = Schemas['BankPage'];
 export type NameCheck = Schemas['NameCheck'];
@@ -219,6 +220,33 @@ export type RefundEligibility = Schemas['RefundEligibility'];
 export type DisputeResponse = Schemas['DisputeResponse'];
 export type DisputeNoteCreate = Schemas['DisputeNoteCreate'];
 export type EvidenceUploadRequest = Schemas['EvidenceUploadRequest'];
+export type LegalDocumentId = Schemas['LegalDocumentId'];
+export type LegalDocumentSummary = Schemas['LegalDocumentSummary'];
+export type LegalDocumentList = Schemas['LegalDocumentList'];
+export type LegalSection = Schemas['LegalSection'];
+export type LegalDocument = Schemas['LegalDocument'];
+export type LegalRequirement = Schemas['LegalRequirement'];
+export type LegalRequired = Schemas['LegalRequired'];
+export type LegalAcceptanceItem = Schemas['LegalAcceptanceItem'];
+export type LegalAcceptanceRequest = Schemas['LegalAcceptanceRequest'];
+export type LegalAcceptance = Schemas['LegalAcceptance'];
+export type LegalAcceptanceList = Schemas['LegalAcceptanceList'];
+export type ConsentKey = Schemas['ConsentKey'];
+export type Consent = Schemas['Consent'];
+export type ConsentList = Schemas['ConsentList'];
+export type ConsentUpdate = Schemas['ConsentUpdate'];
+export type VerificationTier = Schemas['VerificationTier'];
+export type Tier1Status = Schemas['Tier1Status'];
+export type VerificationDocumentKind = Schemas['VerificationDocumentKind'];
+export type VerificationDocumentStatus = Schemas['VerificationDocumentStatus'];
+export type Verification = Schemas['Verification'];
+export type VerificationDocument = Schemas['VerificationDocument'];
+export type VerificationEvent = Schemas['VerificationEvent'];
+export type Tier1Request = Schemas['Tier1Request'];
+export type VerificationUploadRequest = Schemas['VerificationUploadRequest'];
+export type VerificationDocumentAttach = Schemas['VerificationDocumentAttach'];
+export type DeletionBlocker = Schemas['DeletionBlocker'];
+export type DeletionInfo = Schemas['DeletionInfo'];
 export type ApiErrorDetails = NonNullable<ApiErrorBody['details']>;
 export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
@@ -297,9 +325,9 @@ export type ApiClientOptions = {
 };
 
 type Query = Record<string, string | number | boolean | undefined>;
-type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
-type RequestOptions = {
+export type RequestOptions = {
   query?: Query;
   body?: unknown;
   /** Public endpoints that must not trigger a refresh (auth endpoints themselves). */
@@ -335,8 +363,8 @@ const invalidResponse = {
   message: 'Something went wrong.',
 };
 
-/** Thin typed client over the generated OpenAPI types. One method per operation. */
-export function createApiClient(options: ApiClientOptions) {
+/** The shared transport: timeouts, cancellation, `{ code, message }` errors, one refresh on 401. */
+export function createRequester(options: ApiClientOptions) {
   const { baseUrl, auth, timeoutMs = 15_000 } = options;
   const doFetch: FetchLike = options.fetch ?? ((url, init) => fetch(url, init));
 
@@ -416,7 +444,19 @@ export function createApiClient(options: ApiClientOptions) {
     return parse<T>(retried);
   }
 
+  return request;
+}
+
+export type Requester = ReturnType<typeof createRequester>;
+
+/** Thin typed client over the generated OpenAPI types. One method per operation. */
+export function createApiClient(options: ApiClientOptions) {
+  const request = createRequester(options);
+
   return {
+    // Feature flags (F12, proposed). Public; the app keeps its defaults as the fallback.
+    getAppFlags: () => request<AppFlags>('GET', '/v1/flags', { skipAuth: true }),
+
     // Auth (public; never trigger a refresh)
     requestOtp: (body: OtpRequest) =>
       request<OtpChallenge>('POST', '/v1/auth/otp/request', { body, skipAuth: true }),
@@ -430,13 +470,45 @@ export function createApiClient(options: ApiClientOptions) {
     // Me
     getMe: () => request<Me>('GET', '/v1/me'),
     updateMe: (body: MeUpdate) => request<Me>('PATCH', '/v1/me', { body }),
-    becomeSeller: () => request<Me>('POST', '/v1/me/seller'),
-    deleteMe: () =>
-      request<AccountDeletion>('DELETE', '/v1/me', { body: { confirmation: 'DELETE' } }),
+    /** F13: the server may answer 409 ACCEPTANCE_REQUIRED; resend with the acceptances. */
+    becomeSeller: (body?: LegalAcceptanceRequest) =>
+      request<Me>('POST', '/v1/me/seller', body ? { body } : {}),
+    /** F13: needs a step-up token; 409 DELETION_BLOCKED lists the blockers. */
+    deleteMe: (stepUpToken?: string) =>
+      request<AccountDeletion>('DELETE', '/v1/me', {
+        body: { confirmation: 'DELETE' },
+        headers: stepUpToken ? { 'X-Step-Up-Token': stepUpToken } : undefined,
+      }),
+    getDeletion: () => request<DeletionInfo>('GET', '/v1/me/deletion'),
+    cancelDeletion: () => request<Me>('POST', '/v1/me/deletion/cancel'),
     sendEmailVerification: () =>
       request<EmailVerificationSent>('POST', '/v1/me/email/verification'),
     getDataExport: () => request<DataExport>('GET', '/v1/me/data-export'),
     requestDataExport: () => request<DataExport>('POST', '/v1/me/data-export'),
+    // Legal (F13, proposed). The documents are public; with a token they carry acceptedVersion.
+    listLegalDocuments: () => request<LegalDocumentList>('GET', '/v1/legal/documents'),
+    getLegalDocument: (id: LegalDocumentId, version?: number) =>
+      request<LegalDocument>('GET', `/v1/legal/documents/${encodeURIComponent(id)}`, {
+        query: version ? { version } : undefined,
+      }),
+    getRequiredLegal: () => request<LegalRequired>('GET', '/v1/legal/required'),
+    listMyLegalAcceptances: () => request<LegalAcceptanceList>('GET', '/v1/legal/acceptances'),
+    acceptLegalDocuments: (body: LegalAcceptanceRequest) =>
+      request<LegalAcceptanceList>('POST', '/v1/legal/acceptances', { body }),
+    getConsents: () => request<ConsentList>('GET', '/v1/me/consents'),
+    updateConsents: (body: ConsentUpdate) =>
+      request<ConsentList>('PATCH', '/v1/me/consents', { body }),
+
+    // Verification (F13, proposed). The server decides tiers, limits and results.
+    getVerification: () => request<Verification>('GET', '/v1/me/verification'),
+    startTier1Verification: (body: Tier1Request) =>
+      request<Verification>('POST', '/v1/me/verification/tier1', { body }),
+    requestVerificationUpload: (body: VerificationUploadRequest) =>
+      request<UploadTicket>('POST', '/v1/me/verification/documents/uploads', { body }),
+    attachVerificationDocument: (body: VerificationDocumentAttach) =>
+      request<Verification>('POST', '/v1/me/verification/documents', { body }),
+    submitTier2Verification: () => request<Verification>('POST', '/v1/me/verification/tier2'),
+
     checkUsername: (username: string) =>
       request<UsernameAvailability>('GET', '/v1/usernames/availability', { query: { username } }),
 
@@ -575,11 +647,7 @@ export function createApiClient(options: ApiClientOptions) {
     // Events and seller analytics (F11, all proposed)
     sendEvents: (body: EventBatch) => request<EventBatchResult>('POST', '/v1/events', { body }),
     listAnalyticsMetrics: () => request<MetricDefPage>('GET', '/v1/analytics/metrics'),
-    getAnalyticsSummary: (
-      metrics: string[],
-      range: AnalyticsRangeQuery,
-      call: CallOptions = {},
-    ) =>
+    getAnalyticsSummary: (metrics: string[], range: AnalyticsRangeQuery, call: CallOptions = {}) =>
       request<AnalyticsSummary>('GET', '/v1/analytics/summary', {
         query: { metrics: metrics.join(','), ...range },
         ...call,

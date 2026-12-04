@@ -241,6 +241,9 @@ describe('publish rules', () => {
       (await fail(api.updateProduct(id, { price: { amountKobo: 9999, currency: 'NGN' } }))).code,
     ).toBe('PRICE_TOO_LOW');
     expect((await fail(api.updateProduct(id, { categorySlug: 'betting-tips' }))).code).toBe(
+      'PROHIBITED_CATEGORY',
+    );
+    expect((await fail(api.updateProduct(id, { categorySlug: 'no-such-category' }))).code).toBe(
       'CATEGORY_NOT_ALLOWED',
     );
     expect((await fail(api.updateProduct(id, { description: 'x'.repeat(501) }))).status).toBe(400);

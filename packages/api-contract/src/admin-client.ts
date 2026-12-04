@@ -1,0 +1,300 @@
+import type { components, operations } from './generated/schema';
+import { createRequester, type FetchLike } from './client';
+
+type S = components['schemas'];
+
+export type AdminRole = S['AdminRole'];
+export type AdminSection = S['AdminSection'];
+export type AdminPermission = S['AdminPermission'];
+export type AdminActor = S['AdminActor'];
+export type AdminSignInRequest = S['AdminSignInRequest'];
+export type AdminTwoStepChallenge = S['AdminTwoStepChallenge'];
+export type AdminTwoStepRequest = S['AdminTwoStepRequest'];
+export type AdminSession = S['AdminSession'];
+export type AdminMe = S['AdminMe'];
+export type AdminSearchResult = S['AdminSearchResult'];
+export type AdminSearchResults = S['AdminSearchResults'];
+export type MaskedField = S['MaskedField'];
+export type AdminUserStatus = S['AdminUserStatus'];
+export type AdminStoreRef = S['AdminStoreRef'];
+export type AdminUserSummary = S['AdminUserSummary'];
+export type AdminStatusChange = S['AdminStatusChange'];
+export type AdminUserDetail = S['AdminUserDetail'];
+export type AdminUserPage = S['AdminUserPage'];
+export type AdminActionRequest = S['AdminActionRequest'];
+export type AdminRevealRequest = S['AdminRevealRequest'];
+export type AdminRevealedValue = S['AdminRevealedValue'];
+export type AdminFlag = S['AdminFlag'];
+export type AdminFlagPage = S['AdminFlagPage'];
+export type AdminFlagUpdate = S['AdminFlagUpdate'];
+export type KillSwitchKey = S['KillSwitchKey'];
+export type KillSwitch = S['KillSwitch'];
+export type KillSwitchPage = S['KillSwitchPage'];
+export type KillSwitchUpdate = S['KillSwitchUpdate'];
+export type AuditTargetType = S['AuditTargetType'];
+export type AuditEntry = S['AuditEntry'];
+export type AuditPage = S['AuditPage'];
+export type AdminExportRequest = S['AdminExportRequest'];
+export type AdminExport = S['AdminExport'];
+export type ProductReview = S['ProductReview'];
+export type ModerationStatus = S['ModerationStatus'];
+export type ModerationSource = S['ModerationSource'];
+export type ModerationItem = S['ModerationItem'];
+export type ModerationPage = S['ModerationPage'];
+export type ModerationRejectRequest = S['ModerationRejectRequest'];
+export type AdminReportStatus = S['AdminReportStatus'];
+export type ReportAction = S['ReportAction'];
+export type AdminReport = S['AdminReport'];
+export type AdminReportPage = S['AdminReportPage'];
+export type ReportResolveRequest = S['ReportResolveRequest'];
+export type ListEntryStatus = S['ListEntryStatus'];
+export type ListEntryUpdate = S['ListEntryUpdate'];
+export type ProhibitedCategory = S['ProhibitedCategory'];
+export type ProhibitedCategoryPage = S['ProhibitedCategoryPage'];
+export type ProhibitedCategoryCreate = S['ProhibitedCategoryCreate'];
+export type ScreeningKeyword = S['ScreeningKeyword'];
+export type ScreeningKeywordPage = S['ScreeningKeywordPage'];
+export type ScreeningKeywordCreate = S['ScreeningKeywordCreate'];
+export type ReservedName = S['ReservedName'];
+export type ReservedNamePage = S['ReservedNamePage'];
+export type ReservedNameCreate = S['ReservedNameCreate'];
+export type NameClaimStatus = S['NameClaimStatus'];
+export type NameClaim = S['NameClaim'];
+export type NameClaimPage = S['NameClaimPage'];
+export type NameClaimCreate = S['NameClaimCreate'];
+export type NameClaimDecision = S['NameClaimDecision'];
+export type AdminDisputeSummary = S['AdminDisputeSummary'];
+export type AdminDisputePage = S['AdminDisputePage'];
+export type AdminDispute = S['AdminDispute'];
+export type AdminDisputeNote = S['AdminDisputeNote'];
+export type AdminDisputeNoteCreate = S['AdminDisputeNoteCreate'];
+export type AdminDisputeDecision = S['AdminDisputeDecision'];
+export type AdminReasonOnly = S['AdminReasonOnly'];
+export type KycCaseKind = S['KycCaseKind'];
+export type KycCase = S['KycCase'];
+export type KycCasePage = S['KycCasePage'];
+export type KycRejectRequest = S['KycRejectRequest'];
+export type KycDocumentLink = S['KycDocumentLink'];
+export type AdminUserCompliance = S['AdminUserCompliance'];
+export type AdminSellerRef = S['AdminSellerRef'];
+export type AdminPayoutAction = S['AdminPayoutAction'];
+export type AdminPayoutSummary = S['AdminPayoutSummary'];
+export type AdminPayoutPage = S['AdminPayoutPage'];
+export type AdminPayoutEvent = S['AdminPayoutEvent'];
+export type AdminPayout = S['AdminPayout'];
+export type LedgerAccountKey = S['LedgerAccountKey'];
+export type LedgerAccount = S['LedgerAccount'];
+export type LedgerAccountList = S['LedgerAccountList'];
+export type LedgerPostingKind = S['LedgerPostingKind'];
+export type LedgerLine = S['LedgerLine'];
+export type LedgerPosting = S['LedgerPosting'];
+export type LedgerPostingPage = S['LedgerPostingPage'];
+export type AdjustmentStatus = S['AdjustmentStatus'];
+export type AdjustmentSide = S['AdjustmentSide'];
+export type Adjustment = S['Adjustment'];
+export type AdjustmentPage = S['AdjustmentPage'];
+export type AdjustmentCreate = S['AdjustmentCreate'];
+export type FeaturedSlotStatus = S['FeaturedSlotStatus'];
+export type FeaturedSlot = S['FeaturedSlot'];
+export type FeaturedSlotPage = S['FeaturedSlotPage'];
+export type FeaturedSlotCreate = S['FeaturedSlotCreate'];
+export type PlatformMetric = S['PlatformMetric'];
+export type PlatformMetrics = S['PlatformMetrics'];
+export type AdminAccount = S['AdminAccount'];
+export type AdminAccountPage = S['AdminAccountPage'];
+export type AdminAccountCreate = S['AdminAccountCreate'];
+export type AdminRoleChange = S['AdminRoleChange'];
+type Q<Op extends keyof operations> = NonNullable<operations[Op]['parameters']['query']>;
+export type ModerationQuery = Q<'adminListModeration'>;
+export type AdminReportsQuery = Q<'adminListReports'>;
+export type ReservedNamesQuery = Q<'adminListReservedNames'>;
+export type NameClaimsQuery = Q<'adminListNameClaims'>;
+export type AdminDisputesQuery = Q<'adminListDisputes'>;
+export type KycQuery = Q<'adminListKyc'>;
+export type AdminPayoutsQuery = Q<'adminListPayouts'>;
+export type LedgerEntriesQuery = Q<'adminLedgerEntries'>;
+export type AdjustmentsQuery = Q<'adminListAdjustments'>;
+export type FeaturedQuery = Q<'adminListFeatured'>;
+export type MetricsQuery = Q<'adminMetrics'>;
+export type AdminAccountsQuery = Q<'adminListAdminUsers'>;
+export type AdminAccountAction = 'disable' | 'enable' | 'reset-two-step';
+export type AdminUsersQuery = NonNullable<operations['adminListUsers']['parameters']['query']>;
+export type AuditLogQuery = NonNullable<operations['adminListAuditLog']['parameters']['query']>;
+export type AdminUserAction = 'restrict' | 'suspend' | 'reinstate';
+
+export type AdminClientOptions = {
+  /** e.g. http://localhost:4010 (mock server) — no trailing slash */
+  baseUrl: string;
+  fetch?: FetchLike;
+  /** The admin session token (memory/sessionStorage in the panel; a cookie in production). */
+  getToken: () => string | null;
+  /** Called once when the server answers 401 (SESSION_EXPIRED / TWO_STEP_REQUIRED). */
+  onSessionEnded: () => void;
+  timeoutMs?: number;
+};
+
+const enc = encodeURIComponent;
+type Call = { signal?: AbortSignal };
+
+/** Typed client for `/admin/v1` (F12). The server checks the role on every call. */
+export function createAdminClient(options: AdminClientOptions) {
+  const request = createRequester({
+    baseUrl: options.baseUrl,
+    fetch: options.fetch,
+    timeoutMs: options.timeoutMs,
+    auth: {
+      getAccessToken: options.getToken,
+      // Admin sessions are never refreshed: a 401 always means sign in again.
+      refresh: async () => null,
+      onSessionEnded: options.onSessionEnded,
+    },
+  });
+
+  return {
+    signIn: (body: AdminSignInRequest) =>
+      request<AdminTwoStepChallenge>('POST', '/admin/v1/auth/sign-in', { body, skipAuth: true }),
+    twoStep: (body: AdminTwoStepRequest) =>
+      request<AdminSession>('POST', '/admin/v1/auth/two-step', { body, skipAuth: true }),
+    signOut: (token: string) =>
+      request<void>('POST', '/admin/v1/auth/sign-out', {
+        skipAuth: true,
+        headers: { Authorization: `Bearer ${token}` },
+      }),
+    getMe: () => request<AdminMe>('GET', '/admin/v1/me'),
+    search: (q: string, call: { signal?: AbortSignal } = {}) =>
+      request<AdminSearchResults>('GET', '/admin/v1/search', { query: { q }, ...call }),
+
+    listUsers: (query: AdminUsersQuery = {}, call: { signal?: AbortSignal } = {}) =>
+      request<AdminUserPage>('GET', '/admin/v1/users', { query, ...call }),
+    getUser: (id: string) => request<AdminUserDetail>('GET', `/admin/v1/users/${enc(id)}`),
+    userAction: (id: string, action: AdminUserAction, body: AdminActionRequest) =>
+      request<AdminUserDetail>('POST', `/admin/v1/users/${enc(id)}/${action}`, { body }),
+    revealUserField: (id: string, body: AdminRevealRequest) =>
+      request<AdminRevealedValue>('POST', `/admin/v1/users/${enc(id)}/reveal`, { body }),
+
+    listFlags: () => request<AdminFlagPage>('GET', '/admin/v1/flags'),
+    updateFlag: (key: string, body: AdminFlagUpdate) =>
+      request<AdminFlag>('PATCH', `/admin/v1/flags/${enc(key)}`, { body }),
+
+    listKillSwitches: () => request<KillSwitchPage>('GET', '/admin/v1/kill-switches'),
+    setKillSwitch: (key: KillSwitchKey, body: KillSwitchUpdate) =>
+      request<KillSwitch>('PUT', `/admin/v1/kill-switches/${enc(key)}`, { body }),
+
+    listAuditLog: (query: AuditLogQuery = {}, call: { signal?: AbortSignal } = {}) =>
+      request<AuditPage>('GET', '/admin/v1/audit-log', { query, ...call }),
+
+    createExport: (body: AdminExportRequest) =>
+      request<AdminExport>('POST', '/admin/v1/exports', { body }),
+
+    // ── Part B ──
+    listModeration: (query: ModerationQuery = {}, call: Call = {}) =>
+      request<ModerationPage>('GET', '/admin/v1/moderation', { query, ...call }),
+    getModerationItem: (id: string) =>
+      request<ModerationItem>('GET', `/admin/v1/moderation/${enc(id)}`),
+    approveListing: (id: string, body: AdminActionRequest) =>
+      request<ModerationItem>('POST', `/admin/v1/moderation/${enc(id)}/approve`, { body }),
+    rejectListing: (id: string, body: ModerationRejectRequest) =>
+      request<ModerationItem>('POST', `/admin/v1/moderation/${enc(id)}/reject`, { body }),
+
+    listReports: (query: AdminReportsQuery = {}, call: Call = {}) =>
+      request<AdminReportPage>('GET', '/admin/v1/reports', { query, ...call }),
+    getReport: (id: string) => request<AdminReport>('GET', `/admin/v1/reports/${enc(id)}`),
+    resolveReport: (id: string, body: ReportResolveRequest) =>
+      request<AdminReport>('POST', `/admin/v1/reports/${enc(id)}/resolve`, { body }),
+
+    listProhibitedCategories: () =>
+      request<ProhibitedCategoryPage>('GET', '/admin/v1/lists/prohibited-categories'),
+    addProhibitedCategory: (body: ProhibitedCategoryCreate) =>
+      request<ProhibitedCategory>('POST', '/admin/v1/lists/prohibited-categories', { body }),
+    updateProhibitedCategory: (id: string, body: ListEntryUpdate) =>
+      request<ProhibitedCategory>('PATCH', `/admin/v1/lists/prohibited-categories/${enc(id)}`, {
+        body,
+      }),
+    listKeywords: () => request<ScreeningKeywordPage>('GET', '/admin/v1/lists/keywords'),
+    addKeyword: (body: ScreeningKeywordCreate) =>
+      request<ScreeningKeyword>('POST', '/admin/v1/lists/keywords', { body }),
+    updateKeyword: (id: string, body: ListEntryUpdate) =>
+      request<ScreeningKeyword>('PATCH', `/admin/v1/lists/keywords/${enc(id)}`, { body }),
+    listReservedNames: (query: ReservedNamesQuery = {}, call: Call = {}) =>
+      request<ReservedNamePage>('GET', '/admin/v1/lists/reserved-names', { query, ...call }),
+    addReservedName: (body: ReservedNameCreate) =>
+      request<ReservedName>('POST', '/admin/v1/lists/reserved-names', { body }),
+    removeReservedName: (name: string, body: AdminReasonOnly) =>
+      request<void>('DELETE', `/admin/v1/lists/reserved-names/${enc(name)}`, { body }),
+
+    listNameClaims: (query: NameClaimsQuery = {}, call: Call = {}) =>
+      request<NameClaimPage>('GET', '/admin/v1/name-claims', { query, ...call }),
+    fileNameClaim: (body: NameClaimCreate) =>
+      request<NameClaim>('POST', '/admin/v1/name-claims', { body }),
+    decideNameClaim: (id: string, body: NameClaimDecision) =>
+      request<NameClaim>('POST', `/admin/v1/name-claims/${enc(id)}/decide`, { body }),
+
+    listDisputes: (query: AdminDisputesQuery = {}, call: Call = {}) =>
+      request<AdminDisputePage>('GET', '/admin/v1/disputes', { query, ...call }),
+    getDispute: (id: string) => request<AdminDispute>('GET', `/admin/v1/disputes/${enc(id)}`),
+    addDisputeNote: (id: string, body: AdminDisputeNoteCreate) =>
+      request<AdminDispute>('POST', `/admin/v1/disputes/${enc(id)}/notes`, { body }),
+    decideDispute: (id: string, body: AdminDisputeDecision) =>
+      request<AdminDispute>('POST', `/admin/v1/disputes/${enc(id)}/decide`, { body }),
+
+    // F13 KYC queue (proposed)
+    listKyc: (query: KycQuery = {}, call: Call = {}) =>
+      request<KycCasePage>('GET', '/admin/v1/kyc', { query, ...call }),
+    getKyc: (id: string) => request<KycCase>('GET', `/admin/v1/kyc/${enc(id)}`),
+    approveKyc: (id: string, body: AdminActionRequest) =>
+      request<KycCase>('POST', `/admin/v1/kyc/${enc(id)}/approve`, { body }),
+    rejectKyc: (id: string, body: KycRejectRequest) =>
+      request<KycCase>('POST', `/admin/v1/kyc/${enc(id)}/reject`, { body }),
+    kycDocumentUrl: (id: string, documentId: string, body: AdminReasonOnly) =>
+      request<KycDocumentLink>(
+        'POST',
+        `/admin/v1/kyc/${enc(id)}/documents/${enc(documentId)}/url`,
+        { body },
+      ),
+    revealKycNumber: (id: string, body: AdminReasonOnly) =>
+      request<AdminRevealedValue>('POST', `/admin/v1/kyc/${enc(id)}/reveal`, { body }),
+
+    // ── Part C ──
+    listPayouts: (query: AdminPayoutsQuery = {}, call: Call = {}) =>
+      request<AdminPayoutPage>('GET', '/admin/v1/payouts', { query, ...call }),
+    getPayout: (id: string) => request<AdminPayout>('GET', `/admin/v1/payouts/${enc(id)}`),
+    payoutAction: (id: string, action: AdminPayoutAction, body: AdminActionRequest) =>
+      request<AdminPayout>('POST', `/admin/v1/payouts/${enc(id)}/${action}`, { body }),
+
+    ledgerAccounts: (query: { sellerId?: string } = {}, call: Call = {}) =>
+      request<LedgerAccountList>('GET', '/admin/v1/ledger/accounts', { query, ...call }),
+    ledgerEntries: (query: LedgerEntriesQuery = {}, call: Call = {}) =>
+      request<LedgerPostingPage>('GET', '/admin/v1/ledger/entries', { query, ...call }),
+    ledgerEntry: (id: string) =>
+      request<LedgerPosting>('GET', `/admin/v1/ledger/entries/${enc(id)}`),
+
+    listAdjustments: (query: AdjustmentsQuery = {}, call: Call = {}) =>
+      request<AdjustmentPage>('GET', '/admin/v1/adjustments', { query, ...call }),
+    getAdjustment: (id: string) => request<Adjustment>('GET', `/admin/v1/adjustments/${enc(id)}`),
+    proposeAdjustment: (body: AdjustmentCreate) =>
+      request<Adjustment>('POST', '/admin/v1/adjustments', { body }),
+    decideAdjustment: (id: string, decision: 'approve' | 'reject', body: AdminActionRequest) =>
+      request<Adjustment>('POST', `/admin/v1/adjustments/${enc(id)}/${decision}`, { body }),
+
+    listFeatured: (query: FeaturedQuery = {}, call: Call = {}) =>
+      request<FeaturedSlotPage>('GET', '/admin/v1/featured', { query, ...call }),
+    createFeatured: (body: FeaturedSlotCreate) =>
+      request<FeaturedSlot>('POST', '/admin/v1/featured', { body }),
+    removeFeatured: (id: string, body: AdminActionRequest) =>
+      request<FeaturedSlot>('DELETE', `/admin/v1/featured/${enc(id)}`, { body }),
+
+    metrics: (query: MetricsQuery, call: Call = {}) =>
+      request<PlatformMetrics>('GET', '/admin/v1/metrics', { query, ...call }),
+
+    listAdminAccounts: (query: AdminAccountsQuery = {}, call: Call = {}) =>
+      request<AdminAccountPage>('GET', '/admin/v1/admin-users', { query, ...call }),
+    createAdminAccount: (body: AdminAccountCreate) =>
+      request<AdminAccount>('POST', '/admin/v1/admin-users', { body }),
+    changeAdminRole: (id: string, body: AdminRoleChange) =>
+      request<AdminAccount>('POST', `/admin/v1/admin-users/${enc(id)}/role`, { body }),
+    adminAccountAction: (id: string, action: AdminAccountAction, body: AdminActionRequest) =>
+      request<AdminAccount>('POST', `/admin/v1/admin-users/${enc(id)}/${action}`, { body }),
+  };
+}
+
+export type AdminClient = ReturnType<typeof createAdminClient>;

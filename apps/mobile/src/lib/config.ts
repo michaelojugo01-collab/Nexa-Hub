@@ -11,6 +11,11 @@ function toNumber(value: string | undefined, fallback: number) {
 export const config = {
   apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://staging-api.nexahub.ng',
   useMocks: process.env.EXPO_PUBLIC_USE_MOCKS === 'true',
+  /**
+   * F12: the shared local mock server (`pnpm mock:server`), e.g. http://192.168.1.20:4010.
+   * Mock mode only. Empty = the in-process mock.
+   */
+  mockServerUrl: (process.env.EXPO_PUBLIC_MOCK_SERVER_URL ?? '').replace(/\/+$/, '') || null,
   mockDelayMs: toNumber(process.env.EXPO_PUBLIC_MOCK_DELAY_MS, 800),
   mockFailureRate: Math.min(1, Math.max(0, toNumber(process.env.EXPO_PUBLIC_MOCK_FAILURE_RATE, 0))),
   /** Access-token lifetime in mock mode. Set to 30 to test silent refresh quickly. */

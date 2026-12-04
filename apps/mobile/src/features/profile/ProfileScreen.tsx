@@ -24,6 +24,9 @@ import { useHapticsPreference } from '@/lib/haptics';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
+import { copy as legalCopy } from '@/features/legal/copy';
+import { copy as privacyCopy } from '@/features/privacy/copy';
+import { copy as verificationCopy } from '@/features/verification/copy';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { BecomeSellerSheet } from './BecomeSellerSheet';
@@ -166,6 +169,15 @@ export function ProfileScreen() {
           }
           testID="profile-seller-row"
         />
+        {seller ? (
+          <ListItem
+            icon="shield-checkmark-outline"
+            title={verificationCopy.hub.title}
+            subtitle={verificationCopy.hub.profileSubtitle}
+            onPress={() => router.push('/seller/verification')}
+            testID="profile-verification"
+          />
+        ) : null}
         <ListItem
           icon="create-outline"
           title="Edit profile"
@@ -229,6 +241,20 @@ export function ProfileScreen() {
       </Card>
 
       <Card flush className="mt-4 px-5">
+        <ListItem
+          icon="document-text-outline"
+          title={legalCopy.list.title}
+          subtitle={legalCopy.list.profileSubtitle}
+          onPress={() => router.push('/account/legal')}
+          testID="profile-legal"
+        />
+        <ListItem
+          icon="options-outline"
+          title={privacyCopy.consents.title}
+          subtitle={privacyCopy.consents.profileSubtitle}
+          onPress={() => router.push('/account/consents')}
+          testID="profile-consents"
+        />
         <ListItem
           icon="download-outline"
           title="Export my data"

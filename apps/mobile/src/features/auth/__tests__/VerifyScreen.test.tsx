@@ -4,6 +4,7 @@ import { mockServer, publicApi } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth-store';
 import { useSignInStore } from '@/stores/sign-in-store';
 import { renderWithProviders } from '@/test/render';
+import { setKillSwitch } from '@/test/admin-helpers';
 import { resetAppState } from '@/test/session-helpers';
 
 import { VerifyScreen } from '../VerifyScreen';
@@ -59,14 +60,41 @@ describe('VerifyScreen', () => {
     expect(useAuthStore.getState().status).toBe('signedOut');
   });
 
-  it('signs in with the right code', async () => {
+  it('a new phone with the right code goes to the acceptance step (F13), no account yet', async () => {
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
+    router.push.mockClear();
     await startChallenge();
     await renderWithProviders(<VerifyScreen />);
     await typeCode('123456');
-    // The boxes flash chrome briefly (UI polish), then the session starts.
-    await waitFor(() =>
-      expect(useAuthStore.getState()).toMatchObject({ status: 'signedIn', onboarding: true }),
-    );
+    // The boxes flash chrome briefly (UI polish), then the acceptance step opens.
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/accept-terms'));
+    const pending = useSignInStore.getState().pendingAcceptance;
+    expect(pending?.code).toBe('123456');
+    expect(pending?.documents.map((d) => [d.id, d.version])).toEqual([
+      ['terms', 1],
+      ['privacy', 1],
+    ]);
+    expect(useAuthStore.getState().status).toBe('signedOut');
+  });
+
+  it('says sign-ups are paused when the admin panel switched them off (F12)', async () => {
+    await setKillSwitch('signups', true);
+    await startChallenge();
+    await renderWithProviders(<VerifyScreen />);
+    await typeCode('123456');
+    expect(
+      await screen.findByText('New sign-ups are paused for a short while. Please try again later.'),
+    ).toBeOnTheScreen();
+    expect(useAuthStore.getState().status).toBe('signedOut');
+  });
+
+  it('still signs existing users in while sign-ups are switched off', async () => {
+    await setKillSwitch('signups', true);
+    const challenge = await publicApi.requestOtp({ phone: '+2348055550000', channel: 'sms' });
+    useSignInStore.getState().setChallenge({ kind: 'phone', phone: '+2348055550000' }, challenge);
+    await renderWithProviders(<VerifyScreen />);
+    await typeCode('123456');
+    await waitFor(() => expect(useAuthStore.getState().status).toBe('signedIn'));
   });
 
   describe('resend countdown', () => {

@@ -1,13 +1,16 @@
 openapi: 3.1.0
 info:
   title: Nexa Hub API
-  version: 0.13.0
+  version: 0.17.0
   description: |
-    Contract v0.13 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.17 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
     payouts), F8 (orders, refunds and disputes), F9 (notifications), chat (owner's addition)
-    F10 (search and discovery) and F11 (seller analytics).
+    F10 (search and discovery), F11 (seller analytics) and F12 (admin panel, Parts A, B and C:
+    under `/admin/v1`, tag Admin; Part C = payouts, ledger, adjustments, featured, metrics,
+    admin users), F13 (legal documents and acceptance, consents, identity
+    verification tiers, data export and deletion, admin KYC review; all proposed).
     Operations marked `x-status: proposed` are not in the spec's endpoint list; see
     docs/decisions.md.
 
@@ -31,6 +34,8 @@ security:
 tags:
   - name: Auth
   - name: Me
+  - name: Legal
+  - name: Verification
   - name: Discovery
   - name: Stores
   - name: Products
@@ -46,6 +51,15 @@ tags:
     description: One-to-one chat (owner's addition to the spec; all proposed).
   - name: Analytics
     description: Seller analytics (F11) and behaviour events; all proposed.
+  - name: Admin
+    description: |
+      Admin panel (F12), separate prefix `/admin/v1`. Roles support, finance, moderator and
+      super-admin; the server checks the role on every call (FORBIDDEN_ROLE) and writes an
+      audit entry for every change, which always needs a reason. Personal data is masked
+      unless revealed (audited). Errors: FORBIDDEN_ROLE 403, REASON_REQUIRED 400,
+      SELF_APPROVAL_NOT_ALLOWED 403, ALREADY_DECIDED 409, STALE_VERSION 409,
+      SESSION_EXPIRED 401, TWO_STEP_REQUIRED 401. Part C: SELF_CHANGE_NOT_ALLOWED 403,
+      ADJUSTMENT_NOT_ALLOWED 400, INSUFFICIENT_BALANCE 409, PAYOUTS_DISABLED 409.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -120,6 +134,10 @@ paths:
         At most 5 wrong attempts per challenge; the 6th attempt is refused with OTP_LOCKED and the
         user must request a new code. On success returns a 15-minute access token and a rotating
         refresh token bound to `deviceId`. `isNewUser` is true when this created the account.
+        PROPOSED (F13): when the phone has no account yet, the answer is 409
+        ACCEPTANCE_REQUIRED with the documents in `details.documents` and the challenge stays
+        valid; the app shows the tick-box and sends the same request with `acceptances`.
+        Nobody learns whether a number has an account before proving the code.
       security:
         - {}
       requestBody:
@@ -166,8 +184,28 @@ paths:
                   value:
                     code: OTP_LOCKED
                     message: Too many wrong attempts. Request a new code to try again.
+        '409':
+          $ref: '#/components/responses/AcceptanceRequired'
         '429':
           $ref: '#/components/responses/RateLimited'
+        '403':
+          description: The account is suspended by Nexa (F12)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: ACCOUNT_SUSPENDED
+                message: This account is suspended. Contact support@nexahub.ng if you think this is a mistake.
+        '503':
+          description: Sign-ups are switched off (F12 kill switch). Existing accounts still sign in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: SIGNUPS_DISABLED
+                message: New sign-ups are paused for a short while. Please try again later.
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -326,8 +364,16 @@ paths:
       description: |
         PROPOSED — not in the spec's endpoint list (see docs/decisions.md).
         Deactivates the account and signs out every device immediately. Permanent deletion
-        happens 30 days later; signing in again before then cancels it. Records the law requires
-        us to keep (orders, ledger) are retained.
+        happens 30 days later. Records the law requires us to keep (orders, ledger) are retained.
+        F13 (proposed): needs `X-Step-Up-Token` (OTP step-up) and no blockers (GET
+        /v1/me/deletion); signing in during the waiting period no longer cancels on its own,
+        POST /v1/me/deletion/cancel does.
+      parameters:
+        - name: X-Step-Up-Token
+          in: header
+          required: true
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -350,6 +396,29 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: The OTP step-up is missing or expired
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: STEP_UP_REQUIRED
+                message: Confirm it’s you with the code we send to your phone.
+        '409':
+          description: Something must be finished first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: DELETION_BLOCKED
+                message: Finish these first, then delete your account.
+                details:
+                  blockers:
+                    - reason: open_orders
+                      message: You have 1 order that isn’t finished yet.
+                      target: /orders
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -361,6 +430,19 @@ paths:
       description: |
         One tap, no approval, no re-login. Idempotent: calling it again returns the same user.
         The current access token stays valid; roles are always read from the returned user.
+        PROPOSED (F13): the Seller agreement and the Prohibited items policy must be accepted,
+        here (`acceptances`) or earlier; otherwise 409 ACCEPTANCE_REQUIRED.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalAcceptanceRequest'
+            example:
+              acceptances:
+                - { documentId: seller_agreement, version: 1 }
+                - { documentId: prohibited_items, version: 1 }
+              appVersion: 1.0.0
       responses:
         '200':
           description: The updated user, now with the seller role
@@ -371,6 +453,8 @@ paths:
               examples:
                 seller:
                   $ref: '#/components/examples/MeNewSeller'
+        '409':
+          $ref: '#/components/responses/AcceptanceRequired'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '500':
@@ -421,8 +505,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/DataExport'
               example:
-                status: requested
+                status: ready
                 requestedAt: '2026-11-28T10:00:00Z'
+                readyAt: '2026-11-28T10:00:05Z'
+                url: https://exports.nexahub.ng/exp_01J0/data.zip?expires=1764324905&signature=abc
+                expiresAt: '2026-11-28T10:15:05Z'
         '401':
           $ref: '#/components/responses/Unauthenticated'
     post:
@@ -431,8 +518,8 @@ paths:
       summary: Request a copy of the user's data (proposed)
       x-status: proposed
       description: |
-        PROPOSED. Queues an export; the user is emailed a download link when it is ready.
-        Idempotent while a request is pending.
+        PROPOSED. Queues an export: pending, then ready with a short-lived link (F13: 15
+        minutes), then expired. A new request while one is pending is EXPORT_IN_PROGRESS.
       responses:
         '202':
           description: Export requested
@@ -441,12 +528,513 @@ paths:
               schema:
                 $ref: '#/components/schemas/DataExport'
               example:
-                status: requested
+                status: pending
                 requestedAt: '2026-11-28T10:00:00Z'
+                readyAt: null
+                url: null
+                expiresAt: null
+        '409':
+          description: An export is already being prepared
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: EXPORT_IN_PROGRESS
+                message: We’re still preparing your last request. It’ll be ready in a moment.
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '429':
           $ref: '#/components/responses/RateLimited'
+
+  /v1/legal/documents:
+    get:
+      tags: [Legal]
+      operationId: listLegalDocuments
+      summary: The legal documents and their current versions (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Public (sign-up shows them before there is an account). With a token,
+        `acceptedVersion` is the version this user last accepted. `draft` stays true until the
+        lawyer has reviewed the text: the app shows a "DRAFT, pending legal review" banner.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The documents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocumentList'
+              example:
+                data:
+                  - id: terms
+                    title: Terms of service
+                    version: 1
+                    effectiveDate: '2026-12-01'
+                    draft: true
+                    acceptedVersion: 1
+                    acceptedAt: '2026-12-02T09:00:00Z'
+                  - id: privacy
+                    title: Privacy policy
+                    version: 2
+                    effectiveDate: '2026-12-10'
+                    draft: true
+                    acceptedVersion: 1
+                    acceptedAt: '2026-12-02T09:00:00Z'
+
+  /v1/legal/documents/{id}:
+    get:
+      tags: [Legal]
+      operationId: getLegalDocument
+      summary: One legal document, its text and version (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Public. The text is structured (headings and paragraphs) so the app
+        renders it without a Markdown library; the app never has its own legal text.
+        `changeSummary` says in a few lines what changed from the previous version.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/LegalDocumentId'
+        - name: version
+          in: query
+          required: false
+          description: An older version; the current one by default.
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        '200':
+          description: The document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalDocument'
+              example:
+                id: terms
+                title: Terms of service
+                version: 2
+                effectiveDate: '2026-12-10'
+                draft: true
+                changeSummary: We explain how refunds of digital products work in more detail.
+                sections:
+                  - heading: 1. Who we are
+                    paragraphs: [PLACEHOLDER TEXT — the lawyer's text replaces this.]
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/legal/required:
+    get:
+      tags: [Legal]
+      operationId: getRequiredLegal
+      summary: Documents this user still has to accept (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Empty when everything is accepted. When not empty the app shows a
+        blocking screen (Accept, or Sign out). The server also refuses actions that need a
+        document (becoming a seller, creating a store) with ACCEPTANCE_REQUIRED.
+      responses:
+        '200':
+          description: What to accept
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalRequired'
+              example:
+                data:
+                  - reason: new_version
+                    document:
+                      id: terms
+                      title: Terms of service
+                      version: 2
+                      effectiveDate: '2026-12-10'
+                      draft: true
+                      acceptedVersion: 1
+                      acceptedAt: '2026-12-02T09:00:00Z'
+                    changeSummary: We explain how refunds of digital products work in more detail.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/legal/acceptances:
+    get:
+      tags: [Legal]
+      operationId: listMyLegalAcceptances
+      summary: This user's acceptance record (proposed, F13)
+      x-status: proposed
+      responses:
+        '200':
+          description: Every acceptance, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalAcceptanceList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [Legal]
+      operationId: acceptLegalDocuments
+      summary: Record that the user accepted documents (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). The server records the time and the device (from the session); the app
+        sends the versions it showed and its own version. An old version is refused with
+        ACCEPTANCE_REQUIRED and the current versions in `details.documents`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LegalAcceptanceRequest'
+            example:
+              acceptances:
+                - documentId: terms
+                  version: 2
+              appVersion: 1.0.0
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalAcceptanceList'
+        '409':
+          $ref: '#/components/responses/AcceptanceRequired'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/consents:
+    get:
+      tags: [Me]
+      operationId: getConsents
+      summary: Optional consents (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Only optional uses of data; everything needed to run the service is
+        covered by the Terms and Privacy policy. The server sends each consent's text.
+      responses:
+        '200':
+          description: The consents
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentList'
+              example:
+                data:
+                  - key: marketing
+                    title: Offers and news
+                    description: Messages about offers and new features by SMS, WhatsApp or email.
+                    granted: false
+                    updatedAt: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [Me]
+      operationId: updateConsents
+      summary: Turn optional consents on or off (proposed, F13)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentUpdate'
+            example:
+              consents: { marketing: true }
+      responses:
+        '200':
+          description: The consents after the change (recorded with the time)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/verification:
+    get:
+      tags: [Verification]
+      operationId: getVerification
+      summary: My identity tier, payout limit and checks (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). The server decides the tier, the limit, what counts towards it and what
+        the next tier needs. `limit.progressPercent` is the server's; the app does no maths.
+        The BVN or NIN is only ever returned masked.
+      responses:
+        '200':
+          description: Verification status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+              examples:
+                tier0:
+                  $ref: '#/components/examples/VerificationTier0'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/verification/tier1:
+    post:
+      tags: [Verification]
+      operationId: startTier1Verification
+      summary: Check a BVN or NIN (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). The server sends the number and date of birth to the identity vendor
+        (behind one IdentityVerifier interface) and compares the name with the profile and the
+        payout account. The number is never stored by the app and never returned in full.
+        A limited number of failed attempts per day (KYC_ATTEMPTS_EXCEEDED, with
+        `details.retryAt`). A vendor outage does not count as an attempt.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Tier1Request'
+            example:
+              idType: bvn
+              number: '22200000001'
+              dateOfBirth: '1994-05-12'
+      responses:
+        '200':
+          description: Verified, or sent to manual review (`tier1.status`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '400':
+          description: The number is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalid:
+                  value:
+                    code: KYC_INVALID_NUMBER
+                    message: We couldn’t find that BVN. Check the 11 digits and try again. 2 attempts left today.
+                validation:
+                  value:
+                    code: VALIDATION_ERROR
+                    message: A BVN has 11 digits.
+        '409':
+          description: Already verified elsewhere
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: KYC_ALREADY_USED
+                message: This BVN is already linked to another Nexa Hub account. Contact support if it’s yours.
+        '422':
+          description: The details don't match
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                name:
+                  value:
+                    code: KYC_NAME_MISMATCH
+                    message: The name on this BVN doesn’t match the name on your payout account (ADAEZE N. OKAFOR). Update your bank account or contact support.
+                dob:
+                  value:
+                    code: KYC_DOB_MISMATCH
+                    message: The date of birth doesn’t match this BVN. 2 attempts left today.
+        '429':
+          description: Too many failed attempts today
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: KYC_ATTEMPTS_EXCEEDED
+                message: You’ve used all 3 attempts for today. Try again tomorrow.
+                details:
+                  retryAt: '2026-12-04T00:00:00+01:00'
+        '503':
+          description: The identity service is down (try later; not counted)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: KYC_VENDOR_DOWN
+                message: We can’t check identities right now. Please try again in a few minutes.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/verification/documents/uploads:
+    post:
+      tags: [Verification]
+      operationId: requestVerificationUpload
+      summary: Pre-signed upload for a Tier 2 document (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Same pattern as store images: the app PUTs the file to `uploadUrl`, then
+        attaches it with POST /v1/me/verification/documents. JPEG, PNG or PDF, up to 10 MB.
+        Files are private: only the KYC reviewers open them, through audited signed URLs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationUploadRequest'
+            example:
+              kind: proof_of_address
+              contentType: application/pdf
+              sizeBytes: 482113
+      responses:
+        '201':
+          description: Where to upload the file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          description: The file type or size is not allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: FILE_TOO_LARGE
+                message: Documents can be up to 10 MB.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/verification/documents:
+    post:
+      tags: [Verification]
+      operationId: attachVerificationDocument
+      summary: Attach an uploaded Tier 2 document (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). Replaces an earlier upload of the same kind (unless approved).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationDocumentAttach'
+            example:
+              kind: proof_of_address
+              uploadId: upl_01J0KYCPOA
+      responses:
+        '200':
+          description: The verification status with the document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '409':
+          description: Tier 2 needs Tier 1 first, or the case is already in review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_STATE
+                message: Verify your BVN or NIN first.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/verification/tier2:
+    post:
+      tags: [Verification]
+      operationId: submitTier2Verification
+      summary: Send the Tier 2 documents for review (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). Every required document must be attached. A person reviews them.
+      responses:
+        '200':
+          description: In review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Verification'
+        '409':
+          description: Something is missing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_STATE
+                message: Add your proof of address first.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/deletion:
+    get:
+      tags: [Me]
+      operationId: getDeletion
+      summary: What deleting the account means, and what blocks it (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). `blockers` must all be cleared before DELETE /v1/me is accepted (open
+        orders, open disputes, unpaid earnings, a pending payout). `scheduled` is set during
+        the waiting period.
+      responses:
+        '200':
+          description: Deletion facts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionInfo'
+              example:
+                waitingPeriodDays: 30
+                deleted: [Your profile, photo and username, Your store and products, Your chats and saved items]
+                kept: [Orders and payment records (kept 6 years by law), Earnings and payout records]
+                blockers:
+                  - reason: unpaid_earnings
+                    message: You have ₦12,400 in earnings that hasn’t been paid out yet.
+                    target: /seller/earnings
+                scheduled: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/deletion/cancel:
+    post:
+      tags: [Me]
+      operationId: cancelDeletion
+      summary: Cancel a scheduled deletion (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). Signing in during the waiting period no longer cancels on its own.
+      responses:
+        '200':
+          description: Cancelled; the account is active again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '409':
+          description: Nothing to cancel
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_STATE
+                message: Your account isn’t scheduled for deletion.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
 
   /v1/usernames/availability:
     get:
@@ -780,6 +1368,10 @@ paths:
                   value:
                     code: STORE_EXISTS
                     message: You already have a store.
+                acceptanceRequired:
+                  value:
+                    code: ACCEPTANCE_REQUIRED
+                    message: Accept the Seller agreement and the Prohibited items policy first.
         '500':
           $ref: '#/components/responses/InternalError'
     patch:
@@ -1165,6 +1757,10 @@ paths:
                   value:
                     code: CATEGORY_NOT_ALLOWED
                     message: That category isn’t allowed on Nexa Hub.
+                prohibitedCategory:
+                  value:
+                    code: PROHIBITED_CATEGORY
+                    message: Products in “Betting tips” aren’t allowed on Nexa Hub. Choose another category.
                 linkInvalid:
                   value: { code: LINK_INVALID, message: Enter a full https:// link. }
                 modeNotAllowed:
@@ -1230,6 +1826,10 @@ paths:
                   value:
                     code: CATEGORY_NOT_ALLOWED
                     message: That category isn’t allowed on Nexa Hub.
+                prohibitedCategory:
+                  value:
+                    code: PROHIBITED_CATEGORY
+                    message: Products in “Betting tips” aren’t allowed on Nexa Hub. Choose another category.
                 linkInvalid:
                   value: { code: LINK_INVALID, message: Enter a full https:// link. }
                 modeNotAllowed:
@@ -1285,6 +1885,24 @@ paths:
                   value: { code: FILE_TOO_LARGE, message: Ebooks can be up to 200 MB. }
                 typeNotAllowed:
                   value: { code: FILE_TYPE_NOT_ALLOWED, message: Upload a PDF. }
+        '403':
+          description: The seller is restricted by Nexa (F12) and can't sell for now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: ACCOUNT_RESTRICTED
+                message: Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng.
+        '503':
+          description: Uploads are switched off (F12 kill switch, proposed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: UPLOADS_DISABLED
+                message: Uploads are paused for a short while. Your draft is saved; try again later.
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -1366,7 +1984,10 @@ paths:
       description: |
         Refused until the main content is ready (file asset ready, or a valid link), the cover
         is set, the price is at least ₦100, and — for types that need it — the rights
-        declaration is recorded. Flagged listings go to pending_review instead of live.
+        declaration is recorded. A listing whose category is on the prohibited list now is
+        refused (409 PROHIBITED_CATEGORY), even if the draft was saved before. A screening
+        keyword in the title or description sends it to pending_review (the moderation queue,
+        F12) instead of live.
       requestBody:
         required: true
         content:
@@ -1399,6 +2020,28 @@ paths:
                   value: { code: PRICE_TOO_LOW, message: The minimum price is ₦100. }
                 linkInvalid:
                   value: { code: LINK_INVALID, message: Add the link buyers get. }
+                prohibitedCategory:
+                  value:
+                    code: PROHIBITED_CATEGORY
+                    message: Products in “Betting tips” aren’t allowed on Nexa Hub. Choose another category.
+        '403':
+          description: The seller is restricted by Nexa (F12) and can't sell for now
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: ACCOUNT_RESTRICTED
+                message: Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng.
+        '503':
+          description: Publishing is switched off (F12 kill switch, proposed)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: PUBLISHING_DISABLED
+                message: Publishing is paused for a short while. Your product is saved as a draft.
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -4154,8 +4797,2170 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /v1/flags:
+    get:
+      tags: [Me]
+      operationId: getAppFlags
+      summary: Feature flags for the app (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (F12). The release-module flags the admin panel controls. The app keeps its
+        built-in defaults as the fallback (offline, older server) and Dev settings overrides
+        still win in development builds. Public: no personal data, same answer for everyone.
+      security:
+        - {}
+      responses:
+        '200':
+          description: Flag values by key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppFlags'
+              example:
+                flags: { servicesTab: false, featuredCollections: false, leaderboards: false }
+                updatedAt: '2026-12-03T09:00:00Z'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  # ── Admin panel (F12). Separate prefix and tag; every call is audited by the server. ──────
+
+  /admin/v1/auth/sign-in:
+    post:
+      tags: [Admin]
+      operationId: adminSignIn
+      summary: Admin sign-in, step 1 of 2 (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Email and password. Never starts a session on its own: the answer is a
+        2-step challenge. The `twoStepToken` is only good for POST /admin/v1/auth/two-step;
+        used anywhere else it gets TWO_STEP_REQUIRED.
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSignInRequest'
+            example: { email: 'femi@nexahub.ng', password: 'correct horse' }
+      responses:
+        '200':
+          description: Password accepted; enter the 2-step code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTwoStepChallenge'
+              example:
+                twoStepToken: tsk_8f2c
+                method: authenticator
+                expiresAt: '2026-12-03T09:05:00Z'
+        '401':
+          description: Wrong email or password (never says which)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: INVALID_CREDENTIALS
+                message: That email and password don’t match an admin account.
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /admin/v1/auth/two-step:
+    post:
+      tags: [Admin]
+      operationId: adminTwoStep
+      summary: Admin sign-in, step 2 of 2 (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. The 6-digit code from the admin's authenticator app. Starts a session that
+        ends after 15 minutes without a request (SESSION_EXPIRED) and after 12 hours in any
+        case. The real backend keeps the session in an httpOnly cookie; the panel stores no
+        secrets.
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminTwoStepRequest'
+            example: { twoStepToken: tsk_8f2c, code: '123456' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSession'
+        '400':
+          description: Wrong or expired code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                wrong:
+                  value: { code: TWO_STEP_INVALID, message: That code isn’t right. Try the newest one. }
+                expired:
+                  value: { code: TWO_STEP_EXPIRED, message: That sign-in took too long. Start again. }
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /admin/v1/auth/sign-out:
+    post:
+      tags: [Admin]
+      operationId: adminSignOut
+      summary: End the admin session (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      responses:
+        '204':
+          description: Signed out (also when the session had already ended)
+
+  /admin/v1/me:
+    get:
+      tags: [Admin]
+      operationId: getAdminMe
+      summary: The signed-in admin, their role, sections and permissions (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. `sections` and `permissions` only decide what the panel SHOWS. The server
+        checks the role on every call and answers FORBIDDEN_ROLE when it is not allowed.
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: The admin
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminMe'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+
+  /admin/v1/search:
+    get:
+      tags: [Admin]
+      operationId: adminSearch
+      summary: Global search across the sections the admin can open (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: Name, username, store link, user id, or the last 4 digits of a phone.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 80
+      responses:
+        '200':
+          description: Up to 10 results, best first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSearchResults'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+
+  /admin/v1/users:
+    get:
+      tags: [Admin]
+      operationId: adminListUsers
+      summary: Users and sellers
+      description: |
+        Personal data is masked. `total` is the number of matches (server count).
+        Every role can list users; what they can do with them differs (see AdminMe).
+      security:
+        - adminBearer: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 80 }
+        - name: role
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [buyer, seller]
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AdminUserStatus'
+        - name: joinedFrom
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: joinedTo
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [joined, -joined, name, -name, last_active, -last_active]
+            default: -joined
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/users/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminUserId'
+    get:
+      tags: [Admin]
+      operationId: adminGetUser
+      summary: One user or seller (masked)
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: The user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/users/{id}/restrict:
+    parameters:
+      - $ref: '#/components/parameters/AdminUserId'
+    post:
+      tags: [Admin]
+      operationId: adminRestrictUser
+      summary: Restrict a user (can buy and read, cannot sell, publish or message)
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+            example: { reason: 'Copied photos reported 3 times; restricting while we check.', expectedVersion: 4 }
+      responses:
+        '200':
+          description: The user, now restricted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/users/{id}/suspend:
+    parameters:
+      - $ref: '#/components/parameters/AdminUserId'
+    post:
+      tags: [Admin]
+      operationId: adminSuspendUser
+      summary: Suspend a user (signed out everywhere, store and products hidden)
+      description: |
+        Purchases already made stay in buyers' libraries; money already earned stays in the
+        ledger and payouts follow the finance team's decisions.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The user, now suspended
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/users/{id}/reinstate:
+    parameters:
+      - $ref: '#/components/parameters/AdminUserId'
+    post:
+      tags: [Admin]
+      operationId: adminReinstateUser
+      summary: Lift a restriction or suspension
+      description: Needs the same permission as the status being lifted.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The user, active again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDetail'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/users/{id}/reveal:
+    parameters:
+      - $ref: '#/components/parameters/AdminUserId'
+    post:
+      tags: [Admin]
+      operationId: adminRevealUserField
+      summary: Reveal one masked field, with a reason (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Audited. Support and moderators cannot reveal anything; finance and
+        super-admins can reveal phone, email and bank account. The panel shows the value
+        for `expiresAt` only and never caches or logs it.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRevealRequest'
+            example: { field: phone, reason: 'Calling the seller about payout failure PO-311.' }
+      responses:
+        '200':
+          description: The value
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRevealedValue'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/flags:
+    get:
+      tags: [Admin]
+      operationId: adminListFlags
+      summary: Feature flags (release modules)
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: Every flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFlagPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/flags/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema: { type: string }
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateFlag
+      summary: Turn a flag on or off (super-admin)
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminFlagUpdate'
+            example: { enabled: true, reason: 'Services beta for Lagos sellers.', expectedVersion: 2 }
+      responses:
+        '200':
+          description: The flag
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFlag'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/kill-switches:
+    get:
+      tags: [Admin]
+      operationId: adminListKillSwitches
+      summary: Emergency switches
+      description: |
+        checkout, payouts and sign-ups are the spec's (go/no-go item 7); publishing and
+        uploads are proposed (F12 brief).
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: Every switch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KillSwitchPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/kill-switches/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/KillSwitchKey'
+    put:
+      tags: [Admin]
+      operationId: adminSetKillSwitch
+      summary: Switch a feature off or back on
+      description: |
+        Takes effect on the next request. checkout → CHECKOUT_DISABLED, payouts →
+        PAYOUTS_DISABLED and no new payout runs, signups → SIGNUPS_DISABLED for new accounts
+        (existing users still sign in), publishing → PUBLISHING_DISABLED, uploads →
+        UPLOADS_DISABLED. Who may flip which switch: see AdminMe.permissions.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KillSwitchUpdate'
+            example: { switchedOff: true, reason: 'Provider incident INC-42: duplicate charges.', expectedVersion: 7 }
+      responses:
+        '200':
+          description: The switch
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KillSwitch'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/audit-log:
+    get:
+      tags: [Admin]
+      operationId: adminListAuditLog
+      summary: The audit log, newest first (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Append-only: there are no endpoints to edit or delete entries. Super-admins
+        see every entry; other roles see their own.
+      security:
+        - adminBearer: []
+      parameters:
+        - name: actorId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: action
+          in: query
+          required: false
+          schema: { type: string }
+        - name: targetType
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AuditTargetType'
+        - name: targetId
+          in: query
+          required: false
+          schema: { type: string }
+        - name: from
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: false
+          schema: { type: string, format: date }
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [-at, at]
+            default: -at
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/exports:
+    post:
+      tags: [Admin]
+      operationId: adminCreateExport
+      summary: CSV export of a table, with the same filters (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Audited (who, which table, which filters, how many rows). Personal data stays
+        masked in exports. At most 10,000 rows.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminExportRequest'
+            example: { table: users, filters: { status: suspended }, columns: [name, status, joined] }
+      responses:
+        '200':
+          description: A short-lived CSV link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminExport'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  # ── Admin panel Part B (F12): moderation, reports, lists, disputes ─────────
+  /admin/v1/moderation:
+    get:
+      tags: [Admin]
+      operationId: adminListModeration
+      summary: Moderation queue (listings waiting for review)
+      description: |
+        Listings in `pending_review`: a screening keyword matched, a report was sent here, or
+        their category was added to the prohibited list. Oldest first by default.
+      security:
+        - adminBearer: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ModerationStatus'
+        - name: source
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ModerationSource'
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [created, -created]
+            default: created
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/moderation/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetModerationItem
+      summary: One listing in the queue
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: The item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationItem'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/moderation/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminApproveListing
+      summary: Approve a listing (it goes live)
+      description: |
+        A listing in a prohibited category can't be approved (PROHIBITED_CATEGORY): reject it.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+            example: { reason: 'Study notes, not exam answers. "Leak" is in the brand name.', expectedVersion: 1 }
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationItem'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/moderation/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminRejectListing
+      summary: Reject a listing (back to unpublished, with a note for the seller)
+      description: |
+        The listing goes back to `unpublished` and the seller sees `sellerNote` on it
+        (OwnProduct.review). They can fix it and publish again, which is screened again.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModerationRejectRequest'
+            example:
+              reason: Sells WAEC answers; against the prohibited-items policy.
+              sellerNote: Listings that sell exam answers aren’t allowed. Study guides are fine.
+              expectedVersion: 1
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationItem'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/reports:
+    get:
+      tags: [Admin]
+      operationId: adminListReports
+      summary: Reports from users (products and chat) (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AdminReportStatus'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [product, chat]
+        - name: reason
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ReportReason'
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [created, -created]
+            default: created
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReportPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/reports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetReport
+      summary: One report (proposed)
+      x-status: proposed
+      description: For chat, only the reported message is shown, never the conversation.
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: The report
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReport'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/reports/{id}/resolve:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminResolveReport
+      summary: Act on a report (proposed)
+      x-status: proposed
+      description: |
+        dismiss and send_to_moderation are triage (support can); unpublish_product and
+        restrict_user need reports.act. The reporter's report becomes `resolved` (dismissed
+        or acted on) or `reviewing` (sent to moderation).
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportResolveRequest'
+            example:
+              action: send_to_moderation
+              reason: Three buyers say the pages are blank; checking the file.
+              expectedVersion: 1
+      responses:
+        '200':
+          description: The report, resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReport'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/lists/prohibited-categories:
+    get:
+      tags: [Admin]
+      operationId: adminListProhibitedCategories
+      summary: Prohibited categories (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: All entries, active first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProhibitedCategoryPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminAddProhibitedCategory
+      summary: Prohibit a category (proposed)
+      x-status: proposed
+      description: |
+        From now on the category is refused at listing and at publish (PROHIBITED_CATEGORY).
+        Listings already live in it are sent to the moderation queue (source category_change),
+        not taken down automatically.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProhibitedCategoryCreate'
+            example:
+              slug: crypto-signals
+              name: Crypto trading signals
+              reason: Paid signal groups are a common scam pattern.
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProhibitedCategory'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/lists/prohibited-categories/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateProhibitedCategory
+      summary: Retire or restore a prohibited category (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListEntryUpdate'
+            example: { status: retired, reason: 'Allowed again after the policy review.', expectedVersion: 1 }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProhibitedCategory'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/lists/keywords:
+    get:
+      tags: [Admin]
+      operationId: adminListKeywords
+      summary: Screening keywords (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: All entries, active first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreeningKeywordPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminAddKeyword
+      summary: Add a screening keyword (proposed)
+      x-status: proposed
+      description: |
+        A whole-word, case-insensitive match in a title or description sends the listing to
+        review at publish. Existing listings are not re-screened.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScreeningKeywordCreate'
+            example: { term: 'runs', reason: 'Slang for leaked exam answers.' }
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreeningKeyword'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/lists/keywords/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateKeyword
+      summary: Retire or restore a screening keyword (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListEntryUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreeningKeyword'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/lists/reserved-names:
+    get:
+      tags: [Admin]
+      operationId: adminListReservedNames
+      summary: Reserved names (usernames and store links) (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string, maxLength: 40 }
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page, A–Z
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservedNamePage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminAddReservedName
+      summary: Reserve a name (proposed)
+      x-status: proposed
+      description: Nobody can take it as a username or store link (already-taken names stay).
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservedNameCreate'
+            example: { name: 'burnaboy', kind: creator, reason: 'Well-known artist; impersonation risk.' }
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservedName'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/lists/reserved-names/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [Admin]
+      operationId: adminRemoveReservedName
+      summary: Stop reserving a name (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReasonOnly'
+      responses:
+        '204':
+          description: Removed
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/name-claims:
+    get:
+      tags: [Admin]
+      operationId: adminListNameClaims
+      summary: Claims for reserved names (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/NameClaimStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NameClaimPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminFileNameClaim
+      summary: File a claim for a reserved name on someone's behalf (proposed)
+      x-status: proposed
+      description: |
+        Support files it after the person gets in touch (there is no claim screen in the app).
+        A moderator or super-admin decides.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameClaimCreate'
+            example:
+              name: burnaboy
+              userId: usr_dir_014
+              evidence: Verified Instagram @burnaboygram linked to this phone; DM'd support.
+              reason: Creator asked for their name; evidence attached.
+      responses:
+        '201':
+          description: Filed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NameClaim'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/name-claims/{id}/decide:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminDecideNameClaim
+      summary: Approve or reject a claim (proposed)
+      x-status: proposed
+      description: |
+        Approving holds the name for the claimant: only they can take it as their username or
+        store link. Someone other than the person who filed it decides
+        (SELF_APPROVAL_NOT_ALLOWED).
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameClaimDecision'
+            example: { outcome: approve, reason: 'Evidence checked against their verified account.', expectedVersion: 1 }
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NameClaim'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/disputes:
+    get:
+      tags: [Admin]
+      operationId: adminListDisputes
+      summary: Disputes console (refund requests and chargebacks)
+      security:
+        - adminBearer: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DisputeListStatus'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/DisputeKind'
+        - name: overdue
+          in: query
+          required: false
+          description: Only requests whose seller didn't answer in time.
+          schema: { type: boolean }
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [created, -created]
+            default: created
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDisputePage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/disputes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetDispute
+      summary: One dispute with its timeline and internal notes
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: The dispute
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDispute'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/disputes/{id}/notes:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminAddDisputeNote
+      summary: Add a note (internal, or on the timeline buyer and seller see)
+      description: The note is the reason in the audit log (10–500 characters).
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDisputeNoteCreate'
+            example: { note: 'Asked the seller for the original file; waiting 24 h.', visibility: internal }
+      responses:
+        '200':
+          description: The dispute with the note
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDispute'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/kyc:
+    get:
+      tags: [Admin]
+      operationId: adminListKyc
+      summary: KYC review queue (proposed, F13)
+      x-status: proposed
+      description: |
+        PROPOSED (F13). Manual-review Tier 1 checks and Tier 2 document cases. Finance and
+        super-admin (`kyc.view`). Numbers are masked.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - name: kind
+          in: query
+          schema:
+            type: string
+            enum: [tier1_manual, tier2]
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Cases, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCasePage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/kyc/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetKyc
+      summary: One KYC case (proposed, F13)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The case
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCase'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/kyc/{id}/approve:
+    post:
+      tags: [Admin]
+      operationId: adminApproveKyc
+      summary: Approve a KYC case (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). `kyc.decide`. The seller's tier goes up at once. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCase'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/kyc/{id}/reject:
+    post:
+      tags: [Admin]
+      operationId: adminRejectKyc
+      summary: Reject a KYC case with a note the seller sees (proposed, F13)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KycRejectRequest'
+            example:
+              reason: The bill is older than three months.
+              sellerNote: Upload a utility bill or bank statement from the last three months.
+              expectedVersion: 1
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycCase'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/kyc/{id}/documents/{documentId}/url:
+    post:
+      tags: [Admin]
+      operationId: adminKycDocumentUrl
+      summary: A short-lived signed URL to open a KYC document (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). `kyc.view` and a reason. Audited (`kyc.document_open`). 5 minutes.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReasonOnly'
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycDocumentLink'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/kyc/{id}/reveal:
+    post:
+      tags: [Admin]
+      operationId: adminKycReveal
+      summary: Reveal the full BVN or NIN for 60 seconds (proposed, F13)
+      x-status: proposed
+      description: PROPOSED (F13). `kyc.reveal` and a reason. Audited; the value is never logged.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReasonOnly'
+      responses:
+        '200':
+          description: The value, until `expiresAt`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRevealedValue'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/disputes/{id}/decide:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminDecideDispute
+      summary: Decide a refund request (refund or no refund; Nexa's decision is final)
+      description: |
+        Only refund requests that aren't final, approved or refunding (`can.decide`). The
+        amount is always the full price; the server starts the refund and reverses the
+        ledger (F8). `note` is shown to buyer and seller; `reason` goes in the audit log.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminDisputeDecision'
+            example:
+              outcome: refund
+              note: The file doesn't open on any device we tried, so you get a full refund.
+              reason: Reproduced the broken file on iOS and Android.
+              expectedVersion: 3
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDispute'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  # ── Admin (F12) Part C: payouts, ledger, adjustments, featured, metrics, admin users ──
+
+  /admin/v1/payouts:
+    get:
+      tags: [Admin]
+      operationId: adminListPayouts
+      summary: Payout queue (F12 Part C)
+      description: |
+        Spec endpoint (`/admin/v1/payouts`). `payouts.view` (support, finance, super-admin).
+        Newest scheduled first unless `sort` says otherwise. Bank accounts are masked.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/PayoutStatus'
+        - name: view
+          in: query
+          description: attention = failed, retrying or frozen; paused = paused by an admin.
+          schema:
+            type: string
+            enum: [all, attention, paused]
+        - name: sellerId
+          in: query
+          schema:
+            type: string
+        - name: minKobo
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: maxKobo
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [scheduled_desc, scheduled_asc, amount_desc]
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Payouts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPayoutPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/payouts/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetPayout
+      summary: One payout with what it covers and its history (F12 Part C)
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The payout
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPayout'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/payouts/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminPayoutAction
+      summary: Pause, resume, retry, freeze or unfreeze a payout (F12 Part C)
+      description: |
+        Spec: "payout queue with pause, retry and freeze". `payouts.act` for pause, resume and
+        retry; `payouts.freeze` for freeze and unfreeze (finance, super-admin). Reason and
+        `expectedVersion` required; audited. Pause: a scheduled payout waits (the seller sees
+        the server's `notice`). Retry: a failed, retrying or frozen-after-failures payout is
+        sent again now (409 PAYOUTS_DISABLED while the payouts kill switch is off). Freeze:
+        anything not paid yet stops, retries included, until unfrozen. Unfreeze: only a payout
+        an admin froze; it goes back to where it was. INVALID_STATE when the action doesn't fit
+        the payout's state.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: action
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/AdminPayoutAction'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The payout after the action
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPayout'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/ledger/accounts:
+    get:
+      tags: [Admin]
+      operationId: adminLedgerAccounts
+      summary: Ledger account balances (F12 Part C)
+      description: |
+        Spec endpoint (`/admin/v1/ledger`). `ledger.view` (finance, super-admin). Read only:
+        the panel never edits the ledger. With `sellerId`, the balances of that seller's
+        accounts (seller pending, seller available, escrow hold, payouts clearing).
+      parameters:
+        - name: sellerId
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Balances, worked out by the server
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerAccountList'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/ledger/entries:
+    get:
+      tags: [Admin]
+      operationId: adminLedgerEntries
+      summary: Ledger postings, newest first (F12 Part C)
+      description: |
+        `ledger.view`. Every posting balances (debits = credits). With `account` (and
+        `sellerId` for a seller account), each posting carries `balanceAfter` for that account,
+        so a balance can be explained from the entries alone.
+      parameters:
+        - name: account
+          in: query
+          schema:
+            $ref: '#/components/schemas/LedgerAccountKey'
+        - name: sellerId
+          in: query
+          schema:
+            type: string
+        - name: orderId
+          in: query
+          schema:
+            type: string
+        - name: payoutId
+          in: query
+          schema:
+            type: string
+        - name: adjustmentId
+          in: query
+          schema:
+            type: string
+        - name: kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/LedgerPostingKind'
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Postings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPostingPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/ledger/entries/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminLedgerEntry
+      summary: One ledger posting (F12 Part C)
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The posting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerPosting'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/adjustments:
+    get:
+      tags: [Admin]
+      operationId: adminListAdjustments
+      summary: Manual ledger adjustments (proposed, F12 Part C)
+      x-status: proposed
+      description: PROPOSED. `adjustments.propose` or `adjustments.approve`. Newest first.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AdjustmentStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Adjustments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminProposeAdjustment
+      summary: Propose a manual ledger adjustment (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. Spec: "Two-person approval for manual ledger adjustments". `adjustments.propose`
+        (finance, super-admin). Nothing is posted until a different admin approves. One side
+        may be a seller's available balance (the seller then sees an "Adjustment" line with
+        `sellerNote`); the other side is a platform account. Seller pending, escrow hold and
+        payouts clearing are never adjusted by hand. ADJUSTMENT_NOT_ALLOWED (400) for any other
+        pair. Same `idempotencyKey` = the same proposal. Expires after 7 days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdjustmentCreate'
+      responses:
+        '201':
+          description: Proposed, waiting for a second person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/adjustments/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetAdjustment
+      summary: One adjustment (proposed, F12 Part C)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The adjustment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/adjustments/{id}/{decision}:
+    post:
+      tags: [Admin]
+      operationId: adminDecideAdjustment
+      summary: Approve or reject an adjustment (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `adjustments.approve`. Never by the admin who proposed it
+        (SELF_APPROVAL_NOT_ALLOWED). Above ₦500,000 only a super-admin approves (FORBIDDEN_ROLE).
+        Approving posts one balanced ledger entry (idempotent: a repeated approval never posts
+        twice). INSUFFICIENT_BALANCE (409) if it would take a seller's available balance below
+        zero; INVALID_STATE if it expired.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: decision
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [approve, reject]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Adjustment'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/featured:
+    get:
+      tags: [Admin]
+      operationId: adminListFeatured
+      summary: Featured slots on Home (F12 Part C)
+      description: |
+        Spec endpoint (`/admin/v1/featured`; R10 "Admin can schedule and remove featured
+        items"). `featured.view` (moderator, super-admin). Live first, then scheduled, then
+        ended and removed.
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeaturedSlotStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Slots
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedSlotPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateFeatured
+      summary: Schedule a product into a featured position (F12 Part C)
+      description: |
+        `featured.edit`. Only a public, live product; at most 30 days; one product per position
+        at a time and a product in one position at a time (INVALID_STATE otherwise). Reason
+        required; audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeaturedSlotCreate'
+      responses:
+        '201':
+          description: Scheduled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedSlot'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/featured/{id}:
+    delete:
+      tags: [Admin]
+      operationId: adminRemoveFeatured
+      summary: Remove a featured slot early (F12 Part C)
+      description: '`featured.edit`. Reason and `expectedVersion`; audited. The slot is kept as removed.'
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeaturedSlot'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/metrics:
+    get:
+      tags: [Admin]
+      operationId: adminMetrics
+      summary: Platform metrics (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED (spec: "platform metrics"). `metrics.view` (every role). Every figure is the
+        server's. Money comes from the ledger; counts are counts. Lagos calendar days.
+      parameters:
+        - name: range
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [today, 7d, 30d, custom]
+        - name: from
+          in: query
+          description: custom only, YYYY-MM-DD (Lagos)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: custom only, YYYY-MM-DD (Lagos), at most 366 days after `from`
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: The figures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlatformMetrics'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/admin-users:
+    get:
+      tags: [Admin]
+      operationId: adminListAdminUsers
+      summary: Admin accounts (proposed, F12 Part C)
+      x-status: proposed
+      description: PROPOSED. `admin_users.manage` (super-admin).
+      parameters:
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Admin accounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccountPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateAdminUser
+      summary: Add an admin (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `admin_users.manage`. The new admin sets a password and two-step on first
+        sign-in (an invitation; the mock uses the mock password and code). Audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAccountCreate'
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccount'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/admin-users/{id}/role:
+    post:
+      tags: [Admin]
+      operationId: adminChangeAdminRole
+      summary: Change an admin's role (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `admin_users.manage`. Never your own (SELF_CHANGE_NOT_ALLOWED); the last
+        active super-admin keeps the role (INVALID_STATE). Their open sessions end. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRoleChange'
+      responses:
+        '200':
+          description: Changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccount'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/admin-users/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminAdminUserAction
+      summary: Disable, enable or reset an admin's two-step (proposed, F12 Part C)
+      x-status: proposed
+      description: |
+        PROPOSED. `admin_users.manage`. Never yourself (SELF_CHANGE_NOT_ALLOWED); the last
+        active super-admin can't be disabled (INVALID_STATE). Disabling and resetting two-step
+        end their sessions. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [disable, enable, reset-two-step]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAccount'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
 components:
   securitySchemes:
+    adminBearer:
+      type: http
+      scheme: bearer
+      description: Admin session (F12) from POST /admin/v1/auth/two-step. Never a user token.
     bearerAuth:
       type: http
       scheme: bearer
@@ -4179,6 +6984,20 @@ components:
             PROPOSED (F6, F8). Optional facts for a few codes: PRICE_CHANGED → `currentPrice`;
             ALREADY_OWNED → `entitlementId`; REFUND_ALREADY_REQUESTED → `disputeId`.
           properties:
+            documents:
+              type: array
+              description: ACCEPTANCE_REQUIRED (F13) — what to accept.
+              items:
+                $ref: '#/components/schemas/LegalDocumentSummary'
+            blockers:
+              type: array
+              description: DELETION_BLOCKED (F13).
+              items:
+                $ref: '#/components/schemas/DeletionBlocker'
+            retryAt:
+              type: string
+              format: date-time
+              description: KYC_ATTEMPTS_EXCEEDED (F13) — when to try again.
             disputeId:
               type: string
             currentPrice:
@@ -5162,6 +7981,7 @@ components:
           publishedAt,
           createdAt,
           updatedAt,
+          review,
         ]
       properties:
         id:
@@ -5244,6 +8064,11 @@ components:
         updatedAt:
           type: string
           format: date-time
+        review:
+          description: Moderation (F12), owner only. Null when it was never held for review.
+          oneOf:
+            - $ref: '#/components/schemas/ProductReview'
+            - type: 'null'
 
     OwnProductPage:
       type: object
@@ -6066,6 +8891,9 @@ components:
 
     Me:
       type: object
+      description: |
+        F13 (proposed): `deletesAt` is set while the account is in the deletion waiting period
+        (the app shows a banner with Cancel deletion).
       required:
         [
           id,
@@ -6126,6 +8954,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        deletesAt:
+          type: [string, 'null']
+          format: date-time
+          description: PROPOSED (F13). Set during the deletion waiting period.
 
     Username:
       type: string
@@ -6223,6 +9055,15 @@ components:
         deviceId:
           type: string
           description: Random ID generated once per install and kept in secure storage.
+        acceptances:
+          type: array
+          description: |
+            PROPOSED (F13). New accounts only: the Terms and Privacy policy versions the user
+            ticked. Ignored for existing accounts.
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
 
     TokenPair:
       type: object
@@ -6305,12 +9146,22 @@ components:
 
     DataExport:
       type: object
-      required: [status, requestedAt]
+      required: [status, requestedAt, readyAt, url, expiresAt]
       properties:
         status:
           type: string
-          enum: [none, requested, ready]
+          enum: [none, pending, ready, expired]
         requestedAt:
+          type: [string, 'null']
+          format: date-time
+        readyAt:
+          type: [string, 'null']
+          format: date-time
+        url:
+          type: [string, 'null']
+          format: uri
+          description: Only while ready. Short-lived; never stored by the app.
+        expiresAt:
           type: [string, 'null']
           format: date-time
 
@@ -7937,6 +10788,9 @@ components:
                   format: date-time
                 amount:
                   $ref: '#/components/schemas/Money'
+                notice:
+                  type: [string, 'null']
+                  description: F12 Part C. The server's words when the team paused this payout.
             - type: 'null'
         noPayoutReason:
           oneOf:
@@ -8205,6 +11059,11 @@ components:
         reason:
           type: [string, 'null']
           description: Plain words for failed, retrying and frozen payouts.
+        notice:
+          type: [string, 'null']
+          description: |
+            F12 Part C. The server's words when the team paused or froze this payout (e.g.
+            "We're checking this payout before we send it."). Shown as is.
         attempts:
           type: integer
         createdAt:
@@ -8259,7 +11118,2581 @@ components:
           type: string
           format: date-time
 
+    AppFlags:
+      type: object
+      required: [flags, updatedAt]
+      properties:
+        flags:
+          type: object
+          additionalProperties:
+            type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+
+    # ── Admin (F12) ──────────────────────────────────────────────────────────
+
+    AdminRole:
+      type: string
+      enum: [support, finance, moderator, super_admin]
+
+    AdminSection:
+      type: string
+      description: |
+        Panel sections. The panel shows the ones it knows, in this order, and skips unknown
+        ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
+        reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
+        admin_users (metrics are on home; `metrics` is reserved).
+      enum:
+        [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
+         featured, metrics, flags, kill_switches, audit_log, admin_users]
+
+    AdminPermission:
+      type: string
+      description: What the role may do. Display only; the server checks every call.
+      enum:
+        - users.view
+        - users.restrict
+        - users.suspend
+        - users.reveal_contact
+        - users.reveal_bank
+        - flags.view
+        - flags.edit
+        - kill_switches.view
+        - kill_switches.checkout
+        - kill_switches.payouts
+        - kill_switches.signups
+        - kill_switches.publishing
+        - kill_switches.uploads
+        - audit.view_own
+        - audit.view_all
+        - exports.create
+        - moderation.view
+        - moderation.decide
+        - reports.view
+        - reports.triage
+        - reports.act
+        - lists.view
+        - lists.edit
+        - name_claims.file
+        - name_claims.decide
+        - disputes.view
+        - disputes.note
+        - disputes.decide
+        - kyc.view
+        - kyc.decide
+        - kyc.reveal
+        - payouts.view
+        - payouts.act
+        - payouts.freeze
+        - ledger.view
+        - adjustments.propose
+        - adjustments.approve
+        - featured.view
+        - featured.edit
+        - metrics.view
+        - admin_users.manage
+
+    AdminActor:
+      type: object
+      required: [id, name, role]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        role:
+          $ref: '#/components/schemas/AdminRole'
+
+    AdminSignInRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+
+    AdminTwoStepChallenge:
+      type: object
+      required: [twoStepToken, method, expiresAt]
+      properties:
+        twoStepToken:
+          type: string
+        method:
+          type: string
+          enum: [authenticator]
+        expiresAt:
+          type: string
+          format: date-time
+
+    AdminTwoStepRequest:
+      type: object
+      required: [twoStepToken, code]
+      properties:
+        twoStepToken:
+          type: string
+        code:
+          type: string
+          pattern: '^\d{6}$'
+
+    AdminSession:
+      type: object
+      required: [accessToken, idleTimeoutSec, expiresAt, admin]
+      properties:
+        accessToken:
+          type: string
+          description: |
+            Mock and development only. The real backend uses an httpOnly cookie and leaves
+            this empty.
+        idleTimeoutSec:
+          type: integer
+          description: The session ends after this long without a request (900 = 15 minutes).
+          example: 900
+        expiresAt:
+          type: string
+          format: date-time
+          description: Absolute end of the session, whatever the activity.
+        admin:
+          $ref: '#/components/schemas/AdminMe'
+
+    AdminMe:
+      type: object
+      required: [id, name, email, role, sections, permissions, idleTimeoutSec, environment]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSection'
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPermission'
+        idleTimeoutSec:
+          type: integer
+        environment:
+          type: string
+          enum: [mock, staging, production]
+
+    AdminSearchResult:
+      type: object
+      required: [kind, id, opens, label, detail]
+      properties:
+        kind:
+          type: string
+          enum: [user, store, product, order]
+        id:
+          type: string
+          description: For a store, the owner's user id (stores open the owner's page).
+        opens:
+          type: object
+          description: |
+            Where the panel goes (server's choice): a product opens its moderation item if it
+            has one, else its seller; an order opens its dispute if it has one, else its buyer.
+          required: [section, id]
+          properties:
+            section:
+              type: string
+              enum: [users, moderation, disputes]
+            id:
+              type: string
+        label:
+          type: string
+        detail:
+          type: string
+          description: Masked context, e.g. "Seller · @adaeze · •••• 4567".
+
+    AdminSearchResults:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSearchResult'
+
+    MaskedField:
+      type: object
+      required: [masked]
+      description: Personal data, masked. Reveal with POST /admin/v1/users/{id}/reveal.
+      properties:
+        masked:
+          type: string
+          example: '+234 ••• ••• 4567'
+
+    AdminUserStatus:
+      type: string
+      enum: [active, restricted, suspended]
+
+    AdminStoreRef:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+
+    AdminUserSummary:
+      type: object
+      required:
+        [id, displayName, username, phone, email, roles, status, store, joinedAt,
+         lastActiveAt, ordersCount, salesCount, version]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: [string, 'null']
+        username:
+          type: [string, 'null']
+        phone:
+          oneOf:
+            - $ref: '#/components/schemas/MaskedField'
+            - type: 'null'
+        email:
+          oneOf:
+            - $ref: '#/components/schemas/MaskedField'
+            - type: 'null'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        status:
+          $ref: '#/components/schemas/AdminUserStatus'
+        store:
+          oneOf:
+            - $ref: '#/components/schemas/AdminStoreRef'
+            - type: 'null'
+        joinedAt:
+          type: string
+          format: date-time
+        lastActiveAt:
+          type: [string, 'null']
+          format: date-time
+        ordersCount:
+          type: integer
+          description: Paid orders as a buyer (server count).
+        salesCount:
+          type: integer
+          description: Paid sales as a seller (server count).
+        version:
+          type: integer
+          description: Send back as expectedVersion with any change (STALE_VERSION otherwise).
+
+    AdminStatusChange:
+      type: object
+      required: [status, reason, by, at]
+      properties:
+        status:
+          $ref: '#/components/schemas/AdminUserStatus'
+        reason:
+          type: string
+        by:
+          $ref: '#/components/schemas/AdminActor'
+        at:
+          type: string
+          format: date-time
+
+    # ── F13: legal, consents, verification, data (all PROPOSED) ─────────────────
+
+    LegalDocumentId:
+      type: string
+      enum: [terms, privacy, seller_agreement, prohibited_items]
+
+    LegalDocumentSummary:
+      type: object
+      required: [id, title, version, effectiveDate, draft, acceptedVersion, acceptedAt]
+      properties:
+        id:
+          $ref: '#/components/schemas/LegalDocumentId'
+        title:
+          type: string
+        version:
+          type: integer
+          minimum: 1
+        effectiveDate:
+          type: string
+          format: date
+        draft:
+          type: boolean
+          description: True until the lawyer has reviewed it. Show "DRAFT, pending legal review".
+        acceptedVersion:
+          type: [integer, 'null']
+          description: The version this user last accepted (null when signed out or never).
+        acceptedAt:
+          type: [string, 'null']
+          format: date-time
+
+    LegalDocumentList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalDocumentSummary'
+
+    LegalSection:
+      type: object
+      required: [heading, paragraphs]
+      properties:
+        heading:
+          type: [string, 'null']
+        paragraphs:
+          type: array
+          items:
+            type: string
+
+    LegalDocument:
+      type: object
+      required: [id, title, version, effectiveDate, draft, changeSummary, sections]
+      properties:
+        id:
+          $ref: '#/components/schemas/LegalDocumentId'
+        title:
+          type: string
+        version:
+          type: integer
+        effectiveDate:
+          type: string
+          format: date
+        draft:
+          type: boolean
+        changeSummary:
+          type: [string, 'null']
+          description: What changed from the previous version (null for version 1).
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalSection'
+
+    LegalRequirement:
+      type: object
+      required: [reason, document, changeSummary]
+      properties:
+        reason:
+          type: string
+          enum: [new_account, seller, new_version]
+        document:
+          $ref: '#/components/schemas/LegalDocumentSummary'
+        changeSummary:
+          type: [string, 'null']
+
+    LegalRequired:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalRequirement'
+
+    LegalAcceptanceItem:
+      type: object
+      required: [documentId, version]
+      properties:
+        documentId:
+          $ref: '#/components/schemas/LegalDocumentId'
+        version:
+          type: integer
+          minimum: 1
+
+    LegalAcceptanceRequest:
+      type: object
+      required: [acceptances, appVersion]
+      properties:
+        acceptances:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/LegalAcceptanceItem'
+        appVersion:
+          type: string
+
+    LegalAcceptance:
+      type: object
+      required: [documentId, title, version, acceptedAt, appVersion, device]
+      properties:
+        documentId:
+          $ref: '#/components/schemas/LegalDocumentId'
+        title:
+          type: string
+        version:
+          type: integer
+        acceptedAt:
+          type: string
+          format: date-time
+          description: Recorded by the server.
+        appVersion:
+          type: [string, 'null']
+        device:
+          type: [string, 'null']
+          description: The session's device, recorded by the server.
+
+    LegalAcceptanceList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptance'
+
+    ConsentKey:
+      type: string
+      enum: [marketing, personalisation]
+
+    Consent:
+      type: object
+      required: [key, title, description, granted, updatedAt]
+      properties:
+        key:
+          $ref: '#/components/schemas/ConsentKey'
+        title:
+          type: string
+        description:
+          type: string
+        granted:
+          type: boolean
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+
+    ConsentList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+
+    ConsentUpdate:
+      type: object
+      required: [consents]
+      properties:
+        consents:
+          type: object
+          description: Only the keys being changed.
+          properties:
+            marketing:
+              type: boolean
+            personalisation:
+              type: boolean
+
+    VerificationTier:
+      type: integer
+      enum: [0, 1, 2]
+
+    Tier1Status:
+      type: string
+      enum: [not_started, verified, manual_review, rejected]
+
+    VerificationDocumentKind:
+      type: string
+      enum: [government_id, proof_of_address, cac_certificate]
+
+    VerificationDocumentStatus:
+      type: string
+      enum: [missing, uploaded, in_review, approved, rejected]
+
+    Verification:
+      type: object
+      required: [tier, tierName, allows, limit, nextTier, tier1, tier2, liveness, history]
+      properties:
+        tier:
+          $ref: '#/components/schemas/VerificationTier'
+        tierName:
+          type: string
+          example: Tier 0
+        allows:
+          type: string
+          description: What this tier allows, from the server.
+        limit:
+          description: The payout limit and use. Null when the tier has no Nexa limit.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [amount, used, period, periodLabel, progressPercent, reached]
+              properties:
+                amount:
+                  $ref: '#/components/schemas/Money'
+                used:
+                  $ref: '#/components/schemas/Money'
+                period:
+                  type: string
+                  enum: [total, month]
+                periodLabel:
+                  type: string
+                  example: in total
+                progressPercent:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+                  description: Computed by the server (the app does no maths).
+                reached:
+                  type: boolean
+        nextTier:
+          description: What the next tier needs and unlocks. Null at the top tier.
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [tier, tierName, unlocks, requirements]
+              properties:
+                tier:
+                  $ref: '#/components/schemas/VerificationTier'
+                tierName:
+                  type: string
+                unlocks:
+                  type: string
+                requirements:
+                  type: array
+                  items:
+                    type: string
+        tier1:
+          type: object
+          required: [status, idType, maskedNumber, attemptsLeft, retryAt, reviewEta, message]
+          properties:
+            status:
+              $ref: '#/components/schemas/Tier1Status'
+            idType:
+              type: [string, 'null']
+              enum: [bvn, nin, null]
+            maskedNumber:
+              type: [string, 'null']
+              example: •••••••0001
+            attemptsLeft:
+              type: integer
+            retryAt:
+              type: [string, 'null']
+              format: date-time
+              description: Set when today's attempts are used up.
+            reviewEta:
+              type: [string, 'null']
+              description: Manual review, e.g. "within 24 hours".
+            message:
+              type: [string, 'null']
+              description: The server's words for the current state (e.g. why it was rejected).
+        tier2:
+          type: object
+          required: [status, documents, note]
+          properties:
+            status:
+              type: string
+              enum: [not_started, collecting, in_review, approved, rejected, unavailable]
+              description: unavailable until Tier 1 is verified.
+            documents:
+              type: array
+              items:
+                $ref: '#/components/schemas/VerificationDocument'
+            note:
+              type: [string, 'null']
+              description: The reviewer's note to the seller.
+        liveness:
+          type: object
+          required: [required, status]
+          description: Selfie or liveness check, from the vendor's SDK later. Not built.
+          properties:
+            required:
+              type: boolean
+            status:
+              type: string
+              enum: [not_available, pending, passed, failed]
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/VerificationEvent'
+
+    VerificationDocument:
+      type: object
+      required: [kind, title, hint, optional, status, fileName, rejectionReason, updatedAt]
+      properties:
+        kind:
+          $ref: '#/components/schemas/VerificationDocumentKind'
+        title:
+          type: string
+        hint:
+          type: string
+        optional:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/VerificationDocumentStatus'
+        fileName:
+          type: [string, 'null']
+        rejectionReason:
+          type: [string, 'null']
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+
+    VerificationEvent:
+      type: object
+      required: [at, type, tier, note]
+      properties:
+        at:
+          type: string
+          format: date-time
+        type:
+          type: string
+          enum:
+            [tier1_verified, tier1_failed, tier1_manual_review, tier1_rejected, tier2_submitted,
+             tier2_approved, tier2_rejected]
+        tier:
+          $ref: '#/components/schemas/VerificationTier'
+        note:
+          type: [string, 'null']
+
+    Tier1Request:
+      type: object
+      required: [idType, number, dateOfBirth]
+      properties:
+        idType:
+          type: string
+          enum: [bvn, nin]
+        number:
+          type: string
+          pattern: '^\d{11}$'
+          description: Never logged, never stored by the app.
+        dateOfBirth:
+          type: string
+          format: date
+
+    VerificationUploadRequest:
+      type: object
+      required: [kind, contentType, sizeBytes]
+      properties:
+        kind:
+          $ref: '#/components/schemas/VerificationDocumentKind'
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, application/pdf]
+        sizeBytes:
+          type: integer
+          minimum: 1
+
+    VerificationDocumentAttach:
+      type: object
+      required: [kind, uploadId]
+      properties:
+        kind:
+          $ref: '#/components/schemas/VerificationDocumentKind'
+        uploadId:
+          type: string
+        fileName:
+          type: string
+
+    DeletionBlocker:
+      type: object
+      required: [reason, message, target]
+      properties:
+        reason:
+          type: string
+          enum: [open_orders, open_disputes, unpaid_earnings, pending_payout]
+        message:
+          type: string
+        target:
+          type: string
+          description: Where the app sends the user to fix it (an app route).
+
+    DeletionInfo:
+      type: object
+      required: [waitingPeriodDays, deleted, kept, blockers, scheduled]
+      properties:
+        waitingPeriodDays:
+          type: integer
+        deleted:
+          type: array
+          items:
+            type: string
+        kept:
+          type: array
+          items:
+            type: string
+        blockers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeletionBlocker'
+        scheduled:
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/AccountDeletion'
+
+    # ── F13 admin ───────────────────────────────────────────────────────────────
+
+    KycCaseKind:
+      type: string
+      enum: [tier1_manual, tier2]
+
+    KycCase:
+      type: object
+      required:
+        [id, kind, status, user, tierBefore, idType, maskedNumber, dateOfBirth, nameOnRecord,
+         vendorName, vendorResult, documents, decision, createdAt, version, can]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/KycCaseKind'
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        user:
+          type: object
+          required: [userId, name, storeName]
+          properties:
+            userId:
+              type: string
+            name:
+              type: string
+            storeName:
+              type: [string, 'null']
+        tierBefore:
+          $ref: '#/components/schemas/VerificationTier'
+        idType:
+          type: [string, 'null']
+          enum: [bvn, nin, null]
+        maskedNumber:
+          type: [string, 'null']
+        dateOfBirth:
+          type: [string, 'null']
+          description: Masked (year only) until revealed.
+        nameOnRecord:
+          type: [string, 'null']
+          description: Profile or payout-account name the vendor's name was compared with.
+        vendorName:
+          type: [string, 'null']
+          description: The name the identity vendor returned.
+        vendorResult:
+          type: [string, 'null']
+          description: Why it needs a person (vendor's words, no raw data).
+        documents:
+          type: array
+          items:
+            type: object
+            required: [id, kind, title, fileName, contentType, status]
+            properties:
+              id:
+                type: string
+              kind:
+                $ref: '#/components/schemas/VerificationDocumentKind'
+              title:
+                type: string
+              fileName:
+                type: [string, 'null']
+              contentType:
+                type: string
+              status:
+                $ref: '#/components/schemas/VerificationDocumentStatus'
+        decision:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [by, at, reason, sellerNote]
+              properties:
+                by:
+                  $ref: '#/components/schemas/AdminActor'
+                at:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+                sellerNote:
+                  type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        can:
+          type: object
+          required: [decide, reveal]
+          properties:
+            decide:
+              type: boolean
+            reveal:
+              type: boolean
+
+    KycCasePage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/KycCase'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    KycRejectRequest:
+      type: object
+      required: [reason, sellerNote, expectedVersion]
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        sellerNote:
+          type: string
+          minLength: 10
+          maxLength: 300
+        expectedVersion:
+          type: integer
+
+    KycDocumentLink:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+
+    AdminUserCompliance:
+      type: object
+      description: F13 facts on the user detail page.
+      required: [tier, tierHistory, acceptances, consents, deletesAt]
+      properties:
+        tier:
+          $ref: '#/components/schemas/VerificationTier'
+        tierHistory:
+          type: array
+          items:
+            $ref: '#/components/schemas/VerificationEvent'
+        acceptances:
+          type: array
+          items:
+            $ref: '#/components/schemas/LegalAcceptance'
+        consents:
+          type: array
+          items:
+            $ref: '#/components/schemas/Consent'
+        deletesAt:
+          type: [string, 'null']
+          format: date-time
+
+    AdminUserDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminUserSummary'
+        - type: object
+          required:
+            [bankAccount, statusReason, statusHistory, productsCount, openDisputes, compliance, can]
+          properties:
+            compliance:
+              $ref: '#/components/schemas/AdminUserCompliance'
+            bankAccount:
+              description: The payout account, masked (sellers only).
+              oneOf:
+                - type: object
+                  required: [bankName, accountNumber]
+                  properties:
+                    bankName:
+                      type: string
+                    accountNumber:
+                      $ref: '#/components/schemas/MaskedField'
+                - type: 'null'
+            statusReason:
+              type: [string, 'null']
+            statusHistory:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminStatusChange'
+            productsCount:
+              type: integer
+            openDisputes:
+              type: integer
+            can:
+              type: object
+              description: What THIS admin may do to THIS user right now (display only).
+              required: [restrict, suspend, reinstate, revealContact, revealBank]
+              properties:
+                restrict:
+                  type: boolean
+                suspend:
+                  type: boolean
+                reinstate:
+                  type: boolean
+                revealContact:
+                  type: boolean
+                revealBank:
+                  type: boolean
+
+    AdminUserPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUserSummary'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminActionRequest:
+      type: object
+      required: [reason, expectedVersion]
+      properties:
+        reason:
+          type: string
+          description: Required for every change. 10–500 characters after trimming.
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    AdminRevealRequest:
+      type: object
+      required: [field, reason]
+      properties:
+        field:
+          type: string
+          enum: [phone, email, bank_account]
+        reason:
+          type: string
+          maxLength: 500
+
+    AdminRevealedValue:
+      type: object
+      required: [field, value, expiresAt]
+      properties:
+        field:
+          type: string
+          enum: [phone, email, bank_account, id_number]
+        value:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: Hide the value again at this time (60 seconds).
+
+    AdminFlag:
+      type: object
+      required: [key, name, description, module, enabled, updatedAt, updatedBy, version]
+      properties:
+        key:
+          type: string
+          example: servicesTab
+        name:
+          type: string
+        description:
+          type: string
+        module:
+          type: string
+          description: The release module it belongs to.
+          example: R9
+        enabled:
+          type: boolean
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+        updatedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        version:
+          type: integer
+
+    AdminFlagPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminFlag'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminFlagUpdate:
+      type: object
+      required: [enabled, reason, expectedVersion]
+      properties:
+        enabled:
+          type: boolean
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    KillSwitchKey:
+      type: string
+      enum: [checkout, payouts, signups, publishing, uploads]
+
+    KillSwitch:
+      type: object
+      required:
+        [key, name, description, userMessage, switchedOff, proposed, changedAt, changedBy,
+         reason, version]
+      properties:
+        key:
+          $ref: '#/components/schemas/KillSwitchKey'
+        name:
+          type: string
+          example: Checkout
+        description:
+          type: string
+          description: What stops when it is switched off.
+        userMessage:
+          type: string
+          description: What users see meanwhile.
+        switchedOff:
+          type: boolean
+        proposed:
+          type: boolean
+          description: True for switches not in the spec (publishing, uploads).
+        changedAt:
+          type: [string, 'null']
+          format: date-time
+        changedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        reason:
+          type: [string, 'null']
+        version:
+          type: integer
+
+    KillSwitchPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/KillSwitch'
+        nextCursor:
+          type: [string, 'null']
+
+    KillSwitchUpdate:
+      type: object
+      required: [switchedOff, reason, expectedVersion]
+      properties:
+        switchedOff:
+          type: boolean
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    AuditTargetType:
+      type: string
+      enum:
+        [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
+         keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
+         featured_slot, admin_user]
+
+    AuditEntry:
+      type: object
+      required: [id, at, actor, action, target, before, after, reason]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/AdminActor'
+        action:
+          type: string
+          description: dotted, e.g. users.suspend, kill_switches.set, users.reveal, exports.create
+          example: users.suspend
+        target:
+          type: object
+          required: [type, id, label]
+          properties:
+            type:
+              $ref: '#/components/schemas/AuditTargetType'
+            id:
+              type: string
+            label:
+              type: string
+        before:
+          type: [object, 'null']
+          additionalProperties: true
+          description: The changed fields before (never personal data values).
+        after:
+          type: [object, 'null']
+          additionalProperties: true
+        reason:
+          type: [string, 'null']
+
+    AuditPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEntry'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminExportRequest:
+      type: object
+      required: [table, filters, columns]
+      properties:
+        table:
+          type: string
+          enum: [users, audit_log, moderation, reports, disputes]
+        filters:
+          type: object
+          additionalProperties:
+            type: string
+          description: The same query parameters the table's list endpoint takes.
+        columns:
+          type: array
+          items:
+            type: string
+
+    AdminExport:
+      type: object
+      required: [url, fileName, rowCount, expiresAt]
+      properties:
+        url:
+          type: string
+          description: Short-lived. Never cache or log it.
+        fileName:
+          type: string
+          example: nexa-users-2026-12-03.csv
+        rowCount:
+          type: integer
+        expiresAt:
+          type: string
+          format: date-time
+
+    # ── Admin (F12) Part C ──────────────────────────────────────────────────
+
+    AdminSellerRef:
+      type: object
+      required: [userId, name, storeName]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: [string, 'null']
+
+    AdminPayoutAction:
+      type: string
+      enum: [pause, resume, retry, freeze, unfreeze]
+
+    AdminPayoutSummary:
+      type: object
+      required:
+        [id, status, paused, frozenBy, seller, amount, scheduledFor, paidAt, attempts, account,
+         reference, reason, notice, updatedAt, version]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/PayoutStatus'
+        paused:
+          type: boolean
+          description: A scheduled payout an admin paused (the status stays `scheduled`).
+        frozenBy:
+          type: [string, 'null']
+          enum: [system, admin, null]
+          description: system = frozen after failed attempts; admin = frozen from the panel.
+        seller:
+          $ref: '#/components/schemas/AdminSellerRef'
+        amount:
+          $ref: '#/components/schemas/Money'
+        scheduledFor:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        attempts:
+          type: integer
+        account:
+          type: object
+          required: [bankName, accountNumberMasked]
+          properties:
+            bankName:
+              type: string
+            accountNumberMasked:
+              type: string
+        reference:
+          type: string
+        reason:
+          type: [string, 'null']
+          description: The seller-facing words for failed, retrying and frozen payouts.
+        notice:
+          type: [string, 'null']
+          description: What the seller sees about a paused or admin-frozen payout.
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+
+    AdminPayoutPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPayoutSummary'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminPayoutEvent:
+      type: object
+      required: [at, action, by, note]
+      properties:
+        at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+            [created, sent, returned, retrying, paid, frozen, paused, resumed, retried, unfrozen]
+        by:
+          description: The admin, or null for the system.
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        note:
+          type: [string, 'null']
+
+    AdminPayout:
+      allOf:
+        - $ref: '#/components/schemas/AdminPayoutSummary'
+        - type: object
+          required: [entries, history, can]
+          properties:
+            entries:
+              type: array
+              description: The sales, refunds and adjustments this payout covers.
+              items:
+                $ref: '#/components/schemas/EarningsTransaction'
+            history:
+              type: array
+              description: Oldest first.
+              items:
+                $ref: '#/components/schemas/AdminPayoutEvent'
+            can:
+              type: object
+              description: What this admin may do now (state and role). Display only.
+              required: [pause, resume, retry, freeze, unfreeze]
+              properties:
+                pause:
+                  type: boolean
+                resume:
+                  type: boolean
+                retry:
+                  type: boolean
+                freeze:
+                  type: boolean
+                unfreeze:
+                  type: boolean
+
+    LedgerAccountKey:
+      type: string
+      description: Spec F7 accounts. Seller accounts are kept per seller.
+      enum:
+        [payments_clearing, seller_pending, seller_available, escrow_hold, platform_revenue,
+         referral_payable, processor_fees, refunds, payouts_clearing, marketing_budget]
+
+    LedgerAccount:
+      type: object
+      required: [key, name, description, normalSide, balance, perSeller, inUse]
+      properties:
+        key:
+          $ref: '#/components/schemas/LedgerAccountKey'
+        name:
+          type: string
+        description:
+          type: string
+        normalSide:
+          type: string
+          enum: [debit, credit]
+          description: The balance is shown on this side (positive = the usual direction).
+        balance:
+          $ref: '#/components/schemas/Money'
+        perSeller:
+          type: boolean
+        inUse:
+          type: boolean
+          description: false for accounts only release modules post to (none yet).
+
+    LedgerAccountList:
+      type: object
+      required: [data, seller, totals, asOf]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerAccount'
+        seller:
+          description: Set when the list is for one seller's accounts.
+          oneOf:
+            - $ref: '#/components/schemas/AdminSellerRef'
+            - type: 'null'
+        totals:
+          type: object
+          required: [debits, credits, balanced]
+          properties:
+            debits:
+              $ref: '#/components/schemas/Money'
+            credits:
+              $ref: '#/components/schemas/Money'
+            balanced:
+              type: boolean
+              description: The server's own check that every posting balances.
+        asOf:
+          type: string
+          format: date-time
+
+    LedgerPostingKind:
+      type: string
+      enum:
+        [sale, release, hold, hold_release, refund, reversal, payout_sent, payout_paid,
+         adjustment]
+
+    LedgerLine:
+      type: object
+      required: [account, seller, debit, credit]
+      properties:
+        account:
+          $ref: '#/components/schemas/LedgerAccountKey'
+        seller:
+          oneOf:
+            - $ref: '#/components/schemas/AdminSellerRef'
+            - type: 'null'
+        debit:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        credit:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    LedgerPosting:
+      type: object
+      description: One immutable journal entry. Its lines always balance.
+      required: [id, at, kind, description, idempotencyKey, lines, refs, balanceAfter]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        kind:
+          $ref: '#/components/schemas/LedgerPostingKind'
+        description:
+          type: string
+        idempotencyKey:
+          type: string
+          description: Posting the same key twice changes nothing.
+        lines:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/LedgerLine'
+        refs:
+          type: object
+          required: [orderId, payoutId, adjustmentId, earningsEntryId]
+          properties:
+            orderId:
+              type: [string, 'null']
+            payoutId:
+              type: [string, 'null']
+            adjustmentId:
+              type: [string, 'null']
+            earningsEntryId:
+              type: [string, 'null']
+        balanceAfter:
+          description: |
+            Only when the list is filtered by `account` (and `sellerId` for a seller account):
+            that account's balance right after this posting, on its normal side.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    LedgerPostingPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerPosting'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdjustmentStatus:
+      type: string
+      enum: [pending, approved, rejected, expired]
+
+    AdjustmentSide:
+      type: object
+      required: [account, sellerId]
+      properties:
+        account:
+          $ref: '#/components/schemas/LedgerAccountKey'
+        sellerId:
+          type: [string, 'null']
+          description: Required for seller_available; null for platform accounts.
+
+    Adjustment:
+      type: object
+      required:
+        [id, status, debit, credit, amount, seller, sellerNote, reason, orderId, payoutId,
+         proposedBy, proposedAt, expiresAt, decidedBy, decidedAt, decisionReason, postingId,
+         needsSuperAdmin, version, can]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/AdjustmentStatus'
+        debit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        credit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        amount:
+          $ref: '#/components/schemas/Money'
+        seller:
+          oneOf:
+            - $ref: '#/components/schemas/AdminSellerRef'
+            - type: 'null'
+        sellerNote:
+          type: [string, 'null']
+          description: The line the seller sees in Earnings (seller adjustments only).
+        reason:
+          type: string
+        orderId:
+          type: [string, 'null']
+        payoutId:
+          type: [string, 'null']
+        proposedBy:
+          $ref: '#/components/schemas/AdminActor'
+        proposedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        decidedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        decisionReason:
+          type: [string, 'null']
+        postingId:
+          type: [string, 'null']
+          description: The ledger posting, once approved.
+        needsSuperAdmin:
+          type: boolean
+          description: Above the limit only a super-admin can approve (server's rule).
+        version:
+          type: integer
+        can:
+          type: object
+          required: [approve, reject]
+          properties:
+            approve:
+              type: boolean
+            reject:
+              type: boolean
+
+    AdjustmentPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Adjustment'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdjustmentCreate:
+      type: object
+      required: [debit, credit, amountKobo, reason, idempotencyKey]
+      properties:
+        debit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        credit:
+          $ref: '#/components/schemas/AdjustmentSide'
+        amountKobo:
+          type: integer
+          minimum: 1
+        sellerNote:
+          type: [string, 'null']
+          maxLength: 200
+        reason:
+          type: string
+          maxLength: 500
+        orderId:
+          type: [string, 'null']
+        payoutId:
+          type: [string, 'null']
+        idempotencyKey:
+          type: string
+
+    FeaturedSlotStatus:
+      type: string
+      enum: [scheduled, live, ended, removed]
+
+    FeaturedSlot:
+      type: object
+      required:
+        [id, position, product, startsAt, endsAt, status, hiddenReason, createdBy, createdAt,
+         removedBy, removedReason, version, can]
+      properties:
+        id:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        product:
+          type: object
+          required: [id, title, storeName, imageUrl]
+          properties:
+            id:
+              type: string
+            title:
+              type: string
+            storeName:
+              type: string
+            imageUrl:
+              type: [string, 'null']
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/FeaturedSlotStatus'
+        hiddenReason:
+          type: [string, 'null']
+          description: |
+            Why a live slot isn't on Home right now (the product was unpublished or its seller
+            suspended). It comes back by itself if that changes.
+        createdBy:
+          $ref: '#/components/schemas/AdminActor'
+        createdAt:
+          type: string
+          format: date-time
+        removedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        removedReason:
+          type: [string, 'null']
+        version:
+          type: integer
+        can:
+          type: object
+          required: [remove]
+          properties:
+            remove:
+              type: boolean
+
+    FeaturedSlotPage:
+      type: object
+      required: [data, nextCursor, total, positions, maxDays]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeaturedSlot'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+        positions:
+          type: integer
+          description: How many featured positions Home has (server's setting).
+          example: 6
+        maxDays:
+          type: integer
+          example: 30
+
+    FeaturedSlotCreate:
+      type: object
+      required: [position, productId, startsAt, endsAt, reason]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        productId:
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          maxLength: 500
+
+    PlatformMetric:
+      type: object
+      required: [key, label, kind, value, display, previousDisplay, change, help, target]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [money, count, rate]
+        value:
+          description: Money for `money`; an integer for `count`; null for `rate` (see display).
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: integer
+            - type: 'null'
+        display:
+          type: string
+          description: Ready to show (the server formats rates, e.g. "2.4%").
+        previousDisplay:
+          type: [string, 'null']
+          description: The previous period of the same length.
+        change:
+          oneOf:
+            - type: object
+              required: [direction, label, good]
+              properties:
+                direction:
+                  type: string
+                  enum: [up, down, flat]
+                label:
+                  type: string
+                  example: +12%
+                good:
+                  type: [boolean, 'null']
+                  description: Whether this direction is good news (null = neither).
+            - type: 'null'
+        help:
+          type: string
+        target:
+          description: A launch target (go/no-go), if this metric has one.
+          oneOf:
+            - type: object
+              required: [value, label, reached]
+              properties:
+                value:
+                  type: integer
+                label:
+                  type: string
+                reached:
+                  type: boolean
+            - type: 'null'
+
+    PlatformMetrics:
+      type: object
+      required: [range, groups, asOf]
+      properties:
+        range:
+          type: object
+          required: [from, to, label]
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+            label:
+              type: string
+        groups:
+          type: array
+          items:
+            type: object
+            required: [key, title, metrics]
+            properties:
+              key:
+                type: string
+                enum: [money, orders, payouts, people]
+              title:
+                type: string
+              metrics:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PlatformMetric'
+        asOf:
+          type: string
+          format: date-time
+
+    AdminAccount:
+      type: object
+      required:
+        [id, name, email, role, status, twoStep, lastSignInAt, createdAt, isYou, version, can]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        status:
+          type: string
+          enum: [active, disabled]
+        twoStep:
+          type: string
+          enum: [set, reset_pending]
+        lastSignInAt:
+          type: [string, 'null']
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        isYou:
+          type: boolean
+        version:
+          type: integer
+        can:
+          type: object
+          required: [changeRole, disable, enable, resetTwoStep]
+          properties:
+            changeRole:
+              type: boolean
+            disable:
+              type: boolean
+            enable:
+              type: boolean
+            resetTwoStep:
+              type: boolean
+
+    AdminAccountPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAccount'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminAccountCreate:
+      type: object
+      required: [name, email, role, reason]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 80
+        email:
+          type: string
+          format: email
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        reason:
+          type: string
+          maxLength: 500
+
+    AdminRoleChange:
+      type: object
+      required: [role, reason, expectedVersion]
+      properties:
+        role:
+          $ref: '#/components/schemas/AdminRole'
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    # ── Admin (F12) Part B ──────────────────────────────────────────────────
+
+    AdminReasonOnly:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+
+    ProductReview:
+      type: object
+      description: |
+        The moderation state the seller sees on their own product (F4). `in_review` while
+        it is in the queue; `not_approved` with the moderator's note after a rejection (the
+        product is then unpublished and can be fixed and published again).
+      required: [status, note, decidedAt]
+      properties:
+        status:
+          type: string
+          enum: [in_review, not_approved]
+        note:
+          type: [string, 'null']
+          example: Listings that sell exam answers aren’t allowed. Study guides are fine.
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+
+    ModerationStatus:
+      type: string
+      enum: [pending, approved, rejected]
+
+    ModerationSource:
+      type: string
+      description: |
+        keyword = a screening keyword matched at publish; report = a report was sent here;
+        category_change = its category was added to the prohibited list.
+      enum: [keyword, report, category_change]
+
+    ModerationItem:
+      type: object
+      required:
+        [id, status, source, matched, reportCount, product, seller, decision, createdAt,
+         version, can]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/ModerationStatus'
+        source:
+          $ref: '#/components/schemas/ModerationSource'
+        matched:
+          type: array
+          description: The keywords or category that matched, as the server found them.
+          items:
+            type: string
+        reportCount:
+          type: integer
+          description: Open reports on this product.
+        product:
+          type: object
+          required: [id, title, description, typeName, categorySlug, categoryName, coverUrl, price, state, prohibitedCategory]
+          properties:
+            id:
+              type: string
+            title:
+              type: string
+            description:
+              type: string
+            typeName:
+              type: string
+            categorySlug:
+              type: [string, 'null']
+            categoryName:
+              type: [string, 'null']
+            coverUrl:
+              type: [string, 'null']
+              format: uri
+            price:
+              oneOf:
+                - $ref: '#/components/schemas/Money'
+                - type: 'null'
+            state:
+              $ref: '#/components/schemas/ProductState'
+            prohibitedCategory:
+              type: boolean
+              description: Its category is on the prohibited list now (cannot be approved).
+        seller:
+          type: object
+          required: [userId, name, storeName, storeSlug]
+          properties:
+            userId:
+              type: string
+            name:
+              type: string
+            storeName:
+              type: string
+            storeSlug:
+              type: string
+        decision:
+          oneOf:
+            - type: object
+              required: [by, at, reason, sellerNote]
+              properties:
+                by:
+                  $ref: '#/components/schemas/AdminActor'
+                at:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+                sellerNote:
+                  type: [string, 'null']
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        can:
+          type: object
+          required: [approve, reject]
+          properties:
+            approve:
+              type: boolean
+            reject:
+              type: boolean
+
+    ModerationPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModerationItem'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    ModerationRejectRequest:
+      type: object
+      required: [reason, sellerNote, expectedVersion]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+          description: For the audit log.
+        sellerNote:
+          type: string
+          minLength: 10
+          maxLength: 300
+          description: Shown to the seller on the product.
+        expectedVersion:
+          type: integer
+
+    AdminReportStatus:
+      type: string
+      enum: [open, sent_to_moderation, actioned, dismissed]
+
+    ReportAction:
+      type: string
+      enum: [dismiss, send_to_moderation, unpublish_product, restrict_user]
+
+    AdminReport:
+      type: object
+      required:
+        [id, kind, reason, detail, status, reporter, target, product, message, reportedUser,
+         otherOpenReports, resolution, createdAt, version, can]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [product, chat]
+        reason:
+          $ref: '#/components/schemas/ReportReason'
+        detail:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/AdminReportStatus'
+        reporter:
+          type: object
+          required: [userId, name]
+          properties:
+            userId:
+              type: string
+            name:
+              type: string
+        target:
+          type: object
+          required: [type, id, label]
+          properties:
+            type:
+              type: string
+              enum: [product, message, conversation, user]
+            id:
+              type: string
+            label:
+              type: string
+        product:
+          description: Product reports only.
+          oneOf:
+            - type: object
+              required: [id, title, state, storeName, sellerUserId]
+              properties:
+                id:
+                  type: string
+                title:
+                  type: string
+                state:
+                  $ref: '#/components/schemas/ProductState'
+                storeName:
+                  type: string
+                sellerUserId:
+                  type: string
+            - type: 'null'
+        message:
+          description: |
+            Chat reports on a message: only that message (never the conversation). Phone
+            numbers and emails in it are masked.
+          oneOf:
+            - type: object
+              required: [id, body, sentAt, senderName]
+              properties:
+                id:
+                  type: string
+                body:
+                  type: string
+                sentAt:
+                  type: string
+                  format: date-time
+                senderName:
+                  type: string
+            - type: 'null'
+        reportedUser:
+          description: Who the report is about (seller of the product, or the chat user).
+          oneOf:
+            - type: object
+              required: [userId, name, status]
+              properties:
+                userId:
+                  type: string
+                name:
+                  type: string
+                status:
+                  $ref: '#/components/schemas/AdminUserStatus'
+            - type: 'null'
+        otherOpenReports:
+          type: integer
+          description: Other open reports on the same target.
+        resolution:
+          oneOf:
+            - type: object
+              required: [action, by, at, reason]
+              properties:
+                action:
+                  $ref: '#/components/schemas/ReportAction'
+                by:
+                  $ref: '#/components/schemas/AdminActor'
+                at:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        can:
+          type: object
+          description: Which actions THIS admin may take on THIS report now (display only).
+          required: [dismiss, send_to_moderation, unpublish_product, restrict_user]
+          properties:
+            dismiss:
+              type: boolean
+            send_to_moderation:
+              type: boolean
+            unpublish_product:
+              type: boolean
+            restrict_user:
+              type: boolean
+
+    AdminReportPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReport'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    ReportResolveRequest:
+      type: object
+      required: [action, reason, expectedVersion]
+      properties:
+        action:
+          $ref: '#/components/schemas/ReportAction'
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    ListEntryStatus:
+      type: string
+      enum: [active, retired]
+
+    ListEntryUpdate:
+      type: object
+      required: [status, reason, expectedVersion]
+      properties:
+        status:
+          $ref: '#/components/schemas/ListEntryStatus'
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    ProhibitedCategory:
+      type: object
+      required: [id, slug, name, status, needsOwnerApproval, addedBy, addedAt, liveListings, version]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/ListEntryStatus'
+        needsOwnerApproval:
+          type: boolean
+          description: A placeholder entry the owner hasn't approved yet (shown as such).
+        addedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        addedAt:
+          type: string
+          format: date-time
+        liveListings:
+          type: integer
+          description: Listings in this category still live (waiting in the queue).
+        version:
+          type: integer
+
+    ProhibitedCategoryPage:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProhibitedCategory'
+
+    ProhibitedCategoryCreate:
+      type: object
+      required: [slug, name, reason]
+      properties:
+        slug:
+          type: string
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 60
+        reason:
+          type: string
+          maxLength: 500
+
+    ScreeningKeyword:
+      type: object
+      required: [id, term, status, needsOwnerApproval, addedBy, addedAt, version]
+      properties:
+        id:
+          type: string
+        term:
+          type: string
+          description: Whole word or phrase, matched case-insensitively.
+        status:
+          $ref: '#/components/schemas/ListEntryStatus'
+        needsOwnerApproval:
+          type: boolean
+        addedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        addedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+
+    ScreeningKeywordPage:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScreeningKeyword'
+
+    ScreeningKeywordCreate:
+      type: object
+      required: [term, reason]
+      properties:
+        term:
+          type: string
+          minLength: 2
+          maxLength: 40
+        reason:
+          type: string
+          maxLength: 500
+
+    ReservedName:
+      type: object
+      required: [name, kind, heldFor, addedBy, addedAt]
+      properties:
+        name:
+          type: string
+        kind:
+          type: string
+          enum: [platform, brand, creator]
+        heldFor:
+          description: After an approved claim, the only account that can take it.
+          oneOf:
+            - type: object
+              required: [userId, name]
+              properties:
+                userId:
+                  type: string
+                name:
+                  type: string
+            - type: 'null'
+        addedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        addedAt:
+          type: string
+          format: date-time
+
+    ReservedNamePage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReservedName'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    ReservedNameCreate:
+      type: object
+      required: [name, kind, reason]
+      properties:
+        name:
+          type: string
+          pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+          maxLength: 30
+        kind:
+          type: string
+          enum: [platform, brand, creator]
+        reason:
+          type: string
+          maxLength: 500
+
+    NameClaimStatus:
+      type: string
+      enum: [pending, approved, rejected]
+
+    NameClaim:
+      type: object
+      required: [id, name, claimant, evidence, status, filedBy, filedAt, decision, version, can]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        claimant:
+          type: object
+          required: [userId, name]
+          properties:
+            userId:
+              type: string
+            name:
+              type: string
+        evidence:
+          type: string
+        status:
+          $ref: '#/components/schemas/NameClaimStatus'
+        filedBy:
+          $ref: '#/components/schemas/AdminActor'
+        filedAt:
+          type: string
+          format: date-time
+        decision:
+          oneOf:
+            - type: object
+              required: [by, at, reason]
+              properties:
+                by:
+                  $ref: '#/components/schemas/AdminActor'
+                at:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+            - type: 'null'
+        version:
+          type: integer
+        can:
+          type: object
+          required: [decide]
+          properties:
+            decide:
+              type: boolean
+
+    NameClaimPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NameClaim'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    NameClaimCreate:
+      type: object
+      required: [name, userId, evidence, reason]
+      properties:
+        name:
+          type: string
+        userId:
+          type: string
+        evidence:
+          type: string
+          minLength: 10
+          maxLength: 1000
+        reason:
+          type: string
+          maxLength: 500
+
+    NameClaimDecision:
+      type: object
+      required: [outcome, reason, expectedVersion]
+      properties:
+        outcome:
+          type: string
+          enum: [approve, reject]
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    AdminDisputeSummary:
+      type: object
+      required:
+        [id, orderId, kind, status, open, reason, price, itemTitle, buyer, seller, respondBy,
+         sellerOverdue, createdAt, lastEventAt, version]
+      properties:
+        id:
+          type: string
+        orderId:
+          type: string
+        kind:
+          $ref: '#/components/schemas/DisputeKind'
+        status:
+          $ref: '#/components/schemas/DisputeStatus'
+        open:
+          type: boolean
+        reason:
+          oneOf:
+            - $ref: '#/components/schemas/RefundReason'
+            - type: 'null'
+        price:
+          $ref: '#/components/schemas/Money'
+        itemTitle:
+          type: string
+        buyer:
+          type: object
+          required: [userId, firstName]
+          properties:
+            userId:
+              type: string
+            firstName:
+              type: [string, 'null']
+        seller:
+          type: object
+          required: [userId, storeName]
+          properties:
+            userId:
+              type: string
+            storeName:
+              type: string
+        respondBy:
+          type: [string, 'null']
+          format: date-time
+        sellerOverdue:
+          type: boolean
+          description: The seller didn't answer in time (server).
+        createdAt:
+          type: string
+          format: date-time
+        lastEventAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+
+    AdminDisputePage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminDisputeSummary'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminDisputeNote:
+      type: object
+      required: [id, by, at, note]
+      properties:
+        id:
+          type: string
+        by:
+          $ref: '#/components/schemas/AdminActor'
+        at:
+          type: string
+          format: date-time
+        note:
+          type: string
+
+    AdminDispute:
+      allOf:
+        - $ref: '#/components/schemas/AdminDisputeSummary'
+        - type: object
+          required:
+            [details, declineReason, decisionNote, usage, refund, evidence, timeline,
+             internalNotes, can]
+          properties:
+            details:
+              type: [string, 'null']
+            declineReason:
+              type: [string, 'null']
+            decisionNote:
+              type: [string, 'null']
+            usage:
+              type: [string, 'null']
+              description: How much the buyer used, as the server measured it.
+              example: Read 2 of 12 pages · not downloaded
+            refund:
+              oneOf:
+                - $ref: '#/components/schemas/RefundInfo'
+                - type: 'null'
+            evidence:
+              type: array
+              items:
+                $ref: '#/components/schemas/Evidence'
+            timeline:
+              type: array
+              description: Oldest first; what buyer and seller see.
+              items:
+                $ref: '#/components/schemas/TimelineEvent'
+            internalNotes:
+              type: array
+              description: Admins only. Oldest first.
+              items:
+                $ref: '#/components/schemas/AdminDisputeNote'
+            can:
+              type: object
+              required: [note, decide]
+              properties:
+                note:
+                  type: boolean
+                decide:
+                  type: boolean
+
+    AdminDisputeNoteCreate:
+      type: object
+      required: [note, visibility]
+      properties:
+        note:
+          type: string
+          maxLength: 500
+        visibility:
+          type: string
+          enum: [internal, timeline]
+
+    AdminDisputeDecision:
+      type: object
+      required: [outcome, note, reason, expectedVersion]
+      properties:
+        outcome:
+          type: string
+          enum: [refund, no_refund]
+        note:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: Nexa's decision note, shown to buyer and seller.
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
   parameters:
+    AdminCursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+    AdminLimit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 10
+        maximum: 100
+        default: 25
+    AdminUserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    AdminItemId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
     AnalyticsRangeParam:
       name: range
       in: query
@@ -8350,6 +13783,24 @@ components:
         type: string
 
   responses:
+    AcceptanceRequired:
+      description: Legal documents must be accepted first (F13, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: ACCEPTANCE_REQUIRED
+            message: Please accept the Terms of service and the Privacy policy to continue.
+            details:
+              documents:
+                - id: terms
+                  title: Terms of service
+                  version: 1
+                  effectiveDate: '2026-12-01'
+                  draft: true
+                  acceptedVersion: null
+                  acceptedAt: null
     ValidationError:
       description: The request was invalid
       content:
@@ -8702,7 +14153,103 @@ components:
             code: CHAT_RATE_LIMITED
             message: You’re sending messages too quickly. Try again in a little while.
 
+    AdminUnauthenticated:
+      description: |
+        No admin session, an ended one, or a sign-in that has not passed the 2-step code.
+        The panel goes back to sign-in (keeping the page to return to).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            expired:
+              value:
+                code: SESSION_EXPIRED
+                message: You were signed out after 15 minutes without activity. Sign in again.
+            twoStep:
+              value:
+                code: TWO_STEP_REQUIRED
+                message: Enter the code from your authenticator app to finish signing in.
+    AdminForbidden:
+      description: The admin's role may not do this. The server checks every call.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            role:
+              value:
+                code: FORBIDDEN_ROLE
+                message: Your role (support) can’t suspend users. Ask a moderator or super-admin.
+            selfApproval:
+              value:
+                code: SELF_APPROVAL_NOT_ALLOWED
+                message: Someone other than the requester has to approve this.
+    AdminReasonRequired:
+      description: Every change needs a reason (10–500 characters).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            reason:
+              value:
+                code: REASON_REQUIRED
+                message: Add a reason (at least 10 characters). It goes in the audit log.
+    AdminConflict:
+      description: Someone else changed it first, or it was already decided.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            stale:
+              value:
+                code: STALE_VERSION
+                message: Someone changed this while you were looking. Reload to see the latest.
+            decided:
+              value:
+                code: ALREADY_DECIDED
+                message: This was already decided by another admin.
+            state:
+              value:
+                code: INVALID_STATE
+                message: This user is already suspended.
+
   examples:
+    VerificationTier0:
+      value:
+        tier: 0
+        tierName: Tier 0
+        allows: Payouts up to ₦50,000 in total.
+        limit:
+          amount: { amountKobo: 5000000, currency: NGN }
+          used: { amountKobo: 3200000, currency: NGN }
+          period: total
+          periodLabel: in total
+          progressPercent: 64
+          reached: false
+        nextTier:
+          tier: 1
+          tierName: Tier 1
+          unlocks: Payouts up to ₦5,000,000 a month.
+          requirements: [Your BVN or NIN, Your date of birth]
+        tier1:
+          status: not_started
+          idType: null
+          maskedNumber: null
+          attemptsLeft: 3
+          retryAt: null
+          reviewEta: null
+          message: null
+        tier2:
+          status: unavailable
+          documents: []
+          note: null
+        liveness:
+          required: false
+          status: not_available
+        history: []
     AnalyticsSummaryDefault:
       value:
         range: { key: 7d, from: '2026-11-26', to: '2026-12-02', label: Last 7 days, timezone: Africa/Lagos }

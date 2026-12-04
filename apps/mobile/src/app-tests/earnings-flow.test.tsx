@@ -334,7 +334,7 @@ describe('earnings and payouts (F7)', () => {
         'You can receive up to ₦50,000 until you verify your identity.',
       );
       await press('earnings-tier-action');
-      expect(await screen.findByTestId('verify-identity')).toBeTruthy();
+      expect(await screen.findByTestId('verification-hub')).toBeTruthy();
     }
   });
 

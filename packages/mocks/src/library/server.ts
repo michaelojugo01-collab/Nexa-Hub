@@ -88,6 +88,8 @@ type Db = {
   entitlements: Record<string, EntitlementRecord>;
   /** `${userId}:${productId}` → latest report */
   reports: Record<string, Report>;
+  /** report id → the reporter's detail (admin only; never sent back to the app). */
+  reportDetails?: Record<string, string | null>;
   seq: number;
 };
 
@@ -210,6 +212,7 @@ export class MockLibraryServer {
         this.db = {
           entitlements: { ...fresh.entitlements, ...saved.entitlements },
           reports: saved.reports ?? {},
+          reportDetails: saved.reportDetails ?? {},
           seq: saved.seq ?? 1,
         };
       })
@@ -644,6 +647,25 @@ export class MockLibraryServer {
     return ok(this.devicePage(e, current));
   }
 
+  /** Admin (F12 Part B): every product report, with who sent it. */
+  async allReports() {
+    await this.ensureLoaded();
+    return Object.entries(this.db.reports).map(([key, report]) => ({
+      ...report,
+      reporterId: key.split(':')[0]!,
+      detail: this.db.reportDetails?.[report.id] ?? null,
+    }));
+  }
+
+  /** Admin (F12 Part B): what the reporter sees on their library item. */
+  async setReportStatus(reportId: string, status: Report['status']) {
+    await this.ensureLoaded();
+    const report = Object.values(this.db.reports).find((r) => r.id === reportId);
+    if (!report) return;
+    report.status = status;
+    await this.persist();
+  }
+
   /** POST /v1/reports (proposed) */
   async createReport(
     authorization: string | undefined,
@@ -668,6 +690,10 @@ export class MockLibraryServer {
       createdAt: this.iso(),
     };
     this.db.reports[key] = report;
+    this.db.reportDetails = {
+      ...this.db.reportDetails,
+      [report.id]: body.detail?.trim() ? body.detail.trim() : null,
+    };
     await this.persist();
     return ok(report, 201);
   }
