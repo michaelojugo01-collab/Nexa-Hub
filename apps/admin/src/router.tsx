@@ -12,6 +12,7 @@ import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
 import { KycCasePage, KycPage } from '@/pages/KycPage';
 import { ListsPage } from '@/pages/ListsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
+import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
 import { ReportDetailPage, ReportsPage } from '@/pages/ReportsPage';
 import { SignInPage } from '@/pages/SignInPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
@@ -43,6 +44,8 @@ export const routes: RouteObject[] = [
       { path: 'disputes/:id', element: section('disputes', <DisputeDetailPage />) },
       { path: 'kyc', element: section('kyc', <KycPage />) },
       { path: 'kyc/:id', element: section('kyc', <KycCasePage />) },
+      { path: 'payouts', element: section('payouts', <PayoutsPage />) },
+      { path: 'payouts/:id', element: section('payouts', <PayoutDetailPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },

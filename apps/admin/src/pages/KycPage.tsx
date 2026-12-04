@@ -51,8 +51,15 @@ const columns = [
     ),
   }),
   h.accessor('kind', { header: 'Case', cell: ({ getValue }) => KIND_LABEL[getValue()] }),
-  h.accessor('status', { header: 'Status', cell: ({ getValue }) => <KycStatus status={getValue()} /> }),
-  h.accessor('tierBefore', { id: 'tier', header: 'Tier now', cell: ({ getValue }) => `Tier ${getValue()}` }),
+  h.accessor('status', {
+    header: 'Status',
+    cell: ({ getValue }) => <KycStatus status={getValue()} />,
+  }),
+  h.accessor('tierBefore', {
+    id: 'tier',
+    header: 'Tier now',
+    cell: ({ getValue }) => `Tier ${getValue()}`,
+  }),
   h.accessor('createdAt', {
     id: 'created',
     header: 'Waiting since',
@@ -225,7 +232,12 @@ export function KycCasePage() {
     void queryClient.invalidateQueries({ queryKey: ['admin', 'users', 'detail', k.user.userId] });
   };
   const decide = useMutation({
-    mutationFn: (v: { decision: 'approve' | 'reject'; reason: string; note: string; version: number }) =>
+    mutationFn: (v: {
+      decision: 'approve' | 'reject';
+      reason: string;
+      note: string;
+      version: number;
+    }) =>
       v.decision === 'approve'
         ? adminApi.approveKyc(id, { reason: v.reason, expectedVersion: v.version })
         : adminApi.rejectKyc(id, {
@@ -333,7 +345,8 @@ export function KycCasePage() {
           <Card className="col-span-2" data-testid="kyc-decision">
             <h2 className="mb-2 font-medium text-text">Decision</h2>
             <p className="text-sm text-text-muted">
-              {formatDateTime(k.decision.at)} · {k.decision.by.name} ({ROLE_LABEL[k.decision.by.role]})
+              {formatDateTime(k.decision.at)} · {k.decision.by.name} (
+              {ROLE_LABEL[k.decision.by.role]})
             </p>
             <p className="mt-1 text-sm text-text">Reason: {k.decision.reason}</p>
             {k.decision.sellerNote ? (

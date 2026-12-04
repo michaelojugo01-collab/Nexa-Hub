@@ -1,6 +1,8 @@
 import type { AdminPermission, AdminSection } from '@nexa/api-contract';
 import {
   BadgeCheck,
+  Banknote,
+  BookOpen,
   Flag,
   Gavel,
   Home,
@@ -8,14 +10,17 @@ import {
   type LucideIcon,
   MessageSquareWarning,
   Power,
+  Scale,
   ScrollText,
   ShieldCheck,
+  Star,
+  UserCog,
   Users,
 } from 'lucide-react';
 
 /**
  * The sections this build of the panel knows, in sidebar order. The server says which ones
- * the role can open (`me.sections`); unknown ones are skipped. Part C adds its own.
+ * the role can open (`me.sections`); unknown ones are skipped.
  */
 export const SECTIONS: { key: AdminSection; label: string; path: string; icon: LucideIcon }[] = [
   { key: 'home', label: 'Home', path: '/', icon: Home },
@@ -25,9 +30,14 @@ export const SECTIONS: { key: AdminSection; label: string; path: string; icon: L
   { key: 'lists', label: 'Lists', path: '/lists', icon: ListChecks },
   { key: 'disputes', label: 'Disputes', path: '/disputes', icon: Gavel },
   { key: 'kyc', label: 'Identity checks', path: '/kyc', icon: BadgeCheck },
+  { key: 'payouts', label: 'Payouts', path: '/payouts', icon: Banknote },
+  { key: 'ledger', label: 'Ledger', path: '/ledger', icon: BookOpen },
+  { key: 'adjustments', label: 'Adjustments', path: '/adjustments', icon: Scale },
+  { key: 'featured', label: 'Featured', path: '/featured', icon: Star },
   { key: 'flags', label: 'Feature flags', path: '/flags', icon: Flag },
   { key: 'kill_switches', label: 'Kill switches', path: '/kill-switches', icon: Power },
   { key: 'audit_log', label: 'Audit log', path: '/audit-log', icon: ScrollText },
+  { key: 'admin_users', label: 'Admin users', path: '/admin-users', icon: UserCog },
 ];
 
 export function visibleSections(allowed: readonly AdminSection[]) {

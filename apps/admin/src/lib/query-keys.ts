@@ -1,5 +1,11 @@
 import type {
+  AdjustmentsQuery,
+  AdminAccountsQuery,
   AdminDisputesQuery,
+  AdminPayoutsQuery,
+  FeaturedQuery,
+  LedgerEntriesQuery,
+  MetricsQuery,
   AdminReportsQuery,
   AdminUsersQuery,
   AuditLogQuery,
@@ -31,4 +37,15 @@ export const queryKeys = {
   dispute: (id: string) => ['admin', 'disputes', 'detail', id] as const,
   kyc: (query: KycQuery) => ['admin', 'kyc', 'list', query] as const,
   kycCase: (id: string) => ['admin', 'kyc', 'detail', id] as const,
+  payouts: (query: AdminPayoutsQuery) => ['admin', 'payouts', 'list', query] as const,
+  payout: (id: string) => ['admin', 'payouts', 'detail', id] as const,
+  ledgerAccounts: (sellerId: string | undefined) =>
+    ['admin', 'ledger', 'accounts', sellerId ?? ''] as const,
+  ledgerEntries: (query: LedgerEntriesQuery) => ['admin', 'ledger', 'entries', query] as const,
+  ledgerEntry: (id: string) => ['admin', 'ledger', 'entry', id] as const,
+  adjustments: (query: AdjustmentsQuery) => ['admin', 'adjustments', 'list', query] as const,
+  adjustment: (id: string) => ['admin', 'adjustments', 'detail', id] as const,
+  featured: (query: FeaturedQuery) => ['admin', 'featured', query] as const,
+  metrics: (query: MetricsQuery) => ['admin', 'metrics', query] as const,
+  adminAccounts: (query: AdminAccountsQuery) => ['admin', 'admin-users', query] as const,
 };
