@@ -42,6 +42,14 @@ describe('fixture inbox (seedInbox)', () => {
     ]);
   });
 
+  it('seeds each user once, on the first read of their inbox', async () => {
+    const user = setup(true);
+    const chidi = await user('+2348055550000');
+    const first = (await chidi.listNotifications()).data.length;
+    expect(first).toBe(4);
+    expect((await chidi.listNotifications()).data).toHaveLength(first);
+  });
+
   it('is off by default, so tests start with an empty inbox', async () => {
     const chidi = await setup()('+2348055550000');
     expect((await chidi.listNotifications()).data).toEqual([]);

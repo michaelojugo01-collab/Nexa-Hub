@@ -101,6 +101,8 @@ type Db = {
   hideAmounts: Record<string, boolean>;
   log: DeliveryLogEntry[];
   seq: number;
+  /** Fixture users whose inbox was already seeded (see `seedInbox`). */
+  seeded: Record<string, true>;
 };
 
 export type MockNotificationServerOptions = {
@@ -136,6 +138,7 @@ const fresh = (): Db => ({
   hideAmounts: {},
   log: [],
   seq: 1,
+  seeded: {},
 });
 
 export class MockNotificationServer {
@@ -240,7 +243,6 @@ export class MockNotificationServer {
       .load()
       .then((json) => {
         if (json) this.db = { ...fresh(), ...(JSON.parse(json) as Partial<Db>) };
-        else if (this.options.seedInbox) this.seed();
       })
       .catch(() => {
         this.db = fresh();
@@ -256,19 +258,22 @@ export class MockNotificationServer {
 
   async reset() {
     this.db = fresh();
-    if (this.options.seedInbox) this.seed();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
   }
 
   /**
-   * Fixture inbox (see `seedInbox`): written straight into the inbox (no push, no email, not in
+   * Fixture inbox (see `seedInbox`), once per fixture user, the first time their inbox is read
+   * (so a phone that already ran the app gets it too): written straight into the inbox (no push, no email, not in
    * the delivery log), with the same words the worker would use. Ages are relative to now so
    * they match the fixtures (Adaeze's sale today, Chidi's refund requests, the 30 Nov payout).
    */
-  private seed() {
+  private async seedFor(userId: string) {
+    if (!this.options.seedInbox || this.db.seeded[userId]) return;
+    this.db.seeded[userId] = true;
     const now = this.now();
     const add = (e: PublishedEvent, agoMs: number, read: boolean) => {
+      if (e.userId !== userId) return;
       const at = now - agoMs;
       const batch =
         e.event === 'sale'
@@ -342,7 +347,7 @@ export class MockNotificationServer {
         userId: adaeze,
         target: { type: 'earnings', id: null },
         productTitle: 'Adire Textile Mockups',
-        buyerFirstName: 'Chidi',
+        buyerFirstName: 'Emeka',
         amountKobo: 284_000,
       },
       2 * HOUR,
@@ -380,6 +385,7 @@ export class MockNotificationServer {
       8 * DAY,
       true,
     );
+    await this.persist();
   }
 
   private id(prefix: string) {
@@ -702,6 +708,7 @@ export class MockNotificationServer {
   async list(authorization: string | undefined): Promise<MockResult<AppNotification[]>> {
     const { user, error } = await this.user(authorization);
     if (error) return error;
+    await this.seedFor(user.id);
     return ok(
       Object.values(this.db.inbox)
         .filter((n) => n.userId === user.id)
@@ -714,6 +721,7 @@ export class MockNotificationServer {
   async unreadCount(authorization: string | undefined): Promise<MockResult<UnreadCount>> {
     const { user, error } = await this.user(authorization);
     if (error) return error;
+    await this.seedFor(user.id);
     return ok(this.unread(user.id));
   }
 
