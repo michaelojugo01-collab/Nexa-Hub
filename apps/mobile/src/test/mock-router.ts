@@ -9,6 +9,7 @@ export const router = {
 export const Redirect = () => null;
 export const Stack = { Screen: () => null };
 export const useNavigation = () => ({ dispatch: jest.fn() });
+export const useCanGoBack = () => false;
 export const usePreventRemove = jest.fn();
 
 /**
