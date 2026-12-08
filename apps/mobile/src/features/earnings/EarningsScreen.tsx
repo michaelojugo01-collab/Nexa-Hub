@@ -33,6 +33,10 @@ import { useHideAmounts } from './hide-amounts';
 import { TransactionRow } from './TransactionRow';
 import { useEarningsSummary, useEarningsTransactions, type TxFilter } from './use-earnings';
 
+/** How long after the first sale its celebration card can still show (UI only). */
+const FIRST_SALE_CARD_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
 
 /** Where each "no payout" reason sends the seller (the reason itself comes from the server). */
@@ -374,10 +378,15 @@ function FirstSaleCard({
   items: EarningsTransaction[];
 }) {
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  // When the screen opened: the card's age check must not read the clock while rendering.
+  const [openedAt] = useState(() => Date.now());
   useEffect(() => {
     void secureStorage.getFirstSaleSeen().then(setSeen);
   }, []);
   if (!s.firstSale || seen === undefined || seen === s.firstSale.transactionId) return null;
+  // Only a recent first sale is a moment: a long-time seller on a new phone (or a reinstall)
+  // must not be congratulated on a sale from months ago. The date is the server's.
+  if (openedAt - Date.parse(s.firstSale.at) > FIRST_SALE_CARD_DAYS * DAY_MS) return null;
   const tx = items.find((t) => t.id === s.firstSale!.transactionId);
   return (
     <Card className="items-center gap-3 border-border-strong" testID="earnings-first-sale">

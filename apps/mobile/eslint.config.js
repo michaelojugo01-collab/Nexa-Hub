@@ -37,7 +37,7 @@ module.exports = defineConfig([
   },
   {
     // The one place allowed to name the accent font.
-    files: ['src/components/AccentText.tsx', 'src/theme/use-web-fonts.web.ts'],
+    files: ['src/components/AccentText.tsx', 'src/theme/use-app-fonts.ts', 'src/theme/use-app-fonts.web.ts'],
     rules: { 'no-restricted-syntax': 'off' },
   },
   {

@@ -1,9 +1,18 @@
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 
+import { isSeller } from '@/features/profile/is-seller';
+import { SellerOnly } from '@/features/profile/SellerOnly';
+import { useAuthStore } from '@/stores/auth-store';
 import { useStackOptions } from '@/theme/stack-options';
+
+/** Screens a new seller opens before the server lists them as a seller. */
+const OPEN_TO_ALL = new Set(['setup', 'published']);
 
 export default function SellerLayout() {
   const options = useStackOptions();
+  const segments = useSegments() as string[];
+  const seller = isSeller(useAuthStore((s) => s.user));
+  if (!seller && !OPEN_TO_ALL.has(segments[1] ?? '')) return <SellerOnly />;
   return (
     <Stack screenOptions={{ ...options, headerShown: true, headerBackTitle: 'Back' }}>
       <Stack.Screen name="setup" options={{ headerShown: false, gestureEnabled: false }} />

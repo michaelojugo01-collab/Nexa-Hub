@@ -44,6 +44,8 @@ const backend =
         persistence: (name) => filePersistence(name),
         accessTokenTtlSec: config.mockAccessTokenTtlSec,
         catalogueSize,
+        // Fixture users start with their history in the inbox; tests start empty.
+        seedInbox: process.env.NODE_ENV !== 'test',
         products: {
           scanMs: config.mockDelayMs * 4,
           processMs: config.mockDelayMs * 6,

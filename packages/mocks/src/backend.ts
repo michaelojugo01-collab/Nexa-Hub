@@ -29,6 +29,8 @@ export type MockBackendOptions = {
   /** Release-module flags as the notification worker sees them. Default: the admin flags. */
   flagOn?: (flag: NonNullable<CatalogueEntry['flag']>) => boolean;
   environment?: 'mock' | 'staging' | 'production';
+  /** Start fixture users' inboxes with their fixture history (the app; tests leave it off). */
+  seedInbox?: boolean;
 };
 
 /**
@@ -121,6 +123,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     chat,
     persistence: persist('nexa-mock-notifications-v1.json'),
     flagOn: options.flagOn ?? ((flag) => admin.flagOn(flag)),
+    seedInbox: options.seedInbox,
   });
 
   const servers = {

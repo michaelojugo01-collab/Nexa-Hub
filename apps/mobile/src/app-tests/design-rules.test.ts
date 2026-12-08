@@ -14,11 +14,11 @@ function files(dir: string): string[] {
 
 const sources = files(SRC).filter((f) => !f.includes('app-tests'));
 
-it('names the accent font only in AccentText (and the web font loader)', () => {
+it('names the accent font only in AccentText (and the font loaders)', () => {
   const offenders = sources.filter(
     (f) =>
       /BlackOpsOne|fontFamily\.accent/.test(readFileSync(f, 'utf8')) &&
-      !/components\/AccentText\.tsx$|theme\/use-web-fonts\.web\.ts$/.test(f),
+      !/components\/AccentText\.tsx$|theme\/use-app-fonts(\.web)?\.ts$/.test(f),
   );
   expect(offenders).toEqual([]);
 });

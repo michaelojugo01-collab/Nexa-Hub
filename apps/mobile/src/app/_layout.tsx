@@ -25,7 +25,7 @@ import { useAppLock } from '@/features/lock/use-app-lock';
 import { useLockStore } from '@/stores/lock-store';
 import { ThemeProvider, useResolvedThemeName } from '@/theme/ThemeProvider';
 import { stackOptions } from '@/theme/stack-options';
-import { useWebFonts } from '@/theme/use-web-fonts';
+import { useAppFonts } from '@/theme/use-app-fonts';
 import { config } from '@/lib/config';
 import { startEventQueue } from '@/lib/events/queue';
 
@@ -38,7 +38,7 @@ export default function RootLayout() {
   const locked = useLockStore((s) => s.locked);
   const themeName = useResolvedThemeName();
   useAppLock();
-  useWebFonts();
+  const fontsReady = useAppFonts();
 
   useEffect(() => {
     void restoreSession();
@@ -48,10 +48,10 @@ export default function RootLayout() {
   useEffect(() => startEventQueue(), []);
 
   useEffect(() => {
-    if (status !== 'restoring') void SplashScreen.hideAsync().catch(() => undefined);
-  }, [status]);
+    if (status !== 'restoring' && fontsReady) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [status, fontsReady]);
 
-  if (status === 'restoring') return null; // native splash stays up
+  if (status === 'restoring' || !fontsReady) return null; // native splash stays up
 
   const signedIn = status === 'signedIn';
 
