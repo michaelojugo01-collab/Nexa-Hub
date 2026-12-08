@@ -452,9 +452,10 @@ function LinkChip({
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
-      className="flex-1 items-center gap-1 rounded-md border border-border py-3">
+      className="flex-1 items-center gap-1 rounded-md border border-border px-1 py-3">
       <Ionicons name={icon} size={20} color={colors.text} />
-      <Text className="text-xs text-text">{label}</Text>
+      {/* Centred: a long label ("Bank account") wraps on small phones and large text sizes. */}
+      <Text className="text-center text-xs text-text">{label}</Text>
     </Pressable>
   );
 }
