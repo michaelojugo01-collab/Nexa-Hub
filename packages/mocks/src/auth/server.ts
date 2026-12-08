@@ -276,6 +276,12 @@ export class MockAuthServer {
     return this.persist();
   }
 
+  /** Stores (F13 badge): the owner's own store summary on /v1/me. The caller saves. */
+  setStoreSummary(userId: string, store: NonNullable<Me['store']>) {
+    const user = this.db.users[userId];
+    if (user?.store) user.store = store;
+  }
+
   private id(prefix: string) {
     return `${prefix}_${(this.db.seq++).toString(36)}${this.random()}`;
   }

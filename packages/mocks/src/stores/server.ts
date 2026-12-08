@@ -109,6 +109,37 @@ export class MockStoreServer {
     this.auth.onReset(() => this.reset());
   }
 
+  /**
+   * The Verified badge follows the owner's verification tier (F13: Tier 1 or above), which the
+   * compliance server decides. `undefined` = not an account here (generated catalogue): keep it.
+   */
+  private verifiedLookup: ((ownerId: string) => Promise<boolean | undefined>) | null = null;
+
+  setVerifiedLookup(lookup: (ownerId: string) => Promise<boolean | undefined>) {
+    this.verifiedLookup = lookup;
+  }
+
+  /** Compliance calls this after an owner's tier changes. */
+  async refreshVerified(ownerId: string) {
+    await this.ensureLoaded();
+    const record = this.byOwner(ownerId);
+    if (record && (await this.applyVerified(record))) {
+      await Promise.all([this.persist(), this.auth.saveUsers()]);
+    }
+  }
+
+  /** True when the badge changed (the owner's own summary on /v1/me changes with it). */
+  private async applyVerified(record: StoreRecord) {
+    const verified = await this.verifiedLookup?.(record.ownerId);
+    if (verified === undefined || verified === record.verified) return false;
+    record.verified = verified;
+    this.auth.setStoreSummary(
+      record.ownerId,
+      toSummary({ ...record, followerCount: this.followerCount(record) }),
+    );
+    return true;
+  }
+
   /** Every store: the server's own (fixtures and sellers'), then the generated catalogue. */
   private all(): StoreRecord[] {
     const own = Object.values(this.db.stores);
@@ -151,7 +182,16 @@ export class MockStoreServer {
       })
       .catch(() => {
         this.db = freshDb();
-      });
+      })
+      .then(async () => {
+        // Stores saved before the badge followed the tier (and fixtures) are brought in line.
+        let changed = false;
+        for (const record of Object.values(this.db.stores)) {
+          if (await this.applyVerified(record)) changed = true;
+        }
+        if (changed) await Promise.all([this.persist(), this.auth.saveUsers()]);
+      })
+      .catch(() => logger.warn('Mock store badges could not be checked'));
     return this.loaded;
   }
 
@@ -360,7 +400,7 @@ export class MockStoreServer {
       name: body.name.trim(),
       avatarUrl: avatar.images?.medium ?? null,
       location: null,
-      verified: false,
+      verified: (await this.verifiedLookup?.(user.id)) ?? false,
       followerCount: 0,
       bio: body.bio?.trim() || null,
       coverUrl: banner.images?.large ?? null,

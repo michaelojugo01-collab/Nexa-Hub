@@ -97,6 +97,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   search.attachSales({ orders, earnings });
   const compliance = new MockComplianceServer({
     auth,
+    stores,
     orders,
     earnings,
     disputes,

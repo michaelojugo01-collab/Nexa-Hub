@@ -33,7 +33,7 @@ import { fixtureUsers } from '../fixtures';
 import { mockLog as logger } from '../log';
 import type { MockOrderServer } from '../orders/server';
 import type { MockPersistence } from '../persistence';
-import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
+import { MOCK_UPLOAD_ORIGIN, type MockStoreServer } from '../stores/server';
 import { MOCK_ID_NUMBERS, MockIdentityVerifier, type IdentityVerifier } from './identity-verifier';
 import {
   ACCOUNT_DOCUMENTS,
@@ -143,6 +143,8 @@ export type MockComplianceServerOptions = {
   orders?: MockOrderServer;
   earnings?: MockEarningsServer;
   disputes?: MockDisputeServer;
+  /** The store's Verified badge follows the tier (Tier 1 or above). */
+  stores?: MockStoreServer;
   persistence: MockPersistence;
   verifier?: IdentityVerifier;
   now?: () => number;
@@ -230,6 +232,11 @@ export class MockComplianceServer {
     this.verifier = options.verifier ?? new MockIdentityVerifier();
     options.auth.onReset(() => this.reset());
     options.earnings?.setTierLookup((id) => this.db.verification[id]?.tier ?? 0);
+    options.stores?.setVerifiedLookup(async (ownerId) => {
+      // Only accounts are decided here; generated catalogue stores keep their own badge.
+      if (!(await options.auth.findUserById(ownerId))) return undefined;
+      return (await this.tierOf(ownerId)) >= 1;
+    });
     options.auth.setDeletionBlockers((userId) => this.blockersOf(userId));
     options.auth.setLegalGate({
       checkNewAccount: (items) => this.checkNewAccount(items),
@@ -885,6 +892,7 @@ export class MockComplianceServer {
       this.event(v, 'tier1_verified', label);
     }
     await this.persist();
+    await this.options.stores?.refreshVerified(user.id);
     return ok(await this.view(user.id));
   }
 
@@ -1089,6 +1097,7 @@ export class MockComplianceServer {
       }
     }
     await this.persist();
+    await this.options.stores?.refreshVerified(k.userId);
     return k;
   }
 

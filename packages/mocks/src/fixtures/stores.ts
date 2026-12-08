@@ -35,6 +35,7 @@ type Seed = {
   name: string;
   ownerId: string;
   location: string | null;
+  /** The badge. For sign-in accounts the server keeps it equal to "Tier 1 or above" (F13). */
   verified: boolean;
   followerCount: number;
   bio: string | null;
@@ -71,7 +72,7 @@ const seeds: Seed[] = [
     name: 'StudySmart Abuja',
     ownerId: 'usr_tunde',
     location: 'Wuse 2, Abuja',
-    verified: true,
+    verified: false,
     followerCount: 8930,
     bio: 'JAMB, WAEC and post-UTME past questions with worked answers.',
     category: 'education',
@@ -86,7 +87,7 @@ const seeds: Seed[] = [
     name: 'Kola Creates',
     ownerId: 'usr_kola',
     location: 'Ikeja, Lagos',
-    verified: false,
+    verified: true,
     followerCount: 2150,
     bio: 'Logos, flyers and brand kits for small businesses.',
     category: 'design',
@@ -101,7 +102,7 @@ const seeds: Seed[] = [
     name: 'Jollof Academy',
     ownerId: 'usr_ngozi',
     location: 'Port Harcourt, Rivers',
-    verified: true,
+    verified: false,
     followerCount: 21400,
     bio: 'Video cooking classes: party jollof, small chops and more.',
     category: 'food',
@@ -131,7 +132,7 @@ const seeds: Seed[] = [
     name: 'Amaka Skincare',
     ownerId: 'usr_amaka',
     location: 'Enugu',
-    verified: true,
+    verified: false,
     followerCount: 15300,
     bio: 'Handmade shea butter and black soap, shipped nationwide.',
     category: 'beauty',

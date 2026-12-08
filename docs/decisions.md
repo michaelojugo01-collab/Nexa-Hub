@@ -2,6 +2,16 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-08 — Verified badge only after the seller verifies
+
+The owner decided: a store shows **Verified** only once its seller has verified their identity
+(Tier 1 or above, F13). The server decides it: the mock compliance server tells the stores mock
+after every tier change (BVN/NIN check, admin approval), new stores start from the owner's
+tier, and stores saved before this are corrected on start. The app keeps showing the server's
+`verified` flag and decides nothing. Fixtures now match: Adaeze (Tier 1) has the badge; Tunde,
+Amaka and Ngozi's store (Tier 0) don't; Kola Creates (not a sign-in account) keeps it.
+Would change if the owner wants the badge only at Tier 2.
+
 ## 2026-12-04 — F12 Admin panel Part C (payouts, ledger, adjustments, featured, metrics, admin users)
 
 The owner approved the plan ("Approved"). **Stop for review:** this touches payouts and the
