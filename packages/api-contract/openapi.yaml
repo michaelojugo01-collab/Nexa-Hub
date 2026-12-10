@@ -759,6 +759,75 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+  /v1/me/onboarding:
+    get:
+      tags: [Me]
+      operationId: getOnboarding
+      summary: The signed-in user's onboarding state (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding). What the user told us at sign-up (intent, student, referral
+        code, first answers) and what they have seen or dismissed (cards, tips, sheets), so
+        nothing repeats on a new phone or after a reinstall. `welcome` is the Home Welcome card:
+        the server decides whether it shows and marks each item done from what it has seen
+        (a search, a follow, a product opened from Home or Discover); the app never ticks them.
+      responses:
+        '200':
+          description: The onboarding state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Onboarding'
+              example:
+                intent: buy
+                student: false
+                referralCode: null
+                answers: { firstProductType: null, category: null }
+                welcome:
+                  show: true
+                  items:
+                    - { id: search, done: true }
+                    - { id: follow_store, done: false }
+                    - { id: open_product, done: false }
+                dismissed: []
+                seen: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [Me]
+      operationId: updateOnboarding
+      summary: Save answers and record what was dismissed or seen (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids (they never
+        remove one). Checklist and Welcome card items can't be set here: they come from server
+        state only. A referral code is kept even while referrals (R8) are off and applied when
+        they turn on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingUpdate'
+            example:
+              intent: sell
+              dismiss: ['card:welcome']
+      responses:
+        '200':
+          description: The state after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Onboarding'
+        '400':
+          description: VALIDATION_ERROR, or REFERRAL_CODE_INVALID (not a code we know)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/me/verification:
     get:
       tags: [Verification]
@@ -11592,6 +11661,97 @@ components:
               type: boolean
             personalisation:
               type: boolean
+
+    OnboardingIntent:
+      type: string
+      enum: [buy, sell, both]
+      description: What brings the user to Nexa (asked once after sign-up, changeable later).
+
+    WelcomeItemId:
+      type: string
+      enum: [search, follow_store, open_product]
+
+    Onboarding:
+      type: object
+      required: [intent, student, referralCode, answers, welcome, dismissed, seen]
+      properties:
+        intent:
+          oneOf:
+            - $ref: '#/components/schemas/OnboardingIntent'
+            - type: 'null'
+        student:
+          type: boolean
+          description: Said "I'm a student" (for the student marketplace, R12, behind its flag).
+        referralCode:
+          type: [string, 'null']
+          description: Kept even while referrals (R8) are off.
+        answers:
+          type: object
+          required: [firstProductType, category]
+          properties:
+            firstProductType:
+              type: [string, 'null']
+              description: A product type code (GET /v1/product-types) from "What will you sell first?".
+            category:
+              type: [string, 'null']
+              description: A category slug that goes with it.
+        welcome:
+          type: object
+          required: [show, items]
+          description: The Home Welcome card. The server decides `show` and each `done`.
+          properties:
+            show:
+              type: boolean
+            items:
+              type: array
+              items:
+                type: object
+                required: [id, done]
+                properties:
+                  id:
+                    $ref: '#/components/schemas/WelcomeItemId'
+                  done:
+                    type: boolean
+        dismissed:
+          type: array
+          description: Ids dismissed for good, e.g. `card:welcome`, `tip:search-filters`.
+          items:
+            type: string
+        seen:
+          type: array
+          description: One-time things already shown, e.g. `sheet:how-buying-works`.
+          items:
+            type: string
+
+    OnboardingUpdate:
+      type: object
+      properties:
+        intent:
+          $ref: '#/components/schemas/OnboardingIntent'
+        student:
+          type: boolean
+        referralCode:
+          type: [string, 'null']
+          description: 4–20 letters and digits. Null clears it.
+        answers:
+          type: object
+          properties:
+            firstProductType:
+              type: [string, 'null']
+            category:
+              type: [string, 'null']
+        dismiss:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 80
+        see:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 80
 
     VerificationTier:
       type: integer

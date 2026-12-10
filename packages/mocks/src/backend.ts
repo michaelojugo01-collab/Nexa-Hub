@@ -9,6 +9,7 @@ import type { CatalogueEntry } from '@nexa/api-contract';
 import { MockLibraryServer, type MockLibraryServerOptions } from './library/server';
 import { createMockFetch, type MockFetchOptions } from './mock-fetch';
 import { MockNotificationServer } from './notifications/server';
+import { MockOnboardingServer } from './onboarding/server';
 import { MockOrderServer, type MockOrderServerOptions } from './orders/server';
 import { memoryPersistence, type MockPersistence } from './persistence';
 import type { MockProductServerOptions } from './products/server';
@@ -127,6 +128,12 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     seedInbox: options.seedInbox,
   });
 
+  const onboarding = new MockOnboardingServer({
+    auth,
+    stores,
+    persistence: persist('nexa-mock-onboarding-v1.json'),
+  });
+
   const servers = {
     server: auth,
     stores,
@@ -141,6 +148,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     analytics,
     admin,
     compliance,
+    onboarding,
   };
   return {
     ...servers,

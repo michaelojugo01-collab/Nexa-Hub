@@ -235,6 +235,10 @@ export type ConsentKey = Schemas['ConsentKey'];
 export type Consent = Schemas['Consent'];
 export type ConsentList = Schemas['ConsentList'];
 export type ConsentUpdate = Schemas['ConsentUpdate'];
+export type Onboarding = Schemas['Onboarding'];
+export type OnboardingUpdate = Schemas['OnboardingUpdate'];
+export type OnboardingIntent = Schemas['OnboardingIntent'];
+export type WelcomeItemId = Schemas['WelcomeItemId'];
 export type VerificationTier = Schemas['VerificationTier'];
 export type Tier1Status = Schemas['Tier1Status'];
 export type VerificationDocumentKind = Schemas['VerificationDocumentKind'];
@@ -498,6 +502,10 @@ export function createApiClient(options: ApiClientOptions) {
     getConsents: () => request<ConsentList>('GET', '/v1/me/consents'),
     updateConsents: (body: ConsentUpdate) =>
       request<ConsentList>('PATCH', '/v1/me/consents', { body }),
+    /** Onboarding state (proposed). */
+    getOnboarding: () => request<Onboarding>('GET', '/v1/me/onboarding'),
+    updateOnboarding: (body: OnboardingUpdate) =>
+      request<Onboarding>('PATCH', '/v1/me/onboarding', { body }),
 
     // Verification (F13, proposed). The server decides tiers, limits and results.
     getVerification: () => request<Verification>('GET', '/v1/me/verification'),

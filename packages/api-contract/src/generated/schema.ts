@@ -305,6 +305,37 @@ export interface paths {
     patch: operations['updateConsents'];
     trace?: never;
   };
+  '/v1/me/onboarding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The signed-in user's onboarding state (proposed)
+     * @description PROPOSED (onboarding). What the user told us at sign-up (intent, student, referral
+     *     code, first answers) and what they have seen or dismissed (cards, tips, sheets), so
+     *     nothing repeats on a new phone or after a reinstall. `welcome` is the Home Welcome card:
+     *     the server decides whether it shows and marks each item done from what it has seen
+     *     (a search, a follow, a product opened from Home or Discover); the app never ticks them.
+     */
+    get: operations['getOnboarding'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Save answers and record what was dismissed or seen (proposed)
+     * @description PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids (they never
+     *     remove one). Checklist and Welcome card items can't be set here: they come from server
+     *     state only. A referral code is kept even while referrals (R8) are off and applied when
+     *     they turn on.
+     */
+    patch: operations['updateOnboarding'];
+    trace?: never;
+  };
   '/v1/me/verification': {
     parameters: {
       query?: never;
@@ -6175,6 +6206,50 @@ export interface components {
         personalisation?: boolean;
       };
     };
+    /**
+     * @description What brings the user to Nexa (asked once after sign-up, changeable later).
+     * @enum {string}
+     */
+    OnboardingIntent: 'buy' | 'sell' | 'both';
+    /** @enum {string} */
+    WelcomeItemId: 'search' | 'follow_store' | 'open_product';
+    Onboarding: {
+      intent: components['schemas']['OnboardingIntent'] | null;
+      /** @description Said "I'm a student" (for the student marketplace, R12, behind its flag). */
+      student: boolean;
+      /** @description Kept even while referrals (R8) are off. */
+      referralCode: string | null;
+      answers: {
+        /** @description A product type code (GET /v1/product-types) from "What will you sell first?". */
+        firstProductType: string | null;
+        /** @description A category slug that goes with it. */
+        category: string | null;
+      };
+      /** @description The Home Welcome card. The server decides `show` and each `done`. */
+      welcome: {
+        show: boolean;
+        items: {
+          id: components['schemas']['WelcomeItemId'];
+          done: boolean;
+        }[];
+      };
+      /** @description Ids dismissed for good, e.g. `card:welcome`, `tip:search-filters`. */
+      dismissed: string[];
+      /** @description One-time things already shown, e.g. `sheet:how-buying-works`. */
+      seen: string[];
+    };
+    OnboardingUpdate: {
+      intent?: components['schemas']['OnboardingIntent'];
+      student?: boolean;
+      /** @description 4–20 letters and digits. Null clears it. */
+      referralCode?: string | null;
+      answers?: {
+        firstProductType?: string | null;
+        category?: string | null;
+      };
+      dismiss?: string[];
+      see?: string[];
+    };
     /** @enum {integer} */
     VerificationTier: 0 | 1 | 2;
     /** @enum {string} */
@@ -8377,6 +8452,99 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getOnboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The onboarding state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "intent": "buy",
+           *       "student": false,
+           *       "referralCode": null,
+           *       "answers": {
+           *         "firstProductType": null,
+           *         "category": null
+           *       },
+           *       "welcome": {
+           *         "show": true,
+           *         "items": [
+           *           {
+           *             "id": "search",
+           *             "done": true
+           *           },
+           *           {
+           *             "id": "follow_store",
+           *             "done": false
+           *           },
+           *           {
+           *             "id": "open_product",
+           *             "done": false
+           *           }
+           *         ]
+           *       },
+           *       "dismissed": [],
+           *       "seen": []
+           *     }
+           */
+          'application/json': components['schemas']['Onboarding'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateOnboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "intent": "sell",
+         *       "dismiss": [
+         *         "card:welcome"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['OnboardingUpdate'];
+      };
+    };
+    responses: {
+      /** @description The state after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Onboarding'];
+        };
+      };
+      /** @description VALIDATION_ERROR, or REFERRAL_CODE_INVALID (not a code we know) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
       401: components['responses']['Unauthenticated'];
     };
   };
