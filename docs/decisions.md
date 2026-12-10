@@ -2,6 +2,14 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-10 — Onboarding redesign, Phase 1 (proposal, waiting for approval)
+
+Audit, flow maps (today and proposed, with taps and seconds), the list of screens, the
+checklist, tips and explainers, and the proposed endpoints are in `docs/design/onboarding.md`.
+Open decisions D1–D7 are listed there; nothing is built until the owner approves.
+Proposed endpoints: `GET/PATCH /v1/me/onboarding`, `GET /v1/onboarding/product-ideas`,
+`GET /v1/announcements`, `GET /v1/explainers`.
+
 ## 2026-12-10 — Chat bubbles: rounded, with a tail
 
 Chat bubbles were square: they used `rounded-2xl`, which isn't in our radius tokens (the preset
