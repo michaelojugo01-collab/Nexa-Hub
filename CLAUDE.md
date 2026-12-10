@@ -266,3 +266,22 @@ Copy
   then **wait for approval** before building.
 - Contract first: update `openapi.yaml`, generate, build against mocks, then the real API.
 - Small commits, one working step each. Run `pnpm typecheck && pnpm lint && pnpm test` before every commit.
+
+## Screenshots (owner's rule, 2026-12-10: every module)
+
+- Run the app on an Android emulator (and an iOS simulator if available) and take real
+  screenshots of every new or changed screen and its important states (empty, loading, filled,
+  error, success): `adb exec-out screencap -p`, `xcrun simctl io booted screenshot`, or
+  Playwright for the web pages and the admin panel. Phone size around 360×800 dp. Capture light
+  and dark for the main screens.
+- Save them to `docs/screenshots/<module>/` with clear numbered names
+  (`01-tip-sheet-presets.png`) and write `docs/screenshots/<module>/README.md` embedding every
+  image with a one-line caption (what it shows, which state).
+- Look at each screenshot before showing the owner; fix anything that breaks the Design rules
+  (spacing, alignment, fonts, colours, cut-off text, overlaps) first.
+- Share screenshots at the end of each step (plan approved, each major screen group, the end):
+  list the paths and say which to look at first.
+- If no emulator, simulator or browser can be reached, stop and tell the owner what to start
+  (e.g. "open Android Studio and start the Pixel emulator"). Never skip screenshots silently.
+  The cloud container has no Android emulator (no KVM): use an attached computer or Expo's
+  cloud simulators with the owner's go-ahead; a web build is only a fallback the owner accepts.
