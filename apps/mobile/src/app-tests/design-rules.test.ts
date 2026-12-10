@@ -71,3 +71,20 @@ describe('design lint rules (packages/config/eslint-design.js)', () => {
     expect(lint(code)).toEqual([]);
   });
 });
+
+it('uses only corner sizes that exist in the radius tokens', () => {
+  // The preset replaces Tailwind's radius scale, so a class like rounded-2xl silently does
+  // nothing (square corners). Every rounded-* class must name a token.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { radius } = require('@nexa/ui') as { radius: Record<string, number> };
+  const sizes = Object.keys(radius);
+  const offenders: string[] = [];
+  for (const f of sources) {
+    const text = readFileSync(f, 'utf8');
+    for (const [, cls] of text.matchAll(/\brounded-((?:[tblr]{1,2}-)?[a-z0-9]+)\b/g)) {
+      const size = cls!.replace(/^[tblr]{1,2}-/, '');
+      if (!sizes.includes(size)) offenders.push(`${f.replace(SRC, '')}: rounded-${cls}`);
+    }
+  }
+  expect(offenders).toEqual([]);
+});

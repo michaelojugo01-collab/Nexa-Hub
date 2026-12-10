@@ -15,12 +15,15 @@ import type { Pending } from './outbox';
 /** One message: text, photos, a product or order card, and the server's warning if flagged. */
 export function MessageBubble({
   m,
+  tail = true,
   showStatus,
   buyerSide,
   onLongPress,
   onReportFlag,
 }: {
   m: ChatMessage;
+  /** Last of a run from one person: the small corner on the sender's side and a gap after. */
+  tail?: boolean;
   /** Under your newest message: Sent / Seen. */
   showStatus: boolean;
   /** You're the buyer in a chat with a store: order cards link to your order. */
@@ -33,7 +36,7 @@ export function MessageBubble({
   const removed = m.status === 'removed';
   return (
     <View
-      className={cn('px-4 py-1', mine ? 'items-end' : 'items-start')}
+      className={cn('px-4 pt-0.5', tail ? 'pb-2' : 'pb-0.5', mine ? 'items-end' : 'items-start')}
       testID={`message-${m.id}`}>
       <Pressable
         onLongPress={onLongPress}
@@ -41,8 +44,10 @@ export function MessageBubble({
         accessibilityRole="text"
         accessibilityHint={copy.chat.messageMenu}
         className={cn(
-          'max-w-4/5 gap-2 rounded-2xl px-3 py-2',
+          // Soft corners with a small "tail" corner on the sender's side.
+          'max-w-4/5 gap-1 rounded-xl px-4 py-2',
           mine ? 'bg-primary' : 'bg-surface-muted',
+          tail && (mine ? 'rounded-br-sm' : 'rounded-bl-sm'),
           removed && 'border border-border bg-surface',
         )}>
         {removed ? (
@@ -56,7 +61,7 @@ export function MessageBubble({
               <View
                 key={a.id}
                 className={cn(
-                  'overflow-hidden rounded-md',
+                  'overflow-hidden rounded-lg',
                   m.attachments.length > 1 ? 'h-24 w-24' : 'aspect-4/3 w-56',
                 )}>
                 <Image
@@ -79,7 +84,7 @@ export function MessageBubble({
             accessibilityRole="button"
             accessibilityLabel={`${copy.chat.viewProduct}: ${m.product.title}`}
             testID={`message-${m.id}-product`}
-            className="w-56 gap-1 overflow-hidden rounded-xl bg-surface">
+            className="w-56 gap-1 overflow-hidden rounded-lg bg-surface">
             {m.product.imageUrl ? (
               <View className="aspect-video w-full">
                 <Image
@@ -98,7 +103,7 @@ export function MessageBubble({
           </Pressable>
         ) : null}
         {m.order ? (
-          <View className="w-56 gap-1 rounded-xl bg-surface p-2" testID={`message-${m.id}-order`}>
+          <View className="w-56 gap-1 rounded-lg bg-surface p-3" testID={`message-${m.id}-order`}>
             <View className="flex-row items-center gap-1">
               <Ionicons name="receipt-outline" size={14} color={colors.textMuted} />
               <Text className="text-xs text-text-muted">{copy.chat.orderCard}</Text>
@@ -154,7 +159,7 @@ export function MessageBubble({
       </Pressable>
       {m.flag ? (
         <View
-          className="mt-1 max-w-4/5 flex-row gap-2 rounded-xl bg-warning-bg p-2"
+          className="mt-1 max-w-4/5 flex-row gap-2 rounded-lg bg-warning-bg p-3"
           testID={`message-${m.id}-flag`}>
           <Ionicons name="warning-outline" size={16} color={colors.warning} />
           <View className="flex-1 gap-1">
@@ -184,15 +189,15 @@ export function MessageBubble({
 /** A message still on its way (or failed): tap to retry. */
 export function PendingBubble({ p, onRetry }: { p: Pending; onRetry: () => void }) {
   return (
-    <View className="items-end px-4 py-1" testID={`pending-${p.clientMessageId}`}>
+    <View className="items-end px-4 pb-2 pt-0.5" testID={`pending-${p.clientMessageId}`}>
       <Pressable
         onPress={p.status === 'failed' ? onRetry : undefined}
         accessibilityRole={p.status === 'failed' ? 'button' : 'text'}
-        className="max-w-4/5 gap-2 rounded-2xl bg-primary px-3 py-2 opacity-70">
+        className="max-w-4/5 gap-1 rounded-xl rounded-br-sm bg-primary px-4 py-2 opacity-70">
         {p.photos.length ? (
           <View className="flex-row flex-wrap gap-1">
             {p.photos.map((ph) => (
-              <View key={ph.image.uri} className="h-24 w-24 overflow-hidden rounded-md">
+              <View key={ph.image.uri} className="h-24 w-24 overflow-hidden rounded-lg">
                 <Image source={{ uri: ph.image.uri }} style={StyleSheet.absoluteFill} />
               </View>
             ))}

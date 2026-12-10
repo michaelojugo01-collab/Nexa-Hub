@@ -2,6 +2,15 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-10 — Chat bubbles: rounded, with a tail
+
+Chat bubbles were square: they used `rounded-2xl`, which isn't in our radius tokens (the preset
+replaces Tailwind's scale), so the class did nothing. Same for the message box. Now bubbles are
+`rounded-xl` with a small corner on the sender's side (`rounded-br-sm` mine, `rounded-bl-sm`
+theirs) on the last message of a run from one person; back-to-back messages sit closer
+together. Cards and photos inside use `rounded-lg`. A design-rules test now fails on any
+`rounded-*` class that isn't a radius token.
+
 ## 2026-12-10 — Whole-app UI pass (after Phase 4)
 
 The owner asked for a pass over every screen. Screens were checked as a buyer (Chidi) and a

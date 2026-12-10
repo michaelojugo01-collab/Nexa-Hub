@@ -41,7 +41,7 @@ import { ReportChatSheet, type ReportTarget } from './ReportChatSheet';
 import { refreshChat, useConversation, useMessages, useOpenChat } from './use-chat';
 
 type Row =
-  | { kind: 'message'; key: string; m: ChatMessage }
+  | { kind: 'message'; key: string; m: ChatMessage; tail: boolean }
   | { kind: 'pending'; key: string; id: string }
   | { kind: 'day'; key: string; label: string };
 
@@ -126,7 +126,12 @@ export function ChatScreen() {
       .map((p) => ({ kind: 'pending', key: p.clientMessageId, id: p.clientMessageId }));
     for (let i = 0; i < all.length; i++) {
       const m = all[i]!;
-      out.push({ kind: 'message', key: m.id, m });
+      // The newest message of a run from one person (same day) gets the tail corner.
+      const newer = all[i - 1];
+      const tail = newer
+        ? newer.fromMe !== m.fromMe || dayLabel(newer.createdAt) !== dayLabel(m.createdAt)
+        : !(m.fromMe && pending.length > 0);
+      out.push({ kind: 'message', key: m.id, m, tail });
       const older = all[i + 1];
       const label = dayLabel(m.createdAt);
       if (!older || dayLabel(older.createdAt) !== label)
@@ -236,6 +241,7 @@ export function ChatScreen() {
               return (
                 <MessageBubble
                   m={item.m}
+                  tail={item.tail}
                   showStatus={item.m.id === newestMine?.id}
                   buyerSide={!!c.other.store}
                   onLongPress={() => setMenu(item.m)}
@@ -379,7 +385,7 @@ export function ChatScreen() {
                 multiline
                 accessibilityLabel={copy.chat.placeholder}
                 testID="chat-input"
-                className="max-h-32 min-h-10 flex-1 rounded-2xl border border-border bg-surface px-3 py-2 text-base text-text"
+                className="max-h-32 min-h-10 flex-1 rounded-xl border border-border bg-surface px-4 py-2 text-base text-text"
               />
               <Pressable
                 onPress={send}
