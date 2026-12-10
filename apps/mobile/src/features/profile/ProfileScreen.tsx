@@ -151,19 +151,9 @@ export function ProfileScreen() {
       <Card flush className="px-5">
         <ListItem
           icon="storefront-outline"
-          title="Become a seller"
-          subtitle={seller ? 'You’re a seller' : 'Open a store in one tap'}
-          right={
-            <Toggle
-              value={seller}
-              disabled={seller}
-              onValueChange={(on) => {
-                if (on) setSellerSheet(true);
-              }}
-              accessibilityLabel="Become a seller"
-              testID="profile-seller-switch"
-            />
-          }
+          title={seller ? 'Your store' : 'Start selling'}
+          subtitle={seller ? 'Products, sales and payouts' : 'Open a store in one tap'}
+          onPress={() => (seller ? router.push('/store') : setSellerSheet(true))}
           testID="profile-seller-row"
         />
         <ListItem

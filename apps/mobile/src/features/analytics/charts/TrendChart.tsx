@@ -1,20 +1,13 @@
 import type { MetricUnit, SeriesPoint } from '@nexa/api-contract';
 import { fontSize, spacing } from '@nexa/ui';
+import { View } from 'react-native';
 import { LineChart } from 'react-native-gifted-charts';
 
+import { Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { formatAxis, formatValue } from '../format';
 import { ChartFrame, ChartTable } from './ChartFrame';
-
-/** How many x labels to skip, by point count (a lookup, not arithmetic): about 5 labels. */
-function labelEvery(n: number) {
-  if (n <= 8) return 1;
-  if (n <= 16) return 2;
-  if (n <= 32) return 4;
-  if (n <= 64) return 8;
-  return 16;
-}
 
 export const SERIES_COLORS = [
   'text',
@@ -49,8 +42,10 @@ export function TrendChart({
   testID: string;
 }) {
   const { colors } = useTheme();
-  const every = labelEvery(points.length);
-  const labels = points.map((p, i) => (i % every === 0 ? p.label : ''));
+  // The chart squeezes each label into one point's width ("W", "S."), so the first and last
+  // of the server's labels go in a row of our own under it.
+  const first = points.at(0)?.label;
+  const last = points.at(-1)?.label;
   const table = (
     <ChartTable
       testID={`${testID}-table`}
@@ -74,36 +69,42 @@ export function TrendChart({
   return (
     <ChartFrame summary={summary} table={table} testID={testID}>
       {(width) => (
-        <LineChart
-          {...(lines
-            ? { dataSet: lines }
-            : {
-                data: points.map((p) => ({ value: p.value })),
-                data2: previous ? previous.map((p) => ({ value: p.value })) : undefined,
-              })}
-          width={width - spacing[12]}
-          height={height}
-          adjustToWidth
-          disableScroll
-          hideDataPoints
-          thickness={2}
-          color={colors.text}
-          color2={colors.textSubtle}
-          strokeDashArray2={[spacing[1], spacing[1]]}
-          noOfSections={4}
-          initialSpacing={spacing[1]}
-          endSpacing={spacing[1]}
-          yAxisLabelWidth={spacing[12]}
-          hideYAxisText={hidden && unit === 'kobo'}
-          formatYLabel={(label) => formatAxis(Number(label), unit, hidden)}
-          yAxisTextStyle={{ color: colors.textMuted, fontSize: fontSize.xs[0] }}
-          xAxisLabelTexts={labels}
-          xAxisLabelTextStyle={{ color: colors.textMuted, fontSize: fontSize.xs[0] }}
-          rulesColor={colors.border}
-          xAxisColor={colors.borderStrong}
-          yAxisColor={colors.borderStrong}
-          isAnimated={false}
-        />
+        <View>
+          <LineChart
+            {...(lines
+              ? { dataSet: lines }
+              : {
+                  data: points.map((p) => ({ value: p.value })),
+                  data2: previous ? previous.map((p) => ({ value: p.value })) : undefined,
+                })}
+            width={width - spacing[12]}
+            height={height}
+            adjustToWidth
+            disableScroll
+            hideDataPoints
+            thickness={2}
+            color={colors.text}
+            color2={colors.textSubtle}
+            strokeDashArray2={[spacing[1], spacing[1]]}
+            noOfSections={4}
+            initialSpacing={spacing[1]}
+            endSpacing={spacing[1]}
+            yAxisLabelWidth={spacing[12]}
+            hideYAxisText={hidden && unit === 'kobo'}
+            formatYLabel={(label) => formatAxis(Number(label), unit, hidden)}
+            yAxisTextStyle={{ color: colors.textMuted, fontSize: fontSize.xs[0] }}
+            rulesColor={colors.border}
+            xAxisColor={colors.borderStrong}
+            yAxisColor={colors.borderStrong}
+            isAnimated={false}
+          />
+          {first && last && first !== last ? (
+            <View className="flex-row justify-between pl-12" accessible={false}>
+              <Text className="text-caption text-text-muted">{first}</Text>
+              <Text className="text-caption text-text-muted">{last}</Text>
+            </View>
+          ) : null}
+        </View>
       )}
     </ChartFrame>
   );

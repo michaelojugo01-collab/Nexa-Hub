@@ -77,7 +77,9 @@ export function SellerActions({ dispute: d }: { dispute: Dispute }) {
       ) : null}
 
       {d.buyerFirstName ? (
-        <Text className="text-sm text-text-muted" testID="seller-buyer">
+        <Text
+          className="font-display text-overline uppercase text-text-muted"
+          testID="seller-buyer">
           {copy.seller.from(d.buyerFirstName)}
         </Text>
       ) : null}

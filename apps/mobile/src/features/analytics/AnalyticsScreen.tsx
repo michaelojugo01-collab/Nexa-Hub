@@ -10,6 +10,7 @@ import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { cn } from '@/lib/cn';
+import { dayRangeWords } from '@/lib/dates';
 import { gridColumnPadding } from '@/lib/grid';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -153,7 +154,7 @@ export function AnalyticsScreen() {
         <Text className="px-5 text-xs text-text-muted" testID="analytics-range-label">
           {summary.data.range.label}
           {summary.data.previousRange
-            ? ` · compared with ${summary.data.previousRange.from} – ${summary.data.previousRange.to}`
+            ? ` · compared with ${dayRangeWords(summary.data.previousRange.from, summary.data.previousRange.to)}`
             : ''}
         </Text>
       ) : null}

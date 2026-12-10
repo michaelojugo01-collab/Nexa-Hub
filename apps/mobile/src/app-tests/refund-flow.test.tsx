@@ -204,7 +204,7 @@ describe('refunds and disputes (F8)', () => {
     );
     expect(screen.getByTestId('dispute-refund-timing')).toHaveTextContent(/working days/);
     await act(async () => appRouter.push('/orders/ord_fx_c_waiting'));
-    expect(await find('order-detail-chip')).toHaveTextContent('Refunded');
+    expect(await find('order-detail-chip')).toHaveTextContent(/Refunded/);
     const types = screen.getAllByTestId(/^order-timeline-\d+-type$/).map((n) => n.props.children);
     expect(types).toEqual([
       'Order placed',

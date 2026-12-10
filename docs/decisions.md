@@ -2,6 +2,39 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-10 — Whole-app UI pass (after Phase 4)
+
+The owner asked for a pass over every screen. Screens were checked as a buyer (Chidi) and a
+seller (Adaeze), light and dark. Changes:
+
+1. **One look for "Refunded".** Orders, order detail and Library now show it the same way: a
+   neutral badge with an undo icon (Library showed it as an error, Orders had no icon). "Not
+   paid" gets an icon too: a status is never colour alone. Refund _requests_ keep green
+   "Refunded" (the request succeeded).
+2. **Library rows of removed items** dim only the picture; the title and badge keep full
+   contrast (the whole row was at 50% and failed 4.5:1).
+3. **Order list dates** are "8 Dec" (year only when it isn't this year): the full date and time
+   wrapped onto two lines. Order detail keeps date and time.
+4. **Readable date ranges**: Statement ("1 Dec – 10 Dec 2026") and Analytics' "compared with"
+   line used raw `2026-10-12`. `lib/dates.ts dayRangeWords` only formats the server's days.
+5. **Trend charts** squeezed every label into one point's width ("W", "S.", "T."): the first
+   and last of the server's labels now sit in a row under the chart.
+6. **Type picker**: each card repeated a full delivery sentence; now "Delivery: File" (the
+   editor still explains it in full).
+7. **Profile**: the "Become a seller" switch (which could never be turned off) is a row:
+   "Start selling" opens the same sheet; sellers see "Your store" and go to it.
+8. **Multi-line fields** (descriptions, notes, bios, reasons) start four lines tall instead of
+   one, so people see they can write more.
+9. **Seller refund request**: "from Chidi" floated between cards; now an overline "Request from
+   Chidi".
+10. **Sale detail**: the raw order id was labelled "See the order" (not a link); now "Order ID
+    (for support)" and selectable.
+11. Sign-in back button uses the same arrow as every other screen.
+
+Seen but not changed: web-only dev toasts (native APIs), the phone field's focus outline on
+web (browser outline, not on phones), placeholder for images that fail to load (needs a
+phone check first).
+
 ## 2026-12-04 — Copy proposals from Phase 3: what was applied
 
 The owner asked to apply the proposals that read better or are likely to convert more.

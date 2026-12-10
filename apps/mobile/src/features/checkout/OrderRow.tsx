@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { Badge, PriceText, Text } from '@/components';
 
-import { chipFor, dateTime, phaseOf } from './order-ui';
+import { chipFor, phaseOf, shortDate } from './order-ui';
 
 /** One order in the history: item, amount (from the server), date and a status chip. */
 export function OrderRow({ order, onPress }: { order: Order; onPress: () => void }) {
@@ -31,12 +31,17 @@ export function OrderRow({ order, onPress }: { order: Order; onPress: () => void
           {order.item.title}
         </Text>
         <Text className="text-xs text-text-muted">
-          {order.item.store.name} · {dateTime(order.createdAt)}
+          {order.item.store.name} · {shortDate(order.createdAt)}
         </Text>
       </View>
       <View className="items-end gap-1">
         <PriceText amountKobo={order.price.amountKobo} size="sm" />
-        <Badge label={chip.label} variant={chip.variant} testID={`order-row-${order.id}-chip`} />
+        <Badge
+          label={chip.label}
+          variant={chip.variant}
+          icon={chip.icon}
+          testID={`order-row-${order.id}-chip`}
+        />
       </View>
     </Pressable>
   );

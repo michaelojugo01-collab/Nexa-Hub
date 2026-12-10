@@ -250,7 +250,7 @@ export const copy = {
     timeLeft: (left: string) => `Answer within ${left}`,
     chargeback: 'Bank dispute',
     chargebackBody: 'The buyer’s bank opened a dispute',
-    from: (name: string) => `from ${name}`,
+    from: (name: string) => `Request from ${name}`,
     usage: 'How much the buyer used',
     earnings: 'Your earnings',
     approve: 'Approve refund',

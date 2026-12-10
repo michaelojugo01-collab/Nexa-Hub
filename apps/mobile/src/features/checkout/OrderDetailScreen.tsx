@@ -71,7 +71,12 @@ export function OrderDetailScreen() {
             <Text className="flex-1 font-display text-subheading uppercase text-text">
               {o.item.title}
             </Text>
-            <Badge label={chip.label} variant={chip.variant} testID="order-detail-chip" />
+            <Badge
+              label={chip.label}
+              variant={chip.variant}
+              icon={chip.icon}
+              testID="order-detail-chip"
+            />
           </View>
           <Text className="text-sm text-text-muted">
             {o.item.store.name} · {o.item.typeName}

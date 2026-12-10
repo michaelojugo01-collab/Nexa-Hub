@@ -31,7 +31,7 @@ describe('Become a seller', () => {
     expect(await screen.findByTestId('profile-role-buyer')).toBeOnTheScreen();
     expect(screen.getByTestId('store-buyer-state')).toBeOnTheScreen();
 
-    await fireEvent(screen.getByTestId('profile-seller-switch'), 'valueChange', true);
+    fireEvent.press(screen.getByTestId('profile-seller-row'));
     await fireEvent.press(await screen.findByTestId('become-seller-confirm'));
 
     expect(await screen.findByTestId('profile-role-seller')).toBeOnTheScreen();

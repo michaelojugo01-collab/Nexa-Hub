@@ -7,6 +7,7 @@ import { InlineNotice } from '@/features/auth/InlineNotice';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { dayRangeWords } from '@/lib/dates';
 
 import { copy } from './copy';
 import { downloadStatement, shareStatement } from './statement-file';
@@ -104,7 +105,7 @@ export function StatementScreen() {
           </View>
         ) : (
           <Text className="text-sm text-text-muted" testID="statement-range-text">
-            {range.from} → {range.to}
+            {dayRangeWords(range.from, range.to)}
           </Text>
         )}
         <Text className="text-sm font-display text-text">{copy.statement.format}</Text>

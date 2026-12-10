@@ -118,8 +118,8 @@ export function TypePickerScreen() {
               className="mb-2 gap-1 rounded-lg border border-border bg-surface p-4 active:bg-surface-muted">
               <Text className="font-display text-subheading uppercase text-text">{item.name}</Text>
               <Text className="text-body-sm text-text-muted">{item.description}</Text>
-              <Text className="text-caption text-text" testID={`type-${item.code}-mode`}>
-                {item.modes.map((m) => modeWords[m].buyer).join(' Or: ')}
+              <Text className="text-caption text-text-muted" testID={`type-${item.code}-mode`}>
+                Delivery: {item.modes.map((m) => modeWords[m].short).join(' or ')}
               </Text>
             </Pressable>
           )}

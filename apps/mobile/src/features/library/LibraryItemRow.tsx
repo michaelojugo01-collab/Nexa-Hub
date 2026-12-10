@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
 import { Badge, Text } from '@/components';
+import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { useDownload } from './downloads';
@@ -50,20 +51,20 @@ export function LibraryItemRow({
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={`Open ${item.product.title}`}
-        className={
-          active
-            ? 'flex-1 flex-row items-center gap-3'
-            : 'flex-1 flex-row items-center gap-3 opacity-50'
-        }>
+        className="flex-1 flex-row items-center gap-3">
         {item.product.imageUrl ? (
           <Image
             source={{ uri: item.product.imageUrl }}
             contentFit="cover"
-            className="h-16 w-16 rounded-md bg-surface-muted"
+            className={cn('h-16 w-16 rounded-md bg-surface-muted', !active && 'opacity-50')}
             accessible={false}
           />
         ) : (
-          <View className="h-16 w-16 items-center justify-center rounded-md bg-surface-muted">
+          <View
+            className={cn(
+              'h-16 w-16 items-center justify-center rounded-md bg-surface-muted',
+              !active && 'opacity-50',
+            )}>
             <Ionicons name={kindIcon[item.contentKind]} size={22} color={colors.textMuted} />
           </View>
         )}
@@ -78,7 +79,8 @@ export function LibraryItemRow({
             {status ? (
               <Badge
                 label={status}
-                variant={active ? 'neutral' : item.status === 'revoked' ? 'error' : 'warning'}
+                variant={active || item.status === 'revoked' ? 'neutral' : 'warning'}
+                icon={item.status === 'revoked' ? 'arrow-undo' : undefined}
                 testID={`library-row-${item.id}-status`}
               />
             ) : null}

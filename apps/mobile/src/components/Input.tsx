@@ -124,7 +124,8 @@ export function Input({
       <Animated.View
         style={boxStyle}
         className={cn(
-          'min-h-12 flex-row items-center rounded-md border bg-surface',
+          'min-h-12 flex-row rounded-md border bg-surface',
+          inputProps.multiline ? 'items-start' : 'items-center',
           error ? 'border-error' : 'border-border-strong',
           disabled && 'bg-surface-muted opacity-60',
         )}>
@@ -161,7 +162,12 @@ export function Input({
             setFocused(false);
             onBlur?.(e);
           }}
-          className={cn('min-h-12 flex-1 px-3 text-body text-text', prefix && 'pl-2')}
+          className={cn(
+            'min-h-12 flex-1 px-3 text-body text-text',
+            // Room for a few lines, so people see it takes more than one.
+            inputProps.multiline && 'min-h-24 py-3',
+            prefix && 'pl-2',
+          )}
           {...preset}
           {...inputProps}
           secureTextEntry={secure && !revealed}

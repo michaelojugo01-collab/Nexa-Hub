@@ -35,12 +35,16 @@ export function phaseOf(order: Order): OrderPhase {
   return 'failed';
 }
 
-export const chipFor: Record<OrderPhase, { label: string; variant: BadgeVariant }> = {
+// Neutral states still get an icon: a status is never shown by colour alone.
+export const chipFor: Record<
+  OrderPhase,
+  { label: string; variant: BadgeVariant; icon?: 'arrow-undo' | 'ellipse-outline' }
+> = {
   paid: { label: 'Paid', variant: 'success' },
   pending: { label: 'Pending', variant: 'warning' },
-  not_started: { label: 'Not paid', variant: 'neutral' },
+  not_started: { label: 'Not paid', variant: 'neutral', icon: 'ellipse-outline' },
   failed: { label: 'Failed', variant: 'error' },
-  refunded: { label: 'Refunded', variant: 'neutral' },
+  refunded: { label: 'Refunded', variant: 'neutral', icon: 'arrow-undo' },
   disputed: { label: 'In dispute', variant: 'warning' },
 };
 
@@ -77,3 +81,13 @@ export const dateTime = (iso: string) =>
     hour: '2-digit',
     minute: '2-digit',
   });
+
+/** "8 Dec" this year, "8 Dec 2025" before: enough for a list row. */
+export function shortDate(iso: string, now = new Date()) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+  });
+}

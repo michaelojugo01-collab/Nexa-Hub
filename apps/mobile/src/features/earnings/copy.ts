@@ -99,7 +99,7 @@ export const copy = {
     availableFrom: 'Available from',
     payout: 'Payout',
     payoutNone: 'Not in a payout yet',
-    order: 'See the order',
+    order: 'Order ID (for support)',
     buyer: 'Buyer',
     date: 'Date',
     notFound: 'We couldn’t find this entry.',

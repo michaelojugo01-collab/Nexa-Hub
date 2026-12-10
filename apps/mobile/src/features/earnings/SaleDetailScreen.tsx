@@ -113,7 +113,7 @@ export function SaleDetailScreen() {
             />
           ) : null}
           {t.order ? (
-            <Text className="text-xs text-text-muted" testID="sale-detail-order">
+            <Text className="text-xs text-text-muted" selectable testID="sale-detail-order">
               {copy.sale.order}: {t.order.id}
             </Text>
           ) : null}

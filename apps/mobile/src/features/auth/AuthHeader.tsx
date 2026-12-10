@@ -16,7 +16,7 @@ export function AuthHeader({ title, subtitle, back = true }: AuthHeaderProps) {
     <View className="gap-2 pb-6 pt-2">
       {back && router.canGoBack() ? (
         <IconButton
-          icon="chevron-back"
+          icon="arrow-back"
           onPress={() => router.back()}
           accessibilityLabel="Go back"
           testID="auth-back"
