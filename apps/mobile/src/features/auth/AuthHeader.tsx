@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useCanGoBack } from 'expo-router';
 import { View } from 'react-native';
 
 import { IconButton, Text } from '@/components';
@@ -12,9 +12,11 @@ type AuthHeaderProps = {
 
 /** Title block shared by the sign-in and onboarding screens. */
 export function AuthHeader({ title, subtitle, back = true }: AuthHeaderProps) {
+  // The hook re-renders when the history changes; router.canGoBack() during render can be stale.
+  const canGoBack = useCanGoBack();
   return (
     <View className="gap-2 pb-6 pt-2">
-      {back && router.canGoBack() ? (
+      {back && canGoBack ? (
         <IconButton
           icon="arrow-back"
           onPress={() => router.back()}

@@ -14,11 +14,11 @@ function files(dir: string): string[] {
 
 const sources = files(SRC).filter((f) => !f.includes('app-tests'));
 
-it('names the accent font only in AccentText (and the web font loader)', () => {
+it('names the accent font only in AccentText (and the font loaders)', () => {
   const offenders = sources.filter(
     (f) =>
       /BlackOpsOne|fontFamily\.accent/.test(readFileSync(f, 'utf8')) &&
-      !/components\/AccentText\.tsx$|theme\/use-web-fonts\.web\.ts$/.test(f),
+      !/components\/AccentText\.tsx$|theme\/use-app-fonts(\.web)?\.ts$/.test(f),
   );
   expect(offenders).toEqual([]);
 });
@@ -75,7 +75,6 @@ describe('design lint rules (packages/config/eslint-design.js)', () => {
 it('uses only corner sizes that exist in the radius tokens', () => {
   // The preset replaces Tailwind's radius scale, so a class like rounded-2xl silently does
   // nothing (square corners). Every rounded-* class must name a token.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { radius } = require('@nexa/ui') as { radius: Record<string, number> };
   const sizes = Object.keys(radius);
   const offenders: string[] = [];

@@ -9,6 +9,7 @@
     "dev": "pnpm --filter @nexa/mobile dev",
     "dev:go": "pnpm --filter @nexa/mobile dev:go",
     "dev:client": "pnpm --filter @nexa/mobile dev:client",
+    "mock:server": "pnpm --filter @nexa/mocks mock:server",
     "lint": "pnpm -r --parallel run lint",
     "typecheck": "pnpm -r --parallel run typecheck",
     "test": "pnpm -r run test",

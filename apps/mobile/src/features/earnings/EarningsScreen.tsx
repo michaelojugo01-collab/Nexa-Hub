@@ -33,12 +33,16 @@ import { useHideAmounts } from './hide-amounts';
 import { TransactionRow } from './TransactionRow';
 import { useEarningsSummary, useEarningsTransactions, type TxFilter } from './use-earnings';
 
+/** How long after the first sale its celebration card can still show (UI only). */
+const FIRST_SALE_CARD_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
 
 /** Where each "no payout" reason sends the seller (the reason itself comes from the server). */
 const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
   no_payout_account: '/seller/bank-account',
-  tier_limit: '/seller/verify-identity',
+  tier_limit: '/seller/verification',
   frozen: '/seller/payout-help',
 };
 
@@ -291,7 +295,7 @@ function Balances({ summary: s }: { summary: EarningsSummary }) {
 function NextPayout({ summary: s }: { summary: EarningsSummary }) {
   const { colors } = useTheme();
   if (s.nextPayout) {
-    return (
+    const card = (
       <Card className="flex-row items-center gap-3" testID="earnings-next-payout">
         <Ionicons name="calendar-outline" size={22} color={colors.text} />
         <View className="flex-1">
@@ -302,6 +306,17 @@ function NextPayout({ summary: s }: { summary: EarningsSummary }) {
         </View>
         <Amount value={s.nextPayout.amount} testID="earnings-next-payout-amount" />
       </Card>
+    );
+    // F12 Part C: when the team paused this payout, the server says so in its own words.
+    return s.nextPayout.notice ? (
+      <View className="gap-2">
+        {card}
+        <Card className="gap-1 border-warning bg-warning-bg" testID="earnings-next-payout-notice">
+          <Text className="text-sm text-text">{s.nextPayout.notice}</Text>
+        </Card>
+      </View>
+    ) : (
+      card
     );
   }
   const reason = s.noPayoutReason;
@@ -337,17 +352,17 @@ function TierNotice({ summary: s }: { summary: EarningsSummary }) {
   return (
     <Card className="gap-2 border-warning bg-warning-bg" testID="earnings-tier">
       <Text className="text-sm text-text" testID="earnings-tier-text">
-        {copy.tier.notice(fmt(t.limit))}
+        {copy.tier.notice(t.tier, fmt(t.limit))}
       </Text>
       <Text className="text-xs text-text-muted">
         {copy.tier.received(fmt(t.received), fmt(t.limit))}
       </Text>
       <Button
-        label={copy.tier.action}
+        label={copy.tier.action(t.tier)}
         size="sm"
         variant="secondary"
         className="self-start"
-        onPress={() => router.push('/seller/verify-identity')}
+        onPress={() => router.push('/seller/verification')}
         testID="earnings-tier-action"
       />
     </Card>
@@ -363,10 +378,15 @@ function FirstSaleCard({
   items: EarningsTransaction[];
 }) {
   const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  // When the screen opened: the card's age check must not read the clock while rendering.
+  const [openedAt] = useState(() => Date.now());
   useEffect(() => {
     void secureStorage.getFirstSaleSeen().then(setSeen);
   }, []);
   if (!s.firstSale || seen === undefined || seen === s.firstSale.transactionId) return null;
+  // Only a recent first sale is a moment: a long-time seller on a new phone (or a reinstall)
+  // must not be congratulated on a sale from months ago. The date is the server's.
+  if (openedAt - Date.parse(s.firstSale.at) > FIRST_SALE_CARD_DAYS * DAY_MS) return null;
   const tx = items.find((t) => t.id === s.firstSale!.transactionId);
   return (
     <Card className="items-center gap-3 border-border-strong" testID="earnings-first-sale">
@@ -432,9 +452,10 @@ function LinkChip({
       accessibilityRole="button"
       accessibilityLabel={label}
       testID={testID}
-      className="flex-1 items-center gap-1 rounded-md border border-border py-3">
+      className="flex-1 items-center gap-1 rounded-md border border-border px-1 py-3">
       <Ionicons name={icon} size={20} color={colors.text} />
-      <Text className="text-xs text-text">{label}</Text>
+      {/* Centred: a long label ("Bank account") wraps on small phones and large text sizes. */}
+      <Text className="text-center text-xs text-text">{label}</Text>
     </Pressable>
   );
 }

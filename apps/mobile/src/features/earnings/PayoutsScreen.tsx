@@ -137,6 +137,11 @@ export function PayoutDetailScreen() {
               {p.paidAt ? <Fact label={copy.payouts.paidAt} value={dateTime(p.paidAt)} /> : null}
               <Fact label={copy.payouts.attempts} value={String(p.attempts)} />
             </Card>
+            {p.notice ? (
+              <Card className="gap-2 border-warning bg-warning-bg" testID="payout-detail-notice">
+                <Text className="text-sm text-text">{p.notice}</Text>
+              </Card>
+            ) : null}
             {p.reason ? (
               <Card
                 className={
@@ -190,16 +195,6 @@ export function PayoutHelpScreen() {
     <Screen padded={false} edges={['top', 'bottom']} testID="payout-help">
       <ItemHeader title={copy.payouts.helpTitle} />
       <Text className="p-4 text-sm text-text">{copy.payouts.helpBody}</Text>
-    </Screen>
-  );
-}
-
-/** /seller/verify-identity — placeholder until the KYC module. */
-export function VerifyIdentityScreen() {
-  return (
-    <Screen padded={false} edges={['top', 'bottom']} testID="verify-identity">
-      <ItemHeader title={copy.verify.title} />
-      <Text className="p-4 text-sm text-text">{copy.verify.body}</Text>
     </Screen>
   );
 }

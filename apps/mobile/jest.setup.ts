@@ -438,3 +438,7 @@ jest.mock('react-native-gifted-charts', () => ({
   BarChart: () => null,
   PieChart: () => null,
 }));
+
+// Tests behave like a development build (jest-expo reports Expo Go). Push is skipped in Expo Go
+// on Android (push-device.ts); push-device-expo-go.test.ts covers that case.
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), isRunningInExpoGo: () => false }));

@@ -1,8 +1,10 @@
 import type { ApiErrorBody } from '@nexa/api-contract';
 
+import type { MockAdminServer } from './admin/server';
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
 import type { MockChatServer } from './chat/server';
+import type { MockComplianceServer } from './compliance/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
@@ -31,6 +33,12 @@ export type MockFlags = {
   homeUnknownSection?: boolean;
   /** Dev (F11): analytics answers DATA_NOT_READY (rollups still processing). */
   analyticsProcessing?: boolean;
+  /** Kill switches (F12, set from the admin panel): new accounts refused. */
+  signupsDisabled?: boolean;
+  /** Kill switches (F12, proposed): publish and republish refused. */
+  publishingDisabled?: boolean;
+  /** Kill switches (F12, proposed): product file uploads refused. */
+  uploadsDisabled?: boolean;
 };
 
 type Ctx = {
@@ -51,6 +59,8 @@ type Ctx = {
   chat: MockChatServer | undefined;
   search: MockSearchServer | undefined;
   analytics: MockAnalyticsServer | undefined;
+  admin: MockAdminServer | undefined;
+  compliance: MockComplianceServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -110,6 +120,36 @@ const emptySearch = (kind: string) =>
     nextCursor: null,
   });
 
+const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
+const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
+
+/** F12: kill switches and restricted sellers, for publish/republish/upload. */
+async function sellingBlocked(
+  ctx: Ctx,
+  kind: 'publishing' | 'uploads',
+): Promise<MockResponse | null> {
+  if (kind === 'publishing' && ctx.flags.publishingDisabled) {
+    return error(503, {
+      code: 'PUBLISHING_DISABLED',
+      message: 'Publishing is paused for a short while. Your product is saved as a draft.',
+    });
+  }
+  if (kind === 'uploads' && ctx.flags.uploadsDisabled) {
+    return error(503, {
+      code: 'UPLOADS_DISABLED',
+      message: 'Uploads are paused for a short while. Your draft is saved; try again later.',
+    });
+  }
+  const who = await ctx.server.resolveUser(ctx.authorization);
+  if ('user' in who && who.user && ctx.admin?.statusOf(who.user.id) === 'restricted') {
+    return error(403, {
+      code: 'ACCOUNT_RESTRICTED',
+      message: 'Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng.',
+    });
+  }
+  return null;
+}
+
 const route = (method: string, path: string, handler: Handler) => {
   const keys: string[] = [];
   const pattern = new RegExp(
@@ -135,10 +175,12 @@ const routes = [
   route('PATCH', '/v1/me', ({ server, authorization, body }) =>
     server.updateMe(authorization, body),
   ),
-  route('DELETE', '/v1/me', ({ server, authorization, body }) =>
-    server.deleteMe(authorization, body),
+  route('DELETE', '/v1/me', ({ server, authorization, body, headers }) =>
+    server.deleteMe(authorization, body, headers['x-step-up-token']),
   ),
-  route('POST', '/v1/me/seller', ({ server, authorization }) => server.becomeSeller(authorization)),
+  route('POST', '/v1/me/seller', ({ server, authorization, body }) =>
+    server.becomeSeller(authorization, body),
+  ),
   route('POST', '/v1/me/email/verification', ({ server, authorization }) =>
     server.sendEmailVerification(authorization),
   ),
@@ -148,6 +190,58 @@ const routes = [
   route('POST', '/v1/me/data-export', ({ server, authorization }) =>
     server.requestDataExport(authorization),
   ),
+  route('GET', '/v1/me/deletion', ({ compliance, authorization }) =>
+    compliance ? compliance.getDeletion(authorization) : noCompliance(),
+  ),
+  route('POST', '/v1/me/deletion/cancel', ({ server, authorization }) =>
+    server.cancelDeletion(authorization),
+  ),
+
+  // Legal, consents, verification (F13, proposed)
+  route('GET', '/v1/legal/documents', ({ compliance, authorization }) =>
+    compliance ? compliance.listDocuments(authorization) : noCompliance(),
+  ),
+  route('GET', '/v1/legal/documents/{id}', ({ compliance, params, query }) =>
+    compliance
+      ? compliance.getDocument(
+          params.id!,
+          query.get('version') ? Number(query.get('version')) : undefined,
+        )
+      : noCompliance(),
+  ),
+  route('GET', '/v1/legal/required', ({ compliance, authorization }) =>
+    compliance ? compliance.required(authorization) : noCompliance(),
+  ),
+  route('GET', '/v1/legal/acceptances', ({ compliance, authorization }) =>
+    compliance ? compliance.listAcceptances(authorization) : noCompliance(),
+  ),
+  route('POST', '/v1/legal/acceptances', ({ compliance, authorization, body }) =>
+    compliance ? compliance.accept(authorization, body) : noCompliance(),
+  ),
+  route('GET', '/v1/me/consents', ({ compliance, authorization }) =>
+    compliance ? compliance.getConsents(authorization) : noCompliance(),
+  ),
+  route('PATCH', '/v1/me/consents', ({ compliance, authorization, body }) =>
+    compliance
+      ? compliance.updateConsents(authorization, body as { consents?: Record<string, unknown> })
+      : noCompliance(),
+  ),
+  route('GET', '/v1/me/verification', ({ compliance, authorization }) =>
+    compliance ? compliance.getVerification(authorization) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/tier1', ({ compliance, authorization, body }) =>
+    compliance ? compliance.startTier1(authorization, body) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/documents/uploads', ({ compliance, authorization, body }) =>
+    compliance ? compliance.requestUpload(authorization, body) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/documents', ({ compliance, authorization, body }) =>
+    compliance ? compliance.attachDocument(authorization, body) : noCompliance(),
+  ),
+  route('POST', '/v1/me/verification/tier2', ({ compliance, authorization }) =>
+    compliance ? compliance.submitTier2(authorization) : noCompliance(),
+  ),
+
   route('GET', '/v1/usernames/availability', ({ server, authorization, query }) =>
     server.checkUsername(authorization, query.get('username') ?? ''),
   ),
@@ -275,8 +369,12 @@ const routes = [
   route('PATCH', '/v1/products/{id}', ({ products, authorization, params, body }) =>
     products.update(authorization, params.id ?? '', body as never),
   ),
-  route('POST', '/v1/products/{id}/uploads', ({ products, authorization, params, body }) =>
-    products.startUpload(authorization, params.id ?? '', body as never),
+  route(
+    'POST',
+    '/v1/products/{id}/uploads',
+    async (ctx) =>
+      (await sellingBlocked(ctx, 'uploads')) ??
+      ctx.products.startUpload(ctx.authorization, ctx.params.id ?? '', ctx.body as never),
   ),
   route(
     'POST',
@@ -292,14 +390,22 @@ const routes = [
   route('DELETE', '/v1/products/{id}/uploads/{uploadId}', ({ products, authorization, params }) =>
     products.abortUpload(authorization, params.id ?? '', params.uploadId ?? ''),
   ),
-  route('POST', '/v1/products/{id}/publish', ({ products, authorization, params, body }) =>
-    products.publish(authorization, params.id ?? '', body.visibility as never),
+  route(
+    'POST',
+    '/v1/products/{id}/publish',
+    async (ctx) =>
+      (await sellingBlocked(ctx, 'publishing')) ??
+      ctx.products.publish(ctx.authorization, ctx.params.id ?? '', ctx.body.visibility as never),
   ),
   route('POST', '/v1/products/{id}/unpublish', ({ products, authorization, params }) =>
     products.unpublish(authorization, params.id ?? ''),
   ),
-  route('POST', '/v1/products/{id}/republish', ({ products, authorization, params }) =>
-    products.republish(authorization, params.id ?? ''),
+  route(
+    'POST',
+    '/v1/products/{id}/republish',
+    async (ctx) =>
+      (await sellingBlocked(ctx, 'publishing')) ??
+      ctx.products.republish(ctx.authorization, ctx.params.id ?? ''),
   ),
 
   // Public web (F3)
@@ -598,6 +704,268 @@ const routes = [
   route('DELETE', '/v1/stores/{id}/follow', ({ stores, authorization, params }) =>
     stores.unfollow(authorization, params.id ?? ''),
   ),
+
+  // Feature flags for the app (F12, proposed). Without the admin mock: everything off.
+  route('GET', '/v1/flags', ({ admin }) =>
+    admin ? admin.appFlags() : ok({ flags: {}, updatedAt: '2026-12-01T00:00:00Z' }),
+  ),
+
+  // Admin panel (F12). The admin server checks the role on every call.
+  route('POST', '/admin/v1/auth/sign-in', ({ admin, body }) => admin?.signIn(body) ?? noAdmin()),
+  route('POST', '/admin/v1/auth/two-step', ({ admin, body }) => admin?.twoStep(body) ?? noAdmin()),
+  route('POST', '/admin/v1/auth/sign-out', ({ admin, authorization }) =>
+    admin ? admin.signOut(authorization) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/me', ({ admin, authorization }) =>
+    admin ? admin.me(authorization) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/search', ({ admin, authorization, query }) =>
+    admin ? admin.search(authorization, query.get('q') ?? '') : noAdmin(),
+  ),
+  route('GET', '/admin/v1/users', ({ admin, authorization, query }) =>
+    admin ? admin.listUsers(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/users/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.getUser(authorization, params.id ?? '') : noAdmin(),
+  ),
+  ...(['restrict', 'suspend', 'reinstate'] as const).map((action) =>
+    route('POST', `/admin/v1/users/{id}/${action}`, ({ admin, authorization, params, body }) =>
+      admin ? admin.userAction(authorization, params.id ?? '', action, body) : noAdmin(),
+    ),
+  ),
+  route('POST', '/admin/v1/users/{id}/reveal', ({ admin, authorization, params, body }) =>
+    admin ? admin.reveal(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/flags', ({ admin, authorization }) =>
+    admin ? admin.listFlags(authorization) : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/flags/{key}', ({ admin, authorization, params, body }) =>
+    admin ? admin.updateFlag(authorization, params.key ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/kill-switches', ({ admin, authorization }) =>
+    admin ? admin.listKillSwitches(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/kill-switches/{key}', ({ admin, authorization, params, body }) =>
+    admin ? admin.setKillSwitch(authorization, params.key ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/audit-log', ({ admin, authorization, query }) =>
+    admin ? admin.listAuditLog(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/exports', ({ admin, authorization, body }) =>
+    admin ? admin.createExport(authorization, body) : noAdmin(),
+  ),
+
+  // Admin panel Part B (F12): moderation, reports, lists, name claims, disputes.
+  route('GET', '/admin/v1/moderation', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listModeration(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/moderation/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.partB.getModerationItem(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/moderation/{id}/approve', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.partB.decideListing(authorization, params.id ?? '', 'approve', body as never)
+      : noAdmin(),
+  ),
+  route('POST', '/admin/v1/moderation/{id}/reject', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.partB.decideListing(authorization, params.id ?? '', 'reject', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reports', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listReports(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reports/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.partB.getReport(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/reports/{id}/resolve', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.resolveReport(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/lists/prohibited-categories', ({ admin, authorization }) =>
+    admin ? admin.partB.listProhibitedCategories(authorization) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/lists/prohibited-categories', ({ admin, authorization, body }) =>
+    admin ? admin.partB.addProhibitedCategory(authorization, body as never) : noAdmin(),
+  ),
+  route(
+    'PATCH',
+    '/admin/v1/lists/prohibited-categories/{id}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.partB.updateProhibitedCategory(authorization, params.id ?? '', body as never)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/lists/keywords', ({ admin, authorization }) =>
+    admin ? admin.partB.listKeywords(authorization) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/lists/keywords', ({ admin, authorization, body }) =>
+    admin ? admin.partB.addKeyword(authorization, body as never) : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/lists/keywords/{id}', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.updateKeyword(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/lists/reserved-names', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listReservedNames(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/lists/reserved-names', ({ admin, authorization, body }) =>
+    admin ? admin.partB.addReservedName(authorization, body as never) : noAdmin(),
+  ),
+  route(
+    'DELETE',
+    '/admin/v1/lists/reserved-names/{name}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.partB.removeReservedName(
+            authorization,
+            decodeURIComponent(params.name ?? ''),
+            (body ?? {}) as never,
+          )
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/name-claims', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listNameClaims(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/name-claims', ({ admin, authorization, body }) =>
+    admin ? admin.partB.fileNameClaim(authorization, body as never) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/name-claims/{id}/decide', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.decideNameClaim(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/disputes', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listDisputes(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/disputes/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.partB.getDispute(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/disputes/{id}/notes', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.addDisputeNote(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/kyc', ({ admin, authorization, query }) =>
+    admin ? admin.kyc.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/kyc/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.kyc.get(authorization, params.id!) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/kyc/{id}/approve', ({ admin, authorization, params, body }) =>
+    admin ? admin.kyc.decide(authorization, params.id!, 'approve', body) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/kyc/{id}/reject', ({ admin, authorization, params, body }) =>
+    admin ? admin.kyc.decide(authorization, params.id!, 'reject', body) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/kyc/{id}/documents/{documentId}/url',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.kyc.documentUrl(authorization, params.id!, params.documentId!, body)
+        : noAdmin(),
+  ),
+  route('POST', '/admin/v1/kyc/{id}/reveal', ({ admin, authorization, params, body }) =>
+    admin ? admin.kyc.reveal(authorization, params.id!, body) : noAdmin(),
+  ),
+  // Admin panel Part C (F12): payouts, ledger, adjustments, featured, metrics, admin users.
+  route('GET', '/admin/v1/payouts', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listPayouts(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/payouts/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.getPayout(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/payouts/{id}/{action}',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.payoutAction(
+            authorization,
+            params.id ?? '',
+            params.action ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ledger/accounts', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.ledgerAccounts(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ledger/entries', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.ledgerEntries(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ledger/entries/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.ledgerEntry(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('GET', '/admin/v1/adjustments', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listAdjustments(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/adjustments', ({ admin, authorization, params, query, body }) =>
+    admin
+      ? admin.partC.proposeAdjustment(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/adjustments/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.getAdjustment(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/adjustments/{id}/{decision}',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.decideAdjustment(
+            authorization,
+            params.id ?? '',
+            params.decision ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/featured', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listFeatured(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/featured', ({ admin, authorization, params, query, body }) =>
+    admin
+      ? admin.partC.createFeatured(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route('DELETE', '/admin/v1/featured/{id}', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.removeFeatured(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/metrics', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.metrics(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/admin-users', ({ admin, authorization, params, query, body }) =>
+    admin ? admin.partC.listAdminAccounts(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/admin-users', ({ admin, authorization, params, query, body }) =>
+    admin
+      ? admin.partC.createAdminAccount(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/admin-users/{id}/role',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.changeAdminRole(
+            authorization,
+            params.id ?? '',
+            (body ?? {}) as Record<string, unknown>,
+          )
+        : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/admin-users/{id}/{action}',
+    ({ admin, authorization, params, query, body }) =>
+      admin
+        ? admin.partC.adminAccountAction(
+            authorization,
+            params.id ?? '',
+            params.action ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('POST', '/admin/v1/disputes/{id}/decide', ({ admin, authorization, params, body }) =>
+    admin ? admin.partB.decideDispute(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
 ];
 
 /**
@@ -640,6 +1008,8 @@ export async function handleMockRequest(
     chat?: MockChatServer;
     search?: MockSearchServer;
     analytics?: MockAnalyticsServer;
+    admin?: MockAdminServer;
+    compliance?: MockComplianceServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -670,6 +1040,8 @@ export async function handleMockRequest(
       chat: options.chat,
       search: options.search,
       analytics: options.analytics,
+      admin: options.admin,
+      compliance: options.compliance,
       headers: request.headers ?? {},
     });
   }

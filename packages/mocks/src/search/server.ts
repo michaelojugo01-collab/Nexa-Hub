@@ -126,6 +126,13 @@ export class MockSearchServer {
   private readonly searchSnapshots: SnapshotStore<SearchSnapshotMeta>;
   private readonly listSnapshots: SnapshotStore<null>;
 
+  private featuredSource: (() => Promise<string[]>) | null = null;
+
+  /** F12 Part C: Home's Featured section comes from the admin's live featured slots. */
+  setFeaturedSource(source: () => Promise<string[]>) {
+    this.featuredSource = source;
+  }
+
   /** Sales sources can be attached after construction (the orders mock needs products first). */
   attachSales(sources: { orders?: MockOrderServer; earnings?: MockEarningsServer }) {
     this.options.orders = sources.orders ?? this.options.orders;
@@ -615,7 +622,9 @@ export class MockSearchServer {
     const sections: HomeSection[] = [];
 
     if (flags.homeFeatured) {
-      const featured = index.products.filter((d) => d.record.featured).map((d) => d.record.id);
+      const featured = this.featuredSource
+        ? await this.featuredSource()
+        : index.products.filter((d) => d.record.featured).map((d) => d.record.id);
       sections.push({
         id: 'sec_featured',
         type: 'featured',

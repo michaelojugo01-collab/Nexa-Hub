@@ -14,16 +14,18 @@ import { ToastHost } from '@/components';
 import { queryClient, wireQueryManagers } from '@/lib/api/query-client';
 import { restoreSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/auth-store';
+import { LegalGate } from '@/features/legal/LegalGate';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
 import { NotificationHost } from '@/features/notifications/NotificationHost';
+import { FlagsSync } from '@/features/flags/FlagsSync';
 import { LibrarySync } from '@/features/library/LibrarySync';
 import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
 import { useLockStore } from '@/stores/lock-store';
 import { ThemeProvider, useResolvedThemeName } from '@/theme/ThemeProvider';
 import { stackOptions } from '@/theme/stack-options';
-import { useWebFonts } from '@/theme/use-web-fonts';
+import { useAppFonts } from '@/theme/use-app-fonts';
 import { config } from '@/lib/config';
 import { startEventQueue } from '@/lib/events/queue';
 
@@ -36,7 +38,7 @@ export default function RootLayout() {
   const locked = useLockStore((s) => s.locked);
   const themeName = useResolvedThemeName();
   useAppLock();
-  useWebFonts();
+  const fontsReady = useAppFonts();
 
   useEffect(() => {
     void restoreSession();
@@ -46,10 +48,10 @@ export default function RootLayout() {
   useEffect(() => startEventQueue(), []);
 
   useEffect(() => {
-    if (status !== 'restoring') void SplashScreen.hideAsync().catch(() => undefined);
-  }, [status]);
+    if (status !== 'restoring' && fontsReady) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [status, fontsReady]);
 
-  if (status === 'restoring') return null; // native splash stays up
+  if (status === 'restoring' || !fontsReady) return null; // native splash stays up
 
   const signedIn = status === 'signedIn';
 
@@ -85,6 +87,8 @@ export default function RootLayout() {
                 <Stack.Screen name="category/[slug]" />
                 <Stack.Screen name="discover/[list]" />
               </Stack.Protected>
+              {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
+              <Stack.Screen name="legal/[id]" />
               <Stack.Protected guard={signedIn && onboarding}>
                 <Stack.Screen name="(onboarding)" />
               </Stack.Protected>
@@ -113,10 +117,12 @@ export default function RootLayout() {
                 />
               </Stack.Protected>
             </Stack>
+            <FlagsSync />
             {signedIn && !onboarding ? <UploadResumer /> : null}
             {signedIn && !onboarding ? <LibrarySync /> : null}
             {signedIn && !onboarding ? <OrderWatcher /> : null}
             {signedIn && !onboarding ? <NotificationHost /> : null}
+            {signedIn && !onboarding ? <LegalGate /> : null}
             {signedIn && locked ? <LockScreen /> : null}
             <ToastHost />
           </ThemeProvider>

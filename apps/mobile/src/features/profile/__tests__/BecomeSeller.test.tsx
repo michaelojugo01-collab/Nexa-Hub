@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { mockServer } from '@/lib/api/client';
+import { api, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { useAuthStore } from '@/stores/auth-store';
 import { renderWithProviders } from '@/test/render';
@@ -32,7 +32,13 @@ describe('Become a seller', () => {
     expect(screen.getByTestId('store-buyer-state')).toBeOnTheScreen();
 
     fireEvent.press(screen.getByTestId('profile-seller-row'));
-    await fireEvent.press(await screen.findByTestId('become-seller-confirm'));
+    // F13: both boxes start unticked; the button waits for both.
+    await screen.findByTestId('become-seller-tick-seller_agreement');
+    expect(screen.getByTestId('become-seller-confirm')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('become-seller-tick-seller_agreement'));
+    expect(screen.getByTestId('become-seller-confirm')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('become-seller-tick-prohibited_items'));
+    await fireEvent.press(screen.getByTestId('become-seller-confirm'));
 
     expect(await screen.findByTestId('profile-role-seller')).toBeOnTheScreen();
     expect(await screen.findByTestId('store-setup-intro')).toBeOnTheScreen();
@@ -43,5 +49,10 @@ describe('Become a seller', () => {
     expect(state.status).toBe('signedIn');
     expect(state.accessToken).toBe(session.accessToken);
     expect(state.user?.roles).toEqual(['buyer', 'seller']);
+    // F13: the versions shown were sent and recorded.
+    const mine = await api.listMyLegalAcceptances();
+    expect(mine.data.map((a) => `${a.documentId}@${a.version}`)).toEqual(
+      expect.arrayContaining(['seller_agreement@1', 'prohibited_items@1']),
+    );
   });
 });

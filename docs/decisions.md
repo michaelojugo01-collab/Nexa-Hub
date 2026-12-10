@@ -44,6 +44,75 @@ Seen but not changed: web-only dev toasts (native APIs), the phone field's focus
 web (browser outline, not on phones), placeholder for images that fail to load (needs a
 phone check first).
 
+## 2026-12-08 — Verified badge only after the seller verifies
+
+The owner decided: a store shows **Verified** only once its seller has verified their identity
+(Tier 1 or above, F13). The server decides it: the mock compliance server tells the stores mock
+after every tier change (BVN/NIN check, admin approval), new stores start from the owner's
+tier, and stores saved before this are corrected on start. The app keeps showing the server's
+`verified` flag and decides nothing. Fixtures now match: Adaeze (Tier 1) has the badge; Tunde,
+Amaka and Ngozi's store (Tier 0) don't; Kola Creates (not a sign-in account) keeps it.
+Would change if the owner wants the badge only at Tier 2.
+
+## 2026-12-04 — F12 Admin panel Part C (payouts, ledger, adjustments, featured, metrics, admin users)
+
+The owner approved the plan ("Approved"). **Stop for review:** this touches payouts and the
+ledger, so it needs the owner's own money review before merging. Defaults are **not final**.
+
+1. **Contract v0.17.0** (all proposed, tag Admin): `/admin/v1/payouts` (+ `/{id}`,
+   `/{id}/{pause|resume|retry|freeze|unfreeze}`), `/admin/v1/ledger/accounts`,
+   `/ledger/entries` (+ `/{id}`), `/admin/v1/adjustments` (+ `/{id}`, `/{id}/{approve|reject}`),
+   `/admin/v1/featured` (+ `DELETE /{id}`), `/admin/v1/metrics`, `/admin/v1/admin-users`
+   (+ `/{id}/role`, `/{id}/{disable|enable|reset-two-step}`). New errors:
+   SELF_APPROVAL_NOT_ALLOWED, SELF_CHANGE_NOT_ALLOWED, ADJUSTMENT_NOT_ALLOWED,
+   INSUFFICIENT_BALANCE, PAYOUTS_DISABLED. `Payout.notice` and `nextPayout.notice` for the seller.
+2. **Permissions (server enforced):** support: view payouts, metrics. Moderator: featured,
+   metrics. Finance: payouts (view, act, freeze), ledger, adjustments, metrics. Super-admin: all,
+   plus admin users.
+3. **Ledger in the mock** (`packages/mocks/src/earnings/ledger.ts`): an append-only,
+   double-entry journal **projected from the earnings mock** (every state change becomes a
+   balanced posting with an idempotency key; posting the same key again does nothing). Accounts:
+   payments clearing, seller pending, seller available, escrow hold, platform revenue, payouts
+   clearing, marketing budget, plus processor fees, refunds and referral payable (shown "Not
+   used yet"). Identities checked by a seeded property test: seller pending = Earnings pending;
+   seller available + payouts clearing = Earnings available; escrow hold = on hold; payouts paid
+   = paid to date, **to the kobo**. The real ledger (backend) is its own reviewed module; this
+   only lets the panel be built and tested. **Never edited from the panel.**
+4. **Payouts:** All / Needs attention (failed, retrying, frozen) / Paused. Pause and resume
+   (scheduled only); retry (failed, retrying, or frozen after failed attempts; refused with
+   PAYOUTS_DISABLED while the kill switch is off; in the mock a manual retry pays at once);
+   freeze (anything not paid, **type the seller's name**) and unfreeze (only an admin freeze; it
+   returns to where it was). The seller sees the server's notice ("We're checking this payout…"),
+   **never the admin's reason**. Seller-wide freezes: out of scope.
+5. **Adjustments (two-person):** a finance admin proposes from → to, amount (kobo), seller, the
+   line the seller sees, reason, optional order/payout; one idempotency key per proposal.
+   A **different** finance admin or super-admin approves (SELF_APPROVAL_NOT_ALLOWED); **above
+   ₦500,000 a super-admin**; proposals **expire after 7 days**. Only seller available and
+   platform accounts (marketing budget, platform revenue, payments clearing, processor fees,
+   refunds) can be adjusted; seller-to-seller is two adjustments. Approval posts once; a debit
+   that would take a seller below zero is refused (INSUFFICIENT_BALANCE). The seller's Earnings
+   shows an "Adjustment" line with the note, available at once.
+6. **Featured:** **6 positions, at most 30 days** per schedule, remove early with a reason.
+   Only public, live products from active sellers; a suspended seller or unpublished product
+   drops out of Home by itself (the panel shows why). Home's Featured section now comes from the
+   live slots (still behind the Dev "Featured" switch); the 4 fixture products are seeded as
+   slots. **Products only, not stores** (Home has no labelled featured stores yet): differs from
+   the plan's "product or store". For You / R10 scoring: not built.
+7. **Metrics on Home** (every role with metrics.view): today, 7 days, 30 days, custom (Lagos
+   days, up to a year), compared with the period before. Money (GMV, platform revenue, refunded,
+   paid to sellers) comes **from the ledger postings**; orders, refunds and refund rate; open and
+   escalated disputes, payouts by status (now); new buyers and sellers; **sellers with a live
+   product against the launch target of 1,000** (go/no-go #11). The panel shows the server's
+   text and adds nothing up.
+8. **Admin users** (super-admin): add (two-step set up at first sign-in), change role, reset
+   two-step, disable (type the name) and enable. A change signs the person out. **Nobody can
+   change their own access** (SELF_CHANGE_NOT_ALLOWED); Nexa keeps **at least one active
+   super-admin**.
+9. **App:** the Earnings next-payout card and the payout page show the server's notice; an
+   adjustment row shows the seller's note. Tests on iOS and Android.
+10. **Out of scope:** the real backend and reconciliation, R10 scoring, airdrops and grants, AI
+    moderation, seller-wide payout freezes.
+
 ## 2026-12-04 — Copy proposals from Phase 3: what was applied
 
 The owner asked to apply the proposals that read better or are likely to convert more.
@@ -67,6 +136,208 @@ Not applied:
   (`compareLabel`); the app must not rewrite it. Pass to the backend when F11 is built for real.
 - "Become a seller" switch → "Start selling" row: a behaviour change (a switch that can't be
   turned off is the issue), not copy. Worth doing in a later screen pass; needs the owner's yes.
+
+## 2026-12-03 — F13 KYC, legal screens, data protection (front end against the mocks)
+
+The owner approved the plan ("Approved"). **Stop for review:** verification and money-related
+changes (tier limits in payouts, account deletion, the checkout allow-list) need the owner's own
+review before merging. Defaults are **not final**. Tracker: `docs/launch-readiness.md`; security
+review: `docs/app-security-review.md`.
+
+1. **Contract v0.16.0** (all proposed): `/v1/legal/documents` (+ `/{id}`, `/required`),
+   `/v1/legal/acceptances`, `/v1/me/legal-acceptances`, `/v1/me/consents`, `/v1/me/verification`
+   (+ `/tier1`, `/documents/uploads`, `/documents`, `/tier2`), `/v1/me/deletion` (+ `/cancel`),
+   the data export lifecycle, `DELETE /v1/me` with `X-Step-Up-Token`; admin `/admin/v1/kyc`
+   (list, case, approve, reject, document link, reveal). `Me.deletesAt`; `AdminUserDetail.compliance`.
+2. **Legal text only from the server, with a version.** Until the lawyer delivers, every
+   document is a v1 **DRAFT** and the app shows "DRAFT, pending legal review". Sign-up: after the
+   OTP the server answers 409 ACCEPTANCE_REQUIRED with `details.documents`; the challenge stays
+   valid and the app shows the tick-boxes (never pre-ticked), then verifies again with the
+   acceptances. Becoming a seller needs the seller agreement and prohibited items policy. A new
+   version covers the app (re-acceptance gate) until accepted or signed out; **offline, the gate
+   fails open** (the server refuses actions that need a document). Dev settings → Legal →
+   Publish v2 shows it.
+3. **Tiers (server decides; defaults):** Tier 0 phone and email, **₦50,000 in total**; Tier 1
+   BVN or NIN verified, **₦5,000,000 per calendar month** (Lagos time); Tier 2 government ID +
+   proof of address (CAC certificate optional), reviewed by a person, **no Nexa limit**. The
+   earnings notice says which. Fixtures: Adaeze Tier 1 (her Tier 2 documents are with a
+   reviewer), Tunde and Amaka Tier 0. Tier 0 earnings above the limit are held, then included
+   once verified.
+4. **One `IdentityVerifier` interface on the server** (`packages/mocks/src/compliance/identity-verifier.ts`);
+   the vendor is not chosen and the app has no vendor code. Mock test numbers (any 11 digits
+   after these prefixes are invalid): `22200000001` verified, `…002` name mismatch (against the
+   payout account name, else the profile), `…003` date-of-birth mismatch, `…004` not found,
+   `…005` already linked to another account, `…006` vendor down (not an attempt), `…007`
+   manual review. **3 failed attempts per day** (Lagos), then KYC_ATTEMPTS_EXCEEDED with
+   `retryAt`.
+5. **BVN / NIN in the app:** screen state only, cleared on blur, background and send; masked
+   after; never logged, tracked, cached (no TanStack mutation) or stored; Android FLAG_SECURE and
+   an iOS notice. The mock keeps the full number only in memory for manual review (admin reveal,
+   audited without the value, 60 s) and a one-way hash to spot reuse.
+6. **Tier 2 documents:** camera (expo-image-picker, permission asked only when tapped; the
+   camera permission text is now set) or a file (expo-document-picker); JPEG, PNG or PDF up to
+   10 MB; the single-PUT upload pattern; camera copies deleted after upload. Liveness is a
+   placeholder (vendor SDK later; ask first).
+7. **Consents:** marketing and personalisation, **both off by default**, changed one at a time.
+   **Analytics consent is a lawyer question** (not built).
+8. **Data export:** pending (~5 s in the mock) → ready (link valid **15 minutes**) → expired;
+   the app downloads into the cache, opens the share sheet and deletes the copy.
+9. **Deletion (changes the F1 behaviour):** blockers first (open orders, open disputes, unpaid
+   earnings, pending payout; each with a link), then type DELETE, then an **OTP step-up**; the
+   account is deactivated, signed out everywhere and deleted after **30 days**. **Signing in no
+   longer cancels it**: Home shows a banner with Cancel deletion (`POST /v1/me/deletion/cancel`).
+10. **Admin:** Identity checks (finance and super-admin): manual BVN/NIN cases and Tier 2
+    documents; documents open through audited 5-minute links; reject needs a note the seller
+    sees. User detail shows tier history, accepted documents (version, date, app, device),
+    consents and any scheduled deletion.
+11. **Security review quick fixes:** hosted checkout only on allowed https hosts
+    (`site.paymentCheckoutHosts`, **placeholder** Paystack/Flutterwave until the provider is
+    chosen) with our return link; `/dev` links open Home in release builds. **Before launch:**
+    keep the mock backend out of release bundles. **Owner:** Android `allowBackup`.
+12. **StepUpOtp** moved to `features/auth` (shared by the payout account change and deletion).
+
+Open questions for the owner/lawyer: the identity vendor, NDPA registration, the minimum age,
+analytics consent, liveness, Android backups, the store-listing privacy URL (needs the domain).
+
+## 2026-12-03 — F12 Admin panel, Part B (front end against the mocks)
+
+The owner approved the plan ("go with your picks"). **Stop for review before Part C.** The
+disputes console touches refunds: **money review before merging.** Defaults are **not final**.
+
+1. **Contract v0.15.0** (all proposed): `/admin/v1/moderation` (list, item, approve, reject),
+   `/reports` (list, item, resolve), `/lists/prohibited-categories`, `/lists/keywords`,
+   `/lists/reserved-names`, `/name-claims` (file, decide), `/disputes` (list, case, notes,
+   decide). `OwnProduct.review` (`in_review` / `not_approved` + note). Search results say where
+   they open (`opens.section`, users / moderation / disputes) and now find products and orders.
+2. **Rejected listing:** goes back to **unpublished** with the moderator's note for the seller
+   (10–300 characters); no new product state. The seller fixes it and publishes again (screened
+   again). Approve: live, review cleared. A listing in a prohibited category can't be approved.
+3. **New prohibited category:** sellers can't pick it (PROHIBITED_CATEGORY, 400 on create/update,
+   409 on publish). Live listings in it go to the moderation queue (source `category_change`);
+   **nothing is taken down automatically**. Retiring a category frees it again.
+4. **Placeholder lists (need the owner's approval, marked in the panel):** prohibited categories
+   adult content, `food-items` (“Food items (to eat)”: physical food; the existing `food` slug is
+   the allowed Food & cooking category, so a different slug), drugs and medicines, weapons,
+   betting tips, counterfeit or pirated goods, leaked exam papers and answers, hacked accounts and
+   hacking tools, “money doubling” schemes. Screening words: leak, leaked, leaks, expo, cheat,
+   cheating, answers to / … answers for JAMB, WAEC, NECO, double your money. Whole word or phrase,
+   any case; only new and republished listings are screened.
+5. **Reports:** product (F5) and chat reports in one list, open first and oldest first. Support
+   can dismiss or send to moderation (`reports.triage`); moderators can also unpublish the
+   listing or restrict the user (`reports.act`). Sending to moderation keeps the listing live;
+   the moderator's decision closes the report (the reporter sees "reviewing", then "resolved").
+   Phone numbers and emails in reported messages and details are hidden in the panel.
+6. **Reserved names:** the admin list replaces the fixed username/store-link lists (seeded from
+   them). A claim is filed by support or a moderator with the evidence (`name_claims.file`) and
+   decided by a moderator or super-admin who did **not** file it (SELF_APPROVAL_NOT_ALLOWED);
+   an approved claim holds the name for that one user. No in-app claim screen (out of scope).
+7. **Disputes console:** everyone can read; support and super-admin decide (as in the approved
+   matrix); finance reads only. **Nexa decides escalated cases only** (the seller answers first,
+   the buyer escalates). Refund needs the order id typed; the decision note (10–500) is what
+   buyer and seller see; the server refunds the full price, removes access and adjusts the
+   seller's earnings (F8 rules unchanged). Notes are admin-only or on the timeline; **the note
+   is its own reason** in the audit log. Amounts are only formatted in the panel, never computed.
+   Chargebacks stay a Dev tool.
+8. **Roles (added to the matrix):** support: reports.view/triage, lists.view, name_claims.file,
+   disputes.view/note/decide. Moderator: moderation.view/decide, reports.view/triage/act,
+   lists.view/edit, name_claims.file/decide, disputes.view. Finance: disputes.view.
+   Super-admin: all. Sections follow (support doesn't see Moderation; finance sees Disputes).
+9. **Phone:** the editor sends PROHIBITED_CATEGORY back to Details with the server's message;
+   seller rows show "Not approved" with the note, the editor "In review" or "Not approved: …".
+   Dev settings' "Admin decides" stays on the in-process mock; on the shared mock server it
+   says to decide in the panel.
+10. **Out of scope:** AI moderation, an in-app claim screen, seller appeals, chargeback
+    decisions in the panel, Part C (payout queue, ledger, adjustments, featured, metrics, admin
+    users).
+
+Tests: mocks (matrix per role, moderation, screening, reports, lists, claims, disputes, search,
+exports), panel (Vitest, 12 new), phone (iOS + Android), Playwright: a buyer reports a listing,
+support sends it to moderation, a moderator rejects it, the seller sees the note.
+
+## 2026-12-03 — F12 Admin panel, Part A (front end against the mocks)
+
+The owner approved the plan ("go with whichever you think is best" for the open choices).
+Part A only; **stop for review before Part B.** Defaults below are **not final**.
+
+1. **Where:** `apps/admin`, a separate web app (Vite + React + TypeScript strict + React
+   Router), desktop-first, not Next.js: nothing is public, so server rendering buys nothing.
+   Libraries added (approved): react-router, @tanstack/react-table v9, @tanstack/react-query,
+   react-hook-form + zod + @hookform/resolvers, Radix primitives (dialog, dropdown-menu,
+   switch, checkbox, label, slot) with shadcn-style components written in the repo,
+   class-variance-authority, clsx, tailwind-merge, lucide-react; dev: vite, vitest, jsdom,
+   Testing Library, Playwright 1.63.0. `jiti` (packages/mocks, dev) runs the mock server.
+   Same colour tokens and Tailwind preset as the app (`@nexa/ui`).
+2. **Shared local mock server:** `pnpm mock:server` (port 4010, all interfaces) serves the
+   same handlers as the in-process mock (`createMockBackend()`, used by the app, the server
+   and tests). `POST /__mock/reset`, `GET/PUT /__mock/settings` (delay, failure rate, dropped
+   connections, the Dev settings switches). The phone uses it with
+   `EXPO_PUBLIC_MOCK_SERVER_URL=http://<LAN IP>:4010`; the panel with `VITE_API_URL`.
+   **Limits in shared mode:** file uploads, the pretend checkout page and the Dev settings
+   tools still need the in-process mock (they talk to the pretend servers directly). State is
+   in memory: restart or reset to go back to the fixtures.
+3. **Contract (v0.14.0):** `/admin/v1` under the `Admin` tag, its own `adminBearer` scheme.
+   Spec endpoints: users (list, detail, restrict, suspend, reinstate), flags, kill switches.
+   **Proposed:** sign-in, two-step, sign-out, `me`, global search, reveal, audit log,
+   exports, and the app's `GET /v1/flags`. Error codes with examples: FORBIDDEN_ROLE,
+   REASON_REQUIRED, SELF_APPROVAL_NOT_ALLOWED (used in Part C), ALREADY_DECIDED,
+   STALE_VERSION, SESSION_EXPIRED, TWO_STEP_REQUIRED, plus INVALID_CREDENTIALS,
+   TWO_STEP_INVALID, TWO_STEP_EXPIRED, INVALID_STATE. App errors added: ACCOUNT_SUSPENDED and
+   SIGNUPS_DISABLED (sign-in), ACCOUNT_RESTRICTED, PUBLISHING_DISABLED, UPLOADS_DISABLED.
+4. **Permission matrix (proposal approved; the server enforces it, the panel only hides):**
+
+   | Permission                      | Support | Moderator | Finance | Super-admin |
+   | ------------------------------- | :-----: | :-------: | :-----: | :---------: |
+   | View users and sellers (masked) |    ✓    |     ✓     |    ✓    |      ✓      |
+   | Restrict                        |    ✓    |     ✓     |         |      ✓      |
+   | Suspend                         |         |     ✓     |         |      ✓      |
+   | Reveal phone / email            |         |           |    ✓    |      ✓      |
+   | Reveal bank account             |         |           |    ✓    |      ✓      |
+   | View flags / kill switches      |    ✓    |     ✓     |    ✓    |      ✓      |
+   | Change flags                    |         |           |         |      ✓      |
+   | Checkout and payouts switches   |         |           |    ✓    |      ✓      |
+   | Publishing and uploads switches |         |     ✓     |         |      ✓      |
+   | Sign-ups switch                 |         |           |         |      ✓      |
+   | Audit log                       |   own   |    own    |   own   |     all     |
+   | CSV export (audited)            |    ✓    |     ✓     |    ✓    |      ✓      |
+
+   Reinstating needs the permission that set the status (restrict or suspend).
+
+5. **Every change** needs a reason (10–500 characters after trimming) and the record's
+   `expectedVersion` (STALE_VERSION otherwise; the dialog offers Reload). Every action writes
+   an audit entry (who, role, action, target, before → after, reason, time); sign-ins, reveals
+   and exports too. Revealed values are never written to the audit log. Suspending a user and
+   switching a kill switch off also need the name typed (username / switch name).
+6. **Personal data** is masked (`+234 ••• ••• 4567`, `a•••@example.com`, `•••• 6789`). A
+   reveal needs a reason, is audited and is shown for 60 seconds. Support can't reveal.
+   Exports mask personal data and defuse spreadsheet formulas; at most 10,000 rows.
+7. **Sessions (mock, not final):** password then a 6-digit code (always two steps; mock code
+   `123456`). Idle sign-out after **15 minutes** with a warning 60 seconds before (only "Stay
+   signed in" keeps the session once warned); the server also expires idle sessions, and ends
+   any session after 12 hours. 5 wrong passwords lock the email for 15 minutes. The token is
+   kept in memory and this tab's sessionStorage (mock only; production: an httpOnly cookie).
+   Never localStorage (a test scans for it).
+8. **Never indexed:** `<meta name="robots" content="noindex…">`, `robots.txt` Disallow all,
+   `X-Robots-Tag` from the dev/preview server and the mock server. Hosting must send the
+   header too.
+9. **Kill switches:** checkout and payouts (spec), sign-ups, publishing and uploads
+   (**proposed**, marked in the panel). They reach the app through the server: F6 shows
+   CHECKOUT_DISABLED and F7 PAYOUTS_DISABLED (checked, unchanged); F1 now shows
+   SIGNUPS_DISABLED to new numbers only (existing users still sign in); F4 shows
+   PUBLISHING_DISABLED and UPLOADS_DISABLED. Payouts uses the earnings server's existing
+   switch, so the Dev settings switch and the panel agree.
+10. **Flags:** the app now asks `GET /v1/flags` (every 5 minutes and on start). Order: a Dev
+    settings override, then the server, then the built-in defaults. 11 flags, the same keys as
+    `defaultFlags`.
+11. **Tables:** server paging (cursor + total), sort, filters, page and hidden columns in the
+    URL, a column picker, audited CSV export; loading, empty, no-match (Clear filters), error
+    and offline states. Users: 140 extra directory-only people (mock) plus the five logins.
+12. **Mock gaps (Part A):** suspending doesn't yet hide the user's store or products from
+    the public lists; restricting blocks publishing and uploads only (chat later). The Dev
+    settings checkout switch and the admin one are OR'ed. Global search covers users and
+    stores only (orders and products come with Parts B/C).
+13. **Not in Part A:** moderation, reports, lists, disputes console (Part B); payout queue,
+    ledger explorer, adjustments, featured, metrics, admin users (Part C). Home shows the
+    sections only (metrics in Part C).
 
 ## 2026-12-03 — UI/UX polish, Phase 4: quality checks and design rules
 

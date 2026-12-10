@@ -81,6 +81,15 @@ describe('earnings and payouts (F7)', () => {
     await act(async () => {});
   });
 
+  it('a long-time seller on a new phone is not congratulated on a first sale from months ago', async () => {
+    await signInAs(ADAEZE);
+    const s = await api.getEarningsSummary();
+    expect(Date.now() - Date.parse(s.firstSale!.at)).toBeGreaterThan(7 * 24 * 60 * 60 * 1000);
+    await openApp('/seller/earnings');
+    await screen.findByTestId('earnings-available', {}, { timeout: 10_000 });
+    expect(screen.queryByTestId('earnings-first-sale')).toBeNull();
+  });
+
   it('a buyer’s purchase shows up for the seller at once: gross, fee, net and the date', async () => {
     const order = await chidiBuysShea();
     await signInAs(AMAKA);
@@ -334,7 +343,7 @@ describe('earnings and payouts (F7)', () => {
         'You can receive up to ₦50,000 until you verify your identity.',
       );
       await press('earnings-tier-action');
-      expect(await screen.findByTestId('verify-identity')).toBeTruthy();
+      expect(await screen.findByTestId('verification-hub')).toBeTruthy();
     }
   });
 

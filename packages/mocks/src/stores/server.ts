@@ -109,6 +109,37 @@ export class MockStoreServer {
     this.auth.onReset(() => this.reset());
   }
 
+  /**
+   * The Verified badge follows the owner's verification tier (F13: Tier 1 or above), which the
+   * compliance server decides. `undefined` = not an account here (generated catalogue): keep it.
+   */
+  private verifiedLookup: ((ownerId: string) => Promise<boolean | undefined>) | null = null;
+
+  setVerifiedLookup(lookup: (ownerId: string) => Promise<boolean | undefined>) {
+    this.verifiedLookup = lookup;
+  }
+
+  /** Compliance calls this after an owner's tier changes. */
+  async refreshVerified(ownerId: string) {
+    await this.ensureLoaded();
+    const record = this.byOwner(ownerId);
+    if (record && (await this.applyVerified(record))) {
+      await Promise.all([this.persist(), this.auth.saveUsers()]);
+    }
+  }
+
+  /** True when the badge changed (the owner's own summary on /v1/me changes with it). */
+  private async applyVerified(record: StoreRecord) {
+    const verified = await this.verifiedLookup?.(record.ownerId);
+    if (verified === undefined || verified === record.verified) return false;
+    record.verified = verified;
+    this.auth.setStoreSummary(
+      record.ownerId,
+      toSummary({ ...record, followerCount: this.followerCount(record) }),
+    );
+    return true;
+  }
+
   /** Every store: the server's own (fixtures and sellers'), then the generated catalogue. */
   private all(): StoreRecord[] {
     const own = Object.values(this.db.stores);
@@ -151,7 +182,16 @@ export class MockStoreServer {
       })
       .catch(() => {
         this.db = freshDb();
-      });
+      })
+      .then(async () => {
+        // Stores saved before the badge followed the tier (and fixtures) are brought in line.
+        let changed = false;
+        for (const record of Object.values(this.db.stores)) {
+          if (await this.applyVerified(record)) changed = true;
+        }
+        if (changed) await Promise.all([this.persist(), this.auth.saveUsers()]);
+      })
+      .catch(() => logger.warn('Mock store badges could not be checked'));
     return this.loaded;
   }
 
@@ -236,9 +276,20 @@ export class MockStoreServer {
 
   // ── Slugs ─────────────────────────────────────────────────────────────────
 
-  private slugStatus(slug: string, ownStoreId?: string): SlugAvailability['reason'] {
+  /** Admin (F12 Part B): the reserved-names list (a claim can hold a name for one user). */
+  private isReserved: (name: string, userId: string | null) => boolean = (name) =>
+    reservedSlugs.includes(name);
+  setReservedLookup(lookup: (name: string, userId: string | null) => boolean) {
+    this.isReserved = lookup;
+  }
+
+  private slugStatus(
+    slug: string,
+    ownStoreId: string | undefined,
+    userId: string | null,
+  ): SlugAvailability['reason'] {
     if (!isValidSlug(slug)) return 'invalid';
-    if (reservedSlugs.includes(slug)) return 'reserved';
+    if (this.isReserved(slug, userId)) return 'reserved';
     const owner = this.bySlug(slug);
     if (owner && owner.id !== ownStoreId) return 'taken';
     // Your own old slug is held for the redirect; you can't move back to it.
@@ -258,7 +309,7 @@ export class MockStoreServer {
     await this.ensureLoaded();
     const { user, error } = await this.auth.resolveUser(authorization);
     if (error) return error;
-    const reason = this.slugStatus(slug, this.byOwner(user.id)?.id);
+    const reason = this.slugStatus(slug, this.byOwner(user.id)?.id, user.id);
     return ok<SlugAvailability>({ slug, available: reason === null, reason });
   }
 
@@ -336,7 +387,7 @@ export class MockStoreServer {
     }
     const invalid = this.validateFields(body);
     if (invalid) return invalid;
-    const reason = this.slugStatus(body.slug);
+    const reason = this.slugStatus(body.slug, undefined, user.id);
     if (reason) return this.slugError(reason);
     const avatar = this.takeUpload(body.avatarUploadId, 'avatar', user.id);
     if (avatar.error) return avatar.error;
@@ -349,7 +400,7 @@ export class MockStoreServer {
       name: body.name.trim(),
       avatarUrl: avatar.images?.medium ?? null,
       location: null,
-      verified: false,
+      verified: (await this.verifiedLookup?.(user.id)) ?? false,
       followerCount: 0,
       bio: body.bio?.trim() || null,
       coverUrl: banner.images?.large ?? null,
@@ -386,7 +437,7 @@ export class MockStoreServer {
       if (record.slugChangesRemaining < 1) {
         return err(409, 'SLUG_CHANGE_USED', 'You’ve already changed your store link once.');
       }
-      const reason = this.slugStatus(body.slug!, record.id);
+      const reason = this.slugStatus(body.slug!, record.id, user.id);
       if (reason) return this.slugError(reason);
     }
     const avatar = this.takeUpload(body.avatarUploadId, 'avatar', user.id);

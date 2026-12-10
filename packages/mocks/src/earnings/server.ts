@@ -1,5 +1,7 @@
 import type {
   AccountResolution,
+  AdminActor,
+  LedgerAccountKey,
   EarningsSummary,
   EarningsTransaction,
   NoPayoutReason,
@@ -19,6 +21,8 @@ import { platformFeeKobo } from '../orders/fees';
 import type { MockPersistence } from '../persistence';
 import { refundOrderFixtures } from '../fixtures/refunds';
 import type { MockStoreServer } from '../stores/server';
+import { directoryUsers } from '../admin/directory';
+import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord } from './ledger';
 
 /**
  * Fake earnings and payouts backend (F7). A PRETEND SERVER, NOT A LEDGER: it keeps a list of
@@ -35,6 +39,23 @@ export const DIGITAL_HOLD_DAYS = 3;
 export const MINIMUM_PAYOUT_KOBO = 100_000;
 /** Decision #12 (default): Tier 0 sellers can receive up to ₦50,000 in total. */
 export const TIER0_PAYOUT_LIMIT_KOBO = 5_000_000;
+/** F13 (default, not final): Tier 1 (BVN or NIN) sellers can receive ₦5,000,000 a calendar month. */
+export const TIER1_MONTHLY_LIMIT_KOBO = 500_000_000;
+
+/** The limit a tier puts on payouts (F13). Tier 2 has no Nexa limit. */
+export function payoutLimitFor(
+  tier: number,
+): { limitKobo: number; period: 'total' | 'month' } | null {
+  if (tier <= 0) return { limitKobo: TIER0_PAYOUT_LIMIT_KOBO, period: 'total' };
+  if (tier === 1) return { limitKobo: TIER1_MONTHLY_LIMIT_KOBO, period: 'month' };
+  return null;
+}
+
+/** The start of the Lagos calendar month that `ms` falls in (WAT = UTC+1, no DST). */
+export function lagosMonthStart(ms: number) {
+  const wat = new Date(ms + 3_600_000);
+  return Date.UTC(wat.getUTCFullYear(), wat.getUTCMonth(), 1) - 3_600_000;
+}
 /** Proposed (F7): changing the payout account holds payouts for 24 hours. */
 export const ACCOUNT_CHANGE_HOLD_HOURS = 24;
 /** Proposed (F7): weekly payouts on Mondays at 10:00 in Lagos (09:00 UTC). */
@@ -80,7 +101,46 @@ type Entry = {
   note: string | null;
   /** F8: held while the buyer's bank disputes the payment (chargeback). */
   onHold?: boolean;
+  /** F12 Part C: a manual adjustment (two-person approved) and its other ledger account. */
+  adjustmentId?: string;
+  counterAccount?: LedgerAccountKey;
 };
+
+/** F12 Part C: an approved adjustment between two platform accounts (no seller involved). */
+type PlatformAdjustment = {
+  id: string;
+  debit: LedgerAccountKey;
+  credit: LedgerAccountKey;
+  amountKobo: number;
+  at: number;
+  note: string;
+};
+
+/** F12 Part C: what happened to a payout, for the admin panel (oldest first). */
+export type PayoutHistoryEvent = {
+  at: number;
+  action:
+    | 'created'
+    | 'sent'
+    | 'returned'
+    | 'retrying'
+    | 'paid'
+    | 'frozen'
+    | 'paused'
+    | 'resumed'
+    | 'retried'
+    | 'unfrozen';
+  by: AdminActor | null;
+  note: string | null;
+};
+
+export type AdminPayoutActionName = 'pause' | 'resume' | 'retry' | 'freeze' | 'unfreeze';
+
+/** F12 Part C: the words a seller sees when the team pauses or freezes a payout. */
+export const PAUSED_NOTICE =
+  'We’re checking this payout before we send it. It will be on its way soon; you don’t need to do anything.';
+export const ADMIN_FROZEN_NOTICE =
+  'Our team is checking this payout before it’s sent. We’ll contact you if we need anything.';
 
 /** How a payout run ends (Dev settings). */
 export type PayoutRunOutcome = 'paid' | 'failed_then_paid' | 'failed_twice_frozen';
@@ -102,6 +162,14 @@ type PayoutRecord = {
   /** failed_then_paid / failed_twice_frozen: what the retry does, and when. */
   plan: 'retry_succeeds' | 'retry_fails' | null;
   retryAt: number | null;
+  /** F12 Part C (admin panel). Optional so older saved mock data still loads. */
+  paused?: boolean;
+  frozenBy?: 'system' | 'admin' | null;
+  beforeFreeze?: { status: PayoutStatus; paused: boolean } | null;
+  notice?: string | null;
+  history?: PayoutHistoryEvent[];
+  version?: number;
+  updatedAt?: number;
 };
 
 type AccountRecord = {
@@ -134,6 +202,8 @@ type Db = {
   offsetMs: number;
   payoutsDisabled: boolean;
   seq: number;
+  /** F12 Part C: approved adjustments between platform accounts. */
+  platformAdjustments: PlatformAdjustment[];
 };
 
 export type MockEarningsServerOptions = {
@@ -269,8 +339,132 @@ function saleHour(dayStart: number, rand: () => number) {
   return 20;
 }
 
+/**
+ * F12 Part C: payouts for a few directory-only sellers (admin view only; they can't sign in), so
+ * the payout queue has one of every state. Added after every other fixture, so earlier ids stay
+ * the same.
+ */
+function addQueueFixtures(db: Db, start: number) {
+  const sellers = directoryUsers(start).filter((u) => u.store && u.bank);
+  const plans: {
+    status: PayoutStatus;
+    grossKobo: number[];
+    createdAgo: number;
+    frozenBy?: 'system';
+    plan?: PayoutRecord['plan'];
+  }[] = [
+    { status: 'scheduled', grossKobo: [450_000, 1_200_000, 300_000], createdAgo: 2 * HOUR },
+    { status: 'scheduled', grossKobo: [60_000_000, 72_500_000], createdAgo: 2 * HOUR },
+    { status: 'processing', grossKobo: [800_000, 250_000], createdAgo: 20 * 60_000 },
+    {
+      status: 'failed',
+      grossKobo: [2_000_000],
+      createdAgo: 20 * 60_000,
+      plan: 'retry_fails',
+    },
+    {
+      status: 'retrying',
+      grossKobo: [1_500_000, 500_000],
+      createdAgo: 2 * DAY,
+      plan: 'retry_succeeds',
+    },
+    {
+      status: 'frozen',
+      grossKobo: [3_000_000, 900_000],
+      createdAgo: 4 * DAY,
+      frozenBy: 'system',
+    },
+    { status: 'paid', grossKobo: [700_000, 1_100_000], createdAgo: 6 * DAY },
+    { status: 'scheduled', grossKobo: [150_000, 220_000], createdAgo: 2 * HOUR },
+  ];
+  plans.forEach((plan, i) => {
+    const u = sellers[i];
+    if (!u) return;
+    const createdAt = start - plan.createdAgo;
+    const entryIds = plan.grossKobo.map((gross, k) => {
+      const id = `txn_${(db.seq++).toString(36).padStart(4, '0')}`;
+      const fee = platformFeeKobo(gross);
+      const at = createdAt - (DIGITAL_HOLD_DAYS + 2 + k) * DAY;
+      db.entries[id] = {
+        id,
+        sellerId: u.id,
+        type: 'sale',
+        grossKobo: gross,
+        feeKobo: fee,
+        netKobo: gross - fee,
+        createdAt: at,
+        availableAt: at + DIGITAL_HOLD_DAYS * DAY,
+        payoutId: null,
+        order: null,
+        buyerFirstName: BUYERS[(i + k) % BUYERS.length]!,
+        note: null,
+      };
+      return id;
+    });
+    const amount = entryIds.reduce((t, id) => t + db.entries[id]!.netKobo, 0);
+    const id = `pyt_${(db.seq++).toString(36).padStart(4, '0')}`;
+    const paid = plan.status === 'paid';
+    const returned = ['failed', 'retrying', 'frozen'].includes(plan.status);
+    const history: PayoutHistoryEvent[] = [
+      { at: createdAt, action: 'created', by: null, note: null },
+    ];
+    if (plan.status !== 'scheduled') {
+      history.push({ at: createdAt + 60_000, action: 'sent', by: null, note: null });
+    }
+    if (returned) {
+      history.push({
+        at: createdAt + 10 * 60_000,
+        action: 'returned',
+        by: null,
+        note: 'The bank returned the payment: the account is closed or blocked.',
+      });
+    }
+    if (plan.status === 'frozen') {
+      history.push({
+        at: createdAt + DAY,
+        action: 'returned',
+        by: null,
+        note: 'The retry was returned too.',
+      });
+      history.push({ at: createdAt + DAY, action: 'frozen', by: null, note: null });
+    }
+    if (paid) history.push({ at: createdAt + 2 * HOUR, action: 'paid', by: null, note: null });
+    db.payouts[id] = {
+      id,
+      sellerId: u.id,
+      status: plan.status,
+      amountKobo: amount,
+      entryIds,
+      scheduledFor: plan.status === 'scheduled' ? nextPayoutDate(start) : createdAt,
+      paidAt: paid ? createdAt + 2 * HOUR : null,
+      reference: `NXP-${id.slice(4).toUpperCase()}-Q${i}`,
+      bankName: u.bank!.bankName,
+      accountNumberMasked: maskAccount(u.bank!.accountNumber),
+      reason:
+        plan.status === 'failed'
+          ? 'The bank returned the payment: the account is closed or blocked.'
+          : plan.status === 'retrying'
+            ? 'The bank returned the payment. We’ll try again soon.'
+            : plan.status === 'frozen'
+              ? 'Two attempts were returned by the bank. We’ve paused this payout; our team will contact you to fix your bank details.'
+              : null,
+      attempts: plan.status === 'frozen' ? 2 : plan.status === 'scheduled' ? 0 : 1,
+      createdAt,
+      plan: plan.plan ?? null,
+      retryAt: plan.status === 'failed' || plan.status === 'retrying' ? start + 20 * HOUR : null,
+      frozenBy: plan.frozenBy ?? null,
+      history,
+      version: 1,
+      updatedAt: createdAt,
+    };
+    for (const e of entryIds) db.entries[e]!.payoutId = id;
+  });
+}
+
 export class MockEarningsServer {
   private db: Db;
+  /** F12 Part C: the double-entry projection of `db` (rebuilt on load, never saved). */
+  private journal = new Journal();
   private loaded: Promise<void> | null = null;
   private readonly realNow: () => number;
 
@@ -298,6 +492,7 @@ export class MockEarningsServer {
       offsetMs: 0,
       payoutsDisabled: false,
       seq: 1,
+      platformAdjustments: [],
     };
     const start = this.realNow();
     const add = (e: Omit<Entry, 'id'>) => {
@@ -444,12 +639,33 @@ export class MockEarningsServer {
           createdAt: payoutAt,
           plan: null,
           retryAt: null,
+          history: [
+            { at: payoutAt, action: 'created', by: null, note: null },
+            ...(failedOnce
+              ? [
+                  {
+                    at: payoutAt + HOUR,
+                    action: 'returned' as const,
+                    by: null,
+                    note: 'Temporary error at the bank.',
+                  },
+                ]
+              : []),
+            {
+              at: payoutAt + (failedOnce ? DAY + 2 * HOUR : 2 * HOUR),
+              action: 'paid',
+              by: null,
+              note: null,
+            },
+          ],
         };
         for (const e of due) e.payoutId = id;
         n += 1;
       }
       payoutAt += 7 * DAY;
     }
+
+    addQueueFixtures(db, start);
     return db;
   }
 
@@ -459,7 +675,10 @@ export class MockEarningsServer {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...this.fresh(), ...(JSON.parse(json) as Partial<Db>) };
+        if (json) {
+          this.db = { ...this.fresh(), ...(JSON.parse(json) as Partial<Db>) };
+          this.journal = new Journal();
+        }
       })
       .catch(() => undefined);
     return this.loaded;
@@ -474,6 +693,7 @@ export class MockEarningsServer {
 
   private async persist() {
     this.version += 1;
+    this.syncLedger();
     await this.options.persistence
       .save(JSON.stringify(this.db))
       .catch(() => logger.warn('Mock earnings could not be saved'));
@@ -482,6 +702,7 @@ export class MockEarningsServer {
   async reset() {
     this.version += 1;
     this.db = this.fresh();
+    this.journal = new Journal();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
   }
@@ -535,17 +756,33 @@ export class MockEarningsServer {
       .sort((a, b) => a.createdAt - b.createdAt);
   }
 
+  /** F13: the verification server owns tiers; without it, the F7 fixture tiers. */
+  private tierOf: (sellerId: string) => number = (id) => this.db.tiers[id] ?? 0;
+  setTierLookup(lookup: (sellerId: string) => number) {
+    this.tierOf = lookup;
+  }
+
   private tierLimitOf(sellerId: string) {
-    if ((this.db.tiers[sellerId] ?? 0) > 0) return null;
+    const tier = this.tierOf(sellerId);
+    const rule = payoutLimitFor(tier);
+    if (!rule) return null;
+    const from = rule.period === 'month' ? lagosMonthStart(this.now()) : 0;
+    // Paid payouts count towards the limit (by the day they were paid).
     const received = this.payoutsOf(sellerId)
-      .filter((p) => p.status === 'paid')
+      .filter((p) => p.status === 'paid' && (p.paidAt ?? p.createdAt) >= from)
       .reduce((total, p) => total + p.amountKobo, 0);
-    return { limit: TIER0_PAYOUT_LIMIT_KOBO, received };
+    return { tier, limit: rule.limitKobo, received, period: rule.period };
+  }
+
+  /** F13 (GET /v1/me/verification): the limit, what counts towards it, and the period. */
+  async payoutLimit(sellerId: string) {
+    await this.ensureLoaded();
+    return this.tierLimitOf(sellerId);
   }
 
   /** Why there is no next payout, or the next payout. */
   private plan(sellerId: string): {
-    next: { date: number; amountKobo: number; entryIds: string[] } | null;
+    next: { date: number; amountKobo: number; entryIds: string[]; notice?: string | null } | null;
     reason: NoPayoutReason | null;
     message: string | null;
   } {
@@ -562,7 +799,9 @@ export class MockEarningsServer {
     if (open?.status === 'frozen') {
       return none(
         'frozen',
-        'A payout couldn’t be completed and is paused. Our team will contact you.',
+        open.frozenBy === 'admin'
+          ? ADMIN_FROZEN_NOTICE
+          : 'A payout couldn’t be completed and is paused. Our team will contact you.',
       );
     }
     if (open) {
@@ -571,6 +810,7 @@ export class MockEarningsServer {
           date: open.retryAt ?? open.scheduledFor,
           amountKobo: open.amountKobo,
           entryIds: open.entryIds,
+          notice: open.paused ? (open.notice ?? PAUSED_NOTICE) : null,
         },
         reason: null,
         message: null,
@@ -590,10 +830,13 @@ export class MockEarningsServer {
     const tier = this.tierLimitOf(sellerId);
     if (tier) {
       const room = tier.limit - tier.received;
+      const upgrade = tier.tier === 0 ? 'Verify your identity' : 'Upgrade to Tier 2 (documents)';
       if (room <= 0) {
         return none(
           'tier_limit',
-          `You’ve received ${naira(tier.limit)} in payouts. Verify your identity to receive more.`,
+          tier.period === 'month'
+            ? `You’ve received ${naira(tier.limit)} this month. ${upgrade} to receive more, or wait until next month.`
+            : `You’ve received ${naira(tier.limit)} in payouts. ${upgrade} to receive more.`,
         );
       }
       // Whole entries only, oldest first, while they fit under the limit.
@@ -608,7 +851,9 @@ export class MockEarningsServer {
       if (heldBack > 0 && this.sum(due) < MINIMUM_PAYOUT_KOBO) {
         return none(
           'tier_limit',
-          `You can receive up to ${naira(tier.limit)} until you verify your identity.`,
+          tier.period === 'month'
+            ? `You can receive up to ${naira(tier.limit)} a month at your level. ${upgrade} to receive more.`
+            : `You can receive up to ${naira(tier.limit)} until you verify your identity.`,
         );
       }
     }
@@ -630,13 +875,31 @@ export class MockEarningsServer {
     };
   }
 
-  /** Failed → retrying → paid / frozen, by the clock. */
+  /** Failed → retrying → paid / frozen, scheduled → paid, by the clock. */
   private async advancePayouts(sellerId: string) {
     let changed = false;
     for (const p of this.payoutsOf(sellerId)) {
-      if (p.status === 'failed' && this.now() >= p.createdAt + HOUR) {
+      const due =
+        (p.status === 'scheduled' && !p.paused && p.scheduledFor <= this.now()) ||
+        (p.status === 'processing' && this.now() >= (p.updatedAt ?? p.createdAt) + HOUR);
+      if (due && !this.db.payoutsDisabled) {
+        p.status = 'paid';
+        p.paidAt = this.now();
+        p.attempts = Math.max(1, p.attempts);
+        this.touch(p, { action: 'paid', by: null, note: null });
+        changed = true;
+        await this.emit({
+          type: 'payout_paid',
+          sellerId,
+          payoutId: p.id,
+          amountKobo: p.amountKobo,
+        });
+        continue;
+      }
+      if (p.status === 'failed' && p.retryAt && this.now() >= p.createdAt + HOUR) {
         p.status = 'retrying';
-        p.reason = `The bank returned the payment: the account is closed or blocked. We’ll try again on ${day(p.retryAt!)}.`;
+        p.reason = `The bank returned the payment: the account is closed or blocked. We’ll try again on ${day(p.retryAt)}.`;
+        this.touch(p, { action: 'retrying', by: null, note: null });
         changed = true;
       }
       if (p.status === 'retrying' && p.retryAt && this.now() >= p.retryAt) {
@@ -649,7 +912,14 @@ export class MockEarningsServer {
           p.status = 'frozen';
           p.reason =
             'Two attempts were returned by the bank. We’ve paused this payout; our team will contact you to fix your bank details.';
+          p.frozenBy = 'system';
         }
+        this.touch(
+          p,
+          p.status === 'paid'
+            ? { action: 'paid', by: null, note: null }
+            : { action: 'frozen', by: null, note: 'The retry was returned too.' },
+        );
         changed = true;
         await this.emit({
           type: p.status === 'paid' ? 'payout_paid' : 'payout_frozen',
@@ -708,6 +978,7 @@ export class MockEarningsServer {
       reference: p.reference,
       account: { bankName: p.bankName, accountNumberMasked: p.accountNumberMasked },
       reason: p.reason,
+      notice: p.notice ?? null,
       attempts: p.attempts,
       createdAt: this.iso(p.createdAt),
     };
@@ -744,14 +1015,18 @@ export class MockEarningsServer {
       available: money(this.sum(available)),
       paidToDate: money(paidToDate),
       nextPayout: plan.next
-        ? { date: this.iso(plan.next.date), amount: money(plan.next.amountKobo) }
+        ? {
+            date: this.iso(plan.next.date),
+            amount: money(plan.next.amountKobo),
+            ...(plan.next.notice ? { notice: plan.next.notice } : {}),
+          }
         : null,
       noPayoutReason: plan.reason,
       noPayoutMessage: plan.message,
       minimumPayout: money(MINIMUM_PAYOUT_KOBO),
       tierLimit: tier
         ? {
-            tier: 0,
+            tier: tier.tier,
             limit: money(tier.limit),
             received: money(tier.received),
             reached: tier.received >= tier.limit,
@@ -1200,6 +1475,403 @@ export class MockEarningsServer {
     return Object.values(this.db.entries).filter((e) => e.order?.id === orderId);
   }
 
+  // ── F12 Part C: ledger projection and the admin payout queue ─────────────
+
+  /** Record what happened to a payout (history, version, time). */
+  private touch(p: PayoutRecord, event: Omit<PayoutHistoryEvent, 'at'>) {
+    p.history = [...(p.history ?? []), { ...event, at: this.now() }];
+    p.version = (p.version ?? 1) + 1;
+    p.updatedAt = this.now();
+  }
+
+  private bucketOf(e: Entry): Bucket {
+    if (e.payoutId && this.db.payouts[e.payoutId]) return 'in_payout';
+    if (e.onHold) return 'held';
+    return e.availableAt <= this.now() ? 'available' : 'pending';
+  }
+
+  /**
+   * Bring the journal up to date with the entries and payouts: one posting per change of state,
+   * each with its own idempotency key, so running this again posts nothing new.
+   */
+  private syncLedger() {
+    const j = this.journal;
+    const signed = (
+      account: LedgerAccountKey,
+      sellerId: string | null,
+      amount: number,
+      side: 'debit' | 'credit',
+    ): LedgerLineRecord => {
+      const pos = side === 'debit' ? amount >= 0 : amount < 0;
+      const a = Math.abs(amount);
+      return { account, sellerId, debit: pos ? a : 0, credit: pos ? 0 : a };
+    };
+    const seller = (b: Exclude<Bucket, 'in_payout'>, sellerId: string) => ({
+      account: BUCKET_ACCOUNT[b],
+      sellerId,
+    });
+    const entries = Object.values(this.db.entries).sort(
+      (a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
+    );
+    for (const e of entries) {
+      const refs = {
+        orderId: e.order?.id ?? null,
+        payoutId: null,
+        adjustmentId: e.adjustmentId ?? null,
+        earningsEntryId: e.id,
+      };
+      let cur = j.entryState.get(e.id);
+      if (!cur) {
+        const first: Exclude<Bucket, 'in_payout'> =
+          e.availableAt <= e.createdAt ? 'available' : 'pending';
+        const lines =
+          e.type === 'adjustment'
+            ? [
+                signed(e.counterAccount ?? 'marketing_budget', null, e.netKobo, 'debit'),
+                signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
+              ]
+            : [
+                signed('payments_clearing', null, e.grossKobo, 'debit'),
+                signed('platform_revenue', null, e.feeKobo, 'credit'),
+                signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
+              ];
+        j.post({
+          at: e.createdAt,
+          kind: e.type,
+          key: e.adjustmentId ? `adjustment:${e.adjustmentId}` : `${e.type}:${e.id}`,
+          description:
+            e.type === 'sale'
+              ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
+              : e.type === 'refund'
+                ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
+                : e.type === 'reversal'
+                  ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
+                  : `Adjustment: ${e.note ?? ''}`.trim(),
+          lines,
+          refs,
+        });
+        cur = first;
+      }
+      const target = this.bucketOf(e);
+      if (cur === target || cur === 'in_payout') {
+        j.entryState.set(e.id, cur);
+        continue;
+      }
+      const n = (k: string) => {
+        let i = 0;
+        while (j.has(`${k}:${e.id}:${i}`)) i++;
+        return `${k}:${e.id}:${i}`;
+      };
+      const move = (
+        from: Exclude<Bucket, 'in_payout'>,
+        to: Exclude<Bucket, 'in_payout'>,
+        kind: 'release' | 'hold' | 'hold_release',
+        at: number,
+        description: string,
+      ) =>
+        j.post({
+          at,
+          kind,
+          key: kind === 'release' ? `release:${e.id}` : n(kind),
+          description,
+          lines: transfer(seller(from, e.sellerId), seller(to, e.sellerId), e.netKobo),
+          refs,
+        });
+      const released = 'Hold period over: available for payout';
+      if (target === 'in_payout') {
+        if (cur === 'pending') move('pending', 'available', 'release', e.availableAt, released);
+        if (cur === 'held') {
+          move('held', 'available', 'hold_release', this.now(), 'Chargeback hold released');
+        }
+      } else if (cur === 'held') {
+        move('held', target, 'hold_release', this.now(), 'Chargeback hold released');
+      } else if (target === 'held') {
+        move(cur, 'held', 'hold', this.now(), 'Held: the buyer’s bank disputed the payment');
+      } else {
+        move(cur, target, 'release', Math.min(e.availableAt, this.now()), released);
+      }
+      j.entryState.set(e.id, target);
+    }
+    const payouts = Object.values(this.db.payouts).sort(
+      (a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
+    );
+    for (const p of payouts) {
+      const refs = { orderId: null, payoutId: p.id, adjustmentId: null, earningsEntryId: null };
+      if (!j.payoutState.get(p.id)) {
+        j.post({
+          at: p.createdAt,
+          kind: 'payout_sent',
+          key: `payout_sent:${p.id}`,
+          description: `Payout ${p.reference} created for ${p.bankName} ${p.accountNumberMasked}`,
+          lines: transfer(
+            { account: 'seller_available', sellerId: p.sellerId },
+            { account: 'payouts_clearing', sellerId: p.sellerId },
+            p.amountKobo,
+          ),
+          refs,
+        });
+        j.payoutState.set(p.id, 'open');
+      }
+      if (p.status === 'paid' && j.payoutState.get(p.id) === 'open') {
+        j.post({
+          at: p.paidAt ?? this.now(),
+          kind: 'payout_paid',
+          key: `payout_paid:${p.id}`,
+          description: `Payout ${p.reference} confirmed by the bank`,
+          lines: transfer(
+            { account: 'payouts_clearing', sellerId: p.sellerId },
+            { account: 'payments_clearing', sellerId: null },
+            p.amountKobo,
+          ),
+          refs,
+        });
+        j.payoutState.set(p.id, 'paid');
+      }
+    }
+    for (const a of this.db.platformAdjustments ?? []) {
+      j.post({
+        at: a.at,
+        kind: 'adjustment',
+        key: `adjustment:${a.id}`,
+        description: `Adjustment: ${a.note}`,
+        lines: [
+          { account: a.debit, sellerId: null, debit: a.amountKobo, credit: 0 },
+          { account: a.credit, sellerId: null, debit: 0, credit: a.amountKobo },
+        ],
+        refs: { orderId: null, payoutId: null, adjustmentId: a.id, earningsEntryId: null },
+      });
+    }
+  }
+
+  /** The journal, up to date (admin ledger explorer, metrics and tests). */
+  async ledger() {
+    await this.ensureLoaded();
+    for (const id of new Set(Object.values(this.db.payouts).map((p) => p.sellerId))) {
+      await this.advancePayouts(id);
+    }
+    this.syncLedger();
+    return this.journal;
+  }
+
+  /** Every seller that has entries or payouts (the explorer's seller filter). */
+  async ledgerSellerIds() {
+    await this.ensureLoaded();
+    return [
+      ...new Set([
+        ...Object.values(this.db.entries).map((e) => e.sellerId),
+        ...Object.values(this.db.payouts).map((p) => p.sellerId),
+      ]),
+    ];
+  }
+
+  /** Every payout, after the clock has moved them on (admin queue). Copies. */
+  async adminPayouts() {
+    await this.ledger();
+    return Object.values(this.db.payouts).map((p) => ({ ...p, history: [...(p.history ?? [])] }));
+  }
+
+  /** One payout and the entries it covers, as the seller sees them (admin detail). */
+  async adminPayout(id: string) {
+    await this.ledger();
+    const p = this.db.payouts[id];
+    if (!p) return null;
+    return {
+      record: { ...p, history: [...(p.history ?? [])] },
+      entries: p.entryIds.map((eid) => this.txView(this.db.entries[eid]!)),
+    };
+  }
+
+  /** Which admin actions fit a payout's state (the role is checked by the admin server). */
+  payoutActionsFor(p: Pick<PayoutRecord, 'status' | 'paused' | 'frozenBy'>) {
+    const open = p.status !== 'paid';
+    return {
+      pause: p.status === 'scheduled' && !p.paused,
+      resume: p.status === 'scheduled' && !!p.paused,
+      retry:
+        p.status === 'failed' ||
+        p.status === 'retrying' ||
+        (p.status === 'frozen' && p.frozenBy !== 'admin'),
+      freeze: open && p.status !== 'frozen',
+      unfreeze: p.status === 'frozen' && p.frozenBy === 'admin',
+    };
+  }
+
+  /**
+   * F12 Part C: pause, resume, retry, freeze or unfreeze. Returns the payout, or the error the
+   * admin server sends (it has already checked the role, reason and version).
+   */
+  async adminPayoutAction(
+    id: string,
+    action: AdminPayoutActionName,
+    by: AdminActor,
+    note: string,
+  ): Promise<
+    { payout: PayoutRecord } | { error: { status: number; code: string; message: string } }
+  > {
+    await this.ledger();
+    const p = this.db.payouts[id];
+    if (!p)
+      return {
+        error: { status: 404, code: 'NOT_FOUND', message: 'We couldn’t find that payout.' },
+      };
+    const allowed = this.payoutActionsFor(p);
+    const invalid = (message: string) => ({
+      error: { status: 409, code: 'INVALID_STATE', message },
+    });
+    if (!allowed[action]) {
+      return invalid(
+        {
+          pause: 'Only a scheduled payout that isn’t paused can be paused.',
+          resume: 'This payout isn’t paused.',
+          retry:
+            'Only a failed or retrying payout, or one frozen after failed attempts, can be retried.',
+          freeze: 'This payout is already paid or frozen.',
+          unfreeze:
+            'Only a payout frozen from the panel can be unfrozen. Use Retry for one frozen after failed attempts.',
+        }[action],
+      );
+    }
+    if (action === 'retry' && this.db.payoutsDisabled) {
+      return {
+        error: {
+          status: 409,
+          code: 'PAYOUTS_DISABLED',
+          message: 'Payouts are switched off (kill switch). Switch them on to retry.',
+        },
+      };
+    }
+    if (action === 'pause') {
+      p.paused = true;
+      p.notice = PAUSED_NOTICE;
+      this.touch(p, { action: 'paused', by, note });
+    } else if (action === 'resume') {
+      p.paused = false;
+      p.notice = null;
+      this.touch(p, { action: 'resumed', by, note });
+    } else if (action === 'freeze') {
+      p.beforeFreeze = { status: p.status, paused: !!p.paused };
+      p.status = 'frozen';
+      p.frozenBy = 'admin';
+      p.notice = ADMIN_FROZEN_NOTICE;
+      this.touch(p, { action: 'frozen', by, note });
+    } else if (action === 'unfreeze') {
+      const before = p.beforeFreeze ?? { status: 'scheduled' as const, paused: false };
+      p.status = before.status;
+      p.paused = before.paused;
+      p.frozenBy = null;
+      p.beforeFreeze = null;
+      p.notice = before.paused ? PAUSED_NOTICE : null;
+      this.touch(p, { action: 'unfrozen', by, note });
+    } else {
+      // retry: the mock bank accepts a manual retry.
+      p.attempts += 1;
+      p.status = 'paid';
+      p.paidAt = this.now();
+      p.frozenBy = null;
+      p.plan = null;
+      p.retryAt = null;
+      p.notice = null;
+      p.reason = 'Paid on a retry by our team.';
+      this.touch(p, { action: 'retried', by, note });
+      this.touch(p, { action: 'paid', by: null, note: null });
+      await this.emit({
+        type: 'payout_paid',
+        sellerId: p.sellerId,
+        payoutId: p.id,
+        amountKobo: p.amountKobo,
+      });
+    }
+    await this.persist();
+    return { payout: { ...p, history: [...(p.history ?? [])] } };
+  }
+
+  /**
+   * F12 Part C: post an approved adjustment, once (idempotent on its id). A seller side becomes
+   * an "Adjustment" entry in their Earnings (available at once, in the next payout). Refuses to
+   * take a seller's available balance below zero.
+   */
+  async applyAdjustment(a: {
+    id: string;
+    debit: { account: LedgerAccountKey; sellerId: string | null };
+    credit: { account: LedgerAccountKey; sellerId: string | null };
+    amountKobo: number;
+    sellerNote: string | null;
+    reason: string;
+  }): Promise<
+    { postingKey: string } | { error: { status: number; code: string; message: string } }
+  > {
+    const j = await this.ledger();
+    const key = `adjustment:${a.id}`;
+    if (j.has(key)) return { postingKey: key };
+    const sellerSide =
+      a.debit.account === 'seller_available'
+        ? { side: 'debit' as const, sellerId: a.debit.sellerId!, other: a.credit.account }
+        : a.credit.account === 'seller_available'
+          ? { side: 'credit' as const, sellerId: a.credit.sellerId!, other: a.debit.account }
+          : null;
+    if (sellerSide) {
+      if (
+        sellerSide.side === 'debit' &&
+        j.balance('seller_available', sellerSide.sellerId) < a.amountKobo
+      ) {
+        return {
+          error: {
+            status: 409,
+            code: 'INSUFFICIENT_BALANCE',
+            message: 'This would take the seller’s available balance below zero.',
+          },
+        };
+      }
+      const net = sellerSide.side === 'credit' ? a.amountKobo : -a.amountKobo;
+      const id = this.id('txn');
+      this.db.entries[id] = {
+        id,
+        sellerId: sellerSide.sellerId,
+        type: 'adjustment',
+        grossKobo: net,
+        feeKobo: 0,
+        netKobo: net,
+        createdAt: this.now(),
+        availableAt: this.now(),
+        payoutId: null,
+        order: null,
+        buyerFirstName: null,
+        note: a.sellerNote ?? 'Adjustment by Nexa',
+        adjustmentId: a.id,
+        counterAccount: sellerSide.other,
+      };
+    } else {
+      this.db.platformAdjustments = [
+        ...(this.db.platformAdjustments ?? []),
+        {
+          id: a.id,
+          debit: a.debit.account,
+          credit: a.credit.account,
+          amountKobo: a.amountKobo,
+          at: this.now(),
+          note: a.reason,
+        },
+      ];
+    }
+    await this.persist();
+    return { postingKey: key };
+  }
+
+  /** F12 Part C metrics: payouts by status now. */
+  async payoutCounts() {
+    await this.ledger();
+    const counts: Record<PayoutStatus, number> = {
+      scheduled: 0,
+      processing: 0,
+      paid: 0,
+      failed: 0,
+      retrying: 0,
+      frozen: 0,
+    };
+    for (const p of Object.values(this.db.payouts)) counts[p.status] += 1;
+    return counts;
+  }
+
   // ── Dev settings tools (not API endpoints) ────────────────────────────────
 
   async advanceDays(days: number) {
@@ -1214,9 +1886,73 @@ export class MockEarningsServer {
     await this.persist();
   }
 
+  /** Admin (F12): a seller's sales count (sale entries). */
+  async salesCountOf(sellerId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.entries).filter(
+      (e) => e.sellerId === sellerId && e.type === 'sale',
+    ).length;
+  }
+
+  /** Admin (F12) only: the payout account incl. the full number, for an audited reveal. */
+  async adminPayoutAccount(sellerId: string) {
+    await this.ensureLoaded();
+    const a = this.db.accounts[sellerId];
+    return a
+      ? { bankName: a.bankName, accountNumber: a.accountNumber, accountName: a.accountName }
+      : null;
+  }
+
+  /** F13 (deletion blockers): a payout that is still on its way, if any. */
+  async openPayout(sellerId: string) {
+    await this.ensureLoaded();
+    await this.advancePayouts(sellerId);
+    const p = this.payoutsOf(sellerId).find((x) =>
+      ['scheduled', 'processing', 'failed', 'retrying', 'frozen'].includes(x.status),
+    );
+    return p ? { id: p.id, amountKobo: p.amountKobo, status: p.status } : null;
+  }
+
   async payoutsDisabled() {
     await this.ensureLoaded();
     return this.db.payoutsDisabled;
+  }
+
+  /**
+   * Tests and Dev settings (F12 Part C): create next week's payout as scheduled (not sent yet),
+   * covering what the summary's next payout says, so the team can pause or freeze it.
+   */
+  async scheduleTestPayout(sellerId: string, inDays = 2) {
+    await this.ensureLoaded();
+    await this.advancePayouts(sellerId);
+    const plan = this.plan(sellerId);
+    const account = this.db.accounts[sellerId];
+    if (!plan.next || !account) return null;
+    const id = this.id('pyt');
+    const p: PayoutRecord = {
+      id,
+      sellerId,
+      status: 'scheduled',
+      amountKobo: plan.next.amountKobo,
+      entryIds: plan.next.entryIds,
+      scheduledFor: this.now() + inDays * DAY,
+      paidAt: null,
+      reference: `NXP-${id.slice(4).toUpperCase()}`,
+      bankName: account.bankName,
+      accountNumberMasked: maskAccount(account.accountNumber),
+      reason: null,
+      attempts: 0,
+      createdAt: this.now(),
+      plan: null,
+      retryAt: null,
+      history: [{ at: this.now(), action: 'created', by: null, note: null }],
+      version: 1,
+      updatedAt: this.now(),
+    };
+    this.db.payouts[id] = p;
+    for (const eid of p.entryIds) this.db.entries[eid]!.payoutId = id;
+    await this.persist();
+    return this.payoutView(p);
   }
 
   /**
@@ -1267,6 +2003,20 @@ export class MockEarningsServer {
             ? 'retry_succeeds'
             : 'retry_fails',
       retryAt: outcome === 'paid' ? null : this.now() + DAY,
+      history: [
+        { at: this.now(), action: 'created', by: null, note: null },
+        { at: this.now(), action: 'sent', by: null, note: null },
+        outcome === 'paid'
+          ? { at: this.now(), action: 'paid', by: null, note: null }
+          : {
+              at: this.now(),
+              action: 'returned',
+              by: null,
+              note: 'The bank returned the payment: the account is closed or blocked.',
+            },
+      ],
+      version: 1,
+      updatedAt: this.now(),
     };
     this.db.payouts[id] = p;
     for (const eid of p.entryIds) this.db.entries[eid]!.payoutId = id;
@@ -1290,6 +2040,22 @@ export class MockEarningsServer {
         .filter((p) => p.status === 'paid')
         .reduce((t, p) => t + p.amountKobo, 0),
     };
+  }
+
+  /** Tests (F13): give a seller a payout account without the resolve/step-up flow. */
+  async addTestAccount(sellerId: string, accountName: string) {
+    await this.ensureLoaded();
+    const bank = bankFixtures[0]!;
+    this.db.accounts[sellerId] = {
+      bankCode: bank.code,
+      bankName: bank.name,
+      accountName,
+      accountNumber: '0123456789',
+      verifiedAt: this.now(),
+      payoutsHeldUntil: null,
+      changes: [],
+    };
+    await this.persist();
   }
 
   /** Tests: add a sale for a seller (the consistency property test). */

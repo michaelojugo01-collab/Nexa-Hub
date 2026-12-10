@@ -42,6 +42,10 @@ export interface paths {
      * @description At most 5 wrong attempts per challenge; the 6th attempt is refused with OTP_LOCKED and the
      *     user must request a new code. On success returns a 15-minute access token and a rotating
      *     refresh token bound to `deviceId`. `isNewUser` is true when this created the account.
+     *     PROPOSED (F13): when the phone has no account yet, the answer is 409
+     *     ACCEPTANCE_REQUIRED with the documents in `details.documents` and the challenge stays
+     *     valid; the app shows the tick-box and sends the same request with `acceptances`.
+     *     Nobody learns whether a number has an account before proving the code.
      */
     post: operations['verifyOtp'];
     delete?: never;
@@ -106,8 +110,10 @@ export interface paths {
      * Delete the signed-in user's account (proposed)
      * @description PROPOSED — not in the spec's endpoint list (see docs/decisions.md).
      *     Deactivates the account and signs out every device immediately. Permanent deletion
-     *     happens 30 days later; signing in again before then cancels it. Records the law requires
-     *     us to keep (orders, ledger) are retained.
+     *     happens 30 days later. Records the law requires us to keep (orders, ledger) are retained.
+     *     F13 (proposed): needs `X-Step-Up-Token` (OTP step-up) and no blockers (GET
+     *     /v1/me/deletion); signing in during the waiting period no longer cancels on its own,
+     *     POST /v1/me/deletion/cancel does.
      */
     delete: operations['deleteMe'];
     options?: never;
@@ -133,6 +139,8 @@ export interface paths {
      * Upgrade the signed-in buyer to a seller
      * @description One tap, no approval, no re-login. Idempotent: calling it again returns the same user.
      *     The current access token stays valid; roles are always read from the returned user.
+     *     PROPOSED (F13): the Seller agreement and the Prohibited items policy must be accepted,
+     *     here (`acceptances`) or earlier; otherwise 409 ACCEPTANCE_REQUIRED.
      */
     post: operations['becomeSeller'];
     delete?: never;
@@ -176,10 +184,271 @@ export interface paths {
     put?: never;
     /**
      * Request a copy of the user's data (proposed)
-     * @description PROPOSED. Queues an export; the user is emailed a download link when it is ready.
-     *     Idempotent while a request is pending.
+     * @description PROPOSED. Queues an export: pending, then ready with a short-lived link (F13: 15
+     *     minutes), then expired. A new request while one is pending is EXPORT_IN_PROGRESS.
      */
     post: operations['requestDataExport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/documents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The legal documents and their current versions (proposed, F13)
+     * @description PROPOSED (F13). Public (sign-up shows them before there is an account). With a token,
+     *     `acceptedVersion` is the version this user last accepted. `draft` stays true until the
+     *     lawyer has reviewed the text: the app shows a "DRAFT, pending legal review" banner.
+     */
+    get: operations['listLegalDocuments'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/documents/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One legal document, its text and version (proposed, F13)
+     * @description PROPOSED (F13). Public. The text is structured (headings and paragraphs) so the app
+     *     renders it without a Markdown library; the app never has its own legal text.
+     *     `changeSummary` says in a few lines what changed from the previous version.
+     */
+    get: operations['getLegalDocument'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/required': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Documents this user still has to accept (proposed, F13)
+     * @description PROPOSED (F13). Empty when everything is accepted. When not empty the app shows a
+     *     blocking screen (Accept, or Sign out). The server also refuses actions that need a
+     *     document (becoming a seller, creating a store) with ACCEPTANCE_REQUIRED.
+     */
+    get: operations['getRequiredLegal'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/legal/acceptances': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** This user's acceptance record (proposed, F13) */
+    get: operations['listMyLegalAcceptances'];
+    put?: never;
+    /**
+     * Record that the user accepted documents (proposed, F13)
+     * @description PROPOSED (F13). The server records the time and the device (from the session); the app
+     *     sends the versions it showed and its own version. An old version is refused with
+     *     ACCEPTANCE_REQUIRED and the current versions in `details.documents`.
+     */
+    post: operations['acceptLegalDocuments'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/consents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Optional consents (proposed, F13)
+     * @description PROPOSED (F13). Only optional uses of data; everything needed to run the service is
+     *     covered by the Terms and Privacy policy. The server sends each consent's text.
+     */
+    get: operations['getConsents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Turn optional consents on or off (proposed, F13) */
+    patch: operations['updateConsents'];
+    trace?: never;
+  };
+  '/v1/me/verification': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My identity tier, payout limit and checks (proposed, F13)
+     * @description PROPOSED (F13). The server decides the tier, the limit, what counts towards it and what
+     *     the next tier needs. `limit.progressPercent` is the server's; the app does no maths.
+     *     The BVN or NIN is only ever returned masked.
+     */
+    get: operations['getVerification'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/tier1': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check a BVN or NIN (proposed, F13)
+     * @description PROPOSED (F13). The server sends the number and date of birth to the identity vendor
+     *     (behind one IdentityVerifier interface) and compares the name with the profile and the
+     *     payout account. The number is never stored by the app and never returned in full.
+     *     A limited number of failed attempts per day (KYC_ATTEMPTS_EXCEEDED, with
+     *     `details.retryAt`). A vendor outage does not count as an attempt.
+     */
+    post: operations['startTier1Verification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/documents/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pre-signed upload for a Tier 2 document (proposed, F13)
+     * @description PROPOSED (F13). Same pattern as store images: the app PUTs the file to `uploadUrl`, then
+     *     attaches it with POST /v1/me/verification/documents. JPEG, PNG or PDF, up to 10 MB.
+     *     Files are private: only the KYC reviewers open them, through audited signed URLs.
+     */
+    post: operations['requestVerificationUpload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/documents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Attach an uploaded Tier 2 document (proposed, F13)
+     * @description PROPOSED (F13). Replaces an earlier upload of the same kind (unless approved).
+     */
+    post: operations['attachVerificationDocument'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/verification/tier2': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the Tier 2 documents for review (proposed, F13)
+     * @description PROPOSED (F13). Every required document must be attached. A person reviews them.
+     */
+    post: operations['submitTier2Verification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/deletion': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What deleting the account means, and what blocks it (proposed, F13)
+     * @description PROPOSED (F13). `blockers` must all be cleared before DELETE /v1/me is accepted (open
+     *     orders, open disputes, unpaid earnings, a pending payout). `scheduled` is set during
+     *     the waiting period.
+     */
+    get: operations['getDeletion'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/deletion/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a scheduled deletion (proposed, F13)
+     * @description PROPOSED (F13). Signing in during the waiting period no longer cancels on its own.
+     */
+    post: operations['cancelDeletion'];
     delete?: never;
     options?: never;
     head?: never;
@@ -598,7 +867,10 @@ export interface paths {
      * Publish a draft
      * @description Refused until the main content is ready (file asset ready, or a valid link), the cover
      *     is set, the price is at least ₦100, and — for types that need it — the rights
-     *     declaration is recorded. Flagged listings go to pending_review instead of live.
+     *     declaration is recorded. A listing whose category is on the prohibited list now is
+     *     refused (409 PROHIBITED_CATEGORY), even if the draft was saved before. A screening
+     *     keyword in the title or description sends it to pending_review (the moderation queue,
+     *     F12) instead of live.
      */
     post: operations['publishProduct'];
     delete?: never;
@@ -2259,6 +2531,1227 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/flags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Feature flags for the app (proposed)
+     * @description PROPOSED (F12). The release-module flags the admin panel controls. The app keeps its
+     *     built-in defaults as the fallback (offline, older server) and Dev settings overrides
+     *     still win in development builds. Public: no personal data, same answer for everyone.
+     */
+    get: operations['getAppFlags'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/auth/sign-in': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin sign-in, step 1 of 2 (proposed)
+     * @description PROPOSED. Email and password. Never starts a session on its own: the answer is a
+     *     2-step challenge. The `twoStepToken` is only good for POST /admin/v1/auth/two-step;
+     *     used anywhere else it gets TWO_STEP_REQUIRED.
+     */
+    post: operations['adminSignIn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/auth/two-step': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Admin sign-in, step 2 of 2 (proposed)
+     * @description PROPOSED. The 6-digit code from the admin's authenticator app. Starts a session that
+     *     ends after 15 minutes without a request (SESSION_EXPIRED) and after 12 hours in any
+     *     case. The real backend keeps the session in an httpOnly cookie; the panel stores no
+     *     secrets.
+     */
+    post: operations['adminTwoStep'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/auth/sign-out': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** End the admin session (proposed) */
+    post: operations['adminSignOut'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The signed-in admin, their role, sections and permissions (proposed)
+     * @description PROPOSED. `sections` and `permissions` only decide what the panel SHOWS. The server
+     *     checks the role on every call and answers FORBIDDEN_ROLE when it is not allowed.
+     */
+    get: operations['getAdminMe'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Global search across the sections the admin can open (proposed) */
+    get: operations['adminSearch'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Users and sellers
+     * @description Personal data is masked. `total` is the number of matches (server count).
+     *     Every role can list users; what they can do with them differs (see AdminMe).
+     */
+    get: operations['adminListUsers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    /** One user or seller (masked) */
+    get: operations['adminGetUser'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}/restrict': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restrict a user (can buy and read, cannot sell, publish or message) */
+    post: operations['adminRestrictUser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}/suspend': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Suspend a user (signed out everywhere, store and products hidden)
+     * @description Purchases already made stay in buyers' libraries; money already earned stays in the
+     *     ledger and payouts follow the finance team's decisions.
+     */
+    post: operations['adminSuspendUser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}/reinstate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Lift a restriction or suspension
+     * @description Needs the same permission as the status being lifted.
+     */
+    post: operations['adminReinstateUser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}/reveal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reveal one masked field, with a reason (proposed)
+     * @description PROPOSED. Audited. Support and moderators cannot reveal anything; finance and
+     *     super-admins can reveal phone, email and bank account. The panel shows the value
+     *     for `expiresAt` only and never caches or logs it.
+     */
+    post: operations['adminRevealUserField'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/flags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Feature flags (release modules) */
+    get: operations['adminListFlags'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/flags/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Turn a flag on or off (super-admin) */
+    patch: operations['adminUpdateFlag'];
+    trace?: never;
+  };
+  '/admin/v1/kill-switches': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Emergency switches
+     * @description checkout, payouts and sign-ups are the spec's (go/no-go item 7); publishing and
+     *     uploads are proposed (F12 brief).
+     */
+    get: operations['adminListKillSwitches'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kill-switches/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: components['schemas']['KillSwitchKey'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Switch a feature off or back on
+     * @description Takes effect on the next request. checkout → CHECKOUT_DISABLED, payouts →
+     *     PAYOUTS_DISABLED and no new payout runs, signups → SIGNUPS_DISABLED for new accounts
+     *     (existing users still sign in), publishing → PUBLISHING_DISABLED, uploads →
+     *     UPLOADS_DISABLED. Who may flip which switch: see AdminMe.permissions.
+     */
+    put: operations['adminSetKillSwitch'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/audit-log': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The audit log, newest first (proposed)
+     * @description PROPOSED. Append-only: there are no endpoints to edit or delete entries. Super-admins
+     *     see every entry; other roles see their own.
+     */
+    get: operations['adminListAuditLog'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/exports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * CSV export of a table, with the same filters (proposed)
+     * @description PROPOSED. Audited (who, which table, which filters, how many rows). Personal data stays
+     *     masked in exports. At most 10,000 rows.
+     */
+    post: operations['adminCreateExport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/moderation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Moderation queue (listings waiting for review)
+     * @description Listings in `pending_review`: a screening keyword matched, a report was sent here, or
+     *     their category was added to the prohibited list. Oldest first by default.
+     */
+    get: operations['adminListModeration'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/moderation/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One listing in the queue */
+    get: operations['adminGetModerationItem'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/moderation/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a listing (it goes live)
+     * @description A listing in a prohibited category can't be approved (PROHIBITED_CATEGORY): reject it.
+     */
+    post: operations['adminApproveListing'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/moderation/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject a listing (back to unpublished, with a note for the seller)
+     * @description The listing goes back to `unpublished` and the seller sees `sellerNote` on it
+     *     (OwnProduct.review). They can fix it and publish again, which is screened again.
+     */
+    post: operations['adminRejectListing'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reports from users (products and chat) (proposed) */
+    get: operations['adminListReports'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One report (proposed)
+     * @description For chat, only the reported message is shown, never the conversation.
+     */
+    get: operations['adminGetReport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reports/{id}/resolve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Act on a report (proposed)
+     * @description dismiss and send_to_moderation are triage (support can); unpublish_product and
+     *     restrict_user need reports.act. The reporter's report becomes `resolved` (dismissed
+     *     or acted on) or `reviewing` (sent to moderation).
+     */
+    post: operations['adminResolveReport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/prohibited-categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Prohibited categories (proposed) */
+    get: operations['adminListProhibitedCategories'];
+    put?: never;
+    /**
+     * Prohibit a category (proposed)
+     * @description From now on the category is refused at listing and at publish (PROHIBITED_CATEGORY).
+     *     Listings already live in it are sent to the moderation queue (source category_change),
+     *     not taken down automatically.
+     */
+    post: operations['adminAddProhibitedCategory'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/prohibited-categories/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Retire or restore a prohibited category (proposed) */
+    patch: operations['adminUpdateProhibitedCategory'];
+    trace?: never;
+  };
+  '/admin/v1/lists/keywords': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Screening keywords (proposed) */
+    get: operations['adminListKeywords'];
+    put?: never;
+    /**
+     * Add a screening keyword (proposed)
+     * @description A whole-word, case-insensitive match in a title or description sends the listing to
+     *     review at publish. Existing listings are not re-screened.
+     */
+    post: operations['adminAddKeyword'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/keywords/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Retire or restore a screening keyword (proposed) */
+    patch: operations['adminUpdateKeyword'];
+    trace?: never;
+  };
+  '/admin/v1/lists/reserved-names': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Reserved names (usernames and store links) (proposed) */
+    get: operations['adminListReservedNames'];
+    put?: never;
+    /**
+     * Reserve a name (proposed)
+     * @description Nobody can take it as a username or store link (already-taken names stay).
+     */
+    post: operations['adminAddReservedName'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/lists/reserved-names/{name}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Stop reserving a name (proposed) */
+    delete: operations['adminRemoveReservedName'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/name-claims': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Claims for reserved names (proposed) */
+    get: operations['adminListNameClaims'];
+    put?: never;
+    /**
+     * File a claim for a reserved name on someone's behalf (proposed)
+     * @description Support files it after the person gets in touch (there is no claim screen in the app).
+     *     A moderator or super-admin decides.
+     */
+    post: operations['adminFileNameClaim'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/name-claims/{id}/decide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or reject a claim (proposed)
+     * @description Approving holds the name for the claimant: only they can take it as their username or
+     *     store link. Someone other than the person who filed it decides
+     *     (SELF_APPROVAL_NOT_ALLOWED).
+     */
+    post: operations['adminDecideNameClaim'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Disputes console (refund requests and chargebacks) */
+    get: operations['adminListDisputes'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One dispute with its timeline and internal notes */
+    get: operations['adminGetDispute'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes/{id}/notes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a note (internal, or on the timeline buyer and seller see)
+     * @description The note is the reason in the audit log (10–500 characters).
+     */
+    post: operations['adminAddDisputeNote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * KYC review queue (proposed, F13)
+     * @description PROPOSED (F13). Manual-review Tier 1 checks and Tier 2 document cases. Finance and
+     *     super-admin (`kyc.view`). Numbers are masked.
+     */
+    get: operations['adminListKyc'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One KYC case (proposed, F13) */
+    get: operations['adminGetKyc'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a KYC case (proposed, F13)
+     * @description PROPOSED (F13). `kyc.decide`. The seller's tier goes up at once. Audited.
+     */
+    post: operations['adminApproveKyc'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Reject a KYC case with a note the seller sees (proposed, F13) */
+    post: operations['adminRejectKyc'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/documents/{documentId}/url': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A short-lived signed URL to open a KYC document (proposed, F13)
+     * @description PROPOSED (F13). `kyc.view` and a reason. Audited (`kyc.document_open`). 5 minutes.
+     */
+    post: operations['adminKycDocumentUrl'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/kyc/{id}/reveal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reveal the full BVN or NIN for 60 seconds (proposed, F13)
+     * @description PROPOSED (F13). `kyc.reveal` and a reason. Audited; the value is never logged.
+     */
+    post: operations['adminKycReveal'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/disputes/{id}/decide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide a refund request (refund or no refund; Nexa's decision is final)
+     * @description Only refund requests that aren't final, approved or refunding (`can.decide`). The
+     *     amount is always the full price; the server starts the refund and reverses the
+     *     ledger (F8). `note` is shown to buyer and seller; `reason` goes in the audit log.
+     */
+    post: operations['adminDecideDispute'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/payouts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Payout queue (F12 Part C)
+     * @description Spec endpoint (`/admin/v1/payouts`). `payouts.view` (support, finance, super-admin).
+     *     Newest scheduled first unless `sort` says otherwise. Bank accounts are masked.
+     */
+    get: operations['adminListPayouts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/payouts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One payout with what it covers and its history (F12 Part C) */
+    get: operations['adminGetPayout'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/payouts/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pause, resume, retry, freeze or unfreeze a payout (F12 Part C)
+     * @description Spec: "payout queue with pause, retry and freeze". `payouts.act` for pause, resume and
+     *     retry; `payouts.freeze` for freeze and unfreeze (finance, super-admin). Reason and
+     *     `expectedVersion` required; audited. Pause: a scheduled payout waits (the seller sees
+     *     the server's `notice`). Retry: a failed, retrying or frozen-after-failures payout is
+     *     sent again now (409 PAYOUTS_DISABLED while the payouts kill switch is off). Freeze:
+     *     anything not paid yet stops, retries included, until unfrozen. Unfreeze: only a payout
+     *     an admin froze; it goes back to where it was. INVALID_STATE when the action doesn't fit
+     *     the payout's state.
+     */
+    post: operations['adminPayoutAction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ledger/accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ledger account balances (F12 Part C)
+     * @description Spec endpoint (`/admin/v1/ledger`). `ledger.view` (finance, super-admin). Read only:
+     *     the panel never edits the ledger. With `sellerId`, the balances of that seller's
+     *     accounts (seller pending, seller available, escrow hold, payouts clearing).
+     */
+    get: operations['adminLedgerAccounts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ledger/entries': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ledger postings, newest first (F12 Part C)
+     * @description `ledger.view`. Every posting balances (debits = credits). With `account` (and
+     *     `sellerId` for a seller account), each posting carries `balanceAfter` for that account,
+     *     so a balance can be explained from the entries alone.
+     */
+    get: operations['adminLedgerEntries'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ledger/entries/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One ledger posting (F12 Part C) */
+    get: operations['adminLedgerEntry'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Manual ledger adjustments (proposed, F12 Part C)
+     * @description PROPOSED. `adjustments.propose` or `adjustments.approve`. Newest first.
+     */
+    get: operations['adminListAdjustments'];
+    put?: never;
+    /**
+     * Propose a manual ledger adjustment (proposed, F12 Part C)
+     * @description PROPOSED. Spec: "Two-person approval for manual ledger adjustments". `adjustments.propose`
+     *     (finance, super-admin). Nothing is posted until a different admin approves. One side
+     *     may be a seller's available balance (the seller then sees an "Adjustment" line with
+     *     `sellerNote`); the other side is a platform account. Seller pending, escrow hold and
+     *     payouts clearing are never adjusted by hand. ADJUSTMENT_NOT_ALLOWED (400) for any other
+     *     pair. Same `idempotencyKey` = the same proposal. Expires after 7 days.
+     */
+    post: operations['adminProposeAdjustment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/adjustments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One adjustment (proposed, F12 Part C) */
+    get: operations['adminGetAdjustment'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/adjustments/{id}/{decision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or reject an adjustment (proposed, F12 Part C)
+     * @description PROPOSED. `adjustments.approve`. Never by the admin who proposed it
+     *     (SELF_APPROVAL_NOT_ALLOWED). Above ₦500,000 only a super-admin approves (FORBIDDEN_ROLE).
+     *     Approving posts one balanced ledger entry (idempotent: a repeated approval never posts
+     *     twice). INSUFFICIENT_BALANCE (409) if it would take a seller's available balance below
+     *     zero; INVALID_STATE if it expired.
+     */
+    post: operations['adminDecideAdjustment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/featured': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Featured slots on Home (F12 Part C)
+     * @description Spec endpoint (`/admin/v1/featured`; R10 "Admin can schedule and remove featured
+     *     items"). `featured.view` (moderator, super-admin). Live first, then scheduled, then
+     *     ended and removed.
+     */
+    get: operations['adminListFeatured'];
+    put?: never;
+    /**
+     * Schedule a product into a featured position (F12 Part C)
+     * @description `featured.edit`. Only a public, live product; at most 30 days; one product per position
+     *     at a time and a product in one position at a time (INVALID_STATE otherwise). Reason
+     *     required; audited.
+     */
+    post: operations['adminCreateFeatured'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/featured/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a featured slot early (F12 Part C)
+     * @description `featured.edit`. Reason and `expectedVersion`; audited. The slot is kept as removed.
+     */
+    delete: operations['adminRemoveFeatured'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/metrics': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Platform metrics (proposed, F12 Part C)
+     * @description PROPOSED (spec: "platform metrics"). `metrics.view` (every role). Every figure is the
+     *     server's. Money comes from the ledger; counts are counts. Lagos calendar days.
+     */
+    get: operations['adminMetrics'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/admin-users': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Admin accounts (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage` (super-admin).
+     */
+    get: operations['adminListAdminUsers'];
+    put?: never;
+    /**
+     * Add an admin (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage`. The new admin sets a password and two-step on first
+     *     sign-in (an invitation; the mock uses the mock password and code). Audited.
+     */
+    post: operations['adminCreateAdminUser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/admin-users/{id}/role': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change an admin's role (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage`. Never your own (SELF_CHANGE_NOT_ALLOWED); the last
+     *     active super-admin keeps the role (INVALID_STATE). Their open sessions end. Audited.
+     */
+    post: operations['adminChangeAdminRole'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/admin-users/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Disable, enable or reset an admin's two-step (proposed, F12 Part C)
+     * @description PROPOSED. `admin_users.manage`. Never yourself (SELF_CHANGE_NOT_ALLOWED); the last
+     *     active super-admin can't be disabled (INVALID_STATE). Disabling and resetting two-step
+     *     end their sessions. Audited.
+     */
+    post: operations['adminAdminUserAction'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2273,6 +3766,15 @@ export interface components {
        *     ALREADY_OWNED → `entitlementId`; REFUND_ALREADY_REQUESTED → `disputeId`.
        */
       details?: {
+        /** @description ACCEPTANCE_REQUIRED (F13) — what to accept. */
+        documents?: components['schemas']['LegalDocumentSummary'][];
+        /** @description DELETION_BLOCKED (F13). */
+        blockers?: components['schemas']['DeletionBlocker'][];
+        /**
+         * Format: date-time
+         * @description KYC_ATTEMPTS_EXCEEDED (F13) — when to try again.
+         */
+        retryAt?: string;
         disputeId?: string;
         currentPrice?: components['schemas']['Money'];
         entitlementId?: string;
@@ -2830,6 +4332,8 @@ export interface components {
       createdAt: string;
       /** Format: date-time */
       updatedAt: string;
+      /** @description Moderation (F12), owner only. Null when it was never held for review. */
+      review: components['schemas']['ProductReview'] | null;
     };
     OwnProductPage: {
       data: components['schemas']['OwnProduct'][];
@@ -3210,6 +4714,10 @@ export interface components {
       data: components['schemas']['SearchSuggestion'][];
       nextCursor: null;
     };
+    /**
+     * @description F13 (proposed): `deletesAt` is set while the account is in the deletion waiting period
+     *     (the app shows a banner with Cancel deletion).
+     */
     Me: {
       id: string;
       /** @description Null until the user picks one during onboarding. */
@@ -3230,6 +4738,11 @@ export interface components {
       store: components['schemas']['StoreSummary'] | null;
       /** Format: date-time */
       createdAt: string;
+      /**
+       * Format: date-time
+       * @description PROPOSED (F13). Set during the deletion waiting period.
+       */
+      deletesAt?: string | null;
     };
     /**
      * @description 3–20 characters, starts with a letter, lowercase a–z, 0–9 and underscore.
@@ -3281,6 +4794,12 @@ export interface components {
       code: string;
       /** @description Random ID generated once per install and kept in secure storage. */
       deviceId: string;
+      /**
+       * @description PROPOSED (F13). New accounts only: the Terms and Privacy policy versions the user
+       *     ticked. Ignored for existing accounts.
+       */
+      acceptances?: components['schemas']['LegalAcceptanceItem'][];
+      appVersion?: string;
     };
     TokenPair: {
       /** @description Valid for 15 minutes. */
@@ -3322,9 +4841,18 @@ export interface components {
     };
     DataExport: {
       /** @enum {string} */
-      status: 'none' | 'requested' | 'ready';
+      status: 'none' | 'pending' | 'ready' | 'expired';
       /** Format: date-time */
       requestedAt: string | null;
+      /** Format: date-time */
+      readyAt: string | null;
+      /**
+       * Format: uri
+       * @description Only while ready. Short-lived; never stored by the app.
+       */
+      url: string | null;
+      /** Format: date-time */
+      expiresAt: string | null;
     };
     Category: {
       id: string;
@@ -4202,6 +5730,8 @@ export interface components {
         /** Format: date-time */
         date: string;
         amount: components['schemas']['Money'];
+        /** @description F12 Part C. The server's words when the team paused this payout. */
+        notice?: string | null;
       } | null;
       noPayoutReason: components['schemas']['NoPayoutReason'] | null;
       /** @description Plain words from the server, e.g. "Payouts start at ₦1,000." */
@@ -4337,6 +5867,11 @@ export interface components {
       };
       /** @description Plain words for failed, retrying and frozen payouts. */
       reason: string | null;
+      /**
+       * @description F12 Part C. The server's words when the team paused or froze this payout (e.g.
+       *     "We're checking this payout before we send it."). Shown as is.
+       */
+      notice?: string | null;
       attempts: number;
       /** Format: date-time */
       createdAt: string;
@@ -4365,8 +5900,1364 @@ export interface components {
       /** Format: date-time */
       expiresAt: string;
     };
+    AppFlags: {
+      flags: {
+        [key: string]: boolean;
+      };
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /** @enum {string} */
+    AdminRole: 'support' | 'finance' | 'moderator' | 'super_admin';
+    /**
+     * @description Panel sections. The panel shows the ones it knows, in this order, and skips unknown
+     *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
+     *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
+     *     admin_users (metrics are on home; `metrics` is reserved).
+     * @enum {string}
+     */
+    AdminSection:
+      | 'home'
+      | 'users'
+      | 'moderation'
+      | 'reports'
+      | 'lists'
+      | 'disputes'
+      | 'kyc'
+      | 'payouts'
+      | 'ledger'
+      | 'adjustments'
+      | 'featured'
+      | 'metrics'
+      | 'flags'
+      | 'kill_switches'
+      | 'audit_log'
+      | 'admin_users';
+    /**
+     * @description What the role may do. Display only; the server checks every call.
+     * @enum {string}
+     */
+    AdminPermission:
+      | 'users.view'
+      | 'users.restrict'
+      | 'users.suspend'
+      | 'users.reveal_contact'
+      | 'users.reveal_bank'
+      | 'flags.view'
+      | 'flags.edit'
+      | 'kill_switches.view'
+      | 'kill_switches.checkout'
+      | 'kill_switches.payouts'
+      | 'kill_switches.signups'
+      | 'kill_switches.publishing'
+      | 'kill_switches.uploads'
+      | 'audit.view_own'
+      | 'audit.view_all'
+      | 'exports.create'
+      | 'moderation.view'
+      | 'moderation.decide'
+      | 'reports.view'
+      | 'reports.triage'
+      | 'reports.act'
+      | 'lists.view'
+      | 'lists.edit'
+      | 'name_claims.file'
+      | 'name_claims.decide'
+      | 'disputes.view'
+      | 'disputes.note'
+      | 'disputes.decide'
+      | 'kyc.view'
+      | 'kyc.decide'
+      | 'kyc.reveal'
+      | 'payouts.view'
+      | 'payouts.act'
+      | 'payouts.freeze'
+      | 'ledger.view'
+      | 'adjustments.propose'
+      | 'adjustments.approve'
+      | 'featured.view'
+      | 'featured.edit'
+      | 'metrics.view'
+      | 'admin_users.manage';
+    AdminActor: {
+      id: string;
+      name: string;
+      role: components['schemas']['AdminRole'];
+    };
+    AdminSignInRequest: {
+      /** Format: email */
+      email: string;
+      password: string;
+    };
+    AdminTwoStepChallenge: {
+      twoStepToken: string;
+      /** @enum {string} */
+      method: 'authenticator';
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    AdminTwoStepRequest: {
+      twoStepToken: string;
+      code: string;
+    };
+    AdminSession: {
+      /**
+       * @description Mock and development only. The real backend uses an httpOnly cookie and leaves
+       *     this empty.
+       */
+      accessToken: string;
+      /**
+       * @description The session ends after this long without a request (900 = 15 minutes).
+       * @example 900
+       */
+      idleTimeoutSec: number;
+      /**
+       * Format: date-time
+       * @description Absolute end of the session, whatever the activity.
+       */
+      expiresAt: string;
+      admin: components['schemas']['AdminMe'];
+    };
+    AdminMe: {
+      id: string;
+      name: string;
+      email: string;
+      role: components['schemas']['AdminRole'];
+      sections: components['schemas']['AdminSection'][];
+      permissions: components['schemas']['AdminPermission'][];
+      idleTimeoutSec: number;
+      /** @enum {string} */
+      environment: 'mock' | 'staging' | 'production';
+    };
+    AdminSearchResult: {
+      /** @enum {string} */
+      kind: 'user' | 'store' | 'product' | 'order';
+      /** @description For a store, the owner's user id (stores open the owner's page). */
+      id: string;
+      /**
+       * @description Where the panel goes (server's choice): a product opens its moderation item if it
+       *     has one, else its seller; an order opens its dispute if it has one, else its buyer.
+       */
+      opens: {
+        /** @enum {string} */
+        section: 'users' | 'moderation' | 'disputes';
+        id: string;
+      };
+      label: string;
+      /** @description Masked context, e.g. "Seller · @adaeze · •••• 4567". */
+      detail: string;
+    };
+    AdminSearchResults: {
+      data: components['schemas']['AdminSearchResult'][];
+    };
+    /** @description Personal data, masked. Reveal with POST /admin/v1/users/{id}/reveal. */
+    MaskedField: {
+      /** @example +234 ••• ••• 4567 */
+      masked: string;
+    };
+    /** @enum {string} */
+    AdminUserStatus: 'active' | 'restricted' | 'suspended';
+    AdminStoreRef: {
+      id: string;
+      name: string;
+      slug: string;
+    };
+    AdminUserSummary: {
+      id: string;
+      displayName: string | null;
+      username: string | null;
+      phone: components['schemas']['MaskedField'] | null;
+      email: components['schemas']['MaskedField'] | null;
+      roles: components['schemas']['Role'][];
+      status: components['schemas']['AdminUserStatus'];
+      store: components['schemas']['AdminStoreRef'] | null;
+      /** Format: date-time */
+      joinedAt: string;
+      /** Format: date-time */
+      lastActiveAt: string | null;
+      /** @description Paid orders as a buyer (server count). */
+      ordersCount: number;
+      /** @description Paid sales as a seller (server count). */
+      salesCount: number;
+      /** @description Send back as expectedVersion with any change (STALE_VERSION otherwise). */
+      version: number;
+    };
+    AdminStatusChange: {
+      status: components['schemas']['AdminUserStatus'];
+      reason: string;
+      by: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      at: string;
+    };
+    /** @enum {string} */
+    LegalDocumentId: 'terms' | 'privacy' | 'seller_agreement' | 'prohibited_items';
+    LegalDocumentSummary: {
+      id: components['schemas']['LegalDocumentId'];
+      title: string;
+      version: number;
+      /** Format: date */
+      effectiveDate: string;
+      /** @description True until the lawyer has reviewed it. Show "DRAFT, pending legal review". */
+      draft: boolean;
+      /** @description The version this user last accepted (null when signed out or never). */
+      acceptedVersion: number | null;
+      /** Format: date-time */
+      acceptedAt: string | null;
+    };
+    LegalDocumentList: {
+      data: components['schemas']['LegalDocumentSummary'][];
+    };
+    LegalSection: {
+      heading: string | null;
+      paragraphs: string[];
+    };
+    LegalDocument: {
+      id: components['schemas']['LegalDocumentId'];
+      title: string;
+      version: number;
+      /** Format: date */
+      effectiveDate: string;
+      draft: boolean;
+      /** @description What changed from the previous version (null for version 1). */
+      changeSummary: string | null;
+      sections: components['schemas']['LegalSection'][];
+    };
+    LegalRequirement: {
+      /** @enum {string} */
+      reason: 'new_account' | 'seller' | 'new_version';
+      document: components['schemas']['LegalDocumentSummary'];
+      changeSummary: string | null;
+    };
+    LegalRequired: {
+      data: components['schemas']['LegalRequirement'][];
+    };
+    LegalAcceptanceItem: {
+      documentId: components['schemas']['LegalDocumentId'];
+      version: number;
+    };
+    LegalAcceptanceRequest: {
+      acceptances: components['schemas']['LegalAcceptanceItem'][];
+      appVersion: string;
+    };
+    LegalAcceptance: {
+      documentId: components['schemas']['LegalDocumentId'];
+      title: string;
+      version: number;
+      /**
+       * Format: date-time
+       * @description Recorded by the server.
+       */
+      acceptedAt: string;
+      appVersion: string | null;
+      /** @description The session's device, recorded by the server. */
+      device: string | null;
+    };
+    LegalAcceptanceList: {
+      data: components['schemas']['LegalAcceptance'][];
+    };
+    /** @enum {string} */
+    ConsentKey: 'marketing' | 'personalisation';
+    Consent: {
+      key: components['schemas']['ConsentKey'];
+      title: string;
+      description: string;
+      granted: boolean;
+      /** Format: date-time */
+      updatedAt: string | null;
+    };
+    ConsentList: {
+      data: components['schemas']['Consent'][];
+    };
+    ConsentUpdate: {
+      /** @description Only the keys being changed. */
+      consents: {
+        marketing?: boolean;
+        personalisation?: boolean;
+      };
+    };
+    /** @enum {integer} */
+    VerificationTier: 0 | 1 | 2;
+    /** @enum {string} */
+    Tier1Status: 'not_started' | 'verified' | 'manual_review' | 'rejected';
+    /** @enum {string} */
+    VerificationDocumentKind: 'government_id' | 'proof_of_address' | 'cac_certificate';
+    /** @enum {string} */
+    VerificationDocumentStatus: 'missing' | 'uploaded' | 'in_review' | 'approved' | 'rejected';
+    Verification: {
+      tier: components['schemas']['VerificationTier'];
+      /** @example Tier 0 */
+      tierName: string;
+      /** @description What this tier allows, from the server. */
+      allows: string;
+      /** @description The payout limit and use. Null when the tier has no Nexa limit. */
+      limit: null | {
+        amount: components['schemas']['Money'];
+        used: components['schemas']['Money'];
+        /** @enum {string} */
+        period: 'total' | 'month';
+        /** @example in total */
+        periodLabel: string;
+        /** @description Computed by the server (the app does no maths). */
+        progressPercent: number;
+        reached: boolean;
+      };
+      /** @description What the next tier needs and unlocks. Null at the top tier. */
+      nextTier: null | {
+        tier: components['schemas']['VerificationTier'];
+        tierName: string;
+        unlocks: string;
+        requirements: string[];
+      };
+      tier1: {
+        status: components['schemas']['Tier1Status'];
+        /** @enum {string|null} */
+        idType: 'bvn' | 'nin' | null;
+        /** @example •••••••0001 */
+        maskedNumber: string | null;
+        attemptsLeft: number;
+        /**
+         * Format: date-time
+         * @description Set when today's attempts are used up.
+         */
+        retryAt: string | null;
+        /** @description Manual review, e.g. "within 24 hours". */
+        reviewEta: string | null;
+        /** @description The server's words for the current state (e.g. why it was rejected). */
+        message: string | null;
+      };
+      tier2: {
+        /**
+         * @description unavailable until Tier 1 is verified.
+         * @enum {string}
+         */
+        status:
+          'not_started' | 'collecting' | 'in_review' | 'approved' | 'rejected' | 'unavailable';
+        documents: components['schemas']['VerificationDocument'][];
+        /** @description The reviewer's note to the seller. */
+        note: string | null;
+      };
+      /** @description Selfie or liveness check, from the vendor's SDK later. Not built. */
+      liveness: {
+        required: boolean;
+        /** @enum {string} */
+        status: 'not_available' | 'pending' | 'passed' | 'failed';
+      };
+      history: components['schemas']['VerificationEvent'][];
+    };
+    VerificationDocument: {
+      kind: components['schemas']['VerificationDocumentKind'];
+      title: string;
+      hint: string;
+      optional: boolean;
+      status: components['schemas']['VerificationDocumentStatus'];
+      fileName: string | null;
+      rejectionReason: string | null;
+      /** Format: date-time */
+      updatedAt: string | null;
+    };
+    VerificationEvent: {
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      type:
+        | 'tier1_verified'
+        | 'tier1_failed'
+        | 'tier1_manual_review'
+        | 'tier1_rejected'
+        | 'tier2_submitted'
+        | 'tier2_approved'
+        | 'tier2_rejected';
+      tier: components['schemas']['VerificationTier'];
+      note: string | null;
+    };
+    Tier1Request: {
+      /** @enum {string} */
+      idType: 'bvn' | 'nin';
+      /** @description Never logged, never stored by the app. */
+      number: string;
+      /** Format: date */
+      dateOfBirth: string;
+    };
+    VerificationUploadRequest: {
+      kind: components['schemas']['VerificationDocumentKind'];
+      /** @enum {string} */
+      contentType: 'image/jpeg' | 'image/png' | 'application/pdf';
+      sizeBytes: number;
+    };
+    VerificationDocumentAttach: {
+      kind: components['schemas']['VerificationDocumentKind'];
+      uploadId: string;
+      fileName?: string;
+    };
+    DeletionBlocker: {
+      /** @enum {string} */
+      reason: 'open_orders' | 'open_disputes' | 'unpaid_earnings' | 'pending_payout';
+      message: string;
+      /** @description Where the app sends the user to fix it (an app route). */
+      target: string;
+    };
+    DeletionInfo: {
+      waitingPeriodDays: number;
+      deleted: string[];
+      kept: string[];
+      blockers: components['schemas']['DeletionBlocker'][];
+      scheduled: null | components['schemas']['AccountDeletion'];
+    };
+    /** @enum {string} */
+    KycCaseKind: 'tier1_manual' | 'tier2';
+    KycCase: {
+      id: string;
+      kind: components['schemas']['KycCaseKind'];
+      /** @enum {string} */
+      status: 'pending' | 'approved' | 'rejected';
+      user: {
+        userId: string;
+        name: string;
+        storeName: string | null;
+      };
+      tierBefore: components['schemas']['VerificationTier'];
+      /** @enum {string|null} */
+      idType: 'bvn' | 'nin' | null;
+      maskedNumber: string | null;
+      /** @description Masked (year only) until revealed. */
+      dateOfBirth: string | null;
+      /** @description Profile or payout-account name the vendor's name was compared with. */
+      nameOnRecord: string | null;
+      /** @description The name the identity vendor returned. */
+      vendorName: string | null;
+      /** @description Why it needs a person (vendor's words, no raw data). */
+      vendorResult: string | null;
+      documents: {
+        id: string;
+        kind: components['schemas']['VerificationDocumentKind'];
+        title: string;
+        fileName: string | null;
+        contentType: string;
+        status: components['schemas']['VerificationDocumentStatus'];
+      }[];
+      decision: null | {
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+        sellerNote: string | null;
+      };
+      /** Format: date-time */
+      createdAt: string;
+      version: number;
+      can: {
+        decide: boolean;
+        reveal: boolean;
+      };
+    };
+    KycCasePage: {
+      data: components['schemas']['KycCase'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    KycRejectRequest: {
+      reason: string;
+      sellerNote: string;
+      expectedVersion: number;
+    };
+    KycDocumentLink: {
+      /** Format: uri */
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    /** @description F13 facts on the user detail page. */
+    AdminUserCompliance: {
+      tier: components['schemas']['VerificationTier'];
+      tierHistory: components['schemas']['VerificationEvent'][];
+      acceptances: components['schemas']['LegalAcceptance'][];
+      consents: components['schemas']['Consent'][];
+      /** Format: date-time */
+      deletesAt: string | null;
+    };
+    AdminUserDetail: components['schemas']['AdminUserSummary'] & {
+      compliance: components['schemas']['AdminUserCompliance'];
+      /** @description The payout account, masked (sellers only). */
+      bankAccount: {
+        bankName: string;
+        accountNumber: components['schemas']['MaskedField'];
+      } | null;
+      statusReason: string | null;
+      statusHistory: components['schemas']['AdminStatusChange'][];
+      productsCount: number;
+      openDisputes: number;
+      /** @description What THIS admin may do to THIS user right now (display only). */
+      can: {
+        restrict: boolean;
+        suspend: boolean;
+        reinstate: boolean;
+        revealContact: boolean;
+        revealBank: boolean;
+      };
+    };
+    AdminUserPage: {
+      data: components['schemas']['AdminUserSummary'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminActionRequest: {
+      /** @description Required for every change. 10–500 characters after trimming. */
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminRevealRequest: {
+      /** @enum {string} */
+      field: 'phone' | 'email' | 'bank_account';
+      reason: string;
+    };
+    AdminRevealedValue: {
+      /** @enum {string} */
+      field: 'phone' | 'email' | 'bank_account' | 'id_number';
+      value: string;
+      /**
+       * Format: date-time
+       * @description Hide the value again at this time (60 seconds).
+       */
+      expiresAt: string;
+    };
+    AdminFlag: {
+      /** @example servicesTab */
+      key: string;
+      name: string;
+      description: string;
+      /**
+       * @description The release module it belongs to.
+       * @example R9
+       */
+      module: string;
+      enabled: boolean;
+      /** Format: date-time */
+      updatedAt: string | null;
+      updatedBy: components['schemas']['AdminActor'] | null;
+      version: number;
+    };
+    AdminFlagPage: {
+      data: components['schemas']['AdminFlag'][];
+      nextCursor: string | null;
+    };
+    AdminFlagUpdate: {
+      enabled: boolean;
+      reason: string;
+      expectedVersion: number;
+    };
+    /** @enum {string} */
+    KillSwitchKey: 'checkout' | 'payouts' | 'signups' | 'publishing' | 'uploads';
+    KillSwitch: {
+      key: components['schemas']['KillSwitchKey'];
+      /** @example Checkout */
+      name: string;
+      /** @description What stops when it is switched off. */
+      description: string;
+      /** @description What users see meanwhile. */
+      userMessage: string;
+      switchedOff: boolean;
+      /** @description True for switches not in the spec (publishing, uploads). */
+      proposed: boolean;
+      /** Format: date-time */
+      changedAt: string | null;
+      changedBy: components['schemas']['AdminActor'] | null;
+      reason: string | null;
+      version: number;
+    };
+    KillSwitchPage: {
+      data: components['schemas']['KillSwitch'][];
+      nextCursor: string | null;
+    };
+    KillSwitchUpdate: {
+      switchedOff: boolean;
+      reason: string;
+      expectedVersion: number;
+    };
+    /** @enum {string} */
+    AuditTargetType:
+      | 'user'
+      | 'flag'
+      | 'kill_switch'
+      | 'export'
+      | 'admin_session'
+      | 'product'
+      | 'report'
+      | 'prohibited_category'
+      | 'keyword'
+      | 'reserved_name'
+      | 'name_claim'
+      | 'dispute'
+      | 'kyc_case'
+      | 'payout'
+      | 'adjustment'
+      | 'featured_slot'
+      | 'admin_user';
+    AuditEntry: {
+      id: string;
+      /** Format: date-time */
+      at: string;
+      actor: components['schemas']['AdminActor'];
+      /**
+       * @description dotted, e.g. users.suspend, kill_switches.set, users.reveal, exports.create
+       * @example users.suspend
+       */
+      action: string;
+      target: {
+        type: components['schemas']['AuditTargetType'];
+        id: string;
+        label: string;
+      };
+      /** @description The changed fields before (never personal data values). */
+      before: {
+        [key: string]: unknown;
+      } | null;
+      after: {
+        [key: string]: unknown;
+      } | null;
+      reason: string | null;
+    };
+    AuditPage: {
+      data: components['schemas']['AuditEntry'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminExportRequest: {
+      /** @enum {string} */
+      table: 'users' | 'audit_log' | 'moderation' | 'reports' | 'disputes';
+      /** @description The same query parameters the table's list endpoint takes. */
+      filters: {
+        [key: string]: string;
+      };
+      columns: string[];
+    };
+    AdminExport: {
+      /** @description Short-lived. Never cache or log it. */
+      url: string;
+      /** @example nexa-users-2026-12-03.csv */
+      fileName: string;
+      rowCount: number;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    AdminSellerRef: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+    };
+    /** @enum {string} */
+    AdminPayoutAction: 'pause' | 'resume' | 'retry' | 'freeze' | 'unfreeze';
+    AdminPayoutSummary: {
+      id: string;
+      status: components['schemas']['PayoutStatus'];
+      /** @description A scheduled payout an admin paused (the status stays `scheduled`). */
+      paused: boolean;
+      /**
+       * @description system = frozen after failed attempts; admin = frozen from the panel.
+       * @enum {string|null}
+       */
+      frozenBy: 'system' | 'admin' | null;
+      seller: components['schemas']['AdminSellerRef'];
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      scheduledFor: string;
+      /** Format: date-time */
+      paidAt: string | null;
+      attempts: number;
+      account: {
+        bankName: string;
+        accountNumberMasked: string;
+      };
+      reference: string;
+      /** @description The seller-facing words for failed, retrying and frozen payouts. */
+      reason: string | null;
+      /** @description What the seller sees about a paused or admin-frozen payout. */
+      notice: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+      version: number;
+    };
+    AdminPayoutPage: {
+      data: components['schemas']['AdminPayoutSummary'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminPayoutEvent: {
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      action:
+        | 'created'
+        | 'sent'
+        | 'returned'
+        | 'retrying'
+        | 'paid'
+        | 'frozen'
+        | 'paused'
+        | 'resumed'
+        | 'retried'
+        | 'unfrozen';
+      /** @description The admin, or null for the system. */
+      by: components['schemas']['AdminActor'] | null;
+      note: string | null;
+    };
+    AdminPayout: components['schemas']['AdminPayoutSummary'] & {
+      /** @description The sales, refunds and adjustments this payout covers. */
+      entries: components['schemas']['EarningsTransaction'][];
+      /** @description Oldest first. */
+      history: components['schemas']['AdminPayoutEvent'][];
+      /** @description What this admin may do now (state and role). Display only. */
+      can: {
+        pause: boolean;
+        resume: boolean;
+        retry: boolean;
+        freeze: boolean;
+        unfreeze: boolean;
+      };
+    };
+    /**
+     * @description Spec F7 accounts. Seller accounts are kept per seller.
+     * @enum {string}
+     */
+    LedgerAccountKey:
+      | 'payments_clearing'
+      | 'seller_pending'
+      | 'seller_available'
+      | 'escrow_hold'
+      | 'platform_revenue'
+      | 'referral_payable'
+      | 'processor_fees'
+      | 'refunds'
+      | 'payouts_clearing'
+      | 'marketing_budget';
+    LedgerAccount: {
+      key: components['schemas']['LedgerAccountKey'];
+      name: string;
+      description: string;
+      /**
+       * @description The balance is shown on this side (positive = the usual direction).
+       * @enum {string}
+       */
+      normalSide: 'debit' | 'credit';
+      balance: components['schemas']['Money'];
+      perSeller: boolean;
+      /** @description false for accounts only release modules post to (none yet). */
+      inUse: boolean;
+    };
+    LedgerAccountList: {
+      data: components['schemas']['LedgerAccount'][];
+      /** @description Set when the list is for one seller's accounts. */
+      seller: components['schemas']['AdminSellerRef'] | null;
+      totals: {
+        debits: components['schemas']['Money'];
+        credits: components['schemas']['Money'];
+        /** @description The server's own check that every posting balances. */
+        balanced: boolean;
+      };
+      /** Format: date-time */
+      asOf: string;
+    };
+    /** @enum {string} */
+    LedgerPostingKind:
+      | 'sale'
+      | 'release'
+      | 'hold'
+      | 'hold_release'
+      | 'refund'
+      | 'reversal'
+      | 'payout_sent'
+      | 'payout_paid'
+      | 'adjustment';
+    LedgerLine: {
+      account: components['schemas']['LedgerAccountKey'];
+      seller: components['schemas']['AdminSellerRef'] | null;
+      debit: components['schemas']['Money'] | null;
+      credit: components['schemas']['Money'] | null;
+    };
+    /** @description One immutable journal entry. Its lines always balance. */
+    LedgerPosting: {
+      id: string;
+      /** Format: date-time */
+      at: string;
+      kind: components['schemas']['LedgerPostingKind'];
+      description: string;
+      /** @description Posting the same key twice changes nothing. */
+      idempotencyKey: string;
+      lines: components['schemas']['LedgerLine'][];
+      refs: {
+        orderId: string | null;
+        payoutId: string | null;
+        adjustmentId: string | null;
+        earningsEntryId: string | null;
+      };
+      /**
+       * @description Only when the list is filtered by `account` (and `sellerId` for a seller account):
+       *     that account's balance right after this posting, on its normal side.
+       */
+      balanceAfter: components['schemas']['Money'] | null;
+    };
+    LedgerPostingPage: {
+      data: components['schemas']['LedgerPosting'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    /** @enum {string} */
+    AdjustmentStatus: 'pending' | 'approved' | 'rejected' | 'expired';
+    AdjustmentSide: {
+      account: components['schemas']['LedgerAccountKey'];
+      /** @description Required for seller_available; null for platform accounts. */
+      sellerId: string | null;
+    };
+    Adjustment: {
+      id: string;
+      status: components['schemas']['AdjustmentStatus'];
+      debit: components['schemas']['AdjustmentSide'];
+      credit: components['schemas']['AdjustmentSide'];
+      amount: components['schemas']['Money'];
+      seller: components['schemas']['AdminSellerRef'] | null;
+      /** @description The line the seller sees in Earnings (seller adjustments only). */
+      sellerNote: string | null;
+      reason: string;
+      orderId: string | null;
+      payoutId: string | null;
+      proposedBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      proposedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      decidedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      decidedAt: string | null;
+      decisionReason: string | null;
+      /** @description The ledger posting, once approved. */
+      postingId: string | null;
+      /** @description Above the limit only a super-admin can approve (server's rule). */
+      needsSuperAdmin: boolean;
+      version: number;
+      can: {
+        approve: boolean;
+        reject: boolean;
+      };
+    };
+    AdjustmentPage: {
+      data: components['schemas']['Adjustment'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdjustmentCreate: {
+      debit: components['schemas']['AdjustmentSide'];
+      credit: components['schemas']['AdjustmentSide'];
+      amountKobo: number;
+      sellerNote?: string | null;
+      reason: string;
+      orderId?: string | null;
+      payoutId?: string | null;
+      idempotencyKey: string;
+    };
+    /** @enum {string} */
+    FeaturedSlotStatus: 'scheduled' | 'live' | 'ended' | 'removed';
+    FeaturedSlot: {
+      id: string;
+      position: number;
+      product: {
+        id: string;
+        title: string;
+        storeName: string;
+        imageUrl: string | null;
+      };
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      status: components['schemas']['FeaturedSlotStatus'];
+      /**
+       * @description Why a live slot isn't on Home right now (the product was unpublished or its seller
+       *     suspended). It comes back by itself if that changes.
+       */
+      hiddenReason: string | null;
+      createdBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      createdAt: string;
+      removedBy: components['schemas']['AdminActor'] | null;
+      removedReason: string | null;
+      version: number;
+      can: {
+        remove: boolean;
+      };
+    };
+    FeaturedSlotPage: {
+      data: components['schemas']['FeaturedSlot'][];
+      nextCursor: string | null;
+      total: number;
+      /**
+       * @description How many featured positions Home has (server's setting).
+       * @example 6
+       */
+      positions: number;
+      /** @example 30 */
+      maxDays: number;
+    };
+    FeaturedSlotCreate: {
+      position: number;
+      productId: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      reason: string;
+    };
+    PlatformMetric: {
+      key: string;
+      label: string;
+      /** @enum {string} */
+      kind: 'money' | 'count' | 'rate';
+      /** @description Money for `money`; an integer for `count`; null for `rate` (see display). */
+      value: components['schemas']['Money'] | number | null;
+      /** @description Ready to show (the server formats rates, e.g. "2.4%"). */
+      display: string;
+      /** @description The previous period of the same length. */
+      previousDisplay: string | null;
+      change: {
+        /** @enum {string} */
+        direction: 'up' | 'down' | 'flat';
+        /** @example +12% */
+        label: string;
+        /** @description Whether this direction is good news (null = neither). */
+        good: boolean | null;
+      } | null;
+      help: string;
+      /** @description A launch target (go/no-go), if this metric has one. */
+      target: {
+        value: number;
+        label: string;
+        reached: boolean;
+      } | null;
+    };
+    PlatformMetrics: {
+      range: {
+        /** Format: date */
+        from: string;
+        /** Format: date */
+        to: string;
+        label: string;
+      };
+      groups: {
+        /** @enum {string} */
+        key: 'money' | 'orders' | 'payouts' | 'people';
+        title: string;
+        metrics: components['schemas']['PlatformMetric'][];
+      }[];
+      /** Format: date-time */
+      asOf: string;
+    };
+    AdminAccount: {
+      id: string;
+      name: string;
+      email: string;
+      role: components['schemas']['AdminRole'];
+      /** @enum {string} */
+      status: 'active' | 'disabled';
+      /** @enum {string} */
+      twoStep: 'set' | 'reset_pending';
+      /** Format: date-time */
+      lastSignInAt: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      isYou: boolean;
+      version: number;
+      can: {
+        changeRole: boolean;
+        disable: boolean;
+        enable: boolean;
+        resetTwoStep: boolean;
+      };
+    };
+    AdminAccountPage: {
+      data: components['schemas']['AdminAccount'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminAccountCreate: {
+      name: string;
+      /** Format: email */
+      email: string;
+      role: components['schemas']['AdminRole'];
+      reason: string;
+    };
+    AdminRoleChange: {
+      role: components['schemas']['AdminRole'];
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminReasonOnly: {
+      reason: string;
+    };
+    /**
+     * @description The moderation state the seller sees on their own product (F4). `in_review` while
+     *     it is in the queue; `not_approved` with the moderator's note after a rejection (the
+     *     product is then unpublished and can be fixed and published again).
+     */
+    ProductReview: {
+      /** @enum {string} */
+      status: 'in_review' | 'not_approved';
+      /** @example Listings that sell exam answers aren’t allowed. Study guides are fine. */
+      note: string | null;
+      /** Format: date-time */
+      decidedAt: string | null;
+    };
+    /** @enum {string} */
+    ModerationStatus: 'pending' | 'approved' | 'rejected';
+    /**
+     * @description keyword = a screening keyword matched at publish; report = a report was sent here;
+     *     category_change = its category was added to the prohibited list.
+     * @enum {string}
+     */
+    ModerationSource: 'keyword' | 'report' | 'category_change';
+    ModerationItem: {
+      id: string;
+      status: components['schemas']['ModerationStatus'];
+      source: components['schemas']['ModerationSource'];
+      /** @description The keywords or category that matched, as the server found them. */
+      matched: string[];
+      /** @description Open reports on this product. */
+      reportCount: number;
+      product: {
+        id: string;
+        title: string;
+        description: string;
+        typeName: string;
+        categorySlug: string | null;
+        categoryName: string | null;
+        /** Format: uri */
+        coverUrl: string | null;
+        price: components['schemas']['Money'] | null;
+        state: components['schemas']['ProductState'];
+        /** @description Its category is on the prohibited list now (cannot be approved). */
+        prohibitedCategory: boolean;
+      };
+      seller: {
+        userId: string;
+        name: string;
+        storeName: string;
+        storeSlug: string;
+      };
+      decision: {
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+        sellerNote: string | null;
+      } | null;
+      /** Format: date-time */
+      createdAt: string;
+      version: number;
+      can: {
+        approve: boolean;
+        reject: boolean;
+      };
+    };
+    ModerationPage: {
+      data: components['schemas']['ModerationItem'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    ModerationRejectRequest: {
+      /** @description For the audit log. */
+      reason: string;
+      /** @description Shown to the seller on the product. */
+      sellerNote: string;
+      expectedVersion: number;
+    };
+    /** @enum {string} */
+    AdminReportStatus: 'open' | 'sent_to_moderation' | 'actioned' | 'dismissed';
+    /** @enum {string} */
+    ReportAction: 'dismiss' | 'send_to_moderation' | 'unpublish_product' | 'restrict_user';
+    AdminReport: {
+      id: string;
+      /** @enum {string} */
+      kind: 'product' | 'chat';
+      reason: components['schemas']['ReportReason'];
+      detail: string | null;
+      status: components['schemas']['AdminReportStatus'];
+      reporter: {
+        userId: string;
+        name: string;
+      };
+      target: {
+        /** @enum {string} */
+        type: 'product' | 'message' | 'conversation' | 'user';
+        id: string;
+        label: string;
+      };
+      /** @description Product reports only. */
+      product: {
+        id: string;
+        title: string;
+        state: components['schemas']['ProductState'];
+        storeName: string;
+        sellerUserId: string;
+      } | null;
+      /**
+       * @description Chat reports on a message: only that message (never the conversation). Phone
+       *     numbers and emails in it are masked.
+       */
+      message: {
+        id: string;
+        body: string;
+        /** Format: date-time */
+        sentAt: string;
+        senderName: string;
+      } | null;
+      /** @description Who the report is about (seller of the product, or the chat user). */
+      reportedUser: {
+        userId: string;
+        name: string;
+        status: components['schemas']['AdminUserStatus'];
+      } | null;
+      /** @description Other open reports on the same target. */
+      otherOpenReports: number;
+      resolution: {
+        action: components['schemas']['ReportAction'];
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+      } | null;
+      /** Format: date-time */
+      createdAt: string;
+      version: number;
+      /** @description Which actions THIS admin may take on THIS report now (display only). */
+      can: {
+        dismiss: boolean;
+        send_to_moderation: boolean;
+        unpublish_product: boolean;
+        restrict_user: boolean;
+      };
+    };
+    AdminReportPage: {
+      data: components['schemas']['AdminReport'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    ReportResolveRequest: {
+      action: components['schemas']['ReportAction'];
+      reason: string;
+      expectedVersion: number;
+    };
+    /** @enum {string} */
+    ListEntryStatus: 'active' | 'retired';
+    ListEntryUpdate: {
+      status: components['schemas']['ListEntryStatus'];
+      reason: string;
+      expectedVersion: number;
+    };
+    ProhibitedCategory: {
+      id: string;
+      slug: string;
+      name: string;
+      status: components['schemas']['ListEntryStatus'];
+      /** @description A placeholder entry the owner hasn't approved yet (shown as such). */
+      needsOwnerApproval: boolean;
+      addedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      addedAt: string;
+      /** @description Listings in this category still live (waiting in the queue). */
+      liveListings: number;
+      version: number;
+    };
+    ProhibitedCategoryPage: {
+      data: components['schemas']['ProhibitedCategory'][];
+    };
+    ProhibitedCategoryCreate: {
+      slug: string;
+      name: string;
+      reason: string;
+    };
+    ScreeningKeyword: {
+      id: string;
+      /** @description Whole word or phrase, matched case-insensitively. */
+      term: string;
+      status: components['schemas']['ListEntryStatus'];
+      needsOwnerApproval: boolean;
+      addedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      addedAt: string;
+      version: number;
+    };
+    ScreeningKeywordPage: {
+      data: components['schemas']['ScreeningKeyword'][];
+    };
+    ScreeningKeywordCreate: {
+      term: string;
+      reason: string;
+    };
+    ReservedName: {
+      name: string;
+      /** @enum {string} */
+      kind: 'platform' | 'brand' | 'creator';
+      /** @description After an approved claim, the only account that can take it. */
+      heldFor: {
+        userId: string;
+        name: string;
+      } | null;
+      addedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      addedAt: string;
+    };
+    ReservedNamePage: {
+      data: components['schemas']['ReservedName'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    ReservedNameCreate: {
+      name: string;
+      /** @enum {string} */
+      kind: 'platform' | 'brand' | 'creator';
+      reason: string;
+    };
+    /** @enum {string} */
+    NameClaimStatus: 'pending' | 'approved' | 'rejected';
+    NameClaim: {
+      id: string;
+      name: string;
+      claimant: {
+        userId: string;
+        name: string;
+      };
+      evidence: string;
+      status: components['schemas']['NameClaimStatus'];
+      filedBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      filedAt: string;
+      decision: {
+        by: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+      } | null;
+      version: number;
+      can: {
+        decide: boolean;
+      };
+    };
+    NameClaimPage: {
+      data: components['schemas']['NameClaim'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    NameClaimCreate: {
+      name: string;
+      userId: string;
+      evidence: string;
+      reason: string;
+    };
+    NameClaimDecision: {
+      /** @enum {string} */
+      outcome: 'approve' | 'reject';
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminDisputeSummary: {
+      id: string;
+      orderId: string;
+      kind: components['schemas']['DisputeKind'];
+      status: components['schemas']['DisputeStatus'];
+      open: boolean;
+      reason: components['schemas']['RefundReason'] | null;
+      price: components['schemas']['Money'];
+      itemTitle: string;
+      buyer: {
+        userId: string;
+        firstName: string | null;
+      };
+      seller: {
+        userId: string;
+        storeName: string;
+      };
+      /** Format: date-time */
+      respondBy: string | null;
+      /** @description The seller didn't answer in time (server). */
+      sellerOverdue: boolean;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      lastEventAt: string;
+      version: number;
+    };
+    AdminDisputePage: {
+      data: components['schemas']['AdminDisputeSummary'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminDisputeNote: {
+      id: string;
+      by: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      at: string;
+      note: string;
+    };
+    AdminDispute: components['schemas']['AdminDisputeSummary'] & {
+      details: string | null;
+      declineReason: string | null;
+      decisionNote: string | null;
+      /**
+       * @description How much the buyer used, as the server measured it.
+       * @example Read 2 of 12 pages · not downloaded
+       */
+      usage: string | null;
+      refund: components['schemas']['RefundInfo'] | null;
+      evidence: components['schemas']['Evidence'][];
+      /** @description Oldest first; what buyer and seller see. */
+      timeline: components['schemas']['TimelineEvent'][];
+      /** @description Admins only. Oldest first. */
+      internalNotes: components['schemas']['AdminDisputeNote'][];
+      can: {
+        note: boolean;
+        decide: boolean;
+      };
+    };
+    AdminDisputeNoteCreate: {
+      note: string;
+      /** @enum {string} */
+      visibility: 'internal' | 'timeline';
+    };
+    AdminDisputeDecision: {
+      /** @enum {string} */
+      outcome: 'refund' | 'no_refund';
+      /** @description Nexa's decision note, shown to buyer and seller. */
+      note: string;
+      reason: string;
+      expectedVersion: number;
+    };
   };
   responses: {
+    /** @description Legal documents must be accepted first (F13, proposed) */
+    AcceptanceRequired: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "ACCEPTANCE_REQUIRED",
+         *       "message": "Please accept the Terms of service and the Privacy policy to continue.",
+         *       "details": {
+         *         "documents": [
+         *           {
+         *             "id": "terms",
+         *             "title": "Terms of service",
+         *             "version": 1,
+         *             "effectiveDate": "2026-12-01",
+         *             "draft": true,
+         *             "acceptedVersion": null,
+         *             "acceptedAt": null
+         *           }
+         *         ]
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description The request was invalid */
     ValidationError: {
       headers: {
@@ -4655,8 +7546,51 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /**
+     * @description No admin session, an ended one, or a sign-in that has not passed the 2-step code.
+     *     The panel goes back to sign-in (keeping the page to return to).
+     */
+    AdminUnauthenticated: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The admin's role may not do this. The server checks every call. */
+    AdminForbidden: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Every change needs a reason (10–500 characters). */
+    AdminReasonRequired: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Someone else changed it first, or it was already decided. */
+    AdminConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
+    AdminCursor: string;
+    AdminLimit: number;
+    AdminUserId: string;
+    AdminItemId: string;
     /** @description Africa/Lagos calendar days. custom needs from and to. */
     AnalyticsRangeParam: components['schemas']['AnalyticsRangeKey'];
     /** @description range=custom only (inclusive, YYYY-MM-DD). */
@@ -4765,8 +7699,39 @@ export interface operations {
           'application/json': components['schemas']['Error'];
         };
       };
+      /** @description The account is suspended by Nexa (F12) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "ACCOUNT_SUSPENDED",
+           *       "message": "This account is suspended. Contact support@nexahub.ng if you think this is a mistake."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      409: components['responses']['AcceptanceRequired'];
       429: components['responses']['RateLimited'];
       500: components['responses']['InternalError'];
+      /** @description Sign-ups are switched off (F12 kill switch). Existing accounts still sign in. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "SIGNUPS_DISABLED",
+           *       "message": "New sign-ups are paused for a short while. Please try again later."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   refreshSession: {
@@ -4876,7 +7841,9 @@ export interface operations {
   deleteMe: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        'X-Step-Up-Token': string;
+      };
       path?: never;
       cookie?: never;
     };
@@ -4908,6 +7875,45 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
+      /** @description The OTP step-up is missing or expired */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "STEP_UP_REQUIRED",
+           *       "message": "Confirm it’s you with the code we send to your phone."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Something must be finished first */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "DELETION_BLOCKED",
+           *       "message": "Finish these first, then delete your account.",
+           *       "details": {
+           *         "blockers": [
+           *           {
+           *             "reason": "open_orders",
+           *             "message": "You have 1 order that isn’t finished yet.",
+           *             "target": "/orders"
+           *           }
+           *         ]
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       500: components['responses']['InternalError'];
     };
   };
@@ -4968,7 +7974,26 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody?: {
+      content: {
+        /**
+         * @example {
+         *       "acceptances": [
+         *         {
+         *           "documentId": "seller_agreement",
+         *           "version": 1
+         *         },
+         *         {
+         *           "documentId": "prohibited_items",
+         *           "version": 1
+         *         }
+         *       ],
+         *       "appVersion": "1.0.0"
+         *     }
+         */
+        'application/json': components['schemas']['LegalAcceptanceRequest'];
+      };
+    };
     responses: {
       /** @description The updated user, now with the seller role */
       200: {
@@ -4980,6 +8005,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      409: components['responses']['AcceptanceRequired'];
       500: components['responses']['InternalError'];
     };
   };
@@ -5042,8 +8068,11 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "status": "requested",
-           *       "requestedAt": "2026-11-28T10:00:00Z"
+           *       "status": "ready",
+           *       "requestedAt": "2026-11-28T10:00:00Z",
+           *       "readyAt": "2026-11-28T10:00:05Z",
+           *       "url": "https://exports.nexahub.ng/exp_01J0/data.zip?expires=1764324905&signature=abc",
+           *       "expiresAt": "2026-11-28T10:15:05Z"
            *     }
            */
           'application/json': components['schemas']['DataExport'];
@@ -5069,15 +8098,618 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "status": "requested",
-           *       "requestedAt": "2026-11-28T10:00:00Z"
+           *       "status": "pending",
+           *       "requestedAt": "2026-11-28T10:00:00Z",
+           *       "readyAt": null,
+           *       "url": null,
+           *       "expiresAt": null
            *     }
            */
           'application/json': components['schemas']['DataExport'];
         };
       };
       401: components['responses']['Unauthenticated'];
+      /** @description An export is already being prepared */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "EXPORT_IN_PROGRESS",
+           *       "message": "We’re still preparing your last request. It’ll be ready in a moment."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       429: components['responses']['RateLimited'];
+    };
+  };
+  listLegalDocuments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The documents */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "terms",
+           *           "title": "Terms of service",
+           *           "version": 1,
+           *           "effectiveDate": "2026-12-01",
+           *           "draft": true,
+           *           "acceptedVersion": 1,
+           *           "acceptedAt": "2026-12-02T09:00:00Z"
+           *         },
+           *         {
+           *           "id": "privacy",
+           *           "title": "Privacy policy",
+           *           "version": 2,
+           *           "effectiveDate": "2026-12-10",
+           *           "draft": true,
+           *           "acceptedVersion": 1,
+           *           "acceptedAt": "2026-12-02T09:00:00Z"
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['LegalDocumentList'];
+        };
+      };
+    };
+  };
+  getLegalDocument: {
+    parameters: {
+      query?: {
+        /** @description An older version; the current one by default. */
+        version?: number;
+      };
+      header?: never;
+      path: {
+        id: components['schemas']['LegalDocumentId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "id": "terms",
+           *       "title": "Terms of service",
+           *       "version": 2,
+           *       "effectiveDate": "2026-12-10",
+           *       "draft": true,
+           *       "changeSummary": "We explain how refunds of digital products work in more detail.",
+           *       "sections": [
+           *         {
+           *           "heading": "1. Who we are",
+           *           "paragraphs": [
+           *             "PLACEHOLDER TEXT — the lawyer's text replaces this."
+           *           ]
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['LegalDocument'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getRequiredLegal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What to accept */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "reason": "new_version",
+           *           "document": {
+           *             "id": "terms",
+           *             "title": "Terms of service",
+           *             "version": 2,
+           *             "effectiveDate": "2026-12-10",
+           *             "draft": true,
+           *             "acceptedVersion": 1,
+           *             "acceptedAt": "2026-12-02T09:00:00Z"
+           *           },
+           *           "changeSummary": "We explain how refunds of digital products work in more detail."
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['LegalRequired'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listMyLegalAcceptances: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every acceptance, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalAcceptanceList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  acceptLegalDocuments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "acceptances": [
+         *         {
+         *           "documentId": "terms",
+         *           "version": 2
+         *         }
+         *       ],
+         *       "appVersion": "1.0.0"
+         *     }
+         */
+        'application/json': components['schemas']['LegalAcceptanceRequest'];
+      };
+    };
+    responses: {
+      /** @description Recorded */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalAcceptanceList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['AcceptanceRequired'];
+    };
+  };
+  getConsents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The consents */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "key": "marketing",
+           *           "title": "Offers and news",
+           *           "description": "Messages about offers and new features by SMS, WhatsApp or email.",
+           *           "granted": false,
+           *           "updatedAt": null
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['ConsentList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateConsents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "consents": {
+         *         "marketing": true
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['ConsentUpdate'];
+      };
+    };
+    responses: {
+      /** @description The consents after the change (recorded with the time) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentList'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getVerification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Verification status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  startTier1Verification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "idType": "bvn",
+         *       "number": "22200000001",
+         *       "dateOfBirth": "1994-05-12"
+         *     }
+         */
+        'application/json': components['schemas']['Tier1Request'];
+      };
+    };
+    responses: {
+      /** @description Verified, or sent to manual review (`tier1.status`) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      /** @description The number is not valid */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      /** @description Already verified elsewhere */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "KYC_ALREADY_USED",
+           *       "message": "This BVN is already linked to another Nexa Hub account. Contact support if it’s yours."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The details don't match */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Too many failed attempts today */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "KYC_ATTEMPTS_EXCEEDED",
+           *       "message": "You’ve used all 3 attempts for today. Try again tomorrow.",
+           *       "details": {
+           *         "retryAt": "2026-12-04T00:00:00+01:00"
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description The identity service is down (try later; not counted) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "KYC_VENDOR_DOWN",
+           *       "message": "We can’t check identities right now. Please try again in a few minutes."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  requestVerificationUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "proof_of_address",
+         *       "contentType": "application/pdf",
+         *       "sizeBytes": 482113
+         *     }
+         */
+        'application/json': components['schemas']['VerificationUploadRequest'];
+      };
+    };
+    responses: {
+      /** @description Where to upload the file */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UploadTicket'];
+        };
+      };
+      /** @description The file type or size is not allowed */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "FILE_TOO_LARGE",
+           *       "message": "Documents can be up to 10 MB."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  attachVerificationDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "proof_of_address",
+         *       "uploadId": "upl_01J0KYCPOA"
+         *     }
+         */
+        'application/json': components['schemas']['VerificationDocumentAttach'];
+      };
+    };
+    responses: {
+      /** @description The verification status with the document */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      /** @description Tier 2 needs Tier 1 first, or the case is already in review */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_STATE",
+           *       "message": "Verify your BVN or NIN first."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  submitTier2Verification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description In review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Verification'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      /** @description Something is missing */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_STATE",
+           *       "message": "Add your proof of address first."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getDeletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deletion facts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "waitingPeriodDays": 30,
+           *       "deleted": [
+           *         "Your profile",
+           *         "photo and username",
+           *         "Your store and products",
+           *         "Your chats and saved items"
+           *       ],
+           *       "kept": [
+           *         "Orders and payment records (kept 6 years by law)",
+           *         "Earnings and payout records"
+           *       ],
+           *       "blockers": [
+           *         {
+           *           "reason": "unpaid_earnings",
+           *           "message": "You have ₦12,400 in earnings that hasn’t been paid out yet.",
+           *           "target": "/seller/earnings"
+           *         }
+           *       ],
+           *       "scheduled": null
+           *     }
+           */
+          'application/json': components['schemas']['DeletionInfo'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  cancelDeletion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cancelled; the account is active again */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Me'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description Nothing to cancel */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_STATE",
+           *       "message": "Your account isn’t scheduled for deletion."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   checkUsername: {
@@ -5809,7 +9441,37 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      /** @description The seller is restricted by Nexa (F12) and can't sell for now */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "ACCOUNT_RESTRICTED",
+           *       "message": "Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       404: components['responses']['NotFound'];
+      /** @description Uploads are switched off (F12 kill switch, proposed) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "UPLOADS_DISABLED",
+           *       "message": "Uploads are paused for a short while. Your draft is saved; try again later."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
   completeProductUpload: {
@@ -5888,6 +9550,21 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      /** @description The seller is restricted by Nexa (F12) and can't sell for now */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "ACCOUNT_RESTRICTED",
+           *       "message": "Your account is restricted, so you can’t sell for now. Contact support@nexahub.ng."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
       404: components['responses']['NotFound'];
       /** @description Not ready to publish */
       409: {
@@ -5895,6 +9572,21 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description Publishing is switched off (F12 kill switch, proposed) */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "PUBLISHING_DISABLED",
+           *       "message": "Publishing is paused for a short while. Your product is saved as a draft."
+           *     }
+           */
           'application/json': components['schemas']['Error'];
         };
       };
@@ -8512,6 +12204,1987 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
+    };
+  };
+  getAppFlags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Flag values by key */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "flags": {
+           *         "servicesTab": false,
+           *         "featuredCollections": false,
+           *         "leaderboards": false
+           *       },
+           *       "updatedAt": "2026-12-03T09:00:00Z"
+           *     }
+           */
+          'application/json': components['schemas']['AppFlags'];
+        };
+      };
+      500: components['responses']['InternalError'];
+    };
+  };
+  adminSignIn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "email": "femi@nexahub.ng",
+         *       "password": "correct horse"
+         *     }
+         */
+        'application/json': components['schemas']['AdminSignInRequest'];
+      };
+    };
+    responses: {
+      /** @description Password accepted; enter the 2-step code */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "twoStepToken": "tsk_8f2c",
+           *       "method": "authenticator",
+           *       "expiresAt": "2026-12-03T09:05:00Z"
+           *     }
+           */
+          'application/json': components['schemas']['AdminTwoStepChallenge'];
+        };
+      };
+      /** @description Wrong email or password (never says which) */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "INVALID_CREDENTIALS",
+           *       "message": "That email and password don’t match an admin account."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      429: components['responses']['RateLimited'];
+    };
+  };
+  adminTwoStep: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "twoStepToken": "tsk_8f2c",
+         *       "code": "123456"
+         *     }
+         */
+        'application/json': components['schemas']['AdminTwoStepRequest'];
+      };
+    };
+    responses: {
+      /** @description Signed in */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSession'];
+        };
+      };
+      /** @description Wrong or expired code */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      429: components['responses']['RateLimited'];
+    };
+  };
+  adminSignOut: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Signed out (also when the session had already ended) */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getAdminMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The admin */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminMe'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+    };
+  };
+  adminSearch: {
+    parameters: {
+      query: {
+        /** @description Name, username, store link, user id, or the last 4 digits of a phone. */
+        q: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Up to 10 results, best first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSearchResults'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+    };
+  };
+  adminListUsers: {
+    parameters: {
+      query?: {
+        q?: string;
+        role?: 'buyer' | 'seller';
+        status?: components['schemas']['AdminUserStatus'];
+        joinedFrom?: string;
+        joinedTo?: string;
+        sort?: 'joined' | '-joined' | 'name' | '-name' | 'last_active' | '-last_active';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The user */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserDetail'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminRestrictUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Copied photos reported 3 times; restricting while we check.",
+         *       "expectedVersion": 4
+         *     }
+         */
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The user, now restricted */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserDetail'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminSuspendUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The user, now suspended */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserDetail'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminReinstateUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The user, active again */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserDetail'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRevealUserField: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "field": "phone",
+         *       "reason": "Calling the seller about payout failure PO-311."
+         *     }
+         */
+        'application/json': components['schemas']['AdminRevealRequest'];
+      };
+    };
+    responses: {
+      /** @description The value */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRevealedValue'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListFlags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every flag */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminFlagPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminUpdateFlag: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "enabled": true,
+         *       "reason": "Services beta for Lagos sellers.",
+         *       "expectedVersion": 2
+         *     }
+         */
+        'application/json': components['schemas']['AdminFlagUpdate'];
+      };
+    };
+    responses: {
+      /** @description The flag */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminFlag'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListKillSwitches: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every switch */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KillSwitchPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminSetKillSwitch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: components['schemas']['KillSwitchKey'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "switchedOff": true,
+         *       "reason": "Provider incident INC-42: duplicate charges.",
+         *       "expectedVersion": 7
+         *     }
+         */
+        'application/json': components['schemas']['KillSwitchUpdate'];
+      };
+    };
+    responses: {
+      /** @description The switch */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KillSwitch'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListAuditLog: {
+    parameters: {
+      query?: {
+        actorId?: string;
+        action?: string;
+        targetType?: components['schemas']['AuditTargetType'];
+        targetId?: string;
+        from?: string;
+        to?: string;
+        sort?: '-at' | 'at';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuditPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateExport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "table": "users",
+         *       "filters": {
+         *         "status": "suspended"
+         *       },
+         *       "columns": [
+         *         "name",
+         *         "status",
+         *         "joined"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['AdminExportRequest'];
+      };
+    };
+    responses: {
+      /** @description A short-lived CSV link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminExport'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminListModeration: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['ModerationStatus'];
+        source?: components['schemas']['ModerationSource'];
+        sort?: 'created' | '-created';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetModerationItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationItem'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminApproveListing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Study notes, not exam answers. \"Leak\" is in the brand name.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationItem'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRejectListing: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Sells WAEC answers; against the prohibited-items policy.",
+         *       "sellerNote": "Listings that sell exam answers aren’t allowed. Study guides are fine.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['ModerationRejectRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ModerationItem'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListReports: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['AdminReportStatus'];
+        kind?: 'product' | 'chat';
+        reason?: components['schemas']['ReportReason'];
+        sort?: 'created' | '-created';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReportPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The report */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReport'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminResolveReport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "action": "send_to_moderation",
+         *       "reason": "Three buyers say the pages are blank; checking the file.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['ReportResolveRequest'];
+      };
+    };
+    responses: {
+      /** @description The report, resolved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReport'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListProhibitedCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All entries, active first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProhibitedCategoryPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminAddProhibitedCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "slug": "crypto-signals",
+         *       "name": "Crypto trading signals",
+         *       "reason": "Paid signal groups are a common scam pattern."
+         *     }
+         */
+        'application/json': components['schemas']['ProhibitedCategoryCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProhibitedCategory'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminUpdateProhibitedCategory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "status": "retired",
+         *       "reason": "Allowed again after the policy review.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['ListEntryUpdate'];
+      };
+    };
+    responses: {
+      /** @description Updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProhibitedCategory'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListKeywords: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All entries, active first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScreeningKeywordPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminAddKeyword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "term": "runs",
+         *       "reason": "Slang for leaked exam answers."
+         *     }
+         */
+        'application/json': components['schemas']['ScreeningKeywordCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScreeningKeyword'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminUpdateKeyword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ListEntryUpdate'];
+      };
+    };
+    responses: {
+      /** @description Updated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScreeningKeyword'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListReservedNames: {
+    parameters: {
+      query?: {
+        q?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page, A–Z */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReservedNamePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminAddReservedName: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "burnaboy",
+         *       "kind": "creator",
+         *       "reason": "Well-known artist; impersonation risk."
+         *     }
+         */
+        'application/json': components['schemas']['ReservedNameCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReservedName'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRemoveReservedName: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        name: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonOnly'];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListNameClaims: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['NameClaimStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameClaimPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminFileNameClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "burnaboy",
+         *       "userId": "usr_dir_014",
+         *       "evidence": "Verified Instagram @burnaboygram linked to this phone; DM'd support.",
+         *       "reason": "Creator asked for their name; evidence attached."
+         *     }
+         */
+        'application/json': components['schemas']['NameClaimCreate'];
+      };
+    };
+    responses: {
+      /** @description Filed */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameClaim'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminDecideNameClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "outcome": "approve",
+         *       "reason": "Evidence checked against their verified account.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['NameClaimDecision'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['NameClaim'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListDisputes: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['DisputeListStatus'];
+        kind?: components['schemas']['DisputeKind'];
+        /** @description Only requests whose seller didn't answer in time. */
+        overdue?: boolean;
+        sort?: 'created' | '-created';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDisputePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The dispute */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDispute'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminAddDisputeNote: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "note": "Asked the seller for the original file; waiting 24 h.",
+         *       "visibility": "internal"
+         *     }
+         */
+        'application/json': components['schemas']['AdminDisputeNoteCreate'];
+      };
+    };
+    responses: {
+      /** @description The dispute with the note */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDispute'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListKyc: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'approved' | 'rejected';
+        kind?: 'tier1_manual' | 'tier2';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Cases, oldest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCasePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetKyc: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The case */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCase'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminApproveKyc: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCase'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRejectKyc: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "The bill is older than three months.",
+         *       "sellerNote": "Upload a utility bill or bank statement from the last three months.",
+         *       "expectedVersion": 1
+         *     }
+         */
+        'application/json': components['schemas']['KycRejectRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycCase'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminKycDocumentUrl: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonOnly'];
+      };
+    };
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycDocumentLink'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminKycReveal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonOnly'];
+      };
+    };
+    responses: {
+      /** @description The value, until `expiresAt` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRevealedValue'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideDispute: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "outcome": "refund",
+         *       "note": "The file doesn't open on any device we tried, so you get a full refund.",
+         *       "reason": "Reproduced the broken file on iOS and Android.",
+         *       "expectedVersion": 3
+         *     }
+         */
+        'application/json': components['schemas']['AdminDisputeDecision'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminDispute'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListPayouts: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['PayoutStatus'];
+        /** @description attention = failed, retrying or frozen; paused = paused by an admin. */
+        view?: 'all' | 'attention' | 'paused';
+        sellerId?: string;
+        minKobo?: number;
+        maxKobo?: number;
+        sort?: 'scheduled_desc' | 'scheduled_asc' | 'amount_desc';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Payouts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPayoutPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetPayout: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The payout */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPayout'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminPayoutAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: components['schemas']['AdminPayoutAction'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The payout after the action */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPayout'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminLedgerAccounts: {
+    parameters: {
+      query?: {
+        sellerId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Balances, worked out by the server */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerAccountList'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminLedgerEntries: {
+    parameters: {
+      query?: {
+        account?: components['schemas']['LedgerAccountKey'];
+        sellerId?: string;
+        orderId?: string;
+        payoutId?: string;
+        adjustmentId?: string;
+        kind?: components['schemas']['LedgerPostingKind'];
+        from?: string;
+        to?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Postings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerPostingPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminLedgerEntry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The posting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerPosting'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListAdjustments: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['AdjustmentStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Adjustments */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdjustmentPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminProposeAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdjustmentCreate'];
+      };
+    };
+    responses: {
+      /** @description Proposed, waiting for a second person */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Adjustment'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The adjustment */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Adjustment'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminDecideAdjustment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        decision: 'approve' | 'reject';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Adjustment'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListFeatured: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['FeaturedSlotStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Slots */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeaturedSlotPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateFeatured: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeaturedSlotCreate'];
+      };
+    };
+    responses: {
+      /** @description Scheduled */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeaturedSlot'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRemoveFeatured: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeaturedSlot'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminMetrics: {
+    parameters: {
+      query: {
+        range: 'today' | '7d' | '30d' | 'custom';
+        /** @description custom only, YYYY-MM-DD (Lagos) */
+        from?: string;
+        /** @description custom only, YYYY-MM-DD (Lagos), at most 366 days after `from` */
+        to?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The figures */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PlatformMetrics'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminListAdminUsers: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Admin accounts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccountPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateAdminUser: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminAccountCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccount'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminChangeAdminRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminRoleChange'];
+      };
+    };
+    responses: {
+      /** @description Changed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccount'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminAdminUserAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'disable' | 'enable' | 'reset-two-step';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Done */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAccount'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
     };
   };
 }

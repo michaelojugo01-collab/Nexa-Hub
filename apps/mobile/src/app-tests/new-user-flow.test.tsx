@@ -27,6 +27,13 @@ describe('new user flow', () => {
 
     await fireEvent.changeText(await screen.findByTestId('otp-input'), '123456');
 
+    // F13: accept the Terms and Privacy policy (unticked; DRAFT banner while placeholders).
+    expect(await screen.findByTestId('accept-terms-screen')).toBeOnTheScreen();
+    expect(screen.getByTestId('accept-terms-draft')).toBeOnTheScreen();
+    expect(screen.getByTestId('accept-terms-continue')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('accept-terms-tick'));
+    await fireEvent.press(screen.getByTestId('accept-terms-continue'));
+
     await fireEvent.press(await screen.findByTestId('add-email-skip'));
 
     await fireEvent.changeText(

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 
 /**
- * Feature flags. Today they come from this local config (plus Dev settings overrides);
- * later `readFlag` can read PostHog instead without changing any screen.
+ * Feature flags: the server's values (GET /v1/flags, set from the admin panel, F12) over these
+ * built-in defaults (the fallback offline or before the first answer), with Dev settings
+ * overrides on top. `readFlag` could read PostHog instead without changing any screen.
  */
 export const defaultFlags = {
   /** Services tabs on store pages and in the library (R9, a later release module). */
@@ -48,24 +49,51 @@ export const useFlagOverrides = create<FlagOverrides>((set) => ({
     }),
 }));
 
+type ServerFlags = {
+  /** GET /v1/flags (F12, proposed): set from the admin panel. Unknown keys are ignored. */
+  values: Partial<Record<FlagKey, boolean>>;
+  setValues: (flags: Record<string, boolean>) => void;
+};
+
+/** The server's flag values (FlagsSync keeps them fresh). Not persisted: defaults until then. */
+export const useServerFlags = create<ServerFlags>((set) => ({
+  values: {},
+  setValues: (flags) =>
+    set(() => {
+      const values: Partial<Record<FlagKey, boolean>> = {};
+      for (const key of Object.keys(defaultFlags) as FlagKey[]) {
+        if (typeof flags[key] === 'boolean') values[key] = flags[key];
+      }
+      return { values };
+    }),
+}));
+
+/** Dev override, else the server's value, else the built-in default. */
+const resolve = (
+  key: FlagKey,
+  overrides: Partial<Record<FlagKey, boolean>>,
+  server: Partial<Record<FlagKey, boolean>>,
+) => overrides[key] ?? server[key] ?? defaultFlags[key];
+
 /** The value of a flag outside React. */
 export function readFlag(key: FlagKey): boolean {
-  return useFlagOverrides.getState().overrides[key] ?? defaultFlags[key];
+  return resolve(key, useFlagOverrides.getState().overrides, useServerFlags.getState().values);
 }
 
-/** The value of a flag. Re-renders when an override changes. */
+/** The value of a flag. Re-renders when an override or the server's value changes. */
 export function useFeatureFlag(key: FlagKey): boolean {
   const override = useFlagOverrides((s) => s.overrides[key]);
-  return override ?? defaultFlags[key];
+  const server = useServerFlags((s) => s.values[key]);
+  return override ?? server ?? defaultFlags[key];
 }
 
 /** Whether a flag named by the server (e.g. a metric's `flag`) is on. Unknown names: off. */
 export function useFlagByName(): (name: string | null) => boolean {
   const overrides = useFlagOverrides((s) => s.overrides);
+  const server = useServerFlags((s) => s.values);
   return (name) => {
     if (!name) return true;
     if (!(name in defaultFlags)) return false;
-    const key = name as FlagKey;
-    return overrides[key] ?? defaultFlags[key];
+    return resolve(name as FlagKey, overrides, server);
   };
 }

@@ -7,15 +7,16 @@ and `packages/api-contract/openapi.yaml`. Never invent features or endpoints. De
 
 ## Stack and layout (pnpm workspaces, `node-linker=hoisted`)
 
-| Path                     | What                                                                                       |
-| ------------------------ | ------------------------------------------------------------------------------------------ |
-| `apps/mobile`            | Expo + TypeScript (strict) + Expo Router. Routes in `src/app/`, everything else outside it |
-| `apps/web`               | Next.js public pages (F3): read-only, server-rendered, no checkout or sign-in              |
-| `apps/api`, `apps/admin` | Not started                                                                                |
-| `packages/api-contract`  | `openapi.yaml` → generated types (`src/generated/`) + thin typed client + shared rules     |
-| `packages/mocks`         | Mock backend (fixtures, fake API), shared by the app, the web and tests                    |
-| `packages/ui`            | Design tokens (colours, spacing, radius, type) + Tailwind preset + `formatKobo`            |
-| `packages/config`        | Shared ESLint, Prettier, tsconfig; `site.ts` = domain and store IDs (ONE placeholder file) |
+| Path                    | What                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| `apps/mobile`           | Expo + TypeScript (strict) + Expo Router. Routes in `src/app/`, everything else outside it |
+| `apps/web`              | Next.js public pages (F3): read-only, server-rendered, no checkout or sign-in              |
+| `apps/admin`            | Admin panel (F12): Vite + React + React Router, desktop-first, never indexed               |
+| `apps/api`              | Not started                                                                                |
+| `packages/api-contract` | `openapi.yaml` → generated types (`src/generated/`) + thin typed client + shared rules     |
+| `packages/mocks`        | Mock backend (fixtures, fake API), shared by the app, the web and tests                    |
+| `packages/ui`           | Design tokens (colours, spacing, radius, type) + Tailwind preset + `formatKobo`            |
+| `packages/config`       | Shared ESLint, Prettier, tsconfig; `site.ts` = domain and store IDs (ONE placeholder file) |
 
 App libraries: TanStack Query, Zustand, react-hook-form + zod, NativeWind, FlashList, expo-image,
 expo-network, expo-linear-gradient, @expo/vector-icons, expo-dev-client, expo-secure-store,
@@ -26,9 +27,13 @@ expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-devi
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
 (only via `lib/haptics.ts`). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
-autoprefixer), vitest, @playwright/test. **No new libraries without asking first.**
+autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
+@tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
+class-variance-authority, clsx, tailwind-merge, lucide-react, vite, jsdom, Testing Library; `jiti`
+runs the mock server. **No new libraries without asking first.**
 
-Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`.
+Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`,
+`pnpm mock:server` (shared mock on :4010; the admin panel: `pnpm --filter @nexa/admin dev`).
 Add app packages with `npx expo install <pkg>` inside `apps/mobile` (in the cloud container the proxy
 blocks Expo's version API: use `EXPO_OFFLINE=1 npx expo install <pkg>`, which uses the SDK's
 bundled versions). Typed routes (`apps/mobile/.expo/types/router.d.ts`, gitignored) are regenerated
@@ -36,19 +41,23 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 
 ## Status (what exists, so a new session can pick up)
 
-Front ends done against the mocks: **F0–F11 and Chat** (chat is the owner's addition).
-**In progress: UI/UX polish** (owner's brief, 2026-12-03; four phases, stop for review after
-each). Phase 1 done (brand black/white/chrome, Nexa Bogle + Black Ops One via `AccentText`,
-light/dark tokens, Design tab, `docs/design/ui-audit.md`). Phase 2 done (`useMotion`,
-`lib/haptics.ts` + Profile → Vibration, polished components on the Components screen).
-Phase 3 done (20 px edges, `Screen footer` thumb-zone actions, `StepProgress`, list entrance
-via `useEntrance`, Celebration/SuccessMark/PendingPulse moments, web pages on Nexa Bogle;
-copy proposals waiting in `docs/decisions.md`). Phase 4 done (raw-value lint, every text
-through `Text` with a size cap, accessibility scans, 1.2 MB less on Android, "Design rules"
-below). Owed by the owner: phone measurements (`docs/performance-f11.md`), the copy proposals,
-the purchase/first-sale moments on real phones.
-Paused: **F12 Admin panel** (`apps/admin`, not started; brief summarised in
-`docs/decisions.md`): show the plan and wait for approval, then build Part A only and stop.
+Front ends done against the mocks: **F0–F11, Chat** (chat is the owner's addition), **F13** (KYC,
+legal screens, data protection; `docs/decisions.md` 2026-12-03, tracker `docs/launch-readiness.md`,
+security review `docs/app-security-review.md`; **awaiting the owner's review**: verification and
+money changes, tier limits, placeholder checkout hosts), and
+**F12 Admin panel Parts A, B and C** (A: shared mock server, sign-in with 2 steps, roles, audit log,
+users and sellers, flags, kill switches; B: moderation queue, reports, lists (prohibited
+categories, screening words, reserved names, name claims), disputes console; C: payouts queue,
+read-only ledger explorer, two-person adjustments, featured slots, metrics on Home, admin users;
+`docs/decisions.md` 2026-12-03 and 2026-12-04). **Next: wait for the owner's review of Parts B
+and C and F13** (the disputes console, payouts, adjustments and the ledger touch money: money
+review before merging; the prohibited categories and screening words are placeholders).
+**UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
+Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
+`useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
+`useEntrance`, Celebration/SuccessMark/PendingPulse, raw-value lint, every text through `Text`,
+accessibility scans ("Design rules" below). Owed by the owner: the purchase/first-sale moments
+on real phones.
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
@@ -56,7 +65,7 @@ the next module is being chosen; it is not built yet (F10 has no recommendation 
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
 `claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
 proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per module in
-`README.md`; screenshots in `docs/screenshots/` (F11: `f11/`). Mock logins (OTP `123456`): Adaeze
+`README.md`; screenshots in `docs/screenshots/` (F11: `f11/`, F13: `f13/`, F12 Part C: `f12c/`). Mock logins (OTP `123456`): Adaeze
 `0803 123 4567` (busy seller), Chidi `0805 555 0000` (buyer with orders, refunds, chats), Amaka
 `0807 777 0000` (seller, no sales), Tunde `0806 666 0000` (seller, one sale), Ngozi
 `0804 444 0000` (buyer over the refund limit).
@@ -109,6 +118,32 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   → `lib/events/queue.ts` (POST /v1/events, no personal data); pass `src` when opening a
   product or store. Charts: react-native-gifted-charts inside `ChartFrame` (server summary +
   "View as table"); Jest uses a stand-in chart.
+- Admin (F12): `/admin/v1` (tag Admin). The server enforces the role on every call (FORBIDDEN_ROLE);
+  the panel only hides what `me.permissions`/`me.sections` don't allow and never compares role
+  names (a scan checks). Every change takes a reason (10–500) and `expectedVersion`, through
+  `ReasonDialog` (typed name for the most serious), and is audited. Personal data masked; reveals
+  need a reason, are audited, shown 60 s. The ledger is never edited from the panel (two-person
+  adjustments, Part C). Never indexed; idle sign-out 15 min; no secrets, no localStorage. Tables use
+  `DataTable` + `useUrlState` (state in the URL). Tests: Vitest against `createMockBackend()`.
+  Part B (`packages/mocks/src/admin/part-b.ts`): products are screened against the admin lists
+  (PROHIBITED_CATEGORY, screening words hold a listing for review); a rejected listing goes back
+  to unpublished with the moderator's note (`OwnProduct.review`, shown by the app, never
+  decided there); a new prohibited category queues live listings, never takes them down; reserved
+  names come from the admin list; a name claim is filed by one admin and decided by another;
+  Nexa decides only escalated disputes, the server refunds the full price.
+  Part C (`packages/mocks/src/admin/part-c.ts`): the ledger is a journal projected from the
+  earnings mock (`earnings/ledger.ts`, idempotent balanced postings; a property test keeps it
+  equal to Earnings to the kobo); payout actions and adjustments run in the earnings mock;
+  adjustments need a second admin (super-admin above ₦500,000, 7-day expiry); the seller sees
+  the server's `notice`, never the admin's reason; Home's Featured section comes from live slots.
+- KYC, legal, privacy (F13): the server decides tiers, limits, verification results and which
+  documents must be accepted; the app only shows them. **BVN/NIN**: only in the Tier 1 screen's
+  state (cleared on blur, background and send), sent through `tier1-request.ts` (no TanStack
+  mutation, no react-hook-form), never logged, tracked or stored, masked afterwards,
+  `useSecureScreen` (a scan and tests check). Legal text only from the server, with a version;
+  DRAFT banner until the lawyer delivers. The identity vendor sits behind the server's
+  `IdentityVerifier` (no vendor code in the app). Deletion and payout account changes use
+  `features/auth/StepUpOtp.tsx`. Hosted checkout opens only on `site.paymentCheckoutHosts`.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
 - Every screen handles **loading, empty, error and offline** states.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform
@@ -210,8 +245,9 @@ Copy
   status screen (`/orders/[id]/status`). Open orders are kept and re-checked (`open-orders.ts`);
   push (F9) calls `handleOrderUpdate(orderId)`. Analytics through `lib/analytics.ts`.
 - Mocks: one pretend server per area in `packages/mocks/src/<area>/server.ts` (auth, stores,
-  products, library, orders, earnings, disputes, notifications, chat, search), wired in
-  `apps/mobile/src/lib/api/client.ts` and reset together with the auth mock. Fixtures with
+  products, library, orders, earnings, disputes, notifications, chat, search, analytics, admin),
+  wired once in `createMockBackend()` (`packages/mocks/src/backend.ts`; used by
+  `apps/mobile/src/lib/api/client.ts`, the shared mock server and tests) and reset together with the auth mock. Fixtures with
   relative dates live in `packages/mocks/src/fixtures/` (F8 orders: `refunds.ts`). Dev settings
   has tools per area (advance time, payouts, admin decides, chargebacks, notification log, chat
   replies). `packages/mocks` has its own Vitest tests for the rules.

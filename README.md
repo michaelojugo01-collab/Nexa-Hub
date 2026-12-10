@@ -146,6 +146,21 @@ screens to the kobo; views, taps and visitors are marked **Estimated**. **Amaka*
 (`0807 777 0000`) shows the new-store state; Dev settings → "Analytics processing" shows the
 "being prepared" state. Buy something as Chidi and it is in Adaeze's or Amaka's "Today" at once.
 
+**Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
+legal review" (the text comes from the server, never the app). Sign up with a new number: after
+the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller
+agreement and prohibited items policy. Dev settings → Legal → **Publish v2** and the app asks
+you to accept the new version before carrying on (Profile → Legal lists them all). As **Tunde**
+(`0806 666 0000`, Tier 0): Earnings says what your tier allows → Verify your identity → Tier 1
+with BVN or NIN and date of birth (any date): `22200000001` verified, `…002` name mismatch,
+`…003` date-of-birth mismatch, `…004` not found, `…005` already used, `…006` service down (not
+counted), `…007` manual review (decide it in the admin panel below, on the shared mock server); 3 failed tries a day.
+Then Tier 2: take a photo or choose a file for your ID and proof of address (CAC optional),
+Submit. **Adaeze** is Tier 1 with Tier 2 in review. Profile → Your data choices (marketing and
+personalisation, both off), Export my data (ready after ~5 s, link valid 15 min) and
+Delete account (blockers first; Adaeze has some, Amaka has none; type DELETE, then the code;
+signing in again shows the Cancel deletion banner on Home). See `docs/launch-readiness.md`.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:
@@ -168,9 +183,10 @@ In **Expo Go** the scheme is Expo Go's own, so use the URL the dev server prints
 | Command             | What it does                                                   |
 | ------------------- | -------------------------------------------------------------- |
 | `pnpm dev`          | Start the Expo dev server                                      |
+| `pnpm mock:server`  | Shared local mock server on :4010 (phone over LAN + admin)     |
 | `pnpm lint`         | ESLint across all packages                                     |
 | `pnpm typecheck`    | TypeScript across all packages                                 |
-| `pnpm test`         | Jest tests                                                     |
+| `pnpm test`         | Jest and Vitest tests (app, web, admin, mocks)                 |
 | `pnpm generate:api` | Regenerate API types from `packages/api-contract/openapi.yaml` |
 | `pnpm format`       | Prettier                                                       |
 
@@ -180,7 +196,8 @@ In **Expo Go** the scheme is Expo Go's own, so use the URL the dev server prints
 apps/mobile            Expo app (src/app = routes, src/components = the 15 core components,
                        src/features = screen code)
 apps/web               Next.js public pages: /{store}, /{store}/{product}, /@{user} (F3)
-apps/api|admin         not started
+apps/admin             Admin panel (F12): Vite + React, desktop-first, never indexed
+apps/api               not started
 packages/api-contract  openapi.yaml, generated types, typed client, shared rules
 packages/mocks         mock backend: fixtures + fake API, used by the app, the web and tests
 packages/ui            design tokens, Tailwind preset, formatKobo
@@ -212,6 +229,53 @@ product URL from the preview into WhatsApp. Run PageSpeed Insights on the same U
 
 Deep links (universal links / App Links), the real IDs to fill in, and testing on an Android
 dev build: [`docs/deep-links.md`](docs/deep-links.md).
+
+## Admin panel (apps/admin, F12 Parts A, B and C, F13 identity checks)
+
+Internal web app, desktop-first. Runs against the shared local mock server.
+
+```bash
+pnpm mock:server                      # terminal 1: http://localhost:4010 (and your LAN IP)
+pnpm --filter @nexa/admin dev         # terminal 2: http://localhost:5174
+pnpm --filter @nexa/admin test        # Vitest (also run by pnpm test)
+pnpm --filter @nexa/admin test:e2e    # Playwright: starts its own mock server and panel
+```
+
+Sign in with password `nexa-admin`, then the code `123456`:
+`bisi@nexahub.ng` (support), `kemi@nexahub.ng` (moderator), `femi@nexahub.ng` and
+`ifeoma@nexahub.ng` (finance), `ola@nexahub.ng` (super-admin). Try: switch Checkout off as
+Femi, then try to buy on the phone; suspend `@adaeze` as Kemi (type `adaeze` to confirm);
+reveal a phone number as Femi; read the audit log as Ola.
+
+Part B: as Kemi, open **Moderation** and reject “WAEC 2026 Leaked Questions…” with a note for
+the seller (Adaeze's phone shows "Not approved" and the note when the product is hers); report a
+product from Chidi's phone, then as Bisi open **Reports** and send it to moderation; as Kemi add a
+prohibited category or screening word under **Lists** (the placeholder lists say "Needs owner
+approval"); as Bisi file a name claim and decide it as Kemi (not as Bisi); as Bisi open
+**Disputes** and refund the escalated Gele case (type the order id). Screenshots:
+`docs/screenshots/f12/b1–b5`. On the shared server, Dev settings' "Admin decides" points here.
+
+F13: as Femi (finance) or Ola, **Identity checks** lists manual BVN/NIN cases and Tier 2
+documents. Reveal a number or open a document (a reason, audited), approve, or reject with a note
+the seller sees. A user's page shows their tier history, accepted documents, consents and any
+scheduled deletion.
+
+Part C: Home shows platform metrics (today, 7 days, 30 days, custom). As Femi, open **Payouts →
+Needs attention**, open a scheduled payout and freeze it (type the seller's name), then unfreeze
+it; the **Ledger** shows balanced totals, filter it by `usr_adaeze` and an account to see a
+running balance. Under **Adjustments** propose a ₦2,500 credit to `usr_adaeze` as Femi: Femi
+can't approve it, Ifeoma can, and Adaeze's Earnings shows an "Adjustment" line. As Kemi,
+**Featured** adds or removes a product on Home (6 positions, 30 days). As Ola, **Admin users**
+adds an admin, changes a role or disables one (never yourself). Screenshots:
+`docs/screenshots/f12c/`.
+
+**The phone on the same data:** start the app with
+`EXPO_PUBLIC_MOCK_SERVER_URL=http://<your LAN IP>:4010` (the mock server prints it). Kill
+switches, flags and suspensions made in the panel then reach the phone. Uploads, the pretend
+checkout page and the Dev settings tools still need the in-process mock (leave the variable
+unset). Reset everything: Dev settings → Reset, or `curl -X POST localhost:4010/__mock/reset`.
+Mock server settings: `MOCK_PORT`, `MOCK_DELAY_MS`, `MOCK_FAILURE_RATE`, `MOCK_DROP_RATE`,
+`MOCK_CATALOGUE_SIZE`, or `PUT /__mock/settings` while it runs.
 
 ## Builds (EAS, iOS and Android)
 

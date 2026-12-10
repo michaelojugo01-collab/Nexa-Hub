@@ -10,6 +10,8 @@ import type {
 /** All query keys in one place so invalidation stays consistent. */
 export const queryKeys = {
   me: ['me'] as const,
+  /** F12: release-module flags from the server (GET /v1/flags). */
+  appFlags: ['flags'] as const,
   discoverHome: ['discover', 'home'] as const,
   /** F10. One key per kind and query: an old search can never overwrite a newer one. */
   search: (kind: SearchKind, query: Omit<SearchQuery, 'kind' | 'cursor' | 'limit'>) =>
@@ -45,6 +47,17 @@ export const queryKeys = {
   categories: ['discover', 'categories'] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,
+  /** F13 privacy: consents and the deletion facts (blockers, what's kept). */
+  consents: ['me', 'consents'] as const,
+  deletion: ['me', 'deletion'] as const,
+  /** F13 legal. Prefix ['legal'] refreshes all of it (e.g. after a new version). */
+  legal: ['legal'] as const,
+  legalDocuments: ['legal', 'documents'] as const,
+  legalDocument: (id: string, version: number | null) => ['legal', 'document', id, version] as const,
+  legalRequired: ['legal', 'required'] as const,
+  legalAcceptances: ['legal', 'acceptances'] as const,
+  /** F13 verification (tiers, Tier 1, Tier 2 documents): the server's view, never the number. */
+  verification: ['verification'] as const,
   /** Public store reads, by the slug in the URL. Prefix ['stores'] invalidates all of them. */
   store: (slug: string) => ['stores', slug] as const,
   stores: ['stores'] as const,

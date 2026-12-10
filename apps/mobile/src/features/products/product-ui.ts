@@ -1,4 +1,4 @@
-import type { AssetStatus, ContentMode, ProductState } from '@nexa/api-contract';
+import type { AssetStatus, ContentMode, OwnProduct, ProductState } from '@nexa/api-contract';
 
 import type { BadgeVariant } from '@/components/Badge';
 
@@ -31,6 +31,22 @@ export const stateBadge: Record<ProductState, { label: string; variant: BadgeVar
   pending_review: { label: 'In review', variant: 'warning' },
   unpublished: { label: 'Unpublished', variant: 'neutral' },
 };
+
+/** The seller's badge: the state, or "Not approved" when moderation sent it back. */
+export function productBadge(product: Pick<OwnProduct, 'state' | 'review'>) {
+  if (product.review?.status === 'not_approved') {
+    return { label: 'Not approved', variant: 'error' as BadgeVariant };
+  }
+  return stateBadge[product.state];
+}
+
+/** What the seller reads about moderation (the note is the moderator's, from the server). */
+export function reviewText(product: Pick<OwnProduct, 'review'>) {
+  if (!product.review) return null;
+  return product.review.status === 'not_approved'
+    ? `Not approved: ${product.review.note ?? 'this listing doesn’t follow our rules.'} Fix it, then publish it again.`
+    : 'In review: our team checks listings like this one before they go on sale. We’ll let you know.';
+}
 
 export const assetWords: Record<AssetStatus, string> = {
   uploading: 'Uploading',

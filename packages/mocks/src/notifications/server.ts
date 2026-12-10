@@ -101,6 +101,8 @@ type Db = {
   hideAmounts: Record<string, boolean>;
   log: DeliveryLogEntry[];
   seq: number;
+  /** Fixture users whose inbox was already seeded (see `seedInbox`). */
+  seeded: Record<string, true>;
 };
 
 export type MockNotificationServerOptions = {
@@ -113,6 +115,11 @@ export type MockNotificationServerOptions = {
   now?: () => number;
   /** Release-module flags (the app's feature flags in mock mode). */
   flagOn?: (flag: NonNullable<CatalogueEntry['flag']>) => boolean;
+  /**
+   * Start each fixture user's inbox with what already happened in the fixtures (orders, sales,
+   * refunds, payouts, chats) instead of empty. The app turns it on; tests leave it off.
+   */
+  seedInbox?: boolean;
 };
 
 const err = (status: number, code: string, message: string): MockResult<never> => ({
@@ -131,6 +138,7 @@ const fresh = (): Db => ({
   hideAmounts: {},
   log: [],
   seq: 1,
+  seeded: {},
 });
 
 export class MockNotificationServer {
@@ -252,6 +260,132 @@ export class MockNotificationServer {
     this.db = fresh();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
+  }
+
+  /**
+   * Fixture inbox (see `seedInbox`), once per fixture user, the first time their inbox is read
+   * (so a phone that already ran the app gets it too): written straight into the inbox (no push, no email, not in
+   * the delivery log), with the same words the worker would use. Ages are relative to now so
+   * they match the fixtures (Adaeze's sale today, Chidi's refund requests, the 30 Nov payout).
+   */
+  private async seedFor(userId: string) {
+    if (!this.options.seedInbox || this.db.seeded[userId]) return;
+    this.db.seeded[userId] = true;
+    const now = this.now();
+    const add = (e: PublishedEvent, agoMs: number, read: boolean) => {
+      if (e.userId !== userId) return;
+      const at = now - agoMs;
+      const batch =
+        e.event === 'sale'
+          ? { count: 1, totalKobo: e.amountKobo ?? 0, startedAt: at, lagosDay: lagosDay(at) }
+          : undefined;
+      const { title, body } = this.words(e, false, batch);
+      const item: InboxRecord = {
+        id: this.id('ntf'),
+        userId: e.userId,
+        event: e.event,
+        category: NOTIFICATION_CATALOGUE[e.event].category,
+        title,
+        body,
+        target: e.target,
+        createdAt: this.iso(at),
+        read,
+        groupCount: batch ? 1 : null,
+        batch,
+      };
+      this.db.inbox[item.id] = item;
+    };
+    const DAY = 24 * HOUR;
+    const chidi = 'usr_chidi';
+    const adaeze = 'usr_adaeze';
+    add(
+      {
+        event: 'message_received',
+        userId: chidi,
+        target: { type: 'conversation', id: 'cnv_fx_adaeze' },
+        senderName: 'Adaeze Prints',
+        preview: 'Sorry about that! Try opening it with the Files app.',
+      },
+      8 * HOUR,
+      false,
+    );
+    add(
+      {
+        event: 'refund_escalated',
+        userId: chidi,
+        target: { type: 'dispute', id: 'dsp_fx_review' },
+        productTitle: 'Gele Tying Tutorial Bundle',
+      },
+      3 * DAY,
+      true,
+    );
+    add(
+      {
+        event: 'order_paid',
+        userId: chidi,
+        target: { type: 'order', id: 'ord_fx_c_inside' },
+        productTitle: 'Adire Textile Mockups',
+        amountKobo: 300_000,
+      },
+      2 * DAY,
+      true,
+    );
+    add(
+      {
+        event: 'refund_completed',
+        userId: chidi,
+        target: { type: 'dispute', id: 'dsp_fx_refunded' },
+        productTitle: 'Fashion Business OS',
+        amountKobo: 800_000,
+      },
+      6 * DAY,
+      true,
+    );
+    add(
+      {
+        event: 'sale',
+        userId: adaeze,
+        target: { type: 'earnings', id: null },
+        productTitle: 'Adire Textile Mockups',
+        buyerFirstName: 'Emeka',
+        amountKobo: 284_000,
+      },
+      2 * HOUR,
+      false,
+    );
+    add(
+      {
+        event: 'refund_requested',
+        userId: adaeze,
+        target: { type: 'dispute', id: 'dsp_fx_waiting' },
+        productTitle: 'Bridal Party Pattern Set (private clients)',
+        buyerFirstName: 'Chidi',
+      },
+      11 * HOUR,
+      false,
+    );
+    add(
+      {
+        event: 'message_received',
+        userId: adaeze,
+        target: { type: 'conversation', id: 'cnv_fx_adaeze' },
+        senderName: 'Chidi',
+        preview: 'Hi! The ZIP for the Bridal Party set says it’s damaged when I open it.',
+      },
+      9 * HOUR,
+      true,
+    );
+    add(
+      {
+        event: 'payout_paid',
+        userId: adaeze,
+        target: { type: 'earnings', id: null },
+        amountKobo: 10_903_810,
+      },
+      8 * DAY,
+      true,
+    );
+    await this.persist();
   }
 
   private id(prefix: string) {
@@ -574,6 +708,7 @@ export class MockNotificationServer {
   async list(authorization: string | undefined): Promise<MockResult<AppNotification[]>> {
     const { user, error } = await this.user(authorization);
     if (error) return error;
+    await this.seedFor(user.id);
     return ok(
       Object.values(this.db.inbox)
         .filter((n) => n.userId === user.id)
@@ -586,6 +721,7 @@ export class MockNotificationServer {
   async unreadCount(authorization: string | undefined): Promise<MockResult<UnreadCount>> {
     const { user, error } = await this.user(authorization);
     if (error) return error;
+    await this.seedFor(user.id);
     return ok(this.unread(user.id));
   }
 

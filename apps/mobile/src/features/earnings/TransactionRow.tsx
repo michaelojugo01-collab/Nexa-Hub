@@ -9,7 +9,8 @@ import { shortDate } from './earnings-ui';
 
 /**
  * One entry. A sale shows product, buyer first name, date and gross → fee → net in one row.
- * Refunds and reversals carry the server's negative amounts (red). Payouts show the account.
+ * Refunds and reversals carry the server's negative amounts (red). Payouts show the account;
+ * adjustments (F12 Part C) show the server's note to the seller.
  */
 export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPress: () => void }) {
   const isPayout = tx.type === 'payout';
@@ -17,7 +18,14 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
     ? copy.entryTypes.payout
     : (tx.order?.productTitle ?? copy.entryTypes[tx.type]);
   const sub = [
-    isPayout ? (tx.note ? copy.row.payoutTo(tx.note) : null) : copy.entryTypes[tx.type],
+    isPayout
+      ? tx.note
+        ? copy.row.payoutTo(tx.note)
+        : null
+      : // F12 Part C: an adjustment shows the line the team wrote for the seller.
+        tx.type === 'adjustment'
+        ? tx.note
+        : copy.entryTypes[tx.type],
     tx.buyerFirstName ? copy.row.from(tx.buyerFirstName) : null,
     shortDate(tx.createdAt),
   ]

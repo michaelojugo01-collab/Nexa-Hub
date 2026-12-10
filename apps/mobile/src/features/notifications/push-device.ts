@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -13,6 +14,14 @@ import { logger } from '@/lib/logger';
  * notifications; again whenever the token changes; removed on sign-out so the next person on
  * the phone doesn't get the last person's alerts. The token is never logged.
  */
+
+/**
+ * Expo Go on Android has no remote push since SDK 53: expo-notifications throws as soon as the
+ * push token is used, which crashed the app right after sign-in. There we skip push
+ * registration only; local notifications, the inbox and taps still work. Development and store
+ * builds are not affected.
+ */
+export const pushUnavailable = () => Platform.OS === 'android' && isRunningInExpoGo();
 
 function projectId(): string | undefined {
   const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
@@ -35,6 +44,7 @@ async function send(token: string) {
 /** Registers if notifications are allowed. Returns the device id, or null. */
 export async function registerPushDevice(): Promise<string | null> {
   if (!Device.isDevice) return null; // simulators/emulators get no push token
+  if (pushUnavailable()) return null;
   const { granted } = await Notifications.getPermissionsAsync();
   if (!granted) return null;
   try {
@@ -48,6 +58,7 @@ export async function registerPushDevice(): Promise<string | null> {
 
 /** Keeps the registration current when the OS rotates the token. */
 export function watchPushToken() {
+  if (pushUnavailable()) return () => undefined;
   const sub = Notifications.addPushTokenListener(() => {
     void registerPushDevice();
   });
