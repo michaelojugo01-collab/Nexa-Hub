@@ -27,6 +27,9 @@ import { copy as notificationCopy } from '@/features/notifications/copy';
 import { copy as legalCopy } from '@/features/legal/copy';
 import { copy as privacyCopy } from '@/features/privacy/copy';
 import { copy as verificationCopy } from '@/features/verification/copy';
+import { onboardingCopy } from '@/features/onboarding/copy';
+import { IntentSheet } from '@/features/onboarding/IntentSheet';
+import { useOnboarding } from '@/features/onboarding/use-onboarding';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { BecomeSellerSheet } from './BecomeSellerSheet';
@@ -49,6 +52,8 @@ export function ProfileScreen() {
   const [sellerSheet, setSellerSheet] = useState(false);
   const [logoutSheet, setLogoutSheet] = useState(false);
   const [appearanceSheet, setAppearanceSheet] = useState(false);
+  const [intentSheet, setIntentSheet] = useState(false);
+  const intent = useOnboarding().data?.intent;
   const themePreference = useThemePreference((s) => s.preference);
   const hapticsOn = useHapticsPreference((s) => s.enabled);
   const setHapticsOn = useHapticsPreference((s) => s.setEnabled);
@@ -169,6 +174,13 @@ export function ProfileScreen() {
           />
         ) : null}
         <ListItem
+          icon="compass-outline"
+          title={onboardingCopy.profileRow}
+          subtitle={intent ? onboardingCopy.intentWords[intent] : 'Not chosen'}
+          onPress={() => setIntentSheet(true)}
+          testID="profile-intent"
+        />
+        <ListItem
           icon="create-outline"
           title="Edit profile"
           onPress={() => router.push('/account/edit-profile')}
@@ -288,6 +300,7 @@ export function ProfileScreen() {
 
       <BecomeSellerSheet visible={sellerSheet} onClose={() => setSellerSheet(false)} />
       <AppearanceSheet visible={appearanceSheet} onClose={() => setAppearanceSheet(false)} />
+      <IntentSheet visible={intentSheet} onClose={() => setIntentSheet(false)} />
 
       <Sheet
         visible={logoutSheet}

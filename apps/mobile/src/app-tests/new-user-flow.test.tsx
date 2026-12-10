@@ -8,8 +8,8 @@ jest.mock('@/lib/config', () => require('@/test/mock-config'));
 
 /**
  * The real app: root layout, route guards, screens and the mock backend.
- * New user: Welcome → phone → code → email (skip) → name + username → photo (skip) →
- * interests → Home.
+ * New user: Welcome → phone → code → terms → what brings you (buy) → name + username →
+ * interests → Home. Email and photo are not in the flow (onboarding D4).
  */
 describe('new user flow', () => {
   beforeEach(async () => {
@@ -34,7 +34,10 @@ describe('new user flow', () => {
     await fireEvent.press(screen.getByTestId('accept-terms-tick'));
     await fireEvent.press(screen.getByTestId('accept-terms-continue'));
 
-    await fireEvent.press(await screen.findByTestId('add-email-skip'));
+    expect(await screen.findByTestId('intent-screen')).toBeOnTheScreen();
+    expect(screen.queryByTestId('intent-student')).not.toBeOnTheScreen(); // flag off
+    expect(screen.queryByTestId('intent-referral-link')).not.toBeOnTheScreen(); // flag off
+    await fireEvent.press(screen.getByTestId('intent-option-buy'));
 
     await fireEvent.changeText(
       await screen.findByTestId('display-name-input-field'),
@@ -43,8 +46,6 @@ describe('new user flow', () => {
     await fireEvent.changeText(screen.getByTestId('username-input-field'), 'chidi_n');
     expect(await screen.findByText('✓ Available', {}, { timeout: 3000 })).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('username-submit'));
-
-    await fireEvent.press(await screen.findByTestId('photo-secondary')); // skip photo
 
     await fireEvent.press(await screen.findByTestId('interest-tech'));
     await fireEvent.press(screen.getByTestId('interest-education'));

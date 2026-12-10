@@ -10,6 +10,8 @@ import type {
 /** All query keys in one place so invalidation stays consistent. */
 export const queryKeys = {
   me: ['me'] as const,
+  /** Onboarding (proposed): GET/PATCH /v1/me/onboarding. */
+  onboarding: ['me', 'onboarding'] as const,
   /** F12: release-module flags from the server (GET /v1/flags). */
   appFlags: ['flags'] as const,
   discoverHome: ['discover', 'home'] as const,

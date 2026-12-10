@@ -115,7 +115,7 @@ export function InterestsScreen() {
           />
         </>
       }>
-      <OnboardingProgress step={4} total={4} />
+      <OnboardingProgress step={3} total={3} />
       <AuthHeader
         title="What are you into?"
         subtitle={`Pick up to ${MAX_INTERESTS}. We’ll tailor Home for you.`}
