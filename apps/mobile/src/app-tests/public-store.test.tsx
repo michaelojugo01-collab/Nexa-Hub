@@ -91,12 +91,21 @@ describe('public store screen', () => {
     expect(screen.queryByTestId('store-edit')).not.toBeOnTheScreen();
   });
 
-  it('sends signed-out visitors to sign in from Follow, remembering the store', async () => {
+  it('asks signed-out visitors to sign up from Follow, then follows when they are back', async () => {
     const router = await open('/store/kolacreates');
     await fireEvent.press(await screen.findByTestId('store-header-follow'));
-    expect(await screen.findByTestId('welcome-get-started')).toBeOnTheScreen();
-    expect(router.getPathname()).toBe('/welcome');
-    expect(useReturnTo.getState().path).toBe('/store/kolacreates');
+    // The sign-up sheet over the store, not a jump to Welcome.
+    expect(await screen.findByTestId('sign-up-prompt-create')).toBeOnTheScreen();
+    expect(router.getPathname()).toBe('/store/kolacreates');
+    expect(useReturnTo.getState().path).toBe('/store/kolacreates?follow=1');
+
+    // Signed in (an existing account: no onboarding) → back on the store, now following.
+    await act(async () => {
+      await signInAs(CHIDI);
+    });
+    await waitFor(() => expect(router.getPathname()).toBe('/store/kolacreates'));
+    await waitFor(async () => expect((await api.getStore('kolacreates')).isFollowing).toBe(true));
+    expect(useReturnTo.getState().path).toBeNull();
   });
 });
 

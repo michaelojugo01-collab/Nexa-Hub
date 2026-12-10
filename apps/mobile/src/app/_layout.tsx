@@ -19,6 +19,9 @@ import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
 import { NotificationHost } from '@/features/notifications/NotificationHost';
 import { FlagsSync } from '@/features/flags/FlagsSync';
+import { useGuestStore } from '@/features/guest/guest-store';
+import { ReturnToHandler } from '@/features/guest/ReturnToHandler';
+import { SignUpPromptSheet } from '@/features/guest/SignUpPromptSheet';
 import { LibrarySync } from '@/features/library/LibrarySync';
 import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
@@ -35,6 +38,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 export default function RootLayout() {
   const status = useAuthStore((s) => s.status);
   const onboarding = useAuthStore((s) => s.onboarding);
+  const guest = useGuestStore((s) => s.browsing);
   const locked = useLockStore((s) => s.locked);
   const themeName = useResolvedThemeName();
   useAppLock();
@@ -66,8 +70,11 @@ export default function RootLayout() {
                 ...stackOptions(themes[themeName]),
                 headerShown: false,
               }}>
-              <Stack.Protected guard={signedIn && !onboarding}>
+              {/* The tabs: signed in, or a guest looking around (sign-up asked on Buy, Follow…). */}
+              <Stack.Protected guard={(signedIn && !onboarding) || (!signedIn && guest)}>
                 <Stack.Screen name="(tabs)" />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn && !onboarding}>
                 <Stack.Screen name="account" />
                 <Stack.Screen name="seller" />
                 <Stack.Screen name="library" />
@@ -118,6 +125,8 @@ export default function RootLayout() {
               </Stack.Protected>
             </Stack>
             <FlagsSync />
+            <ReturnToHandler />
+            {!signedIn ? <SignUpPromptSheet /> : null}
             {signedIn && !onboarding ? <UploadResumer /> : null}
             {signedIn && !onboarding ? <LibrarySync /> : null}
             {signedIn && !onboarding ? <OrderWatcher /> : null}

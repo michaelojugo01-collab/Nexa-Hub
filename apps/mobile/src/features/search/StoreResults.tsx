@@ -1,6 +1,5 @@
 import type { StoreResult } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
-import { router } from 'expo-router';
 import { useMemo, useState, type ReactElement } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -9,7 +8,7 @@ import { openStore } from '@/features/discover/navigation';
 import { PREFETCH_THRESHOLD } from '@/features/discover/ProductGrid';
 import { usePagedList } from '@/features/discover/use-paged-products';
 import { useCategories } from '@/features/onboarding/use-categories';
-import { useReturnTo } from '@/features/stores/return-to';
+import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { track } from '@/lib/analytics';
 import { useOnline } from '@/lib/use-online';
 import { useAuthStore } from '@/stores/auth-store';
@@ -18,13 +17,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { CorrectionBanner } from './CorrectionBanner';
 import { FilterSheet } from './FilterSheet';
 import { ResultsToolbar } from './ResultsToolbar';
-import {
-  activeFilterCount,
-  filterChips,
-  removeChip,
-  toRouteParams,
-  type SearchFilters,
-} from './search-params';
+import { activeFilterCount, filterChips, removeChip, type SearchFilters } from './search-params';
 import { StoreResultRow } from './StoreResultRow';
 import { useFollowResult } from './use-follow-result';
 import { useSearchAnalytics } from './use-search-analytics';
@@ -68,11 +61,8 @@ export function StoreResults({ filters, onChange, onOpened, testID }: Props) {
 
   const onFollow = (store: StoreResult) => {
     if (!signedIn) {
-      const qs = Object.entries(toRouteParams(filters, 'stores'))
-        .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
-        .join('&');
-      useReturnTo.getState().set(`/search?${qs}`);
-      router.push('/welcome');
+      // Sign up, then to the store with the follow done (?follow=1).
+      promptSignUp('follow', `/store/${store.slug}?follow=1`);
       return;
     }
     follow.mutate({ storeId: store.id, slug: store.slug, follow: !store.isFollowing });

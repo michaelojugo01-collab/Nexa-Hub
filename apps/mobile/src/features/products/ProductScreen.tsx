@@ -9,7 +9,7 @@ import { parseSource } from '@/lib/events/source';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
-import { useReturnTo } from '@/features/stores/return-to';
+import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { useAuthStore } from '@/stores/auth-store';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
@@ -68,8 +68,8 @@ export function ProductScreen() {
   function buy(productId: string) {
     track('buy_tapped', { productId });
     if (!signedIn) {
-      useReturnTo.getState().set(`/product/${store}/${slug}?buy=1`);
-      router.push('/welcome');
+      // Looking around: sign up, then straight back to this product's buy sheet.
+      promptSignUp('buy', `/product/${store}/${slug}?buy=1`);
       return;
     }
     setBuying(true);

@@ -3,9 +3,11 @@ import { View } from 'react-native';
 
 import { AccentText, AccentWordmark, Button, Text } from '@/components';
 import { useAuthStore, type SignOutReason } from '@/stores/auth-store';
-import { useSignInStore } from '@/stores/sign-in-store';
+import { guestCopy } from '@/features/guest/copy';
+import { useGuestStore } from '@/features/guest/guest-store';
 
 import { AuthScreen } from './AuthScreen';
+import { startAuth } from './start-auth';
 import { InlineNotice } from './InlineNotice';
 
 const signOutMessages: Partial<Record<SignOutReason, string>> = {
@@ -17,14 +19,14 @@ const signOutMessages: Partial<Record<SignOutReason, string>> = {
 
 export function WelcomeScreen() {
   const reason = useAuthStore((s) => s.lastSignOutReason);
-  const setIntent = useSignInStore((s) => s.setIntent);
-  const reset = useSignInStore((s) => s.reset);
   const notice = reason ? signOutMessages[reason] : undefined;
 
-  const start = (intent: 'signup' | 'signin') => {
-    reset();
-    setIntent(intent);
-    router.push('/phone');
+  const start = startAuth;
+  // Value first: look at Home, Discover, stores and products; sign up only when it's needed.
+  const lookAround = () => {
+    useGuestStore.getState().setBrowsing(true);
+    // After the route guard lets the tabs in (next tick).
+    setTimeout(() => router.replace('/'), 0);
   };
 
   return (
@@ -42,6 +44,12 @@ export function WelcomeScreen() {
             variant="secondary"
             onPress={() => start('signin')}
             testID="welcome-sign-in"
+          />
+          <Button
+            label={guestCopy.welcome.lookAround}
+            variant="ghost"
+            onPress={lookAround}
+            testID="welcome-look-around"
           />
         </>
       }>

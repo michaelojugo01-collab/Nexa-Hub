@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { fontFamily, typeScale } from '@nexa/ui';
-import { router, Tabs } from 'expo-router';
+import { Tabs } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -8,7 +8,6 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { useChatUnread } from '@/features/chat/use-chat';
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
 import { isSeller } from '@/features/profile/is-seller';
-import { useReturnTo } from '@/features/stores/return-to';
 import { haptics } from '@/lib/haptics';
 import { useMotion } from '@/lib/motion/use-motion';
 import { useAuthStore } from '@/stores/auth-store';
@@ -70,16 +69,6 @@ export default function TabsLayout() {
   const attention = useNeedsAttention(seller).data ?? 0;
   // Unread chats plus message requests (server count).
   const chats = useChatUnread(useAuthStore((s) => s.status === 'signedIn')).data ?? 0;
-
-  // A new account that signed up from a store page goes back there after onboarding.
-  useEffect(() => {
-    const path = useReturnTo.getState().path;
-    if (!path) return;
-    useReturnTo.getState().set(null);
-    // After this navigator's first render: the router isn't ready during it.
-    const timer = setTimeout(() => router.push(path as never), 0);
-    return () => clearTimeout(timer);
-  }, []);
 
   return (
     <Tabs
