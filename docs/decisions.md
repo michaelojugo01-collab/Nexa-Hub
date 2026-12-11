@@ -26,7 +26,7 @@ Built (awaiting the owner's review):
 7. **Setup checklist card** (`SetupChecklist`) at the top of Home, on the Store tab (with or
    without a store) and back via Profile → **Show setup guide**. Eight items from the server
    (`checklist.items`), already 1 of 8 (the account), the server's `progressLabel` and
-   `progressPercent` in a chrome `ProgressRing`, the next three steps with one line of why and
+   `progressPercent` in a `ProgressRing` (primary arc, 3:1 on the card), the next three steps with one line of why and
    one button each ("Show all steps" for the rest), a single chrome sweep when progress grows
    (none with Reduce Motion). Items tick themselves from server state, never by tapping.
    Sale alerts uses the F9 soft ask (our card, then the OS prompt only after Yes); Verify shows
@@ -37,6 +37,12 @@ Built (awaiting the owner's review):
    opens the same fast path; the old standalone sheet is only the agreement step inside it.
 9. **D6 done**: the fee line and the minimum price come from `GET /v1/product-types`
    (`pricing.feeLabel`, `pricing.minPrice`); the app's constant is only a fallback while loading.
+
+Taps (counted by the screenshot script on web, not timed on a phone): Welcome → step 2 (the
+editor, type and category preset) is 13 taps, plus typing the number, the code and the name.
+The rest is the product itself (title, price, file) and Publish, about 6–8 more: ≈ 20 in all,
+as estimated in Phase 1 (target: sign-up to first published product under 5 minutes; still to
+be timed on real phones). Screenshots: `docs/screenshots/onboarding-p3/`.
 
 Deviation from the brief: the store is created (and public) at step 1 rather than going live
 together with the first product, because F2 publishes a store on create. An empty store shows

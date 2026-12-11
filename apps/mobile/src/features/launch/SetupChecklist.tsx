@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Button, Card, IconButton, ListItem, SelectionMark, Text } from '@/components';
+import { Button, Card, IconButton, SelectionMark, Text } from '@/components';
 import { useMotion } from '@/lib/motion/use-motion';
 import { askForSaleAlerts } from '@/features/notifications/push-permission';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
@@ -136,25 +136,31 @@ export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string
               const words = copy.items[item.id];
               const actionable = !item.done && item.id !== 'account';
               return (
-                <ListItem
+                <View
                   key={item.id}
-                  title={words.title}
-                  subtitle={item.done ? copy.done : whyOf(item)}
-                  left={<SelectionMark kind="checkbox" selected={item.done} />}
-                  right={
-                    actionable ? (
-                      <Button
-                        label={words.action}
-                        size="sm"
-                        variant="secondary"
-                        onPress={() => open(item.id)}
-                        testID={`${testID}-${item.id}-action`}
-                      />
-                    ) : null
-                  }
-                  last={i === shown.length - 1}
-                  testID={`${testID}-${item.id}`}
-                />
+                  className={`flex-row gap-3 py-3 ${i === shown.length - 1 ? '' : 'border-b border-border'}`}
+                  testID={`${testID}-${item.id}`}>
+                  <View className="pt-0.5">
+                    <SelectionMark kind="checkbox" selected={item.done} />
+                  </View>
+                  <View className="flex-1 gap-1">
+                    <Text className="text-base text-text">{words.title}</Text>
+                    <Text className="text-sm text-text-muted">
+                      {item.done ? copy.done : whyOf(item)}
+                    </Text>
+                    {actionable ? (
+                      <View className="flex-row pt-1">
+                        <Button
+                          label={words.action}
+                          size="sm"
+                          variant="secondary"
+                          onPress={() => open(item.id)}
+                          testID={`${testID}-${item.id}-action`}
+                        />
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
               );
             })}
             <Button
