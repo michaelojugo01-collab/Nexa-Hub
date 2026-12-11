@@ -1,6 +1,7 @@
 import { spacing } from '@nexa/ui';
 import type { OwnProduct, OwnStore } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
+import { SetupChecklist } from '@/features/launch/SetupChecklist';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
@@ -78,6 +79,9 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
           Your store
         </Text>
         <Badge label="Seller" variant="chrome" testID="store-seller-badge" />
+      </View>
+      <View className="-mx-5">
+        <SetupChecklist testID="store-checklist" />
       </View>
       <StoreDashboard store={store} />
       <View className="flex-row items-center justify-between pt-2">

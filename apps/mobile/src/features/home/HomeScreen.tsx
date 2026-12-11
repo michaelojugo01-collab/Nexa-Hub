@@ -29,6 +29,7 @@ import { isHomeEmpty, toHomeRows, type HomeRow } from './home-items';
 import { HomeSkeleton } from './HomeSkeleton';
 import { SellerStrip } from './SellerStrip';
 import { WelcomeCard } from './WelcomeCard';
+import { SetupChecklist } from '@/features/launch/SetupChecklist';
 
 function Header() {
   // Looking around signed out: a way in instead of the notifications bell.
@@ -164,6 +165,7 @@ export function HomeScreen() {
       <SearchBarButton testID="home-search" />
       {!online && data ? <OfflineBanner /> : null}
       <DeletionBanner />
+      {signedIn ? <SetupChecklist testID="home-checklist" /> : null}
       {signedIn ? <WelcomeCard /> : null}
       {seller ? <SellerStrip /> : null}
       <LibraryShortcut />

@@ -22,6 +22,54 @@ export const launchCopy = {
     subtitle: 'Your shop window and your link. You can add photos later.',
     continue: 'Save and continue',
   },
+  checklist: {
+    title: 'Set up your store',
+    completeTitle: 'Your store is all set',
+    completeBody: 'Everything’s done. Your first payout is next.',
+    showAll: 'Show all steps',
+    showLess: 'Show fewer',
+    dismiss: 'Hide the setup guide',
+    hidden: 'Setup guide hidden. Bring it back from Profile any time.',
+    profileRow: 'Show setup guide',
+    profileRowBody: 'Your store setup steps on Home',
+    done: 'Done',
+    items: {
+      account: { title: 'Create your account', why: '', action: '' },
+      store: {
+        title: 'Set up your store',
+        why: 'Your shop window and your link.',
+        action: 'Continue setup',
+      },
+      product: {
+        title: 'Publish your first product',
+        why: 'Something to sell.',
+        action: 'Add a product',
+      },
+      share: {
+        title: 'Share your store link',
+        why: 'Most first sales come from your own contacts.',
+        action: 'Share',
+      },
+      bank: {
+        title: 'Add your bank account',
+        why: 'So we can pay out what you earn.',
+        action: 'Add bank account',
+      },
+      alerts: { title: 'Turn on sale alerts', why: 'Know the moment you sell.', action: 'Turn on' },
+      verify: {
+        title: 'Verify your identity',
+        /** {limit} is the server's amount. */
+        why: 'Raise your payout limit above {limit}.',
+        whyNoLimit: 'Raise your payout limit.',
+        action: 'Verify',
+      },
+      first_sale: {
+        title: 'Get your first sale',
+        why: 'Share again: it’s the fastest way.',
+        action: 'Share',
+      },
+    },
+  },
   share: {
     title: 'Share it',
     tipsTitle: 'Where sharing works best',

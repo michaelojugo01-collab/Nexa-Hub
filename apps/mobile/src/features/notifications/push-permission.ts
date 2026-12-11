@@ -4,6 +4,8 @@ import { create } from 'zustand';
 
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { track } from '@/lib/analytics';
+import { queryClient } from '@/lib/api/query-client';
+import { queryKeys } from '@/lib/api/query-keys';
 
 import { registerPushDevice } from './push-device';
 
@@ -17,7 +19,8 @@ import { registerPushDevice } from './push-device';
 export const SOFT_ASK_COOLDOWN_DAYS = 30;
 export const SOFT_ASK_MAX = 2;
 
-export type AskMoment = 'first_purchase' | 'first_sale';
+/** `sale_alerts`: the seller tapped "Turn on" in the setup checklist (asked by them). */
+export type AskMoment = 'first_purchase' | 'first_sale' | 'sale_alerts';
 type History = { count: number; lastAt: number | null };
 
 type PermissionState = {
@@ -76,6 +79,27 @@ export async function maybeAskForPush(moment: AskMoment) {
   track('push_soft_ask_shown', { moment });
 }
 
+/**
+ * Setup checklist → "Turn on sale alerts". The seller asked, so no cooldown: already allowed →
+ * register this phone; denied → the phone's settings; otherwise our card, then the OS prompt.
+ */
+export async function askForSaleAlerts() {
+  const p = await Notifications.getPermissionsAsync();
+  if (p.granted) {
+    usePushPermission.setState({ status: 'granted' });
+    await registerPushDevice();
+    void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding });
+    return;
+  }
+  if (p.status === 'denied' || !p.canAskAgain) {
+    usePushPermission.setState({ status: 'denied' });
+    openSystemSettings();
+    return;
+  }
+  usePushPermission.setState({ moment: 'sale_alerts', status: 'undetermined' });
+  track('push_soft_ask_shown', { moment: 'sale_alerts' });
+}
+
 /** The answer to our card. Only "yes" shows the OS prompt. */
 export async function answerSoftAsk(yes: boolean) {
   const moment = usePushPermission.getState().moment;
@@ -84,7 +108,11 @@ export async function answerSoftAsk(yes: boolean) {
   if (!yes) return;
   const p = await Notifications.requestPermissionsAsync();
   usePushPermission.setState({ status: p.granted ? 'granted' : 'denied' });
-  if (p.granted) await registerPushDevice();
+  if (p.granted) {
+    await registerPushDevice();
+    // The checklist's "Turn on sale alerts" ticks from the server's device list.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding });
+  }
 }
 
 /** Preferences → "Turn on notifications": the OS settings for this app. */

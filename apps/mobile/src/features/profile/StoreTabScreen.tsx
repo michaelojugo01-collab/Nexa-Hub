@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Badge, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { SetupChecklist } from '@/features/launch/SetupChecklist';
 import { SellerStoreHome } from '@/features/products/SellerStoreHome';
 import { useMyStore } from '@/features/stores/use-my-store';
 import { useAuthStore } from '@/stores/auth-store';
@@ -30,6 +31,9 @@ export function StoreTabScreen() {
         {seller ? <Badge label="Seller" variant="chrome" testID="store-seller-badge" /> : null}
       </View>
 
+      <View className="-mx-5 pb-4">
+        <SetupChecklist testID="store-checklist" />
+      </View>
       {!seller ? (
         <EmptyState
           icon="rocket-outline"

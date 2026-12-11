@@ -41,6 +41,10 @@ export const copy = {
       title: 'Know the moment you make a sale',
       body: 'Get a notification for every sale and when your payout is on its way.',
     },
+    sale_alerts: {
+      title: 'Turn on sale alerts',
+      body: 'Get a notification for every sale and when your payout is on its way.',
+    },
     yes: 'Turn on notifications',
     no: 'Not now',
   },

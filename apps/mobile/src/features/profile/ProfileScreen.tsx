@@ -29,7 +29,8 @@ import { copy as privacyCopy } from '@/features/privacy/copy';
 import { copy as verificationCopy } from '@/features/verification/copy';
 import { onboardingCopy } from '@/features/onboarding/copy';
 import { IntentSheet } from '@/features/onboarding/IntentSheet';
-import { useOnboarding } from '@/features/onboarding/use-onboarding';
+import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
+import { launchCopy } from '@/features/launch/copy';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { isSeller } from './is-seller';
@@ -51,7 +52,12 @@ export function ProfileScreen() {
   const [logoutSheet, setLogoutSheet] = useState(false);
   const [appearanceSheet, setAppearanceSheet] = useState(false);
   const [intentSheet, setIntentSheet] = useState(false);
-  const intent = useOnboarding().data?.intent;
+  const onboarding = useOnboarding();
+  const intent = onboarding.data?.intent;
+  const restore = useUpdateOnboarding();
+  // The setup guide was hidden: offer it back (the server still decides whether it shows).
+  const guideHidden =
+    !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
   const themePreference = useThemePreference((s) => s.preference);
   const hapticsOn = useHapticsPreference((s) => s.enabled);
   const setHapticsOn = useHapticsPreference((s) => s.setEnabled);
@@ -169,6 +175,20 @@ export function ProfileScreen() {
             subtitle={verificationCopy.hub.profileSubtitle}
             onPress={() => router.push('/seller/verification')}
             testID="profile-verification"
+          />
+        ) : null}
+        {guideHidden ? (
+          <ListItem
+            icon="list-outline"
+            title={launchCopy.checklist.profileRow}
+            subtitle={launchCopy.checklist.profileRowBody}
+            onPress={() =>
+              restore.mutate(
+                { restore: ['card:checklist'] },
+                { onSuccess: () => router.navigate('/') },
+              )
+            }
+            testID="profile-setup-guide"
           />
         ) : null}
         <ListItem
