@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
+import { AlsoInBundles } from '@/features/bundles/BundleLists';
 import { BuySheet } from '@/features/checkout/BuySheet';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
@@ -130,6 +131,7 @@ export function ProductScreen() {
           contentMode: p.contentMode,
           price: p.price,
           compareAtPrice: p.compareAtPrice,
+          priceLabel: p.pricing?.mode === 'pwyw' ? p.pricing.label : null,
           coverUrl: p.images[0] ?? p.imageUrl,
           description: p.description,
           preview: p.preview,
@@ -139,6 +141,7 @@ export function ProductScreen() {
           store: p.storeInfo,
         }}
         onBuy={() => buy(p.id)}
+        footer={<AlsoInBundles productId={p.id} />}
         secondary={
           signedIn && p.viewer && !p.viewer.isOwnProduct ? (
             <StartChatButton
@@ -192,6 +195,7 @@ export function ProductScreen() {
             storeName: query.data.storeInfo.name,
             coverUrl: query.data.images[0] ?? query.data.imageUrl,
             price: query.data.price,
+            pricing: query.data.pricing ?? null,
           }}
         />
       ) : null}

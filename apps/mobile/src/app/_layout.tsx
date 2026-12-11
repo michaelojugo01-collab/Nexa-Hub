@@ -84,6 +84,9 @@ export default function RootLayout() {
                 <Stack.Screen name="store/[slug]" />
                 <Stack.Screen name="[slug]" />
                 <Stack.Screen name="product/[store]/[product]" />
+                {/* R1: bundle pages and Top supporters (behind their flags). */}
+                <Stack.Screen name="bundle/[store]/[bundle]" />
+                <Stack.Screen name="supporters/[slug]" />
                 <Stack.Screen name="user/[username]" />
                 <Stack.Screen name="search" />
                 <Stack.Screen name="category/[slug]" />

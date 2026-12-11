@@ -54,7 +54,7 @@ module.exports = {
       // The few shapes screens need, as tokens (arbitrary values like aspect-[4/3] are linted).
       aspectRatio: { '4/3': '4 / 3', '3/1': '3 / 1' },
       // Chat bubbles and notes: at most 4/5 of the row.
-      maxWidth: { '4/5': '80%' },
+      maxWidth: { '1/2': '50%', '4/5': '80%' },
     },
   },
 };
