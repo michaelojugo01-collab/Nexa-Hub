@@ -77,6 +77,7 @@ export const copy = {
   },
   entryTypes: {
     sale: 'Sale',
+    tip: 'Tip',
     refund: 'Refund',
     reversal: 'Reversal',
     payout: 'Payout',

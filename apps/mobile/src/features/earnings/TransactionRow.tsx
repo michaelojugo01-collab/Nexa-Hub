@@ -57,7 +57,7 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
           />
         </View>
       </View>
-      {tx.type === 'sale' || tx.type === 'refund' || tx.type === 'reversal' ? (
+      {tx.type === 'sale' || tx.type === 'tip' || tx.type === 'refund' || tx.type === 'reversal' ? (
         <View className="flex-row items-center gap-1" testID={`tx-row-${tx.id}-breakdown`}>
           <Amount value={tx.gross} size="sm" tone="muted" />
           <Text className="text-xs text-text-muted">{copy.row.fee}</Text>

@@ -91,3 +91,33 @@ export function shortDate(iso: string, now = new Date()) {
     ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   });
 }
+
+/**
+ * R1: what an order is for, whatever its type. A tip has no product (`item` is null): it
+ * shows as "Tip for {store}". Words only; every amount stays the server's.
+ */
+export function orderLine(order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'>) {
+  if (order.item) {
+    return {
+      title: order.item.title,
+      imageUrl: order.item.imageUrl,
+      storeName: order.item.store.name,
+      storeSlug: order.item.store.slug,
+      typeName: order.item.typeName,
+      productSlug: order.type === 'product' ? order.item.slug : null,
+      productId: order.type === 'product' ? order.item.productId : null,
+      contentMode: order.item.contentMode,
+    };
+  }
+  const storeName = order.tip?.storeName ?? '';
+  return {
+    title: `Tip for ${storeName}`,
+    imageUrl: order.tip?.storeAvatarUrl ?? null,
+    storeName,
+    storeSlug: order.tip?.storeSlug ?? '',
+    typeName: 'Tip',
+    productSlug: null,
+    productId: null,
+    contentMode: null,
+  };
+}

@@ -315,3 +315,17 @@ export const ADMIN_REASON_MAX = 500;
 
 /** The admin session ends after this long without a request (proposal: 15 minutes). */
 export const ADMIN_IDLE_TIMEOUT_SEC = 900;
+
+// ── R1: tips, pay what you want, bundles (proposed; the server enforces every one) ──
+
+/** Smallest tip or pay-what-you-want amount (provider minimum, spec R1). */
+export const R1_MIN_AMOUNT_KOBO = 10_000;
+/** Proposed cap for one tip or pay-what-you-want order (AMOUNT_TOO_HIGH): ₦500,000. Not final. */
+export const R1_MAX_AMOUNT_KOBO = 50_000_000;
+/** Tip message length. */
+export const TIP_MESSAGE_MAX = 280;
+/** The creator's thank-you note length. */
+export const TIP_THANK_YOU_MAX = 200;
+/** A bundle holds 2 to 20 of the seller's own live products. */
+export const BUNDLE_MIN_ITEMS = 2;
+export const BUNDLE_MAX_ITEMS = 20;

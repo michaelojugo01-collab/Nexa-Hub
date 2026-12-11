@@ -100,6 +100,42 @@ export type Payment = Schemas['Payment'];
 export type OrderItem = Schemas['OrderItem'];
 export type Receipt = Schemas['Receipt'];
 export type Order = Schemas['Order'];
+// R1: tips, pay what you want, bundles (all proposed)
+export type OrderType = Schemas['OrderType'];
+export type OrderTip = Schemas['OrderTip'];
+export type OrderBundle = Schemas['OrderBundle'];
+export type OrderBundleItem = Schemas['OrderBundleItem'];
+export type TipVisibility = Schemas['TipVisibility'];
+export type TipSettings = Schemas['TipSettings'];
+export type OwnTipSettings = Schemas['OwnTipSettings'];
+export type TipSettingsUpdate = Schemas['TipSettingsUpdate'];
+export type Supporter = Schemas['Supporter'];
+export type SupporterMonth = Schemas['SupporterMonth'];
+export type SupporterPage = Schemas['SupporterPage'];
+export type ReceivedTip = Schemas['ReceivedTip'];
+export type PricingMode = Schemas['PricingMode'];
+export type ProductPricing = Schemas['ProductPricing'];
+export type BundleState = Schemas['BundleState'];
+export type BundleCover = Schemas['BundleCover'];
+export type BundleItem = Schemas['BundleItem'];
+export type BundleSummary = Schemas['BundleSummary'];
+export type BundleSummaryPage = Schemas['BundleSummaryPage'];
+export type BundleViewer = Schemas['BundleViewer'];
+export type Bundle = Schemas['Bundle'];
+export type OwnBundle = Schemas['OwnBundle'];
+export type OwnBundlePage = Schemas['OwnBundlePage'];
+export type BundleUpdate = Schemas['BundleUpdate'];
+export type BundleCandidate = Schemas['BundleCandidate'];
+export type BundleCandidatePage = Schemas['BundleCandidatePage'];
+export type LibraryBundleGroup = Schemas['LibraryBundleGroup'];
+export type AnnouncementPlacement = Schemas['AnnouncementPlacement'];
+export type Announcement = Schemas['Announcement'];
+export type AnnouncementPage = Schemas['AnnouncementPage'];
+export type GuidanceTarget = Schemas['GuidanceTarget'];
+export type SellerChecklist = Schemas['SellerChecklist'];
+export type SellerChecklistItem = Schemas['SellerChecklistItem'];
+export type ExplainerKey = Schemas['ExplainerKey'];
+export type Explainer = Schemas['Explainer'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
@@ -639,7 +675,7 @@ export function createApiClient(options: ApiClientOptions) {
     // Earnings and payouts (F7)
     getEarningsSummary: () => request<EarningsSummary>('GET', '/v1/earnings/summary'),
     listEarningsTransactions: (
-      query: { type?: 'sale' | 'refund' | 'payout'; cursor?: string; limit?: number } = {},
+      query: { type?: 'sale' | 'tip' | 'refund' | 'payout'; cursor?: string; limit?: number } = {},
     ) => request<EarningsTransactionPage>('GET', '/v1/earnings/transactions', { query }),
     createStatement: (body: StatementRequest) =>
       request<StatementFile>('POST', '/v1/earnings/statements', { body }),
@@ -722,6 +758,56 @@ export function createApiClient(options: ApiClientOptions) {
       request<OrderPage>('GET', '/v1/orders', { query }),
     resendReceiptEmail: (id: string) =>
       request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
+
+    // R1 tips (proposed). A tip is an order: createOrder({ type: 'tip', … }), then payOrder.
+    getStoreTipSettings: (slug: string) =>
+      request<TipSettings>('GET', `/v1/stores/${encodeURIComponent(slug)}/tip-settings`),
+    listTopSupporters: (
+      slug: string,
+      query: { month?: string; cursor?: string; limit?: number } = {},
+    ) =>
+      request<SupporterPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/supporters`, { query }),
+    getMyTipSettings: () => request<OwnTipSettings>('GET', '/v1/me/tip-settings'),
+    updateMyTipSettings: (body: TipSettingsUpdate) =>
+      request<OwnTipSettings>('PATCH', '/v1/me/tip-settings', { body }),
+    getReceivedTip: (id: string) =>
+      request<ReceivedTip>('GET', `/v1/me/tips/${encodeURIComponent(id)}`),
+
+    // R1 bundles (proposed). Buying one is createOrder({ type: 'bundle', … }).
+    listBundlesWithProduct: (productId: string) =>
+      request<BundleSummaryPage>('GET', `/v1/products/${encodeURIComponent(productId)}/bundles`),
+    listStoreBundles: (slug: string, query: { cursor?: string } = {}) =>
+      request<BundleSummaryPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/bundles`, {
+        query,
+      }),
+    getPublicBundle: (storeSlug: string, bundleSlug: string) =>
+      request<Bundle>(
+        'GET',
+        `/v1/stores/${encodeURIComponent(storeSlug)}/bundles/${encodeURIComponent(bundleSlug)}`,
+      ),
+    listMyBundles: (query: { cursor?: string } = {}) =>
+      request<OwnBundlePage>('GET', '/v1/bundles', { query }),
+    createBundle: (body: BundleUpdate = {}) => request<OwnBundle>('POST', '/v1/bundles', { body }),
+    listBundleCandidates: (query: { q?: string; cursor?: string } = {}) =>
+      request<BundleCandidatePage>('GET', '/v1/bundles/candidates', { query }),
+    getOwnBundle: (id: string) =>
+      request<OwnBundle>('GET', `/v1/bundles/${encodeURIComponent(id)}`),
+    updateBundle: (id: string, body: BundleUpdate) =>
+      request<OwnBundle>('PATCH', `/v1/bundles/${encodeURIComponent(id)}`, { body }),
+    deleteBundle: (id: string) => request<void>('DELETE', `/v1/bundles/${encodeURIComponent(id)}`),
+    publishBundle: (id: string) =>
+      request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/publish`),
+    unpublishBundle: (id: string) =>
+      request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/unpublish`),
+
+    // Guidance (proposed): announcements, the seller checklist, explainers. All server-driven.
+    listAnnouncements: (placement: AnnouncementPlacement) =>
+      request<AnnouncementPage>('GET', '/v1/announcements', { query: { placement } }),
+    dismissAnnouncement: (id: string) =>
+      request<void>('POST', `/v1/announcements/${encodeURIComponent(id)}/dismiss`),
+    getSellerChecklist: () => request<SellerChecklist>('GET', '/v1/me/seller-checklist'),
+    getExplainer: (key: ExplainerKey) =>
+      request<Explainer>('GET', `/v1/explainers/${encodeURIComponent(key)}`),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

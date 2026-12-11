@@ -218,7 +218,24 @@ export const FLAG_CATALOGUE: {
     description: 'Library Subscriptions tab.',
     module: 'R3',
   },
-  { key: 'tips', name: 'Tips', description: 'Tip notifications.', module: 'R1' },
+  {
+    key: 'tips',
+    name: 'Tips',
+    description: 'Tip button, Top Supporters, tips in earnings and analytics, tip notifications.',
+    module: 'R1',
+  },
+  {
+    key: 'payWhatYouWant',
+    name: 'Pay what you want',
+    description: 'Sellers set a minimum and a suggested price; buyers choose what to pay.',
+    module: 'R1',
+  },
+  {
+    key: 'bundles',
+    name: 'Bundles',
+    description: 'Several of a seller’s products at one price; the buyer gets every item.',
+    module: 'R1',
+  },
   {
     key: 'memberships',
     name: 'Memberships',

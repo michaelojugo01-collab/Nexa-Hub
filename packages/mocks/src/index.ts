@@ -122,3 +122,13 @@ export {
   ROLE_SECTIONS,
 } from './admin/catalogue';
 export { createMockBackend, type MockBackend, type MockBackendOptions } from './backend';
+// R1: tips, pay what you want, bundles; guidance (all proposed)
+export { MockTipServer, TIP_PRESETS_KOBO, type MockTipServerOptions } from './tips/server';
+export {
+  MockBundleServer,
+  PARTLY_OWNED_PRICE_NOTE,
+  type MockBundleServerOptions,
+} from './bundles/server';
+export { MockGuidanceServer, type MockGuidanceServerOptions } from './guidance/server';
+export { tipFeeKobo, TIP_FEE_LABEL } from './orders/fees';
+export { effectivePricing, quickPicksKobo } from './products/pricing';

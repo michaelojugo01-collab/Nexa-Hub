@@ -35,6 +35,7 @@ import {
   failureReason,
   failureTitle,
   methodWords,
+  orderLine,
   PAYMENT_METHODS,
   phaseOf,
 } from './order-ui';
@@ -261,10 +262,10 @@ function Success({ order }: { order: Order }) {
       <View className="gap-2 px-6 pt-6" testID="order-success">
         <Celebration place="purchase-success" headline="You own it" testID="order-success-moment" />
         <Text className="text-center font-display text-subheading text-text">
-          {order.item.title}
+          {orderLine(order).title}
         </Text>
         <Text className="text-center text-body-sm text-text-muted">
-          {formatKobo(order.price.amountKobo)} · {order.item.store.name}
+          {formatKobo(order.price.amountKobo)} · {orderLine(order).storeName}
         </Text>
       </View>
       <View className="gap-3 px-5">
@@ -291,7 +292,7 @@ function Success({ order }: { order: Order }) {
           variant="ghost"
           onPress={() =>
             void Share.share({
-              message: `I just got “${order.item.title}” from ${order.item.store.name} on Nexa Hub: https://${site.domain}/${order.item.store.slug}/${order.item.slug}`,
+              message: `I just got “${orderLine(order).title}” from ${orderLine(order).storeName} on Nexa Hub: https://${site.domain}/${orderLine(order).storeSlug}/${orderLine(order).productSlug}`,
             })
           }
           fullWidth
@@ -326,7 +327,7 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
             value={formatKobo(p.amount.amountKobo)}
             testID="order-pending-amount"
           />
-          <Row label="For" value={order.item.title} />
+          <Row label="For" value={orderLine(order).title} />
           <View className="flex-row items-center justify-between">
             <Text className="text-sm text-text-muted">Reference</Text>
             <CopyButton
@@ -410,7 +411,9 @@ function Failed({ order }: { order: Order }) {
           <Button
             label="See the new price"
             onPress={() =>
-              router.replace(`/product/${order.item.store.slug}/${order.item.slug}?buy=1`)
+              router.replace(
+                `/product/${orderLine(order).storeSlug}/${orderLine(order).productSlug}?buy=1`,
+              )
             }
             fullWidth
             testID="order-failed-new-price"

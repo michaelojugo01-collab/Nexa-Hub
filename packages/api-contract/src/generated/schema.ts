@@ -3752,6 +3752,398 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/stores/{slug}/tip-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Whether a creator takes tips, and the server's preset amounts (proposed)
+     * @description PROPOSED (R1). Public. The presets, the minimum (₦100, provider minimum) and the cap come
+     *     from the server; the app shows them as they are. `enabled` is false when the creator
+     *     turned tips off or the `tips` flag is off; the app then shows no tip button.
+     */
+    get: operations['getStoreTipSettings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/supporters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Top Supporters for one month (proposed)
+     * @description PROPOSED (R1, K2). A monthly rollup (Africa/Lagos calendar months) of PUBLIC tips only
+     *     (refunded tips leave it). Ranks and names only, no amounts (decision pending). Names
+     *     are a first name or a username: never a phone number or an email. Ties share the
+     *     earlier tipper's place (server order). `months` lists the months the picker offers.
+     */
+    get: operations['listTopSupporters'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/tip-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's own tip settings (proposed) */
+    get: operations['getMyTipSettings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Turn tips on or off, set the thank-you note (proposed)
+     * @description PROPOSED (R1). The thank-you note is screened like tip messages (MESSAGE_NOT_ALLOWED).
+     */
+    patch: operations['updateMyTipSettings'];
+    trace?: never;
+  };
+  '/v1/me/tips/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One tip the seller received (proposed)
+     * @description PROPOSED (R1). Opened from the "New tip" notification and the earnings list. Amount,
+     *     fee and net are the server's (fee on the amount paid); the supporter's name follows the
+     *     privacy rules. A message an admin hid shows `messageHidden: true` and no text.
+     */
+    get: operations['getReceivedTip'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** Live bundles that contain this product ("Also in this bundle") (proposed) */
+    get: operations['listBundlesWithProduct'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    /** A store's live bundles (proposed) */
+    get: operations['listStoreBundles'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{storeSlug}/bundles/{bundleSlug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        storeSlug: components['schemas']['Slug'];
+        bundleSlug: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * One live bundle with its items, worth and savings (proposed)
+     * @description PROPOSED (R1, A13). `worth` (the sum of the items' current prices) and `savingsLabel`
+     *     are the server's. `viewer` (signed-in only, null otherwise so the web page stays
+     *     cacheable) says how many items the buyer already owns and what that means for the
+     *     price (`viewer.priceNote`); the app shows it as it is.
+     */
+    get: operations['getPublicBundle'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's own bundles, any state (proposed) */
+    get: operations['listMyBundles'];
+    put?: never;
+    /** Start a bundle (a draft) (proposed) */
+    post: operations['createBundle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles/candidates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's products for the builder, each with whether it can go in (proposed)
+     * @description PROPOSED. Own products only. `eligible` and `reason` are the server's (not live, pay what
+     *     you want, …): the builder disables the row and shows the reason.
+     */
+    get: operations['listBundleCandidates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** One of the seller's bundles (proposed) */
+    get: operations['getOwnBundle'];
+    put?: never;
+    post?: never;
+    /** Delete a draft that was never published (proposed) */
+    delete: operations['deleteBundle'];
+    options?: never;
+    head?: never;
+    /**
+     * Save changes (autosave) (proposed)
+     * @description PROPOSED. Drafts may be incomplete; publish checks the rest. Items are checked on every
+     *     save (own, live, not a bundle, not pay what you want). The answer carries the server's
+     *     `worth` and `savingsLabel` for the new items and price.
+     */
+    patch: operations['updateBundle'];
+    trace?: never;
+  };
+  '/v1/bundles/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put a bundle on sale (proposed) */
+    post: operations['publishBundle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles/{id}/unpublish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a bundle off sale; past buyers keep every item (proposed) */
+    post: operations['unpublishBundle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/announcements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Announcement cards for one place in the app (proposed)
+     * @description PROPOSED (release modules are "a switch and an announcement", Part 4). The server
+     *     returns at most one card per place, only for flags that are on, never one the user
+     *     dismissed.
+     */
+    get: operations['listAnnouncements'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/announcements/{id}/dismiss': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Don't show this card again (proposed) */
+    post: operations['dismissAnnouncement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/seller-checklist': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's getting-started checklist (proposed)
+     * @description PROPOSED. The server decides the items and whether each is done. Optional items
+     *     (release modules) appear only while their flag is on and never count towards
+     *     `progressLabel`.
+     */
+    get: operations['getSellerChecklist'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/explainers/{key}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: components['schemas']['ExplainerKey'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A short explainer with the server's numbers (proposed)
+     * @description PROPOSED. Text and every number (minimums, fees, examples) are the server's. 404 when the
+     *     explainer's flag is off.
+     */
+    get: operations['getExplainer'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/tip-messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Reported tip messages (moderation queue) (proposed)
+     * @description PROPOSED (R1). Permission `moderation.view`. Tip messages a seller reported, newest
+     *     first. Supporter identity masked (first name only).
+     */
+    get: operations['adminListTipMessages'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/tip-messages/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide' | 'keep';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Hide a reported tip message, or keep it (proposed)
+     * @description PROPOSED. Permission `moderation.decide`. Reason (10–500) and `expectedVersion`;
+     *     audited. Hiding removes the text everywhere; the tip and its money are untouched.
+     */
+    post: operations['adminDecideTipMessage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3780,6 +4172,12 @@ export interface components {
         entitlementId?: string;
         /** @description DATA_NOT_READY (F11) — when to ask again. */
         retryAfterSec?: number;
+        /** @description AMOUNT_BELOW_MINIMUM (R1, proposed). */
+        minimum?: components['schemas']['Money'];
+        /** @description AMOUNT_TOO_HIGH (R1, proposed). */
+        maximum?: components['schemas']['Money'];
+        /** @description BUNDLE_ITEM_* (R1, proposed) — the products that can't go in. */
+        productIds?: string[];
       };
     };
     /** @enum {string} */
@@ -4288,6 +4686,8 @@ export interface components {
     };
     /** @description The seller's own product, any state. Includes owner-only fields. */
     OwnProduct: {
+      /** @description R1 (proposed). The product's pricing as the server stored it. */
+      pricing?: components['schemas']['ProductPricing'];
       id: string;
       slug: components['schemas']['ProductSlug'];
       typeCode: string;
@@ -4352,6 +4752,12 @@ export interface components {
       categorySlug?: string;
       tags?: string[];
       price?: components['schemas']['Money'];
+      /** @description R1 (proposed, `payWhatYouWant` flag). pwyw needs minimumPrice ≥ ₦100. */
+      pricingMode?: components['schemas']['PricingMode'];
+      /** @description R1. Pay what you want only; at least ₦100. */
+      minimumPrice?: components['schemas']['Money'];
+      /** @description R1. Pay what you want only; at least the minimum. */
+      suggestedPrice?: components['schemas']['Money'];
       contentMode?: components['schemas']['ContentMode'];
       linkUrl?: string | null;
       previewPages?: number;
@@ -4538,6 +4944,8 @@ export interface components {
         name: string;
       };
       featured: boolean;
+      /** @description R1 (proposed). Absent or `fixed` for fixed-price products. */
+      pricing?: components['schemas']['ProductPricing'];
     };
     /**
      * @description A live product as public pages show it (PROPOSED, F3/F4). SECURITY: never contains the
@@ -4950,8 +5358,11 @@ export interface components {
     ReportCreate: {
       productId?: string;
       target?: {
-        /** @enum {string} */
-        type: 'message' | 'conversation' | 'user';
+        /**
+         * @description R1 added `tip` (a seller reports a tip message; id = the tip's order id).
+         * @enum {string}
+         */
+        type: 'message' | 'conversation' | 'user' | 'tip';
         id: string;
       };
       entitlementId?: string;
@@ -4985,6 +5396,8 @@ export interface components {
       progress: components['schemas']['LibraryProgress'] | null;
       /** @description The buyer's latest report on this product (proposed), or null. */
       report: components['schemas']['Report'] | null;
+      /** @description R1 (proposed). Set when this item came with a bundle purchase. */
+      bundle?: components['schemas']['LibraryBundleGroup'] | null;
     };
     LibraryPage: {
       data: components['schemas']['LibraryItem'][];
@@ -5098,9 +5511,26 @@ export interface components {
       'declined' | 'insufficient_funds' | 'cancelled' | 'expired' | 'not_completed' | 'other';
     /** @enum {string} */
     OrderFilter: 'paid' | 'pending' | 'failed' | 'refunded' | 'disputed';
+    /**
+     * @description One shape for every order type (R1 proposed the `type`, `bundleId`, `amount` and `tip`
+     *     fields). `product` (default): `productId` + `expectedPrice`, plus `amount` for a
+     *     pay-what-you-want product (the buyer's chosen amount; `expectedPrice` is the minimum
+     *     the buyer saw). `bundle`: `bundleId` + `expectedPrice`. `tip`: `tip.storeSlug` +
+     *     `amount` (+ optional message and visibility). The server checks every amount
+     *     (AMOUNT_BELOW_MINIMUM, AMOUNT_TOO_HIGH) and takes the fee on the amount paid.
+     */
     OrderCreate: {
-      productId: string;
-      expectedPrice: components['schemas']['Money'];
+      type?: components['schemas']['OrderType'];
+      productId?: string;
+      bundleId?: string;
+      expectedPrice?: components['schemas']['Money'];
+      /** @description Pay what you want and tips only. Kobo, at least ₦100. */
+      amount?: components['schemas']['Money'];
+      tip?: {
+        storeSlug: components['schemas']['Slug'];
+        message?: string | null;
+        visibility?: components['schemas']['TipVisibility'];
+      };
     };
     PayRequest: {
       method: components['schemas']['PaymentMethod'];
@@ -5167,8 +5597,17 @@ export interface components {
      */
     Order: {
       id: string;
+      type: components['schemas']['OrderType'];
       status: components['schemas']['OrderStatus'];
-      item: components['schemas']['OrderItem'];
+      /**
+       * @description What was bought: the product, or for a bundle the bundle as one line (its
+       *     `productId` is the bundle id). Null for a tip (no product; see `tip`).
+       */
+      item: components['schemas']['OrderItem'] | null;
+      /** @description R1. Tip orders only, else null. */
+      tip: components['schemas']['OrderTip'] | null;
+      /** @description R1. Bundle orders only, else null. */
+      bundle: components['schemas']['OrderBundle'] | null;
       price: components['schemas']['Money'];
       fee: components['schemas']['Money'];
       sellerNet: components['schemas']['Money'];
@@ -5477,7 +5916,8 @@ export interface components {
         | 'library'
         | 'store'
         | 'inbox'
-        | 'conversation';
+        | 'conversation'
+        | 'tip';
       /** @description The order, dispute, earnings entry, payout, entitlement or store slug. */
       id: string | null;
     };
@@ -5693,8 +6133,11 @@ export interface components {
      * @enum {string}
      */
     EarningsStatus: 'pending' | 'available' | 'paid' | 'on_hold';
-    /** @enum {string} */
-    EarningsEntryType: 'sale' | 'refund' | 'reversal' | 'payout' | 'adjustment';
+    /**
+     * @description R1 added `tip` (fee on the amount paid; Part 9
+     * @enum {string}
+     */
+    EarningsEntryType: 'sale' | 'tip' | 'refund' | 'reversal' | 'payout' | 'adjustment';
     /** @enum {string} */
     NoPayoutReason:
       | 'below_minimum'
@@ -5755,6 +6198,11 @@ export interface components {
     };
     /** @description One entry. Refunds and reversals have negative amounts. Every value comes from the server. */
     EarningsTransaction: {
+      /** @description R1 (proposed). Tip entries only (then `order` is null). */
+      tip?: {
+        orderId: string;
+        visibility: components['schemas']['TipVisibility'];
+      } | null;
       id: string;
       type: components['schemas']['EarningsEntryType'];
       status: components['schemas']['EarningsStatus'];
@@ -6491,7 +6939,8 @@ export interface components {
       | 'payout'
       | 'adjustment'
       | 'featured_slot'
-      | 'admin_user';
+      | 'admin_user'
+      | 'tip_message';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -6659,6 +7108,7 @@ export interface components {
     /** @enum {string} */
     LedgerPostingKind:
       | 'sale'
+      | 'tip'
       | 'release'
       | 'hold'
       | 'hold_release'
@@ -7228,8 +7678,375 @@ export interface components {
       reason: string;
       expectedVersion: number;
     };
+    /**
+     * @description R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
+     *     (K1: no product). All three use the same checkout, idempotency and status screens.
+     * @enum {string}
+     */
+    OrderType: 'product' | 'bundle' | 'tip';
+    /**
+     * @description Public tips can appear in Top Supporters; private ones never do.
+     * @enum {string}
+     */
+    TipVisibility: 'public' | 'private';
+    /** @description R1. The tip part of a tip order. The amount is the order's `price`. */
+    OrderTip: {
+      storeSlug: components['schemas']['Slug'];
+      storeName: string;
+      /** Format: uri */
+      storeAvatarUrl: string | null;
+      message: string | null;
+      visibility: components['schemas']['TipVisibility'];
+      /** @description The creator's note, only once the tip is paid. */
+      thankYouNote: string | null;
+    };
+    OrderBundleItem: {
+      productId: string;
+      slug: components['schemas']['ProductSlug'];
+      title: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      /** @description The library item for this product, once fulfilled. */
+      entitlementId: string | null;
+      /** @description The buyer owned it before this order (the server's rule decides the price). */
+      alreadyOwned: boolean;
+    };
+    /** @description R1. The bundle part of a bundle order, a snapshot of its items. */
+    OrderBundle: {
+      bundleId: string;
+      slug: string;
+      title: string;
+      items: components['schemas']['OrderBundleItem'][];
+    };
+    /**
+     * @description R1 (A14). How the product is priced, from the server. For `pwyw` the product's `price`
+     *     is the minimum ("from"), `suggested` is preselected in the buy sheet and `quickPicks`
+     *     are the server's chips. `label` is the server's text ("Pay what you want · from ₦500").
+     */
+    ProductPricing: {
+      mode: components['schemas']['PricingMode'];
+      minimum: components['schemas']['Money'] | null;
+      suggested: components['schemas']['Money'] | null;
+      quickPicks: components['schemas']['Money'][];
+      /** @description The cap (AMOUNT_TOO_HIGH above it). */
+      maximum?: components['schemas']['Money'] | null;
+      /** @example Pay what you want · from ₦500 */
+      label: string;
+    };
+    /** @enum {string} */
+    PricingMode: 'fixed' | 'pwyw';
+    TipSettings: {
+      enabled: boolean;
+      presets: components['schemas']['Money'][];
+      minimum: components['schemas']['Money'];
+      maximum: components['schemas']['Money'];
+      messageMaxLength: number;
+      visibilityHelp: {
+        public: string;
+        private: string;
+      };
+      /** @description Signed-in viewer owns this store (no tip button; CANNOT_TIP_SELF). */
+      isOwnStore: boolean;
+    };
+    OwnTipSettings: {
+      enabled: boolean;
+      thankYouNote: string | null;
+      thankYouNoteMaxLength: number;
+      /**
+       * @description The server's words for the fee on tips (Part 9
+       * @example 5% + ₦10 per tip
+       */
+      feeLabel: string;
+    };
+    TipSettingsUpdate: {
+      enabled?: boolean;
+      thankYouNote?: string | null;
+    };
+    Supporter: {
+      rank: number;
+      /** @description First name or username. Never a phone number or an email. */
+      name: string;
+      /** Format: uri */
+      avatarUrl: string | null;
+      isYou: boolean;
+    };
+    SupporterMonth: {
+      /** @example 2026-12 */
+      value: string;
+      /** @example December 2026 */
+      label: string;
+    };
+    SupporterPage: {
+      month: components['schemas']['SupporterMonth'];
+      months: components['schemas']['SupporterMonth'][];
+      data: components['schemas']['Supporter'][];
+      nextCursor: string | null;
+    };
+    ReceivedTip: {
+      /** @description The tip's order id. */
+      id: string;
+      /** @enum {string} */
+      status: 'paid' | 'refunded';
+      amount: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      net: components['schemas']['Money'];
+      feeLabel: string;
+      message: string | null;
+      /** @description An admin hid the message after a report. */
+      messageHidden: boolean;
+      visibility: components['schemas']['TipVisibility'];
+      /** @description First name only. */
+      supporterName: string;
+      /** Format: date-time */
+      createdAt: string;
+      earningsEntryId: string | null;
+      /** @description The seller's report on the message, or null. */
+      report: components['schemas']['Report'] | null;
+    };
+    /** @enum {string} */
+    BundleState: 'draft' | 'live' | 'unpublished';
+    /**
+     * @description `collage`: the server picks up to 4 item covers and the app lays them out in a grid.
+     *     `upload`: one image the seller uploaded.
+     */
+    BundleCover: {
+      /** @enum {string} */
+      mode: 'collage' | 'upload';
+      imageUrls: string[];
+    };
+    BundleItem: {
+      productId: string;
+      slug: components['schemas']['ProductSlug'];
+      title: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      price: components['schemas']['Money'];
+      /** @description False once the seller unpublished it (past buyers keep it). */
+      live: boolean;
+      /** @description Public read, signed in only. The viewer already owns this item. */
+      owned?: boolean;
+    };
+    BundleSummary: {
+      id: string;
+      slug: string;
+      title: string;
+      cover: components['schemas']['BundleCover'];
+      price: components['schemas']['Money'];
+      /** @example Worth ₦9,500 */
+      worthLabel: string;
+      /** @example Save 37% */
+      savingsLabel: string | null;
+      itemCount: number;
+      store: {
+        slug: components['schemas']['Slug'];
+        name: string;
+      };
+    };
+    BundleSummaryPage: {
+      data: components['schemas']['BundleSummary'][];
+      nextCursor: string | null;
+    };
+    /** @description Signed-in viewer only. Every value is the server's. */
+    BundleViewer: {
+      ownedCount: number;
+      itemCount: number;
+      /** @example You own 2 of 5 */
+      ownershipLabel: string | null;
+      /** @description Buying would answer ALREADY_OWN_ALL. */
+      ownsAll: boolean;
+      isOwnBundle: boolean;
+      /**
+       * @description What the server's rule means for the price (decision pending).
+       * @example The bundle price stays the same. The items you own stay in your library.
+       */
+      priceNote: string | null;
+    };
+    Bundle: components['schemas']['BundleSummary'] & {
+      description: string | null;
+      items: components['schemas']['BundleItem'][];
+      worth: components['schemas']['Money'];
+      /** @description The seller card (the store). */
+      seller: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        /** Format: uri */
+        avatarUrl: string | null;
+        verified: boolean;
+      };
+      /** Format: date-time */
+      publishedAt: string | null;
+      viewer: components['schemas']['BundleViewer'] | null;
+    };
+    OwnBundle: {
+      id: string;
+      slug: string;
+      state: components['schemas']['BundleState'];
+      title: string;
+      description: string | null;
+      cover: components['schemas']['BundleCover'];
+      items: components['schemas']['BundleItem'][];
+      price: components['schemas']['Money'] | null;
+      /** @description The sum of the items' prices, worked out by the server. */
+      worth: components['schemas']['Money'] | null;
+      worthLabel: string | null;
+      /** @example Buyers save 37% */
+      savingsLabel: string | null;
+      /** @description The server's fee preview at the bundle price. */
+      youReceive: components['schemas']['FeePreview'] | null;
+      /** Format: date-time */
+      publishedAt: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @description The public link once live. */
+      url: string | null;
+    };
+    OwnBundlePage: {
+      data: components['schemas']['OwnBundle'][];
+      nextCursor: string | null;
+    };
+    BundleUpdate: {
+      title?: string;
+      description?: string | null;
+      productIds?: string[];
+      price?: components['schemas']['Money'] | null;
+      /**
+       * Format: uri
+       * @description An uploaded cover; null goes back to the collage.
+       */
+      coverImageUrl?: string | null;
+    };
+    BundleCandidate: {
+      productId: string;
+      title: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      price: components['schemas']['Money'] | null;
+      eligible: boolean;
+      /** @example Only live products can go in a bundle. */
+      reason: string | null;
+    };
+    BundleCandidatePage: {
+      data: components['schemas']['BundleCandidate'][];
+      nextCursor: string | null;
+    };
+    /** @description R1. This item came with a bundle; the library groups items by `orderId`. */
+    LibraryBundleGroup: {
+      orderId: string;
+      bundleId: string;
+      title: string;
+    };
+    /** @enum {string} */
+    AnnouncementPlacement: 'home' | 'store_dashboard' | 'product_editor' | 'store_page';
+    Announcement: {
+      id: string;
+      placement: components['schemas']['AnnouncementPlacement'];
+      title: string;
+      body: string;
+      actionLabel: string | null;
+      /** @description Where the action goes (a known in-app place; unknown ones hide the action). */
+      actionTarget: components['schemas']['GuidanceTarget'] | null;
+    };
+    AnnouncementPage: {
+      data: components['schemas']['Announcement'][];
+      nextCursor: null;
+    };
+    /** @enum {string} */
+    GuidanceTarget:
+      | 'new_product'
+      | 'new_bundle'
+      | 'tip_settings'
+      | 'store_page'
+      | 'payout_account'
+      | 'explainer_pay_what_you_want'
+      | 'explainer_bundles'
+      | 'explainer_tips_and_fees';
+    SellerChecklistItem: {
+      key: string;
+      title: string;
+      body: string;
+      done: boolean;
+      optional: boolean;
+      target: components['schemas']['GuidanceTarget'] | null;
+    };
+    SellerChecklist: {
+      items: components['schemas']['SellerChecklistItem'][];
+      /** @example 2 of 3 done */
+      progressLabel: string;
+      /** @description Every required item is done (the app may fold the card away). */
+      complete: boolean;
+    };
+    /** @enum {string} */
+    ExplainerKey: 'pay_what_you_want' | 'bundles' | 'tips_and_fees';
+    Explainer: {
+      key: components['schemas']['ExplainerKey'];
+      title: string;
+      sections: {
+        heading: string;
+        body: string;
+      }[];
+      /** @description A worked example, every number the server's. */
+      example: components['schemas']['FeePreview'] | null;
+    };
+    /** @enum {string} */
+    TipMessageStatus: 'open' | 'hidden' | 'kept';
+    AdminTipMessage: {
+      id: string;
+      status: components['schemas']['TipMessageStatus'];
+      orderId: string;
+      message: string;
+      reportReason: components['schemas']['ReportReason'];
+      reportDetail: string | null;
+      supporterFirstName: string;
+      seller: {
+        userId: string;
+        storeName: string;
+        storeSlug: string;
+      };
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      reportedAt: string;
+      decision: {
+        /** @enum {string} */
+        action: 'hide' | 'keep';
+        reason: string;
+        by: string;
+        /** Format: date-time */
+        at: string;
+      } | null;
+      version: number;
+      can: {
+        decide: boolean;
+      };
+    };
+    AdminTipMessagePage: {
+      data: components['schemas']['AdminTipMessage'][];
+      nextCursor: string | null;
+    };
   };
   responses: {
+    /** @description A tip or tip setting the server refused (R1, proposed) */
+    TipProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description A bundle change or purchase the server refused (R1, proposed) */
+    BundleProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description Legal documents must be accepted first (F13, proposed) */
     AcceptanceRequired: {
       headers: {
@@ -10188,7 +11005,7 @@ export interface operations {
           'application/json': components['schemas']['Order'];
         };
       };
-      400: components['responses']['ValidationError'];
+      400: components['responses']['TipProblem'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['OrderConflict'];
       410: components['responses']['ProductUnavailable'];
@@ -11430,7 +12247,7 @@ export interface operations {
     parameters: {
       query?: {
         /** @description sale; refund (refunds and reversals); payout. Omit for all. */
-        type?: 'sale' | 'refund' | 'payout';
+        type?: 'sale' | 'tip' | 'refund' | 'payout';
         cursor?: string;
         limit?: number;
       };
@@ -14182,6 +14999,641 @@ export interface operations {
       };
       400: components['responses']['AdminReasonRequired'];
       401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  getStoreTipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tip settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "enabled": true,
+           *       "presets": [
+           *         {
+           *           "amountKobo": 50000,
+           *           "currency": "NGN"
+           *         },
+           *         {
+           *           "amountKobo": 100000,
+           *           "currency": "NGN"
+           *         },
+           *         {
+           *           "amountKobo": 200000,
+           *           "currency": "NGN"
+           *         },
+           *         {
+           *           "amountKobo": 500000,
+           *           "currency": "NGN"
+           *         }
+           *       ],
+           *       "minimum": {
+           *         "amountKobo": 10000,
+           *         "currency": "NGN"
+           *       },
+           *       "maximum": {
+           *         "amountKobo": 50000000,
+           *         "currency": "NGN"
+           *       },
+           *       "messageMaxLength": 280,
+           *       "visibilityHelp": {
+           *         "public": "Your first name and the tip can appear in Top Supporters.",
+           *         "private": "Only Adaeze Prints sees it. You won’t appear in Top Supporters."
+           *       },
+           *       "isOwnStore": false
+           *     }
+           */
+          'application/json': components['schemas']['TipSettings'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listTopSupporters: {
+    parameters: {
+      query?: {
+        /** @description YYYY-MM (Lagos). Default the current month. */
+        month?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of supporters */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "month": {
+           *         "value": "2026-12",
+           *         "label": "December 2026"
+           *       },
+           *       "months": [
+           *         {
+           *           "value": "2026-12",
+           *           "label": "December 2026"
+           *         },
+           *         {
+           *           "value": "2026-11",
+           *           "label": "November 2026"
+           *         }
+           *       ],
+           *       "data": [
+           *         {
+           *           "rank": 1,
+           *           "name": "Tolu",
+           *           "avatarUrl": null,
+           *           "isYou": false
+           *         },
+           *         {
+           *           "rank": 2,
+           *           "name": "chidi_reads",
+           *           "avatarUrl": null,
+           *           "isYou": true
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['SupporterPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getMyTipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The seller's settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTipSettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  updateMyTipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "enabled": true,
+         *       "thankYouNote": "Thank you! Every tip keeps the prints coming."
+         *     }
+         */
+        'application/json': components['schemas']['TipSettingsUpdate'];
+      };
+    };
+    responses: {
+      /** @description The saved settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTipSettings'];
+        };
+      };
+      400: components['responses']['TipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getReceivedTip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tip */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReceivedTip'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listBundlesWithProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded list (nextCursor is always null) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BundleSummaryPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listStoreBundles: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of bundles */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BundleSummaryPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPublicBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        storeSlug: components['schemas']['Slug'];
+        bundleSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Bundle'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyBundles: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of bundles */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundlePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['BundleUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      400: components['responses']['BundleProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listBundleCandidates: {
+    parameters: {
+      query?: {
+        q?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of candidates */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BundleCandidatePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getOwnBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deleteBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components['responses']['NotFound'];
+      409: components['responses']['BundleProblem'];
+    };
+  };
+  updateBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "title": "Adire starter pack",
+         *       "productIds": [
+         *         "prd_001",
+         *         "prd_004",
+         *         "prd_006"
+         *       ],
+         *       "price": {
+         *         "amountKobo": 600000,
+         *         "currency": "NGN"
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['BundleUpdate'];
+      };
+    };
+    responses: {
+      /** @description The saved bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      400: components['responses']['BundleProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  publishBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The live bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      400: components['responses']['BundleProblem'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  unpublishBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The unpublished bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listAnnouncements: {
+    parameters: {
+      query: {
+        placement: components['schemas']['AnnouncementPlacement'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded list (nextCursor is always null) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  dismissAnnouncement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Dismissed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getSellerChecklist: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The checklist */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerChecklist'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getExplainer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: components['schemas']['ExplainerKey'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The explainer */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Explainer'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListTipMessages: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['TipMessageStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTipMessagePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideTipMessage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide' | 'keep';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The decided item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTipMessage'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['AdminConflict'];

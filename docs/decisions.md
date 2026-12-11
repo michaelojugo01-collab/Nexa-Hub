@@ -2,6 +2,63 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-11 — R1: tips, pay what you want and bundles (contract + mock server)
+
+Release module R1 (A13, A14, K1, K2) is built **dark** behind three flags, all off by default:
+`tips`, `payWhatYouWant`, `bundles` (app `defaultFlags` = admin flag catalogue). No real backend:
+everything runs on `packages/mocks`. **Money change: the owner reviews before merging.**
+
+Proposed endpoints (all `x-status: proposed` in `openapi.yaml`, tags Tips, Bundles, Guidance):
+`GET /v1/stores/{slug}/tip-settings`, `GET /v1/stores/{slug}/supporters?month=YYYY-MM`,
+`GET|PATCH /v1/me/tip-settings`, `GET /v1/me/tips/{id}`, `GET /v1/products/{id}/bundles`,
+`GET /v1/stores/{slug}/bundles`, `GET /v1/stores/{storeSlug}/bundles/{bundleSlug}`,
+`GET|POST /v1/bundles`, `GET /v1/bundles/candidates`, `GET|PATCH|DELETE /v1/bundles/{id}`,
+`POST /v1/bundles/{id}/publish|unpublish`, `GET /v1/announcements?placement=`,
+`POST /v1/announcements/{id}/dismiss`, `GET /v1/me/seller-checklist`, `GET /v1/explainers/{key}`,
+`GET /admin/v1/tip-messages`, `POST /admin/v1/tip-messages/{id}/hide|keep`.
+Changed: `POST /v1/orders` takes `type` (product | bundle | tip), `bundleId`, `amount` (PWYW and
+tips) and `tip {storeSlug, message, visibility}`; `Order.item` is null for tips; products carry
+`pricing` (fixed | pwyw with minimum, suggested, quick picks and the server's label).
+New error codes: AMOUNT_BELOW_MINIMUM, AMOUNT_TOO_HIGH, TIPS_DISABLED, CANNOT_TIP_SELF,
+MESSAGE_NOT_ALLOWED, BUNDLE_TOO_FEW_ITEMS, BUNDLE_ITEM_NOT_OWNED_BY_SELLER, BUNDLE_ITEM_NOT_LIVE,
+BUNDLE_CANNOT_CONTAIN_BUNDLE, ALREADY_OWN_ALL (plus PRODUCT_IN_BUNDLE when a product in a bundle
+is switched to pay what you want).
+
+How it reuses what exists: a tip is an **order of type tip with no product**, paid through the
+same F6 checkout (idempotency keys, hosted checkout, status screen). Paid tips post an earnings
+entry of type `tip` (F7) and a `tip` ledger posting (F12 Part C), send `tip_received` (F9) and
+fill F11's Tips received / Tippers metrics. A bundle order grants one entitlement per item
+(grouped in the library); refunding it revokes every one (F8). PWYW charges the chosen amount
+and the fee is worked out on that amount, in `orders/fees.ts` only.
+
+Defaults (not final; owner to decide):
+
+1. **Tip fee** = Part 9 #9 default, 5% + ₦10 on the creator's side (`tipFeeKobo`, the same rule
+   as sales). Default, not final.
+2. **Minimum** ₦100 for tips and PWYW (and PWYW minimum prices). **Cap** ₦500,000 per tip or
+   PWYW payment (AMOUNT_TOO_HIGH), proposed against fraud and typos.
+3. **Tip presets** ₦500, ₦1,000, ₦2,000, ₦5,000 (server's, same for every store for now).
+   Tips are **off by default** for sellers; they switch them on in Tips settings.
+4. **Tip refunds**: not by request in the app (a tip has nothing to be "substantially used").
+   A double charge goes through Get help and the team; chargebacks follow F7 as usual.
+5. **Tip messages** (≤280) go through the F12 screening words (MESSAGE_NOT_ALLOWED); a reported
+   message lands in the admin moderation queue (Tip messages tab) where it can be hidden.
+6. **Top Supporters**: public tips only, ranks and names (first name or username) only, **no
+   amounts**, per calendar month in Lagos time. Private tips never appear.
+7. **Partly-owned bundle**: same price; the page says "You own 2 of 5" and that items already
+   owned aren't charged separately; buying grants only the missing items. Owning all → ALREADY_OWN_ALL.
+8. **Bundle item unpublished later**: past buyers keep it; a live bundle that drops below 2 live
+   items is unpublished automatically (the seller sees why).
+9. **PWYW products can't go in a bundle** (and a product in a bundle can't switch to PWYW).
+10. **Bundle rules**: 2–20 of the seller's own live products, no bundles inside bundles; the
+    server works out worth and "Save Y%". Cover: an auto-collage of up to 4 item covers by
+    default, or an uploaded image.
+11. **Flags off**: bundles 404, tip settings read disabled, PWYW products sell as fixed at their
+    suggested price (so a switched-off flag never strands a listing).
+12. **Guidance**: one announcement card per flag (sellers only, dismissible), optional seller
+    checklist items ("Add a tip button", "Try pay what you want", "Make your first bundle")
+    only while the flag is on, explainers with server-worked examples.
+
 ## 2026-12-10 — Chat bubbles: rounded, with a tail
 
 Chat bubbles were square: they used `rounded-2xl`, which isn't in our radius tokens (the preset

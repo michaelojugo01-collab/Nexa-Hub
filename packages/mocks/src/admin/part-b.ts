@@ -143,6 +143,8 @@ export class AdminPartB {
       },
       (productId, matched) => this.hold(productId, 'keyword', matched),
     );
+    // R1: tip messages and thank-you notes use the same screening keywords.
+    core.options.tips?.setScreening((text) => this.keywordHits(text));
     const reserved = (name: string, userId: string | null) => {
       const r = this.state.reserved.get(name.toLowerCase());
       return !!r && (!r.heldFor || r.heldFor.userId !== userId);
@@ -466,6 +468,64 @@ export class AdminPartB {
     );
     const owners = await this.storeOwners();
     return ok(await this.itemView(item, updated ?? product, owners, account));
+  }
+
+  // ── R1: reported tip messages (proposed) ──────────────────────────────────
+
+  async listTipMessages(authorization: string | undefined, query: Map<string, string>) {
+    const auth = this.core.guard(authorization, 'moderation.view');
+    if ('error' in auth) return auth.error;
+    const status = query.get('status');
+    if (status && !['open', 'hidden', 'kept'].includes(status)) {
+      return err(400, 'VALIDATION_ERROR', 'status is open, hidden or kept.');
+    }
+    const rows = (await this.core.options.tips?.adminList(status ?? null)) ?? [];
+    const canDecide = this.core.can(auth.account.role, 'moderation.decide');
+    const page = this.core.page(
+      rows.map((r) => ({ ...r, can: { decide: r.can.decide && canDecide } })),
+      query,
+    );
+    if ('error' in page) return page.error;
+    return ok(page);
+  }
+
+  async decideTipMessage(
+    authorization: string | undefined,
+    id: string,
+    action: string,
+    body: { reason?: unknown; expectedVersion?: unknown },
+  ) {
+    const auth = this.core.guard(authorization, 'moderation.decide');
+    if ('error' in auth) return auth.error;
+    if (action !== 'hide' && action !== 'keep') return err(404, 'NOT_FOUND', 'Not found.');
+    const tips = this.core.options.tips;
+    const current = await tips?.adminVersion(id);
+    if (!tips || !current)
+      return err(404, 'NOT_FOUND', 'That message isn’t in the queue any more.');
+    const reason = this.reasonOr(body);
+    if ('error' in reason) return reason.error;
+    if (current.status !== 'open') return this.decided();
+    const stale = this.core.checkVersion(body.expectedVersion, current.version);
+    if (stale) return stale;
+    const updated = await tips.adminDecide(
+      id,
+      action,
+      reason.reason,
+      this.core.actor(auth.account).name,
+    );
+    this.core.audit(
+      auth.account,
+      `tip_message.${action}`,
+      {
+        type: 'tip_message',
+        id,
+        label: `Tip message on ${updated?.seller.storeName ?? 'a store'}`,
+      },
+      { status: 'open' },
+      { status: updated?.status ?? action },
+      reason.reason,
+    );
+    return ok(updated);
   }
 
   // ── Reports ───────────────────────────────────────────────────────────────
@@ -1298,7 +1358,7 @@ export class AdminPartB {
         opens: dispute
           ? { section: 'disputes', id: dispute.record.id }
           : { section: 'users', id: o.userId },
-        label: o.item.title,
+        label: o.item?.title ?? `Tip for ${o.tip?.storeName ?? o.storeSlug}`,
         detail: `Order · ${o.status}${dispute ? ' · has a dispute' : ''}`,
       });
     }

@@ -60,6 +60,12 @@ tags:
       SELF_APPROVAL_NOT_ALLOWED 403, ALREADY_DECIDED 409, STALE_VERSION 409,
       SESSION_EXPIRED 401, TWO_STEP_REQUIRED 401. Part C: SELF_CHANGE_NOT_ALLOWED 403,
       ADJUSTMENT_NOT_ALLOWED 400, INSUFFICIENT_BALANCE 409, PAYOUTS_DISABLED 409.
+  - name: Tips
+    description: R1 (K1, K2). Tips are orders of type `tip` (no product); all proposed, behind the `tips` flag.
+  - name: Bundles
+    description: R1 (A13). One price for several of a seller's products; all proposed, behind the `bundles` flag.
+  - name: Guidance
+    description: Announcements, the seller checklist and explainers; all proposed, server-driven.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -2695,7 +2701,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Order'
         '400':
-          $ref: '#/components/responses/ValidationError'
+          $ref: '#/components/responses/TipProblem'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
@@ -4011,7 +4017,7 @@ paths:
           description: sale; refund (refunds and reversals); payout. Omit for all.
           schema:
             type: string
-            enum: [sale, refund, payout]
+            enum: [sale, tip, refund, payout]
         - name: cursor
           in: query
           required: false
@@ -6955,6 +6961,622 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  # ── R1: tips, pay-what-you-want and bundles (all PROPOSED, built dark behind flags) ──────
+
+  /v1/stores/{slug}/tip-settings:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Slug'
+    get:
+      tags: [Tips]
+      operationId: getStoreTipSettings
+      summary: Whether a creator takes tips, and the server's preset amounts (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R1). Public. The presets, the minimum (₦100, provider minimum) and the cap come
+        from the server; the app shows them as they are. `enabled` is false when the creator
+        turned tips off or the `tips` flag is off; the app then shows no tip button.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The tip settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TipSettings'
+              example:
+                enabled: true
+                presets:
+                  - { amountKobo: 50000, currency: NGN }
+                  - { amountKobo: 100000, currency: NGN }
+                  - { amountKobo: 200000, currency: NGN }
+                  - { amountKobo: 500000, currency: NGN }
+                minimum: { amountKobo: 10000, currency: NGN }
+                maximum: { amountKobo: 50000000, currency: NGN }
+                messageMaxLength: 280
+                visibilityHelp:
+                  public: Your first name and the tip can appear in Top Supporters.
+                  private: Only Adaeze Prints sees it. You won’t appear in Top Supporters.
+                isOwnStore: false
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/stores/{slug}/supporters:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Slug'
+    get:
+      tags: [Tips]
+      operationId: listTopSupporters
+      summary: Top Supporters for one month (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R1, K2). A monthly rollup (Africa/Lagos calendar months) of PUBLIC tips only
+        (refunded tips leave it). Ranks and names only, no amounts (decision pending). Names
+        are a first name or a username: never a phone number or an email. Ties share the
+        earlier tipper's place (server order). `months` lists the months the picker offers.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: YYYY-MM (Lagos). Default the current month.
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page of supporters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupporterPage'
+              example:
+                month: { value: '2026-12', label: December 2026 }
+                months:
+                  - { value: '2026-12', label: December 2026 }
+                  - { value: '2026-11', label: November 2026 }
+                data:
+                  - { rank: 1, name: Tolu, avatarUrl: null, isYou: false }
+                  - { rank: 2, name: chidi_reads, avatarUrl: null, isYou: true }
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/tip-settings:
+    get:
+      tags: [Tips]
+      operationId: getMyTipSettings
+      summary: The seller's own tip settings (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The seller's settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnTipSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    patch:
+      tags: [Tips]
+      operationId: updateMyTipSettings
+      summary: Turn tips on or off, set the thank-you note (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R1). The thank-you note is screened like tip messages (MESSAGE_NOT_ALLOWED).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TipSettingsUpdate'
+            example: { enabled: true, thankYouNote: Thank you! Every tip keeps the prints coming. }
+      responses:
+        '200':
+          description: The saved settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnTipSettings'
+        '400':
+          $ref: '#/components/responses/TipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/tips/{id}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Tips]
+      operationId: getReceivedTip
+      summary: One tip the seller received (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R1). Opened from the "New tip" notification and the earnings list. Amount,
+        fee and net are the server's (fee on the amount paid); the supporter's name follows the
+        privacy rules. A message an admin hid shows `messageHidden: true` and no text.
+      responses:
+        '200':
+          description: The tip
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceivedTip'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/products/{id}/bundles:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Bundles]
+      operationId: listBundlesWithProduct
+      summary: Live bundles that contain this product ("Also in this bundle") (proposed)
+      x-status: proposed
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Bounded list (nextCursor is always null)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleSummaryPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/stores/{slug}/bundles:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Slug'
+    get:
+      tags: [Bundles]
+      operationId: listStoreBundles
+      summary: A store's live bundles (proposed)
+      x-status: proposed
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of bundles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleSummaryPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/stores/{storeSlug}/bundles/{bundleSlug}:
+    parameters:
+      - name: storeSlug
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Slug'
+      - name: bundleSlug
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Bundles, Public web]
+      operationId: getPublicBundle
+      summary: One live bundle with its items, worth and savings (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R1, A13). `worth` (the sum of the items' current prices) and `savingsLabel`
+        are the server's. `viewer` (signed-in only, null otherwise so the web page stays
+        cacheable) says how many items the buyer already owns and what that means for the
+        price (`viewer.priceNote`); the app shows it as it is.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Bundle'
+              examples:
+                partlyOwned:
+                  $ref: '#/components/examples/BundlePartlyOwned'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/bundles:
+    get:
+      tags: [Bundles]
+      operationId: listMyBundles
+      summary: The seller's own bundles, any state (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of bundles
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBundlePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    post:
+      tags: [Bundles]
+      operationId: createBundle
+      summary: Start a bundle (a draft) (proposed)
+      x-status: proposed
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundleUpdate'
+      responses:
+        '201':
+          description: The new draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBundle'
+        '400':
+          $ref: '#/components/responses/BundleProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/bundles/candidates:
+    get:
+      tags: [Bundles]
+      operationId: listBundleCandidates
+      summary: The seller's products for the builder, each with whether it can go in (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Own products only. `eligible` and `reason` are the server's (not live, pay what
+        you want, …): the builder disables the row and shows the reason.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 80
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of candidates
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BundleCandidatePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/bundles/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Bundles]
+      operationId: getOwnBundle
+      summary: One of the seller's bundles (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBundle'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Bundles]
+      operationId: updateBundle
+      summary: Save changes (autosave) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Drafts may be incomplete; publish checks the rest. Items are checked on every
+        save (own, live, not a bundle, not pay what you want). The answer carries the server's
+        `worth` and `savingsLabel` for the new items and price.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BundleUpdate'
+            example:
+              title: Adire starter pack
+              productIds: [prd_001, prd_004, prd_006]
+              price: { amountKobo: 600000, currency: NGN }
+      responses:
+        '200':
+          description: The saved bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBundle'
+        '400':
+          $ref: '#/components/responses/BundleProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Bundles]
+      operationId: deleteBundle
+      summary: Delete a draft that was never published (proposed)
+      x-status: proposed
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/BundleProblem'
+
+  /v1/bundles/{id}/publish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Bundles]
+      operationId: publishBundle
+      summary: Put a bundle on sale (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The live bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBundle'
+        '400':
+          $ref: '#/components/responses/BundleProblem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/bundles/{id}/unpublish:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Bundles]
+      operationId: unpublishBundle
+      summary: Take a bundle off sale; past buyers keep every item (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The unpublished bundle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBundle'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/announcements:
+    get:
+      tags: [Guidance]
+      operationId: listAnnouncements
+      summary: Announcement cards for one place in the app (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (release modules are "a switch and an announcement", Part 4). The server
+        returns at most one card per place, only for flags that are on, never one the user
+        dismissed.
+      parameters:
+        - name: placement
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/AnnouncementPlacement'
+      responses:
+        '200':
+          description: Bounded list (nextCursor is always null)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/announcements/{id}/dismiss:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Guidance]
+      operationId: dismissAnnouncement
+      summary: Don't show this card again (proposed)
+      x-status: proposed
+      responses:
+        '204':
+          description: Dismissed
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/seller-checklist:
+    get:
+      tags: [Guidance]
+      operationId: getSellerChecklist
+      summary: The seller's getting-started checklist (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. The server decides the items and whether each is done. Optional items
+        (release modules) appear only while their flag is on and never count towards
+        `progressLabel`.
+      responses:
+        '200':
+          description: The checklist
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerChecklist'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/explainers/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/ExplainerKey'
+    get:
+      tags: [Guidance]
+      operationId: getExplainer
+      summary: A short explainer with the server's numbers (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Text and every number (minimums, fees, examples) are the server's. 404 when the
+        explainer's flag is off.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The explainer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Explainer'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/tip-messages:
+    get:
+      tags: [Admin]
+      operationId: adminListTipMessages
+      security:
+        - adminBearer: []
+      summary: Reported tip messages (moderation queue) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R1). Permission `moderation.view`. Tip messages a seller reported, newest
+        first. Supporter identity masked (first name only).
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/TipMessageStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTipMessagePage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/tip-messages/{id}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [hide, keep]
+    post:
+      tags: [Admin]
+      operationId: adminDecideTipMessage
+      security:
+        - adminBearer: []
+      summary: Hide a reported tip message, or keep it (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Permission `moderation.decide`. Reason (10–500) and `expectedVersion`;
+        audited. Hiding removes the text everywhere; the tip and its money are untouched.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The decided item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTipMessage'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+
 components:
   securitySchemes:
     adminBearer:
@@ -7007,6 +7629,17 @@ components:
             retryAfterSec:
               type: integer
               description: DATA_NOT_READY (F11) — when to ask again.
+            minimum:
+              $ref: '#/components/schemas/Money'
+              description: AMOUNT_BELOW_MINIMUM (R1, proposed).
+            maximum:
+              $ref: '#/components/schemas/Money'
+              description: AMOUNT_TOO_HIGH (R1, proposed).
+            productIds:
+              type: array
+              items:
+                type: string
+              description: BUNDLE_ITEM_* (R1, proposed) — the products that can't go in.
 
     EventType:
       type: string
@@ -7984,6 +8617,9 @@ components:
           review,
         ]
       properties:
+        pricing:
+          description: R1 (proposed). The product's pricing as the server stored it.
+          $ref: '#/components/schemas/ProductPricing'
         id:
           type: string
         slug:
@@ -8113,6 +8749,15 @@ components:
           items:
             type: string
         price:
+          $ref: '#/components/schemas/Money'
+        pricingMode:
+          description: R1 (proposed, `payWhatYouWant` flag). pwyw needs minimumPrice ≥ ₦100.
+          $ref: '#/components/schemas/PricingMode'
+        minimumPrice:
+          description: R1. Pay what you want only; at least ₦100.
+          $ref: '#/components/schemas/Money'
+        suggestedPrice:
+          description: R1. Pay what you want only; at least the minimum.
           $ref: '#/components/schemas/Money'
         contentMode:
           $ref: '#/components/schemas/ContentMode'
@@ -8512,6 +9157,9 @@ components:
               type: string
         featured:
           type: boolean
+        pricing:
+          description: R1 (proposed). Absent or `fixed` for fixed-price products.
+          $ref: '#/components/schemas/ProductPricing'
 
     Product:
       description: |
@@ -9328,7 +9976,8 @@ components:
           properties:
             type:
               type: string
-              enum: [message, conversation, user]
+              enum: [message, conversation, user, tip]
+              description: R1 added `tip` (a seller reports a tip message; id = the tip's order id).
             id:
               type: string
         entitlementId:
@@ -9404,6 +10053,11 @@ components:
           description: The buyer's latest report on this product (proposed), or null.
           oneOf:
             - $ref: '#/components/schemas/Report'
+            - type: 'null'
+        bundle:
+          description: R1 (proposed). Set when this item came with a bundle purchase.
+          oneOf:
+            - $ref: '#/components/schemas/LibraryBundleGroup'
             - type: 'null'
 
     LibraryPage:
@@ -9585,12 +10239,37 @@ components:
 
     OrderCreate:
       type: object
-      required: [productId, expectedPrice]
+      description: |
+        One shape for every order type (R1 proposed the `type`, `bundleId`, `amount` and `tip`
+        fields). `product` (default): `productId` + `expectedPrice`, plus `amount` for a
+        pay-what-you-want product (the buyer's chosen amount; `expectedPrice` is the minimum
+        the buyer saw). `bundle`: `bundleId` + `expectedPrice`. `tip`: `tip.storeSlug` +
+        `amount` (+ optional message and visibility). The server checks every amount
+        (AMOUNT_BELOW_MINIMUM, AMOUNT_TOO_HIGH) and takes the fee on the amount paid.
       properties:
+        type:
+          $ref: '#/components/schemas/OrderType'
         productId:
+          type: string
+        bundleId:
           type: string
         expectedPrice:
           $ref: '#/components/schemas/Money'
+        amount:
+          description: Pay what you want and tips only. Kobo, at least ₦100.
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        tip:
+          type: object
+          required: [storeSlug]
+          properties:
+            storeSlug:
+              $ref: '#/components/schemas/Slug'
+            message:
+              type: [string, 'null']
+              maxLength: 280
+            visibility:
+              $ref: '#/components/schemas/TipVisibility'
 
     PayRequest:
       type: object
@@ -9719,8 +10398,11 @@ components:
       required:
         [
           id,
+          type,
           status,
           item,
+          tip,
+          bundle,
           price,
           fee,
           sellerNet,
@@ -9736,10 +10418,27 @@ components:
       properties:
         id:
           type: string
+        type:
+          $ref: '#/components/schemas/OrderType'
         status:
           $ref: '#/components/schemas/OrderStatus'
         item:
-          $ref: '#/components/schemas/OrderItem'
+          description: |
+            What was bought: the product, or for a bundle the bundle as one line (its
+            `productId` is the bundle id). Null for a tip (no product; see `tip`).
+          oneOf:
+            - $ref: '#/components/schemas/OrderItem'
+            - type: 'null'
+        tip:
+          description: R1. Tip orders only, else null.
+          oneOf:
+            - $ref: '#/components/schemas/OrderTip'
+            - type: 'null'
+        bundle:
+          description: R1. Bundle orders only, else null.
+          oneOf:
+            - $ref: '#/components/schemas/OrderBundle'
+            - type: 'null'
         price:
           $ref: '#/components/schemas/Money'
         fee:
@@ -10284,7 +10983,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, tip]
         id:
           type: [string, 'null']
           description: The order, dispute, earnings entry, payout, entitlement or store slug.
@@ -10714,7 +11413,8 @@ components:
 
     EarningsEntryType:
       type: string
-      enum: [sale, refund, reversal, payout, adjustment]
+      enum: [sale, tip, refund, reversal, payout, adjustment]
+      description: R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
 
     NoPayoutReason:
       type: string
@@ -10855,6 +11555,17 @@ components:
           note,
         ]
       properties:
+        tip:
+          description: R1 (proposed). Tip entries only (then `order` is null).
+          oneOf:
+            - type: object
+              required: [orderId, visibility]
+              properties:
+                orderId:
+                  type: string
+                visibility:
+                  $ref: '#/components/schemas/TipVisibility'
+            - type: 'null'
         id:
           type: string
         type:
@@ -12198,7 +12909,7 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user]
+         featured_slot, admin_user, tip_message]
 
     AuditEntry:
       type: object
@@ -12473,7 +13184,7 @@ components:
     LedgerPostingKind:
       type: string
       enum:
-        [sale, release, hold, hold_release, refund, reversal, payout_sent, payout_paid,
+        [sale, tip, release, hold, hold_release, refund, reversal, payout_sent, payout_paid,
          adjustment]
 
     LedgerLine:
@@ -13665,6 +14376,712 @@ components:
         expectedVersion:
           type: integer
 
+    # ── R1: tips, pay-what-you-want and bundles (PROPOSED) ─────────────────
+    OrderType:
+      type: string
+      enum: [product, bundle, tip]
+      description: |
+        R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
+        (K1: no product). All three use the same checkout, idempotency and status screens.
+
+    TipVisibility:
+      type: string
+      enum: [public, private]
+      description: Public tips can appear in Top Supporters; private ones never do.
+
+    OrderTip:
+      type: object
+      description: R1. The tip part of a tip order. The amount is the order's `price`.
+      required: [storeSlug, storeName, storeAvatarUrl, message, visibility, thankYouNote]
+      properties:
+        storeSlug:
+          $ref: '#/components/schemas/Slug'
+        storeName:
+          type: string
+        storeAvatarUrl:
+          type: [string, 'null']
+          format: uri
+        message:
+          type: [string, 'null']
+          maxLength: 280
+        visibility:
+          $ref: '#/components/schemas/TipVisibility'
+        thankYouNote:
+          type: [string, 'null']
+          description: The creator's note, only once the tip is paid.
+
+    OrderBundleItem:
+      type: object
+      required: [productId, slug, title, typeName, imageUrl, entitlementId, alreadyOwned]
+      properties:
+        productId:
+          type: string
+        slug:
+          $ref: '#/components/schemas/ProductSlug'
+        title:
+          type: string
+        typeName:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        entitlementId:
+          type: [string, 'null']
+          description: The library item for this product, once fulfilled.
+        alreadyOwned:
+          type: boolean
+          description: The buyer owned it before this order (the server's rule decides the price).
+
+    OrderBundle:
+      type: object
+      description: R1. The bundle part of a bundle order, a snapshot of its items.
+      required: [bundleId, slug, title, items]
+      properties:
+        bundleId:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderBundleItem'
+
+    ProductPricing:
+      type: object
+      description: |
+        R1 (A14). How the product is priced, from the server. For `pwyw` the product's `price`
+        is the minimum ("from"), `suggested` is preselected in the buy sheet and `quickPicks`
+        are the server's chips. `label` is the server's text ("Pay what you want · from ₦500").
+      required: [mode, minimum, suggested, quickPicks, label]
+      properties:
+        mode:
+          $ref: '#/components/schemas/PricingMode'
+        minimum:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        suggested:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        quickPicks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Money'
+        maximum:
+          description: The cap (AMOUNT_TOO_HIGH above it).
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        label:
+          type: string
+          example: Pay what you want · from ₦500
+
+    PricingMode:
+      type: string
+      enum: [fixed, pwyw]
+
+    TipSettings:
+      type: object
+      required:
+        [enabled, presets, minimum, maximum, messageMaxLength, visibilityHelp, isOwnStore]
+      properties:
+        enabled:
+          type: boolean
+        presets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Money'
+        minimum:
+          $ref: '#/components/schemas/Money'
+        maximum:
+          $ref: '#/components/schemas/Money'
+        messageMaxLength:
+          type: integer
+        visibilityHelp:
+          type: object
+          required: [public, private]
+          properties:
+            public:
+              type: string
+            private:
+              type: string
+        isOwnStore:
+          type: boolean
+          description: Signed-in viewer owns this store (no tip button; CANNOT_TIP_SELF).
+
+    OwnTipSettings:
+      type: object
+      required: [enabled, thankYouNote, thankYouNoteMaxLength, feeLabel]
+      properties:
+        enabled:
+          type: boolean
+        thankYouNote:
+          type: [string, 'null']
+        thankYouNoteMaxLength:
+          type: integer
+        feeLabel:
+          type: string
+          description: The server's words for the fee on tips (Part 9 #9 is open).
+          example: 5% + ₦10 per tip
+
+    TipSettingsUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        enabled:
+          type: boolean
+        thankYouNote:
+          type: [string, 'null']
+          maxLength: 200
+
+    Supporter:
+      type: object
+      required: [rank, name, avatarUrl, isYou]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          description: First name or username. Never a phone number or an email.
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+        isYou:
+          type: boolean
+
+    SupporterMonth:
+      type: object
+      required: [value, label]
+      properties:
+        value:
+          type: string
+          example: '2026-12'
+        label:
+          type: string
+          example: December 2026
+
+    SupporterPage:
+      type: object
+      required: [month, months, data, nextCursor]
+      properties:
+        month:
+          $ref: '#/components/schemas/SupporterMonth'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupporterMonth'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Supporter'
+        nextCursor:
+          type: [string, 'null']
+
+    ReceivedTip:
+      type: object
+      required:
+        [id, status, amount, fee, net, feeLabel, message, messageHidden, visibility,
+         supporterName, createdAt, earningsEntryId, report]
+      properties:
+        id:
+          type: string
+          description: The tip's order id.
+        status:
+          type: string
+          enum: [paid, refunded]
+        amount:
+          $ref: '#/components/schemas/Money'
+        fee:
+          $ref: '#/components/schemas/Money'
+        net:
+          $ref: '#/components/schemas/Money'
+        feeLabel:
+          type: string
+        message:
+          type: [string, 'null']
+        messageHidden:
+          type: boolean
+          description: An admin hid the message after a report.
+        visibility:
+          $ref: '#/components/schemas/TipVisibility'
+        supporterName:
+          type: string
+          description: First name only.
+        createdAt:
+          type: string
+          format: date-time
+        earningsEntryId:
+          type: [string, 'null']
+        report:
+          description: The seller's report on the message, or null.
+          oneOf:
+            - $ref: '#/components/schemas/Report'
+            - type: 'null'
+
+    BundleState:
+      type: string
+      enum: [draft, live, unpublished]
+
+    BundleCover:
+      type: object
+      description: |
+        `collage`: the server picks up to 4 item covers and the app lays them out in a grid.
+        `upload`: one image the seller uploaded.
+      required: [mode, imageUrls]
+      properties:
+        mode:
+          type: string
+          enum: [collage, upload]
+        imageUrls:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            format: uri
+
+    BundleItem:
+      type: object
+      required: [productId, slug, title, typeName, imageUrl, price, live]
+      properties:
+        productId:
+          type: string
+        slug:
+          $ref: '#/components/schemas/ProductSlug'
+        title:
+          type: string
+        typeName:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        price:
+          $ref: '#/components/schemas/Money'
+        live:
+          type: boolean
+          description: False once the seller unpublished it (past buyers keep it).
+        owned:
+          type: boolean
+          description: Public read, signed in only. The viewer already owns this item.
+
+    BundleSummary:
+      type: object
+      required: [id, slug, title, cover, price, worthLabel, savingsLabel, itemCount, store]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        cover:
+          $ref: '#/components/schemas/BundleCover'
+        price:
+          $ref: '#/components/schemas/Money'
+        worthLabel:
+          type: string
+          example: Worth ₦9,500
+        savingsLabel:
+          type: [string, 'null']
+          example: Save 37%
+        itemCount:
+          type: integer
+        store:
+          type: object
+          required: [slug, name]
+          properties:
+            slug:
+              $ref: '#/components/schemas/Slug'
+            name:
+              type: string
+
+    BundleSummaryPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleSummary'
+        nextCursor:
+          type: [string, 'null']
+
+    BundleViewer:
+      type: object
+      description: Signed-in viewer only. Every value is the server's.
+      required: [ownedCount, itemCount, ownershipLabel, ownsAll, isOwnBundle, priceNote]
+      properties:
+        ownedCount:
+          type: integer
+        itemCount:
+          type: integer
+        ownershipLabel:
+          type: [string, 'null']
+          example: You own 2 of 5
+        ownsAll:
+          type: boolean
+          description: Buying would answer ALREADY_OWN_ALL.
+        isOwnBundle:
+          type: boolean
+        priceNote:
+          type: [string, 'null']
+          description: What the server's rule means for the price (decision pending).
+          example: The bundle price stays the same. The items you own stay in your library.
+
+    Bundle:
+      allOf:
+        - $ref: '#/components/schemas/BundleSummary'
+        - type: object
+          required: [description, items, worth, seller, publishedAt, viewer]
+          properties:
+            description:
+              type: [string, 'null']
+              maxLength: 500
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/BundleItem'
+            worth:
+              $ref: '#/components/schemas/Money'
+            seller:
+              type: object
+              description: The seller card (the store).
+              required: [slug, name, avatarUrl, verified]
+              properties:
+                slug:
+                  $ref: '#/components/schemas/Slug'
+                name:
+                  type: string
+                avatarUrl:
+                  type: [string, 'null']
+                  format: uri
+                verified:
+                  type: boolean
+            publishedAt:
+              type: [string, 'null']
+              format: date-time
+            viewer:
+              oneOf:
+                - $ref: '#/components/schemas/BundleViewer'
+                - type: 'null'
+
+    OwnBundle:
+      type: object
+      required:
+        [id, slug, state, title, description, cover, items, price, worth, worthLabel,
+         savingsLabel, youReceive, publishedAt, updatedAt, url]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        state:
+          $ref: '#/components/schemas/BundleState'
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        cover:
+          $ref: '#/components/schemas/BundleCover'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleItem'
+        price:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        worth:
+          description: The sum of the items' prices, worked out by the server.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        worthLabel:
+          type: [string, 'null']
+        savingsLabel:
+          type: [string, 'null']
+          example: Buyers save 37%
+        youReceive:
+          description: The server's fee preview at the bundle price.
+          oneOf:
+            - $ref: '#/components/schemas/FeePreview'
+            - type: 'null'
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        url:
+          type: [string, 'null']
+          description: The public link once live.
+
+    OwnBundlePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnBundle'
+        nextCursor:
+          type: [string, 'null']
+
+    BundleUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 80
+        description:
+          type: [string, 'null']
+          maxLength: 500
+        productIds:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+        price:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        coverImageUrl:
+          type: [string, 'null']
+          format: uri
+          description: An uploaded cover; null goes back to the collage.
+
+    BundleCandidate:
+      type: object
+      required: [productId, title, typeName, imageUrl, price, eligible, reason]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        typeName:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        price:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        eligible:
+          type: boolean
+        reason:
+          type: [string, 'null']
+          example: Only live products can go in a bundle.
+
+    BundleCandidatePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BundleCandidate'
+        nextCursor:
+          type: [string, 'null']
+
+    LibraryBundleGroup:
+      type: object
+      description: R1. This item came with a bundle; the library groups items by `orderId`.
+      required: [orderId, bundleId, title]
+      properties:
+        orderId:
+          type: string
+        bundleId:
+          type: string
+        title:
+          type: string
+
+    AnnouncementPlacement:
+      type: string
+      enum: [home, store_dashboard, product_editor, store_page]
+
+    Announcement:
+      type: object
+      required: [id, placement, title, body, actionLabel, actionTarget]
+      properties:
+        id:
+          type: string
+        placement:
+          $ref: '#/components/schemas/AnnouncementPlacement'
+        title:
+          type: string
+        body:
+          type: string
+        actionLabel:
+          type: [string, 'null']
+        actionTarget:
+          description: Where the action goes (a known in-app place; unknown ones hide the action).
+          oneOf:
+            - $ref: '#/components/schemas/GuidanceTarget'
+            - type: 'null'
+
+    AnnouncementPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          maxItems: 1
+          items:
+            $ref: '#/components/schemas/Announcement'
+        nextCursor:
+          type: 'null'
+
+    GuidanceTarget:
+      type: string
+      enum:
+        [new_product, new_bundle, tip_settings, store_page, payout_account,
+         explainer_pay_what_you_want, explainer_bundles, explainer_tips_and_fees]
+
+    SellerChecklistItem:
+      type: object
+      required: [key, title, body, done, optional, target]
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        done:
+          type: boolean
+        optional:
+          type: boolean
+        target:
+          oneOf:
+            - $ref: '#/components/schemas/GuidanceTarget'
+            - type: 'null'
+
+    SellerChecklist:
+      type: object
+      required: [items, progressLabel, complete]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerChecklistItem'
+        progressLabel:
+          type: string
+          example: 2 of 3 done
+        complete:
+          type: boolean
+          description: Every required item is done (the app may fold the card away).
+
+    ExplainerKey:
+      type: string
+      enum: [pay_what_you_want, bundles, tips_and_fees]
+
+    Explainer:
+      type: object
+      required: [key, title, sections, example]
+      properties:
+        key:
+          $ref: '#/components/schemas/ExplainerKey'
+        title:
+          type: string
+        sections:
+          type: array
+          items:
+            type: object
+            required: [heading, body]
+            properties:
+              heading:
+                type: string
+              body:
+                type: string
+        example:
+          description: A worked example, every number the server's.
+          oneOf:
+            - $ref: '#/components/schemas/FeePreview'
+            - type: 'null'
+
+    TipMessageStatus:
+      type: string
+      enum: [open, hidden, kept]
+
+    AdminTipMessage:
+      type: object
+      required:
+        [id, status, orderId, message, reportReason, reportDetail, supporterFirstName, seller,
+         amount, createdAt, reportedAt, decision, version, can]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TipMessageStatus'
+        orderId:
+          type: string
+        message:
+          type: string
+        reportReason:
+          $ref: '#/components/schemas/ReportReason'
+        reportDetail:
+          type: [string, 'null']
+        supporterFirstName:
+          type: string
+        seller:
+          type: object
+          required: [userId, storeName, storeSlug]
+          properties:
+            userId:
+              type: string
+            storeName:
+              type: string
+            storeSlug:
+              type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        createdAt:
+          type: string
+          format: date-time
+        reportedAt:
+          type: string
+          format: date-time
+        decision:
+          oneOf:
+            - type: object
+              required: [action, reason, by, at]
+              properties:
+                action:
+                  type: string
+                  enum: [hide, keep]
+                reason:
+                  type: string
+                by:
+                  type: string
+                at:
+                  type: string
+                  format: date-time
+            - type: 'null'
+        version:
+          type: integer
+        can:
+          type: object
+          required: [decide]
+          properties:
+            decide:
+              type: boolean
+
+    AdminTipMessagePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminTipMessage'
+        nextCursor:
+          type: [string, 'null']
+
+
   parameters:
     AdminCursor:
       name: cursor
@@ -13783,6 +15200,65 @@ components:
         type: string
 
   responses:
+    TipProblem:
+      description: A tip or tip setting the server refused (R1, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            belowMinimum:
+              value:
+                code: AMOUNT_BELOW_MINIMUM
+                message: The smallest amount is ₦100.
+                details: { minimum: { amountKobo: 10000, currency: NGN } }
+            tooHigh:
+              value:
+                code: AMOUNT_TOO_HIGH
+                message: The most you can pay at once is ₦500,000.
+                details: { maximum: { amountKobo: 50000000, currency: NGN } }
+            tipsDisabled:
+              value: { code: TIPS_DISABLED, message: Adaeze Prints isn’t taking tips right now. }
+            cannotTipSelf:
+              value: { code: CANNOT_TIP_SELF, message: You can’t tip your own store. }
+            messageNotAllowed:
+              value:
+                code: MESSAGE_NOT_ALLOWED
+                message: Your message can’t be sent as it is. Please change it and try again.
+    BundleProblem:
+      description: A bundle change or purchase the server refused (R1, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            tooFew:
+              value:
+                code: BUNDLE_TOO_FEW_ITEMS
+                message: A bundle needs at least 2 products.
+            notOwn:
+              value:
+                code: BUNDLE_ITEM_NOT_OWNED_BY_SELLER
+                message: You can only bundle your own products.
+                details: { productIds: [prd_002] }
+            notLive:
+              value:
+                code: BUNDLE_ITEM_NOT_LIVE
+                message: “Mock exam pack” isn’t live. Publish it first.
+                details: { productIds: [prd_009] }
+            bundleInBundle:
+              value:
+                code: BUNDLE_CANNOT_CONTAIN_BUNDLE
+                message: A bundle can’t contain another bundle.
+            pwyw:
+              value:
+                code: BUNDLE_ITEM_PAY_WHAT_YOU_WANT
+                message: Pay-what-you-want products can’t go in a bundle.
+                details: { productIds: [prd_pw1] }
+            ownAll:
+              value:
+                code: ALREADY_OWN_ALL
+                message: You already own everything in this bundle.
     AcceptanceRequired:
       description: Legal documents must be accepted first (F13, proposed)
       content:
@@ -13999,6 +15475,12 @@ components:
                 message: This payment expired. Start a new one.
             alreadyPaid:
               value: { code: ORDER_ALREADY_PAID, message: This order is already paid. }
+            alreadyOwnAll:
+              value: { code: ALREADY_OWN_ALL, message: You already own everything in this bundle. }
+            tipsDisabled:
+              value: { code: TIPS_DISABLED, message: Adaeze Prints isn’t taking tips right now. }
+            cannotTipSelf:
+              value: { code: CANNOT_TIP_SELF, message: You can’t tip your own store. }
     ProductUnavailable:
       description: The product can't be bought (unpublished, in review, store private)
       content:
@@ -14217,6 +15699,32 @@ components:
                 message: This user is already suspended.
 
   examples:
+    BundlePartlyOwned:
+      value:
+        id: bdl_001
+        slug: adire-starter-pack
+        title: Adire starter pack
+        cover: { mode: collage, imageUrls: [https://cdn.nexahub.ng/covers/prd_001.jpg, https://cdn.nexahub.ng/covers/prd_004.jpg] }
+        price: { amountKobo: 600000, currency: NGN }
+        worth: { amountKobo: 950000, currency: NGN }
+        worthLabel: Worth ₦9,500
+        savingsLabel: Save 37%
+        itemCount: 3
+        description: Everything you need to start printing adire.
+        store: { slug: adaezeprints, name: Adaeze Prints }
+        seller: { slug: adaezeprints, name: Adaeze Prints, avatarUrl: null, verified: true }
+        publishedAt: '2026-12-01T09:00:00Z'
+        items:
+          - { productId: prd_001, slug: adire-textile-mockups, title: Adire Textile Mockups, typeName: Templates, imageUrl: null, price: { amountKobo: 300000, currency: NGN }, live: true, owned: true }
+          - { productId: prd_004, slug: lagos-pattern-pack, title: Lagos Pattern Pack, typeName: Templates, imageUrl: null, price: { amountKobo: 400000, currency: NGN }, live: true, owned: false }
+          - { productId: prd_006, slug: dye-guide, title: Dye guide, typeName: Ebooks and guides, imageUrl: null, price: { amountKobo: 250000, currency: NGN }, live: true, owned: false }
+        viewer:
+          ownedCount: 1
+          itemCount: 3
+          ownershipLabel: You own 1 of 3
+          ownsAll: false
+          isOwnBundle: false
+          priceNote: The bundle price stays the same. The items you own stay in your library.
     VerificationTier0:
       value:
         tier: 0
@@ -14553,6 +16061,9 @@ components:
     OrderPending:
       value:
         id: ord_9Kq1
+        type: product
+        tip: null
+        bundle: null
         status: pending
         item:
           productId: prd_006
@@ -14577,6 +16088,9 @@ components:
     OrderFulfilled:
       value:
         id: ord_9Kq1
+        type: product
+        tip: null
+        bundle: null
         status: fulfilled
         item:
           productId: prd_006

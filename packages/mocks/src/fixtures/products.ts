@@ -69,6 +69,13 @@ export type ProductRecord = {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * R1 (A14, proposed): pay what you want. `price` then holds the minimum ("from"); the
+   * server's views and orders apply `products/pricing.ts`. Absent = fixed price.
+   */
+  pricingMode?: 'fixed' | 'pwyw';
+  minimumPriceKobo?: number | null;
+  suggestedPriceKobo?: number | null;
   /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
   review?: {
     status: 'in_review' | 'not_approved';
@@ -96,6 +103,8 @@ type Seed = {
   /** Main file other than the type's usual one (e.g. a single MP3 for A4). */
   file?: { name: string; type: string; size: number };
   noCover?: boolean;
+  /** R1: pay what you want (kobo). `price` must equal `min`. */
+  pwyw?: { min: number; suggested: number };
 };
 
 /** Newest first. */
@@ -507,6 +516,39 @@ const seeds: Seed[] = [
     description:
       'A 40-minute talk on making Afrobeats drums and bass, with examples. One MP3 file.',
   },
+  // R1 (pay what you want): appended last so the earlier ids stay the same.
+  {
+    title: 'Adire Colouring Pages',
+    store: 'adaezeprints',
+    type: 'A1',
+    price: 50000,
+    pwyw: { min: 50000, suggested: 150000 },
+    sales: 23,
+    tags: ['fashion'],
+    description:
+      'Twelve adire patterns as colouring pages for children and adults. Pay what you want, from ₦500.',
+  },
+  {
+    title: 'WAEC English Past Questions (2015–2025)',
+    store: 'studysmartabuja',
+    type: 'A10',
+    price: 10000,
+    pwyw: { min: 10000, suggested: 50000 },
+    sales: 410,
+    tags: ['waec', 'study-guide'],
+    description:
+      'Ten years of WAEC English objective questions with answers. Pay what you can, from ₦100.',
+  },
+  {
+    title: 'Instagram Story Templates (starter set)',
+    store: 'kolacreates',
+    type: 'A2',
+    price: 100000,
+    pwyw: { min: 100000, suggested: 250000 },
+    sales: 12,
+    tags: ['branding'],
+    description: '25 Canva story templates for small businesses. Pay what you want, from ₦1,000.',
+  },
 ];
 
 function storeOf(slug: string) {
@@ -622,6 +664,13 @@ function toRecord(seed: Seed, i: number): ProductRecord {
     price: seed.price === null ? null : ngn(seed.price),
     compareAtPrice: seed.was ? ngn(seed.was) : null,
     featured: seed.featured ?? false,
+    ...(seed.pwyw
+      ? {
+          pricingMode: 'pwyw' as const,
+          minimumPriceKobo: seed.pwyw.min,
+          suggestedPriceKobo: seed.pwyw.suggested,
+        }
+      : {}),
     coverUrl,
     coverAssetId,
     mainAssetId,

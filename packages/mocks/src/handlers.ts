@@ -14,6 +14,9 @@ import type { MockProductServer } from './products/server';
 import type { MockSearchServer } from './search/server';
 import type { MockAnalyticsServer } from './analytics/server';
 import type { MockStoreServer } from './stores/server';
+import type { MockBundleServer } from './bundles/server';
+import type { MockGuidanceServer } from './guidance/server';
+import type { MockTipServer } from './tips/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -61,6 +64,9 @@ type Ctx = {
   analytics: MockAnalyticsServer | undefined;
   admin: MockAdminServer | undefined;
   compliance: MockComplianceServer | undefined;
+  tips: MockTipServer | undefined;
+  bundles: MockBundleServer | undefined;
+  guidance: MockGuidanceServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -122,6 +128,7 @@ const emptySearch = (kind: string) =>
 
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
+const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
 
 /** F12: kill switches and restricted sellers, for publish/republish/upload. */
 async function sellingBlocked(
@@ -472,11 +479,94 @@ const routes = [
           )
         : noLibrary(),
   ),
-  route('POST', '/v1/reports', ({ library, chat, authorization, body }) => {
+  route('POST', '/v1/reports', ({ library, chat, tips, authorization, body }) => {
+    // R1: a seller reports a tip message (target type tip).
+    if ((body.target as { type?: string } | undefined)?.type === 'tip') {
+      return tips ? tips.report(authorization, body as never) : noR1();
+    }
     // Chat reports carry a target (message, conversation or user); products don't.
     if (body.target) return chat ? chat.report(authorization, body) : noChat();
     return library ? library.createReport(authorization, body) : noLibrary();
   }),
+
+  // R1: tips (proposed). A tip is an order: POST /v1/orders with type tip.
+  route('GET', '/v1/stores/{slug}/tip-settings', ({ tips, authorization, params }) =>
+    tips ? tips.storeSettings(authorization, params.slug ?? '') : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/supporters', ({ tips, authorization, params, query }) =>
+    tips
+      ? tips.supporters(
+          authorization,
+          params.slug ?? '',
+          query.get('month') ?? null,
+          query.get('cursor') ?? null,
+          Number(query.get('limit') ?? 20),
+        )
+      : noR1(),
+  ),
+  route('GET', '/v1/me/tip-settings', ({ tips, authorization }) =>
+    tips ? tips.mySettings(authorization) : noR1(),
+  ),
+  route('PATCH', '/v1/me/tip-settings', ({ tips, authorization, body }) =>
+    tips ? tips.updateMySettings(authorization, body as never) : noR1(),
+  ),
+  route('GET', '/v1/me/tips/{id}', ({ tips, authorization, params }) =>
+    tips ? tips.receivedTip(authorization, params.id ?? '') : noR1(),
+  ),
+
+  // R1: bundles (proposed). Buying one is POST /v1/orders with type bundle.
+  route('GET', '/v1/products/{id}/bundles', ({ bundles, params }) =>
+    bundles ? bundles.listWithProduct(params.id ?? '') : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/bundles', ({ bundles, params }) =>
+    bundles ? bundles.listForStore(params.slug ?? '') : noR1(),
+  ),
+  route(
+    'GET',
+    '/v1/stores/{storeSlug}/bundles/{bundleSlug}',
+    ({ bundles, authorization, params }) =>
+      bundles
+        ? bundles.getPublic(authorization, params.storeSlug ?? '', params.bundleSlug ?? '')
+        : noR1(),
+  ),
+  route('GET', '/v1/bundles/candidates', ({ bundles, authorization, query }) =>
+    bundles ? bundles.candidates(authorization, query.get('q')) : noR1(),
+  ),
+  route('GET', '/v1/bundles', ({ bundles, authorization }) =>
+    bundles ? bundles.listMine(authorization) : noR1(),
+  ),
+  route('POST', '/v1/bundles', ({ bundles, authorization, body }) =>
+    bundles ? bundles.create(authorization, body as never) : noR1(),
+  ),
+  route('GET', '/v1/bundles/{id}', ({ bundles, authorization, params }) =>
+    bundles ? bundles.get(authorization, params.id ?? '') : noR1(),
+  ),
+  route('PATCH', '/v1/bundles/{id}', ({ bundles, authorization, params, body }) =>
+    bundles ? bundles.update(authorization, params.id ?? '', body as never) : noR1(),
+  ),
+  route('DELETE', '/v1/bundles/{id}', ({ bundles, authorization, params }) =>
+    bundles ? bundles.remove(authorization, params.id ?? '') : noR1(),
+  ),
+  route('POST', '/v1/bundles/{id}/publish', ({ bundles, authorization, params }) =>
+    bundles ? bundles.publish(authorization, params.id ?? '') : noR1(),
+  ),
+  route('POST', '/v1/bundles/{id}/unpublish', ({ bundles, authorization, params }) =>
+    bundles ? bundles.unpublish(authorization, params.id ?? '') : noR1(),
+  ),
+
+  // Guidance (proposed): announcements, the seller checklist, explainers.
+  route('GET', '/v1/announcements', ({ guidance, authorization, query }) =>
+    guidance ? guidance.list(authorization, query.get('placement') ?? null) : noR1(),
+  ),
+  route('POST', '/v1/announcements/{id}/dismiss', ({ guidance, authorization, params }) =>
+    guidance ? guidance.dismiss(authorization, params.id ?? '') : noR1(),
+  ),
+  route('GET', '/v1/me/seller-checklist', ({ guidance, authorization }) =>
+    guidance ? guidance.checklist(authorization) : noR1(),
+  ),
+  route('GET', '/v1/explainers/{key}', ({ guidance, params }) =>
+    guidance ? guidance.explainer(params.key ?? '') : noR1(),
+  ),
 
   // Earnings and payouts (F7)
   route('GET', '/v1/earnings/summary', ({ earnings, authorization }) =>
@@ -772,6 +862,19 @@ const routes = [
       ? admin.partB.decideListing(authorization, params.id ?? '', 'reject', body as never)
       : noAdmin(),
   ),
+  route('GET', '/admin/v1/tip-messages', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listTipMessages(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/tip-messages/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.partB.decideTipMessage(
+          authorization,
+          params.id ?? '',
+          params.action ?? '',
+          body as never,
+        )
+      : noAdmin(),
+  ),
   route('GET', '/admin/v1/reports', ({ admin, authorization, query }) =>
     admin ? admin.partB.listReports(authorization, query) : noAdmin(),
   ),
@@ -1010,6 +1113,9 @@ export async function handleMockRequest(
     analytics?: MockAnalyticsServer;
     admin?: MockAdminServer;
     compliance?: MockComplianceServer;
+    tips?: MockTipServer;
+    bundles?: MockBundleServer;
+    guidance?: MockGuidanceServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1042,6 +1148,9 @@ export async function handleMockRequest(
       analytics: options.analytics,
       admin: options.admin,
       compliance: options.compliance,
+      tips: options.tips,
+      bundles: options.bundles,
+      guidance: options.guidance,
       headers: request.headers ?? {},
     });
   }

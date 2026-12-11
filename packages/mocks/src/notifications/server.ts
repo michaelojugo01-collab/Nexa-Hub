@@ -197,6 +197,16 @@ export class MockNotificationServer {
           detail: e.first ? 'added' : 'changed',
         });
       }
+      if (e.type === 'tip') {
+        // R1: "New tip" opens the tip detail (amount, message, public or private).
+        return this.send({
+          event: 'tip_received',
+          userId: e.sellerId,
+          target: { type: 'tip', id: e.orderId },
+          buyerFirstName: e.buyerFirstName,
+          amountKobo: e.netKobo,
+        });
+      }
       return this.send({
         event: e.type,
         userId: e.sellerId,
@@ -224,7 +234,7 @@ export class MockNotificationServer {
         event,
         userId: n.userId,
         target: { type: 'dispute', id: n.disputeId },
-        productTitle: facts?.item.title,
+        productTitle: facts?.title,
         buyerFirstName: d?.buyerFirstName ?? null,
         amountKobo: n.userId === d?.buyerId ? facts?.priceKobo : facts?.sellerNetKobo,
         detail: n.type,
@@ -865,7 +875,7 @@ export class MockNotificationServer {
         amountKobo: 284_000,
       },
       tip_received: {
-        target: { type: 'earnings', id: null },
+        target: { type: 'tip', id: 'ord_fx_tip_01' },
         buyerFirstName: 'Tolu',
         amountKobo: 50_000,
       },

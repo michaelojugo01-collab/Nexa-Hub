@@ -5,6 +5,8 @@ import {
   PRODUCT_PREVIEW_PAGES_MAX,
   PRODUCT_TAGS_MAX,
   PRODUCT_TITLE_MAX,
+  R1_MAX_AMOUNT_KOBO,
+  R1_MIN_AMOUNT_KOBO,
   UPLOAD_PART_SIZE,
   type AssetStatus,
   type CompletedPart,
@@ -45,6 +47,7 @@ import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { platformFeeKobo } from '../orders/fees';
 import { coverVariants } from '../fixtures/image-variants';
+import { effectivePricing, ownPricingView, pricingView, type EffectivePricing } from './pricing';
 
 /**
  * Fake products backend (F4), following the spec's rules: one Product model with a content
@@ -59,6 +62,12 @@ const err = (status: number, code: string, message: string): MockResult<never> =
   status,
   body: { code, message },
 });
+const errWith = (
+  status: number,
+  code: string,
+  message: string,
+  details: Record<string, unknown>,
+): MockResult<never> => ({ status, body: { code, message, details } });
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const notFound = () => err(404, 'NOT_FOUND', 'We couldn’t find that product.');
 
@@ -126,6 +135,8 @@ export type MockProductServerOptions = {
    * change to one copies it into the server's own data (copy on write); the rest is never saved.
    */
   catalogue?: readonly ProductRecord[] | (() => readonly ProductRecord[]);
+  /** R1: release-module flags as the server sees them (set later by `createMockBackend`). */
+  flagOn?: (flag: string) => boolean;
 };
 
 function freshDb(): Db {
@@ -321,17 +332,43 @@ export class MockProductServer {
       this.storeNames.set(s.slug, s.name);
   }
 
+  // ── R1: pay what you want (the flag and the bundle check come from createMockBackend) ──
+
+  private flagSource: (flag: string) => boolean = (flag) => this.options.flagOn?.(flag) ?? false;
+  private bundleCheck: (productId: string) => Promise<boolean> = async () => false;
+
+  setFlagSource(flagOn: (flag: string) => boolean) {
+    this.flagSource = flagOn;
+  }
+
+  /** R1: is the product in any of the seller's bundles (draft or live)? */
+  setBundleCheck(check: (productId: string) => Promise<boolean>) {
+    this.bundleCheck = check;
+  }
+
+  pwywOn() {
+    return this.flagSource('payWhatYouWant');
+  }
+
+  /** What the product costs right now (the orders mock charges exactly this). */
+  pricingOf(record: ProductRecord): EffectivePricing {
+    return effectivePricing(record, this.pwywOn());
+  }
+
   private summary(product: ProductRecord): ProductSummary {
     const name = this.storeNames.get(product.storeSlug) ?? product.storeSlug;
+    const pricing = this.pricingOf(product);
+    const pricingField = pricingView(pricing);
     return {
+      ...(pricingField ? { pricing: pricingField } : {}),
       id: product.id,
       slug: product.slug,
       title: product.title,
       typeCode: product.typeCode,
       typeName: findProductType(product.typeCode)?.name ?? product.typeCode,
       contentMode: product.contentMode,
-      price: product.price ?? { amountKobo: 0, currency: 'NGN' },
-      compareAtPrice: product.compareAtPrice,
+      price: { amountKobo: pricing.priceKobo, currency: 'NGN' },
+      compareAtPrice: pricing.pwyw ? null : product.compareAtPrice,
       imageUrl: product.coverUrl,
       image: coverVariants(product.coverUrl),
       store: { slug: product.storeSlug, name },
@@ -341,7 +378,9 @@ export class MockProductServer {
 
   private ownView(product: ProductRecord): OwnProduct {
     const type = findProductType(product.typeCode)!;
+    const pricing = ownPricingView(product, this.pwywOn());
     return {
+      ...(pricing ? { pricing } : {}),
       id: product.id,
       slug: product.slug,
       typeCode: product.typeCode,
@@ -633,6 +672,8 @@ export class MockProductServer {
         return err(400, 'PRICE_TOO_LOW', 'The minimum price is ₦100.');
       }
     }
+    const pricingError = await this.pricingError(product, body);
+    if (pricingError) return pricingError;
     const categoryError = this.categoryError(body.categorySlug);
     if (categoryError) return categoryError;
     if (
@@ -694,6 +735,7 @@ export class MockProductServer {
       product.tags = [...new Set(body.tags.map((t) => t.trim().toLowerCase()))];
     if (body.price !== undefined)
       product.price = { amountKobo: body.price.amountKobo, currency: 'NGN' };
+    this.applyPricing(product, body);
     if (body.contentMode !== undefined) product.contentMode = body.contentMode;
     if (body.linkUrl !== undefined) product.linkUrl = body.linkUrl?.trim() || null;
     if (body.previewPages !== undefined) product.previewPages = body.previewPages;
@@ -717,6 +759,71 @@ export class MockProductServer {
     product.updatedAt = this.iso();
     await this.persist();
     return ok(this.ownView(product));
+  }
+
+  /** R1: checks a pay-what-you-want change (the minimum ₦100, the cap, suggested ≥ minimum). */
+  private async pricingError(product: ProductRecord, body: ProductUpdate) {
+    const touched =
+      body.pricingMode !== undefined ||
+      body.minimumPrice !== undefined ||
+      body.suggestedPrice !== undefined;
+    if (!touched) return null;
+    if (!this.pwywOn()) {
+      return err(400, 'VALIDATION_ERROR', 'Pay what you want isn’t available yet.');
+    }
+    const mode = body.pricingMode ?? product.pricingMode ?? 'fixed';
+    if (mode !== 'fixed' && mode !== 'pwyw') {
+      return err(400, 'VALIDATION_ERROR', 'Pricing is fixed or pay what you want.');
+    }
+    if (mode === 'fixed') return null;
+    if (product.pricingMode !== 'pwyw' && (await this.bundleCheck(product.id))) {
+      return err(
+        409,
+        'PRODUCT_IN_BUNDLE',
+        'This product is in a bundle. Take it out of the bundle first.',
+      );
+    }
+    for (const m of [body.minimumPrice, body.suggestedPrice]) {
+      if (m !== undefined && (!Number.isSafeInteger(m.amountKobo) || m.currency !== 'NGN')) {
+        return err(400, 'VALIDATION_ERROR', 'Prices are whole kobo in NGN.');
+      }
+    }
+    const minimum = body.minimumPrice?.amountKobo ?? product.minimumPriceKobo ?? null;
+    const suggested = body.suggestedPrice?.amountKobo ?? product.suggestedPriceKobo ?? null;
+    if (minimum !== null && minimum < R1_MIN_AMOUNT_KOBO) {
+      return errWith(400, 'AMOUNT_BELOW_MINIMUM', 'The smallest minimum is ₦100.', {
+        minimum: { amountKobo: R1_MIN_AMOUNT_KOBO, currency: 'NGN' },
+      });
+    }
+    for (const k of [minimum, suggested]) {
+      if (k !== null && k > R1_MAX_AMOUNT_KOBO) {
+        return errWith(400, 'AMOUNT_TOO_HIGH', 'The most you can set is ₦500,000.', {
+          maximum: { amountKobo: R1_MAX_AMOUNT_KOBO, currency: 'NGN' },
+        });
+      }
+    }
+    if (minimum !== null && suggested !== null && suggested < minimum) {
+      return err(400, 'VALIDATION_ERROR', 'The suggested price can’t be below the minimum.');
+    }
+    return null;
+  }
+
+  private applyPricing(product: ProductRecord, body: ProductUpdate) {
+    if (body.pricingMode !== undefined) product.pricingMode = body.pricingMode;
+    if (body.minimumPrice !== undefined) product.minimumPriceKobo = body.minimumPrice.amountKobo;
+    if (body.suggestedPrice !== undefined)
+      product.suggestedPriceKobo = body.suggestedPrice.amountKobo;
+    if (product.pricingMode === 'pwyw') {
+      // The listed price is the minimum ("from"); a missing suggestion defaults to it.
+      if (product.minimumPriceKobo) {
+        product.price = { amountKobo: product.minimumPriceKobo, currency: 'NGN' };
+        product.compareAtPrice = null;
+      }
+      product.suggestedPriceKobo ??= product.minimumPriceKobo ?? null;
+    } else if (body.pricingMode === 'fixed') {
+      product.minimumPriceKobo = null;
+      product.suggestedPriceKobo = null;
+    }
   }
 
   async publish(authorization: string | undefined, id: string, visibility: ProductVisibility) {

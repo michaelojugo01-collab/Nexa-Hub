@@ -381,6 +381,17 @@ export class MockDisputeServer {
 
   // ── Eligibility (the server's rules) ──────────────────────────────────────
 
+  /** R1: a bundle counts as used when any of its items is substantially used. */
+  private async usageOfAny(ids: string[]) {
+    let first: Awaited<ReturnType<MockDisputeServer['usage']>> = null;
+    for (const id of ids) {
+      const u = await this.usage(id);
+      if (u?.used) return u;
+      first ??= u;
+    }
+    return first;
+  }
+
   private async usage(entitlementId: string | null) {
     if (!entitlementId) return null;
     const u = await this.options.library.usageOf(entitlementId);
@@ -451,6 +462,14 @@ export class MockDisputeServer {
     if (facts.status === 'refunded') {
       return no('ORDER_NOT_ELIGIBLE', 'This order was already refunded.');
     }
+    if (facts.type === 'tip') {
+      // R1 (proposed, pending): tips aren't refundable by request; a duplicate charge goes to
+      // support, who can refund it from the admin panel.
+      return no(
+        'ORDER_NOT_ELIGIBLE',
+        'Tips can’t be refunded in the app. If you were charged twice, get help and our team will sort it out.',
+      );
+    }
     if (!['paid', 'fulfilled', 'completed'].includes(facts.status) || paidAt === null) {
       return no('ORDER_NOT_ELIGIBLE', 'This order isn’t paid, so there’s nothing to refund.');
     }
@@ -468,7 +487,7 @@ export class MockDisputeServer {
       );
     }
     if (reason && !USE_EXEMPT.includes(reason)) {
-      const u = await this.usage(facts.entitlementId);
+      const u = await this.usageOfAny(facts.entitlementIds);
       if (u?.used) {
         return no(
           'CONTENT_SUBSTANTIALLY_USED',
@@ -655,7 +674,7 @@ export class MockDisputeServer {
       viewerRole: role,
       reason: d.reason,
       details: d.details,
-      item: facts.item,
+      item: facts.displayItem,
       price: money(facts.priceKobo),
       orderedAt: facts.paidAt ?? this.iso(d.createdAt),
       buyerFirstName: d.buyerFirstName,
@@ -782,7 +801,7 @@ export class MockDisputeServer {
     }
     const evidenceIds = this.claimable(user.id, body.evidenceIds, null, 'buyer');
     if (!Array.isArray(evidenceIds)) return evidenceIds;
-    const product = facts.item;
+    const product = facts.displayItem;
     const allStores = await this.options.stores.allStoreRecords();
     const sellerId = allStores.find((s) => s.slug === product.store.slug)?.ownerId ?? '';
     const now = this.now();
@@ -1026,7 +1045,8 @@ export class MockDisputeServer {
     d.status = 'refunded';
     d.closedAt = this.now();
     await this.options.orders.setDisputeState(d.orderId, 'refunded');
-    if (facts.entitlementId) await this.options.library.setState(facts.entitlementId, 'revoked');
+    // Every entitlement the order granted (a bundle: every item it added) is revoked.
+    for (const id of facts.entitlementIds) await this.options.library.setState(id, 'revoked');
     await this.options.earnings.recordRefund(d.orderId, entry);
     if (entry === 'refund') this.event(d, 'system', 'refunded');
     this.event(d, 'system', 'access_removed');
@@ -1048,7 +1068,7 @@ export class MockDisputeServer {
         id: d.id,
         kind: d.kind,
         status: d.status,
-        title: (await this.options.orders.refundFacts(d.orderId))?.item.title ?? d.orderId,
+        title: (await this.options.orders.refundFacts(d.orderId))?.title ?? d.orderId,
       })),
     );
   }
@@ -1094,7 +1114,7 @@ export class MockDisputeServer {
       id: this.id('dsp'),
       orderId: target,
       buyerId: facts.userId,
-      sellerId: allStores.find((s) => s.slug === facts.item.store.slug)?.ownerId ?? '',
+      sellerId: allStores.find((s) => s.slug === facts.displayItem.store.slug)?.ownerId ?? '',
       buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
       kind: 'chargeback',
       status: 'chargeback_open',
@@ -1215,7 +1235,7 @@ export class MockDisputeServer {
       rows.push({
         record: d,
         view,
-        storeName: facts.item.store.name,
+        storeName: facts.displayItem.store.name,
         sellerOverdue: view.open && d.events.some((e) => e.type === 'auto_escalated'),
         lastEventAt: this.iso(last?.at ?? d.createdAt),
         version: d.events.length,

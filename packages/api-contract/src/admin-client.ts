@@ -22,6 +22,9 @@ export type AdminStatusChange = S['AdminStatusChange'];
 export type AdminUserDetail = S['AdminUserDetail'];
 export type AdminUserPage = S['AdminUserPage'];
 export type AdminActionRequest = S['AdminActionRequest'];
+export type AdminTipMessage = S['AdminTipMessage'];
+export type AdminTipMessagePage = S['AdminTipMessagePage'];
+export type TipMessageStatus = S['TipMessageStatus'];
 export type AdminRevealRequest = S['AdminRevealRequest'];
 export type AdminRevealedValue = S['AdminRevealedValue'];
 export type AdminFlag = S['AdminFlag'];
@@ -195,6 +198,13 @@ export function createAdminClient(options: AdminClientOptions) {
       request<ModerationItem>('POST', `/admin/v1/moderation/${enc(id)}/approve`, { body }),
     rejectListing: (id: string, body: ModerationRejectRequest) =>
       request<ModerationItem>('POST', `/admin/v1/moderation/${enc(id)}/reject`, { body }),
+    // R1 (proposed): reported tip messages in the moderation queue.
+    listTipMessages: (
+      query: { status?: TipMessageStatus; cursor?: string; limit?: number } = {},
+      call: { signal?: AbortSignal } = {},
+    ) => request<AdminTipMessagePage>('GET', '/admin/v1/tip-messages', { query, ...call }),
+    decideTipMessage: (id: string, action: 'hide' | 'keep', body: AdminActionRequest) =>
+      request<AdminTipMessage>('POST', `/admin/v1/tip-messages/${enc(id)}/${action}`, { body }),
 
     listReports: (query: AdminReportsQuery = {}, call: Call = {}) =>
       request<AdminReportPage>('GET', '/admin/v1/reports', { query, ...call }),

@@ -14,10 +14,10 @@ import type {
 
 import type { MockAuthServer, MockResult } from '../auth/server';
 import { bankFixtures, UNSUPPORTED_BANK_CODE } from '../fixtures/banks';
-import { productRecords } from '../fixtures';
+import { fixtureSupporters, productRecords, storeRecords, tipFixtures } from '../fixtures';
 import { mockLog as logger } from '../log';
 import type { MockOrderServer } from '../orders/server';
-import { platformFeeKobo } from '../orders/fees';
+import { platformFeeKobo, TIP_FEE_LABEL, tipFeeKobo } from '../orders/fees';
 import type { MockPersistence } from '../persistence';
 import { refundOrderFixtures } from '../fixtures/refunds';
 import type { MockStoreServer } from '../stores/server';
@@ -79,7 +79,16 @@ export type EarningsEvent =
       payoutId: string;
       amountKobo: number;
     }
-  | { type: 'bank_account_changed'; sellerId: string; first: boolean };
+  | { type: 'bank_account_changed'; sellerId: string; first: boolean }
+  | {
+      /** R1: a tip arrived (net of the fee on the amount paid). */
+      type: 'tip';
+      sellerId: string;
+      entryId: string;
+      orderId: string;
+      netKobo: number;
+      buyerFirstName: string | null;
+    };
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -87,7 +96,9 @@ const HOUR = 3_600_000;
 type Entry = {
   id: string;
   sellerId: string;
-  type: 'sale' | 'refund' | 'reversal' | 'adjustment';
+  type: 'sale' | 'tip' | 'refund' | 'reversal' | 'adjustment';
+  /** R1: tip entries (and their refund/reversal) keep the tip's visibility. */
+  tip?: { orderId: string; visibility: 'public' | 'private' } | null;
   grossKobo: number;
   feeKobo: number;
   netKobo: number;
@@ -526,6 +537,34 @@ export class MockEarningsServer {
       };
     };
 
+    // R1: the fixture tips (fixtures/r1.ts), the same ones the orders mock holds.
+    const names: Record<string, string> = {
+      usr_chidi: 'Chidi',
+      usr_ngozi: 'Ngozi',
+      ...fixtureSupporters,
+    };
+    for (const t of tipFixtures) {
+      const sellerId = storeRecords().find((st) => st.slug === t.storeSlug)?.ownerId;
+      if (!sellerId) continue;
+      const fee = tipFeeKobo(t.amountKobo);
+      const at = start - t.agoMs;
+      add({
+        sellerId,
+        type: 'tip',
+        tip: { orderId: t.orderId, visibility: t.visibility },
+        grossKobo: t.amountKobo,
+        feeKobo: fee,
+        netKobo: t.amountKobo - fee,
+        createdAt: at,
+        availableAt: at + DIGITAL_HOLD_DAYS * DAY,
+        payoutId: null,
+        order: { id: t.orderId, productId: '', productTitle: 'Tip' },
+        buyerFirstName: names[t.userId] ?? null,
+        buyerId: t.userId,
+        note: null,
+      });
+    }
+
     // Tunde (studysmartabuja): one first sale yesterday, no bank account yet.
     add(sale('usr_tunde', 'prd_002', start - 20 * HOUR, 'Chidi'));
 
@@ -940,8 +979,9 @@ export class MockEarningsServer {
       gross: money(e.grossKobo),
       fee: money(e.feeKobo),
       net: money(e.netKobo),
-      feeLabel: e.type === 'sale' ? FEE_LABEL : null,
-      order: e.order,
+      feeLabel: e.type === 'sale' ? FEE_LABEL : e.type === 'tip' ? TIP_FEE_LABEL : null,
+      order: e.tip ? null : e.order,
+      tip: e.tip ? { orderId: e.tip.orderId, visibility: e.tip.visibility } : null,
       buyerFirstName: e.buyerFirstName,
       createdAt: this.iso(e.createdAt),
       availableAt: this.iso(e.availableAt),
@@ -1046,8 +1086,8 @@ export class MockEarningsServer {
   ): Promise<MockResult<EarningsTransaction[]>> {
     const { user, error } = await this.seller(authorization);
     if (error) return error;
-    if (type && !['sale', 'refund', 'payout'].includes(type)) {
-      return err(400, 'VALIDATION_ERROR', 'type must be sale, refund or payout.');
+    if (type && !['sale', 'tip', 'refund', 'payout'].includes(type)) {
+      return err(400, 'VALIDATION_ERROR', 'type must be sale, tip, refund or payout.');
     }
     const rows = [
       ...this.entriesOf(user.id).map((e) => this.txView(e)),
@@ -1057,6 +1097,7 @@ export class MockEarningsServer {
         (t) =>
           !type ||
           (type === 'sale' && t.type === 'sale') ||
+          (type === 'tip' && t.type === 'tip') ||
           (type === 'refund' && (t.type === 'refund' || t.type === 'reversal')) ||
           (type === 'payout' && t.type === 'payout'),
       )
@@ -1343,6 +1384,9 @@ export class MockEarningsServer {
    */
   async recordSale(order: {
     id: string;
+    /** R1: a tip becomes a `tip` entry (fee on the amount paid); bundles are sales. */
+    type?: 'product' | 'bundle' | 'tip';
+    tip?: { visibility: 'public' | 'private' };
     userId: string;
     productId: string;
     productTitle: string;
@@ -1365,22 +1409,39 @@ export class MockEarningsServer {
     const buyer = await this.options.auth.findUserById(order.userId);
     const at = this.now();
     const id = this.id('txn');
+    const isTip = order.type === 'tip';
     this.db.entries[id] = {
       id,
       sellerId,
-      type: 'sale',
+      type: isTip ? 'tip' : 'sale',
+      tip: isTip ? { orderId: order.id, visibility: order.tip?.visibility ?? 'public' } : null,
       grossKobo: order.priceKobo,
       feeKobo: order.feeKobo,
       netKobo: order.sellerNetKobo,
       createdAt: at,
       availableAt: at + DIGITAL_HOLD_DAYS * DAY,
       payoutId: null,
-      order: { id: order.id, productId: order.productId, productTitle: order.productTitle },
+      order: {
+        id: order.id,
+        productId: order.productId,
+        productTitle: isTip ? 'Tip' : order.productTitle,
+      },
       buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
       buyerId: order.userId,
       note: null,
     };
     await this.persist();
+    if (isTip) {
+      await this.emit({
+        type: 'tip',
+        sellerId,
+        entryId: id,
+        orderId: order.id,
+        netKobo: order.sellerNetKobo,
+        buyerFirstName: this.db.entries[id]!.buyerFirstName,
+      });
+      return;
+    }
     await this.emit({
       type: 'sale',
       sellerId,
@@ -1407,7 +1468,9 @@ export class MockEarningsServer {
   // ── F8 hooks (the disputes mock) ──────────────────────────────────────────
 
   private saleOf(orderId: string) {
-    return Object.values(this.db.entries).find((e) => e.type === 'sale' && e.order?.id === orderId);
+    return Object.values(this.db.entries).find(
+      (e) => (e.type === 'sale' || e.type === 'tip') && e.order?.id === orderId,
+    );
   }
 
   /**
@@ -1542,11 +1605,13 @@ export class MockEarningsServer {
           description:
             e.type === 'sale'
               ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
-              : e.type === 'refund'
-                ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
-                : e.type === 'reversal'
-                  ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
-                  : `Adjustment: ${e.note ?? ''}`.trim(),
+              : e.type === 'tip'
+                ? 'Tip received'
+                : e.type === 'refund'
+                  ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
+                  : e.type === 'reversal'
+                    ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
+                    : `Adjustment: ${e.note ?? ''}`.trim(),
           lines,
           refs,
         });

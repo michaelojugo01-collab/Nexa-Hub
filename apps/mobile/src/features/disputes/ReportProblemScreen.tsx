@@ -21,6 +21,7 @@ import {
   Text,
 } from '@/components';
 import { newIdempotencyKey } from '@/features/checkout/keys';
+import { orderLine } from '@/features/checkout/order-ui';
 import { useOrder } from '@/features/checkout/use-orders';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { ReportSheet } from '@/features/library/ReportSheet';
@@ -108,15 +109,17 @@ export function ReportProblemScreen() {
   }
 
   const o = order.data;
-  const reportSheet = o.entitlementId ? (
-    <ReportSheet
-      visible={reportOpen}
-      onClose={() => setReportOpen(false)}
-      productId={o.item.productId}
-      entitlementId={o.entitlementId}
-      testID="report-problem-content-sheet"
-    />
-  ) : null;
+  const reportProductId = orderLine(o).productId;
+  const reportSheet =
+    o.entitlementId && reportProductId ? (
+      <ReportSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        productId={reportProductId}
+        entitlementId={o.entitlementId}
+        testID="report-problem-content-sheet"
+      />
+    ) : null;
 
   if (send.data) {
     return (
@@ -192,8 +195,8 @@ export function ReportProblemScreen() {
       {header}
       <View className="gap-4 px-5 py-4">
         <Card className="gap-1">
-          <Text className="text-base font-display text-text">{o.item.title}</Text>
-          <Text className="text-sm text-text-muted">{o.item.store.name}</Text>
+          <Text className="text-base font-display text-text">{orderLine(o).title}</Text>
+          <Text className="text-sm text-text-muted">{orderLine(o).storeName}</Text>
           {base.data.deadline ? (
             <Text className="text-xs text-text-muted" testID="report-problem-deadline">
               {copy.report.windowNote(dayWords(base.data.deadline))}

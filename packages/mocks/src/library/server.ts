@@ -82,6 +82,8 @@ type EntitlementRecord = {
   progress: LibraryProgress | null;
   /** The order that granted it (F6), or null (fixtures, Simulate purchase). */
   sourceOrderId?: string | null;
+  /** R1: granted by a bundle purchase (the library groups these by order). */
+  bundle?: { orderId: string; bundleId: string; title: string } | null;
 };
 
 type Db = {
@@ -294,6 +296,7 @@ export class MockLibraryServer {
           : null,
       progress: e.progress,
       report,
+      bundle: e.bundle ?? null,
     };
   }
 
@@ -788,13 +791,22 @@ export class MockLibraryServer {
    * Checkout (F6): fulfilment grants the entitlement, only after the mock payments server
    * marked the payment successful. Idempotent per order: a second call returns the same one.
    */
-  async grantForOrder(userId: string, productId: string, orderId: string) {
+  async grantForOrder(
+    userId: string,
+    productId: string,
+    orderId: string,
+    bundle: { orderId: string; bundleId: string; title: string } | null = null,
+  ) {
     await this.ensureLoaded();
-    const existing = Object.values(this.db.entitlements).find((x) => x.sourceOrderId === orderId);
+    // Once per order and product (a bundle order grants one per item).
+    const existing = Object.values(this.db.entitlements).find(
+      (x) => x.sourceOrderId === orderId && x.productId === productId,
+    );
     if (existing) return existing;
     const id = this.id('ent');
     const e = fromFixture({ id, userId, productId, purchasedAt: this.iso() }, this.iso());
     e.sourceOrderId = orderId;
+    e.bundle = bundle;
     const product = await this.options.products.record(productId);
     if (product && contentKindOf(product) === 'pdf') {
       // The buyer's copy is stamped from the moment of payment.

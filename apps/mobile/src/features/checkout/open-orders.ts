@@ -8,7 +8,7 @@ import { secureStorage } from '@/lib/auth/secure-storage';
 import { logger } from '@/lib/logger';
 import { toast } from '@/stores/toast-store';
 
-import { FINAL, isPaid } from './order-ui';
+import { FINAL, isPaid, orderLine } from './order-ui';
 
 /**
  * "Never lose an order" (spec F6: a payment made while the app is closed still grants access
@@ -86,7 +86,7 @@ export async function handleOrderUpdate(orderId: string, { quiet = false } = {})
       refreshAfterPaid(order);
       if (!quiet) {
         useOpenOrders.setState((s) => ({ readyIds: [...s.readyIds, orderId] }));
-        toast.show(`Your purchase is ready: ${order.item.title}`, 'success');
+        toast.show(`Your purchase is ready: ${orderLine(order).title}`, 'success');
       }
     } else if (
       order.status !== 'pending' ||

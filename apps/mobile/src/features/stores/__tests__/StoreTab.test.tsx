@@ -42,7 +42,7 @@ describe('Create/Store tab', () => {
     expect(await screen.findByTestId('store-dashboard')).toBeOnTheScreen();
     expect(screen.getByText('Adaeze Prints')).toBeOnTheScreen();
     expect(screen.getByTestId('dashboard-stats')).toHaveTextContent(
-      /12480\s*Followers\s*6\s*Products/,
+      /12480\s*Followers\s*7\s*Products/,
     );
     // Adaeze already has a payout account (F7), so no reminder for her.
     await waitFor(() => expect(screen.queryByTestId('payout-reminder')).not.toBeOnTheScreen());

@@ -10,8 +10,12 @@ export const defaultFlags = {
   servicesTab: false,
   /** Library Subscriptions tab (R3, a later release module). */
   subscriptionsTab: false,
-  /** Tips (R1): tip notifications. */
+  /** Tips (R1): tip button and sheet, Top Supporters, seller tip settings, tips in earnings. */
   tips: false,
+  /** Pay what you want (R1): PWYW pricing in the editor, amount picker when buying. */
+  payWhatYouWant: false,
+  /** Bundles (R1): bundle builder, bundle pages, library grouping, "Also in this bundle". */
+  bundles: false,
   /** Memberships (R3): broadcast channels in Messages, renewal and drop notifications. */
   memberships: false,
   /** Referrals (R8): referral earning notifications. */

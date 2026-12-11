@@ -12,7 +12,7 @@ import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 
-import { chipFor, dateTime, methodWords, phaseOf } from './order-ui';
+import { chipFor, dateTime, methodWords, orderLine, phaseOf } from './order-ui';
 import { shareReceiptPdf } from './receipt-pdf';
 import { useOrder } from './use-orders';
 
@@ -69,7 +69,7 @@ export function OrderDetailScreen() {
         <Card className="gap-2">
           <View className="flex-row items-start justify-between gap-3">
             <Text className="flex-1 font-display text-subheading uppercase text-text">
-              {o.item.title}
+              {orderLine(o).title}
             </Text>
             <Badge
               label={chip.label}
@@ -79,7 +79,7 @@ export function OrderDetailScreen() {
             />
           </View>
           <Text className="text-sm text-text-muted">
-            {o.item.store.name} · {o.item.typeName}
+            {orderLine(o).storeName} · {orderLine(o).typeName}
           </Text>
           <PriceText amountKobo={o.price.amountKobo} size="lg" testID="order-detail-amount" />
         </Card>
@@ -102,7 +102,7 @@ export function OrderDetailScreen() {
         ) : null}
         {phase === 'paid' || phase === 'refunded' || phase === 'disputed' ? (
           <StartChatButton
-            to={{ storeSlug: o.item.store.slug }}
+            to={{ storeSlug: orderLine(o).storeSlug }}
             context={{ orderId: o.id }}
             label={chatCopy.start.messageSeller}
             variant="secondary"
@@ -198,7 +198,7 @@ export function ReceiptScreen() {
             <Text className="text-xs text-text-muted">Receipt {r.number}</Text>
             <View className="my-2 h-px bg-border" />
             <Fact label="Date" value={dateTime(r.issuedAt)} />
-            <Fact label="Item" value={o.item.title} />
+            <Fact label="Item" value={orderLine(o).title} />
             <Fact label="Seller" value={r.sellerName} />
             <Fact
               label="Buyer"

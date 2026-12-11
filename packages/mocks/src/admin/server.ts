@@ -27,6 +27,8 @@ import {
   type Role,
 } from '@nexa/api-contract';
 
+import type { MockBundleServer } from '../bundles/server';
+import type { MockTipServer } from '../tips/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockChatServer } from '../chat/server';
 import type { MockDisputeServer } from '../disputes/server';
@@ -60,6 +62,9 @@ export type MockAdminServerOptions = {
   disputes?: MockDisputeServer;
   /** F13: KYC queue and the user's compliance facts. */
   compliance?: MockComplianceServer;
+  /** R1: reported tip messages (moderation queue) and bundle facts for order views. */
+  tips?: MockTipServer;
+  bundles?: MockBundleServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];

@@ -353,10 +353,16 @@ export class MockAnalyticsServer {
         return f.hasActivity ? 74 : 0;
       case 'churn_rate':
         return f.hasActivity ? 4.1 : 0;
-      case 'tips_received':
-        return f.hasActivity ? Math.floor(sales.length * 0.2) * 50_000 : 0;
+      // R1: real tips from the F7 entries (the fee is on the amount paid; refunds take them off).
+      case 'tips_received': {
+        const tips = all.filter((s) => s.type === 'tip');
+        const undoneTips = all.filter(
+          (s) => (s.type === 'refund' || s.type === 'reversal') && s.order?.productTitle === 'Tip',
+        );
+        return sum(tips.map((s) => s.grossKobo)) + sum(undoneTips.map((s) => s.grossKobo));
+      }
       case 'tippers':
-        return f.hasActivity ? Math.floor(sales.length * 0.15) : 0;
+        return new Set(all.filter((s) => s.type === 'tip').map((s) => s.buyerId ?? s.id)).size;
       case 'referral_earnings':
         return f.hasActivity ? Math.floor(sales.length * 0.1) * 30_000 : 0;
       case 'stock_outs':

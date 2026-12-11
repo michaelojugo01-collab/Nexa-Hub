@@ -1,13 +1,18 @@
-import type {
-  Order,
-  OrderCreate,
-  OrderFilter,
-  OrderStatus,
-  PaymentFailureCode,
-  PaymentMethod,
-  PaymentStart,
-  PaymentStatus,
-  ReceiptEmailSent,
+import {
+  R1_MAX_AMOUNT_KOBO,
+  R1_MIN_AMOUNT_KOBO,
+  TIP_MESSAGE_MAX,
+  type Order,
+  type OrderCreate,
+  type OrderFilter,
+  type OrderStatus,
+  type OrderType,
+  type PaymentFailureCode,
+  type PaymentMethod,
+  type PaymentStart,
+  type PaymentStatus,
+  type ReceiptEmailSent,
+  type TipVisibility,
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
@@ -24,7 +29,9 @@ import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
-import { platformFeeKobo } from './fees';
+import type { MockBundleServer } from '../bundles/server';
+import { fixtureSupporters, tipFixtures } from '../fixtures';
+import { platformFeeKobo, tipFeeKobo } from './fees';
 
 /**
  * Fake checkout backend (F6), acting like the real server:
@@ -73,9 +80,42 @@ type PaymentRecord = {
 
 type OrderRecord = {
   id: string;
+  /** R1: absent on orders saved before R1 (= product). */
+  type?: OrderType;
   userId: string;
+  /** The product; for a bundle the bundle id; '' for a tip (no product). */
   productId: string;
+  /** Null for tips. */
   item: Order['item'];
+  /** The seller's store (every type). Absent on orders saved before R1 (then item.store). */
+  storeSlug?: string;
+  /** R1 tips: the tip part (the amount is priceKobo). */
+  tip?: {
+    storeSlug: string;
+    storeName: string;
+    storeAvatarUrl: string | null;
+    message: string | null;
+    visibility: TipVisibility;
+    /** First name (or username) at the time of the tip: never a phone or an email. */
+    supporterName: string;
+    /** The creator's note, snapshotted when the tip is paid. */
+    thankYouNote: string | null;
+  };
+  /** R1 bundles: a snapshot of the items; entitlement ids once fulfilled. */
+  bundle?: {
+    bundleId: string;
+    slug: string;
+    title: string;
+    items: {
+      productId: string;
+      slug: string;
+      title: string;
+      typeName: string;
+      imageUrl: string | null;
+      entitlementId: string | null;
+      alreadyOwned: boolean;
+    }[];
+  };
   priceKobo: number;
   feeKobo: number;
   sellerNetKobo: number;
@@ -124,9 +164,13 @@ export type MockOrderServerOptions = {
 /** What fulfilment tells other mock services (F7). Amounts are the order's snapshot. */
 export type FulfilledOrder = {
   id: string;
+  /** R1: product, bundle (productId = the bundle id) or tip (productId ''). */
+  type: OrderType;
   userId: string;
   productId: string;
   productTitle: string;
+  /** R1 tips only. */
+  tip?: { visibility: TipVisibility };
   /** The seller's store when the order was placed (F7 finds the seller from it). */
   storeSlug: string;
   priceKobo: number;
@@ -138,6 +182,24 @@ export type FulfilledOrder = {
 export type CaseProvider = (
   orderId: string,
 ) => Promise<{ events: Order['timeline']; ref: Order['dispute'] } | null>;
+
+/** R1: the tips mock checks a tip and gives the creator's thank-you note (set by the backend). */
+export type TipPolicy = {
+  checkTip(input: {
+    userId: string;
+    storeSlug: string;
+    amountKobo: number | undefined;
+    message: string | null;
+  }): Promise<
+    | { error: MockResult<never> }
+    | {
+        error?: undefined;
+        store: { slug: string; name: string; avatarUrl: string | null; ownerId: string };
+      }
+  >;
+  stillOpen(storeSlug: string): Promise<boolean>;
+  thankYouNote(storeSlug: string): Promise<string | null>;
+};
 
 export type CheckoutFlags = {
   checkoutDisabled?: boolean;
@@ -221,14 +283,82 @@ function refundFixtureOrders(now: number) {
   return { orders, payments };
 }
 
+/** R1: a month of paid tips (fixtures/r1.ts), dated relative to now. */
+function tipFixtureOrders(now: number) {
+  const orders: Record<string, OrderRecord> = {};
+  const payments: Record<string, PaymentRecord> = {};
+  const firstNames: Record<string, string> = {
+    usr_chidi: 'Chidi',
+    usr_ngozi: 'Ngozi',
+    usr_adaeze: 'Adaeze',
+    usr_amaka: 'Amaka',
+    usr_tunde: 'Tunde',
+    ...fixtureSupporters,
+  };
+  tipFixtures.forEach((f, i) => {
+    const at = new Date(now - f.agoMs).toISOString();
+    const store = storeFixtures.find((s) => s.slug === f.storeSlug)!;
+    const fee = tipFeeKobo(f.amountKobo);
+    const paymentId = `pay_fx_tip_${i + 1}`;
+    payments[paymentId] = {
+      id: paymentId,
+      orderId: f.orderId,
+      method: 'card',
+      status: 'successful',
+      providerStatus: 'successful',
+      reference: `NXH-TP${i + 1}0-0000`,
+      amountKobo: f.amountKobo,
+      createdAt: at,
+      expiresAt: at,
+      paidAt: at,
+      failureCode: null,
+      failureMessage: null,
+      confirmAt: null,
+      idempotencyKey: null,
+    };
+    orders[f.orderId] = {
+      id: f.orderId,
+      type: 'tip',
+      userId: f.userId,
+      productId: '',
+      item: null,
+      storeSlug: f.storeSlug,
+      tip: {
+        storeSlug: f.storeSlug,
+        storeName: store.name,
+        storeAvatarUrl: store.avatar?.small ?? null,
+        message: f.message,
+        visibility: f.visibility,
+        supporterName: firstNames[f.userId] ?? 'A supporter',
+        thankYouNote: null,
+      },
+      priceKobo: f.amountKobo,
+      feeKobo: fee,
+      sellerNetKobo: f.amountKobo - fee,
+      status: 'fulfilled',
+      paymentIds: [paymentId],
+      entitlementId: null,
+      receiptNumber: `NXH-R-2026-TP${String(i + 1).padStart(4, '0')}`,
+      createdAt: at,
+      paidAt: at,
+      fulfilledAt: at,
+      idempotencyKey: `fixture-${f.orderId}`,
+      requestFingerprint: '',
+      statusBeforeDispute: null,
+    };
+  });
+  return { orders, payments };
+}
+
 /** True for the F8 fixture orders (tests about fresh purchases leave them out). */
 export const isFixtureOrderId = (id: string) => id.startsWith('ord_fx_');
 
 function freshDb(now = Date.now()): Db {
   const fixtures = refundFixtureOrders(now);
+  const tips = tipFixtureOrders(now);
   return {
-    orders: fixtures.orders,
-    payments: fixtures.payments,
+    orders: { ...fixtures.orders, ...tips.orders },
+    payments: { ...fixtures.payments, ...tips.payments },
     orderKeys: {},
     payKeys: {},
     events: {},
@@ -249,6 +379,33 @@ export class MockOrderServer {
     this.random = options.random ?? Math.random;
     this.db = freshDb(this.now());
     options.auth.onReset(() => this.reset());
+  }
+
+  // ── R1 wiring (createMockBackend) ─────────────────────────────────────────
+
+  private tips: TipPolicy | null = null;
+  private bundles: MockBundleServer | null = null;
+
+  setTipPolicy(tips: TipPolicy) {
+    this.tips = tips;
+  }
+
+  setBundles(bundles: MockBundleServer) {
+    this.bundles = bundles;
+  }
+
+  /** The order's type (orders saved before R1 are products). */
+  private typeOf(o: OrderRecord): OrderType {
+    return o.type ?? 'product';
+  }
+
+  /** The seller's store slug, whatever the type. */
+  private storeOfOrder(o: OrderRecord) {
+    return o.storeSlug ?? o.tip?.storeSlug ?? o.item?.store.slug ?? '';
+  }
+
+  private storeNameOfOrder(o: OrderRecord) {
+    return o.tip?.storeName ?? o.item?.store.name ?? this.storeOfOrder(o);
   }
 
   // ── Storage ───────────────────────────────────────────────────────────────
@@ -296,7 +453,7 @@ export class MockOrderServer {
   async analyticsOrders(storeSlug: string) {
     await this.ensureLoaded();
     return Object.values(this.db.orders)
-      .filter((o) => o.item.store.slug === storeSlug)
+      .filter((o) => this.storeOfOrder(o) === storeSlug && this.typeOf(o) === 'product')
       .map((o) => {
         const p = o.paymentIds.length ? this.db.payments[o.paymentIds.at(-1)!] : undefined;
         return {
@@ -318,6 +475,7 @@ export class MockOrderServer {
     await this.ensureLoaded();
     return Object.values(this.db.orders)
       .filter((o) => o.paidAt && ['paid', 'fulfilled', 'completed'].includes(o.status))
+      .filter((o) => this.typeOf(o) === 'product')
       .map((o) => ({ orderId: o.id, productId: o.productId, at: Date.parse(o.paidAt!) }));
   }
 
@@ -339,13 +497,32 @@ export class MockOrderServer {
           : buyer?.email
             ? maskEmail(buyer.email)
             : '',
-        sellerName: o.item.store.name,
+        sellerName: this.storeNameOfOrder(o),
       };
     }
     return {
       id: o.id,
+      type: this.typeOf(o),
       status: o.status,
       item: o.item,
+      tip: o.tip
+        ? {
+            storeSlug: o.tip.storeSlug,
+            storeName: o.tip.storeName,
+            storeAvatarUrl: o.tip.storeAvatarUrl,
+            message: o.tip.message,
+            visibility: o.tip.visibility,
+            thankYouNote: PAID.includes(o.status) ? o.tip.thankYouNote : null,
+          }
+        : null,
+      bundle: o.bundle
+        ? {
+            bundleId: o.bundle.bundleId,
+            slug: o.bundle.slug,
+            title: o.bundle.title,
+            items: o.bundle.items.map((i) => ({ ...i })),
+          }
+        : null,
       price: money(o.priceKobo),
       fee: money(o.feeKobo),
       sellerNet: money(o.sellerNetKobo),
@@ -501,7 +678,18 @@ export class MockOrderServer {
     if (!idempotencyKey || idempotencyKey.length < 16 || idempotencyKey.length > 64) {
       return err(400, 'VALIDATION_ERROR', 'Send an Idempotency-Key (16 to 64 characters).');
     }
-    const fingerprint = JSON.stringify([body.productId, body.expectedPrice?.amountKobo]);
+    const type: OrderType = body.type ?? 'product';
+    const fingerprint =
+      type === 'product' && body.amount === undefined
+        ? JSON.stringify([body.productId, body.expectedPrice?.amountKobo])
+        : JSON.stringify([
+            type,
+            body.productId ?? body.bundleId ?? body.tip?.storeSlug,
+            body.expectedPrice?.amountKobo ?? null,
+            body.amount?.amountKobo ?? null,
+            body.tip?.message ?? null,
+            body.tip?.visibility ?? null,
+          ]);
     const existingId = this.db.orderKeys[`${user.id}:${idempotencyKey}`];
     if (existingId) {
       const existing = this.db.orders[existingId]!;
@@ -515,6 +703,66 @@ export class MockOrderServer {
       await this.advance();
       return ok(await this.view(existing), 200);
     }
+    if (!['product', 'bundle', 'tip'].includes(type)) {
+      return err(400, 'VALIDATION_ERROR', 'Order type is product, bundle or tip.');
+    }
+    const draft =
+      type === 'tip'
+        ? await this.tipDraft(user, body)
+        : type === 'bundle'
+          ? await this.bundleDraft(user, body)
+          : await this.productDraft(user, body);
+    if ('status' in draft) return draft;
+
+    const order: OrderRecord = {
+      id: this.id('ord'),
+      ...draft,
+      userId: user.id,
+      status: 'pending',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey,
+      requestFingerprint: fingerprint,
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${user.id}:${idempotencyKey}`] = order.id;
+    await this.persist();
+    return ok(await this.view(order), 201);
+  }
+
+  // ── R1: one draft per order type (the snapshot every type takes) ──────────
+
+  /** AMOUNT_BELOW_MINIMUM / AMOUNT_TOO_HIGH for tips and pay what you want, or null. */
+  private amountProblem(amountKobo: number | undefined, minimumKobo: number) {
+    if (amountKobo === undefined || !Number.isSafeInteger(amountKobo)) {
+      return err(400, 'VALIDATION_ERROR', 'Choose an amount.');
+    }
+    if (amountKobo < minimumKobo) {
+      return err(400, 'AMOUNT_BELOW_MINIMUM', `The smallest amount is ${naira(minimumKobo)}.`, {
+        minimum: money(minimumKobo),
+      });
+    }
+    if (amountKobo > R1_MAX_AMOUNT_KOBO) {
+      return err(
+        400,
+        'AMOUNT_TOO_HIGH',
+        `The most you can pay at once is ${naira(R1_MAX_AMOUNT_KOBO)}.`,
+        { maximum: money(R1_MAX_AMOUNT_KOBO) },
+      );
+    }
+    return null;
+  }
+
+  private priced(priceKobo: number, fee = platformFeeKobo(priceKobo)) {
+    return { priceKobo, feeKobo: fee, sellerNetKobo: priceKobo - fee };
+  }
+
+  /** F6 product, with R1 pay what you want: the buyer's amount is charged, the fee is on it. */
+  private async productDraft(user: { id: string }, body: Partial<OrderCreate>) {
     if (!body.productId || !Number.isSafeInteger(body.expectedPrice?.amountKobo)) {
       return err(400, 'VALIDATION_ERROR', 'Send the product and the price you saw.');
     }
@@ -531,18 +779,22 @@ export class MockOrderServer {
         entitlementId: owned.id,
       });
     }
-    const priceKobo = product.price!.amountKobo;
-    if (priceKobo !== body.expectedPrice!.amountKobo) {
-      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(priceKobo)}.`, {
-        currentPrice: money(priceKobo),
+    const pricing = this.options.products.pricingOf(product);
+    if (pricing.priceKobo !== body.expectedPrice!.amountKobo) {
+      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(pricing.priceKobo)}.`, {
+        currentPrice: money(pricing.priceKobo),
       });
     }
-
-    const feeKobo = platformFeeKobo(priceKobo);
-    const order: OrderRecord = {
-      id: this.id('ord'),
-      userId: user.id,
+    let priceKobo = pricing.priceKobo;
+    if (pricing.pwyw) {
+      const problem = this.amountProblem(body.amount?.amountKobo, pricing.pwyw.minimumKobo);
+      if (problem) return problem;
+      priceKobo = body.amount!.amountKobo;
+    }
+    return {
+      type: 'product' as const,
       productId: product.id,
+      storeSlug: product.storeSlug,
       item: {
         productId: product.id,
         slug: product.slug,
@@ -552,23 +804,99 @@ export class MockOrderServer {
         contentMode: product.contentMode,
         store: { slug: product.storeSlug, name: await this.storeName(product.storeSlug) },
       },
-      priceKobo,
-      feeKobo,
-      sellerNetKobo: priceKobo - feeKobo,
-      status: 'pending',
-      paymentIds: [],
-      entitlementId: null,
-      receiptNumber: null,
-      createdAt: this.iso(),
-      paidAt: null,
-      fulfilledAt: null,
-      idempotencyKey,
-      requestFingerprint: fingerprint,
+      ...this.priced(priceKobo),
     };
-    this.db.orders[order.id] = order;
-    this.db.orderKeys[`${user.id}:${idempotencyKey}`] = order.id;
-    await this.persist();
-    return ok(await this.view(order), 201);
+  }
+
+  /** R1 bundle: one price, every live item inside; owning some keeps the price (pending rule). */
+  private async bundleDraft(user: { id: string }, body: Partial<OrderCreate>) {
+    if (!body.bundleId || !Number.isSafeInteger(body.expectedPrice?.amountKobo)) {
+      return err(400, 'VALIDATION_ERROR', 'Send the bundle and the price you saw.');
+    }
+    const bundle = await this.bundles?.forOrder(body.bundleId);
+    if (!bundle) return err(410, 'PRODUCT_UNAVAILABLE', 'This bundle isn’t on sale any more.');
+    if (bundle.ownerId === user.id) return err(409, 'OWN_PRODUCT', 'This is your own bundle.');
+    const items = [];
+    for (const { record, view } of bundle.items) {
+      const owned = await this.options.library.activeEntitlement(user.id, record.id);
+      items.push({
+        productId: record.id,
+        slug: record.slug,
+        title: record.title,
+        typeName: view.typeName,
+        imageUrl: record.coverUrl,
+        entitlementId: null,
+        alreadyOwned: !!owned,
+      });
+    }
+    if (items.length > 0 && items.every((i) => i.alreadyOwned)) {
+      return err(409, 'ALREADY_OWN_ALL', 'You already own everything in this bundle.');
+    }
+    if (bundle.priceKobo !== body.expectedPrice!.amountKobo) {
+      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(bundle.priceKobo)}.`, {
+        currentPrice: money(bundle.priceKobo),
+      });
+    }
+    return {
+      type: 'bundle' as const,
+      productId: bundle.id,
+      storeSlug: bundle.storeSlug,
+      item: {
+        productId: bundle.id,
+        slug: bundle.slug,
+        title: bundle.title,
+        typeName: 'Bundle',
+        imageUrl: bundle.imageUrl,
+        contentMode: bundle.items[0]?.record.contentMode ?? 'DOWNLOAD_LIMITED',
+        store: { slug: bundle.storeSlug, name: bundle.storeName },
+      },
+      bundle: { bundleId: bundle.id, slug: bundle.slug, title: bundle.title, items },
+      ...this.priced(bundle.priceKobo),
+    };
+  }
+
+  /** R1 tip: an order with no product; the fee (Part 9 #9 default) is on the amount paid. */
+  private async tipDraft(
+    user: { id: string; displayName?: string | null; username?: string | null },
+    body: Partial<OrderCreate>,
+  ) {
+    const storeSlug = body.tip?.storeSlug;
+    if (!storeSlug) return err(400, 'VALIDATION_ERROR', 'Send the creator to tip.');
+    const message = body.tip?.message?.trim() || null;
+    if (message && message.length > TIP_MESSAGE_MAX) {
+      return err(400, 'VALIDATION_ERROR', `Messages can be up to ${TIP_MESSAGE_MAX} characters.`);
+    }
+    const visibility = body.tip?.visibility ?? 'public';
+    if (visibility !== 'public' && visibility !== 'private') {
+      return err(400, 'VALIDATION_ERROR', 'A tip is public or private.');
+    }
+    if (!this.tips) return err(409, 'TIPS_DISABLED', 'Tips aren’t available right now.');
+    const checked = await this.tips.checkTip({
+      userId: user.id,
+      storeSlug,
+      amountKobo: body.amount?.amountKobo,
+      message,
+    });
+    if (checked.error) return checked.error;
+    const problem = this.amountProblem(body.amount?.amountKobo, R1_MIN_AMOUNT_KOBO);
+    if (problem) return problem;
+    const amount = body.amount!.amountKobo;
+    return {
+      type: 'tip' as const,
+      productId: '',
+      storeSlug: checked.store.slug,
+      item: null,
+      tip: {
+        storeSlug: checked.store.slug,
+        storeName: checked.store.name,
+        storeAvatarUrl: checked.store.avatarUrl,
+        message,
+        visibility,
+        supporterName: user.displayName?.trim().split(/\s+/)[0] || user.username || 'A supporter',
+        thankYouNote: null,
+      },
+      ...this.priced(amount, tipFeeKobo(amount)),
+    };
   }
 
   private async mine(authorization: string | undefined, id: string) {
@@ -638,16 +966,8 @@ export class MockOrderServer {
       const again = this.db.payKeys[`${order.id}:${idempotencyKey}`];
       if (again) return ok(this.startView(this.db.payments[again]!));
     }
-    const product = await this.options.products.record(order.productId);
-    if (!(await this.buyable(product))) {
-      return err(410, 'PRODUCT_UNAVAILABLE', 'This product isn’t on sale any more.');
-    }
-    if (product!.price!.amountKobo !== order.priceKobo) {
-      const current = product!.price!.amountKobo;
-      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(current)}.`, {
-        currentPrice: money(current),
-      });
-    }
+    const stillOn = await this.stillOnSale(order);
+    if (stillOn) return stillOn;
     const payment: PaymentRecord = {
       id: this.id('pay'),
       orderId: order.id,
@@ -669,6 +989,44 @@ export class MockOrderServer {
     if (idempotencyKey) this.db.payKeys[`${order.id}:${idempotencyKey}`] = payment.id;
     await this.persist();
     return ok(this.startView(payment));
+  }
+
+  /** Pay (again): is what the order is for still on sale at the order's price? */
+  private async stillOnSale(order: OrderRecord) {
+    const type = this.typeOf(order);
+    if (type === 'tip') {
+      const open = await this.tips?.stillOpen(this.storeOfOrder(order));
+      return open
+        ? null
+        : err(409, 'TIPS_DISABLED', `${this.storeNameOfOrder(order)} isn’t taking tips right now.`);
+    }
+    if (type === 'bundle') {
+      const bundle = await this.bundles?.forOrder(order.productId);
+      if (!bundle) return err(410, 'PRODUCT_UNAVAILABLE', 'This bundle isn’t on sale any more.');
+      if (bundle.priceKobo !== order.priceKobo) {
+        return err(409, 'PRICE_CHANGED', `The price changed to ${naira(bundle.priceKobo)}.`, {
+          currentPrice: money(bundle.priceKobo),
+        });
+      }
+      return null;
+    }
+    const product = await this.options.products.record(order.productId);
+    if (!(await this.buyable(product))) {
+      return err(410, 'PRODUCT_UNAVAILABLE', 'This product isn’t on sale any more.');
+    }
+    const pricing = this.options.products.pricingOf(product!);
+    if (pricing.pwyw) {
+      // The buyer's amount stays valid while it is at least the current minimum.
+      return order.priceKobo >= pricing.pwyw.minimumKobo
+        ? null
+        : this.amountProblem(order.priceKobo, pricing.pwyw.minimumKobo);
+    }
+    if (pricing.priceKobo !== order.priceKobo) {
+      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(pricing.priceKobo)}.`, {
+        currentPrice: money(pricing.priceKobo),
+      });
+    }
+    return null;
   }
 
   private startView(p: PaymentRecord): PaymentStart {
@@ -772,12 +1130,40 @@ export class MockOrderServer {
     }
     order.status = 'paid';
     order.paidAt = this.iso();
-    const entitlement = await this.options.library.grantForOrder(
-      order.userId,
-      order.productId,
-      order.id,
-    );
-    order.entitlementId = entitlement.id;
+    const type = this.typeOf(order);
+    if (type === 'product') {
+      const entitlement = await this.options.library.grantForOrder(
+        order.userId,
+        order.productId,
+        order.id,
+      );
+      order.entitlementId = entitlement.id;
+    } else if (type === 'bundle' && order.bundle) {
+      // A bundle grants an entitlement for EVERY item inside (spec R1). Items the buyer
+      // already owns keep their existing entitlement.
+      const group = {
+        orderId: order.id,
+        bundleId: order.bundle.bundleId,
+        title: order.bundle.title,
+      };
+      for (const item of order.bundle.items) {
+        const owned = await this.options.library.activeEntitlement(order.userId, item.productId);
+        if (owned) {
+          item.alreadyOwned = true;
+          item.entitlementId = owned.id;
+          continue;
+        }
+        const e = await this.options.library.grantForOrder(
+          order.userId,
+          item.productId,
+          order.id,
+          group,
+        );
+        item.entitlementId = e.id;
+      }
+    } else if (type === 'tip' && order.tip) {
+      order.tip.thankYouNote = (await this.tips?.thankYouNote(order.tip.storeSlug)) ?? null;
+    }
     order.status = 'fulfilled';
     order.fulfilledAt = this.iso();
     order.receiptNumber = `NXH-R-${new Date(this.now()).getUTCFullYear()}-${String(
@@ -787,10 +1173,12 @@ export class MockOrderServer {
     for (const listener of this.fulfilledListeners) {
       await listener({
         id: order.id,
+        type,
         userId: order.userId,
         productId: order.productId,
-        productTitle: order.item.title,
-        storeSlug: order.item.store.slug,
+        productTitle: order.item?.title ?? `Tip for ${this.storeNameOfOrder(order)}`,
+        ...(order.tip ? { tip: { visibility: order.tip.visibility } } : {}),
+        storeSlug: this.storeOfOrder(order),
         priceKobo: order.priceKobo,
         feeKobo: order.feeKobo,
         sellerNetKobo: order.sellerNetKobo,
@@ -864,8 +1252,8 @@ export class MockOrderServer {
       method: p.method,
       reference: p.reference,
       amount: money(p.amountKobo),
-      title: o.item.title,
-      storeName: o.item.store.name,
+      title: o.item?.title ?? `Tip for ${this.storeNameOfOrder(o)}`,
+      storeName: this.storeNameOfOrder(o),
     };
   }
 
@@ -894,9 +1282,30 @@ export class MockOrderServer {
     const p = o.paymentIds.length ? this.db.payments[o.paymentIds.at(-1)!] : undefined;
     return {
       id: o.id,
+      type: this.typeOf(o),
       userId: o.userId,
       productId: o.productId,
       item: o.item,
+      /** R1: tips have no item; the store (and a display title) for every type. */
+      storeSlug: this.storeOfOrder(o),
+      storeName: this.storeNameOfOrder(o),
+      title: o.item?.title ?? `Tip for ${this.storeNameOfOrder(o)}`,
+      /** The item to show for any type (a tip shows as one line with the store). */
+      displayItem: o.item ?? {
+        productId: '',
+        slug: 'tip',
+        title: `Tip for ${this.storeNameOfOrder(o)}`,
+        typeName: 'Tip',
+        imageUrl: o.tip?.storeAvatarUrl ?? null,
+        contentMode: 'DOWNLOAD_LIMITED' as const,
+        store: { slug: this.storeOfOrder(o), name: this.storeNameOfOrder(o) },
+      },
+      /** R1: every entitlement the order granted (a bundle: one per item it added). */
+      entitlementIds: o.entitlementId
+        ? [o.entitlementId]
+        : (o.bundle?.items
+            .filter((i) => !i.alreadyOwned && i.entitlementId)
+            .map((i) => i.entitlementId!) ?? []),
       status: o.status,
       priceKobo: o.priceKobo,
       sellerNetKobo: o.sellerNetKobo,
@@ -956,6 +1365,45 @@ export class MockOrderServer {
   async paymentsOf(orderId: string) {
     await this.ensureLoaded();
     return Object.values(this.db.payments).filter((p) => p.orderId === orderId);
+  }
+
+  // ── R1 hooks (the tips mock) ──────────────────────────────────────────────
+
+  /** Paid or refunded tips to a store (server side: amounts and buyer ids never leave here raw). */
+  async tipOrders(storeSlug: string) {
+    await this.ensureLoaded();
+    await this.advance();
+    return Object.values(this.db.orders)
+      .filter((o) => this.typeOf(o) === 'tip' && o.tip?.storeSlug === storeSlug && o.paidAt)
+      .map((o) => this.tipFacts(o));
+  }
+
+  async tipOrder(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    return o && this.typeOf(o) === 'tip' && o.tip ? this.tipFacts(o) : null;
+  }
+
+  private tipFacts(o: OrderRecord) {
+    return {
+      id: o.id,
+      userId: o.userId,
+      status: o.status,
+      amountKobo: o.priceKobo,
+      feeKobo: o.feeKobo,
+      netKobo: o.sellerNetKobo,
+      paidAt: o.paidAt,
+      ...o.tip!,
+    };
+  }
+
+  /** Admin: hide a tip message everywhere (the tip and its money are untouched). */
+  async hideTipMessage(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o?.tip) return;
+    o.tip.message = null;
+    await this.persist();
   }
 
   /** Tests: change a payment's provider truth directly (e.g. an event racing a redirect). */

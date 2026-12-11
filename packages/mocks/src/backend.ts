@@ -13,6 +13,9 @@ import { MockOrderServer, type MockOrderServerOptions } from './orders/server';
 import { memoryPersistence, type MockPersistence } from './persistence';
 import type { MockProductServerOptions } from './products/server';
 import { createSearchBackend } from './search/backend';
+import { MockBundleServer } from './bundles/server';
+import { MockGuidanceServer } from './guidance/server';
+import { MockTipServer } from './tips/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -39,6 +42,13 @@ export type MockBackendOptions = {
  */
 export function createMockBackend(options: MockBackendOptions = {}) {
   const persist = options.persistence ?? (() => memoryPersistence());
+  // R1: every server reads release-module flags through one function (the app's mock passes
+  // its own so Dev settings overrides apply; otherwise the admin panel's values).
+  let admin: MockAdminServer | undefined;
+  const flagOn = (flag: string) =>
+    options.flagOn
+      ? options.flagOn(flag as NonNullable<CatalogueEntry['flag']>)
+      : (admin?.flagOn(flag) ?? false);
   const auth = new MockAuthServer({
     persistence: options.authPersistence ?? persist('auth'),
     accessTokenTtlSec: options.accessTokenTtlSec ?? 900,
@@ -58,6 +68,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     persistence: persist('nexa-mock-library-v1.json'),
     ...options.library,
   });
+  products.setFlagSource(flagOn);
   const orders = new MockOrderServer({
     auth,
     stores,
@@ -71,6 +82,33 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     stores,
     orders,
     persistence: persist('nexa-mock-earnings-v1.json'),
+  });
+  const bundles = new MockBundleServer({
+    auth,
+    stores,
+    products,
+    library,
+    persistence: persist('nexa-mock-bundles-v1.json'),
+    flagOn,
+  });
+  orders.setBundles(bundles);
+  const tips = new MockTipServer({
+    auth,
+    stores,
+    orders,
+    earnings,
+    persistence: persist('nexa-mock-tips-v1.json'),
+    flagOn,
+  });
+  const guidance = new MockGuidanceServer({
+    auth,
+    stores,
+    products,
+    earnings,
+    bundles,
+    tips,
+    persistence: persist('nexa-mock-guidance-v1.json'),
+    flagOn,
   });
   const disputes = new MockDisputeServer({
     auth,
@@ -103,7 +141,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     disputes,
     persistence: persist('nexa-mock-compliance-v1.json'),
   });
-  const admin = new MockAdminServer({
+  admin = new MockAdminServer({
     auth,
     stores,
     products,
@@ -113,6 +151,8 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     disputes,
     chat,
     compliance,
+    tips,
+    bundles,
     environment: options.environment,
   });
   search.setFeaturedSource(() => admin.partC.homeFeaturedIds());
@@ -123,7 +163,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     disputes,
     chat,
     persistence: persist('nexa-mock-notifications-v1.json'),
-    flagOn: options.flagOn ?? ((flag) => admin.flagOn(flag)),
+    flagOn: options.flagOn ?? ((flag) => admin!.flagOn(flag)),
     seedInbox: options.seedInbox,
   });
 
@@ -141,6 +181,9 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     analytics,
     admin,
     compliance,
+    tips,
+    bundles,
+    guidance,
   };
   return {
     ...servers,
