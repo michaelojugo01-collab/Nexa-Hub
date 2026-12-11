@@ -33,6 +33,7 @@ import { InterestChip } from '@/features/onboarding/InterestChip';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
+import { InfoButton } from '@/features/guidance/InfoButton';
 
 import { CoverField, MainFileField, PreviewClipField } from './ContentFields';
 import { modeWords, reviewText } from './product-ui';
@@ -373,7 +374,12 @@ function DetailsStep({ values, update }: StepProps) {
           helper={`Minimum ${minText}`}
           testID="product-price"
         />
-        <FeeLine priceKobo={priceError ? null : kobo} />
+        <View className="-my-3 flex-row items-center gap-1">
+          <View className="flex-1">
+            <FeeLine priceKobo={priceError ? null : kobo} />
+          </View>
+          <InfoButton explainer="fee" testID="product-fee-info" />
+        </View>
       </View>
     </View>
   );
@@ -601,6 +607,10 @@ function PublishStep({
     product.state === 'draft' ? VISIBILITY : VISIBILITY.filter((v) => v.key !== 'draft');
   return (
     <View className="gap-5" testID="step-publish">
+      <View className="-mb-3 -mt-3 flex-row items-center justify-between">
+        <Text className="font-display text-label uppercase text-text-muted">Who can see it</Text>
+        <InfoButton explainer="visibility" className="-mr-3" testID="product-visibility-info" />
+      </View>
       <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel="Visibility">
         {options.map((v) => (
           <Pressable

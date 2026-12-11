@@ -14,6 +14,7 @@ import { Button, Input, Screen, Sheet, Text } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
+import { InfoButton } from '@/features/guidance/InfoButton';
 
 import { AccessErrorState } from './AccessErrorState';
 import { fetchToFile, readerDir, resolveSignedUrl, simulateTransfer } from './content';
@@ -206,7 +207,8 @@ export function PdfReaderScreen({ item }: { item: LibraryItem }) {
         title={item.product.title}
         onReport={() => setReportOpen(true)}
         right={
-          shownUri && pageCount ? (
+          <View className="flex-row items-center">
+          {shownUri && pageCount ? (
             <Pressable
               onPress={() => setJumpOpen(true)}
               accessibilityRole="button"
@@ -218,7 +220,9 @@ export function PdfReaderScreen({ item }: { item: LibraryItem }) {
                 {page} / {pageCount}
               </Text>
             </Pressable>
-          ) : null
+          ) : null}
+            <InfoButton explainer="watermark" testID="reader-watermark-info" />
+          </View>
         }
         testID="reader-header"
       />

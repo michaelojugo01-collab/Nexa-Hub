@@ -188,7 +188,8 @@ export function explainers(): Explainers {
         screen: 'share_sheet',
         target: 'share-sheet-whatsapp',
         trigger: 'first_open',
-        kind: 'tooltip',
+        // Inside the share sheet, so inline (tips never float over a sheet).
+        kind: 'inline',
         audience: ['seller'],
         flag: null,
         text: 'Post it on your WhatsApp status: it’s where most first buyers come from.',
@@ -211,7 +212,7 @@ export function explainers(): Explainers {
         kind: 'spotlight',
         audience: ['seller'],
         flag: null,
-        text: 'Pending money becomes available on {date}. Tap to see how it works.',
+        text: 'Pending money becomes available on {date}. Tap the i to see how it works.',
       },
       {
         id: 'hide-amounts',

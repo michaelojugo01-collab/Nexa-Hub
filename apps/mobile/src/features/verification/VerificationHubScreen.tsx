@@ -10,6 +10,7 @@ import { ItemHeader } from '@/features/library/ItemHeader';
 import { formatLegalDate } from '@/features/legal/use-legal';
 import { isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
+import { InfoButton } from '@/features/guidance/InfoButton';
 
 import { copy } from './copy';
 import { useVerification } from './use-verification';
@@ -38,7 +39,11 @@ export function VerificationHubScreen() {
 
   return (
     <Screen padded={false} edges={['top', 'bottom']} testID="verification-hub">
-      <ItemHeader title={copy.hub.title} testID="verification-header" />
+      <ItemHeader
+        title={copy.hub.title}
+        right={<InfoButton explainer="tiers" testID="verification-tiers-info" />}
+        testID="verification-header"
+      />
       {!v ? (
         verification.isError ? (
           <ErrorState

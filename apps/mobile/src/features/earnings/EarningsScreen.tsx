@@ -24,6 +24,7 @@ import { isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
+import { InfoButton } from '@/features/guidance/InfoButton';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { Amount } from './Amount';
@@ -139,9 +140,12 @@ export function EarningsScreen() {
                 testID="earnings-link-bank"
               />
             </View>
-            <Text className="text-xs text-text-muted" testID="earnings-fee-note">
-              {copy.earnings.feeNote(s.feeLabel)}
-            </Text>
+            <View className="-my-3 flex-row items-center gap-1">
+              <Text className="flex-1 text-xs text-text-muted" testID="earnings-fee-note">
+                {copy.earnings.feeNote(s.feeLabel)}
+              </Text>
+              <InfoButton explainer="fee" className="-mr-3" testID="earnings-fee-info" />
+            </View>
             {noSales ? null : (
               <ScrollView
                 horizontal
@@ -271,9 +275,12 @@ function Balances({ summary: s }: { summary: EarningsSummary }) {
       </Card>
       <View className="flex-row gap-3">
         <Card className="flex-1 gap-1">
-          <Text className="font-display text-overline uppercase text-text-muted">
-            {copy.earnings.pending}
-          </Text>
+          <View className="-my-3 -mr-3 flex-row items-center justify-between">
+            <Text className="font-display text-overline uppercase text-text-muted">
+              {copy.earnings.pending}
+            </Text>
+            <InfoButton explainer="earnings_pending" testID="earnings-pending-info" />
+          </View>
           <Amount value={s.pending} size="lg" testID="earnings-pending" />
           <Text className="text-xs text-text-muted" testID="earnings-pending-from">
             {s.nextAvailableAt
@@ -305,6 +312,7 @@ function NextPayout({ summary: s }: { summary: EarningsSummary }) {
           </Text>
         </View>
         <Amount value={s.nextPayout.amount} testID="earnings-next-payout-amount" />
+        <InfoButton explainer="payouts" className="-my-3 -mr-3" testID="earnings-payouts-info" />
       </Card>
     );
     // F12 Part C: when the team paused this payout, the server says so in its own words.
