@@ -45,13 +45,14 @@ describe('onboarding: what brings you to Nexa', () => {
     await act(async () => {});
   });
 
-  it('sends sellers from name and username straight to their store (two steps)', async () => {
+  it('sends sellers from name and username straight into the fast path (two steps)', async () => {
     const router = await toIntent('0809 222 3333');
     await fireEvent.press(screen.getByTestId('intent-option-sell'));
     expect(await screen.findByTestId('onboarding-step')).toHaveTextContent(/2 of 2/i);
     await fillProfile('bola_sells');
 
-    await waitFor(() => expect(router.getPathname()).toBe('/store'));
+    await waitFor(() => expect(router.getPathname()).toBe('/seller/launch'));
+    expect(await screen.findByTestId('launch-start')).toBeOnTheScreen();
     expect(useAuthStore.getState().onboarding).toBe(false);
     expect((await api.getOnboarding()).intent).toBe('sell');
   });

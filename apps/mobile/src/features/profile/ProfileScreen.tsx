@@ -32,7 +32,6 @@ import { IntentSheet } from '@/features/onboarding/IntentSheet';
 import { useOnboarding } from '@/features/onboarding/use-onboarding';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
-import { BecomeSellerSheet } from './BecomeSellerSheet';
 import { isSeller } from './is-seller';
 import { useMe } from './use-me';
 
@@ -49,7 +48,6 @@ function ProfileSkeleton() {
 export function ProfileScreen() {
   const me = useMe();
   const localAvatarUri = useAuthStore((s) => s.localAvatarUri);
-  const [sellerSheet, setSellerSheet] = useState(false);
   const [logoutSheet, setLogoutSheet] = useState(false);
   const [appearanceSheet, setAppearanceSheet] = useState(false);
   const [intentSheet, setIntentSheet] = useState(false);
@@ -160,8 +158,8 @@ export function ProfileScreen() {
         <ListItem
           icon="storefront-outline"
           title={seller ? 'Your store' : 'Start selling'}
-          subtitle={seller ? 'Products, sales and payouts' : 'Open a store in one tap'}
-          onPress={() => (seller ? router.push('/store') : setSellerSheet(true))}
+          subtitle={seller ? 'Products, sales and payouts' : 'Your store and first product in 5 minutes'}
+          onPress={() => router.push(seller ? '/store' : '/seller/launch')}
           testID="profile-seller-row"
         />
         {seller ? (
@@ -298,7 +296,6 @@ export function ProfileScreen() {
         </Card>
       ) : null}
 
-      <BecomeSellerSheet visible={sellerSheet} onClose={() => setSellerSheet(false)} />
       <AppearanceSheet visible={appearanceSheet} onClose={() => setAppearanceSheet(false)} />
       <IntentSheet visible={intentSheet} onClose={() => setIntentSheet(false)} />
 

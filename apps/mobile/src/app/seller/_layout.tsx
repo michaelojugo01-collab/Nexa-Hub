@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useStackOptions } from '@/theme/stack-options';
 
 /** Screens a new seller opens before the server lists them as a seller. */
-const OPEN_TO_ALL = new Set(['setup', 'published']);
+const OPEN_TO_ALL = new Set(['launch', 'setup', 'published']);
 
 export default function SellerLayout() {
   const options = useStackOptions();
@@ -15,6 +15,7 @@ export default function SellerLayout() {
   if (!seller && !OPEN_TO_ALL.has(segments[1] ?? '')) return <SellerOnly />;
   return (
     <Stack screenOptions={{ ...options, headerShown: true, headerBackTitle: 'Back' }}>
+      <Stack.Screen name="launch" options={{ headerShown: false }} />
       <Stack.Screen name="setup" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="published" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="edit" options={{ title: 'Edit store' }} />

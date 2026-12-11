@@ -12,6 +12,8 @@ export const queryKeys = {
   me: ['me'] as const,
   /** Onboarding (proposed): GET/PATCH /v1/me/onboarding. */
   onboarding: ['me', 'onboarding'] as const,
+  /** Onboarding Phase 3 (proposed): GET /v1/onboarding/product-ideas. */
+  productIdeas: (category: string | null) => ['onboarding', 'ideas', category ?? 'all'] as const,
   /** F12: release-module flags from the server (GET /v1/flags). */
   appFlags: ['flags'] as const,
   discoverHome: ['discover', 'home'] as const,

@@ -47,8 +47,8 @@ export function UsernameScreen() {
         router.push('/interests');
         return;
       }
-      // Sellers: on to their store (Phase 3 adds the fast path), unless a guest action waits.
-      if (!useReturnTo.getState().path) useReturnTo.getState().set('/store');
+      // Sellers: straight into the fast path, unless a guest action waits.
+      if (!useReturnTo.getState().path) useReturnTo.getState().set('/seller/launch');
       finishOnboarding();
     },
     onError: (error) => {

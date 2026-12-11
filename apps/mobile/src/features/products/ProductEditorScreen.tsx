@@ -28,6 +28,7 @@ import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message
 import { cn } from '@/lib/cn';
 import { useOnline } from '@/lib/use-online';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { LaunchHeader } from '@/features/launch/LaunchHeader';
 import { InterestChip } from '@/features/onboarding/InterestChip';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
@@ -72,7 +73,11 @@ const STEP_FOR_ERROR: Record<string, Step> = {
 
 /** Create (steps 2–5) and edit, for every product type. */
 export function ProductEditorScreen() {
-  const { id = '', step } = useLocalSearchParams<{ id: string; step?: Step }>();
+  const { id = '', step, launch } = useLocalSearchParams<{
+    id: string;
+    step?: Step;
+    launch?: string;
+  }>();
   const product = useOwnProduct(id);
   const types = useProductTypes();
   const type = typeOf(types.data, product.data?.typeCode ?? '');
@@ -108,6 +113,7 @@ export function ProductEditorScreen() {
       product={product.data}
       type={type}
       initialStep={STEPS.includes(step as Step) ? (step as Step) : 'details'}
+      inLaunch={launch === '1'}
     />
   );
 }
@@ -116,10 +122,13 @@ function Editor({
   product,
   type,
   initialStep,
+  inLaunch,
 }: {
   product: OwnProduct;
   type: ProductTypeDef;
   initialStep: Step;
+  /** Fast path step 2 of 3: one progress header and "Finish later". */
+  inLaunch: boolean;
 }) {
   const online = useOnline();
   const draft = useProductDraft(product, online);
@@ -152,7 +161,7 @@ function Editor({
           clearLocalDraft(product.id);
           router.replace({
             pathname: '/seller/products/[id]/published',
-            params: { id: published.id },
+            params: inLaunch ? { id: published.id, launch: '1' } : { id: published.id },
           });
         },
         onError: (error) => {
@@ -209,7 +218,14 @@ function Editor({
           testID="editor-back"
         />
         <View className="flex-1 gap-1">
-          {isDraft ? (
+          {inLaunch && isDraft ? (
+            <LaunchHeader
+              step={2}
+              detail={STEP_TITLES[step]}
+              beforeLeave={() => draft.flush()}
+              testID="editor-launch"
+            />
+          ) : isDraft ? (
             <StepProgress
               step={index + 2}
               total={5}

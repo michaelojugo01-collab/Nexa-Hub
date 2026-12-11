@@ -19,16 +19,12 @@ async function newSellerOnSetup() {
   return rendered;
 }
 
-async function fillStepTwoAndSkipPhotos() {
+async function chooseCategoryAndBio() {
   await fireEvent.press(await screen.findByTestId('setup-category-food'));
   await fireEvent.changeText(
     screen.getByTestId('setup-bio-field'),
     'Small chops and cakes in Surulere.',
   );
-  await fireEvent.press(screen.getByTestId('setup-next'));
-  await screen.findByTestId('setup-step-photos', {}, { timeout: 10_000 });
-  await fireEvent.press(screen.getByText('Skip for now'));
-  await screen.findByTestId('setup-step-review', {}, { timeout: 10_000 });
 }
 
 describe('store setup flow', () => {
@@ -37,29 +33,23 @@ describe('store setup flow', () => {
     await mockServer!.reset();
   });
 
-  it('publishes a store: name → suggested link → category and bio → skip photos → publish', async () => {
+  it('publishes a store from one screen: name prefilled, suggested link, category, bio', async () => {
     const router = await newSellerOnSetup();
 
-    expect(await screen.findByTestId('setup-step-label')).toHaveTextContent(
-      'Step 1 of 4 · Name and link',
-    );
-    await fireEvent.changeText(
-      await screen.findByTestId('setup-name-field'),
-      'Bìsí Bakes & Chops 🎂',
-    );
+    // D2: one screen, the name prefilled from the seller's name, no photo step.
+    expect(await screen.findByTestId('setup-form')).toBeOnTheScreen();
+    expect(screen.getByTestId('setup-name-field').props.value).toBe('Bisi Ade');
+    expect(screen.queryByTestId('setup-avatar')).not.toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByTestId('setup-name-field'), 'Bìsí Bakes & Chops 🎂');
     expect(screen.getByTestId('setup-slug-field').props.value).toBe('bisi-bakes-and-chops');
     expect(await screen.findByText('✓ Available', {}, { timeout: 10_000 })).toBeOnTheScreen();
     expect(screen.getByTestId('setup-link-preview')).toHaveTextContent(
       /nexahub\.app\/bisi-bakes-and-chops$/,
     );
-    await fireEvent.press(screen.getByTestId('setup-next'));
 
-    expect(await screen.findByTestId('setup-step-label')).toHaveTextContent(/Step 2 of 4/);
-    await fireEvent.press(screen.getByTestId('setup-next')); // no category yet
+    await fireEvent.press(screen.getByTestId('setup-publish')); // no category yet
     expect(await screen.findByText('Choose a category')).toBeOnTheScreen();
-    await fillStepTwoAndSkipPhotos();
-
-    expect(screen.getByTestId('setup-preview')).toHaveTextContent(/Bìsí Bakes & Chops/);
+    await chooseCategoryAndBio();
     await fireEvent.press(screen.getByTestId('setup-publish'));
 
     expect(await screen.findByTestId('store-published', {}, { timeout: 10_000 })).toBeOnTheScreen();
@@ -87,7 +77,7 @@ describe('store setup flow', () => {
     expect(
       await screen.findByText('That link is taken. Try another.', {}, { timeout: 10_000 }),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('setup-next')).toBeDisabled();
+    expect(screen.getByTestId('setup-publish')).toBeDisabled();
 
     await fireEvent.changeText(screen.getByTestId('setup-slug-field'), 'admin');
     expect(
@@ -96,10 +86,9 @@ describe('store setup flow', () => {
 
     await fireEvent.changeText(screen.getByTestId('setup-slug-field'), 'kola-designs');
     expect(await screen.findByText('✓ Available', {}, { timeout: 10_000 })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('setup-next'));
-    await fillStepTwoAndSkipPhotos();
+    await chooseCategoryAndBio();
 
-    // Someone else publishes "kola-designs" while this seller is on the review step.
+    // Someone else publishes "kola-designs" just before this seller taps Publish.
     jest.spyOn(api, 'createStore').mockRejectedValueOnce(
       new ApiError(409, {
         code: 'SLUG_TAKEN',
@@ -108,13 +97,12 @@ describe('store setup flow', () => {
     );
     await fireEvent.press(screen.getByTestId('setup-publish'));
 
-    expect(await screen.findByTestId('setup-step-name')).toBeOnTheScreen();
-    expect(screen.getByText('That link is already taken. Try another.')).toBeOnTheScreen();
-    expect(screen.getByTestId('setup-next')).toBeDisabled();
+    expect(await screen.findByText('That link is already taken. Try another.')).toBeOnTheScreen();
+    expect(screen.getByTestId('setup-publish')).toBeDisabled();
 
     // A new link clears the error and the seller can carry on.
     await fireEvent.changeText(screen.getByTestId('setup-slug-field'), 'kola-designs-ng');
-    await waitFor(() => expect(screen.getByTestId('setup-next')).not.toBeDisabled(), {
+    await waitFor(() => expect(screen.getByTestId('setup-publish')).not.toBeDisabled(), {
       timeout: 3000,
     });
     await act(async () => {});
