@@ -9,6 +9,7 @@ import { ChatDevTools } from './ChatDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
+import { GuidanceDevTools } from './GuidanceDevTools';
 import { SearchDevTools } from './SearchDevTools';
 import { Toggle } from './Toggle';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
@@ -210,6 +211,7 @@ export function DevSettingsScreen() {
         ) : null}
 
         <SearchDevTools />
+        <GuidanceDevTools />
         <AnalyticsDevTools />
 
         <Card flush className="px-4">

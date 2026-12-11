@@ -61,7 +61,10 @@ export function useBundleCandidates(q: string) {
   return useInfiniteQuery({
     queryKey: queryKeys.bundleCandidates(q),
     queryFn: ({ pageParam }) =>
-      api.listBundleCandidates({ ...(q ? { q } : {}), ...(pageParam ? { cursor: pageParam } : {}) }),
+      api.listBundleCandidates({
+        ...(q ? { q } : {}),
+        ...(pageParam ? { cursor: pageParam } : {}),
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
@@ -70,7 +73,7 @@ export function useBundleCandidates(q: string) {
 
 function refreshBundles() {
   void queryClient.invalidateQueries({ queryKey: queryKeys.bundles });
-  void queryClient.invalidateQueries({ queryKey: queryKeys.sellerChecklist });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding });
 }
 
 /** POST /v1/bundles: a new draft. */

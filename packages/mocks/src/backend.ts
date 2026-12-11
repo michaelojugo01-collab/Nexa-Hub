@@ -9,12 +9,12 @@ import type { CatalogueEntry } from '@nexa/api-contract';
 import { MockLibraryServer, type MockLibraryServerOptions } from './library/server';
 import { createMockFetch, type MockFetchOptions } from './mock-fetch';
 import { MockNotificationServer } from './notifications/server';
+import { MockOnboardingServer } from './onboarding/server';
 import { MockOrderServer, type MockOrderServerOptions } from './orders/server';
 import { memoryPersistence, type MockPersistence } from './persistence';
 import type { MockProductServerOptions } from './products/server';
 import { createSearchBackend } from './search/backend';
 import { MockBundleServer } from './bundles/server';
-import { MockGuidanceServer } from './guidance/server';
 import { MockTipServer } from './tips/server';
 
 export type MockBackendOptions = {
@@ -100,16 +100,6 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     persistence: persist('nexa-mock-tips-v1.json'),
     flagOn,
   });
-  const guidance = new MockGuidanceServer({
-    auth,
-    stores,
-    products,
-    earnings,
-    bundles,
-    tips,
-    persistence: persist('nexa-mock-guidance-v1.json'),
-    flagOn,
-  });
   const disputes = new MockDisputeServer({
     auth,
     stores,
@@ -167,6 +157,19 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     seedInbox: options.seedInbox,
   });
 
+  const onboarding = new MockOnboardingServer({
+    auth,
+    stores,
+    products,
+    earnings,
+    notifications,
+    compliance,
+    tips,
+    bundles,
+    persistence: persist('nexa-mock-onboarding-v1.json'),
+    flagOn,
+  });
+
   const servers = {
     server: auth,
     stores,
@@ -183,7 +186,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     compliance,
     tips,
     bundles,
-    guidance,
+    onboarding,
   };
   return {
     ...servers,

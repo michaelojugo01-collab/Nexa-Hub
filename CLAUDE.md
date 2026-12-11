@@ -62,6 +62,11 @@ Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/des
 accessibility scans ("Design rules" below). Owed by the owner: the purchase/first-sale moments
 on real phones.
 F11 phone measurements are still owed (`docs/performance-f11.md`).
+**Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with
+D1–D7; **Phase 2 done (first run: Welcome, guest browsing, intent, lighter sign-up, Home
+welcome card), Phase 3 done (seller fast path `/seller/launch`, setup checklist) and Phase 4
+done (trust sheet, explainers, guidance tips, camera soft-ask, announcements, Help hub,
+nudges), awaiting review**; Phase 5 next.
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
 the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
@@ -216,6 +221,43 @@ Copy
 
 - Plain and warm, sentence case in body text. Propose copy changes as a list for the owner;
   never change legal text.
+
+## Onboarding rules (owner's brief, 2026-12-10; `docs/design/onboarding.md`)
+
+- No swipe-through feature tour before sign-up. Teach by doing: inline cards, one tip at a time.
+- Value first: every question must earn its place; anything optional is skippable and leaves
+  the flow (email and photo live on Profile and the checklist, D4).
+- Targets must not get worse: sign-up to verified account under 90 s; seller sign-up to first
+  published product under 5 min; a problem reported in 3 taps.
+- Never interrupt sign-in, OTP, checkout, payment, identity verification or an upload.
+- The server decides money, fees, limits, policy text, what is "done" and whether a card
+  shows (`GET/PATCH /v1/me/onboarding`, proposed). The app only draws and sends answers or
+  dismissals (`dismiss: ['card:welcome']`).
+- Guests (D1) browse Home, Discover, search, stores and products. Buy, Follow, Sell, Messages,
+  Library and Profile ask for an account through `promptSignUp(reason, returnTo)` or
+  `GuestGate`; `ReturnToHandler` brings them back and the route finishes the action
+  (`?buy=1`, `?follow=1`).
+- Order after the code: terms (F13) → "What brings you to Nexa?" (one tap; student chip
+  behind `studentMarketplace`; referral field behind `referrals`, but a `?ref=` code is always
+  sent, D3) → name and username → interests (buyers). Sellers go to `/seller/launch`.
+- Seller fast path (`features/launch`): "What will you sell first?" → one-screen store →
+  first product preset → Share, under one `LaunchHeader` (Step n of 3, "Finish later" flushes
+  the draft and goes Home). Every "become a seller" entry opens it. Ideas, share tips, the
+  fee line and the minimum price come from the server.
+- The setup checklist (`SetupChecklist`, Home, Store tab, Profile → Show setup guide) only
+  draws the server's `checklist`: items tick from server state, never by tapping; the app
+  never counts progress. When it shows, the welcome card doesn't.
+- Buyer trust and help (Phase 4): teaching text, numbers, guides, tips and the trust sheet
+  come only from `GET /v1/explainers` (`useExplainers`); concepts open through `InfoButton`.
+  Tips are server data drawn by one engine: `lib/guidance/rules.ts` decides (1 per visit,
+  2 per session, cooldown, settle, never over a sheet/toast/keyboard, never in blocked
+  flows), `GuidanceHost` shows floating ones, `InlineTip`/`useDotTip` the rest. A screen
+  calls `useGuideScreen(screen)` + `useTipWhen(...)` and wraps the target in `GuideTarget`;
+  new sheets block tips automatically (`Sheet`). OS permissions: our card first
+  (`PermissionPrimer`, push uses F9's card). Announcements: `AnnouncementCard screen=…`,
+  one per screen, by flag. Help: `/account/help`.
+- After `updateMe` use `applyMe()` (store and cache agree). No tour, tooltip or illustration
+  libraries without asking.
 
 ## Conventions
 

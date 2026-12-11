@@ -91,9 +91,11 @@ export const mockNotifications = backend?.notifications ?? null;
 export const mockAdmin = backend?.admin ?? null;
 /** F13: legal, consents, verification, data rights. */
 export const mockCompliance = backend?.compliance ?? null;
-/** R1 mocks (tips, bundles, guidance), for tests and Dev settings. */
+/** R1 mocks (tips, bundles), for tests and Dev settings. */
 export const mockTips = backend?.tips ?? null;
 export const mockBundles = backend?.bundles ?? null;
+/** Onboarding (proposed): guidance state and the lifecycle nudges (Dev settings). */
+export const mockOnboarding = backend?.onboarding ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

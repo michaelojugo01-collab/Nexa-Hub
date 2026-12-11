@@ -12,6 +12,7 @@ import { AuthHeader } from '../auth/AuthHeader';
 import { AuthScreen } from '../auth/AuthScreen';
 import { InlineNotice } from '../auth/InlineNotice';
 import { InterestChip } from './InterestChip';
+import { applyMe } from '../profile/use-me';
 import { OnboardingProgress } from './OnboardingProgress';
 import { useCategories } from './use-categories';
 
@@ -25,7 +26,6 @@ export function toggleInterest(selected: string[], slug: string) {
 /** Last onboarding step. Finishing (or skipping) lands on Home. */
 export function InterestsScreen() {
   const user = useAuthStore((s) => s.user);
-  const setUser = useAuthStore((s) => s.setUser);
   const finishOnboarding = useAuthStore((s) => s.finishOnboarding);
   const [selected, setSelected] = useState<string[]>(user?.interests ?? []);
   const categories = useCategories();
@@ -34,7 +34,7 @@ export function InterestsScreen() {
   const save = useMutation({
     mutationFn: () => api.updateMe({ interests: selected }),
     onSuccess: (me) => {
-      setUser(me);
+      applyMe(me); // store and cache agree (Profile showed the stale sign-in copy)
       finishOnboarding(); // route guard switches to the tabs (Home)
     },
   });
@@ -115,7 +115,7 @@ export function InterestsScreen() {
           />
         </>
       }>
-      <OnboardingProgress step={4} total={4} />
+      <OnboardingProgress step={3} total={3} />
       <AuthHeader
         title="What are you into?"
         subtitle={`Pick up to ${MAX_INTERESTS}. We’ll tailor Home for you.`}

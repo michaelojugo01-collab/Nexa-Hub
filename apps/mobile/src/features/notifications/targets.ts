@@ -14,6 +14,7 @@ const TYPES: NotificationTarget['type'][] = [
   'inbox',
   'conversation',
   'tip',
+  'setup',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -41,6 +42,8 @@ export function hrefFor(target: unknown): Href {
     case 'tip':
       // R1: "New tip" opens the tip (the id is the tip's order id).
       return id ? (`/seller/tips/${id}` as Href) : '/seller/earnings';
+    case 'setup':
+      return id ? `/seller/products/${id}` : '/store';
     default:
       return '/notifications';
   }

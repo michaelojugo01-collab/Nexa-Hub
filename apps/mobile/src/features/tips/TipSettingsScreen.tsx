@@ -145,9 +145,9 @@ export function TipSettingsScreen() {
       <ItemHeader title={copy.settings.title} testID="tip-settings-header" />
       <View className="px-5 py-4">{body}</View>
       <ExplainerSheet
-        explainerKey="tips_and_fees"
-        visible={explainer}
+        id={explainer ? 'tips_and_fees' : null}
         onClose={() => setExplainer(false)}
+        testID="tip-settings-explainer"
       />
     </Screen>
   );

@@ -417,9 +417,9 @@ function PriceStep({
         />
       </Card>
       <ExplainerSheet
-        explainerKey="bundles"
-        visible={explainer}
+        id={explainer ? 'bundles' : null}
         onClose={() => setExplainer(false)}
+        testID="bundle-explainer"
       />
     </View>
   );

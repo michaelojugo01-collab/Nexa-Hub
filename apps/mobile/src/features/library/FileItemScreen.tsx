@@ -7,6 +7,7 @@ import { Card, Screen, Text } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { formatBytes } from '@/features/products/product-ui';
+import { InfoButton } from '@/features/guidance/InfoButton';
 
 import { AccessErrorState } from './AccessErrorState';
 import { resolveSignedUrl } from './content';
@@ -107,6 +108,11 @@ export function FileItemScreen({ item }: { item: LibraryItem }) {
         title={item.product.title}
         subtitle={item.product.store.name}
         onReport={() => setReportOpen(true)}
+        right={
+          access.data?.watermark.label ? (
+            <InfoButton explainer="watermark" testID="file-watermark-info" />
+          ) : null
+        }
         testID="file-header"
       />
       {body}

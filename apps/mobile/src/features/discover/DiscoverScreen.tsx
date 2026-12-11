@@ -13,6 +13,7 @@ import { track } from '@/lib/analytics';
 import { useFeatureFlag, type FlagKey } from '@/lib/flags';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 
 import { CategoryPills } from './CategoryPills';
 import { openCategory, openProduct } from './navigation';
@@ -177,6 +178,7 @@ export function DiscoverScreen() {
           Discover
         </Text>
         <SearchBarButton testID="discover-search" />
+        <AnnouncementCard screen="discover" className="px-5 pt-3" />
         {!online ? (
           <View
             className="mx-5 mt-3 rounded-md bg-surface-muted px-3 py-2"

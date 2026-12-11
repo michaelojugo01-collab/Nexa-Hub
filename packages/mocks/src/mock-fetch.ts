@@ -12,9 +12,9 @@ import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
 import type { MockNotificationServer } from './notifications/server';
+import type { MockOnboardingServer } from './onboarding/server';
 import type { MockOrderServer } from './orders/server';
 import type { MockBundleServer } from './bundles/server';
-import type { MockGuidanceServer } from './guidance/server';
 import type { MockTipServer } from './tips/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
@@ -51,10 +51,10 @@ export type MockFetchOptions = {
   admin?: MockAdminServer;
   /** Legal, consents, verification, data rights (F13). */
   compliance?: MockComplianceServer;
-  /** R1: tips, bundles, and guidance (announcements, checklist, explainers). */
   tips?: MockTipServer;
   bundles?: MockBundleServer;
-  guidance?: MockGuidanceServer;
+  /** Onboarding state (proposed). */
+  onboarding?: MockOnboardingServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -110,7 +110,7 @@ export function createMockFetch({
   compliance,
   tips,
   bundles,
-  guidance,
+  onboarding,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -171,7 +171,7 @@ export function createMockFetch({
         compliance,
         tips,
         bundles,
-        guidance,
+        onboarding,
         scenario,
         flags,
       },

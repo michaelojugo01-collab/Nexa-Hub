@@ -174,6 +174,38 @@ personalisation, both off), Export my data (ready after ~5 s, link valid 15 min)
 Delete account (blockers first; Adaeze has some, Amaka has none; type DELETE, then the code;
 signing in again shows the Cancel deletion banner on Home). See `docs/launch-readiness.md`.
 
+**Onboarding (Phase 2):** on Welcome tap **Look around first**: browse Home, Discover, search,
+stores and products signed out; Buy or Follow opens a sign-up sheet and brings you back to the
+same page with the action done. Sign up with a new number: after the terms, "What brings you to
+Nexa?" (one tap), then name and username, then interests (buyers) or straight to the Store tab
+(sellers). Home shows a welcome card with three things to try; each ticks itself off. Flags in
+Dev settings: `studentMarketplace` shows the student chip, `referrals` the code field (a valid
+code is any username or store slug, e.g. `jollofacademy`). Profile → What brings you to Nexa
+changes the answer. See `docs/design/onboarding.md`.
+
+**Onboarding (Phase 3):** sign up with a new number and pick **I want to sell** (or, as a buyer,
+Store tab → Launch your store): "What will you sell first?" (or **Need ideas?**), accept the
+seller agreement, then the one-screen store (prefilled), the first product (type and category
+preset) and Share with tips. **Finish later** saves and goes Home, where the setup checklist
+shows the next steps; items tick themselves (add a bank account, turn on sale alerts, verify,
+share). Hide it with the ×, bring it back from Profile → Show setup guide. Mock sellers
+(Adaeze, Amaka, Tunde) have it hidden: use Show setup guide to see it (Adaeze has none: it
+ends for good after a seller's first payout).
+
+**Onboarding (Phase 4):** sign up with a new number, pick **I want to buy** and tap Buy on any
+product: "How buying works" shows once, then the buy sheet. Look for the **i** buttons
+(Earnings, product price, order detail, verification, metric detail, reader). Tips show to new
+people once per screen visit (at most 2 per session, 60 s apart); mock users have them dismissed,
+so use **Profile → Help and tips → Replay tips** (or Dev settings → Reset tips on this phone)
+to see them: Store tab with no products (spotlight on Add product), Earnings (spotlight on
+pending; second visit: the eye), Library, a metric's Estimated badge, a search with 10+
+results, the notifications inbox (3+ items), a second store page (Follow), the Share sheet
+(inline card) and the Messages tab ("New" dot + card). Help has the guides and Contact
+support (placeholder). Dev settings → flags `memberships`, `tips`, `leaderboards` and
+`studentMarketplace` show one announcement card on Messages, the Store tab or Discover.
+Identity documents → Take a photo shows our camera card before the phone's prompt. Dev settings
+→ **Run nudges now** sends the draft and setup reminders to new sellers (Notifications).
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

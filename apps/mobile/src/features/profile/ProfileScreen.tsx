@@ -27,9 +27,13 @@ import { copy as notificationCopy } from '@/features/notifications/copy';
 import { copy as legalCopy } from '@/features/legal/copy';
 import { copy as privacyCopy } from '@/features/privacy/copy';
 import { copy as verificationCopy } from '@/features/verification/copy';
+import { onboardingCopy } from '@/features/onboarding/copy';
+import { IntentSheet } from '@/features/onboarding/IntentSheet';
+import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
+import { launchCopy } from '@/features/launch/copy';
+import { guidanceCopy } from '@/features/guidance/copy';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
-import { BecomeSellerSheet } from './BecomeSellerSheet';
 import { isSeller } from './is-seller';
 import { useMe } from './use-me';
 
@@ -46,9 +50,15 @@ function ProfileSkeleton() {
 export function ProfileScreen() {
   const me = useMe();
   const localAvatarUri = useAuthStore((s) => s.localAvatarUri);
-  const [sellerSheet, setSellerSheet] = useState(false);
   const [logoutSheet, setLogoutSheet] = useState(false);
   const [appearanceSheet, setAppearanceSheet] = useState(false);
+  const [intentSheet, setIntentSheet] = useState(false);
+  const onboarding = useOnboarding();
+  const intent = onboarding.data?.intent;
+  const restore = useUpdateOnboarding();
+  // The setup guide was hidden: offer it back (the server still decides whether it shows).
+  const guideHidden =
+    !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
   const themePreference = useThemePreference((s) => s.preference);
   const hapticsOn = useHapticsPreference((s) => s.enabled);
   const setHapticsOn = useHapticsPreference((s) => s.setEnabled);
@@ -155,8 +165,10 @@ export function ProfileScreen() {
         <ListItem
           icon="storefront-outline"
           title={seller ? 'Your store' : 'Start selling'}
-          subtitle={seller ? 'Products, sales and payouts' : 'Open a store in one tap'}
-          onPress={() => (seller ? router.push('/store') : setSellerSheet(true))}
+          subtitle={
+            seller ? 'Products, sales and payouts' : 'Your store and first product in 5 minutes'
+          }
+          onPress={() => router.push(seller ? '/store' : '/seller/launch')}
           testID="profile-seller-row"
         />
         {seller ? (
@@ -168,6 +180,34 @@ export function ProfileScreen() {
             testID="profile-verification"
           />
         ) : null}
+        {guideHidden ? (
+          <ListItem
+            icon="list-outline"
+            title={launchCopy.checklist.profileRow}
+            subtitle={launchCopy.checklist.profileRowBody}
+            onPress={() =>
+              restore.mutate(
+                { restore: ['card:checklist'] },
+                { onSuccess: () => router.navigate('/') },
+              )
+            }
+            testID="profile-setup-guide"
+          />
+        ) : null}
+        <ListItem
+          icon="help-buoy-outline"
+          title={guidanceCopy.help.profileRow}
+          subtitle={guidanceCopy.help.profileRowBody}
+          onPress={() => router.push('/account/help')}
+          testID="profile-help"
+        />
+        <ListItem
+          icon="compass-outline"
+          title={onboardingCopy.profileRow}
+          subtitle={intent ? onboardingCopy.intentWords[intent] : 'Not chosen'}
+          onPress={() => setIntentSheet(true)}
+          testID="profile-intent"
+        />
         <ListItem
           icon="create-outline"
           title="Edit profile"
@@ -286,8 +326,8 @@ export function ProfileScreen() {
         </Card>
       ) : null}
 
-      <BecomeSellerSheet visible={sellerSheet} onClose={() => setSellerSheet(false)} />
       <AppearanceSheet visible={appearanceSheet} onClose={() => setAppearanceSheet(false)} />
+      <IntentSheet visible={intentSheet} onClose={() => setIntentSheet(false)} />
 
       <Sheet
         visible={logoutSheet}

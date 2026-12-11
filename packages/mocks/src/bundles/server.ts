@@ -404,6 +404,12 @@ export class MockBundleServer {
     return ok({ data: await Promise.all(rows.map((b) => this.ownView(b))), nextCursor: null });
   }
 
+  /** R1 checklist: how many bundles (any state) a store has. */
+  async countFor(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.bundles).filter((b) => b.storeSlug === storeSlug).length;
+  }
+
   /** POST /v1/bundles */
   async create(authorization: string | undefined, body: BundleUpdate | undefined) {
     const ctx = await this.seller(authorization);

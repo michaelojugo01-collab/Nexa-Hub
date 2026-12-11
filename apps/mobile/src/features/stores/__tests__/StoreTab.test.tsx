@@ -23,7 +23,7 @@ describe('Create/Store tab', () => {
     expect(screen.queryByTestId('store-dashboard')).not.toBeOnTheScreen();
   });
 
-  it('shows store setup to a seller without a store', async () => {
+  it('starts the fast path for a seller without a store', async () => {
     await signInAs('+2348091112222'); // new user
     const { applyMe } =
       require('@/features/profile/use-me') as typeof import('@/features/profile/use-me');
@@ -33,7 +33,7 @@ describe('Create/Store tab', () => {
 
     const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } };
     await fireEvent.press(screen.getByTestId('store-setup-intro-action'));
-    expect(router.push).toHaveBeenCalledWith('/seller/setup');
+    expect(router.push).toHaveBeenCalledWith('/seller/launch'); // the fast path
   });
 
   it('shows the dashboard to a seller with a store', async () => {

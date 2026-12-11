@@ -274,6 +274,7 @@ export const reservedSlugs = [
   'privacy',
   // App routes
   'welcome',
+  'intent',
   'phone',
   'verify',
   'account',

@@ -9,6 +9,8 @@ import { ScrollView, View } from 'react-native';
 import { Badge, Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
 import type { BadgeVariant } from '@/components/Badge';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { PermissionPrimer } from '@/features/guidance/PermissionPrimer';
+import { cameraStanding, type PermissionStanding } from '@/features/guidance/permissions';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 
@@ -107,6 +109,7 @@ function DocumentCard({ doc, editable }: { doc: VerificationDocument; editable: 
   const attach = useAttachDocument();
   const [progress, setProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [primer, setPrimer] = useState<Exclude<PermissionStanding, 'granted'> | null>(null);
   const testID = `document-${doc.kind}`;
 
   const run = async (pick: () => Promise<PickDocumentResult>) => {
@@ -128,6 +131,14 @@ function DocumentCard({ doc, editable }: { doc: VerificationDocument; editable: 
     } finally {
       setProgress(null);
     }
+  };
+
+  // Camera: our card first; the OS prompt only after Continue (F9 pattern).
+  const takePhoto = async () => {
+    setError(null);
+    const standing = await cameraStanding();
+    if (standing === 'granted') return run(takeDocumentPhoto);
+    setPrimer(standing);
   };
 
   const busy = progress !== null;
@@ -169,7 +180,7 @@ function DocumentCard({ doc, editable }: { doc: VerificationDocument; editable: 
             size="sm"
             variant="secondary"
             disabled={busy || attach.isPending}
-            onPress={() => void run(takeDocumentPhoto)}
+            onPress={() => void takePhoto()}
             testID={`${testID}-camera`}
           />
           <Button
@@ -182,6 +193,14 @@ function DocumentCard({ doc, editable }: { doc: VerificationDocument; editable: 
           />
         </View>
       ) : null}
+      <PermissionPrimer
+        standing={primer}
+        words={copy.docs.cameraPrimer}
+        onContinue={() => void run(takeDocumentPhoto)}
+        onInstead={() => void run(chooseDocumentFile)}
+        onClose={() => setPrimer(null)}
+        testID={`${testID}-camera-primer`}
+      />
     </Card>
   );
 }

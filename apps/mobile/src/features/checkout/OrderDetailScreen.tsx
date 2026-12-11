@@ -11,6 +11,7 @@ import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
+import { InfoButton } from '@/features/guidance/InfoButton';
 
 import { chipFor, dateTime, isReady, methodWords, openPath, orderLine, phaseOf } from './order-ui';
 import { shareReceiptPdf } from './receipt-pdf';
@@ -120,12 +121,19 @@ export function OrderDetailScreen() {
           />
         ) : null}
         {phase === 'paid' && (!o.dispute || !o.dispute.open) ? (
-          <Button
-            label={disputeCopy.report.button}
-            variant="ghost"
-            onPress={() => router.push({ pathname: '/orders/[id]/report', params: { id: o.id } })}
-            testID="order-detail-report"
-          />
+          <View className="flex-row items-center gap-1">
+            <View className="flex-1">
+              <Button
+                label={disputeCopy.report.button}
+                variant="ghost"
+                onPress={() =>
+                  router.push({ pathname: '/orders/[id]/report', params: { id: o.id } })
+                }
+                testID="order-detail-report"
+              />
+            </View>
+            <InfoButton explainer="refunds" testID="order-detail-refunds-info" />
+          </View>
         ) : null}
         <Button
           label="Get help with this order"

@@ -25,17 +25,19 @@ import {
   StepProgress,
   Text,
 } from '@/components';
-import { AnnouncementCards } from '@/features/guidance/GuidanceCards';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
 import { useFeatureFlag } from '@/lib/flags';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { useOnline } from '@/lib/use-online';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { LaunchHeader } from '@/features/launch/LaunchHeader';
 import { InterestChip } from '@/features/onboarding/InterestChip';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
+import { InfoButton } from '@/features/guidance/InfoButton';
 
 import { CoverField, MainFileField, PreviewClipField } from './ContentFields';
 import { modeWords, reviewText } from './product-ui';
@@ -50,7 +52,7 @@ import {
 } from './use-product-draft';
 import { useFeePreview } from './use-fee-preview';
 import { useOwnProduct } from './use-own-product';
-import { typeOf, useProductTypes } from './use-product-types';
+import { typeOf, useProductPricing, useProductTypes } from './use-product-types';
 import { useTagSuggestions } from './use-tags';
 
 const STEPS = ['details', 'content', 'cover', 'publish'] as const;
@@ -76,7 +78,15 @@ const STEP_FOR_ERROR: Record<string, Step> = {
 
 /** Create (steps 2–5) and edit, for every product type. */
 export function ProductEditorScreen() {
-  const { id = '', step } = useLocalSearchParams<{ id: string; step?: Step }>();
+  const {
+    id = '',
+    step,
+    launch,
+  } = useLocalSearchParams<{
+    id: string;
+    step?: Step;
+    launch?: string;
+  }>();
   const product = useOwnProduct(id);
   const types = useProductTypes();
   const type = typeOf(types.data, product.data?.typeCode ?? '');
@@ -112,6 +122,7 @@ export function ProductEditorScreen() {
       product={product.data}
       type={type}
       initialStep={STEPS.includes(step as Step) ? (step as Step) : 'details'}
+      inLaunch={launch === '1'}
     />
   );
 }
@@ -120,10 +131,13 @@ function Editor({
   product,
   type,
   initialStep,
+  inLaunch,
 }: {
   product: OwnProduct;
   type: ProductTypeDef;
   initialStep: Step;
+  /** Fast path step 2 of 3: one progress header and "Finish later". */
+  inLaunch: boolean;
 }) {
   const online = useOnline();
   const draft = useProductDraft(product, online);
@@ -156,7 +170,7 @@ function Editor({
           clearLocalDraft(product.id);
           router.replace({
             pathname: '/seller/products/[id]/published',
-            params: { id: published.id },
+            params: inLaunch ? { id: published.id, launch: '1' } : { id: published.id },
           });
         },
         onError: (error) => {
@@ -213,7 +227,14 @@ function Editor({
           testID="editor-back"
         />
         <View className="flex-1 gap-1">
-          {isDraft ? (
+          {inLaunch && isDraft ? (
+            <LaunchHeader
+              step={2}
+              detail={STEP_TITLES[step]}
+              beforeLeave={() => draft.flush()}
+              testID="editor-launch"
+            />
+          ) : isDraft ? (
             <StepProgress
               step={index + 2}
               total={5}
@@ -299,14 +320,13 @@ type StepProps = { values: DraftValues; update: (patch: Partial<DraftValues>) =>
 
 // ── Step 2: details ─────────────────────────────────────────────────────────
 
-function DetailsStep({
-  values,
-  update,
-  pwywAvailable,
-}: StepProps & { pwywAvailable: boolean }) {
+function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvailable: boolean }) {
   const pwywFlag = useFeatureFlag('payWhatYouWant');
   // R1: the choice shows only while the flag is on AND the server returns `pricing`.
   const pwywOn = pwywFlag && pwywAvailable;
+  // D6: the minimum is the server's (the shared rule only until it loads).
+  const minKobo = useProductPricing().data?.minPrice.amountKobo ?? PRODUCT_MIN_PRICE_KOBO;
+  const minText = formatKobo(minKobo);
   const titleLength = values.title.trim().length;
   const descLength = values.description.trim().length;
   const kobo = parseNairaToKobo(values.priceText);
@@ -315,8 +335,8 @@ function DetailsStep({
       ? undefined
       : kobo === null
         ? 'Enter a price in naira, like 1500 or 1,500.50'
-        : kobo < PRODUCT_MIN_PRICE_KOBO
-          ? 'The minimum price is ₦100'
+        : kobo < minKobo
+          ? `The minimum price is ${minText}`
           : undefined;
 
   return (
@@ -357,7 +377,7 @@ function DetailsStep({
       <TagsField tags={values.tags} onChange={(tags) => update({ tags })} />
       {pwywOn ? (
         <>
-          <AnnouncementCards placement="product_editor" />
+          <AnnouncementCard screen="product_editor" />
           <SegmentedControl
             options={[
               { value: 'fixed', label: 'Fixed price' },
@@ -382,10 +402,15 @@ function DetailsStep({
             value={values.priceText}
             onChangeText={(priceText) => update({ priceText: priceText.replace(/[^\d.,]/g, '') })}
             error={priceError}
-            helper="Minimum ₦100"
+            helper={`Minimum ${minText}`}
             testID="product-price"
           />
-          <FeeLine priceKobo={priceError ? null : kobo} />
+          <View className="-my-3 flex-row items-center gap-1">
+            <View className="flex-1">
+              <FeeLine priceKobo={priceError ? null : kobo} />
+            </View>
+            <InfoButton explainer="fee" testID="product-fee-info" />
+          </View>
         </View>
       )}
     </View>
@@ -419,8 +444,8 @@ function PwywFields({ values, update }: StepProps) {
   return (
     <View className="gap-4" testID="product-pwyw">
       <Text className="text-body-sm text-text-muted">
-        Buyers choose how much to pay, from your minimum up. We suggest your price and preselect
-        it. Our fee is worked out on what each buyer actually pays.
+        Buyers choose how much to pay, from your minimum up. We suggest your price and preselect it.
+        Our fee is worked out on what each buyer actually pays.
       </Text>
       <Input
         label="Minimum price"
@@ -460,9 +485,9 @@ function PwywFields({ values, update }: StepProps) {
         testID="product-pwyw-learn"
       />
       <ExplainerSheet
-        explainerKey="pay_what_you_want"
-        visible={explainer}
+        id={explainer ? 'pay_what_you_want' : null}
         onClose={() => setExplainer(false)}
+        testID="product-pwyw-explainer"
       />
     </View>
   );
@@ -696,6 +721,10 @@ function PublishStep({
     product.state === 'draft' ? VISIBILITY : VISIBILITY.filter((v) => v.key !== 'draft');
   return (
     <View className="gap-5" testID="step-publish">
+      <View className="-mb-3 -mt-3 flex-row items-center justify-between">
+        <Text className="font-display text-label uppercase text-text-muted">Who can see it</Text>
+        <InfoButton explainer="visibility" className="-mr-3" testID="product-visibility-info" />
+      </View>
       <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel="Visibility">
         {options.map((v) => (
           <Pressable

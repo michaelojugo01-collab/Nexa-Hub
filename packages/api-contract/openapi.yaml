@@ -64,8 +64,6 @@ tags:
     description: R1 (K1, K2). Tips are orders of type `tip` (no product); all proposed, behind the `tips` flag.
   - name: Bundles
     description: R1 (A13). One price for several of a seller's products; all proposed, behind the `bundles` flag.
-  - name: Guidance
-    description: Announcements, the seller checklist and explainers; all proposed, server-driven.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -762,6 +760,163 @@ paths:
                 $ref: '#/components/schemas/ConsentList'
         '400':
           $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/onboarding:
+    get:
+      tags: [Me]
+      operationId: getOnboarding
+      summary: The signed-in user's onboarding state (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding). What the user told us at sign-up (intent, student, referral
+        code, first answers) and what they have seen or dismissed (cards, tips, sheets), so
+        nothing repeats on a new phone or after a reinstall. `welcome` is the Home Welcome card:
+        the server decides whether it shows and marks each item done from what it has seen
+        (a search, a follow, a product opened from Home or Discover); the app never ticks them.
+      responses:
+        '200':
+          description: The onboarding state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Onboarding'
+              example:
+                intent: buy
+                student: false
+                referralCode: null
+                answers: { firstProductType: null, category: null }
+                welcome:
+                  show: true
+                  items:
+                    - { id: search, done: true }
+                    - { id: follow_store, done: false }
+                    - { id: open_product, done: false }
+                checklist: null
+                shareTips: []
+                dismissed: []
+                seen: []
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    patch:
+      tags: [Me]
+      operationId: updateOnboarding
+      summary: Save answers and record what was dismissed or seen (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids; `restore`
+        removes dismissals (Profile → Show setup guide puts `card:checklist` back). Checklist and Welcome card items can't be set here: they come from server
+        state only. A referral code is kept even while referrals (R8) are off and applied when
+        they turn on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingUpdate'
+            example:
+              intent: sell
+              dismiss: ['card:welcome']
+      responses:
+        '200':
+          description: The state after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Onboarding'
+        '400':
+          description: VALIDATION_ERROR, or REFERRAL_CODE_INVALID (not a code we know)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/onboarding/product-ideas:
+    get:
+      tags: [Me]
+      operationId: listProductIdeas
+      summary: Product ideas for new sellers, by category (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding Phase 3). Examples for people who don't know what to sell first,
+        written for Nigeria (past-question PDFs, recipe ebooks, beat packs, CV templates...).
+        Each idea names a product type and category so "Use this idea" can preset the editor.
+        Text is the server's; the app never ships its own list.
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: A category slug. Without it, ideas from every category.
+          schema:
+            type: string
+            maxLength: 60
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of ideas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductIdeaPage'
+              example:
+                data:
+                  - id: idea_past_questions
+                    title: Past-question packs
+                    body: WAEC, JAMB or your department's past questions with worked answers, as a PDF.
+                    typeCode: A1
+                    categorySlug: education
+                nextCursor: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/explainers:
+    get:
+      tags: [Me]
+      operationId: getExplainers
+      summary: Explainers, guides, the buying trust sheet and tips, with the server's numbers (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding Phase 4). Every piece of teaching text in one document, written
+        once and reused: the concept explainers behind the "i" buttons (fee, pending vs
+        available, payouts, refunds, identity tiers, "Estimated", public vs unlisted,
+        watermarks), the Help guides, the "How buying works" sheet and the guidance tips (what,
+        where, when, for whom, behind which flag). Numbers (fee, hold days, refund window,
+        minimum payout, tier limits) are filled in by the server, so the app never states a
+        policy of its own. Public: no personal data. Cache it; `version` changes when text does.
+      security:
+        - {}
+      responses:
+        '200':
+          description: The teaching text
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Explainers'
+
+  /v1/announcements:
+    get:
+      tags: [Me]
+      operationId: listAnnouncements
+      summary: Feature announcements for release modules, by flag (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding Phase 4). One inline card per release module, shown on its screen
+        only while its feature flag is on and until dismissed (`dismiss: ['announcement:<id>']`
+        in PATCH /v1/me/onboarding). No carousels, no pop-ups.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of announcements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementPage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
@@ -7410,100 +7565,6 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
-  /v1/announcements:
-    get:
-      tags: [Guidance]
-      operationId: listAnnouncements
-      summary: Announcement cards for one place in the app (proposed)
-      x-status: proposed
-      description: |
-        PROPOSED (release modules are "a switch and an announcement", Part 4). The server
-        returns at most one card per place, only for flags that are on, never one the user
-        dismissed.
-      parameters:
-        - name: placement
-          in: query
-          required: true
-          schema:
-            $ref: '#/components/schemas/AnnouncementPlacement'
-      responses:
-        '200':
-          description: Bounded list (nextCursor is always null)
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AnnouncementPage'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-
-  /v1/announcements/{id}/dismiss:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-    post:
-      tags: [Guidance]
-      operationId: dismissAnnouncement
-      summary: Don't show this card again (proposed)
-      x-status: proposed
-      responses:
-        '204':
-          description: Dismissed
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-
-  /v1/me/seller-checklist:
-    get:
-      tags: [Guidance]
-      operationId: getSellerChecklist
-      summary: The seller's getting-started checklist (proposed)
-      x-status: proposed
-      description: |
-        PROPOSED. The server decides the items and whether each is done. Optional items
-        (release modules) appear only while their flag is on and never count towards
-        `progressLabel`.
-      responses:
-        '200':
-          description: The checklist
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/SellerChecklist'
-        '401':
-          $ref: '#/components/responses/Unauthenticated'
-        '403':
-          $ref: '#/components/responses/NotSeller'
-
-  /v1/explainers/{key}:
-    parameters:
-      - name: key
-        in: path
-        required: true
-        schema:
-          $ref: '#/components/schemas/ExplainerKey'
-    get:
-      tags: [Guidance]
-      operationId: getExplainer
-      summary: A short explainer with the server's numbers (proposed)
-      x-status: proposed
-      description: |
-        PROPOSED. Text and every number (minimums, fees, examples) are the server's. 404 when the
-        explainer's flag is off.
-      security:
-        - {}
-        - bearerAuth: []
-      responses:
-        '200':
-          description: The explainer
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Explainer'
-        '404':
-          $ref: '#/components/responses/NotFound'
-
   /admin/v1/tip-messages:
     get:
       tags: [Admin]
@@ -8454,7 +8515,7 @@ components:
 
     ProductTypePage:
       type: object
-      required: [data, nextCursor]
+      required: [data, nextCursor, pricing]
       properties:
         data:
           type: array
@@ -8462,6 +8523,16 @@ components:
             $ref: '#/components/schemas/ProductTypeDef'
         nextCursor:
           type: [string, 'null']
+        pricing:
+          type: object
+          description: Selling rules the app shows but never decides (onboarding D6).
+          required: [minPrice, feeLabel]
+          properties:
+            minPrice:
+              $ref: '#/components/schemas/Money'
+            feeLabel:
+              type: string
+              example: 5% + ₦10 per sale
 
     Tag:
       type: object
@@ -10952,6 +11023,8 @@ components:
         - review
         - level_up
         - message_received
+        - draft_waiting
+        - setup_left
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -10975,6 +11048,8 @@ components:
         review: { category: updates, channels: [push, in_app, email], locked: [], module: R11, flag: reviews }
         level_up: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: earnerLevels }
         message_received: { category: messages, channels: [push], locked: [], module: CHAT }
+        draft_waiting: { category: updates, channels: [push, in_app], locked: [], module: ONBOARDING }
+        setup_left: { category: updates, channels: [in_app], locked: [], module: ONBOARDING }
 
     NotificationTarget:
       type: object
@@ -10983,10 +11058,12 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, tip]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip]
         id:
           type: [string, 'null']
-          description: The order, dispute, earnings entry, payout, entitlement or store slug.
+          description: |
+            The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
+            (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
 
     Notification:
       type: object
@@ -12303,6 +12380,352 @@ components:
               type: boolean
             personalisation:
               type: boolean
+
+    OnboardingIntent:
+      type: string
+      enum: [buy, sell, both]
+      description: What brings the user to Nexa (asked once after sign-up, changeable later).
+
+    WelcomeItemId:
+      type: string
+      enum: [search, follow_store, open_product]
+
+    Onboarding:
+      type: object
+      required:
+        [intent, student, referralCode, answers, welcome, checklist, shareTips, dismissed, seen]
+      properties:
+        intent:
+          oneOf:
+            - $ref: '#/components/schemas/OnboardingIntent'
+            - type: 'null'
+        student:
+          type: boolean
+          description: Said "I'm a student" (for the student marketplace, R12, behind its flag).
+        referralCode:
+          type: [string, 'null']
+          description: Kept even while referrals (R8) are off.
+        answers:
+          type: object
+          required: [firstProductType, category]
+          properties:
+            firstProductType:
+              type: [string, 'null']
+              description: A product type code (GET /v1/product-types) from "What will you sell first?".
+            category:
+              type: [string, 'null']
+              description: A category slug that goes with it.
+        welcome:
+          type: object
+          required: [show, items]
+          description: The Home Welcome card. The server decides `show` and each `done`.
+          properties:
+            show:
+              type: boolean
+            items:
+              type: array
+              items:
+                type: object
+                required: [id, done]
+                properties:
+                  id:
+                    $ref: '#/components/schemas/WelcomeItemId'
+                  done:
+                    type: boolean
+        checklist:
+          description: |
+            The seller setup checklist (sellers, and people who said they want to sell). Null
+            when it doesn't apply, including for good after the seller's first payout. The
+            server decides `show` (false once dismissed), `complete` (every item done: the card shrinks) and each item's
+            `done` from server state; the app never ticks an item.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/SellerChecklist'
+        shareTips:
+          type: array
+          description: Where sharing works best, shown with Share after publishing (server text).
+          items:
+            type: string
+        dismissed:
+          type: array
+          description: Ids dismissed for good, e.g. `card:welcome`, `tip:search-filters`.
+          items:
+            type: string
+        seen:
+          type: array
+          description: One-time things already shown, e.g. `sheet:how-buying-works`.
+          items:
+            type: string
+
+    OnboardingUpdate:
+      type: object
+      properties:
+        intent:
+          $ref: '#/components/schemas/OnboardingIntent'
+        student:
+          type: boolean
+        referralCode:
+          type: [string, 'null']
+          description: 4–20 letters and digits. Null clears it.
+        answers:
+          type: object
+          properties:
+            firstProductType:
+              type: [string, 'null']
+            category:
+              type: [string, 'null']
+        dismiss:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 80
+        see:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 80
+        restore:
+          type: array
+          description: Ids to take off the dismissed or seen lists (e.g. `card:checklist`, `sheet:how-buying-works`).
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 80
+
+    ChecklistItemId:
+      type: string
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles]
+      description: |
+        `tips`, `pay_what_you_want` and `bundles` (R1, proposed) are optional items the server
+        adds only while their release flag is on; they never count towards progress.
+
+    SellerChecklist:
+      type: object
+      required: [show, complete, progressPercent, progressLabel, leftLabel, items]
+      properties:
+        show:
+          type: boolean
+        complete:
+          type: boolean
+          description: Every item is done (the card shrinks until the first payout).
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Computed by the server (the app draws the ring, no maths).
+        progressLabel:
+          type: string
+          example: 3 of 8 done
+        leftLabel:
+          type: [string, 'null']
+          description: >-
+            The coming-back nudge on the card (Phase 4, proposed), e.g. "2 steps left"; null when
+            every item is done. Written by the server: the app never counts items.
+          example: 2 steps left
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, done, limit]
+            properties:
+              id:
+                $ref: '#/components/schemas/ChecklistItemId'
+              done:
+                type: boolean
+              optional:
+                type: boolean
+                description: R1 (proposed). An optional item, left out of progress and "steps left".
+              limit:
+                description: For `verify`, the payout limit verifying raises (server's number).
+                oneOf:
+                  - type: 'null'
+                  - $ref: '#/components/schemas/Money'
+
+    ProductIdea:
+      type: object
+      required: [id, title, body, typeCode, categorySlug]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        typeCode:
+          type: string
+          description: A product type code from GET /v1/product-types.
+        categorySlug:
+          type: string
+
+    ProductIdeaPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductIdea'
+        nextCursor:
+          type: [string, 'null']
+
+    ExplainerId:
+      type: string
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees]
+      description: |
+        `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
+        while their release flag is on; their worked examples use the server's fee.
+
+    Explainer:
+      type: object
+      required: [id, title, paragraphs]
+      properties:
+        id:
+          $ref: '#/components/schemas/ExplainerId'
+        title:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
+
+    TrustPoint:
+      type: object
+      required: [id, title, body]
+      properties:
+        id:
+          type: string
+          description: pay, library, refund or help (the app picks an icon; unknown ids get a default).
+        title:
+          type: string
+        body:
+          type: string
+
+    Guide:
+      type: object
+      required: [id, title, summary, steps]
+      properties:
+        id:
+          type: string
+          description: e.g. sell_first_product, buying, payouts, refunds, verify.
+        title:
+          type: string
+        summary:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+
+    TipKind:
+      type: string
+      enum: [tooltip, spotlight, inline, dot]
+      description: Spotlight only for 1–2 critical first-time moments.
+
+    TipAudience:
+      type: string
+      enum: [buyer, seller, new, all]
+
+    Tip:
+      type: object
+      required: [id, screen, target, trigger, kind, audience, flag, text]
+      properties:
+        id:
+          type: string
+          description: Dismissed as `tip:<id>`; dismissed means never again.
+        screen:
+          type: string
+          description: The screen it belongs to (e.g. store_tab, earnings, search).
+        target:
+          type: string
+          description: The element it points at (the app's registered target name).
+        trigger:
+          type: string
+          description: When it may show (e.g. first_visit, second_visit, first_item, results_10).
+        kind:
+          $ref: '#/components/schemas/TipKind'
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/TipAudience'
+        flag:
+          type: [string, 'null']
+          description: A feature flag that must be on, or null.
+        text:
+          type: string
+          description: May contain {date}, filled by the app from the screen's own server data.
+
+    Explainers:
+      type: object
+      required: [version, explainers, trustSheet, guides, tips]
+      properties:
+        version:
+          type: string
+        explainers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Explainer'
+        trustSheet:
+          type: object
+          required: [title, points, action]
+          description: '"How buying works", shown before the first buy (seen as `sheet:how-buying-works`).'
+          properties:
+            title:
+              type: string
+            points:
+              type: array
+              items:
+                $ref: '#/components/schemas/TrustPoint'
+            action:
+              type: string
+        guides:
+          type: array
+          items:
+            $ref: '#/components/schemas/Guide'
+        tips:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tip'
+
+    Announcement:
+      type: object
+      required: [id, flag, screen, title, body, action]
+      properties:
+        id:
+          type: string
+        flag:
+          type: string
+          description: The feature flag that turns this on.
+        screen:
+          type: string
+          description: Where the card goes (e.g. home, messages, product).
+        title:
+          type: string
+        body:
+          type: string
+        action:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [label, href]
+              properties:
+                label:
+                  type: string
+                href:
+                  type: string
+                  description: An in-app path starting with "/".
+
+    AnnouncementPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Announcement'
+        nextCursor:
+          type: [string, 'null']
 
     VerificationTier:
       type: integer
@@ -14924,110 +15347,6 @@ components:
           type: string
         title:
           type: string
-
-    AnnouncementPlacement:
-      type: string
-      enum: [home, store_dashboard, product_editor, store_page]
-
-    Announcement:
-      type: object
-      required: [id, placement, title, body, actionLabel, actionTarget]
-      properties:
-        id:
-          type: string
-        placement:
-          $ref: '#/components/schemas/AnnouncementPlacement'
-        title:
-          type: string
-        body:
-          type: string
-        actionLabel:
-          type: [string, 'null']
-        actionTarget:
-          description: Where the action goes (a known in-app place; unknown ones hide the action).
-          oneOf:
-            - $ref: '#/components/schemas/GuidanceTarget'
-            - type: 'null'
-
-    AnnouncementPage:
-      type: object
-      required: [data, nextCursor]
-      properties:
-        data:
-          type: array
-          maxItems: 1
-          items:
-            $ref: '#/components/schemas/Announcement'
-        nextCursor:
-          type: 'null'
-
-    GuidanceTarget:
-      type: string
-      enum:
-        [new_product, new_bundle, tip_settings, store_page, payout_account,
-         explainer_pay_what_you_want, explainer_bundles, explainer_tips_and_fees]
-
-    SellerChecklistItem:
-      type: object
-      required: [key, title, body, done, optional, target]
-      properties:
-        key:
-          type: string
-        title:
-          type: string
-        body:
-          type: string
-        done:
-          type: boolean
-        optional:
-          type: boolean
-        target:
-          oneOf:
-            - $ref: '#/components/schemas/GuidanceTarget'
-            - type: 'null'
-
-    SellerChecklist:
-      type: object
-      required: [items, progressLabel, complete]
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/SellerChecklistItem'
-        progressLabel:
-          type: string
-          example: 2 of 3 done
-        complete:
-          type: boolean
-          description: Every required item is done (the app may fold the card away).
-
-    ExplainerKey:
-      type: string
-      enum: [pay_what_you_want, bundles, tips_and_fees]
-
-    Explainer:
-      type: object
-      required: [key, title, sections, example]
-      properties:
-        key:
-          $ref: '#/components/schemas/ExplainerKey'
-        title:
-          type: string
-        sections:
-          type: array
-          items:
-            type: object
-            required: [heading, body]
-            properties:
-              heading:
-                type: string
-              body:
-                type: string
-        example:
-          description: A worked example, every number the server's.
-          oneOf:
-            - $ref: '#/components/schemas/FeePreview'
-            - type: 'null'
 
     TipMessageStatus:
       type: string

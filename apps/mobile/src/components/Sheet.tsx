@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, useWindowDimensions, View } from 'react-native';
 import {
   GestureDetector,
@@ -12,6 +12,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { cn } from '@/lib/cn';
 import { useMotion } from '@/lib/motion/use-motion';
 import { ThemeScope } from '@/theme/ThemeProvider';
+import { blockGuidance } from '@/lib/guidance/store';
 
 import { Animated } from './internal/animated';
 import { Text } from './Text';
@@ -51,6 +52,12 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const { height: screenH } = useWindowDimensions();
   const m = useMotion();
+  // Guidance (onboarding Phase 4): no floating tip over an open sheet.
+  const sheetId = useId();
+  useEffect(() => {
+    blockGuidance(`sheet${sheetId}`, visible);
+    return () => blockGuidance(`sheet${sheetId}`, false);
+  }, [visible, sheetId]);
 
   const snaps = snapPoints?.length ? [...snapPoints].sort((a, b) => a - b) : null;
   const panelH = snaps ? (snaps[snaps.length - 1] ?? 1) * screenH : null;

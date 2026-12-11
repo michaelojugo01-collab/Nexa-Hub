@@ -1,75 +1,51 @@
-import type { ExplainerKey } from '@nexa/api-contract';
+import type { ExplainerId } from '@nexa/api-contract';
 import { View } from 'react-native';
 
-import { ErrorState, PriceText, Sheet, Skeleton, Text } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { Button, Sheet, Skeleton, Text } from '@/components';
 
-import { useExplainer } from './use-guidance';
+import { guidanceCopy as copy } from './copy';
+import { useExplainer } from './use-explainers';
 
 /**
- * A short explainer (R1: "Pay what you want", "Bundles", "Tips and fees"). Words and the
- * worked example (price, fee, what you receive) are the server's.
+ * A concept explainer ("i" button): the server's title and paragraphs in a small sheet.
+ * Written once on the server and reused everywhere the concept appears.
  */
 export function ExplainerSheet({
-  explainerKey,
-  visible,
+  id,
   onClose,
+  testID = 'explainer-sheet',
 }: {
-  explainerKey: ExplainerKey;
-  visible: boolean;
+  id: ExplainerId | null;
   onClose: () => void;
+  testID?: string;
 }) {
-  const explainer = useExplainer(explainerKey, visible);
-  const e = explainer.data;
-  const testID = `explainer-${explainerKey.replace(/_/g, '-')}`;
+  const { explainer, isPending } = useExplainer(id);
   return (
-    <Sheet visible={visible} onClose={onClose} title={e?.title} testID={testID}>
-      <View className="gap-4 pb-2">
-        {explainer.isPending ? (
-          <View className="gap-3" testID={`${testID}-loading`}>
-            <Skeleton className="h-5 w-1/2" />
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-16 w-full" />
+    <Sheet visible={!!id} onClose={onClose} title={explainer?.title} testID={testID}>
+      <View className="gap-3 pb-2">
+        {explainer ? (
+          explainer.paragraphs.map((p, i) => (
+            <Text key={i} variant="body" testID={`${testID}-p${i}`}>
+              {p}
+            </Text>
+          ))
+        ) : isPending ? (
+          <View className="gap-2" testID={`${testID}-loading`}>
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
           </View>
-        ) : !e ? (
-          <ErrorState
-            variant={isOfflineError(explainer.error) ? 'offline' : 'error'}
-            message={errorMessage(explainer.error)}
-            onRetry={() => void explainer.refetch()}
-            testID={`${testID}-error`}
-          />
         ) : (
-          <>
-            {e.sections.map((s) => (
-              <View key={s.heading} className="gap-1">
-                <Text variant="label" className="text-text">
-                  {s.heading}
-                </Text>
-                <Text className="text-body text-text-muted">{s.body}</Text>
-              </View>
-            ))}
-            {e.example ? (
-              <View className="gap-2 rounded-md bg-surface-muted p-3" testID={`${testID}-example`}>
-                <Text variant="overline" className="text-text-muted">
-                  {e.example.label}
-                </Text>
-                <ExampleRow label="They pay" kobo={e.example.price.amountKobo} />
-                <ExampleRow label="Nexa fee" kobo={e.example.fee.amountKobo} />
-                <ExampleRow label="You receive" kobo={e.example.youReceive.amountKobo} />
-              </View>
-            ) : null}
-          </>
+          <Text variant="body" className="text-text-muted" testID={`${testID}-error`}>
+            {copy.unavailable}
+          </Text>
         )}
+        <Button
+          label={copy.gotIt}
+          variant="secondary"
+          onPress={onClose}
+          testID={`${testID}-close`}
+        />
       </View>
     </Sheet>
-  );
-}
-
-function ExampleRow({ label, kobo }: { label: string; kobo: number }) {
-  return (
-    <View className="flex-row items-center justify-between">
-      <Text className="text-body-sm text-text">{label}</Text>
-      <PriceText amountKobo={kobo} size="sm" />
-    </View>
   );
 }

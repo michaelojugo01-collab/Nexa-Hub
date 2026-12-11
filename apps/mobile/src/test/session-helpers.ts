@@ -6,6 +6,7 @@ import { isApiError } from '@nexa/api-contract';
 import { MOCK_OTP_CODE } from '@nexa/mocks';
 import { useMockControl } from '@/mocks/mock-control';
 import { useAuthStore } from '@/stores/auth-store';
+import { useGuidance } from '@/lib/guidance/store';
 
 /** Signs in through the real client and mock server, exactly like the code screen does. */
 export async function signInAs(phone: string) {
@@ -38,6 +39,8 @@ export async function resetAppState() {
   const { __keychain } = require('@/lib/auth/keychain') as { __keychain: Map<string, string> };
   __keychain.clear();
   queryClient.clear();
+  useGuidance.getState().resetLocal();
+  useGuidance.setState({ targets: {}, active: null, blockers: {} });
   (
     jest.requireMock('expo-notifications') as { __notifications: { reset: () => void } }
   ).__notifications.reset();

@@ -123,6 +123,14 @@ export const copy = {
     uploadFailed: 'The upload didn’t finish. Check your connection and try again.',
     unsupported: 'Use a photo (JPEG or PNG) or a PDF.',
     cameraDenied: 'Allow camera access in Settings to take a photo, or choose a file instead.',
+    cameraPrimer: {
+      title: 'Use your camera',
+      body: 'To take a clear photo of your document. Nexa uses the camera only when you tap Take a photo. Your phone will ask next.',
+      blockedTitle: 'Camera is off for Nexa',
+      blockedBody:
+        'Turn on camera access in Settings to take a photo, or choose a photo or PDF from your files.',
+      instead: 'Choose a file instead',
+    },
     submit: 'Send for review',
     submitHelp: 'Add your government ID and proof of address to send them for review.',
     inReview: 'Your documents are with our team. We’ll notify you when they’re checked.',

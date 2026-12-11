@@ -10,6 +10,9 @@ import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { cn } from '@/lib/cn';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
+import { InfoButton } from '@/features/guidance/InfoButton';
+import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
 
 import { HideAmountsButton } from './AnalyticsScreen';
 import { TrendChart } from './charts/TrendChart';
@@ -107,6 +110,8 @@ export function MetricDetailScreen() {
   const { key = '' } = useLocalSearchParams<{ key: string }>();
   const catalogue = useMetricCatalogue();
   const def = catalogue.byKey(key);
+  const visit = useGuideScreen('analytics');
+  useTipWhen(visit, 'analytics-estimated', !!def && isEstimated(def));
   const range = useRangeQuery();
   const hidden = useHideAmounts((s) => s.hidden);
   const [bucket, setBucket] = useState<AnalyticsBucket | null>(null);
@@ -165,7 +170,18 @@ export function MetricDetailScreen() {
         <View className="gap-1" testID="metric-value">
           <View className="flex-row items-center gap-2">
             <Text className="text-sm text-text-muted">{summary.data?.range.label ?? ''}</Text>
-            {isEstimated(def) ? <Badge label="Estimated" testID="metric-estimated" /> : null}
+            {isEstimated(def) ? (
+              <>
+                <GuideTarget name="analytics-estimated">
+                  <Badge label="Estimated" testID="metric-estimated" />
+                </GuideTarget>
+                <InfoButton
+                  explainer="estimated"
+                  className="-my-3"
+                  testID="metric-estimated-info"
+                />
+              </>
+            ) : null}
           </View>
           {value ? (
             <>

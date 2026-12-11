@@ -1,3 +1,4 @@
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -98,7 +99,10 @@ export function MyBundlesScreen() {
       }
       testID="my-bundles">
       <ItemHeader title={copy.list.title} testID="my-bundles-header" />
-      <View className="px-5 py-2">{body}</View>
+      <View className="gap-4 px-5 py-2">
+        <AnnouncementCard screen="my_bundles" />
+        {body}
+      </View>
     </Screen>
   );
 }

@@ -30,6 +30,7 @@ jest.mock('@/lib/use-online', () => ({ useOnline: () => mockOnline }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args) },
+  useFocusEffect: () => {},
 }));
 
 function useMockApi(options: MockFetchOptions, home?: DiscoverHome) {

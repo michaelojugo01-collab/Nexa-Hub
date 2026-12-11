@@ -305,6 +305,108 @@ export interface paths {
     patch: operations['updateConsents'];
     trace?: never;
   };
+  '/v1/me/onboarding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The signed-in user's onboarding state (proposed)
+     * @description PROPOSED (onboarding). What the user told us at sign-up (intent, student, referral
+     *     code, first answers) and what they have seen or dismissed (cards, tips, sheets), so
+     *     nothing repeats on a new phone or after a reinstall. `welcome` is the Home Welcome card:
+     *     the server decides whether it shows and marks each item done from what it has seen
+     *     (a search, a follow, a product opened from Home or Discover); the app never ticks them.
+     */
+    get: operations['getOnboarding'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Save answers and record what was dismissed or seen (proposed)
+     * @description PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids; `restore`
+     *     removes dismissals (Profile → Show setup guide puts `card:checklist` back). Checklist and Welcome card items can't be set here: they come from server
+     *     state only. A referral code is kept even while referrals (R8) are off and applied when
+     *     they turn on.
+     */
+    patch: operations['updateOnboarding'];
+    trace?: never;
+  };
+  '/v1/onboarding/product-ideas': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Product ideas for new sellers, by category (proposed)
+     * @description PROPOSED (onboarding Phase 3). Examples for people who don't know what to sell first,
+     *     written for Nigeria (past-question PDFs, recipe ebooks, beat packs, CV templates...).
+     *     Each idea names a product type and category so "Use this idea" can preset the editor.
+     *     Text is the server's; the app never ships its own list.
+     */
+    get: operations['listProductIdeas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/explainers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Explainers, guides, the buying trust sheet and tips, with the server's numbers (proposed)
+     * @description PROPOSED (onboarding Phase 4). Every piece of teaching text in one document, written
+     *     once and reused: the concept explainers behind the "i" buttons (fee, pending vs
+     *     available, payouts, refunds, identity tiers, "Estimated", public vs unlisted,
+     *     watermarks), the Help guides, the "How buying works" sheet and the guidance tips (what,
+     *     where, when, for whom, behind which flag). Numbers (fee, hold days, refund window,
+     *     minimum payout, tier limits) are filled in by the server, so the app never states a
+     *     policy of its own. Public: no personal data. Cache it; `version` changes when text does.
+     */
+    get: operations['getExplainers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/announcements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Feature announcements for release modules, by flag (proposed)
+     * @description PROPOSED (onboarding Phase 4). One inline card per release module, shown on its screen
+     *     only while its feature flag is on and until dismissed (`dismiss: ['announcement:<id>']`
+     *     in PATCH /v1/me/onboarding). No carousels, no pop-ups.
+     */
+    get: operations['listAnnouncements'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/me/verification': {
     parameters: {
       query?: never;
@@ -4013,92 +4115,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/v1/announcements': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Announcement cards for one place in the app (proposed)
-     * @description PROPOSED (release modules are "a switch and an announcement", Part 4). The server
-     *     returns at most one card per place, only for flags that are on, never one the user
-     *     dismissed.
-     */
-    get: operations['listAnnouncements'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/announcements/{id}/dismiss': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /** Don't show this card again (proposed) */
-    post: operations['dismissAnnouncement'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/me/seller-checklist': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * The seller's getting-started checklist (proposed)
-     * @description PROPOSED. The server decides the items and whether each is done. Optional items
-     *     (release modules) appear only while their flag is on and never count towards
-     *     `progressLabel`.
-     */
-    get: operations['getSellerChecklist'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/v1/explainers/{key}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        key: components['schemas']['ExplainerKey'];
-      };
-      cookie?: never;
-    };
-    /**
-     * A short explainer with the server's numbers (proposed)
-     * @description PROPOSED. Text and every number (minimums, fees, examples) are the server's. 404 when the
-     *     explainer's flag is off.
-     */
-    get: operations['getExplainer'];
-    put?: never;
-    post?: never;
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/admin/v1/tip-messages': {
     parameters: {
       query?: never;
@@ -4627,6 +4643,12 @@ export interface components {
     ProductTypePage: {
       data: components['schemas']['ProductTypeDef'][];
       nextCursor: string | null;
+      /** @description Selling rules the app shows but never decides (onboarding D6). */
+      pricing: {
+        minPrice: components['schemas']['Money'];
+        /** @example 5% + ₦10 per sale */
+        feeLabel: string;
+      };
     };
     Tag: {
       slug: string;
@@ -5903,7 +5925,9 @@ export interface components {
       | 'drop'
       | 'review'
       | 'level_up'
-      | 'message_received';
+      | 'message_received'
+      | 'draft_waiting'
+      | 'setup_left';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -5917,8 +5941,12 @@ export interface components {
         | 'store'
         | 'inbox'
         | 'conversation'
+        | 'setup'
         | 'tip';
-      /** @description The order, dispute, earnings entry, payout, entitlement or store slug. */
+      /**
+       * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
+       *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
+       */
       id: string | null;
     };
     Notification: {
@@ -6622,6 +6650,200 @@ export interface components {
         marketing?: boolean;
         personalisation?: boolean;
       };
+    };
+    /**
+     * @description What brings the user to Nexa (asked once after sign-up, changeable later).
+     * @enum {string}
+     */
+    OnboardingIntent: 'buy' | 'sell' | 'both';
+    /** @enum {string} */
+    WelcomeItemId: 'search' | 'follow_store' | 'open_product';
+    Onboarding: {
+      intent: components['schemas']['OnboardingIntent'] | null;
+      /** @description Said "I'm a student" (for the student marketplace, R12, behind its flag). */
+      student: boolean;
+      /** @description Kept even while referrals (R8) are off. */
+      referralCode: string | null;
+      answers: {
+        /** @description A product type code (GET /v1/product-types) from "What will you sell first?". */
+        firstProductType: string | null;
+        /** @description A category slug that goes with it. */
+        category: string | null;
+      };
+      /** @description The Home Welcome card. The server decides `show` and each `done`. */
+      welcome: {
+        show: boolean;
+        items: {
+          id: components['schemas']['WelcomeItemId'];
+          done: boolean;
+        }[];
+      };
+      /**
+       * @description The seller setup checklist (sellers, and people who said they want to sell). Null
+       *     when it doesn't apply, including for good after the seller's first payout. The
+       *     server decides `show` (false once dismissed), `complete` (every item done: the card shrinks) and each item's
+       *     `done` from server state; the app never ticks an item.
+       */
+      checklist: null | components['schemas']['SellerChecklist'];
+      /** @description Where sharing works best, shown with Share after publishing (server text). */
+      shareTips: string[];
+      /** @description Ids dismissed for good, e.g. `card:welcome`, `tip:search-filters`. */
+      dismissed: string[];
+      /** @description One-time things already shown, e.g. `sheet:how-buying-works`. */
+      seen: string[];
+    };
+    OnboardingUpdate: {
+      intent?: components['schemas']['OnboardingIntent'];
+      student?: boolean;
+      /** @description 4–20 letters and digits. Null clears it. */
+      referralCode?: string | null;
+      answers?: {
+        firstProductType?: string | null;
+        category?: string | null;
+      };
+      dismiss?: string[];
+      see?: string[];
+      /** @description Ids to take off the dismissed or seen lists (e.g. `card:checklist`, `sheet:how-buying-works`). */
+      restore?: string[];
+    };
+    /**
+     * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed) are optional items the server
+     *     adds only while their release flag is on; they never count towards progress.
+     * @enum {string}
+     */
+    ChecklistItemId:
+      | 'account'
+      | 'store'
+      | 'product'
+      | 'share'
+      | 'bank'
+      | 'alerts'
+      | 'verify'
+      | 'first_sale'
+      | 'tips'
+      | 'pay_what_you_want'
+      | 'bundles';
+    SellerChecklist: {
+      show: boolean;
+      /** @description Every item is done (the card shrinks until the first payout). */
+      complete: boolean;
+      /** @description Computed by the server (the app draws the ring, no maths). */
+      progressPercent: number;
+      /** @example 3 of 8 done */
+      progressLabel: string;
+      /**
+       * @description The coming-back nudge on the card (Phase 4, proposed), e.g. "2 steps left"; null when every item is done. Written by the server: the app never counts items.
+       * @example 2 steps left
+       */
+      leftLabel: string | null;
+      items: {
+        id: components['schemas']['ChecklistItemId'];
+        done: boolean;
+        /** @description R1 (proposed). An optional item, left out of progress and "steps left". */
+        optional?: boolean;
+        /** @description For `verify`, the payout limit verifying raises (server's number). */
+        limit: null | components['schemas']['Money'];
+      }[];
+    };
+    ProductIdea: {
+      id: string;
+      title: string;
+      body: string;
+      /** @description A product type code from GET /v1/product-types. */
+      typeCode: string;
+      categorySlug: string;
+    };
+    ProductIdeaPage: {
+      data: components['schemas']['ProductIdea'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
+     *     while their release flag is on; their worked examples use the server's fee.
+     * @enum {string}
+     */
+    ExplainerId:
+      | 'fee'
+      | 'earnings_pending'
+      | 'payouts'
+      | 'refunds'
+      | 'tiers'
+      | 'estimated'
+      | 'visibility'
+      | 'watermark'
+      | 'pay_what_you_want'
+      | 'bundles'
+      | 'tips_and_fees';
+    Explainer: {
+      id: components['schemas']['ExplainerId'];
+      title: string;
+      paragraphs: string[];
+    };
+    TrustPoint: {
+      /** @description pay, library, refund or help (the app picks an icon; unknown ids get a default). */
+      id: string;
+      title: string;
+      body: string;
+    };
+    Guide: {
+      /** @description e.g. sell_first_product, buying, payouts, refunds, verify. */
+      id: string;
+      title: string;
+      summary: string;
+      steps: string[];
+    };
+    /**
+     * @description Spotlight only for 1–2 critical first-time moments.
+     * @enum {string}
+     */
+    TipKind: 'tooltip' | 'spotlight' | 'inline' | 'dot';
+    /** @enum {string} */
+    TipAudience: 'buyer' | 'seller' | 'new' | 'all';
+    Tip: {
+      /** @description Dismissed as `tip:<id>`; dismissed means never again. */
+      id: string;
+      /** @description The screen it belongs to (e.g. store_tab, earnings, search). */
+      screen: string;
+      /** @description The element it points at (the app's registered target name). */
+      target: string;
+      /** @description When it may show (e.g. first_visit, second_visit, first_item, results_10). */
+      trigger: string;
+      kind: components['schemas']['TipKind'];
+      audience: components['schemas']['TipAudience'][];
+      /** @description A feature flag that must be on, or null. */
+      flag: string | null;
+      /** @description May contain {date}, filled by the app from the screen's own server data. */
+      text: string;
+    };
+    Explainers: {
+      version: string;
+      explainers: components['schemas']['Explainer'][];
+      /** @description "How buying works", shown before the first buy (seen as `sheet:how-buying-works`). */
+      trustSheet: {
+        title: string;
+        points: components['schemas']['TrustPoint'][];
+        action: string;
+      };
+      guides: components['schemas']['Guide'][];
+      tips: components['schemas']['Tip'][];
+    };
+    Announcement: {
+      id: string;
+      /** @description The feature flag that turns this on. */
+      flag: string;
+      /** @description Where the card goes (e.g. home, messages, product). */
+      screen: string;
+      title: string;
+      body: string;
+      action: null | {
+        label: string;
+        /** @description An in-app path starting with "/". */
+        href: string;
+      };
+    };
+    AnnouncementPage: {
+      data: components['schemas']['Announcement'][];
+      nextCursor: string | null;
     };
     /** @enum {integer} */
     VerificationTier: 0 | 1 | 2;
@@ -7953,58 +8175,6 @@ export interface components {
       title: string;
     };
     /** @enum {string} */
-    AnnouncementPlacement: 'home' | 'store_dashboard' | 'product_editor' | 'store_page';
-    Announcement: {
-      id: string;
-      placement: components['schemas']['AnnouncementPlacement'];
-      title: string;
-      body: string;
-      actionLabel: string | null;
-      /** @description Where the action goes (a known in-app place; unknown ones hide the action). */
-      actionTarget: components['schemas']['GuidanceTarget'] | null;
-    };
-    AnnouncementPage: {
-      data: components['schemas']['Announcement'][];
-      nextCursor: null;
-    };
-    /** @enum {string} */
-    GuidanceTarget:
-      | 'new_product'
-      | 'new_bundle'
-      | 'tip_settings'
-      | 'store_page'
-      | 'payout_account'
-      | 'explainer_pay_what_you_want'
-      | 'explainer_bundles'
-      | 'explainer_tips_and_fees';
-    SellerChecklistItem: {
-      key: string;
-      title: string;
-      body: string;
-      done: boolean;
-      optional: boolean;
-      target: components['schemas']['GuidanceTarget'] | null;
-    };
-    SellerChecklist: {
-      items: components['schemas']['SellerChecklistItem'][];
-      /** @example 2 of 3 done */
-      progressLabel: string;
-      /** @description Every required item is done (the app may fold the card away). */
-      complete: boolean;
-    };
-    /** @enum {string} */
-    ExplainerKey: 'pay_what_you_want' | 'bundles' | 'tips_and_fees';
-    Explainer: {
-      key: components['schemas']['ExplainerKey'];
-      title: string;
-      sections: {
-        heading: string;
-        body: string;
-      }[];
-      /** @description A worked example, every number the server's. */
-      example: components['schemas']['FeePreview'] | null;
-    };
-    /** @enum {string} */
     TipMessageStatus: 'open' | 'hidden' | 'kept';
     AdminTipMessage: {
       id: string;
@@ -9208,6 +9378,187 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getOnboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The onboarding state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "intent": "buy",
+           *       "student": false,
+           *       "referralCode": null,
+           *       "answers": {
+           *         "firstProductType": null,
+           *         "category": null
+           *       },
+           *       "welcome": {
+           *         "show": true,
+           *         "items": [
+           *           {
+           *             "id": "search",
+           *             "done": true
+           *           },
+           *           {
+           *             "id": "follow_store",
+           *             "done": false
+           *           },
+           *           {
+           *             "id": "open_product",
+           *             "done": false
+           *           }
+           *         ]
+           *       },
+           *       "checklist": null,
+           *       "shareTips": [],
+           *       "dismissed": [],
+           *       "seen": []
+           *     }
+           */
+          'application/json': components['schemas']['Onboarding'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateOnboarding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "intent": "sell",
+         *       "dismiss": [
+         *         "card:welcome"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['OnboardingUpdate'];
+      };
+    };
+    responses: {
+      /** @description The state after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Onboarding'];
+        };
+      };
+      /** @description VALIDATION_ERROR, or REFERRAL_CODE_INVALID (not a code we know) */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listProductIdeas: {
+    parameters: {
+      query?: {
+        /** @description A category slug. Without it, ideas from every category. */
+        category?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of ideas */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "idea_past_questions",
+           *           "title": "Past-question packs",
+           *           "body": "WAEC, JAMB or your department's past questions with worked answers, as a PDF.",
+           *           "typeCode": "A1",
+           *           "categorySlug": "education"
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['ProductIdeaPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getExplainers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The teaching text */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Explainers'];
+        };
+      };
+    };
+  };
+  listAnnouncements: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of announcements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementPage'];
+        };
+      };
       401: components['responses']['Unauthenticated'];
     };
   };
@@ -15502,95 +15853,6 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['OwnBundle'];
-        };
-      };
-      404: components['responses']['NotFound'];
-    };
-  };
-  listAnnouncements: {
-    parameters: {
-      query: {
-        placement: components['schemas']['AnnouncementPlacement'];
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Bounded list (nextCursor is always null) */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['AnnouncementPage'];
-        };
-      };
-      401: components['responses']['Unauthenticated'];
-    };
-  };
-  dismissAnnouncement: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Dismissed */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      401: components['responses']['Unauthenticated'];
-    };
-  };
-  getSellerChecklist: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The checklist */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['SellerChecklist'];
-        };
-      };
-      401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
-    };
-  };
-  getExplainer: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        key: components['schemas']['ExplainerKey'];
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The explainer */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['Explainer'];
         };
       };
       404: components['responses']['NotFound'];

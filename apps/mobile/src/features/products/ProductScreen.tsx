@@ -10,7 +10,9 @@ import { parseSource } from '@/lib/events/source';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
-import { useReturnTo } from '@/features/stores/return-to';
+import { promptSignUp } from '@/features/guest/sign-up-prompt';
+import { TrustSheet } from '@/features/guidance/TrustSheet';
+import { useTrustGate } from '@/features/guidance/use-trust-gate';
 import { useAuthStore } from '@/stores/auth-store';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
@@ -34,6 +36,9 @@ export function ProductScreen() {
   const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
 
   const [buying, setBuying] = useState(false);
+  // "How buying works" before the first buy (onboarding Phase 4), then straight to the buy sheet.
+  const [trusting, setTrusting] = useState(false);
+  const trust = useTrustGate();
   const { refetch } = query;
 
   // F11: one product view per product per visit (the server drops the seller's own views).
@@ -64,17 +69,25 @@ export function ProductScreen() {
     !!viewer &&
     !viewer.owned &&
     !viewer.isOwnProduct &&
-    !autoDismissed;
+    !autoDismissed &&
+    trust.ready;
 
   function buy(productId: string) {
     track('buy_tapped', { productId });
     if (!signedIn) {
-      useReturnTo.getState().set(`/product/${store}/${slug}?buy=1`);
-      router.push('/welcome');
+      // Looking around: sign up, then straight back to this product's buy sheet.
+      promptSignUp('buy', `/product/${store}/${slug}?buy=1`);
       return;
     }
-    setBuying(true);
+    if (trust.needed) setTrusting(true);
+    else setBuying(true);
   }
+
+  const continueToBuy = () => {
+    trust.markSeen();
+    setTrusting(false);
+    setBuying(true);
+  };
 
   let body;
   if (query.isPending) {
@@ -183,8 +196,20 @@ export function ProductScreen() {
     <LinkScreenFrame testID="product-screen">
       {body}
       {query.data && signedIn ? (
+        <TrustSheet
+          visible={trusting || (autoBuy && trust.needed)}
+          onContinue={continueToBuy}
+          onClose={() => {
+            // Closing counts as seen (shown once); the buy is cancelled.
+            trust.markSeen();
+            setTrusting(false);
+            setAutoDismissed(true);
+          }}
+        />
+      ) : null}
+      {query.data && signedIn ? (
         <BuySheet
-          visible={buying || autoBuy}
+          visible={(buying || autoBuy) && !trusting && !(autoBuy && trust.needed)}
           onClose={() => {
             setBuying(false);
             setAutoDismissed(true);

@@ -128,14 +128,6 @@ export type BundleUpdate = Schemas['BundleUpdate'];
 export type BundleCandidate = Schemas['BundleCandidate'];
 export type BundleCandidatePage = Schemas['BundleCandidatePage'];
 export type LibraryBundleGroup = Schemas['LibraryBundleGroup'];
-export type AnnouncementPlacement = Schemas['AnnouncementPlacement'];
-export type Announcement = Schemas['Announcement'];
-export type AnnouncementPage = Schemas['AnnouncementPage'];
-export type GuidanceTarget = Schemas['GuidanceTarget'];
-export type SellerChecklist = Schemas['SellerChecklist'];
-export type SellerChecklistItem = Schemas['SellerChecklistItem'];
-export type ExplainerKey = Schemas['ExplainerKey'];
-export type Explainer = Schemas['Explainer'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
@@ -271,6 +263,24 @@ export type ConsentKey = Schemas['ConsentKey'];
 export type Consent = Schemas['Consent'];
 export type ConsentList = Schemas['ConsentList'];
 export type ConsentUpdate = Schemas['ConsentUpdate'];
+export type Onboarding = Schemas['Onboarding'];
+export type OnboardingUpdate = Schemas['OnboardingUpdate'];
+export type OnboardingIntent = Schemas['OnboardingIntent'];
+export type WelcomeItemId = Schemas['WelcomeItemId'];
+export type ChecklistItemId = Schemas['ChecklistItemId'];
+export type SellerChecklist = Schemas['SellerChecklist'];
+export type ProductIdea = Schemas['ProductIdea'];
+export type ProductIdeaPage = Schemas['ProductIdeaPage'];
+export type ExplainerId = Schemas['ExplainerId'];
+export type Explainer = Schemas['Explainer'];
+export type Explainers = Schemas['Explainers'];
+export type Guide = Schemas['Guide'];
+export type Tip = Schemas['Tip'];
+export type TipKind = Schemas['TipKind'];
+export type TipAudience = Schemas['TipAudience'];
+export type Announcement = Schemas['Announcement'];
+export type AnnouncementPage = Schemas['AnnouncementPage'];
+export type ProductTypePage = Schemas['ProductTypePage'];
 export type VerificationTier = Schemas['VerificationTier'];
 export type Tier1Status = Schemas['Tier1Status'];
 export type VerificationDocumentKind = Schemas['VerificationDocumentKind'];
@@ -534,6 +544,17 @@ export function createApiClient(options: ApiClientOptions) {
     getConsents: () => request<ConsentList>('GET', '/v1/me/consents'),
     updateConsents: (body: ConsentUpdate) =>
       request<ConsentList>('PATCH', '/v1/me/consents', { body }),
+    /** Onboarding state (proposed). */
+    getOnboarding: () => request<Onboarding>('GET', '/v1/me/onboarding'),
+    updateOnboarding: (body: OnboardingUpdate) =>
+      request<Onboarding>('PATCH', '/v1/me/onboarding', { body }),
+    /** Product ideas for new sellers (proposed). */
+    listProductIdeas: (query: { category?: string; cursor?: string; limit?: number } = {}) =>
+      request<ProductIdeaPage>('GET', '/v1/onboarding/product-ideas', { query }),
+    // Teaching text (onboarding Phase 4, proposed): explainers, guides, trust sheet, tips.
+    getExplainers: () => request<Explainers>('GET', '/v1/explainers'),
+    listAnnouncements: (query: { cursor?: string; limit?: number } = {}) =>
+      request<AnnouncementPage>('GET', '/v1/announcements', { query }),
 
     // Verification (F13, proposed). The server decides tiers, limits and results.
     getVerification: () => request<Verification>('GET', '/v1/me/verification'),
@@ -599,8 +620,7 @@ export function createApiClient(options: ApiClientOptions) {
       request<SitemapPage>('GET', '/v1/sitemap', { query }),
 
     // Products (F4)
-    listProductTypes: () =>
-      request<{ data: ProductTypeDef[]; nextCursor: string | null }>('GET', '/v1/product-types'),
+    listProductTypes: () => request<ProductTypePage>('GET', '/v1/product-types'),
     listTags: (q = '', limit = 10) =>
       request<{ data: Tag[]; nextCursor: string | null }>('GET', '/v1/tags', {
         query: { q: q || undefined, limit },
@@ -799,15 +819,6 @@ export function createApiClient(options: ApiClientOptions) {
       request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/publish`),
     unpublishBundle: (id: string) =>
       request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/unpublish`),
-
-    // Guidance (proposed): announcements, the seller checklist, explainers. All server-driven.
-    listAnnouncements: (placement: AnnouncementPlacement) =>
-      request<AnnouncementPage>('GET', '/v1/announcements', { query: { placement } }),
-    dismissAnnouncement: (id: string) =>
-      request<void>('POST', `/v1/announcements/${encodeURIComponent(id)}/dismiss`),
-    getSellerChecklist: () => request<SellerChecklist>('GET', '/v1/me/seller-checklist'),
-    getExplainer: (key: ExplainerKey) =>
-      request<Explainer>('GET', `/v1/explainers/${encodeURIComponent(key)}`),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

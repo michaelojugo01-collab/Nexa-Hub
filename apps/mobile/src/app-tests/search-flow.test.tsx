@@ -6,6 +6,7 @@ import { useRecentSearches } from '@/features/search/recent-searches';
 import { api, mockServer } from '@/lib/api/client';
 import { setAnalyticsSender } from '@/lib/analytics';
 import { useMockControl } from '@/mocks/mock-control';
+import { useReturnTo } from '@/features/stores/return-to';
 import { useAuthStore } from '@/stores/auth-store';
 import { resetAppState } from '@/test/session-helpers';
 
@@ -235,12 +236,13 @@ describe('search', () => {
     expect(screen.getByTestId('search-products-error-retry')).toBeOnTheScreen();
   });
 
-  it('shows stores with Follow, and asks signed-out visitors to sign in first', async () => {
+  it('shows stores with Follow, and asks signed-out visitors to sign up first', async () => {
     await open('/search?q=jollof&kind=stores');
     const row = await screen.findByTestId('search-stores-store-jollofacademy');
     expect(row).toHaveTextContent(/Jollof Academy/);
     await fireEvent.press(screen.getByTestId('search-stores-store-jollofacademy-follow'));
-    await waitFor(() => expect(screen.getByTestId('welcome-screen')).toBeOnTheScreen());
+    expect(await screen.findByTestId('sign-up-prompt-create')).toBeOnTheScreen();
+    expect(useReturnTo.getState().path).toBe('/store/jollofacademy?follow=1');
   });
 
   it('never lists private stores', async () => {

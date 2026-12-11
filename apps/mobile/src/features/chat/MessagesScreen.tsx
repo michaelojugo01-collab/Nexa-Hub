@@ -25,6 +25,9 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useDotTip } from '@/features/guidance/guide';
+import { TipCard } from '@/features/guidance/InlineTip';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 
 import { copy } from './copy';
 import { listTime } from './chat-ui';
@@ -32,6 +35,8 @@ import { refreshChat, useConversations } from './use-chat';
 
 /** Messages tab: one-to-one chats, and message requests from people you haven't talked to. */
 export function MessagesScreen() {
+  // The Messages tab's "New" dot: its card here says what the tab is; closing it ends both.
+  const intro = useDotTip('messages-tab');
   const online = useOnline();
   const [folder, setFolder] = useState<'chats' | 'requests'>('chats');
   const list = useConversations(folder);
@@ -78,6 +83,8 @@ export function MessagesScreen() {
         icon={folder === 'chats' ? 'chatbubbles-outline' : 'mail-unread-outline'}
         title={folder === 'chats' ? copy.tab.emptyTitle : copy.tab.requestsEmptyTitle}
         description={folder === 'chats' ? copy.tab.emptyBody : copy.tab.requestsEmptyBody}
+        actionLabel={folder === 'chats' ? copy.tab.emptyAction : undefined}
+        onAction={folder === 'chats' ? () => router.push('/discover') : undefined}
         testID="messages-empty"
       />
     );
@@ -89,6 +96,11 @@ export function MessagesScreen() {
         <Text accessibilityRole="header" className="text-2xl font-display text-text">
           {copy.tab.title}
         </Text>
+        {intro.show ? (
+          <TipCard text={intro.text} onDismiss={intro.dismiss} testID="messages-intro-tip" />
+        ) : (
+          <AnnouncementCard screen="messages" />
+        )}
         <View className="flex-row gap-2" accessibilityRole="tablist">
           {(['chats', 'requests'] as const).map((f) => (
             <Pressable

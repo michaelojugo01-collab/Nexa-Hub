@@ -8,7 +8,7 @@ export const copy = {
     payouts: { title: 'Payouts', body: 'Money sent to your bank' },
     disputes: { title: 'Refunds and disputes', body: 'Refund requests and their outcome' },
     security: { title: 'Security', body: 'New sign-ins and bank account changes' },
-    updates: { title: 'Updates', body: 'Posts, reviews and levels' },
+    updates: { title: 'Updates', body: 'Setup reminders, posts, reviews and levels' },
     messages: { title: 'Messages', body: 'New chat messages' },
   } satisfies Record<NotificationCategory, { title: string; body: string }>,
   channels: {
@@ -39,6 +39,10 @@ export const copy = {
     },
     first_sale: {
       title: 'Know the moment you make a sale',
+      body: 'Get a notification for every sale and when your payout is on its way.',
+    },
+    sale_alerts: {
+      title: 'Turn on sale alerts',
       body: 'Get a notification for every sale and when your payout is on its way.',
     },
     yes: 'Turn on notifications',

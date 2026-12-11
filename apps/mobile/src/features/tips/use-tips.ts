@@ -51,7 +51,7 @@ export function useUpdateMyTipSettings() {
     onSuccess: (settings) => {
       queryClient.setQueryData(queryKeys.myTipSettings, settings);
       void queryClient.invalidateQueries({ queryKey: ['tips', 'store'] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.sellerChecklist });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.onboarding });
     },
   });
 }

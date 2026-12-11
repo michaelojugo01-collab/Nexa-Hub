@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { spacing } from '@nexa/ui';
 
-import { Appear, EmptyState, ErrorState, RefreshControl, Screen, Text } from '@/components';
+import { Appear, Button, EmptyState, ErrorState, RefreshControl, Screen, Text } from '@/components';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openProduct, openStore } from '@/features/discover/navigation';
@@ -14,6 +14,8 @@ import { SectionHeader } from '@/features/discover/SectionHeader';
 import { StoreRail } from '@/features/discover/StoreRail';
 import { LibraryShortcut } from '@/features/library/LibraryShortcut';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { startAuth } from '@/features/auth/start-auth';
+import { guestCopy } from '@/features/guest/copy';
 import { isSeller } from '@/features/profile/is-seller';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
@@ -26,8 +28,12 @@ import { toast } from '@/stores/toast-store';
 import { isHomeEmpty, toHomeRows, type HomeRow } from './home-items';
 import { HomeSkeleton } from './HomeSkeleton';
 import { SellerStrip } from './SellerStrip';
+import { WelcomeCard } from './WelcomeCard';
+import { SetupChecklist } from '@/features/launch/SetupChecklist';
 
 function Header() {
+  // Looking around signed out: a way in instead of the notifications bell.
+  const signedIn = useAuthStore((s) => s.status === 'signedIn');
   return (
     <View className="flex-row items-center px-5 pb-2 pt-4">
       <View className="flex-1">
@@ -36,7 +42,17 @@ function Header() {
         </Text>
         <Text className="text-sm text-text-muted">Discover Nigerian creators and sellers</Text>
       </View>
-      <NotificationBell />
+      {signedIn ? (
+        <NotificationBell />
+      ) : (
+        <Button
+          label={guestCopy.home.signIn}
+          variant="secondary"
+          size="sm"
+          onPress={() => startAuth('signin')}
+          testID="home-guest-sign-in"
+        />
+      )}
     </View>
   );
 }
@@ -125,6 +141,7 @@ function HomeRowView({ row }: { row: HomeRow }) {
 export function HomeScreen() {
   const online = useOnline();
   const seller = useAuthStore((s) => isSeller(s.user));
+  const signedIn = useAuthStore((s) => s.status === 'signedIn');
   const { data, error, isPending, isError, refetch, isRefetching } = useDiscoverHome();
   const entrance = useEntrance(data !== undefined);
   const [pulling, setPulling] = useState(false);
@@ -148,6 +165,8 @@ export function HomeScreen() {
       <SearchBarButton testID="home-search" />
       {!online && data ? <OfflineBanner /> : null}
       <DeletionBanner />
+      {signedIn ? <SetupChecklist testID="home-checklist" /> : null}
+      {signedIn ? <WelcomeCard /> : null}
       {seller ? <SellerStrip /> : null}
       <LibraryShortcut />
       {seller && rows.length ? (

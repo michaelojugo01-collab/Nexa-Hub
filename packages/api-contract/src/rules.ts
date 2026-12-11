@@ -230,6 +230,9 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   },
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
+  // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.
+  draft_waiting: { category: 'updates', channels: ['push', 'in_app'], locked: [], module: 'ONBOARDING' },
+  setup_left: { category: 'updates', channels: ['in_app'], locked: [], module: 'ONBOARDING' },
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [

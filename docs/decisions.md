@@ -2,6 +2,29 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-11 — R1 merged with Onboarding: one guidance system
+
+Onboarding Phase 4 (on the default branch) and R1 both added announcements, explainers and a
+seller checklist, with the same endpoint and schema names. Merged into **one system, the
+Onboarding one**; R1's separate guidance endpoints are dropped:
+`GET /v1/announcements?placement=`, `POST /v1/announcements/{id}/dismiss`,
+`GET /v1/me/seller-checklist`, `GET /v1/explainers/{key}` (and their schemas, the Guidance
+tag and the guidance mock server).
+
+- **Announcements**: R1's cards are entries in Onboarding's list (`ann-tips` on the Store tab,
+  now pointing at Tips settings; `ann-bundles` on My bundles; `ann-pwyw` in the product
+  editor's price step), shown only while their flag is on and dismissed through
+  `PATCH /v1/me/onboarding`.
+- **Explainers**: `pay_what_you_want`, `bundles` and `tips_and_fees` join `GET /v1/explainers`
+  only while their flag is on (the document's `version` changes with them). The worked example
+  is now one server-written sentence ("For someone paying ₦1,500, our fee is ₦85 and you
+  receive ₦1,415") instead of a table.
+- **Checklist**: `tips`, `pay_what_you_want` and `bundles` are optional items in Onboarding's
+  seller checklist, added only while their flag is on, marked `optional: true` and left out of
+  the progress and "steps left" (proposed).
+- The product editor keeps both: Onboarding's server minimum and fee "i" button, and R1's
+  Fixed / Pay what you want choice.
+
 ## 2026-12-11 — R1 front ends: app, public web, admin panel
 
 Built on the R1 contract and mock server below, still dark behind `tips`, `payWhatYouWant` and
@@ -91,6 +114,211 @@ Defaults (not final; owner to decide):
 12. **Guidance**: one announcement card per flag (sellers only, dismissible), optional seller
     checklist items ("Add a tip button", "Try pay what you want", "Make your first bundle")
     only while the flag is on, explainers with server-worked examples.
+## 2026-12-11 — Onboarding Phase 4: buyer trust, tips and help
+
+Built (awaiting the owner's review). All endpoints are **proposed** (`x-status: proposed`):
+`GET /v1/explainers` (public), `GET /v1/announcements`, and the existing
+`GET/PATCH /v1/me/onboarding`. No others.
+
+1. **"How buying works" sheet** before a person's first Buy (also when they come back from
+   sign-up with `?buy=1`). The text and the refund window come from `/v1/explainers`
+   (`trustSheet`). "Got it, continue" goes straight to the buy sheet. Seen state is
+   `seen: ['sheet:how-buying-works']` on the server, so a new phone doesn't repeat it. It can
+   be read again from Help.
+2. **Concept explainers**: one `InfoButton` ("i") opens one `ExplainerSheet` with the server's
+   words and numbers. There are 8 explainers: fee, pending and available, payouts, refunds,
+   tiers, Estimated, visibility, watermark. They sit on Earnings (3), the product editor
+   (fee, who can see it), order detail, the verification hub, a metric's detail, the PDF
+   reader and a file item.
+3. **Guidance system** (`lib/guidance/rules.ts` decides, `lib/guidance/store.ts` holds the
+   state, and `features/guidance` draws it), with no library:
+   - Kinds: tooltip, spotlight, inline card and dot. The tips are server data (id, screen,
+     target, trigger, kind, audience, flag, text).
+   - Limits: 1 tip per screen visit and 2 per session. **Proposed: 60 s between tips.**
+     A tip waits 600 ms for the screen to settle.
+   - A floating tip never covers a sheet, toast or keyboard. No tip of any kind shows during
+     sign-in, OTP, onboarding questions, checkout, payment status or identity verification.
+   - Dismissed means never again: saved on the server, cached on the phone.
+   - Any touch closes a tooltip. A spotlight dims the rest of the screen until "Got it".
+   - Accessibility: the tip is announced, focus moves to it and back to its target, and it
+     has a dismiss button. Reduce Motion gets a fade only, and the text grows with the
+     phone's text size.
+   - Sheets register themselves (`blockGuidance`).
+   - Spotlight is used for 2 moments only: the first product and pending money.
+4. **The 10 tips** of `docs/design/onboarding.md` §4c, with three changes:
+   - `share-whatsapp-status` is an **inline card** inside the Share sheet. A floating tip may
+     never cover a sheet.
+   - The library tip no longer promises offline reading.
+   - The pending tip says "Tap the i to see how it works" instead of opening the explainer
+     for the person.
+
+   People in the fixtures have every tip dismissed and the buying sheet seen (they are "past
+   onboarding"). Help → Replay tips brings the tips back.
+
+5. **Permission soft-asks**:
+   - **Camera (identity documents):** our card first ("Use your camera … Your phone will ask
+     next"), and the OS prompt only after Continue. Once the OS won't ask again: Open
+     Settings, or "Choose a file instead". The component is `PermissionPrimer`, the same
+     pattern as F9's push card.
+   - **Photos: no soft-ask.** Store images, covers and the avatar use the system photo picker
+     (iOS 14+, Android's photo picker), which asks for **no permission**. A card would only
+     add a tap. This would change if we ever read the whole photo library.
+   - Push is unchanged (F9).
+6. **Empty states**: Library, Earnings, Orders, Analytics and Search already said what will
+   appear and gave one next action. Messages gains one: "Find a store" → Discover.
+   **Following has no screen of its own.** It is a Home section that the server leaves out
+   when it's empty, so there was nothing to change.
+7. **Announcements**: `AnnouncementCard` shows at most one card per screen. It shows only
+   while the announcement's flag is on, and closing it is saved as `announcement:<id>`.
+   Mock list:
+   - tips (Store tab);
+   - memberships (Messages);
+   - leaderboards and the student marketplace (Discover).
+
+   No carousels.
+
+8. **Help and tips** (Profile → Help and tips, `/account/help`):
+   - the 5 guides from the server (How buying works opens the trust sheet with "Close");
+   - Replay tips;
+   - Show setup guide (when it was hidden);
+   - Contact support (**placeholder**, disabled, "Coming soon").
+9. **Coming back**:
+   - The checklist card shows the server's `leftLabel` ("2 steps left", null when done). The
+     app never counts.
+   - Two lifecycle events are in the F9 catalogue (mocked):
+     - `draft_waiting` (push + inbox, at most twice: "Your draft is almost ready", then "Your
+       store is one step from selling");
+     - `setup_left` (inbox only, a seller with no store).
+   - Both are in category "updates", which people can switch off. Never SMS. They are
+     notification target `setup`.
+   - The real worker runs them on day 1/3 and day 2. In the mock they run from Dev settings
+     → "Run nudges now".
+   - `PATCH restore` now also clears seen sheets (Dev settings → "Reset tips on this phone").
+
+Deferred: the `explainer_opened` event (Phase 5, with the other measurements).
+
+**Copy for the owner to approve** (app-owned words; all policy text comes from the server):
+
+- Messages empty: "Your chats with sellers and buyers show up here. Start one from a store, a
+  product or someone's profile." with the action "Find a store".
+- Camera card: "Use your camera" / "To take a clear photo of your document. Nexa uses the
+  camera only when you tap Take a photo. Your phone will ask next." Blocked: "Camera is off
+  for Nexa" / "Turn on camera access in Settings to take a photo, or choose a photo or PDF
+  from your files."
+- Help: "Help and tips", "Replay tips: See the short tips again as you use the app",
+  "Contact support: Coming soon. For now, report a problem from the order."
+- Tip and explainer texts: `packages/mocks/src/onboarding/explainers.ts` (server data).
+
+**Test note (not new in Phase 4).** A Jest file whose test has rendered Home doesn't exit on
+its own. It was checked on the commit before Phase 4. The Phase 4 tests run with
+`--forceExit`, one file per process. This is worth fixing separately: it slows the parallel
+runs.
+
+## 2026-12-11 — Onboarding Phase 3: seller fast path and setup checklist
+
+Built (awaiting the owner's review):
+
+1. **"Launch your store in 5 minutes"** (`/seller/launch`): one question, "What will you sell
+   first?", with the product types as tiles (grouped as F4 groups them) and **Need ideas?**.
+   A buyer who picks a tile accepts the seller agreement in the same sheet (F13), then carries
+   on. Answers go to `PATCH /v1/me/onboarding` (`answers.firstProductType`, `answers.category`).
+2. **One progress header** (`LaunchHeader`, `StepProgress`): Step 1 of 3 Your store → Step 2
+   Your first product → Step 3 Share, with **Finish later** on steps 1–2 (the F4 draft is
+   flushed first; lands on Home, where the checklist shows the next step).
+3. **Store setup is one screen (D2)**: name prefilled from the person's name, link from the
+   name, category from what they'll sell; bio optional; photos moved to Edit store and the
+   checklist. Outside the fast path the same screen publishes and shows the F2 success.
+4. **First product preset**: the draft is created with the chosen type and category, and the
+   editor opens on Details (type picker skipped).
+5. **Product ideas** come from `GET /v1/onboarding/product-ideas` (16 Nigerian examples in the
+   mock: past questions, recipe ebooks, beat packs, CV and business templates, Lightroom
+   presets, short video courses…); tapping one presets the type and category.
+6. **After publishing**: the existing `SuccessMark` moment, then Step 3 Share with the
+   server's `shareTips` ("Post it on your WhatsApp status…") and **Done** → Home.
+7. **Setup checklist card** (`SetupChecklist`) at the top of Home, on the Store tab (with or
+   without a store) and back via Profile → **Show setup guide**. Eight items from the server
+   (`checklist.items`), already 1 of 8 (the account), the server's `progressLabel` and
+   `progressPercent` in a `ProgressRing` (primary arc, 3:1 on the card), the next three steps with one line of why and
+   one button each ("Show all steps" for the rest), a single chrome sweep when progress grows
+   (none with Reduce Motion). Items tick themselves from server state, never by tapping.
+   Sale alerts uses the F9 soft ask (our card, then the OS prompt only after Yes); Verify shows
+   the server's next limit. The card shows "Your store is all set" when complete; after the first payout the
+   server returns no checklist at all (card and Profile row gone for good). Hide sends `dismiss: ['card:checklist']`; Profile
+   sends `restore`. When the checklist shows, the welcome card doesn't (one card at a time).
+8. **Become a seller** (Store tab, Profile → Start selling, the username step for sellers) now
+   opens the same fast path; the old standalone sheet is only the agreement step inside it.
+9. **D6 done**: the fee line and the minimum price come from `GET /v1/product-types`
+   (`pricing.feeLabel`, `pricing.minPrice`); the app's constant is only a fallback while loading.
+
+Taps (counted by the screenshot script on web, not timed on a phone): Welcome → step 2 (the
+editor, type and category preset) is 13 taps, plus typing the number, the code and the name.
+The rest is the product itself (title, price, file) and Publish, about 6–8 more: ≈ 20 in all,
+as estimated in Phase 1 (target: sign-up to first published product under 5 minutes; still to
+be timed on real phones). Screenshots: `docs/screenshots/onboarding-p3/`.
+
+Deviation from the brief: the store is created (and public) at step 1 rather than going live
+together with the first product, because F2 publishes a store on create. An empty store shows
+the existing empty state. Changing this needs a "draft store" state on the server.
+
+Endpoints and fields (**proposed**): `GET /v1/onboarding/product-ideas` (`category`, cursor);
+`Onboarding.checklist` (`SellerChecklist`: `show`, `complete`, `progressPercent`,
+`progressLabel`, `items[{ id, done, limit }]`), `Onboarding.shareTips`,
+`OnboardingUpdate.restore`; `ProductTypePage.pricing` (`minPrice`, `feeLabel`). Mock rules
+(placeholders until the backend): store = the seller owns one; product = a live product;
+share = a `share_tapped` event; bank = a payout account; alerts = a registered device;
+verify = tier ≥ 1; first sale = any sale; `checklist: null` after the first paid payout. Fixture sellers
+have the checklist dismissed.
+
+Copy for the owner (all in `features/launch/copy.ts`, change freely): "Launch your store in 5
+minutes"; "What will you sell first?" / "Pick the closest one. You can sell other things
+later."; "Need ideas?"; "Finish later" / "Saved. Pick up where you stopped from the setup guide
+on Home."; checklist whys: "Your shop window and your link.", "Something to sell.", "Most first
+sales come from your own contacts.", "So we can pay out what you earn.", "Know the moment you
+sell.", "Raise your payout limit above {limit}.", "Share again: it's the fastest way.";
+"Your store is all set" / "Everything's done. Your first payout is next."
+
+## 2026-12-10 — Onboarding Phase 2: first run (signed out → signed in)
+
+The owner approved D1–D7. Built:
+
+1. **Welcome**: three actions: Get started, I already have an account, **Look around first**.
+2. **Guest browsing (D1)**: signed out, the tabs open (Home, Discover, search, stores,
+   products). Store, Messages and Profile show a gate ("Create an account" / "I already have
+   an account"). Buy and Follow open a sign-up sheet over the page; after sign-in (or after
+   onboarding for a new account) the person is back on the same page and the action finishes
+   (`?buy=1` opens the buy sheet, `?follow=1` follows). Home shows "Sign in" instead of the
+   bell. Guest state is memory only.
+3. **"What brings you to Nexa?"** right after the terms: I want to buy / I want to sell /
+   Both, one tap. "I'm a student" chip behind `studentMarketplace`. "Have a referral or invite
+   code?" behind `referrals`; a `?ref=` code from a link is kept in memory and sent even while
+   the flag is off (D3). Changeable later: Profile → "What brings you to Nexa".
+4. **Lighter sign-up (D4)**: intent → name and username → interests (buy/both). Email and
+   photo screens are gone from the flow (deleted; Profile keeps Email and Edit profile's photo).
+   Sellers go straight to the Store tab until Phase 3 builds the fast path. "Both" gets
+   interests and Home, like buyers, and the Store tab is one tap away.
+5. **Home welcome card**: inline, not a pop-up: search, follow a store, open a trending product.
+   The server ticks items from what happened (a search, a followed store, a product view from
+   Home or Discover) and decides whether it shows; the close button sends
+   `dismiss: ['card:welcome']`. Existing mock users have it dismissed.
+6. **Bug**: Profile showed "Your name" and a "Y" avatar after onboarding: the username and
+   interests screens updated the auth store but not the `/v1/me` cache seeded at sign-in. Both
+   now use `applyMe()`.
+
+Endpoints (**proposed**, `x-status: proposed` in `openapi.yaml`): `GET /v1/me/onboarding`,
+`PATCH /v1/me/onboarding` (`intent`, `student`, `referralCode`, `answers`, `dismiss`, `see`;
+error `REFERRAL_CODE_INVALID`). The mock accepts a referral code that is a username or store
+slug (placeholder rule until R8). `intent` is a new reserved store slug.
+
+Estimates (not measured on a phone): new buyer Welcome → Home is 9 taps with two interests (was 10: email and
+photo skips gone, one intent tap added), ≈ 30 s; new seller Welcome → Store tab 6 taps.
+
+## 2026-12-10 — Onboarding redesign, Phase 1 (approved: D1–D7)
+
+Audit, flow maps (today and proposed, with taps and seconds), the list of screens, the
+checklist, tips and explainers, and the proposed endpoints are in `docs/design/onboarding.md`.
+Open decisions D1–D7 are listed there; nothing is built until the owner approves.
+Proposed endpoints: `GET/PATCH /v1/me/onboarding`, `GET /v1/onboarding/product-ideas`,
+`GET /v1/announcements`, `GET /v1/explainers`.
 
 ## 2026-12-10 — Chat bubbles: rounded, with a tail
 

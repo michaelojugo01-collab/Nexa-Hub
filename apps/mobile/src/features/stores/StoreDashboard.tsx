@@ -13,7 +13,6 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { NeedsAttentionCard } from '@/features/disputes/NeedsAttentionCard';
 import { copy as earningsCopy } from '@/features/earnings/copy';
 
-import { AnnouncementCards, SellerChecklistCard } from '@/features/guidance/GuidanceCards';
 import { useFeatureFlag } from '@/lib/flags';
 
 import { PayoutReminder } from './PayoutReminder';
@@ -29,9 +28,8 @@ type Props = { store: OwnStore };
 function ReleaseModuleCards() {
   const { colors } = useTheme();
   const tips = useFeatureFlag('tips');
-  const pwyw = useFeatureFlag('payWhatYouWant');
   const bundles = useFeatureFlag('bundles');
-  if (!tips && !pwyw && !bundles) return null;
+  if (!tips && !bundles) return null;
   const link = (
     path: '/seller/tips' | '/seller/bundles',
     title: string,
@@ -50,8 +48,6 @@ function ReleaseModuleCards() {
   );
   return (
     <>
-      <AnnouncementCards placement="store_dashboard" />
-      <SellerChecklistCard />
       {tips
         ? link('/seller/tips', 'Tips', 'Tip button and thank-you note', 'dashboard-tips')
         : null}

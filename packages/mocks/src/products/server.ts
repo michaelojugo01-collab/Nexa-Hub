@@ -46,6 +46,7 @@ import type { MockPersistence } from '../persistence';
 import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { platformFeeKobo } from '../orders/fees';
+import { FEE_LABEL } from '../earnings/server';
 import { coverVariants } from '../fixtures/image-variants';
 import { effectivePricing, ownPricingView, pricingView, type EffectivePricing } from './pricing';
 
@@ -444,7 +445,39 @@ export class MockProductServer {
   // ── Catalogue data ────────────────────────────────────────────────────────
 
   listTypes() {
-    return ok({ data: productTypes, nextCursor: null });
+    return ok({
+      data: productTypes,
+      nextCursor: null,
+      // D6: the app shows these, never decides them.
+      pricing: {
+        minPrice: { amountKobo: PRODUCT_MIN_PRICE_KOBO, currency: 'NGN' as const },
+        feeLabel: `${FEE_LABEL} per sale`,
+      },
+    });
+  }
+
+  /** Onboarding checklist: live (or in review) products in a store. */
+  /** R1 checklist: whether a store has a product priced pay what you want. */
+  async hasPwywIn(storeSlug: string) {
+    return (await this.allRecords()).some(
+      (p) => p.storeSlug === storeSlug && p.pricingMode === 'pwyw',
+    );
+  }
+
+  async liveCountOf(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.products).filter(
+      (p) => p.storeSlug === storeSlug && (p.state === 'live' || p.state === 'pending_review'),
+    ).length;
+  }
+
+  /** A store's drafts, newest first (onboarding nudges). */
+  async draftsOf(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.products)
+      .filter((p) => p.storeSlug === storeSlug && p.state === 'draft')
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((p) => ({ id: p.id, title: p.title }));
   }
 
   listTags(q: string, limit: number) {

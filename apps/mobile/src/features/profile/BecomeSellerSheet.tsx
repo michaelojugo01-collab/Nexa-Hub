@@ -10,9 +10,16 @@ import { LegalDocumentView } from '@/features/legal/LegalDocumentView';
 import { TickBox } from '@/features/legal/TickBox';
 import { useLegalDocuments } from '@/features/legal/use-legal';
 
+import { useProductPricing } from '@/features/products/use-product-types';
+
 import { useBecomeSeller } from './use-become-seller';
 
-type Props = { visible: boolean; onClose: () => void };
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  /** After the server made them a seller (the fast path carries on from here). */
+  onBecameSeller?: () => void;
+};
 
 const SELLER_DOCS: { id: LegalDocumentId; tick: string }[] = [
   { id: 'seller_agreement', tick: legalCopy.seller.tickAgreement },
@@ -20,8 +27,10 @@ const SELLER_DOCS: { id: LegalDocumentId; tick: string }[] = [
 ];
 
 /** F13: two unticked boxes (Seller agreement, Prohibited items policy), versions from the server. */
-export function BecomeSellerSheet({ visible, onClose }: Props) {
+export function BecomeSellerSheet({ visible, onClose, onBecameSeller }: Props) {
   const upgrade = useBecomeSeller();
+  // D6: the fee comes from the server; the line waits for it rather than guessing.
+  const feeLabel = useProductPricing().data?.feeLabel;
   const docs = useLegalDocuments();
   const [tickState, setTickState] = useState<{
     key: string;
@@ -60,7 +69,8 @@ export function BecomeSellerSheet({ visible, onClose }: Props) {
         <View className="gap-4">
           <Text className="text-sm text-text-muted">
             Open a store and sell digital products, services or physical items. It’s free, needs no
-            approval, and you can keep buying as usual. Nexa charges 5% + ₦10 per sale.
+            approval, and you can keep buying as usual.
+            {feeLabel ? ` Nexa charges ${feeLabel}.` : ''}
           </Text>
           {!ready ? (
             docs.isError ? (
@@ -105,7 +115,12 @@ export function BecomeSellerSheet({ visible, onClose }: Props) {
             onPress={() =>
               upgrade.mutate(
                 versions.map((v) => ({ documentId: v!.id, version: v!.version })),
-                { onSuccess: close },
+                {
+                  onSuccess: () => {
+                    close();
+                    onBecameSeller?.();
+                  },
+                },
               )
             }
             testID="become-seller-confirm"

@@ -18,7 +18,7 @@ The app is linked to the Expo project `@nexa_007/nexa-hub` (`owner`, `extra.eas.
 
 ```bash
 cd apps/mobile
-EXPO_PUBLIC_USE_MOCKS=true npx eas-cli@latest update --branch preview --message "<what changed>"
+EXPO_PUBLIC_USE_MOCKS=true npx eas-cli@latest update --branch preview --environment preview --message "<what changed>"
 ```
 
 Open it in Expo Go with `exp://u.expo.dev/<projectId>/group/<update group ID>` (as a QR code),

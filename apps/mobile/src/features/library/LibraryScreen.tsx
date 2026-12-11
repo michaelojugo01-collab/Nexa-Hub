@@ -24,6 +24,8 @@ import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
 
 import {
   downloadedItems,
@@ -187,6 +189,9 @@ export function LibraryScreen() {
     () => (bundlesOn && !offline ? groupBundles(shown, expanded) : shown.map((i) => itemRow(i))),
     [bundlesOn, offline, shown, expanded],
   );
+  // Guidance: "Your purchases live here" on the first item.
+  const visit = useGuideScreen('library');
+  useTipWhen(visit, 'library-first-item', !offline && !q && shown.length > 0);
 
   let empty: ReactElement | null = null;
   if (offline && !shown.length) {
@@ -349,6 +354,14 @@ export function LibraryScreen() {
                   }
                   testID={`library-bundle-${row.orderId}`}
                 />
+              ) : index === 0 ? (
+                <GuideTarget name="library-first-item">
+                  <LibraryItemRow
+                    item={row.item}
+                    onPress={() => open(row.item)}
+                    onMore={offline ? undefined : () => setSheetItem(row.item)}
+                  />
+                </GuideTarget>
               ) : (
                 <View className={row.nested ? 'pl-6' : undefined}>
                   <LibraryItemRow

@@ -562,6 +562,16 @@ export class MockNotificationServer {
         return { title: 'New review', body: `${buyer} reviewed ${product}.` };
       case 'level_up':
         return { title: 'You levelled up', body: 'You reached a new Earner level.' };
+      // Onboarding nudges (proposed): day 1 and day 3 for a waiting draft, day 2 with no store.
+      case 'draft_waiting':
+        return e.count && e.count > 1
+          ? { title: 'Your store is one step from selling', body: 'Publish your draft and share your link.' }
+          : {
+              title: 'Your draft is almost ready',
+              body: `Finish “${e.productTitle ?? 'your product'}” in a minute.`,
+            };
+      case 'setup_left':
+        return { title: `${e.detail ?? 'A few'} steps left`, body: 'Finish setting up your store.' };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
         if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
@@ -937,6 +947,8 @@ export class MockNotificationServer {
         senderName: 'Chidi',
         preview: 'Is the Bridal Party set still available?',
       },
+      draft_waiting: { target: { type: 'setup', id: null }, productTitle: 'Adire pattern pack' },
+      setup_left: { target: { type: 'setup', id: null }, detail: '2' },
     };
     return this.publish({ event, userId, ...sample[event] });
   }

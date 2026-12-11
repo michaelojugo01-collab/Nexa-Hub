@@ -123,7 +123,8 @@ describe('notifications (F9): inbox, settings and the bell', () => {
     expect(screen.getByTestId('notification-prefs-payouts-sms-locked')).toBeTruthy();
     expect(screen.getByTestId('notification-prefs-orders-email-locked')).toBeTruthy();
     expect(screen.queryByTestId('notification-prefs-sales-sms')).toBeNull(); // SMS only for security and payouts
-    expect(screen.queryByTestId('notification-prefs-updates')).toBeNull(); // release modules off
+    // Updates shows for the onboarding nudges (setup reminders), so they can be turned off.
+    expect(screen.getByTestId('notification-prefs-updates')).toBeTruthy();
 
     // Opt out of sale pushes: saved, and the worker skips it.
     await fireEvent(screen.getByTestId('notification-prefs-sales-push'), 'valueChange', false);

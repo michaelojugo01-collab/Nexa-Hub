@@ -10,6 +10,14 @@ import type {
 /** All query keys in one place so invalidation stays consistent. */
 export const queryKeys = {
   me: ['me'] as const,
+  /** Onboarding (proposed): GET/PATCH /v1/me/onboarding. */
+  onboarding: ['me', 'onboarding'] as const,
+  /** Onboarding Phase 3 (proposed): GET /v1/onboarding/product-ideas. */
+  productIdeas: (category: string | null) => ['onboarding', 'ideas', category ?? 'all'] as const,
+  /** Onboarding Phase 4 (proposed): GET /v1/explainers (public teaching text). */
+  explainers: ['explainers'] as const,
+  /** Onboarding Phase 4 (proposed): GET /v1/announcements. */
+  announcements: ['announcements'] as const,
   /** F12: release-module flags from the server (GET /v1/flags). */
   appFlags: ['flags'] as const,
   discoverHome: ['discover', 'home'] as const,
@@ -133,9 +141,4 @@ export const queryKeys = {
   myBundles: ['bundles', 'mine'] as const,
   ownBundle: (id: string) => ['bundles', 'mine', 'one', id] as const,
   bundleCandidates: (q: string) => ['bundles', 'candidates', q] as const,
-  /** R1 guidance: announcements per placement, the seller checklist, explainers. */
-  guidance: ['guidance'] as const,
-  announcements: (placement: string) => ['guidance', 'announcements', placement] as const,
-  sellerChecklist: ['guidance', 'checklist'] as const,
-  explainer: (key: string) => ['guidance', 'explainer', key] as const,
 };

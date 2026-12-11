@@ -1,0 +1,27 @@
+/** Guidance text the app owns (labels only; teaching text comes from the server). */
+export const guidanceCopy = {
+  info: (title: string) => `What is ${title.toLowerCase()}?`,
+  infoFallback: 'More about this',
+  close: 'Close',
+  gotIt: 'Got it',
+  loading: 'Loading…',
+  unavailable: 'We couldn’t load this right now. Try again in a moment.',
+  dismissTip: 'Dismiss tip',
+  newDot: 'New',
+  announcementClose: (title: string) => `Close: ${title}`,
+  help: {
+    title: 'Help and tips',
+    profileRow: 'Help and tips',
+    profileRowBody: 'Guides, tips and support',
+    guides: 'Guides',
+    tips: 'Tips',
+    replay: 'Replay tips',
+    replayBody: 'See the short tips again as you use the app',
+    replayed: 'Tips will show again as you go.',
+    setupGuide: 'Show setup guide',
+    setupGuideBody: 'Your store’s next steps, on Home',
+    support: 'Contact support',
+    supportBody: 'Coming soon. For now, report a problem from the order.',
+    close: 'Close',
+  },
+} as const;

@@ -10,6 +10,8 @@ import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message
 import { nameUsernameSchema, type NameUsernameForm } from '@/lib/schemas';
 import { useAuthStore } from '@/stores/auth-store';
 
+import { useReturnTo } from '../stores/return-to';
+
 import { AuthHeader } from '../auth/AuthHeader';
 import { AuthScreen } from '../auth/AuthScreen';
 import { InlineNotice } from '../auth/InlineNotice';
@@ -18,12 +20,16 @@ import {
   usernameBlocksSave,
   usernameFieldText,
 } from '../profile/use-username-availability';
+import { applyMe } from '../profile/use-me';
 import { OnboardingProgress } from './OnboardingProgress';
+import { asksInterests, stepsFor } from './steps';
+import { useOnboarding } from './use-onboarding';
 
-/** Required step: a display name and a unique username. */
+/** Required step: a display name and a unique username (live check). */
 export function UsernameScreen() {
   const user = useAuthStore((s) => s.user);
-  const setUser = useAuthStore((s) => s.setUser);
+  const finishOnboarding = useAuthStore((s) => s.finishOnboarding);
+  const intent = useOnboarding().data?.intent;
   const { control, handleSubmit, formState, setError } = useForm<NameUsernameForm>({
     resolver: zodResolver(nameUsernameSchema),
     defaultValues: { displayName: user?.displayName ?? '', username: user?.username ?? '' },
@@ -36,8 +42,14 @@ export function UsernameScreen() {
   const save = useMutation({
     mutationFn: (values: NameUsernameForm) => api.updateMe(values),
     onSuccess: (me) => {
-      setUser(me);
-      router.push('/photo');
+      applyMe(me); // store and cache agree (Profile showed the stale sign-in copy)
+      if (asksInterests(intent)) {
+        router.push('/interests');
+        return;
+      }
+      // Sellers: straight into the fast path, unless a guest action waits.
+      if (!useReturnTo.getState().path) useReturnTo.getState().set('/seller/launch');
+      finishOnboarding();
     },
     onError: (error) => {
       const code = errorCode(error);
@@ -66,7 +78,7 @@ export function UsernameScreen() {
           testID="username-submit"
         />
       }>
-      <OnboardingProgress step={2} total={4} />
+      <OnboardingProgress step={2} total={stepsFor(intent)} />
       <AuthHeader
         title="Set up your profile"
         subtitle="This is how buyers and sellers will find you."

@@ -1,0 +1,35 @@
+/** Why we ask a guest to sign up, by what they tapped. One line each, plain and warm. */
+export type SignUpReason = 'buy' | 'follow' | 'sell' | 'library' | 'messages' | 'profile';
+
+export const guestCopy = {
+  welcome: {
+    lookAround: 'Look around first',
+  },
+  prompt: {
+    create: 'Create an account',
+    signIn: 'I already have an account',
+    notNow: 'Not now',
+    note: 'It takes about a minute with your phone number. We’ll bring you straight back here.',
+  },
+  reasons: {
+    buy: {
+      title: 'Create an account to buy',
+      body: 'Your purchases open in your Library, on any phone you sign in on.',
+    },
+    follow: {
+      title: 'Create an account to follow',
+      body: 'Follow stores to see their new products on Home.',
+    },
+    sell: {
+      title: 'Sell on Nexa',
+      body: 'Create a free account to open your store. No approval needed.',
+    },
+    library: { title: 'Your Library', body: 'Everything you buy lives here. Sign in to see it.' },
+    messages: {
+      title: 'Messages',
+      body: 'Chat with sellers and buyers. Sign in to see your messages.',
+    },
+    profile: { title: 'Your profile', body: 'Sign in to see your orders, settings and store.' },
+  } satisfies Record<SignUpReason, { title: string; body: string }>,
+  home: { signIn: 'Sign in' },
+};

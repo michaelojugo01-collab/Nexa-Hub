@@ -31,12 +31,15 @@ import { TopSupportersCard } from '@/features/tips/TopSupportersCard';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { ShareStoreSheet } from './ShareStoreSheet';
-import { useReturnTo } from './return-to';
+import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { useFollowStore } from './use-follow-store';
 import { useStore } from './use-store';
 import { useStoreProducts } from './use-store-products';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
+import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
+import { useGuidance } from '@/lib/guidance/store';
 
 type Tab = 'products' | 'services' | 'about';
 
@@ -66,13 +69,6 @@ export function PublicStoreScreen() {
     track('store_view', { storeId: loadedStore.id, source: parseSource(params.src) });
   }, [loadedStore, params.src]);
   const redirectTo = store.data?.redirectTo;
-  const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
-  const returnTo = useReturnTo((s) => s.path);
-
-  // Signed in from this store (Follow while signed out): we're back, nothing more to do.
-  useEffect(() => {
-    if (signedIn && returnTo === `/store/${slug}`) useReturnTo.getState().set(null);
-  }, [signedIn, returnTo, slug]);
 
   // Old slug: the server says where the store lives now; replace the route (no back to it).
   useEffect(() => {
@@ -168,12 +164,32 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
   const follow = useFollowStore(store.slug);
   const products = useStoreProducts(store.slug, tab === 'products');
   const owner = store.isOwner && !asBuyer;
+  // Guidance: "Follow to see their new products on Home" from the second store opened.
+  const visit = useGuideScreen('store_page');
+  useEffect(() => {
+    if (visit !== null) useGuidance.getState().noteStore(store.slug);
+  }, [visit, store.slug]);
+  const storesSeen = useGuidance((s) => s.seenStores.length);
+  useTipWhen(
+    visit,
+    'follow-store',
+    signedIn && !store.isOwner && !store.isFollowing && storesSeen >= 2,
+  );
+
+  // Back from signing up to follow (?follow=1): follow once, then drop the param.
+  const { follow: followParam } = useLocalSearchParams<{ follow?: string }>();
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (followParam !== '1' || !signedIn || resumed.current) return;
+    resumed.current = true;
+    if (!store.isFollowing && !store.isOwner) follow.mutate({ storeId: store.id, follow: true });
+    router.setParams({ follow: undefined });
+  }, [followParam, signedIn, store, follow]);
 
   function onFollow() {
     if (!signedIn) {
-      // Come back here after signing in (or after onboarding for a new account).
-      useReturnTo.getState().set(`/store/${store.slug}`);
-      router.push('/welcome');
+      // Sign up, then back here and the follow happens (?follow=1).
+      promptSignUp('follow', `/store/${store.slug}?follow=1`);
       return;
     }
     follow.mutate({ storeId: store.id, follow: !store.isFollowing });
@@ -240,6 +256,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     verified={store.verified}
                     following={store.isFollowing}
                     onFollowPress={store.isOwner ? undefined : onFollow}
+                    wrapFollow={(b) => <GuideTarget name="store-follow">{b}</GuideTarget>}
                     action={
                       owner ? (
                         <Button

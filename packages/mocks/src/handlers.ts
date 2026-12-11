@@ -5,6 +5,7 @@ import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
 import type { MockChatServer } from './chat/server';
 import type { MockComplianceServer } from './compliance/server';
+import type { MockOnboardingServer } from './onboarding/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
@@ -15,7 +16,6 @@ import type { MockSearchServer } from './search/server';
 import type { MockAnalyticsServer } from './analytics/server';
 import type { MockStoreServer } from './stores/server';
 import type { MockBundleServer } from './bundles/server';
-import type { MockGuidanceServer } from './guidance/server';
 import type { MockTipServer } from './tips/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
@@ -66,7 +66,7 @@ type Ctx = {
   compliance: MockComplianceServer | undefined;
   tips: MockTipServer | undefined;
   bundles: MockBundleServer | undefined;
-  guidance: MockGuidanceServer | undefined;
+  onboarding: MockOnboardingServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -126,6 +126,7 @@ const emptySearch = (kind: string) =>
     nextCursor: null,
   });
 
+const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onboarding' });
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
@@ -233,6 +234,33 @@ const routes = [
       ? compliance.updateConsents(authorization, body as { consents?: Record<string, unknown> })
       : noCompliance(),
   ),
+  // Onboarding (proposed)
+  route('GET', '/v1/me/onboarding', ({ onboarding, authorization }) =>
+    onboarding ? onboarding.get(authorization) : noOnboarding(),
+  ),
+  route('PATCH', '/v1/me/onboarding', ({ onboarding, authorization, body }) =>
+    onboarding ? onboarding.update(authorization, body) : noOnboarding(),
+  ),
+  route('GET', '/v1/explainers', ({ onboarding }) =>
+    onboarding ? onboarding.explainers() : noOnboarding(),
+  ),
+  route('GET', '/v1/announcements', ({ onboarding, authorization, query }) =>
+    onboarding
+      ? onboarding.announcements(authorization, {
+          cursor: query.get('cursor') ?? undefined,
+          limit: query.get('limit') ?? undefined,
+        })
+      : noOnboarding(),
+  ),
+  route('GET', '/v1/onboarding/product-ideas', ({ onboarding, authorization, query }) =>
+    onboarding
+      ? onboarding.ideas(authorization, {
+          category: query.get('category') ?? undefined,
+          cursor: query.get('cursor') ?? undefined,
+          limit: query.get('limit') ?? undefined,
+        })
+      : noOnboarding(),
+  ),
   route('GET', '/v1/me/verification', ({ compliance, authorization }) =>
     compliance ? compliance.getVerification(authorization) : noCompliance(),
   ),
@@ -268,16 +296,23 @@ const routes = [
     if (scenario === 'empty') return ok({ data: [], nextCursor: null });
     return search.trending(query);
   }),
-  route('GET', '/v1/search', ({ scenario, search, query, authorization, flags }) => {
-    if (!search) return noSearch();
-    if (flags.rateLimited) return rateLimited();
-    if (scenario === 'empty') return emptySearch(query.get('kind') ?? 'products');
-    return search.search(authorization, query);
-  }),
-  // Events and seller analytics (F11). Literal paths before /{id}.
-  route('POST', '/v1/events', ({ analytics, authorization, body }) =>
-    analytics ? analytics.ingest(authorization, body) : ok({ accepted: 0, rejected: 0 }),
+  route(
+    'GET',
+    '/v1/search',
+    async ({ scenario, search, query, authorization, flags, onboarding }) => {
+      if (!search) return noSearch();
+      if (flags.rateLimited) return rateLimited();
+      // The Welcome card's "search" item (onboarding) completes from the server seeing a search.
+      await onboarding?.noteSearch(authorization, query.get('q') ?? undefined);
+      if (scenario === 'empty') return emptySearch(query.get('kind') ?? 'products');
+      return search.search(authorization, query);
+    },
   ),
+  // Events and seller analytics (F11). Literal paths before /{id}.
+  route('POST', '/v1/events', async ({ analytics, authorization, body, onboarding }) => {
+    await onboarding?.noteEvents(authorization, body.events);
+    return analytics ? analytics.ingest(authorization, body) : ok({ accepted: 0, rejected: 0 });
+  }),
   route('GET', '/v1/analytics/metrics', ({ analytics, authorization }) =>
     analytics ? analytics.metrics(authorization) : noAnalytics(),
   ),
@@ -552,20 +587,6 @@ const routes = [
   ),
   route('POST', '/v1/bundles/{id}/unpublish', ({ bundles, authorization, params }) =>
     bundles ? bundles.unpublish(authorization, params.id ?? '') : noR1(),
-  ),
-
-  // Guidance (proposed): announcements, the seller checklist, explainers.
-  route('GET', '/v1/announcements', ({ guidance, authorization, query }) =>
-    guidance ? guidance.list(authorization, query.get('placement') ?? null) : noR1(),
-  ),
-  route('POST', '/v1/announcements/{id}/dismiss', ({ guidance, authorization, params }) =>
-    guidance ? guidance.dismiss(authorization, params.id ?? '') : noR1(),
-  ),
-  route('GET', '/v1/me/seller-checklist', ({ guidance, authorization }) =>
-    guidance ? guidance.checklist(authorization) : noR1(),
-  ),
-  route('GET', '/v1/explainers/{key}', ({ guidance, params }) =>
-    guidance ? guidance.explainer(params.key ?? '') : noR1(),
   ),
 
   // Earnings and payouts (F7)
@@ -1115,7 +1136,7 @@ export async function handleMockRequest(
     compliance?: MockComplianceServer;
     tips?: MockTipServer;
     bundles?: MockBundleServer;
-    guidance?: MockGuidanceServer;
+    onboarding?: MockOnboardingServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1150,7 +1171,7 @@ export async function handleMockRequest(
       compliance: options.compliance,
       tips: options.tips,
       bundles: options.bundles,
-      guidance: options.guidance,
+      onboarding: options.onboarding,
       headers: request.headers ?? {},
     });
   }

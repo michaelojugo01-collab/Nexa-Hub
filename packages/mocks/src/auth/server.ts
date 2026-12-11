@@ -570,6 +570,12 @@ export class MockAuthServer {
     return null;
   }
 
+  /** For the onboarding mock (referral codes): a username someone has. */
+  async isUsernameTaken(username: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.users).some((u) => u.username === username);
+  }
+
   async checkUsername(authorization: string | undefined, username: string) {
     const { user, error } = await this.authenticate(authorization);
     if (error) return error;
