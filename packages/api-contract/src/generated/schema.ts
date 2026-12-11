@@ -6341,7 +6341,7 @@ export interface components {
       };
       dismiss?: string[];
       see?: string[];
-      /** @description Ids to take off the dismissed list (e.g. `card:checklist`). */
+      /** @description Ids to take off the dismissed or seen lists (e.g. `card:checklist`, `sheet:how-buying-works`). */
       restore?: string[];
     };
     /** @enum {string} */
@@ -6355,6 +6355,11 @@ export interface components {
       progressPercent: number;
       /** @example 3 of 8 done */
       progressLabel: string;
+      /**
+       * @description The coming-back nudge on the card (Phase 4, proposed), e.g. "2 steps left"; null when every item is done. Written by the server: the app never counts items.
+       * @example 2 steps left
+       */
+      leftLabel: string | null;
       items: {
         id: components['schemas']['ChecklistItemId'];
         done: boolean;

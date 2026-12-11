@@ -95,6 +95,27 @@ describe('explainers, guides, trust sheet and tips (proposed)', () => {
   });
 });
 
+describe('coming back (proposed)', () => {
+  it('the checklist says how many steps are left, in the server’s words', async () => {
+    const { user } = setup();
+    const me = await user('+2348091112255');
+    await me.updateOnboarding({ intent: 'sell' });
+    const c = (await me.getOnboarding()).checklist;
+    if (c) {
+      const left = c.items.filter((i) => !i.done).length;
+      expect(c.leftLabel).toBe(`${left} ${left === 1 ? 'step' : 'steps'} left`);
+    }
+  });
+
+  it('restore also clears a seen sheet (Dev settings: show the buying sheet again)', async () => {
+    const { user } = setup();
+    const me = await user('+2348091112266');
+    await me.updateOnboarding({ see: ['sheet:how-buying-works'] });
+    const o = await me.updateOnboarding({ restore: ['sheet:how-buying-works'] });
+    expect(o.seen).not.toContain('sheet:how-buying-works');
+  });
+});
+
 describe('announcements (proposed)', () => {
   it('lists one card per release module with a cursor, each naming its flag and screen', async () => {
     const { user } = setup();
@@ -105,7 +126,9 @@ describe('announcements (proposed)', () => {
     const rest = await me.listAnnouncements({ cursor: first.nextCursor!, limit: 10 });
     const all = [...first.data, ...rest.data];
     expect(rest.nextCursor).toBeNull();
-    expect(all.every((a) => a.flag && a.screen && (a.action === null || a.action.href.startsWith('/')))).toBe(true);
+    expect(
+      all.every((a) => a.flag && a.screen && (a.action === null || a.action.href.startsWith('/'))),
+    ).toBe(true);
   });
 
   it('needs a signed-in person', async () => {

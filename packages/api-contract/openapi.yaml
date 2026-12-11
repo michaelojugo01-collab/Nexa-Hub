@@ -11873,7 +11873,7 @@ components:
             maxLength: 80
         restore:
           type: array
-          description: Ids to take off the dismissed list (e.g. `card:checklist`).
+          description: Ids to take off the dismissed or seen lists (e.g. `card:checklist`, `sheet:how-buying-works`).
           maxItems: 20
           items:
             type: string
@@ -11885,7 +11885,7 @@ components:
 
     SellerChecklist:
       type: object
-      required: [show, complete, progressPercent, progressLabel, items]
+      required: [show, complete, progressPercent, progressLabel, leftLabel, items]
       properties:
         show:
           type: boolean
@@ -11900,6 +11900,12 @@ components:
         progressLabel:
           type: string
           example: 3 of 8 done
+        leftLabel:
+          type: [string, 'null']
+          description: >-
+            The coming-back nudge on the card (Phase 4, proposed), e.g. "2 steps left"; null when
+            every item is done. Written by the server: the app never counts items.
+          example: 2 steps left
         items:
           type: array
           items:

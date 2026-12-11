@@ -210,6 +210,10 @@ export class MockOnboardingServer {
       complete: count === items.length,
       progressPercent: Math.round((count / items.length) * 100),
       progressLabel: `${count} of ${items.length} done`,
+      leftLabel:
+        count === items.length
+          ? null
+          : `${items.length - count} ${items.length - count === 1 ? 'step' : 'steps'} left`,
       items,
     };
   }
@@ -349,7 +353,10 @@ export class MockOnboardingServer {
     }
     for (const id of b.dismiss ?? []) if (!s.dismissed.includes(id)) s.dismissed.push(id);
     for (const id of b.see ?? []) if (!s.seen.includes(id)) s.seen.push(id);
-    if (b.restore?.length) s.dismissed = s.dismissed.filter((id) => !b.restore!.includes(id));
+    if (b.restore?.length) {
+      s.dismissed = s.dismissed.filter((id) => !b.restore!.includes(id));
+      s.seen = s.seen.filter((id) => !b.restore!.includes(id));
+    }
     await this.persist();
     return ok(await this.view(user.id));
   }
