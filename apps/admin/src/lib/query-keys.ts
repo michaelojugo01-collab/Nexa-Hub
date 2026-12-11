@@ -27,6 +27,7 @@ export const queryKeys = {
   audit: (query: AuditLogQuery) => ['admin', 'audit', query] as const,
   moderation: (query: ModerationQuery) => ['admin', 'moderation', 'list', query] as const,
   moderationItem: (id: string) => ['admin', 'moderation', 'detail', id] as const,
+  tipMessages: (query: object) => ['admin', 'tip-messages', query] as const,
   reports: (query: AdminReportsQuery) => ['admin', 'reports', 'list', query] as const,
   report: (id: string) => ['admin', 'reports', 'detail', id] as const,
   prohibitedCategories: ['admin', 'lists', 'categories'] as const,

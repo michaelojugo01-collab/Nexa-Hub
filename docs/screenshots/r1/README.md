@@ -98,3 +98,15 @@ flags off the pages are exactly as before (Vitest checks).
 | ![](44-web-product-pay-what-you-want.png)    | **44** Pay-what-you-want product: the server's "Pay what you want · from ₦500" instead of a price; JSON-LD offer at the minimum with a PriceSpecification. |
 | ![](45-web-store-bundles.png)                | **45** Store page Bundles section (live bundles only).                                                                                                     |
 | ![](46-web-store-card-pay-what-you-want.png) | **46** Store page card with the server's label.                                                                                                            |
+
+## Admin panel (F12)
+
+Vite admin panel against the shared mock server (`pnpm mock:server`), desktop 1280 × 800.
+
+|                                                |                                                                                                                                                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![](47-admin-moderation-tip-messages-link.png) | **47** Moderation queue with the new "Reported tip messages" link.                                                                                                                          |
+| ![](48-admin-tip-messages.png)                 | **48** Tip messages a seller reported: message, supporter's first name and amount, the seller's note, Hide or Keep.                                                                         |
+| ![](49-admin-hide-tip-message-dialog.png)      | **49** Hide needs a reason (audited) and the record's version; hiding never changes the tip's money.                                                                                        |
+| ![](50-admin-ledger-tips.png)                  | **50** Ledger filtered to Tip postings.                                                                                                                                                     |
+| ![](51-admin-ledger-tip-posting.png)           | **51** A tip posting with its order card ("Tip"). A bundle order's card lists every item (covered by `apps/admin/src/__tests__/r1.test.tsx`; no bundle sale in the fixtures to photograph). |

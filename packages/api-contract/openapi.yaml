@@ -13240,12 +13240,38 @@ components:
               type: [string, 'null']
             earningsEntryId:
               type: [string, 'null']
+        order:
+          description: |
+            PROPOSED (R1). The order behind the posting, when there is one: its type (product,
+            bundle or tip), what was bought and, for a bundle, the items it unlocked. Read only.
+          oneOf:
+            - $ref: '#/components/schemas/LedgerOrderRef'
+            - type: 'null'
         balanceAfter:
           description: |
             Only when the list is filtered by `account` (and `sellerId` for a seller account):
             that account's balance right after this posting, on its normal side.
           oneOf:
             - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    LedgerOrderRef:
+      type: object
+      description: R1 (proposed). The order behind a ledger posting, for the admin panel.
+      required: [id, type, title, storeName, bundle]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/OrderType'
+        title:
+          type: string
+          description: The product or bundle title; for a tip, "Tip to {store}".
+        storeName:
+          type: string
+        bundle:
+          oneOf:
+            - $ref: '#/components/schemas/OrderBundle'
             - type: 'null'
 
     LedgerPostingPage:

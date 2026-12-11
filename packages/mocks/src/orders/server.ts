@@ -1397,6 +1397,31 @@ export class MockOrderServer {
     };
   }
 
+  /** R1 admin (ledger): the order's type, what was bought and a bundle's items. */
+  async adminOrderRef(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o) return null;
+    const type = this.typeOf(o);
+    return {
+      id: o.id,
+      type,
+      title:
+        type === 'tip'
+          ? `Tip to ${o.tip?.storeName ?? ''}`
+          : (o.bundle?.title ?? o.item?.title ?? ''),
+      storeName: o.tip?.storeName ?? o.item?.store.name ?? '',
+      bundle: o.bundle
+        ? {
+            bundleId: o.bundle.bundleId,
+            slug: o.bundle.slug,
+            title: o.bundle.title,
+            items: o.bundle.items.map((i) => ({ ...i })),
+          }
+        : null,
+    };
+  }
+
   /** Admin: hide a tip message everywhere (the tip and its money are untouched). */
   async hideTipMessage(id: string) {
     await this.ensureLoaded();

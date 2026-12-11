@@ -146,6 +146,19 @@ screens to the kobo; views, taps and visitors are marked **Estimated**. **Amaka*
 (`0807 777 0000`) shows the new-store state; Dev settings → "Analytics processing" shows the
 "being prepared" state. Buy something as Chidi and it is in Adaeze's or Amaka's "Today" at once.
 
+**Tips, pay what you want and bundles (R1) with mocks:** all three are off by default. In Dev
+settings switch on `tips`, `payWhatYouWant` and `bundles` (each one shows only its own feature
+and one announcement card for sellers). As **Chidi** open Adaeze Prints: Tip (presets, Other
+amount, message, Public/Private, then the normal checkout and a thank-you), Top supporters,
+"Adire colouring pages" (pay what you want from ₦500, suggested ₦1,500) and the Bundles section
+("Fashion business kit": you own 2 of 3). Buying "Brand in a box" from Kola Creates puts 5 items
+in the library as one group. As **Adaeze**: Store → Tips (switch on, thank-you note), Bundles
+(New bundle: pick items, price, the server's worth and savings, publish), a product's price step
+(Fixed / Pay what you want). Earnings has a Tips filter; analytics a Tips section. Web:
+`MOCK_FLAGS=payWhatYouWant,bundles pnpm --filter @nexa/web dev`, then
+`/bundle/adaezeprints/fashion-business-kit`. Admin: Moderation → Reported tip messages; Ledger →
+kind Tip. Screenshots: `docs/screenshots/r1/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller

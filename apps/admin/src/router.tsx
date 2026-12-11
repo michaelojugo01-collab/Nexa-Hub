@@ -16,6 +16,7 @@ import { KycCasePage, KycPage } from '@/pages/KycPage';
 import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
 import { ListsPage } from '@/pages/ListsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
+import { TipMessagesPage } from '@/pages/TipMessagesPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
 import { ReportDetailPage, ReportsPage } from '@/pages/ReportsPage';
 import { SignInPage } from '@/pages/SignInPage';
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
       { path: 'users', element: section('users', <UsersPage />) },
       { path: 'users/:id', element: section('users', <UserDetailPage />) },
       { path: 'moderation', element: section('moderation', <ModerationPage />) },
+      { path: 'moderation/tip-messages', element: section('moderation', <TipMessagesPage />) },
       { path: 'moderation/:id', element: section('moderation', <ModerationItemPage />) },
       { path: 'reports', element: section('reports', <ReportsPage />) },
       { path: 'reports/:id', element: section('reports', <ReportDetailPage />) },

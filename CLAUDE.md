@@ -52,6 +52,9 @@ read-only ledger explorer, two-person adjustments, featured slots, metrics on Ho
 `docs/decisions.md` 2026-12-03 and 2026-12-04). **Next: wait for the owner's review of Parts B
 and C and F13** (the disputes console, payouts, adjustments and the ledger touch money: money
 review before merging; the prohibited categories and screening words are placeholders).
+**R1 (tips, pay what you want, bundles) built dark** behind `tips`, `payWhatYouWant`,
+`bundles` (app, web, admin, mock; `docs/decisions.md` 2026-12-11, screenshots `docs/screenshots/r1/`);
+**awaiting the owner's money review** before merging.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

@@ -2,6 +2,39 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-11 — R1 front ends: app, public web, admin panel
+
+Built on the R1 contract and mock server below, still dark behind `tips`, `payWhatYouWant` and
+`bundles`. Screenshots: `docs/screenshots/r1/` (README has captions). **Money change: the owner
+reviews before merging.**
+
+- **No trace with the flags off**: announcement cards, the seller checklist card and the Tips /
+  Bundles links on the store dashboard only render while at least one R1 flag is on. The web
+  shows only what the server returns (pricing labels, bundles), so it needs no flag logic.
+- **Tip button only on the store page**: the user profile screen is still a placeholder, so the
+  "creator profile" Tip button waits until profiles exist.
+- **Bundle cover upload deferred**: there is no upload endpoint for bundle covers yet, so the
+  builder shows the server's collage only ("Made from the covers of the first four items you
+  picked"). The contract keeps `cover.mode: upload` for later.
+- **Bundle links**: the web bundle page is `/bundle/{store}/{bundle}`, the same path as the app
+  route, so universal links open the app. `bundle` and `supporters` are now reserved store names
+  and app link routes.
+- **Web mock flags**: in mock mode `MOCK_FLAGS=payWhatYouWant,bundles` turns flags on for the
+  web's pretend server (read per request). The real server decides flags itself.
+- **JSON-LD**: a pay-what-you-want offer uses the server's minimum as `price` plus a
+  `PriceSpecification` with `minPrice`; a bundle is a `ProductCollection` with one offer and its
+  items as `includesObject`.
+- **Admin**: reported tip messages are a page linked from Moderation (`/moderation/tip-messages`),
+  Hide / Keep with a reason and `expectedVersion`; hiding never changes the tip's money.
+  Proposed: `LedgerPosting.order` (`LedgerOrderRef`: type, title, store, a bundle's items) so the
+  ledger shows tip and bundle orders. The mock ledger filter now accepts the `tip` kind.
+- **Fixes found while photographing**: disabled buttons now fade everywhere (the press
+  animation's inline opacity overrode `opacity-40`); two PWYW fixture descriptions no longer
+  say "Pay what you want" in seller text (it showed with the flag off).
+- **Screenshots** were taken from the react-native-web build with Playwright (owner's choice,
+  2026-12-10); a mock-only `window.__nexaNavigate` / `__nexaSetFlag` hook
+  (`apps/mobile/src/mocks/web-navigate.ts`, web + mock mode only) drives them.
+
 ## 2026-12-11 — R1: tips, pay what you want and bundles (contract + mock server)
 
 Release module R1 (A13, A14, K1, K2) is built **dark** behind three flags, all off by default:
@@ -42,7 +75,7 @@ Defaults (not final; owner to decide):
 4. **Tip refunds**: not by request in the app (a tip has nothing to be "substantially used").
    A double charge goes through Get help and the team; chargebacks follow F7 as usual.
 5. **Tip messages** (≤280) go through the F12 screening words (MESSAGE_NOT_ALLOWED); a reported
-   message lands in the admin moderation queue (Tip messages tab) where it can be hidden.
+   message lands in the admin moderation queue (Tip messages page) where it can be hidden.
 6. **Top Supporters**: public tips only, ranks and names (first name or username) only, **no
    amounts**, per calendar month in Lagos time. Private tips never appear.
 7. **Partly-owned bundle**: same price; the page says "You own 2 of 5" and that items already

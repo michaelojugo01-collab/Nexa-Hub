@@ -7140,10 +7140,24 @@ export interface components {
         earningsEntryId: string | null;
       };
       /**
+       * @description PROPOSED (R1). The order behind the posting, when there is one: its type (product,
+       *     bundle or tip), what was bought and, for a bundle, the items it unlocked. Read only.
+       */
+      order?: components['schemas']['LedgerOrderRef'] | null;
+      /**
        * @description Only when the list is filtered by `account` (and `sellerId` for a seller account):
        *     that account's balance right after this posting, on its normal side.
        */
       balanceAfter: components['schemas']['Money'] | null;
+    };
+    /** @description R1 (proposed). The order behind a ledger posting, for the admin panel. */
+    LedgerOrderRef: {
+      id: string;
+      type: components['schemas']['OrderType'];
+      /** @description The product or bundle title; for a tip, "Tip to {store}". */
+      title: string;
+      storeName: string;
+      bundle: components['schemas']['OrderBundle'] | null;
     };
     LedgerPostingPage: {
       data: components['schemas']['LedgerPosting'][];
