@@ -2,6 +2,106 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-11 — Onboarding Phase 4: buyer trust, tips and help
+
+Built (awaiting the owner's review). All endpoints are **proposed** (`x-status: proposed`):
+`GET /v1/explainers` (public), `GET /v1/announcements`, and the existing
+`GET/PATCH /v1/me/onboarding`. No others.
+
+1. **"How buying works" sheet** before a person's first Buy (also when they come back from
+   sign-up with `?buy=1`). The text and the refund window come from `/v1/explainers`
+   (`trustSheet`). "Got it, continue" goes straight to the buy sheet. Seen state is
+   `seen: ['sheet:how-buying-works']` on the server, so a new phone doesn't repeat it. It can
+   be read again from Help.
+2. **Concept explainers**: one `InfoButton` ("i") opens one `ExplainerSheet` with the server's
+   words and numbers. There are 8 explainers: fee, pending and available, payouts, refunds,
+   tiers, Estimated, visibility, watermark. They sit on Earnings (3), the product editor
+   (fee, who can see it), order detail, the verification hub, a metric's detail, the PDF
+   reader and a file item.
+3. **Guidance system** (`lib/guidance/rules.ts` decides, `lib/guidance/store.ts` holds the
+   state, and `features/guidance` draws it), with no library:
+   - Kinds: tooltip, spotlight, inline card and dot. The tips are server data (id, screen,
+     target, trigger, kind, audience, flag, text).
+   - Limits: 1 tip per screen visit and 2 per session. **Proposed: 60 s between tips.**
+     A tip waits 600 ms for the screen to settle.
+   - A floating tip never covers a sheet, toast or keyboard. No tip of any kind shows during
+     sign-in, OTP, onboarding questions, checkout, payment status or identity verification.
+   - Dismissed means never again: saved on the server, cached on the phone.
+   - Any touch closes a tooltip. A spotlight dims the rest of the screen until "Got it".
+   - Accessibility: the tip is announced, focus moves to it and back to its target, and it
+     has a dismiss button. Reduce Motion gets a fade only, and the text grows with the
+     phone's text size.
+   - Sheets register themselves (`blockGuidance`).
+   - Spotlight is used for 2 moments only: the first product and pending money.
+4. **The 10 tips** of `docs/design/onboarding.md` §4c, with three changes:
+   - `share-whatsapp-status` is an **inline card** inside the Share sheet. A floating tip may
+     never cover a sheet.
+   - The library tip no longer promises offline reading.
+   - The pending tip says "Tap the i to see how it works" instead of opening the explainer
+     for the person.
+
+   People in the fixtures have every tip dismissed and the buying sheet seen (they are "past
+   onboarding"). Help → Replay tips brings the tips back.
+
+5. **Permission soft-asks**:
+   - **Camera (identity documents):** our card first ("Use your camera … Your phone will ask
+     next"), and the OS prompt only after Continue. Once the OS won't ask again: Open
+     Settings, or "Choose a file instead". The component is `PermissionPrimer`, the same
+     pattern as F9's push card.
+   - **Photos: no soft-ask.** Store images, covers and the avatar use the system photo picker
+     (iOS 14+, Android's photo picker), which asks for **no permission**. A card would only
+     add a tap. This would change if we ever read the whole photo library.
+   - Push is unchanged (F9).
+6. **Empty states**: Library, Earnings, Orders, Analytics and Search already said what will
+   appear and gave one next action. Messages gains one: "Find a store" → Discover.
+   **Following has no screen of its own.** It is a Home section that the server leaves out
+   when it's empty, so there was nothing to change.
+7. **Announcements**: `AnnouncementCard` shows at most one card per screen. It shows only
+   while the announcement's flag is on, and closing it is saved as `announcement:<id>`.
+   Mock list:
+   - tips (Store tab);
+   - memberships (Messages);
+   - leaderboards and the student marketplace (Discover).
+
+   No carousels.
+
+8. **Help and tips** (Profile → Help and tips, `/account/help`):
+   - the 5 guides from the server (How buying works opens the trust sheet with "Close");
+   - Replay tips;
+   - Show setup guide (when it was hidden);
+   - Contact support (**placeholder**, disabled, "Coming soon").
+9. **Coming back**:
+   - The checklist card shows the server's `leftLabel` ("2 steps left", null when done). The
+     app never counts.
+   - Two lifecycle events are in the F9 catalogue (mocked):
+     - `draft_waiting` (push + inbox, at most twice: "Your draft is almost ready", then "Your
+       store is one step from selling");
+     - `setup_left` (inbox only, a seller with no store).
+   - Both are in category "updates", which people can switch off. Never SMS. They are
+     notification target `setup`.
+   - The real worker runs them on day 1/3 and day 2. In the mock they run from Dev settings
+     → "Run nudges now".
+   - `PATCH restore` now also clears seen sheets (Dev settings → "Reset tips on this phone").
+
+Deferred: the `explainer_opened` event (Phase 5, with the other measurements).
+
+**Copy for the owner to approve** (app-owned words; all policy text comes from the server):
+
+- Messages empty: "Your chats with sellers and buyers show up here. Start one from a store, a
+  product or someone's profile." with the action "Find a store".
+- Camera card: "Use your camera" / "To take a clear photo of your document. Nexa uses the
+  camera only when you tap Take a photo. Your phone will ask next." Blocked: "Camera is off
+  for Nexa" / "Turn on camera access in Settings to take a photo, or choose a photo or PDF
+  from your files."
+- Help: "Help and tips", "Replay tips: See the short tips again as you use the app",
+  "Contact support: Coming soon. For now, report a problem from the order."
+- Tip and explainer texts: `packages/mocks/src/onboarding/explainers.ts` (server data).
+
+**Test note (not new in Phase 4).** A Jest file whose test has rendered Home doesn't exit on
+its own. It was checked on the commit before Phase 4. The Phase 4 tests run with
+`--forceExit`, one file per process. This is worth fixing separately: it slows the parallel
+runs.
+
 ## 2026-12-11 — Onboarding Phase 3: seller fast path and setup checklist
 
 Built (awaiting the owner's review):

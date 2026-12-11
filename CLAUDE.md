@@ -61,8 +61,9 @@ on real phones.
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with
 D1–D7; **Phase 2 done (first run: Welcome, guest browsing, intent, lighter sign-up, Home
-welcome card) and Phase 3 done (seller fast path `/seller/launch`, setup checklist),
-awaiting review**; Phase 4 next.
+welcome card), Phase 3 done (seller fast path `/seller/launch`, setup checklist) and Phase 4
+done (trust sheet, explainers, guidance tips, camera soft-ask, announcements, Help hub,
+nudges), awaiting review**; Phase 5 next.
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
 the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
@@ -243,6 +244,15 @@ Copy
 - The setup checklist (`SetupChecklist`, Home, Store tab, Profile → Show setup guide) only
   draws the server's `checklist`: items tick from server state, never by tapping; the app
   never counts progress. When it shows, the welcome card doesn't.
+- Buyer trust and help (Phase 4): teaching text, numbers, guides, tips and the trust sheet
+  come only from `GET /v1/explainers` (`useExplainers`); concepts open through `InfoButton`.
+  Tips are server data drawn by one engine: `lib/guidance/rules.ts` decides (1 per visit,
+  2 per session, cooldown, settle, never over a sheet/toast/keyboard, never in blocked
+  flows), `GuidanceHost` shows floating ones, `InlineTip`/`useDotTip` the rest. A screen
+  calls `useGuideScreen(screen)` + `useTipWhen(...)` and wraps the target in `GuideTarget`;
+  new sheets block tips automatically (`Sheet`). OS permissions: our card first
+  (`PermissionPrimer`, push uses F9's card). Announcements: `AnnouncementCard screen=…`,
+  one per screen, by flag. Help: `/account/help`.
 - After `updateMe` use `applyMe()` (store and cache agree). No tour, tooltip or illustration
   libraries without asking.
 
