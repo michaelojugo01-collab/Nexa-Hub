@@ -278,7 +278,7 @@ export class MockGuidanceServer {
             },
             {
               heading: 'What you receive',
-              body: 'Our fee is 5% + ₦10 of what the buyer actually pays. For example, if someone pays ₦1,500:',
+              body: 'Our fee is 5% + ₦10 of what the buyer actually pays. The example below is for someone paying ₦1,500.',
             },
             {
               heading: 'Good to know',
@@ -303,7 +303,7 @@ export class MockGuidanceServer {
             },
             {
               heading: 'What you receive',
-              body: 'Our fee is 5% + ₦10 of the bundle price. For example, for a ₦6,000 bundle:',
+              body: 'Our fee is 5% + ₦10 of the bundle price. The example below is for a ₦6,000 bundle.',
             },
           ],
           example: this.preview(600_000, platformFeeKobo(600_000), '5% + ₦10 per sale'),
@@ -320,7 +320,7 @@ export class MockGuidanceServer {
             },
             {
               heading: 'What you receive',
-              body: 'For now our fee on tips is the same as on sales: 5% + ₦10 of each tip. This may change. For example, for a ₦1,000 tip:',
+              body: 'For now our fee on tips is the same as on sales: 5% + ₦10 of each tip. This may change. The example below is for a ₦1,000 tip.',
             },
             {
               heading: 'In your earnings',

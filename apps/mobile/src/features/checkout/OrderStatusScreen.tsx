@@ -34,6 +34,8 @@ import {
   dateTime,
   failureReason,
   failureTitle,
+  isReady,
+  openPath,
   methodWords,
   orderLine,
   PAYMENT_METHODS,
@@ -76,7 +78,7 @@ export function OrderStatusScreen() {
     const phase = phaseOf(o);
     if (tracked.current === phase) return;
     tracked.current = phase;
-    if (phase === 'paid' && o.entitlementId) {
+    if (phase === 'paid' && isReady(o)) {
       refreshAfterPaid(o);
       void removeOpenOrder(o.id);
       track('payment_succeeded', { orderId: o.id, method: o.payment?.method ?? null });
@@ -107,7 +109,7 @@ export function OrderStatusScreen() {
           settle(o);
           const phase = phaseOf(o);
           const done =
-            (phase === 'paid' && !!o.entitlementId) ||
+            (phase === 'paid' && isReady(o)) ||
             phase === 'failed' ||
             phase === 'refunded' ||
             phase === 'disputed' ||
@@ -134,7 +136,7 @@ export function OrderStatusScreen() {
   // Pending (or still being fulfilled): keep asking slowly while the screen is open.
   const phase = order ? phaseOf(order) : null;
   const waiting =
-    !processing && order && (phase === 'pending' || (phase === 'paid' && !order.entitlementId));
+    !processing && order && (phase === 'pending' || (phase === 'paid' && !isReady(order)));
   useEffect(() => {
     if (!waiting) return;
     const timer = setInterval(() => {
@@ -150,7 +152,7 @@ export function OrderStatusScreen() {
   }, [waiting, id]);
 
   let body;
-  if (processing && !(order && phase === 'paid' && order.entitlementId)) {
+  if (processing && !(order && phase === 'paid' && isReady(order))) {
     body = <Processing offline={offline} />;
   } else if (!order) {
     body = (
@@ -166,7 +168,7 @@ export function OrderStatusScreen() {
       />
     );
   } else if (phase === 'paid') {
-    body = <Success order={order} />;
+    body = order.type === 'tip' ? <TipThanks order={order} /> : <Success order={order} />;
   } else if (phase === 'pending') {
     body = <Pending order={order} offline={offline} />;
   } else if (phase === 'refunded' || phase === 'disputed') {
@@ -256,26 +258,35 @@ function Processing({ offline }: { offline: boolean }) {
 }
 
 function Success({ order }: { order: Order }) {
-  const ready = !!order.entitlementId;
+  const ready = isReady(order);
+  const line = orderLine(order);
+  const bundle = order.type === 'bundle' ? order.bundle : null;
   return (
     <View className="flex-1 justify-between pb-4">
       <View className="gap-2 px-6 pt-6" testID="order-success">
         <Celebration place="purchase-success" headline="You own it" testID="order-success-moment" />
         <Text className="text-center font-display text-subheading text-text">
-          {orderLine(order).title}
+          {bundle ? bundle.title : line.title}
         </Text>
         <Text className="text-center text-body-sm text-text-muted">
-          {formatKobo(order.price.amountKobo)} · {orderLine(order).storeName}
+          {formatKobo(order.price.amountKobo)} · {line.storeName}
         </Text>
+        {bundle ? (
+          <Text className="text-center text-body-sm text-text-muted" testID="order-success-bundle">
+            {bundle.items.length} items are in your library.
+          </Text>
+        ) : null}
       </View>
       <View className="gap-3 px-5">
         <Button
-          label={ready ? 'Open now' : 'Getting it ready…'}
+          label={ready ? (bundle ? 'Open library' : 'Open now') : 'Getting it ready…'}
           loading={!ready}
           disabled={!ready}
           onPress={() => {
+            const path = openPath(order);
+            if (!path) return;
             startTiming('Open after purchase');
-            router.replace(`/library/${order.entitlementId}`);
+            router.replace(path as never);
           }}
           fullWidth
           testID="order-success-open"
@@ -287,16 +298,67 @@ function Success({ order }: { order: Order }) {
           fullWidth
           testID="order-success-receipt"
         />
+        {line.productSlug ? (
+          <Button
+            label="Share"
+            variant="ghost"
+            onPress={() =>
+              void Share.share({
+                message: `I just got “${line.title}” from ${line.storeName} on Nexa Hub: https://${site.domain}/${line.storeSlug}/${line.productSlug}`,
+              })
+            }
+            fullWidth
+            testID="order-success-share"
+          />
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * R1: a tip went through. A warm thank-you (the purchase moment: check, confetti, one buzz)
+ * with the creator's own note, as the server sent it.
+ */
+function TipThanks({ order }: { order: Order }) {
+  const tip = order.tip;
+  return (
+    <View className="flex-1 justify-between pb-4">
+      <View className="gap-3 px-6 pt-6" testID="tip-success">
+        <Celebration place="purchase-success" headline="Thank you!" testID="tip-success-moment" />
+        <Text className="text-center font-display text-subheading text-text">
+          You tipped {tip?.storeName} {formatKobo(order.price.amountKobo)}
+        </Text>
+        {tip?.thankYouNote ? (
+          <Card className="gap-2" testID="tip-success-note">
+            <Text variant="overline" className="text-text-muted">
+              A note from {tip.storeName}
+            </Text>
+            <Text className="text-body text-text">{tip.thankYouNote}</Text>
+          </Card>
+        ) : (
+          <Text className="text-center text-body-sm text-text-muted">
+            Your support goes straight to their work.
+          </Text>
+        )}
+      </View>
+      <View className="gap-3 px-5">
         <Button
-          label="Share"
-          variant="ghost"
+          label="Back to the store"
           onPress={() =>
-            void Share.share({
-              message: `I just got “${orderLine(order).title}” from ${orderLine(order).storeName} on Nexa Hub: https://${site.domain}/${orderLine(order).storeSlug}/${orderLine(order).productSlug}`,
-            })
+            tip?.storeSlug
+              ? router.replace({ pathname: '/store/[slug]', params: { slug: tip.storeSlug } })
+              : router.replace('/')
           }
           fullWidth
-          testID="order-success-share"
+          testID="tip-success-store"
+        />
+        <Button
+          label="View receipt"
+          variant="ghost"
+          onPress={() => router.push(`/orders/${order.id}/receipt`)}
+          fullWidth
+          testID="tip-success-receipt"
         />
       </View>
     </View>

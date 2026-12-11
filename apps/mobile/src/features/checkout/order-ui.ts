@@ -121,3 +121,19 @@ export function orderLine(order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'>
     contentMode: null,
   };
 }
+
+/**
+ * Paid and ready: a product order once its entitlement exists; a bundle or tip (R1) once the
+ * server says it is fulfilled (a bundle has one entitlement per item, a tip none).
+ */
+export function isReady(order: Pick<Order, 'type' | 'status' | 'entitlementId'>): boolean {
+  if (order.type === 'product') return !!order.entitlementId;
+  return order.status === 'fulfilled' || order.status === 'completed';
+}
+
+/** Where "Open" goes after a purchase: the item, or the library for a bundle; none for a tip. */
+export function openPath(order: Pick<Order, 'type' | 'entitlementId'>): string | null {
+  if (order.type === 'tip') return null;
+  if (order.type === 'bundle') return '/library';
+  return order.entitlementId ? `/library/${order.entitlementId}` : null;
+}

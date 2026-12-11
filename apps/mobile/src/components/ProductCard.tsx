@@ -16,6 +16,8 @@ type ProductCardProps = {
   storeName: string;
   priceKobo: number;
   compareAtKobo?: number | null;
+  /** The server's price words instead of a plain price (R1: "Pay what you want · from ₦500") */
+  priceLabel?: string | null;
   imageUrl?: string | null;
   /** e.g. "Ebook", "Course" — shown as a small label */
   typeLabel?: string;
@@ -32,6 +34,7 @@ export function ProductCard({
   storeName,
   priceKobo,
   compareAtKobo,
+  priceLabel,
   imageUrl,
   typeLabel,
   featured = false,
@@ -41,7 +44,7 @@ export function ProductCard({
   testID,
 }: ProductCardProps) {
   const { colors } = useTheme();
-  const a11yLabel = `${title} by ${storeName}, ${speakKobo(priceKobo)}${featured ? ', featured' : ''}`;
+  const a11yLabel = `${title} by ${storeName}, ${priceLabel ?? speakKobo(priceKobo)}${featured ? ', featured' : ''}`;
 
   const image = imageUrl ? (
     <Image
@@ -97,7 +100,13 @@ export function ProductCard({
         <Text className="text-xs text-text-muted" numberOfLines={1}>
           {storeName}
         </Text>
-        <PriceText amountKobo={priceKobo} compareAtKobo={compareAtKobo} size="sm" />
+        {priceLabel ? (
+          <Text className="text-body-sm text-text" numberOfLines={2} testID={testID ? `${testID}-price-label` : undefined}>
+            {priceLabel}
+          </Text>
+        ) : (
+          <PriceText amountKobo={priceKobo} compareAtKobo={compareAtKobo} size="sm" />
+        )}
       </View>
     </PressableScale>
   );

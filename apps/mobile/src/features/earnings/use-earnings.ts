@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { queryKeys } from '@/lib/api/query-keys';
 
-export type TxFilter = 'all' | 'sale' | 'refund' | 'payout';
+export type TxFilter = 'all' | 'sale' | 'tip' | 'refund' | 'payout';
 
 /** GET /v1/earnings/summary */
 export function useEarningsSummary(enabled = true) {

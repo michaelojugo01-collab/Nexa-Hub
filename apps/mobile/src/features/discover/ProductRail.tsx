@@ -30,6 +30,7 @@ export function ProductRail({ products, onPress, testID }: Props) {
             storeName={item.store.name}
             priceKobo={item.price.amountKobo}
             compareAtKobo={item.compareAtPrice?.amountKobo}
+            priceLabel={item.pricing?.mode === 'pwyw' ? item.pricing.label : null}
             imageUrl={smallImage(item)}
             typeLabel={item.typeName}
             featured={item.featured}

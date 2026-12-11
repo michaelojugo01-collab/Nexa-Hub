@@ -27,6 +27,7 @@ import { ThemeProvider, useResolvedThemeName } from '@/theme/ThemeProvider';
 import { stackOptions } from '@/theme/stack-options';
 import { useAppFonts } from '@/theme/use-app-fonts';
 import { config } from '@/lib/config';
+import { exposeWebNavigation } from '@/mocks/web-navigate';
 import { startEventQueue } from '@/lib/events/queue';
 
 wireQueryManagers();
@@ -46,6 +47,7 @@ export default function RootLayout() {
 
   // F11: behaviour events go out in batches (and wait on the phone while offline).
   useEffect(() => startEventQueue(), []);
+  useEffect(() => exposeWebNavigation(), []);
 
   useEffect(() => {
     if (status !== 'restoring' && fontsReady) void SplashScreen.hideAsync().catch(() => undefined);

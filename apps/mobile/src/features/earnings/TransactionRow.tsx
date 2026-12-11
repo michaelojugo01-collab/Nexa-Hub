@@ -1,7 +1,9 @@
 import type { EarningsTransaction } from '@nexa/api-contract';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { Badge, Text } from '@/components';
+import { useTheme } from '@/theme/ThemeProvider';
 
 import { Amount } from './Amount';
 import { copy } from './copy';
@@ -13,6 +15,7 @@ import { shortDate } from './earnings-ui';
  * adjustments (F12 Part C) show the server's note to the seller.
  */
 export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPress: () => void }) {
+  const { colors } = useTheme();
   const isPayout = tx.type === 'payout';
   const title = isPayout
     ? copy.entryTypes.payout
@@ -39,6 +42,10 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
       testID={`tx-row-${tx.id}`}
       className="gap-1 border-b border-border px-5 py-3">
       <View className="flex-row items-start justify-between gap-3">
+        {tx.type === 'tip' ? (
+          // R1: tips have their own icon (and words: "Tip" is in the row's title).
+          <Ionicons name="heart" size={18} color={colors.text} testID={`tx-row-${tx.id}-tip`} />
+        ) : null}
         <View className="flex-1">
           <Text className="text-sm font-display text-text" numberOfLines={1}>
             {title}

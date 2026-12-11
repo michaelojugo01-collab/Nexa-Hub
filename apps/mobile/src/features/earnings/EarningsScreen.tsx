@@ -32,12 +32,15 @@ import { longDate } from './earnings-ui';
 import { useHideAmounts } from './hide-amounts';
 import { TransactionRow } from './TransactionRow';
 import { useEarningsSummary, useEarningsTransactions, type TxFilter } from './use-earnings';
+import { useFeatureFlag } from '@/lib/flags';
 
 /** How long after the first sale its celebration card can still show (UI only). */
 const FIRST_SALE_CARD_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
+/** R1: the Tips filter only while the tips flag is on. */
+const FILTERS_WITH_TIPS: TxFilter[] = ['all', 'sale', 'tip', 'refund', 'payout'];
 
 /** Where each "no payout" reason sends the seller (the reason itself comes from the server). */
 const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
@@ -53,6 +56,7 @@ export function EarningsScreen() {
   const toggleHidden = useHideAmounts((s) => s.toggle);
   const loadHidden = useHideAmounts((s) => s.load);
   const [filter, setFilter] = useState<TxFilter>('all');
+  const filters = useFeatureFlag('tips') ? FILTERS_WITH_TIPS : FILTERS;
   const [refreshing, setRefreshing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const summary = useEarningsSummary();
@@ -148,7 +152,7 @@ export function EarningsScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerClassName="gap-2"
                 accessibilityRole="tablist">
-                {FILTERS.map((f) => (
+                {filters.map((f) => (
                   <Pressable
                     key={f}
                     onPress={() => setFilter(f)}
@@ -205,7 +209,9 @@ export function EarningsScreen() {
             onPress={() =>
               item.type === 'payout' && item.payoutId
                 ? router.push(`/seller/payout-history/${item.payoutId}`)
-                : router.push(`/seller/earnings/${item.id}`)
+                : item.type === 'tip' && item.tip
+                  ? router.push(`/seller/tips/${item.tip.orderId}` as never)
+                  : router.push(`/seller/earnings/${item.id}`)
             }
           />
         )}

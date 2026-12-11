@@ -34,6 +34,8 @@ export default function SellerLayout() {
       <Stack.Screen name="analytics/metric/[key]" options={{ headerShown: false }} />
       <Stack.Screen name="analytics/product/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="products/new" options={{ title: 'Add product' }} />
+      <Stack.Screen name="tips/index" options={{ headerShown: false }} />
+      <Stack.Screen name="tips/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="products/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen
         name="products/[id]/published"

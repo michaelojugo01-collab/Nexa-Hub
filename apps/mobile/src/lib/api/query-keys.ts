@@ -53,7 +53,8 @@ export const queryKeys = {
   /** F13 legal. Prefix ['legal'] refreshes all of it (e.g. after a new version). */
   legal: ['legal'] as const,
   legalDocuments: ['legal', 'documents'] as const,
-  legalDocument: (id: string, version: number | null) => ['legal', 'document', id, version] as const,
+  legalDocument: (id: string, version: number | null) =>
+    ['legal', 'document', id, version] as const,
   legalRequired: ['legal', 'required'] as const,
   legalAcceptances: ['legal', 'acceptances'] as const,
   /** F13 verification (tiers, Tier 1, Tier 2 documents): the server's view, never the number. */
@@ -118,4 +119,23 @@ export const queryKeys = {
     ['disputes', 'eligibility', orderId, reason] as const,
   /** Prefix for every public product read (to refresh `viewer` after a purchase). */
   publicProducts: ['products', 'public'] as const,
+  /** R1 tips. Prefix ['tips'] refreshes settings, supporters and received tips. */
+  tips: ['tips'] as const,
+  storeTipSettings: (slug: string) => ['tips', 'store', slug] as const,
+  supporters: (slug: string, month: string | null) => ['tips', 'supporters', slug, month] as const,
+  myTipSettings: ['tips', 'mine'] as const,
+  receivedTip: (id: string) => ['tips', 'received', id] as const,
+  /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
+  bundles: ['bundles'] as const,
+  storeBundles: (slug: string) => ['bundles', 'store', slug] as const,
+  bundlesWithProduct: (productId: string) => ['bundles', 'with-product', productId] as const,
+  publicBundle: (store: string, bundle: string) => ['bundles', 'public', store, bundle] as const,
+  myBundles: ['bundles', 'mine'] as const,
+  ownBundle: (id: string) => ['bundles', 'mine', 'one', id] as const,
+  bundleCandidates: (q: string) => ['bundles', 'candidates', q] as const,
+  /** R1 guidance: announcements per placement, the seller checklist, explainers. */
+  guidance: ['guidance'] as const,
+  announcements: (placement: string) => ['guidance', 'announcements', placement] as const,
+  sellerChecklist: ['guidance', 'checklist'] as const,
+  explainer: (key: string) => ['guidance', 'explainer', key] as const,
 };

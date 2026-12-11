@@ -4,13 +4,15 @@ import {
   isApiError,
   type Money,
   type Order,
+  type OrderCreate,
   type PaymentMethod,
+  type ProductPricing,
 } from '@nexa/api-contract';
 import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Button, ErrorState, PriceText, Sheet, Skeleton, Text } from '@/components';
@@ -18,7 +20,10 @@ import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { useOnline } from '@/lib/use-online';
+import { useFeatureFlag } from '@/lib/flags';
 import { useTheme } from '@/theme/ThemeProvider';
+
+import { AmountPicker, type AmountChoice } from './AmountPicker';
 
 import { newIdempotencyKey } from './keys';
 import { methodWords, PAYMENT_METHODS } from './order-ui';
@@ -32,15 +37,20 @@ export type BuyProduct = {
   coverUrl: string | null;
   /** The price the buyer saw on the product page (the server checks it). */
   price: Money;
+  /** R1: what is being bought. Default a product. */
+  kind?: 'product' | 'bundle';
+  /** R1 pay what you want: the server's pricing (quick picks, suggested, minimum). */
+  pricing?: ProductPricing | null;
+  /** R1 bundles: the server's note under the price (e.g. items already owned). */
+  note?: string | null;
 };
 
 /**
- * One buy attempt per product and expected price, kept while the app runs: reopening the sheet
+ * One buy attempt per thing bought and request, kept while the app runs: reopening the sheet
  * or retrying reuses the key, so the server returns the same order instead of a second one.
  */
 const attempts = new Map<string, string>();
-function attemptKey(productId: string, priceKobo: number) {
-  const slot = `${productId}:${priceKobo}`;
+export function attemptKey(slot: string) {
   let key = attempts.get(slot);
   if (!key) {
     key = newIdempotencyKey('ord');
@@ -54,9 +64,13 @@ export function resetBuyAttempts() {
   attempts.clear();
 }
 
+/** What to ask the server for: the order body and the attempt slot (one key per slot). */
+export type OrderRequest = { body: OrderCreate; slot: string };
+
 /**
  * The buy sheet. Tap 1 (Buy) opened it and creates the order: the price shown is the server's
- * snapshot, exactly what the buyer pays. Tap 2 is Pay.
+ * snapshot, exactly what the buyer pays. Tap 2 is Pay. R1 pay what you want: the buyer picks
+ * an amount first (the server's suggested amount preselected), then the server confirms it.
  */
 export function BuySheet({
   visible,
@@ -69,32 +83,171 @@ export function BuySheet({
   onClose: () => void;
   testID?: string;
 }) {
+  const pwywOn = useFeatureFlag('payWhatYouWant');
+  const pricing = pwywOn && product.pricing?.mode === 'pwyw' ? product.pricing : null;
+  const [expected, setExpected] = useState(product.price.amountKobo);
+  const [choice, setChoice] = useState<AmountChoice>({
+    amountKobo: pricing?.suggested?.amountKobo ?? null,
+    valid: !!pricing?.suggested,
+  });
+  const [amountKobo, setAmountKobo] = useState<number | null>(null);
+
+  function close() {
+    setAmountKobo(null);
+    onClose();
+  }
+
+  const request: OrderRequest | null =
+    product.kind === 'bundle'
+      ? {
+          body: {
+            type: 'bundle',
+            bundleId: product.id,
+            expectedPrice: { amountKobo: expected, currency: 'NGN' },
+          },
+          slot: `bundle:${product.id}:${expected}`,
+        }
+      : pricing
+        ? amountKobo === null
+          ? null
+          : {
+              body: {
+                productId: product.id,
+                expectedPrice: { amountKobo: expected, currency: 'NGN' },
+                amount: { amountKobo, currency: 'NGN' },
+              },
+              slot: `${product.id}:${expected}:pwyw:${amountKobo}`,
+            }
+        : {
+            body: {
+              productId: product.id,
+              expectedPrice: { amountKobo: expected, currency: 'NGN' },
+            },
+            slot: `${product.id}:${expected}`,
+          };
+
+  return (
+    <Sheet visible={visible} onClose={close} title="Buy" testID={testID}>
+      <View className="gap-4 pb-2">
+        <ItemSummary product={product} />
+        {visible && pricing && amountKobo === null ? (
+          <View className="gap-4" testID={`${testID}-amount`}>
+            <Text className="font-display text-label text-text">Choose your price</Text>
+            <AmountPicker
+              picks={pricing.quickPicks}
+              initialKobo={pricing.suggested?.amountKobo ?? null}
+              minimum={pricing.minimum}
+              maximum={pricing.maximum ?? null}
+              label="Your price"
+              onChange={setChoice}
+              testID={`${testID}-amount-picker`}
+            />
+            {pricing.suggested ? (
+              <Text className="text-caption text-text-muted">
+                The seller suggests {formatKobo(pricing.suggested.amountKobo)}.
+              </Text>
+            ) : null}
+            <Button
+              label="Continue"
+              onPress={() => choice.amountKobo !== null && setAmountKobo(choice.amountKobo)}
+              disabled={!choice.valid || choice.amountKobo === null}
+              fullWidth
+              testID={`${testID}-amount-continue`}
+            />
+          </View>
+        ) : visible && request ? (
+          <CheckoutPanel
+            request={request}
+            note={product.note ?? null}
+            onClose={close}
+            onBack={pricing ? () => setAmountKobo(null) : undefined}
+            onAcceptPrice={setExpected}
+            trackId={product.id}
+            testID={testID}
+          />
+        ) : null}
+      </View>
+    </Sheet>
+  );
+}
+
+function ItemSummary({ product }: { product: BuyProduct }) {
+  return (
+    <View className="flex-row items-center gap-3">
+      {product.coverUrl ? (
+        <Image
+          source={{ uri: product.coverUrl }}
+          contentFit="cover"
+          className="h-14 w-16 rounded-md bg-surface-muted"
+          accessible={false}
+        />
+      ) : (
+        <View className="h-14 w-16 rounded-md bg-surface-muted" />
+      )}
+      <View className="flex-1">
+        <Text className="text-sm font-display text-text" numberOfLines={2}>
+          {product.title}
+        </Text>
+        <Text className="text-xs text-text-muted">{product.storeName}</Text>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Creates the order for a request (the server's price snapshot), then the payment method and
+ * Pay. Used by the buy sheet and the tip sheet (R1): a tip is an order like any other.
+ */
+export function CheckoutPanel({
+  request,
+  note,
+  onClose,
+  onBack,
+  onAcceptPrice,
+  trackId,
+  priceLabel = 'You pay',
+  testID,
+}: {
+  request: OrderRequest;
+  note?: string | null;
+  onClose: () => void;
+  /** Back to the amount step (pay what you want, tips) */
+  onBack?: () => void;
+  /** PRICE_CHANGED: ask again at the server's new price */
+  onAcceptPrice?: (priceKobo: number) => void;
+  trackId: string;
+  priceLabel?: string;
+  testID: string;
+}) {
   const { colors } = useTheme();
   const online = useOnline();
-  const [expected, setExpected] = useState(product.price.amountKobo);
   const [method, setMethod] = useState<PaymentMethod>('card');
   const payKey = useRef<string | null>(null);
 
   const create = useMutation({
-    mutationFn: (priceKobo: number) =>
-      api.createOrder(
-        { productId: product.id, expectedPrice: { amountKobo: priceKobo, currency: 'NGN' } },
-        attemptKey(product.id, priceKobo),
-      ),
+    mutationFn: (r: OrderRequest) => api.createOrder(r.body, attemptKey(r.slot)),
   });
   const pay = useMutation({
     mutationFn: (order: Order) => {
       payKey.current ??= newIdempotencyKey('pay');
-      track('checkout_started', { productId: product.id, method });
+      track('checkout_started', { productId: trackId, method });
       return startPayment(order.id, method, payKey.current);
     },
   });
-  const { mutate: createOrder, reset: resetCreate, data: createdOrder, isIdle } = create;
+  const { mutate: createOrder, reset: resetCreate } = create;
+  const { reset: resetPay } = pay;
 
-  // Opening the sheet starts (or resumes) the buy attempt.
+  // A new request (opening, a new amount, a new price) starts or resumes its own attempt.
+  const slot = request.slot;
+  const start = useEffectEvent(() => {
+    payKey.current = null;
+    resetPay();
+    resetCreate();
+    createOrder(request);
+  });
   useEffect(() => {
-    if (visible && isIdle) createOrder(expected);
-  }, [visible, isIdle, expected, createOrder]);
+    start();
+  }, [slot]);
 
   useEffect(() => {
     void secureStorage.getLastPaymentMethod().then((m) => {
@@ -102,30 +255,14 @@ export function BuySheet({
     });
   }, []);
 
-  function close() {
-    resetCreate();
-    pay.reset();
-    payKey.current = null;
-    onClose();
-  }
-
-  /** PRICE_CHANGED: ask again at the new price (a new attempt, a new key). */
-  function acceptPrice(priceKobo: number) {
-    setExpected(priceKobo);
-    payKey.current = null;
-    pay.reset();
-    resetCreate();
-    createOrder(priceKobo);
-  }
-
   function onPay() {
     // One tap only: the button is disabled while paying, and a repeat reuses the same key.
-    if (!createdOrder || pay.isPending) return;
-    const order = createdOrder;
+    if (!create.data || pay.isPending) return;
+    const order = create.data;
     pay.mutate(order, {
       onSuccess: (start) => {
         // The browser opens over the app: close the sheet so it doesn't sit underneath.
-        close();
+        onClose();
         void openCheckoutThenStatus(order.id, start);
       },
     });
@@ -134,99 +271,99 @@ export function BuySheet({
   const error = create.error ?? pay.error;
   const order = create.data;
 
-  return (
-    <Sheet visible={visible} onClose={close} title="Buy" testID={testID}>
-      <View className="gap-4 pb-2">
-        <View className="flex-row items-center gap-3">
-          {product.coverUrl ? (
-            <Image
-              source={{ uri: product.coverUrl }}
-              contentFit="cover"
-              className="h-14 w-16 rounded-md bg-surface-muted"
-              accessible={false}
-            />
-          ) : (
-            <View className="h-14 w-16 rounded-md bg-surface-muted" />
-          )}
-          <View className="flex-1">
-            <Text className="text-sm font-display text-text" numberOfLines={2}>
-              {product.title}
-            </Text>
-            <Text className="text-xs text-text-muted">{product.storeName}</Text>
-          </View>
-        </View>
-
-        {error ? (
-          <BuyError
-            error={error}
-            onRetry={() => (create.error ? createOrder(expected) : onPay())}
-            onAcceptPrice={acceptPrice}
-            onClose={close}
-            testID={`${testID}-error`}
-          />
-        ) : !online && !order ? (
-          <ErrorState
-            variant="offline"
-            message="Connect to the internet to buy. Nothing was charged."
-            onRetry={() => createOrder(expected)}
-            testID={`${testID}-offline`}
-          />
-        ) : !order ? (
-          <View className="gap-3" testID={`${testID}-loading`} accessibilityLabel="Preparing">
-            <Skeleton className="h-8 w-1/3" />
-            <Skeleton className="h-12 w-full" />
-          </View>
-        ) : (
-          <>
-            <View className="flex-row items-end justify-between">
-              <Text className="text-sm text-text-muted">You pay</Text>
-              <PriceText amountKobo={order.price.amountKobo} size="xl" testID={`${testID}-price`} />
-            </View>
-            <View accessibilityRole="radiogroup" className="gap-2">
-              {PAYMENT_METHODS.map((m) => {
-                const selected = method === m;
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => setMethod(m)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={methodWords[m].label}
-                    testID={`${testID}-method-${m}`}
-                    className={
-                      selected
-                        ? 'flex-row items-center gap-3 rounded-md border border-text px-3 py-3'
-                        : 'flex-row items-center gap-3 rounded-md border border-border px-3 py-3'
-                    }>
-                    <Ionicons
-                      name={selected ? 'radio-button-on' : 'radio-button-off'}
-                      size={20}
-                      color={selected ? colors.text : colors.textMuted}
-                    />
-                    <View className="flex-1">
-                      <Text className="text-sm text-text">{methodWords[m].label}</Text>
-                      <Text className="text-xs text-text-muted">{methodWords[m].hint}</Text>
-                    </View>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Button
-              label={`Pay ${formatKobo(order.price.amountKobo)}`}
-              onPress={onPay}
-              loading={pay.isPending}
-              disabled={pay.isPending || !online}
-              fullWidth
-              testID={`${testID}-pay`}
-            />
-            <Text className="text-center text-xs text-text-muted">
-              You’ll pay securely on our payment partner’s page. You get it as soon as the payment
-              is confirmed.
-            </Text>
-          </>
-        )}
+  if (error) {
+    return (
+      <BuyError
+        error={error}
+        onRetry={() => (create.error ? createOrder(request) : onPay())}
+        onAcceptPrice={(p) => onAcceptPrice?.(p)}
+        onBack={onBack}
+        onClose={onClose}
+        testID={`${testID}-error`}
+      />
+    );
+  }
+  if (!online && !order) {
+    return (
+      <ErrorState
+        variant="offline"
+        message="Connect to the internet to pay. Nothing was charged."
+        onRetry={() => createOrder(request)}
+        testID={`${testID}-offline`}
+      />
+    );
+  }
+  if (!order) {
+    return (
+      <View className="gap-3" testID={`${testID}-loading`} accessibilityLabel="Preparing">
+        <Skeleton className="h-8 w-1/3" />
+        <Skeleton className="h-12 w-full" />
       </View>
-    </Sheet>
+    );
+  }
+  return (
+    <>
+      <View className="flex-row items-end justify-between">
+        <Text className="text-sm text-text-muted">{priceLabel}</Text>
+        <PriceText amountKobo={order.price.amountKobo} size="xl" testID={`${testID}-price`} />
+      </View>
+      {note ? (
+        <Text className="text-caption text-text-muted" testID={`${testID}-note`}>
+          {note}
+        </Text>
+      ) : null}
+      {onBack ? (
+        <Button
+          label="Change amount"
+          variant="ghost"
+          size="sm"
+          onPress={onBack}
+          testID={`${testID}-change-amount`}
+        />
+      ) : null}
+      <View accessibilityRole="radiogroup" className="gap-2">
+        {PAYMENT_METHODS.map((m) => {
+          const selected = method === m;
+          return (
+            <Pressable
+              key={m}
+              onPress={() => setMethod(m)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={methodWords[m].label}
+              testID={`${testID}-method-${m}`}
+              className={
+                selected
+                  ? 'flex-row items-center gap-3 rounded-md border border-text px-3 py-3'
+                  : 'flex-row items-center gap-3 rounded-md border border-border px-3 py-3'
+              }>
+              <Ionicons
+                name={selected ? 'radio-button-on' : 'radio-button-off'}
+                size={20}
+                color={selected ? colors.text : colors.textMuted}
+              />
+              <View className="flex-1">
+                <Text className="text-sm text-text">{methodWords[m].label}</Text>
+                <Text className="text-xs text-text-muted">{methodWords[m].hint}</Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Button
+        label={`Pay ${formatKobo(order.price.amountKobo)}`}
+        onPress={onPay}
+        loading={pay.isPending}
+        disabled={pay.isPending || !online}
+        fullWidth
+        testID={`${testID}-pay`}
+      />
+      <Text className="text-center text-xs text-text-muted">
+        {order.type === 'tip'
+          ? 'You’ll pay securely on our payment partner’s page.'
+          : 'You’ll pay securely on our payment partner’s page. You get it as soon as the payment is confirmed.'}
+      </Text>
+    </>
   );
 }
 
@@ -234,12 +371,14 @@ function BuyError({
   error,
   onRetry,
   onAcceptPrice,
+  onBack,
   onClose,
   testID,
 }: {
   error: unknown;
   onRetry: () => void;
   onAcceptPrice: (priceKobo: number) => void;
+  onBack?: () => void;
   onClose: () => void;
   testID: string;
 }) {
@@ -282,7 +421,26 @@ function BuyError({
       </View>
     );
   }
+  // R1: an amount the server didn't accept (or a message it won't send): change it and go on.
+  const fixable: Record<string, string> = {
+    AMOUNT_BELOW_MINIMUM: 'That amount is too low',
+    AMOUNT_TOO_HIGH: 'That amount is too high',
+    MESSAGE_NOT_ALLOWED: 'Please change your message',
+  };
+  if (code && fixable[code] && onBack) {
+    return (
+      <View className="gap-3" testID={`${testID}-${code.toLowerCase()}`}>
+        <Text className="text-base font-display text-text">{fixable[code]}</Text>
+        <Text className="text-sm text-text-muted">{message}</Text>
+        <Button label="Change it" onPress={onBack} testID={`${testID}-back`} />
+        <Button label="Close" variant="ghost" onPress={onClose} testID={`${testID}-close`} />
+      </View>
+    );
+  }
   const plain: Record<string, { title: string; retry: boolean }> = {
+    TIPS_DISABLED: { title: 'Tips are switched off', retry: false },
+    CANNOT_TIP_SELF: { title: 'This is your store', retry: false },
+    ALREADY_OWN_ALL: { title: 'You already own everything in it', retry: false },
     [CheckoutErrorCode.PRODUCT_UNAVAILABLE]: { title: 'No longer on sale', retry: false },
     [CheckoutErrorCode.OWN_PRODUCT]: { title: 'This is your product', retry: false },
     [CheckoutErrorCode.CHECKOUT_DISABLED]: { title: 'Payments are paused', retry: true },

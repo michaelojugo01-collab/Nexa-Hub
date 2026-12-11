@@ -25,6 +25,8 @@ import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
+import { TipButton } from '@/features/tips/TipButton';
+import { TopSupportersCard } from '@/features/tips/TopSupportersCard';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { ShareStoreSheet } from './ShareStoreSheet';
@@ -257,6 +259,9 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                       </Text>
                     ) : null}
                     <View className="flex-1" />
+                    {!store.isOwner ? (
+                      <TipButton storeSlug={store.slug} storeName={store.name} testID="store-tip" />
+                    ) : null}
                     {signedIn && !store.isOwner ? (
                       <StartChatButton
                         to={{ storeSlug: store.slug }}
@@ -281,6 +286,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                       You’re viewing your store as a buyer sees it.
                     </Text>
                   ) : null}
+                  <TopSupportersCard storeSlug={store.slug} />
                 </View>
               );
             case 'tabs':
@@ -321,6 +327,9 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     storeName={item.product.store.name}
                     priceKobo={item.product.price.amountKobo}
                     compareAtKobo={item.product.compareAtPrice?.amountKobo}
+                    priceLabel={
+                      item.product.pricing?.mode === 'pwyw' ? item.product.pricing.label : null
+                    }
                     imageUrl={item.product.imageUrl}
                     typeLabel={item.product.typeName}
                     featured={item.product.featured}

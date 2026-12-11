@@ -35,7 +35,7 @@ export const copy = {
       bank: 'Bank account',
       analytics: 'Analytics',
     },
-    filters: { all: 'All', sale: 'Sales', refund: 'Refunds', payout: 'Payouts' },
+    filters: { all: 'All', sale: 'Sales', tip: 'Tips', refund: 'Refunds', payout: 'Payouts' },
     emptyTitle: 'No sales yet',
     emptyBody:
       'Share your store so buyers can find you. Your sales show up here the moment they happen.',
@@ -91,6 +91,7 @@ export const copy = {
   } satisfies Record<EarningsStatus, string>,
   row: {
     from: (buyer: string) => `from ${buyer}`,
+    tipFrom: (buyer: string) => `Tip from ${buyer}`,
     payoutTo: (account: string) => `To ${account}`,
     fee: '− fee',
     equals: '=',

@@ -93,6 +93,21 @@ export function SearchDevTools() {
         title="Flag: Student marketplace"
         subtitle="Discover entry for R7 (off by default)"
       />
+      <FlagToggle
+        flag="tips"
+        title="Flag: Tips"
+        subtitle="R1: Tip button, Top supporters, tip settings, tips in earnings (off by default)"
+      />
+      <FlagToggle
+        flag="payWhatYouWant"
+        title="Flag: Pay what you want"
+        subtitle="R1: PWYW pricing in the editor and the amount picker (off by default)"
+      />
+      <FlagToggle
+        flag="bundles"
+        title="Flag: Bundles"
+        subtitle="R1: bundle builder, bundle pages, library groups (off by default)"
+      />
       <View className="pt-3">
         <Button
           label="List benchmark (500 products, scroll fps)"

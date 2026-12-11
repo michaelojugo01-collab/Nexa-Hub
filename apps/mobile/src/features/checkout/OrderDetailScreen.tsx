@@ -12,7 +12,7 @@ import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 
-import { chipFor, dateTime, methodWords, orderLine, phaseOf } from './order-ui';
+import { chipFor, dateTime, isReady, methodWords, openPath, orderLine, phaseOf } from './order-ui';
 import { shareReceiptPdf } from './receipt-pdf';
 import { useOrder } from './use-orders';
 
@@ -47,10 +47,10 @@ export function OrderDetailScreen() {
   const chip = chipFor[phase];
   const p = o.payment;
   const main =
-    phase === 'paid' && o.entitlementId ? (
+    phase === 'paid' && isReady(o) && openPath(o) ? (
       <Button
         label="Open in library"
-        onPress={() => router.push(`/library/${o.entitlementId}`)}
+        onPress={() => router.push(openPath(o) as never)}
         fullWidth
         testID="order-detail-open"
       />
@@ -92,7 +92,7 @@ export function OrderDetailScreen() {
             <Text className="text-sm text-error">{p.failureMessage}</Text>
           ) : null}
         </Card>
-        {phase === 'paid' && o.entitlementId ? (
+        {phase === 'paid' && isReady(o) ? (
           <Button
             label="View receipt"
             variant="secondary"

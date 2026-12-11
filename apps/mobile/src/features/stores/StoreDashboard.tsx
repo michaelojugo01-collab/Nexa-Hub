@@ -13,11 +13,54 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { NeedsAttentionCard } from '@/features/disputes/NeedsAttentionCard';
 import { copy as earningsCopy } from '@/features/earnings/copy';
 
+import { AnnouncementCards, SellerChecklistCard } from '@/features/guidance/GuidanceCards';
+import { useFeatureFlag } from '@/lib/flags';
+
 import { PayoutReminder } from './PayoutReminder';
 import { ShareStoreSheet } from './ShareStoreSheet';
 import { useUpdateStore } from './use-update-store';
 
 type Props = { store: OwnStore };
+
+/**
+ * R1 on the dashboard: announcements, the checklist and links to Tips and Bundles, each only
+ * while its flag is on (with every flag off the dashboard is exactly as before).
+ */
+function ReleaseModuleCards() {
+  const { colors } = useTheme();
+  const tips = useFeatureFlag('tips');
+  const pwyw = useFeatureFlag('payWhatYouWant');
+  const bundles = useFeatureFlag('bundles');
+  if (!tips && !pwyw && !bundles) return null;
+  const link = (
+    path: '/seller/tips' | '/seller/bundles',
+    title: string,
+    body: string,
+    id: string,
+  ) => (
+    <Card onPress={() => router.push(path as never)} accessibilityLabel={title} testID={id}>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-1">
+          <Text className="text-base font-display text-text">{title}</Text>
+          <Text className="text-sm text-text-muted">{body}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </View>
+    </Card>
+  );
+  return (
+    <>
+      <AnnouncementCards placement="store_dashboard" />
+      <SellerChecklistCard />
+      {tips
+        ? link('/seller/tips', 'Tips', 'Tip button and thank-you note', 'dashboard-tips')
+        : null}
+      {bundles
+        ? link('/seller/bundles', 'Bundles', 'Sell several products together', 'dashboard-bundles')
+        : null}
+    </>
+  );
+}
 
 /** Seller's home for their store (Create/Store tab). */
 export function StoreDashboard({ store }: Props) {
@@ -94,6 +137,8 @@ export function StoreDashboard({ store }: Props) {
       <PayoutReminder />
 
       <NeedsAttentionCard />
+
+      <ReleaseModuleCards />
 
       <Card
         onPress={() => router.push('/seller/analytics')}
