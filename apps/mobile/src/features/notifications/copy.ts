@@ -8,7 +8,7 @@ export const copy = {
     payouts: { title: 'Payouts', body: 'Money sent to your bank' },
     disputes: { title: 'Refunds and disputes', body: 'Refund requests and their outcome' },
     security: { title: 'Security', body: 'New sign-ins and bank account changes' },
-    updates: { title: 'Updates', body: 'Posts, reviews and levels' },
+    updates: { title: 'Updates', body: 'Setup reminders, posts, reviews and levels' },
     messages: { title: 'Messages', body: 'New chat messages' },
   } satisfies Record<NotificationCategory, { title: string; body: string }>,
   channels: {

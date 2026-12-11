@@ -359,6 +359,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/explainers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Explainers, guides, the buying trust sheet and tips, with the server's numbers (proposed)
+     * @description PROPOSED (onboarding Phase 4). Every piece of teaching text in one document, written
+     *     once and reused: the concept explainers behind the "i" buttons (fee, pending vs
+     *     available, payouts, refunds, identity tiers, "Estimated", public vs unlisted,
+     *     watermarks), the Help guides, the "How buying works" sheet and the guidance tips (what,
+     *     where, when, for whom, behind which flag). Numbers (fee, hold days, refund window,
+     *     minimum payout, tier limits) are filled in by the server, so the app never states a
+     *     policy of its own. Public: no personal data. Cache it; `version` changes when text does.
+     */
+    get: operations['getExplainers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/announcements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Feature announcements for release modules, by flag (proposed)
+     * @description PROPOSED (onboarding Phase 4). One inline card per release module, shown on its screen
+     *     only while its feature flag is on and until dismissed (`dismiss: ['announcement:<id>']`
+     *     in PATCH /v1/me/onboarding). No carousels, no pop-ups.
+     */
+    get: operations['listAnnouncements'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/me/verification': {
     parameters: {
       query?: never;
@@ -5524,7 +5572,9 @@ export interface components {
       | 'drop'
       | 'review'
       | 'level_up'
-      | 'message_received';
+      | 'message_received'
+      | 'draft_waiting'
+      | 'setup_left';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -5537,8 +5587,12 @@ export interface components {
         | 'library'
         | 'store'
         | 'inbox'
-        | 'conversation';
-      /** @description The order, dispute, earnings entry, payout, entitlement or store slug. */
+        | 'conversation'
+        | 'setup';
+      /**
+       * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
+       *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
+       */
       id: string | null;
     };
     Notification: {
@@ -6318,6 +6372,87 @@ export interface components {
     };
     ProductIdeaPage: {
       data: components['schemas']['ProductIdea'][];
+      nextCursor: string | null;
+    };
+    /** @enum {string} */
+    ExplainerId:
+      | 'fee'
+      | 'earnings_pending'
+      | 'payouts'
+      | 'refunds'
+      | 'tiers'
+      | 'estimated'
+      | 'visibility'
+      | 'watermark';
+    Explainer: {
+      id: components['schemas']['ExplainerId'];
+      title: string;
+      paragraphs: string[];
+    };
+    TrustPoint: {
+      /** @description pay, library, refund or help (the app picks an icon; unknown ids get a default). */
+      id: string;
+      title: string;
+      body: string;
+    };
+    Guide: {
+      /** @description e.g. sell_first_product, buying, payouts, refunds, verify. */
+      id: string;
+      title: string;
+      summary: string;
+      steps: string[];
+    };
+    /**
+     * @description Spotlight only for 1–2 critical first-time moments.
+     * @enum {string}
+     */
+    TipKind: 'tooltip' | 'spotlight' | 'inline' | 'dot';
+    /** @enum {string} */
+    TipAudience: 'buyer' | 'seller' | 'new' | 'all';
+    Tip: {
+      /** @description Dismissed as `tip:<id>`; dismissed means never again. */
+      id: string;
+      /** @description The screen it belongs to (e.g. store_tab, earnings, search). */
+      screen: string;
+      /** @description The element it points at (the app's registered target name). */
+      target: string;
+      /** @description When it may show (e.g. first_visit, second_visit, first_item, results_10). */
+      trigger: string;
+      kind: components['schemas']['TipKind'];
+      audience: components['schemas']['TipAudience'][];
+      /** @description A feature flag that must be on, or null. */
+      flag: string | null;
+      /** @description May contain {date}, filled by the app from the screen's own server data. */
+      text: string;
+    };
+    Explainers: {
+      version: string;
+      explainers: components['schemas']['Explainer'][];
+      /** @description "How buying works", shown before the first buy (seen as `sheet:how-buying-works`). */
+      trustSheet: {
+        title: string;
+        points: components['schemas']['TrustPoint'][];
+        action: string;
+      };
+      guides: components['schemas']['Guide'][];
+      tips: components['schemas']['Tip'][];
+    };
+    Announcement: {
+      id: string;
+      /** @description The feature flag that turns this on. */
+      flag: string;
+      /** @description Where the card goes (e.g. home, messages, product). */
+      screen: string;
+      title: string;
+      body: string;
+      action: null | {
+        label: string;
+        /** @description An in-app path starting with "/". */
+        href: string;
+      };
+    };
+    AnnouncementPage: {
+      data: components['schemas']['Announcement'][];
       nextCursor: string | null;
     };
     /** @enum {integer} */
@@ -8656,6 +8791,51 @@ export interface operations {
            *     }
            */
           'application/json': components['schemas']['ProductIdeaPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getExplainers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The teaching text */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Explainers'];
+        };
+      };
+    };
+  };
+  listAnnouncements: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of announcements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnnouncementPage'];
         };
       };
       401: components['responses']['Unauthenticated'];

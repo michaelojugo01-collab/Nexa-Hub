@@ -425,6 +425,15 @@ export class MockProductServer {
     ).length;
   }
 
+  /** A store's drafts, newest first (onboarding nudges). */
+  async draftsOf(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.products)
+      .filter((p) => p.storeSlug === storeSlug && p.state === 'draft')
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .map((p) => ({ id: p.id, title: p.title }));
+  }
+
   listTags(q: string, limit: number) {
     const needle = q.trim().toLowerCase();
     const data = tagFixtures

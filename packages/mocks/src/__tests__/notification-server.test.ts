@@ -229,8 +229,9 @@ describe('mock notification worker', () => {
       'payouts',
       'disputes',
       'security',
+      'updates',
       'messages',
-    ]); // "updates" only has release-module events: hidden
+    ]); // "updates" shows for the onboarding nudges (its release-module events stay hidden)
     const security = prefs.categories.find((c) => c.category === 'security')!;
     expect(security.channels.find((c) => c.channel === 'sms')).toMatchObject({
       locked: true,

@@ -1,5 +1,7 @@
 import type {
+  AnnouncementPage,
   ChecklistItemId,
+  Explainers,
   Onboarding,
   OnboardingIntent,
   OnboardingUpdate,
@@ -17,6 +19,7 @@ import { payoutLimitFor, type MockEarningsServer } from '../earnings/server';
 import type { MockNotificationServer } from '../notifications/server';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
+import { ANNOUNCEMENTS, explainers } from './explainers';
 import { productIdeas, shareTips } from './ideas';
 
 /**
@@ -54,6 +57,8 @@ type UserState = {
   shared?: boolean;
   dismissed: string[];
   seen: string[];
+  /** Onboarding nudges already sent (proposed lifecycle notifications). */
+  nudges?: { draft: number; setup: boolean };
 };
 
 type Db = { users: Record<string, UserState> };
@@ -100,7 +105,9 @@ export class MockOnboardingServer {
       users[u.id] = {
         ...blank(),
         intent: u.roles.includes('seller') ? 'both' : 'buy',
-        dismissed: ['card:welcome', 'card:checklist'],
+        // Past onboarding: no cards, no tips, no trust sheet (Help → Replay tips shows them).
+        dismissed: ['card:welcome', 'card:checklist', ...explainers().tips.map((t) => `tip:${t.id}`)],
+        seen: ['sheet:how-buying-works'],
       };
     }
     return { users };
@@ -222,6 +229,73 @@ export class MockOnboardingServer {
     const data = all.slice(start, start + limit);
     const next = start + limit < all.length ? String(start + limit) : null;
     return ok({ data, nextCursor: next });
+  }
+
+  /** GET /v1/explainers (public): the teaching text with the server's numbers. */
+  explainers(): MockResult<Explainers> {
+    return ok(explainers());
+  }
+
+  /** GET /v1/announcements (cursor-paginated). The app shows one only while its flag is on. */
+  async announcements(
+    authorization: string | undefined,
+    query: { cursor?: string; limit?: string },
+  ): Promise<MockResult<AnnouncementPage>> {
+    const { error } = await this.options.auth.resolveUser(authorization);
+    if (error) return error;
+    const start = Math.max(0, Number(query.cursor ?? 0) || 0);
+    const limit = Math.min(50, Math.max(1, Number(query.limit ?? 20) || 20));
+    const data = ANNOUNCEMENTS.slice(start, start + limit);
+    const next = start + limit < ANNOUNCEMENTS.length ? String(start + limit) : null;
+    return ok({ data, nextCursor: next });
+  }
+
+  /**
+   * Onboarding nudges (proposed lifecycle notifications, mocked). The real worker runs on a
+   * schedule: `draft_waiting` on day 1 and day 3 after a draft is left (then stops) and
+   * `setup_left` on day 2 for a seller with no store. The mock ignores the days and runs when
+   * Dev settings asks; the notification server applies the person's opt-outs (category
+   * "updates", never SMS).
+   */
+  async runNudges(): Promise<{ sent: number }> {
+    await this.ensureLoaded();
+    const o = this.options;
+    let sent = 0;
+    const fixtures = new Set(fixtureUsers.map((u) => u.id));
+    for (const user of await o.auth.allUsers()) {
+      // The fixture people are long past onboarding (the real worker goes by days).
+      if (!user.roles.includes('seller') || fixtures.has(user.id)) continue;
+      const userId = user.id;
+      const s = this.stateOf(userId);
+      const n = (s.nudges ??= { draft: 0, setup: false });
+      const store = await o.stores.findStoreRecordByOwner(userId);
+      if (!store) {
+        if (n.setup) continue;
+        n.setup = true;
+        await o.notifications.publish({
+          event: 'setup_left',
+          userId,
+          target: { type: 'setup', id: null },
+          detail: '2',
+        });
+        sent++;
+        continue;
+      }
+      if (n.draft >= 2 || (await o.products.liveCountOf(store.slug)) > 0) continue;
+      const [draft] = await o.products.draftsOf(store.slug);
+      if (!draft) continue;
+      n.draft++;
+      await o.notifications.publish({
+        event: 'draft_waiting',
+        userId,
+        target: { type: 'setup', id: draft.id },
+        productTitle: draft.title || undefined,
+        count: n.draft,
+      });
+      sent++;
+    }
+    await this.persist();
+    return { sent };
   }
 
   async get(authorization: string | undefined): Promise<MockResult<Onboarding>> {

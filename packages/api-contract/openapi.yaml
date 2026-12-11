@@ -869,6 +869,53 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+  /v1/explainers:
+    get:
+      tags: [Me]
+      operationId: getExplainers
+      summary: Explainers, guides, the buying trust sheet and tips, with the server's numbers (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding Phase 4). Every piece of teaching text in one document, written
+        once and reused: the concept explainers behind the "i" buttons (fee, pending vs
+        available, payouts, refunds, identity tiers, "Estimated", public vs unlisted,
+        watermarks), the Help guides, the "How buying works" sheet and the guidance tips (what,
+        where, when, for whom, behind which flag). Numbers (fee, hold days, refund window,
+        minimum payout, tier limits) are filled in by the server, so the app never states a
+        policy of its own. Public: no personal data. Cache it; `version` changes when text does.
+      security:
+        - {}
+      responses:
+        '200':
+          description: The teaching text
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Explainers'
+
+  /v1/announcements:
+    get:
+      tags: [Me]
+      operationId: listAnnouncements
+      summary: Feature announcements for release modules, by flag (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding Phase 4). One inline card per release module, shown on its screen
+        only while its feature flag is on and until dismissed (`dismiss: ['announcement:<id>']`
+        in PATCH /v1/me/onboarding). No carousels, no pop-ups.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of announcements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
   /v1/me/verification:
     get:
       tags: [Verification]
@@ -10373,6 +10420,8 @@ components:
         - review
         - level_up
         - message_received
+        - draft_waiting
+        - setup_left
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -10396,6 +10445,8 @@ components:
         review: { category: updates, channels: [push, in_app, email], locked: [], module: R11, flag: reviews }
         level_up: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: earnerLevels }
         message_received: { category: messages, channels: [push], locked: [], module: CHAT }
+        draft_waiting: { category: updates, channels: [push, in_app], locked: [], module: ONBOARDING }
+        setup_left: { category: updates, channels: [in_app], locked: [], module: ONBOARDING }
 
     NotificationTarget:
       type: object
@@ -10404,10 +10455,12 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup]
         id:
           type: [string, 'null']
-          description: The order, dispute, earnings entry, payout, entitlement or store slug.
+          description: |
+            The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
+            (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
 
     Notification:
       type: object
@@ -11887,6 +11940,160 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductIdea'
+        nextCursor:
+          type: [string, 'null']
+
+    ExplainerId:
+      type: string
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark]
+
+    Explainer:
+      type: object
+      required: [id, title, paragraphs]
+      properties:
+        id:
+          $ref: '#/components/schemas/ExplainerId'
+        title:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
+
+    TrustPoint:
+      type: object
+      required: [id, title, body]
+      properties:
+        id:
+          type: string
+          description: pay, library, refund or help (the app picks an icon; unknown ids get a default).
+        title:
+          type: string
+        body:
+          type: string
+
+    Guide:
+      type: object
+      required: [id, title, summary, steps]
+      properties:
+        id:
+          type: string
+          description: e.g. sell_first_product, buying, payouts, refunds, verify.
+        title:
+          type: string
+        summary:
+          type: string
+        steps:
+          type: array
+          items:
+            type: string
+
+    TipKind:
+      type: string
+      enum: [tooltip, spotlight, inline, dot]
+      description: Spotlight only for 1–2 critical first-time moments.
+
+    TipAudience:
+      type: string
+      enum: [buyer, seller, new, all]
+
+    Tip:
+      type: object
+      required: [id, screen, target, trigger, kind, audience, flag, text]
+      properties:
+        id:
+          type: string
+          description: Dismissed as `tip:<id>`; dismissed means never again.
+        screen:
+          type: string
+          description: The screen it belongs to (e.g. store_tab, earnings, search).
+        target:
+          type: string
+          description: The element it points at (the app's registered target name).
+        trigger:
+          type: string
+          description: When it may show (e.g. first_visit, second_visit, first_item, results_10).
+        kind:
+          $ref: '#/components/schemas/TipKind'
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/TipAudience'
+        flag:
+          type: [string, 'null']
+          description: A feature flag that must be on, or null.
+        text:
+          type: string
+          description: May contain {date}, filled by the app from the screen's own server data.
+
+    Explainers:
+      type: object
+      required: [version, explainers, trustSheet, guides, tips]
+      properties:
+        version:
+          type: string
+        explainers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Explainer'
+        trustSheet:
+          type: object
+          required: [title, points, action]
+          description: '"How buying works", shown before the first buy (seen as `sheet:how-buying-works`).'
+          properties:
+            title:
+              type: string
+            points:
+              type: array
+              items:
+                $ref: '#/components/schemas/TrustPoint'
+            action:
+              type: string
+        guides:
+          type: array
+          items:
+            $ref: '#/components/schemas/Guide'
+        tips:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tip'
+
+    Announcement:
+      type: object
+      required: [id, flag, screen, title, body, action]
+      properties:
+        id:
+          type: string
+        flag:
+          type: string
+          description: The feature flag that turns this on.
+        screen:
+          type: string
+          description: Where the card goes (e.g. home, messages, product).
+        title:
+          type: string
+        body:
+          type: string
+        action:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [label, href]
+              properties:
+                label:
+                  type: string
+                href:
+                  type: string
+                  description: An in-app path starting with "/".
+
+    AnnouncementPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Announcement'
         nextCursor:
           type: [string, 'null']
 

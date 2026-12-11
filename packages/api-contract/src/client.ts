@@ -243,6 +243,15 @@ export type ChecklistItemId = Schemas['ChecklistItemId'];
 export type SellerChecklist = Schemas['SellerChecklist'];
 export type ProductIdea = Schemas['ProductIdea'];
 export type ProductIdeaPage = Schemas['ProductIdeaPage'];
+export type ExplainerId = Schemas['ExplainerId'];
+export type Explainer = Schemas['Explainer'];
+export type Explainers = Schemas['Explainers'];
+export type Guide = Schemas['Guide'];
+export type Tip = Schemas['Tip'];
+export type TipKind = Schemas['TipKind'];
+export type TipAudience = Schemas['TipAudience'];
+export type Announcement = Schemas['Announcement'];
+export type AnnouncementPage = Schemas['AnnouncementPage'];
 export type ProductTypePage = Schemas['ProductTypePage'];
 export type VerificationTier = Schemas['VerificationTier'];
 export type Tier1Status = Schemas['Tier1Status'];
@@ -514,6 +523,10 @@ export function createApiClient(options: ApiClientOptions) {
     /** Product ideas for new sellers (proposed). */
     listProductIdeas: (query: { category?: string; cursor?: string; limit?: number } = {}) =>
       request<ProductIdeaPage>('GET', '/v1/onboarding/product-ideas', { query }),
+    // Teaching text (onboarding Phase 4, proposed): explainers, guides, trust sheet, tips.
+    getExplainers: () => request<Explainers>('GET', '/v1/explainers'),
+    listAnnouncements: (query: { cursor?: string; limit?: number } = {}) =>
+      request<AnnouncementPage>('GET', '/v1/announcements', { query }),
 
     // Verification (F13, proposed). The server decides tiers, limits and results.
     getVerification: () => request<Verification>('GET', '/v1/me/verification'),
