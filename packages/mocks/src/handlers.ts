@@ -236,6 +236,15 @@ const routes = [
   route('PATCH', '/v1/me/onboarding', ({ onboarding, authorization, body }) =>
     onboarding ? onboarding.update(authorization, body) : noOnboarding(),
   ),
+  route('GET', '/v1/onboarding/product-ideas', ({ onboarding, authorization, query }) =>
+    onboarding
+      ? onboarding.ideas(authorization, {
+          category: query.get('category') ?? undefined,
+          cursor: query.get('cursor') ?? undefined,
+          limit: query.get('limit') ?? undefined,
+        })
+      : noOnboarding(),
+  ),
   route('GET', '/v1/me/verification', ({ compliance, authorization }) =>
     compliance ? compliance.getVerification(authorization) : noCompliance(),
   ),

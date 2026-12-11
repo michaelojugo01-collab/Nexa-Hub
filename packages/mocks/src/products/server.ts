@@ -44,6 +44,7 @@ import type { MockPersistence } from '../persistence';
 import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { platformFeeKobo } from '../orders/fees';
+import { FEE_LABEL } from '../earnings/server';
 import { coverVariants } from '../fixtures/image-variants';
 
 /**
@@ -405,7 +406,23 @@ export class MockProductServer {
   // ── Catalogue data ────────────────────────────────────────────────────────
 
   listTypes() {
-    return ok({ data: productTypes, nextCursor: null });
+    return ok({
+      data: productTypes,
+      nextCursor: null,
+      // D6: the app shows these, never decides them.
+      pricing: {
+        minPrice: { amountKobo: PRODUCT_MIN_PRICE_KOBO, currency: 'NGN' as const },
+        feeLabel: `${FEE_LABEL} per sale`,
+      },
+    });
+  }
+
+  /** Onboarding checklist: live (or in review) products in a store. */
+  async liveCountOf(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.products).filter(
+      (p) => p.storeSlug === storeSlug && (p.state === 'live' || p.state === 'pending_review'),
+    ).length;
   }
 
   listTags(q: string, limit: number) {

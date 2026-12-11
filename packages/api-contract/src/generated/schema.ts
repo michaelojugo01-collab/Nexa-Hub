@@ -328,12 +328,35 @@ export interface paths {
     head?: never;
     /**
      * Save answers and record what was dismissed or seen (proposed)
-     * @description PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids (they never
-     *     remove one). Checklist and Welcome card items can't be set here: they come from server
+     * @description PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids; `restore`
+     *     removes dismissals (Profile → Show setup guide puts `card:checklist` back). Checklist and Welcome card items can't be set here: they come from server
      *     state only. A referral code is kept even while referrals (R8) are off and applied when
      *     they turn on.
      */
     patch: operations['updateOnboarding'];
+    trace?: never;
+  };
+  '/v1/onboarding/product-ideas': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Product ideas for new sellers, by category (proposed)
+     * @description PROPOSED (onboarding Phase 3). Examples for people who don't know what to sell first,
+     *     written for Nigeria (past-question PDFs, recipe ebooks, beat packs, CV templates...).
+     *     Each idea names a product type and category so "Use this idea" can preset the editor.
+     *     Text is the server's; the app never ships its own list.
+     */
+    get: operations['listProductIdeas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   '/v1/me/verification': {
@@ -4260,6 +4283,12 @@ export interface components {
     ProductTypePage: {
       data: components['schemas']['ProductTypeDef'][];
       nextCursor: string | null;
+      /** @description Selling rules the app shows but never decides (onboarding D6). */
+      pricing: {
+        minPrice: components['schemas']['Money'];
+        /** @example 5% + ₦10 per sale */
+        feeLabel: string;
+      };
     };
     Tag: {
       slug: string;
@@ -6233,6 +6262,15 @@ export interface components {
           done: boolean;
         }[];
       };
+      /**
+       * @description The seller setup checklist (sellers, and people who said they want to sell). Null
+       *     when it doesn't apply. The server decides `show` (hidden once dismissed or after the
+       *     first payout), `complete` (every item done: the card shrinks) and each item's
+       *     `done` from server state; the app never ticks an item.
+       */
+      checklist: null | components['schemas']['SellerChecklist'];
+      /** @description Where sharing works best, shown with Share after publishing (server text). */
+      shareTips: string[];
       /** @description Ids dismissed for good, e.g. `card:welcome`, `tip:search-filters`. */
       dismissed: string[];
       /** @description One-time things already shown, e.g. `sheet:how-buying-works`. */
@@ -6249,6 +6287,38 @@ export interface components {
       };
       dismiss?: string[];
       see?: string[];
+      /** @description Ids to take off the dismissed list (e.g. `card:checklist`). */
+      restore?: string[];
+    };
+    /** @enum {string} */
+    ChecklistItemId:
+      'account' | 'store' | 'product' | 'share' | 'bank' | 'alerts' | 'verify' | 'first_sale';
+    SellerChecklist: {
+      show: boolean;
+      /** @description Every item is done (the card shrinks until the first payout). */
+      complete: boolean;
+      /** @description Computed by the server (the app draws the ring, no maths). */
+      progressPercent: number;
+      /** @example 3 of 8 done */
+      progressLabel: string;
+      items: {
+        id: components['schemas']['ChecklistItemId'];
+        done: boolean;
+        /** @description For `verify`, the payout limit verifying raises (server's number). */
+        limit: null | components['schemas']['Money'];
+      }[];
+    };
+    ProductIdea: {
+      id: string;
+      title: string;
+      body: string;
+      /** @description A product type code from GET /v1/product-types. */
+      typeCode: string;
+      categorySlug: string;
+    };
+    ProductIdeaPage: {
+      data: components['schemas']['ProductIdea'][];
+      nextCursor: string | null;
     };
     /** @enum {integer} */
     VerificationTier: 0 | 1 | 2;
@@ -8496,6 +8566,8 @@ export interface operations {
            *           }
            *         ]
            *       },
+           *       "checklist": null,
+           *       "shareTips": [],
            *       "dismissed": [],
            *       "seen": []
            *     }
@@ -8543,6 +8615,47 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listProductIdeas: {
+    parameters: {
+      query?: {
+        /** @description A category slug. Without it, ideas from every category. */
+        category?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of ideas */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "idea_past_questions",
+           *           "title": "Past-question packs",
+           *           "body": "WAEC, JAMB or your department's past questions with worked answers, as a PDF.",
+           *           "typeCode": "A1",
+           *           "categorySlug": "education"
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['ProductIdeaPage'];
         };
       };
       401: components['responses']['Unauthenticated'];

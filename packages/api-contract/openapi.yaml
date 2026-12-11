@@ -789,6 +789,8 @@ paths:
                     - { id: search, done: true }
                     - { id: follow_store, done: false }
                     - { id: open_product, done: false }
+                checklist: null
+                shareTips: []
                 dismissed: []
                 seen: []
         '401':
@@ -799,8 +801,8 @@ paths:
       summary: Save answers and record what was dismissed or seen (proposed)
       x-status: proposed
       description: |
-        PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids (they never
-        remove one). Checklist and Welcome card items can't be set here: they come from server
+        PROPOSED (onboarding). Send only what changes. `dismiss` and `see` add ids; `restore`
+        removes dismissals (Profile → Show setup guide puts `card:checklist` back). Checklist and Welcome card items can't be set here: they come from server
         state only. A referral code is kept even while referrals (R8) are off and applied when
         they turn on.
       requestBody:
@@ -825,6 +827,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/onboarding/product-ideas:
+    get:
+      tags: [Me]
+      operationId: listProductIdeas
+      summary: Product ideas for new sellers, by category (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (onboarding Phase 3). Examples for people who don't know what to sell first,
+        written for Nigeria (past-question PDFs, recipe ebooks, beat packs, CV templates...).
+        Each idea names a product type and category so "Use this idea" can preset the editor.
+        Text is the server's; the app never ships its own list.
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: A category slug. Without it, ideas from every category.
+          schema:
+            type: string
+            maxLength: 60
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of ideas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductIdeaPage'
+              example:
+                data:
+                  - id: idea_past_questions
+                    title: Past-question packs
+                    body: WAEC, JAMB or your department's past questions with worked answers, as a PDF.
+                    typeCode: A1
+                    categorySlug: education
+                nextCursor: null
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
@@ -7890,7 +7931,7 @@ components:
 
     ProductTypePage:
       type: object
-      required: [data, nextCursor]
+      required: [data, nextCursor, pricing]
       properties:
         data:
           type: array
@@ -7898,6 +7939,16 @@ components:
             $ref: '#/components/schemas/ProductTypeDef'
         nextCursor:
           type: [string, 'null']
+        pricing:
+          type: object
+          description: Selling rules the app shows but never decides (onboarding D6).
+          required: [minPrice, feeLabel]
+          properties:
+            minPrice:
+              $ref: '#/components/schemas/Money'
+            feeLabel:
+              type: string
+              example: 5% + ₦10 per sale
 
     Tag:
       type: object
@@ -11673,7 +11724,8 @@ components:
 
     Onboarding:
       type: object
-      required: [intent, student, referralCode, answers, welcome, dismissed, seen]
+      required:
+        [intent, student, referralCode, answers, welcome, checklist, shareTips, dismissed, seen]
       properties:
         intent:
           oneOf:
@@ -11712,6 +11764,20 @@ components:
                     $ref: '#/components/schemas/WelcomeItemId'
                   done:
                     type: boolean
+        checklist:
+          description: |
+            The seller setup checklist (sellers, and people who said they want to sell). Null
+            when it doesn't apply. The server decides `show` (hidden once dismissed or after the
+            first payout), `complete` (every item done: the card shrinks) and each item's
+            `done` from server state; the app never ticks an item.
+          oneOf:
+            - type: 'null'
+            - $ref: '#/components/schemas/SellerChecklist'
+        shareTips:
+          type: array
+          description: Where sharing works best, shown with Share after publishing (server text).
+          items:
+            type: string
         dismissed:
           type: array
           description: Ids dismissed for good, e.g. `card:welcome`, `tip:search-filters`.
@@ -11752,6 +11818,77 @@ components:
           items:
             type: string
             maxLength: 80
+        restore:
+          type: array
+          description: Ids to take off the dismissed list (e.g. `card:checklist`).
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 80
+
+    ChecklistItemId:
+      type: string
+      enum: [account, store, product, share, bank, alerts, verify, first_sale]
+
+    SellerChecklist:
+      type: object
+      required: [show, complete, progressPercent, progressLabel, items]
+      properties:
+        show:
+          type: boolean
+        complete:
+          type: boolean
+          description: Every item is done (the card shrinks until the first payout).
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Computed by the server (the app draws the ring, no maths).
+        progressLabel:
+          type: string
+          example: 3 of 8 done
+        items:
+          type: array
+          items:
+            type: object
+            required: [id, done, limit]
+            properties:
+              id:
+                $ref: '#/components/schemas/ChecklistItemId'
+              done:
+                type: boolean
+              limit:
+                description: For `verify`, the payout limit verifying raises (server's number).
+                oneOf:
+                  - type: 'null'
+                  - $ref: '#/components/schemas/Money'
+
+    ProductIdea:
+      type: object
+      required: [id, title, body, typeCode, categorySlug]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        typeCode:
+          type: string
+          description: A product type code from GET /v1/product-types.
+        categorySlug:
+          type: string
+
+    ProductIdeaPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductIdea'
+        nextCursor:
+          type: [string, 'null']
 
     VerificationTier:
       type: integer

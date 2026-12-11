@@ -1,7 +1,10 @@
 import type {
+  ChecklistItemId,
   Onboarding,
   OnboardingIntent,
   OnboardingUpdate,
+  ProductIdeaPage,
+  SellerChecklist,
   WelcomeItemId,
 } from '@nexa/api-contract';
 
@@ -9,7 +12,12 @@ import type { MockAuthServer, MockResult } from '../auth/server';
 import { fixtureUsers } from '../fixtures';
 import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
+import type { MockComplianceServer } from '../compliance/server';
+import { payoutLimitFor, type MockEarningsServer } from '../earnings/server';
+import type { MockNotificationServer } from '../notifications/server';
+import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
+import { productIdeas, shareTips } from './ideas';
 
 /**
  * Onboarding (PROPOSED): what a new user told us (intent, student, referral code, first
@@ -22,6 +30,16 @@ const INTENTS: OnboardingIntent[] = ['buy', 'sell', 'both'];
 const WELCOME_ITEMS: WelcomeItemId[] = ['search', 'follow_store', 'open_product'];
 /** Product views from these sources count as "Open a product from Home". */
 const WELCOME_SOURCES = new Set(['home', 'discover']);
+const CHECKLIST_ITEMS: ChecklistItemId[] = [
+  'account',
+  'store',
+  'product',
+  'share',
+  'bank',
+  'alerts',
+  'verify',
+  'first_sale',
+];
 const REFERRAL_CODE = /^[A-Za-z0-9]{4,20}$/;
 const ID = /^[a-z]+:[a-z0-9-]{1,72}$/;
 
@@ -32,6 +50,8 @@ type UserState = {
   answers: { firstProductType: string | null; category: string | null };
   searched: boolean;
   openedProduct: boolean;
+  /** A share was recorded (POST /v1/events share_tapped). */
+  shared?: boolean;
   dismissed: string[];
   seen: string[];
 };
@@ -41,6 +61,10 @@ type Db = { users: Record<string, UserState> };
 export type MockOnboardingServerOptions = {
   auth: MockAuthServer;
   stores: MockStoreServer;
+  products: MockProductServer;
+  earnings: MockEarningsServer;
+  notifications: MockNotificationServer;
+  compliance: MockComplianceServer;
   persistence: MockPersistence;
 };
 
@@ -76,7 +100,7 @@ export class MockOnboardingServer {
       users[u.id] = {
         ...blank(),
         intent: u.roles.includes('seller') ? 'both' : 'buy',
-        dismissed: ['card:welcome'],
+        dismissed: ['card:welcome', 'card:checklist'],
       };
     }
     return { users };
@@ -119,9 +143,12 @@ export class MockOnboardingServer {
       open_product: s.openedProduct,
     };
     const items = WELCOME_ITEMS.map((id) => ({ id, done: done[id] }));
+    const checklist = await this.checklist(userId, s);
     const show =
       (s.intent === 'buy' || s.intent === 'both') &&
       !s.dismissed.includes('card:welcome') &&
+      // One card at a time: the seller checklist wins.
+      !checklist?.show &&
       items.some((i) => !i.done);
     return {
       intent: s.intent,
@@ -129,9 +156,70 @@ export class MockOnboardingServer {
       referralCode: s.referralCode,
       answers: { ...s.answers },
       welcome: { show, items },
+      checklist,
+      shareTips: [...shareTips],
       dismissed: [...s.dismissed],
       seen: [...s.seen],
     };
+  }
+
+  /**
+   * The seller setup checklist, from server state only: sellers, and people who said they
+   * want to sell. Hidden once dismissed or after the first paid payout; `complete` when every
+   * item is done (the card shrinks).
+   */
+  private async checklist(userId: string, s: UserState): Promise<SellerChecklist | null> {
+    const user = await this.options.auth.findUserById(userId);
+    const seller = !!user?.roles.includes('seller');
+    if (!seller && s.intent !== 'sell') return null;
+    const o = this.options;
+    const store = seller ? await o.stores.findStoreRecordByOwner(userId) : undefined;
+    const facts = seller
+      ? await o.earnings.setupFacts(userId)
+      : { hasAccount: false, sales: 0, paidPayouts: 0 };
+    const tier = await o.compliance.tierOf(userId);
+    const done: Record<ChecklistItemId, boolean> = {
+      account: true,
+      store: !!store,
+      product: store ? (await o.products.liveCountOf(store.slug)) > 0 : false,
+      share: !!s.shared,
+      bank: facts.hasAccount,
+      alerts: (await o.notifications.devicesOf(userId)).length > 0,
+      verify: tier >= 1,
+      first_sale: facts.sales > 0,
+    };
+    const limit = payoutLimitFor(tier);
+    const items = CHECKLIST_ITEMS.map((id) => ({
+      id,
+      done: done[id],
+      limit:
+        id === 'verify' && limit ? { amountKobo: limit.limitKobo, currency: 'NGN' as const } : null,
+    }));
+    const count = items.filter((i) => i.done).length;
+    return {
+      show: !s.dismissed.includes('card:checklist') && facts.paidPayouts === 0,
+      complete: count === items.length,
+      progressPercent: Math.round((count / items.length) * 100),
+      progressLabel: `${count} of ${items.length} done`,
+      items,
+    };
+  }
+
+  /** GET /v1/onboarding/product-ideas (by category, cursor-paginated). */
+  async ideas(
+    authorization: string | undefined,
+    query: { category?: string; cursor?: string; limit?: string },
+  ): Promise<MockResult<ProductIdeaPage>> {
+    const { error } = await this.options.auth.resolveUser(authorization);
+    if (error) return error;
+    const all = query.category
+      ? productIdeas.filter((i) => i.categorySlug === query.category)
+      : productIdeas;
+    const start = Math.max(0, Number(query.cursor ?? 0) || 0);
+    const limit = Math.min(50, Math.max(1, Number(query.limit ?? 20) || 20));
+    const data = all.slice(start, start + limit);
+    const next = start + limit < all.length ? String(start + limit) : null;
+    return ok({ data, nextCursor: next });
   }
 
   async get(authorization: string | undefined): Promise<MockResult<Onboarding>> {
@@ -155,7 +243,7 @@ export class MockOnboardingServer {
     if (b.student !== undefined && typeof b.student !== 'boolean') {
       return err(400, 'VALIDATION_ERROR', 'student is true or false.');
     }
-    const lists = [b.dismiss, b.see].filter((l) => l !== undefined);
+    const lists = [b.dismiss, b.see, b.restore].filter((l) => l !== undefined);
     if (lists.some((l) => !Array.isArray(l) || l.length > 20 || l.some((id) => !ID.test(id)))) {
       return err(400, 'VALIDATION_ERROR', 'Send ids like "tip:search-filters".');
     }
@@ -185,6 +273,7 @@ export class MockOnboardingServer {
     }
     for (const id of b.dismiss ?? []) if (!s.dismissed.includes(id)) s.dismissed.push(id);
     for (const id of b.see ?? []) if (!s.seen.includes(id)) s.seen.push(id);
+    if (b.restore?.length) s.dismissed = s.dismissed.filter((id) => !b.restore!.includes(id));
     await this.persist();
     return ok(await this.view(user.id));
   }
@@ -209,19 +298,24 @@ export class MockOnboardingServer {
     await this.persist();
   }
 
-  /** POST /v1/events: a product opened from Home or Discover. */
+  /** POST /v1/events: a product opened from Home or Discover; a share. */
   async noteEvents(authorization: string | undefined, events: unknown) {
     if (!authorization || !Array.isArray(events)) return;
+    const type = (e: unknown) => (e as { type?: string })?.type;
     const opened = events.some(
       (e) =>
-        (e as { type?: string })?.type === 'product_view' &&
+        type(e) === 'product_view' &&
         WELCOME_SOURCES.has(String((e as { source?: string }).source)),
     );
-    if (!opened) return;
+    const shared = events.some((e) => type(e) === 'share_tapped');
+    if (!opened && !shared) return;
     await this.ensureLoaded();
     const { user, error } = await this.options.auth.resolveUser(authorization);
-    if (error || this.stateOf(user.id).openedProduct) return;
-    this.stateOf(user.id).openedProduct = true;
+    if (error) return;
+    const s = this.stateOf(user.id);
+    if ((!opened || s.openedProduct) && (!shared || s.shared)) return;
+    if (opened) s.openedProduct = true;
+    if (shared) s.shared = true;
     await this.persist();
   }
 }

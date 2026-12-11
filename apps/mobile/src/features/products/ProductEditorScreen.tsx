@@ -46,7 +46,7 @@ import {
 } from './use-product-draft';
 import { useFeePreview } from './use-fee-preview';
 import { useOwnProduct } from './use-own-product';
-import { typeOf, useProductTypes } from './use-product-types';
+import { typeOf, useProductPricing, useProductTypes } from './use-product-types';
 import { useTagSuggestions } from './use-tags';
 
 const STEPS = ['details', 'content', 'cover', 'publish'] as const;
@@ -294,6 +294,9 @@ type StepProps = { values: DraftValues; update: (patch: Partial<DraftValues>) =>
 // ── Step 2: details ─────────────────────────────────────────────────────────
 
 function DetailsStep({ values, update }: StepProps) {
+  // D6: the minimum is the server's (the shared rule only until it loads).
+  const minKobo = useProductPricing().data?.minPrice.amountKobo ?? PRODUCT_MIN_PRICE_KOBO;
+  const minText = formatKobo(minKobo);
   const titleLength = values.title.trim().length;
   const descLength = values.description.trim().length;
   const kobo = parseNairaToKobo(values.priceText);
@@ -302,8 +305,8 @@ function DetailsStep({ values, update }: StepProps) {
       ? undefined
       : kobo === null
         ? 'Enter a price in naira, like 1500 or 1,500.50'
-        : kobo < PRODUCT_MIN_PRICE_KOBO
-          ? 'The minimum price is ₦100'
+        : kobo < minKobo
+          ? `The minimum price is ${minText}`
           : undefined;
 
   return (
@@ -351,7 +354,7 @@ function DetailsStep({ values, update }: StepProps) {
           value={values.priceText}
           onChangeText={(priceText) => update({ priceText: priceText.replace(/[^\d.,]/g, '') })}
           error={priceError}
-          helper="Minimum ₦100"
+          helper={`Minimum ${minText}`}
           testID="product-price"
         />
         <FeeLine priceKobo={priceError ? null : kobo} />

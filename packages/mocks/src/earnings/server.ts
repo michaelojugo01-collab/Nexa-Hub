@@ -1886,6 +1886,19 @@ export class MockEarningsServer {
     await this.persist();
   }
 
+  /** Onboarding checklist: payout account, sales and paid payouts (server state only). */
+  async setupFacts(sellerId: string) {
+    await this.ensureLoaded();
+    await this.advancePayouts(sellerId);
+    return {
+      hasAccount: !!this.db.accounts[sellerId],
+      sales: Object.values(this.db.entries).filter(
+        (e) => e.sellerId === sellerId && e.type === 'sale',
+      ).length,
+      paidPayouts: this.payoutsOf(sellerId).filter((p) => p.status === 'paid').length,
+    };
+  }
+
   /** Admin (F12): a seller's sales count (sale entries). */
   async salesCountOf(sellerId: string) {
     await this.ensureLoaded();

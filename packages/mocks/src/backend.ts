@@ -131,6 +131,10 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
+    products,
+    earnings,
+    notifications,
+    compliance,
     persistence: persist('nexa-mock-onboarding-v1.json'),
   });
 

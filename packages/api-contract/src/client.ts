@@ -239,6 +239,11 @@ export type Onboarding = Schemas['Onboarding'];
 export type OnboardingUpdate = Schemas['OnboardingUpdate'];
 export type OnboardingIntent = Schemas['OnboardingIntent'];
 export type WelcomeItemId = Schemas['WelcomeItemId'];
+export type ChecklistItemId = Schemas['ChecklistItemId'];
+export type SellerChecklist = Schemas['SellerChecklist'];
+export type ProductIdea = Schemas['ProductIdea'];
+export type ProductIdeaPage = Schemas['ProductIdeaPage'];
+export type ProductTypePage = Schemas['ProductTypePage'];
 export type VerificationTier = Schemas['VerificationTier'];
 export type Tier1Status = Schemas['Tier1Status'];
 export type VerificationDocumentKind = Schemas['VerificationDocumentKind'];
@@ -506,6 +511,9 @@ export function createApiClient(options: ApiClientOptions) {
     getOnboarding: () => request<Onboarding>('GET', '/v1/me/onboarding'),
     updateOnboarding: (body: OnboardingUpdate) =>
       request<Onboarding>('PATCH', '/v1/me/onboarding', { body }),
+    /** Product ideas for new sellers (proposed). */
+    listProductIdeas: (query: { category?: string; cursor?: string; limit?: number } = {}) =>
+      request<ProductIdeaPage>('GET', '/v1/onboarding/product-ideas', { query }),
 
     // Verification (F13, proposed). The server decides tiers, limits and results.
     getVerification: () => request<Verification>('GET', '/v1/me/verification'),
@@ -571,8 +579,7 @@ export function createApiClient(options: ApiClientOptions) {
       request<SitemapPage>('GET', '/v1/sitemap', { query }),
 
     // Products (F4)
-    listProductTypes: () =>
-      request<{ data: ProductTypeDef[]; nextCursor: string | null }>('GET', '/v1/product-types'),
+    listProductTypes: () => request<ProductTypePage>('GET', '/v1/product-types'),
     listTags: (q = '', limit = 10) =>
       request<{ data: Tag[]; nextCursor: string | null }>('GET', '/v1/tags', {
         query: { q: q || undefined, limit },
