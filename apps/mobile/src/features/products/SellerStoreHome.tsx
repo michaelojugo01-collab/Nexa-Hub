@@ -2,6 +2,7 @@ import { spacing } from '@nexa/ui';
 import type { OwnProduct, OwnStore } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { SetupChecklist } from '@/features/launch/SetupChecklist';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
@@ -23,6 +24,8 @@ import { cn } from '@/lib/cn';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { StoreDashboard } from '@/features/stores/StoreDashboard';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
 
 import { ProductActionsSheet } from './ProductActionsSheet';
 import { ProductRow } from './ProductRow';
@@ -48,6 +51,13 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
   const [pulling, setPulling] = useState(false);
   const list = useMyProducts(tab);
   const products = list.data?.pages.flatMap((p) => p.data) ?? [];
+  // Guidance: "Add your first product here" (spotlight) on a first visit with no products.
+  const visit = useGuideScreen('store_tab');
+  useTipWhen(
+    visit,
+    'store-first-product',
+    tab === 'live' && !list.isPending && !list.isError && products.length === 0,
+  );
 
   const items: Item[] = list.isPending
     ? [{ kind: 'state', key: 'loading', state: 'loading' }]
@@ -83,17 +93,20 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
       <View className="-mx-5">
         <SetupChecklist testID="store-checklist" />
       </View>
+      <AnnouncementCard screen="store_tab" />
       <StoreDashboard store={store} />
       <View className="flex-row items-center justify-between pt-2">
         <Text accessibilityRole="header" className="text-lg font-display text-text">
           Products
         </Text>
-        <Button
-          label="Add product"
-          size="sm"
-          onPress={() => router.push('/seller/products/new')}
-          testID="products-add"
-        />
+        <GuideTarget name="store-add-product">
+          <Button
+            label="Add product"
+            size="sm"
+            onPress={() => router.push('/seller/products/new')}
+            testID="products-add"
+          />
+        </GuideTarget>
       </View>
       <View className="flex-row border-b border-border" accessibilityRole="tablist">
         {TABS.map((t) => (

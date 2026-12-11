@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import * as ImagePicker from 'expo-image-picker';
 
 import { api, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -13,6 +14,11 @@ jest.mock('expo-router', () => require('@/test/mock-router'));
 jest.setTimeout(60_000);
 
 jest.mock('expo-image-picker', () => ({
+  getCameraPermissionsAsync: jest.fn(async () => ({
+    granted: false,
+    canAskAgain: true,
+    status: 'undetermined',
+  })),
   requestCameraPermissionsAsync: jest.fn(async () => ({ granted: false })),
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
 }));
@@ -164,10 +170,34 @@ describe('Tier 2 documents', () => {
     expect(await screen.findByTestId('document-government_id-error')).toHaveTextContent(
       /Use a photo \(JPEG or PNG\) or a PDF\./,
     );
+    // Our card first; the OS prompt only after Continue.
     await fireEvent.press(screen.getByTestId('document-government_id-camera'));
+    expect(
+      await screen.findByTestId('document-government_id-camera-primer-body'),
+    ).toHaveTextContent(/Your phone will ask next/);
+    expect(ImagePicker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
+    await new Promise((r) => setTimeout(r, 600));
+    await fireEvent.press(screen.getByTestId('document-government_id-camera-primer-continue'));
     expect(await screen.findByTestId('document-government_id-error')).toHaveTextContent(
       /Allow camera access in Settings/,
     );
+    expect(ImagePicker.requestCameraPermissionsAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('once the phone won’t ask again, points to Settings or a file instead', async () => {
+    jest.mocked(ImagePicker.getCameraPermissionsAsync).mockResolvedValueOnce({
+      granted: false,
+      canAskAgain: false,
+      status: 'denied',
+    } as never);
+    await tier1Seller();
+    await renderWithProviders(<DocumentsScreen />, { queryClient });
+    await screen.findByTestId('document-government_id');
+    await fireEvent.press(screen.getByTestId('document-government_id-camera'));
+    expect(
+      await screen.findByTestId('document-government_id-camera-primer-settings'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('document-government_id-camera-primer-instead')).toBeOnTheScreen();
   });
 
   it('shows the server’s answer to a file that is too large', async () => {

@@ -12,6 +12,7 @@ import { storeLinkLabel, storeUrl } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 import { track } from '@/lib/analytics';
+import { InlineTip } from '@/features/guidance/InlineTip';
 
 type ShareStoreSheetProps = {
   visible: boolean;
@@ -99,6 +100,7 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
       title={product ? 'Share product' : 'Share your store'}
       testID="share-sheet">
       <View className="gap-4">
+        {visible ? <InlineTip tipId="share-whatsapp-status" testID="share-sheet-tip" /> : null}
         <Pressable
           onPress={copy}
           accessibilityRole="button"

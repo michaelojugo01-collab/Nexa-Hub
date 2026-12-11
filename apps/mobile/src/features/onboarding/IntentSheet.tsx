@@ -32,9 +32,7 @@ export function IntentSheet({ visible, onClose }: { visible: boolean; onClose: (
           <InlineNotice
             tone="error"
             message={
-              isOfflineError(save.error)
-                ? onboardingCopy.intent.offline
-                : errorMessage(save.error)
+              isOfflineError(save.error) ? onboardingCopy.intent.offline : errorMessage(save.error)
             }
           />
         </View>

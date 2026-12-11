@@ -8,7 +8,9 @@ export const copy = {
     chats: 'Chats',
     requests: 'Requests',
     emptyTitle: 'No messages yet',
-    emptyBody: 'Start a chat from a store, a product or someone’s profile.',
+    emptyBody:
+      'Your chats with sellers and buyers show up here. Start one from a store, a product or someone’s profile.',
+    emptyAction: 'Find a store',
     requestsEmptyTitle: 'No message requests',
     requestsEmptyBody: 'When someone new messages you, it waits here until you accept.',
     error: 'We couldn’t load your messages.',

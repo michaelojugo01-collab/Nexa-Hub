@@ -34,6 +34,9 @@ import { useStore } from './use-store';
 import { useStoreProducts } from './use-store-products';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
+import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
+import { useGuidance } from '@/lib/guidance/store';
 
 type Tab = 'products' | 'services' | 'about';
 
@@ -158,6 +161,17 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
   const follow = useFollowStore(store.slug);
   const products = useStoreProducts(store.slug, tab === 'products');
   const owner = store.isOwner && !asBuyer;
+  // Guidance: "Follow to see their new products on Home" from the second store opened.
+  const visit = useGuideScreen('store_page');
+  useEffect(() => {
+    if (visit !== null) useGuidance.getState().noteStore(store.slug);
+  }, [visit, store.slug]);
+  const storesSeen = useGuidance((s) => s.seenStores.length);
+  useTipWhen(
+    visit,
+    'follow-store',
+    signedIn && !store.isOwner && !store.isFollowing && storesSeen >= 2,
+  );
 
   // Back from signing up to follow (?follow=1): follow once, then drop the param.
   const { follow: followParam } = useLocalSearchParams<{ follow?: string }>();
@@ -239,6 +253,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     verified={store.verified}
                     following={store.isFollowing}
                     onFollowPress={store.isOwner ? undefined : onFollow}
+                    wrapFollow={(b) => <GuideTarget name="store-follow">{b}</GuideTarget>}
                     action={
                       owner ? (
                         <Button

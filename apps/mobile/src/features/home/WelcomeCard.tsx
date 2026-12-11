@@ -13,8 +13,7 @@ const copy = onboardingCopy.welcomeCard;
 const OPEN: Record<WelcomeItemId, () => void> = {
   search: () => router.push('/search'),
   follow_store: () => router.push('/discover'),
-  open_product: () =>
-    router.push({ pathname: '/discover/[list]', params: { list: 'trending' } }),
+  open_product: () => router.push({ pathname: '/discover/[list]', params: { list: 'trending' } }),
 };
 
 /**

@@ -1,0 +1,65 @@
+import { router as appRouter } from 'expo-router';
+import { act, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+
+import { api, mockServer } from '@/lib/api/client';
+import { blockGuidance, useGuidance } from '@/lib/guidance/store';
+import { useAuthStore } from '@/stores/auth-store';
+import { resetAppState, signInAs } from '@/test/session-helpers';
+
+jest.mock('@/lib/config', () => require('@/test/mock-config'));
+jest.setTimeout(60_000);
+
+const ADAEZE = '+2348031234567';
+// The test renderer has no layout: give the target a place on screen.
+const RECT = { x: 20, y: 200, width: 160, height: 80 };
+
+async function openApp(url: string) {
+  const rendered = await renderRouter('./src/app', { initialUrl: '/' });
+  await waitFor(() => expect(useAuthStore.getState().status).toBe('signedIn'));
+  // The imperative router exists only after the first screen has rendered.
+  await screen.findByTestId('home-screen', {}, { timeout: 10_000 });
+  await act(async () => appRouter.push(url as never));
+  return rendered;
+}
+
+async function wait(ms: number) {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+  });
+}
+
+async function replayTips() {
+  // Help → Replay tips: fixture people have every tip dismissed.
+  const { tips } = await api.getExplainers();
+  await api.updateOnboarding({ restore: tips.map((t) => `tip:${t.id}`) });
+}
+
+describe('Guidance tips', () => {
+  beforeEach(async () => {
+    await resetAppState();
+    await mockServer!.reset();
+  });
+
+  afterEach(async () => {
+    blockGuidance('test-sheet', false);
+    await act(async () => {});
+  });
+
+  it('never shows a tip over a sheet', async () => {
+    await signInAs(ADAEZE);
+    await replayTips();
+    useGuidance.getState().setTarget('earnings-pending', RECT);
+    blockGuidance('test-sheet', true);
+    await openApp('/seller/earnings');
+    await screen.findByTestId('earnings-pending-info', {}, { timeout: 10_000 });
+    await wait(2_000);
+    expect(screen.queryByTestId('guidance-earnings-pending')).toBeNull();
+
+    // The sheet closes: now it may show.
+    blockGuidance('test-sheet', false);
+    await wait(1_000);
+    expect(
+      await screen.findByTestId('guidance-earnings-pending-bubble', {}, { timeout: 5_000 }),
+    ).toBeOnTheScreen();
+  });
+});

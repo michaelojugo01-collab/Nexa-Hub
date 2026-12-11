@@ -31,6 +31,7 @@ import { onboardingCopy } from '@/features/onboarding/copy';
 import { IntentSheet } from '@/features/onboarding/IntentSheet';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
 import { launchCopy } from '@/features/launch/copy';
+import { guidanceCopy } from '@/features/guidance/copy';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { isSeller } from './is-seller';
@@ -164,7 +165,9 @@ export function ProfileScreen() {
         <ListItem
           icon="storefront-outline"
           title={seller ? 'Your store' : 'Start selling'}
-          subtitle={seller ? 'Products, sales and payouts' : 'Your store and first product in 5 minutes'}
+          subtitle={
+            seller ? 'Products, sales and payouts' : 'Your store and first product in 5 minutes'
+          }
           onPress={() => router.push(seller ? '/store' : '/seller/launch')}
           testID="profile-seller-row"
         />
@@ -191,6 +194,13 @@ export function ProfileScreen() {
             testID="profile-setup-guide"
           />
         ) : null}
+        <ListItem
+          icon="help-buoy-outline"
+          title={guidanceCopy.help.profileRow}
+          subtitle={guidanceCopy.help.profileRowBody}
+          onPress={() => router.push('/account/help')}
+          testID="profile-help"
+        />
         <ListItem
           icon="compass-outline"
           title={onboardingCopy.profileRow}

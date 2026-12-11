@@ -21,6 +21,8 @@ import { ItemHeader } from '@/features/library/ItemHeader';
 import { isOfflineError } from '@/lib/api/error-message';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
 
 import { copy } from './copy';
 import { openTarget } from './targets';
@@ -67,6 +69,9 @@ export function InboxScreen() {
   const markAll = useMarkAllRead();
   const [refreshing, setRefreshing] = useState(false);
   const items = inbox.data?.pages.flatMap((p) => p.data) ?? [];
+  // Guidance: "Choose what you hear about here" once the inbox has a few items.
+  const visit = useGuideScreen('notifications');
+  useTipWhen(visit, 'notification-prefs', items.length >= 3);
   const entrance = useEntrance(inbox.data !== undefined);
 
   const rows: Row[] = [];
@@ -189,14 +194,16 @@ export function InboxScreen() {
 function SettingsButton() {
   const { colors } = useTheme();
   return (
-    <Pressable
-      onPress={() => router.push('/account/notifications')}
-      accessibilityRole="button"
-      accessibilityLabel={copy.inbox.settings}
-      hitSlop={12}
-      testID="inbox-settings">
-      <Ionicons name="settings-outline" size={22} color={colors.text} />
-    </Pressable>
+    <GuideTarget name="notifications-prefs">
+      <Pressable
+        onPress={() => router.push('/account/notifications')}
+        accessibilityRole="button"
+        accessibilityLabel={copy.inbox.settings}
+        hitSlop={12}
+        testID="inbox-settings">
+        <Ionicons name="settings-outline" size={22} color={colors.text} />
+      </Pressable>
+    </GuideTarget>
   );
 }
 

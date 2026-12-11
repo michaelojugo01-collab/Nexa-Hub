@@ -26,6 +26,8 @@ import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useGuideScreen, useScreenVisits, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
 
 import { Amount } from './Amount';
 import { copy } from './copy';
@@ -60,6 +62,14 @@ export function EarningsScreen() {
   const txs = useEarningsTransactions(filter);
   const store = useMyStore();
   const items = txs.data?.pages.flatMap((p) => p.data) ?? [];
+  // Guidance: pending vs available (spotlight, with the server's date), then the eye.
+  const visit = useGuideScreen('earnings');
+  const visits = useScreenVisits(visit, 'earnings');
+  const nextAvailable = summary.data?.nextAvailableAt;
+  useTipWhen(visit, 'earnings-pending', !!nextAvailable, {
+    date: nextAvailable ? longDate(nextAvailable) : '',
+  });
+  useTipWhen(visit, 'hide-amounts', visits >= 2 && !!summary.data);
 
   useEffect(() => {
     void loadHidden();
@@ -251,15 +261,21 @@ function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void })
       <Text accessibilityRole="header" className="flex-1 text-xl font-display text-text">
         {copy.earnings.title}
       </Text>
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: hidden }}
-        accessibilityLabel={hidden ? copy.earnings.show : copy.earnings.hide}
-        hitSlop={8}
-        testID="earnings-hide-toggle">
-        <Ionicons name={hidden ? 'eye-off-outline' : 'eye-outline'} size={24} color={colors.text} />
-      </Pressable>
+      <GuideTarget name="earnings-hide-amounts">
+        <Pressable
+          onPress={onToggle}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: hidden }}
+          accessibilityLabel={hidden ? copy.earnings.show : copy.earnings.hide}
+          hitSlop={8}
+          testID="earnings-hide-toggle">
+          <Ionicons
+            name={hidden ? 'eye-off-outline' : 'eye-outline'}
+            size={24}
+            color={colors.text}
+          />
+        </Pressable>
+      </GuideTarget>
     </View>
   );
 }
@@ -274,20 +290,22 @@ function Balances({ summary: s }: { summary: EarningsSummary }) {
         <Amount value={s.available} size="xl" animated testID="earnings-available" />
       </Card>
       <View className="flex-row gap-3">
-        <Card className="flex-1 gap-1">
-          <View className="-my-3 -mr-3 flex-row items-center justify-between">
-            <Text className="font-display text-overline uppercase text-text-muted">
-              {copy.earnings.pending}
+        <GuideTarget name="earnings-pending" className="flex-1">
+          <Card className="flex-1 gap-1">
+            <View className="-my-3 -mr-3 flex-row items-center justify-between">
+              <Text className="font-display text-overline uppercase text-text-muted">
+                {copy.earnings.pending}
+              </Text>
+              <InfoButton explainer="earnings_pending" testID="earnings-pending-info" />
+            </View>
+            <Amount value={s.pending} size="lg" testID="earnings-pending" />
+            <Text className="text-xs text-text-muted" testID="earnings-pending-from">
+              {s.nextAvailableAt
+                ? copy.earnings.pendingFrom(longDate(s.nextAvailableAt))
+                : copy.earnings.pendingNone}
             </Text>
-            <InfoButton explainer="earnings_pending" testID="earnings-pending-info" />
-          </View>
-          <Amount value={s.pending} size="lg" testID="earnings-pending" />
-          <Text className="text-xs text-text-muted" testID="earnings-pending-from">
-            {s.nextAvailableAt
-              ? copy.earnings.pendingFrom(longDate(s.nextAvailableAt))
-              : copy.earnings.pendingNone}
-          </Text>
-        </Card>
+          </Card>
+        </GuideTarget>
         <Card className="flex-1 gap-1">
           <Text className="font-display text-overline uppercase text-text-muted">
             {copy.earnings.paidToDate}

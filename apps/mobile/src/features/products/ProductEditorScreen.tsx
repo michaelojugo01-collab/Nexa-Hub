@@ -74,7 +74,11 @@ const STEP_FOR_ERROR: Record<string, Step> = {
 
 /** Create (steps 2–5) and edit, for every product type. */
 export function ProductEditorScreen() {
-  const { id = '', step, launch } = useLocalSearchParams<{
+  const {
+    id = '',
+    step,
+    launch,
+  } = useLocalSearchParams<{
     id: string;
     step?: Step;
     launch?: string;

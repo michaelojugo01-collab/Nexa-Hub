@@ -12,6 +12,7 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useGuideScreen } from '@/features/guidance/guide';
 
 import { ProductResults } from './ProductResults';
 import { useRecentSearches } from './recent-searches';
@@ -134,6 +135,7 @@ export function SearchScreen() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<SearchRouteParams>();
   const { filters, kind } = useMemo(() => parseSearchParams(params), [params]);
+  const guideVisit = useGuideScreen('search');
   const [text, setText] = useState(filters.q);
   const [focused, setFocused] = useState(!filters.q);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
@@ -290,6 +292,7 @@ export function SearchScreen() {
           </View>
           {kind === 'products' ? (
             <ProductResults
+              guideVisit={guideVisit}
               filters={filters}
               onChange={(next) => setRoute(next)}
               onOpened={onOpened}

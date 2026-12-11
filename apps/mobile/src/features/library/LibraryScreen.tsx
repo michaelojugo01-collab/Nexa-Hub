@@ -23,6 +23,8 @@ import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
+import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
+import { GuideTarget } from '@/features/guidance/GuideTarget';
 
 import {
   downloadedItems,
@@ -96,6 +98,9 @@ export function LibraryScreen() {
 
   const offlineItems = offline ? (downloadedItems() as LibraryItem[]) : [];
   const shown = offline ? offlineItems : items;
+  // Guidance: "Your purchases live here" on the first item.
+  const visit = useGuideScreen('library');
+  useTipWhen(visit, 'library-first-item', !offline && !q && shown.length > 0);
 
   let empty: ReactElement | null = null;
   if (offline && !shown.length) {
@@ -243,11 +248,21 @@ export function LibraryScreen() {
           keyExtractor={(item) => item.id}
           renderItem={({ item, index }) => (
             <Appear index={entrance(index)}>
-              <LibraryItemRow
-                item={item}
-                onPress={() => open(item)}
-                onMore={offline ? undefined : () => setSheetItem(item)}
-              />
+              {index === 0 ? (
+                <GuideTarget name="library-first-item">
+                  <LibraryItemRow
+                    item={item}
+                    onPress={() => open(item)}
+                    onMore={offline ? undefined : () => setSheetItem(item)}
+                  />
+                </GuideTarget>
+              ) : (
+                <LibraryItemRow
+                  item={item}
+                  onPress={() => open(item)}
+                  onMore={offline ? undefined : () => setSheetItem(item)}
+                />
+              )}
             </Appear>
           )}
           onEndReached={() => {

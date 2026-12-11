@@ -19,6 +19,7 @@ import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
 import { NotificationHost } from '@/features/notifications/NotificationHost';
 import { FlagsSync } from '@/features/flags/FlagsSync';
+import { GuidanceHost } from '@/features/guidance/GuidanceHost';
 import { useGuestStore } from '@/features/guest/guest-store';
 import { ReturnToHandler } from '@/features/guest/ReturnToHandler';
 import { SignUpPromptSheet } from '@/features/guest/SignUpPromptSheet';
@@ -65,65 +66,67 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <ThemeProvider>
             <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
-            <Stack
-              screenOptions={{
-                ...stackOptions(themes[themeName]),
-                headerShown: false,
-              }}>
-              {/* The tabs: signed in, or a guest looking around (sign-up asked on Buy, Follow…). */}
-              <Stack.Protected guard={(signedIn && !onboarding) || (!signedIn && guest)}>
-                <Stack.Screen name="(tabs)" />
-              </Stack.Protected>
-              <Stack.Protected guard={signedIn && !onboarding}>
-                <Stack.Screen name="account" />
-                <Stack.Screen name="seller" />
-                <Stack.Screen name="library" />
-                <Stack.Screen name="checkout" />
-                <Stack.Screen name="orders" />
-                <Stack.Screen name="disputes" />
-                <Stack.Screen name="notifications" />
-                <Stack.Screen name="chat" />
-              </Stack.Protected>
-              {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
-              <Stack.Protected guard={!(signedIn && onboarding)}>
-                <Stack.Screen name="store/[slug]" />
-                <Stack.Screen name="[slug]" />
-                <Stack.Screen name="product/[store]/[product]" />
-                <Stack.Screen name="user/[username]" />
-                <Stack.Screen name="search" />
-                <Stack.Screen name="category/[slug]" />
-                <Stack.Screen name="discover/[list]" />
-              </Stack.Protected>
-              {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
-              <Stack.Screen name="legal/[id]" />
-              <Stack.Protected guard={signedIn && onboarding}>
-                <Stack.Screen name="(onboarding)" />
-              </Stack.Protected>
-              <Stack.Protected guard={!signedIn}>
-                <Stack.Screen name="(auth)" />
-              </Stack.Protected>
-              {/* F10: the list benchmark also runs in mock preview builds (release JS). */}
-              <Stack.Protected guard={__DEV__ || config.useMocks}>
-                <Stack.Screen
-                  name="dev/list-benchmark"
-                  options={{ headerShown: true, title: 'List benchmark' }}
-                />
-              </Stack.Protected>
-              <Stack.Protected guard={__DEV__}>
-                <Stack.Screen
-                  name="dev/components"
-                  options={{ headerShown: true, title: 'Components' }}
-                />
-                <Stack.Screen
-                  name="dev/settings"
-                  options={{ headerShown: true, title: 'Dev settings' }}
-                />
-                <Stack.Screen
-                  name="dev/notifications"
-                  options={{ headerShown: true, title: 'Notification log' }}
-                />
-              </Stack.Protected>
-            </Stack>
+            <GuidanceHost>
+              <Stack
+                screenOptions={{
+                  ...stackOptions(themes[themeName]),
+                  headerShown: false,
+                }}>
+                {/* The tabs: signed in, or a guest looking around (sign-up asked on Buy, Follow…). */}
+                <Stack.Protected guard={(signedIn && !onboarding) || (!signedIn && guest)}>
+                  <Stack.Screen name="(tabs)" />
+                </Stack.Protected>
+                <Stack.Protected guard={signedIn && !onboarding}>
+                  <Stack.Screen name="account" />
+                  <Stack.Screen name="seller" />
+                  <Stack.Screen name="library" />
+                  <Stack.Screen name="checkout" />
+                  <Stack.Screen name="orders" />
+                  <Stack.Screen name="disputes" />
+                  <Stack.Screen name="notifications" />
+                  <Stack.Screen name="chat" />
+                </Stack.Protected>
+                {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
+                <Stack.Protected guard={!(signedIn && onboarding)}>
+                  <Stack.Screen name="store/[slug]" />
+                  <Stack.Screen name="[slug]" />
+                  <Stack.Screen name="product/[store]/[product]" />
+                  <Stack.Screen name="user/[username]" />
+                  <Stack.Screen name="search" />
+                  <Stack.Screen name="category/[slug]" />
+                  <Stack.Screen name="discover/[list]" />
+                </Stack.Protected>
+                {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
+                <Stack.Screen name="legal/[id]" />
+                <Stack.Protected guard={signedIn && onboarding}>
+                  <Stack.Screen name="(onboarding)" />
+                </Stack.Protected>
+                <Stack.Protected guard={!signedIn}>
+                  <Stack.Screen name="(auth)" />
+                </Stack.Protected>
+                {/* F10: the list benchmark also runs in mock preview builds (release JS). */}
+                <Stack.Protected guard={__DEV__ || config.useMocks}>
+                  <Stack.Screen
+                    name="dev/list-benchmark"
+                    options={{ headerShown: true, title: 'List benchmark' }}
+                  />
+                </Stack.Protected>
+                <Stack.Protected guard={__DEV__}>
+                  <Stack.Screen
+                    name="dev/components"
+                    options={{ headerShown: true, title: 'Components' }}
+                  />
+                  <Stack.Screen
+                    name="dev/settings"
+                    options={{ headerShown: true, title: 'Dev settings' }}
+                  />
+                  <Stack.Screen
+                    name="dev/notifications"
+                    options={{ headerShown: true, title: 'Notification log' }}
+                  />
+                </Stack.Protected>
+              </Stack>
+            </GuidanceHost>
             <FlagsSync />
             <ReturnToHandler />
             {!signedIn ? <SignUpPromptSheet /> : null}

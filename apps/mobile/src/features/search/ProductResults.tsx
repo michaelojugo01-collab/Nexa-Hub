@@ -14,6 +14,7 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { useProductTypes } from '@/features/products/use-product-types';
 import { track } from '@/lib/analytics';
 import { useOnline } from '@/lib/use-online';
+import { useTipWhen } from '@/features/guidance/guide';
 
 import { CorrectionBanner } from './CorrectionBanner';
 import { FilterSheet } from './FilterSheet';
@@ -36,6 +37,8 @@ type Props = {
   /** New filters go into the route (the parent owns them). */
   onChange: (filters: SearchFilters) => void;
   lockCategory?: boolean;
+  /** The search screen's guidance visit (the search-filters tip shows there only). */
+  guideVisit?: number | null;
   /** Extra content above the results (the category screen's top stores). */
   header?: ReactElement | null;
   /** Called with the query when a result is opened (recent searches). */
@@ -101,6 +104,7 @@ export function ProductResults({
   lockCategory,
   header,
   onOpened,
+  guideVisit,
   testID,
 }: Props) {
   const online = useOnline();
@@ -112,6 +116,7 @@ export function ProductResults({
   const listRef = useRef<FlashListRef<ProductSummary>>(null);
   const key = searchKey(filters, 'products');
   const first: ProductSearchPage | undefined = query.data?.pages[0];
+  useTipWhen(guideVisit ?? null, 'search-filters', (first?.total ?? 0) >= 10);
   const settled = !!first && !query.isPlaceholderData;
   useSearchAnalytics(filters, 'products', settled ? first.total : null, settled);
 
@@ -232,6 +237,7 @@ export function ProductResults({
               )}
               total={first?.total ?? null}
               updating={query.isPlaceholderData || (query.isFetching && !query.isFetchingNextPage)}
+              guideTarget={guideVisit !== undefined ? 'search-filters' : undefined}
               testID={`${testID}-toolbar`}
             />
           </View>

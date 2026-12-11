@@ -19,7 +19,15 @@ const NETWORKS: { value: MockNetwork; label: string }[] = [
   { value: 'slow', label: 'Slow (2.5 s)' },
 ];
 
-function FlagToggle({ flag, title, subtitle }: { flag: FlagKey; title: string; subtitle: string }) {
+export function FlagToggle({
+  flag,
+  title,
+  subtitle,
+}: {
+  flag: FlagKey;
+  title: string;
+  subtitle: string;
+}) {
   const value = useFeatureFlag(flag);
   const set = useFlagOverrides((s) => s.setOverride);
   return (

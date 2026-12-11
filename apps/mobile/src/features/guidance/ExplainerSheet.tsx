@@ -39,9 +39,13 @@ export function ExplainerSheet({
             {copy.unavailable}
           </Text>
         )}
-        <Button label={copy.gotIt} variant="secondary" onPress={onClose} testID={`${testID}-close`} />
+        <Button
+          label={copy.gotIt}
+          variant="secondary"
+          onPress={onClose}
+          testID={`${testID}-close`}
+        />
       </View>
     </Sheet>
   );
 }
-

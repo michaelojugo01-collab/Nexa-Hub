@@ -26,6 +26,8 @@ type StoreHeaderProps = {
   /** Follow state comes from the server; this component only displays it. */
   following?: boolean;
   onFollowPress?: () => void;
+  /** Wraps the Follow button (guidance marks it for the follow-store tip). */
+  wrapFollow?: (button: ReactNode) => ReactNode;
   followLoading?: boolean;
   /** Replaces the Follow button, e.g. "Edit store" when the owner views their store. */
   action?: ReactNode;
@@ -51,6 +53,7 @@ export function StoreHeader({
   verified = false,
   following = false,
   onFollowPress,
+  wrapFollow,
   followLoading = false,
   action,
   className,
@@ -75,15 +78,17 @@ export function StoreHeader({
         <View className="flex-row items-end justify-between">
           <Avatar name={name} uri={avatarUrl} size="xl" ring={verified} />
           {action ?? null}
-          {!action && onFollowPress ? (
-            <FollowButton
-              following={following}
-              name={name}
-              loading={followLoading}
-              onPress={onFollowPress}
-              testID={testID ? `${testID}-follow` : undefined}
-            />
-          ) : null}
+          {!action && onFollowPress
+            ? (wrapFollow ?? ((b: ReactNode) => b))(
+                <FollowButton
+                  following={following}
+                  name={name}
+                  loading={followLoading}
+                  onPress={onFollowPress}
+                  testID={testID ? `${testID}-follow` : undefined}
+                />,
+              )
+            : null}
         </View>
 
         <View className="gap-1">

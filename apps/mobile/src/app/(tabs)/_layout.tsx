@@ -6,6 +6,7 @@ import type { ColorValue } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { useChatUnread } from '@/features/chat/use-chat';
+import { useDotTip } from '@/features/guidance/guide';
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
 import { isSeller } from '@/features/profile/is-seller';
 import { haptics } from '@/lib/haptics';
@@ -69,6 +70,8 @@ export default function TabsLayout() {
   const attention = useNeedsAttention(seller).data ?? 0;
   // Unread chats plus message requests (server count).
   const chats = useChatUnread(useAuthStore((s) => s.status === 'signedIn')).data ?? 0;
+  // Guidance: a "New" dot on Messages until its intro card is closed (server data).
+  const messagesDot = useDotTip('messages-tab').show;
 
   return (
     <Tabs
@@ -123,7 +126,8 @@ export default function TabsLayout() {
         options={{
           title: 'Messages',
           tabBarButtonTestID: 'tab-messages',
-          tabBarBadge: chats > 0 ? chats : undefined,
+          tabBarAccessibilityLabel: messagesDot && chats === 0 ? 'Messages, new' : undefined,
+          tabBarBadge: chats > 0 ? chats : messagesDot ? '' : undefined,
           tabBarIcon: tabIcon('chatbubbles', 'chatbubbles-outline'),
         }}
       />

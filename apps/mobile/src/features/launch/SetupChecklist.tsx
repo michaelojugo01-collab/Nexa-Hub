@@ -118,6 +118,11 @@ export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string
               testID={`${testID}-progress`}>
               {checklist.complete ? copy.completeBody : checklist.progressLabel}
             </Text>
+            {checklist.leftLabel ? (
+              <Text className="font-display text-label text-text" testID={`${testID}-left`}>
+                {checklist.leftLabel}
+              </Text>
+            ) : null}
           </View>
           <IconButton
             icon="close"
@@ -174,11 +179,7 @@ export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string
         )}
       </Card>
       {myStore.data ? (
-        <ShareStoreSheet
-          visible={sharing}
-          onClose={() => setSharing(false)}
-          store={myStore.data}
-        />
+        <ShareStoreSheet visible={sharing} onClose={() => setSharing(false)} store={myStore.data} />
       ) : null}
     </View>
   );

@@ -17,8 +17,7 @@ export function useTrustGate() {
   const onboarding = useOnboarding();
   const text = useExplainers();
   const update = useUpdateOnboarding();
-  const needed =
-    !!onboarding.data && !!text.data && !onboarding.data.seen.includes(TRUST_SHEET_ID);
+  const needed = !!onboarding.data && !!text.data && !onboarding.data.seen.includes(TRUST_SHEET_ID);
 
   const markSeen = () => {
     queryClient.setQueryData<Onboarding>(queryKeys.onboarding, (o) =>
