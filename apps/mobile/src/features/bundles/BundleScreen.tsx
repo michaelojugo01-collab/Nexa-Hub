@@ -146,6 +146,7 @@ function BundleView({ bundle, onBuy }: { bundle: Bundle; onBuy: () => void }) {
               label={viewer.ownershipLabel}
               variant="neutral"
               icon="library"
+              className="self-start"
               testID="bundle-ownership"
             />
           ) : null}
@@ -166,9 +167,7 @@ function BundleView({ bundle, onBuy }: { bundle: Bundle; onBuy: () => void }) {
           {bundle.items.map((item) => (
             <Pressable
               key={item.productId}
-              onPress={() =>
-                router.push(`/product/${bundle.seller.slug}/${item.slug}` as never)
-              }
+              onPress={() => router.push(`/product/${bundle.seller.slug}/${item.slug}` as never)}
               accessibilityRole="button"
               accessibilityLabel={`${item.title}, ${item.typeName}${item.owned ? `, ${copy.page.owned}` : ''}`}
               className="min-h-12 flex-row items-center gap-3 border-b border-border py-3"
@@ -184,7 +183,7 @@ function BundleView({ bundle, onBuy }: { bundle: Bundle; onBuy: () => void }) {
                 <View className="h-14 w-14 rounded-md bg-surface-muted" />
               )}
               <View className="flex-1">
-                <Text className="text-body text-text" numberOfLines={2}>
+                <Text className="font-display text-sm text-text" numberOfLines={2}>
                   {item.title}
                 </Text>
                 <Text className="text-caption text-text-muted">{item.typeName}</Text>

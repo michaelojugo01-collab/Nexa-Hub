@@ -18,10 +18,10 @@ export function BundleCover({
   testID?: string;
 }) {
   const urls = cover.imageUrls.slice(0, 4);
-  const box = cn('aspect-square w-full overflow-hidden rounded-lg bg-surface-muted', className);
+  const box = (bg: string) => cn('aspect-square w-full overflow-hidden rounded-lg', bg, className);
   if (cover.mode === 'upload' || urls.length <= 1) {
     return (
-      <View className={box} accessible={false} testID={testID}>
+      <View className={box('bg-surface-muted')} accessible={false} testID={testID}>
         {urls[0] ? (
           <Image source={{ uri: urls[0] }} contentFit="cover" className="h-full w-full" />
         ) : null}
@@ -29,16 +29,20 @@ export function BundleCover({
     );
   }
   const cell = (i: number) => (
-    <View key={i} className="flex-1 bg-surface">
+    <View key={i} className={'flex-1 bg-surface'}>
       {urls[i] ? (
         <Image source={{ uri: urls[i] }} contentFit="cover" className="h-full w-full" />
       ) : null}
     </View>
   );
   return (
-    <View className={cn(box, 'gap-0.5')} accessible={false} testID={testID}>
+    <View className={cn(box('bg-surface'), 'gap-0.5')} accessible={false} testID={testID}>
       <View className="flex-1 flex-row gap-0.5">{[0, 1].map(cell)}</View>
-      <View className="flex-1 flex-row gap-0.5">{[2, 3].map(cell)}</View>
+      {urls.length > 2 ? (
+        <View className="flex-1 flex-row gap-0.5">
+          {(urls.length > 3 ? [2, 3] : [2]).map(cell)}
+        </View>
+      ) : null}
     </View>
   );
 }

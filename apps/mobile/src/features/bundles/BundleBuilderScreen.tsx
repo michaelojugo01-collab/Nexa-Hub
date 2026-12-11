@@ -286,6 +286,7 @@ function ItemsStep({
         label={copy.builder.search}
         value={search}
         onChangeText={setSearch}
+        placeholder={copy.builder.searchPlaceholder}
         clearable
         testID="bundle-search"
       />
@@ -323,7 +324,11 @@ function ItemsStep({
               />
               <View className="flex-1">
                 <Text
-                  className={c.eligible ? 'text-body text-text' : 'text-body text-text-muted'}
+                  className={
+                    c.eligible
+                      ? 'font-display text-sm text-text'
+                      : 'font-display text-sm text-text-muted'
+                  }
                   numberOfLines={2}>
                   {c.title}
                 </Text>
@@ -451,6 +456,7 @@ function PublishStep({ bundle, error }: { bundle: OwnBundle; error: unknown }) {
               label={copy.list.state[bundle.state]}
               variant={bundle.state === 'live' ? 'success' : 'neutral'}
               icon={bundle.state === 'live' ? 'checkmark-circle' : 'ellipse-outline'}
+              className="self-start"
               testID="bundle-state"
             />
           </View>

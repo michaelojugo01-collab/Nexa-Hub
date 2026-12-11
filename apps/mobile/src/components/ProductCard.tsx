@@ -101,7 +101,10 @@ export function ProductCard({
           {storeName}
         </Text>
         {priceLabel ? (
-          <Text className="text-body-sm text-text" numberOfLines={2} testID={testID ? `${testID}-price-label` : undefined}>
+          <Text
+            className="font-display text-sm text-text"
+            numberOfLines={2}
+            testID={testID ? `${testID}-price-label` : undefined}>
             {priceLabel}
           </Text>
         ) : (
