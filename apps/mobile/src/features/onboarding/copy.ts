@@ -1,4 +1,4 @@
-import type { OnboardingIntent } from '@nexa/api-contract';
+import type { OnboardingIntent, WelcomeItemId } from '@nexa/api-contract';
 import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 
@@ -36,6 +36,29 @@ export const onboardingCopy = {
     offline: 'You’re offline. Try again when you’re connected.',
   },
   profileRow: 'What brings you to Nexa',
+  welcomeCard: {
+    title: 'Welcome to Nexa',
+    subtitle: 'Three things to try. Each one ticks itself off.',
+    dismiss: 'Hide the welcome card',
+    items: {
+      search: {
+        title: 'Search for something',
+        body: 'A topic, a product or a store.',
+        icon: 'search-outline',
+      },
+      follow_store: {
+        title: 'Follow a store',
+        body: 'See their new products first.',
+        icon: 'storefront-outline',
+      },
+      open_product: {
+        title: 'Open a trending product',
+        body: 'See what people are buying now.',
+        icon: 'flame-outline',
+      },
+    } satisfies Record<WelcomeItemId, { title: string; body: string; icon: Icon }>,
+    done: 'Done',
+  },
   intentWords: { buy: 'Buying', sell: 'Selling', both: 'Buying and selling' } satisfies Record<
     OnboardingIntent,
     string

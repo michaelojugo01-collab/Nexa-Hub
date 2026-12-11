@@ -20,6 +20,7 @@ import {
   usernameBlocksSave,
   usernameFieldText,
 } from '../profile/use-username-availability';
+import { applyMe } from '../profile/use-me';
 import { OnboardingProgress } from './OnboardingProgress';
 import { asksInterests, stepsFor } from './steps';
 import { useOnboarding } from './use-onboarding';
@@ -27,7 +28,6 @@ import { useOnboarding } from './use-onboarding';
 /** Required step: a display name and a unique username (live check). */
 export function UsernameScreen() {
   const user = useAuthStore((s) => s.user);
-  const setUser = useAuthStore((s) => s.setUser);
   const finishOnboarding = useAuthStore((s) => s.finishOnboarding);
   const intent = useOnboarding().data?.intent;
   const { control, handleSubmit, formState, setError } = useForm<NameUsernameForm>({
@@ -42,7 +42,7 @@ export function UsernameScreen() {
   const save = useMutation({
     mutationFn: (values: NameUsernameForm) => api.updateMe(values),
     onSuccess: (me) => {
-      setUser(me);
+      applyMe(me); // store and cache agree (Profile showed the stale sign-in copy)
       if (asksInterests(intent)) {
         router.push('/interests');
         return;

@@ -161,6 +161,15 @@ personalisation, both off), Export my data (ready after ~5 s, link valid 15 min)
 Delete account (blockers first; Adaeze has some, Amaka has none; type DELETE, then the code;
 signing in again shows the Cancel deletion banner on Home). See `docs/launch-readiness.md`.
 
+**Onboarding (Phase 2):** on Welcome tap **Look around first**: browse Home, Discover, search,
+stores and products signed out; Buy or Follow opens a sign-up sheet and brings you back to the
+same page with the action done. Sign up with a new number: after the terms, "What brings you to
+Nexa?" (one tap), then name and username, then interests (buyers) or straight to the Store tab
+(sellers). Home shows a welcome card with three things to try; each ticks itself off. Flags in
+Dev settings: `studentMarketplace` shows the student chip, `referrals` the code field (a valid
+code is any username or store slug, e.g. `jollofacademy`). Profile → What brings you to Nexa
+changes the answer. See `docs/design/onboarding.md`.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

@@ -2,7 +2,42 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
-## 2026-12-10 — Onboarding redesign, Phase 1 (proposal, waiting for approval)
+## 2026-12-10 — Onboarding Phase 2: first run (signed out → signed in)
+
+The owner approved D1–D7. Built:
+
+1. **Welcome**: three actions: Get started, I already have an account, **Look around first**.
+2. **Guest browsing (D1)**: signed out, the tabs open (Home, Discover, search, stores,
+   products). Store, Messages and Profile show a gate ("Create an account" / "I already have
+   an account"). Buy and Follow open a sign-up sheet over the page; after sign-in (or after
+   onboarding for a new account) the person is back on the same page and the action finishes
+   (`?buy=1` opens the buy sheet, `?follow=1` follows). Home shows "Sign in" instead of the
+   bell. Guest state is memory only.
+3. **"What brings you to Nexa?"** right after the terms: I want to buy / I want to sell /
+   Both, one tap. "I'm a student" chip behind `studentMarketplace`. "Have a referral or invite
+   code?" behind `referrals`; a `?ref=` code from a link is kept in memory and sent even while
+   the flag is off (D3). Changeable later: Profile → "What brings you to Nexa".
+4. **Lighter sign-up (D4)**: intent → name and username → interests (buy/both). Email and
+   photo screens are gone from the flow (deleted; Profile keeps Email and Edit profile's photo).
+   Sellers go straight to the Store tab until Phase 3 builds the fast path. "Both" gets
+   interests and Home, like buyers, and the Store tab is one tap away.
+5. **Home welcome card**: inline, not a pop-up: search, follow a store, open a trending product.
+   The server ticks items from what happened (a search, a followed store, a product view from
+   Home or Discover) and decides whether it shows; the close button sends
+   `dismiss: ['card:welcome']`. Existing mock users have it dismissed.
+6. **Bug**: Profile showed "Your name" and a "Y" avatar after onboarding: the username and
+   interests screens updated the auth store but not the `/v1/me` cache seeded at sign-in. Both
+   now use `applyMe()`.
+
+Endpoints (**proposed**, `x-status: proposed` in `openapi.yaml`): `GET /v1/me/onboarding`,
+`PATCH /v1/me/onboarding` (`intent`, `student`, `referralCode`, `answers`, `dismiss`, `see`;
+error `REFERRAL_CODE_INVALID`). The mock accepts a referral code that is a username or store
+slug (placeholder rule until R8). `intent` is a new reserved store slug.
+
+Estimates (not measured on a phone): new buyer Welcome → Home is 9 taps with two interests (was 10: email and
+photo skips gone, one intent tap added), ≈ 30 s; new seller Welcome → Store tab 6 taps.
+
+## 2026-12-10 — Onboarding redesign, Phase 1 (approved: D1–D7)
 
 Audit, flow maps (today and proposed, with taps and seconds), the list of screens, the
 checklist, tips and explainers, and the proposed endpoints are in `docs/design/onboarding.md`.
