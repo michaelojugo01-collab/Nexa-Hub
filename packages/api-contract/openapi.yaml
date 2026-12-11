@@ -11767,8 +11767,8 @@ components:
         checklist:
           description: |
             The seller setup checklist (sellers, and people who said they want to sell). Null
-            when it doesn't apply. The server decides `show` (hidden once dismissed or after the
-            first payout), `complete` (every item done: the card shrinks) and each item's
+            when it doesn't apply, including for good after the seller's first payout. The
+            server decides `show` (false once dismissed), `complete` (every item done: the card shrinks) and each item's
             `done` from server state; the app never ticks an item.
           oneOf:
             - type: 'null'

@@ -1,7 +1,7 @@
 # Onboarding and the new-user experience — Phase 1: audit and flow map
 
-Date: 2026-12-10. Status: **approved (D1–D7). Phase 2 built** (see `docs/decisions.md`,
-"Onboarding Phase 2"); Phases 3–5 not started.
+Date: 2026-12-10. Status: **approved (D1–D7). Phases 2 and 3 built** (see `docs/decisions.md`,
+"Onboarding Phase 2" and "Onboarding Phase 3"); Phases 4–5 not started.
 
 Sources:
 

@@ -61,7 +61,8 @@ on real phones.
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with
 D1–D7; **Phase 2 done (first run: Welcome, guest browsing, intent, lighter sign-up, Home
-welcome card), awaiting review**; Phase 3 (seller fast path) next.
+welcome card) and Phase 3 done (seller fast path `/seller/launch`, setup checklist),
+awaiting review**; Phase 4 next.
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
 the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
@@ -234,7 +235,14 @@ Copy
   (`?buy=1`, `?follow=1`).
 - Order after the code: terms (F13) → "What brings you to Nexa?" (one tap; student chip
   behind `studentMarketplace`; referral field behind `referrals`, but a `?ref=` code is always
-  sent, D3) → name and username → interests (buyers). Sellers go to the Store tab.
+  sent, D3) → name and username → interests (buyers). Sellers go to `/seller/launch`.
+- Seller fast path (`features/launch`): "What will you sell first?" → one-screen store →
+  first product preset → Share, under one `LaunchHeader` (Step n of 3, "Finish later" flushes
+  the draft and goes Home). Every "become a seller" entry opens it. Ideas, share tips, the
+  fee line and the minimum price come from the server.
+- The setup checklist (`SetupChecklist`, Home, Store tab, Profile → Show setup guide) only
+  draws the server's `checklist`: items tick from server state, never by tapping; the app
+  never counts progress. When it shows, the welcome card doesn't.
 - After `updateMe` use `applyMe()` (store and cache agree). No tour, tooltip or illustration
   libraries without asking.
 

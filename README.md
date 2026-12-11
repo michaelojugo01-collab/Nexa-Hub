@@ -170,6 +170,15 @@ Dev settings: `studentMarketplace` shows the student chip, `referrals` the code 
 code is any username or store slug, e.g. `jollofacademy`). Profile → What brings you to Nexa
 changes the answer. See `docs/design/onboarding.md`.
 
+**Onboarding (Phase 3):** sign up with a new number and pick **I want to sell** (or, as a buyer,
+Store tab → Launch your store): "What will you sell first?" (or **Need ideas?**), accept the
+seller agreement, then the one-screen store (prefilled), the first product (type and category
+preset) and Share with tips. **Finish later** saves and goes Home, where the setup checklist
+shows the next steps; items tick themselves (add a bank account, turn on sale alerts, verify,
+share). Hide it with the ×, bring it back from Profile → Show setup guide. Mock sellers
+(Adaeze, Amaka, Tunde) have it hidden: use Show setup guide to see it (Adaeze has none: it
+ends for good after a seller's first payout).
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

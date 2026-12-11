@@ -2,6 +2,63 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-11 — Onboarding Phase 3: seller fast path and setup checklist
+
+Built (awaiting the owner's review):
+
+1. **"Launch your store in 5 minutes"** (`/seller/launch`): one question, "What will you sell
+   first?", with the product types as tiles (grouped as F4 groups them) and **Need ideas?**.
+   A buyer who picks a tile accepts the seller agreement in the same sheet (F13), then carries
+   on. Answers go to `PATCH /v1/me/onboarding` (`answers.firstProductType`, `answers.category`).
+2. **One progress header** (`LaunchHeader`, `StepProgress`): Step 1 of 3 Your store → Step 2
+   Your first product → Step 3 Share, with **Finish later** on steps 1–2 (the F4 draft is
+   flushed first; lands on Home, where the checklist shows the next step).
+3. **Store setup is one screen (D2)**: name prefilled from the person's name, link from the
+   name, category from what they'll sell; bio optional; photos moved to Edit store and the
+   checklist. Outside the fast path the same screen publishes and shows the F2 success.
+4. **First product preset**: the draft is created with the chosen type and category, and the
+   editor opens on Details (type picker skipped).
+5. **Product ideas** come from `GET /v1/onboarding/product-ideas` (16 Nigerian examples in the
+   mock: past questions, recipe ebooks, beat packs, CV and business templates, Lightroom
+   presets, short video courses…); tapping one presets the type and category.
+6. **After publishing**: the existing `SuccessMark` moment, then Step 3 Share with the
+   server's `shareTips` ("Post it on your WhatsApp status…") and **Done** → Home.
+7. **Setup checklist card** (`SetupChecklist`) at the top of Home, on the Store tab (with or
+   without a store) and back via Profile → **Show setup guide**. Eight items from the server
+   (`checklist.items`), already 1 of 8 (the account), the server's `progressLabel` and
+   `progressPercent` in a chrome `ProgressRing`, the next three steps with one line of why and
+   one button each ("Show all steps" for the rest), a single chrome sweep when progress grows
+   (none with Reduce Motion). Items tick themselves from server state, never by tapping.
+   Sale alerts uses the F9 soft ask (our card, then the OS prompt only after Yes); Verify shows
+   the server's next limit. The card shows "Your store is all set" when complete; after the first payout the
+   server returns no checklist at all (card and Profile row gone for good). Hide sends `dismiss: ['card:checklist']`; Profile
+   sends `restore`. When the checklist shows, the welcome card doesn't (one card at a time).
+8. **Become a seller** (Store tab, Profile → Start selling, the username step for sellers) now
+   opens the same fast path; the old standalone sheet is only the agreement step inside it.
+9. **D6 done**: the fee line and the minimum price come from `GET /v1/product-types`
+   (`pricing.feeLabel`, `pricing.minPrice`); the app's constant is only a fallback while loading.
+
+Deviation from the brief: the store is created (and public) at step 1 rather than going live
+together with the first product, because F2 publishes a store on create. An empty store shows
+the existing empty state. Changing this needs a "draft store" state on the server.
+
+Endpoints and fields (**proposed**): `GET /v1/onboarding/product-ideas` (`category`, cursor);
+`Onboarding.checklist` (`SellerChecklist`: `show`, `complete`, `progressPercent`,
+`progressLabel`, `items[{ id, done, limit }]`), `Onboarding.shareTips`,
+`OnboardingUpdate.restore`; `ProductTypePage.pricing` (`minPrice`, `feeLabel`). Mock rules
+(placeholders until the backend): store = the seller owns one; product = a live product;
+share = a `share_tapped` event; bank = a payout account; alerts = a registered device;
+verify = tier ≥ 1; first sale = any sale; `checklist: null` after the first paid payout. Fixture sellers
+have the checklist dismissed.
+
+Copy for the owner (all in `features/launch/copy.ts`, change freely): "Launch your store in 5
+minutes"; "What will you sell first?" / "Pick the closest one. You can sell other things
+later."; "Need ideas?"; "Finish later" / "Saved. Pick up where you stopped from the setup guide
+on Home."; checklist whys: "Your shop window and your link.", "Something to sell.", "Most first
+sales come from your own contacts.", "So we can pay out what you earn.", "Know the moment you
+sell.", "Raise your payout limit above {limit}.", "Share again: it's the fastest way.";
+"Your store is all set" / "Everything's done. Your first payout is next."
+
 ## 2026-12-10 — Onboarding Phase 2: first run (signed out → signed in)
 
 The owner approved D1–D7. Built:

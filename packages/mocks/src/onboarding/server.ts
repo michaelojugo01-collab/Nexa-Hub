@@ -177,6 +177,8 @@ export class MockOnboardingServer {
     const facts = seller
       ? await o.earnings.setupFacts(userId)
       : { hasAccount: false, sales: 0, paidPayouts: 0 };
+    // After the first payout the guide is finished for good: no card, no "Show setup guide".
+    if (facts.paidPayouts > 0) return null;
     const tier = await o.compliance.tierOf(userId);
     const done: Record<ChecklistItemId, boolean> = {
       account: true,
@@ -197,7 +199,7 @@ export class MockOnboardingServer {
     }));
     const count = items.filter((i) => i.done).length;
     return {
-      show: !s.dismissed.includes('card:checklist') && facts.paidPayouts === 0,
+      show: !s.dismissed.includes('card:checklist'),
       complete: count === items.length,
       progressPercent: Math.round((count / items.length) * 100),
       progressLabel: `${count} of ${items.length} done`,

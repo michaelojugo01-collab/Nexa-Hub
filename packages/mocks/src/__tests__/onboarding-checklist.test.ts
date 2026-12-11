@@ -105,8 +105,7 @@ describe('seller setup checklist (proposed)', () => {
     const { user } = setup();
     const adaeze = await user('+2348031234567');
     const o = await adaeze.updateOnboarding({ restore: ['card:checklist'] });
-    expect(o.checklist).not.toBeNull();
-    expect(o.checklist!.show).toBe(false);
+    expect(o.checklist).toBeNull();
   });
 });
 
