@@ -1,4 +1,4 @@
-import type { Product, ProductSummary, PublicProfile, Store } from '@nexa/api-contract';
+import type { Bundle, Product, ProductSummary, PublicProfile, Store } from '@nexa/api-contract';
 import { site, siteUrl } from '@nexa/config/site';
 import { formatKobo } from '@nexa/ui';
 import type { Metadata } from 'next';
@@ -72,6 +72,21 @@ export function productPath(product: Pick<ProductSummary, 'slug' | 'store'>) {
   return `/${product.store.slug}/${product.slug}`;
 }
 
+/** R1: the same path as the app's route, so the link opens the bundle in the app. */
+export function bundlePath(bundle: Pick<Bundle, 'slug' | 'store'>) {
+  return `/bundle/${bundle.store.slug}/${bundle.slug}`;
+}
+
+/**
+ * The price words for a product: the formatted price, or (R1, pay what you want) the server's
+ * label, e.g. "Pay what you want · from ₦500". Never worked out here.
+ */
+export function priceText(product: Pick<ProductSummary, 'price' | 'pricing'>) {
+  return product.pricing?.mode === 'pwyw' && product.pricing.label
+    ? product.pricing.label
+    : formatKobo(product.price.amountKobo);
+}
+
 export function profilePath(profile: Pick<PublicProfile, 'username'>) {
   return `/@${profile.username}`;
 }
@@ -104,7 +119,7 @@ export function productMetadata(product: Product): Metadata {
 }
 
 function productMetadataBase(product: Product): Metadata {
-  const price = formatKobo(product.price.amountKobo);
+  const price = priceText(product);
   const title = `${product.title} – ${price}`;
   const description = clip(
     `${price} · by ${product.storeInfo.name} on ${site.name}.${product.description ? ` ${product.description}` : ''}`,
@@ -152,11 +167,25 @@ export function profileMetadata(profile: PublicProfile): Metadata {
 // ── JSON-LD (schema.org) ─────────────────────────────────────────────────────
 
 function offer(product: ProductSummary, sellerName: string) {
+  const pwyw = product.pricing?.mode === 'pwyw' ? product.pricing : null;
+  // Pay what you want (R1): the offer's price is the server's minimum, and a
+  // PriceSpecification says it is a minimum (buyers may pay more).
+  const amount = pwyw?.minimum ?? product.price;
   return {
     '@type': 'Offer',
     url: canonicalUrl(productPath(product)),
-    price: nairaPrice(product.price.amountKobo),
-    priceCurrency: product.price.currency,
+    price: nairaPrice(amount.amountKobo),
+    priceCurrency: amount.currency,
+    ...(pwyw?.minimum
+      ? {
+          priceSpecification: {
+            '@type': 'PriceSpecification',
+            minPrice: nairaPrice(pwyw.minimum.amountKobo),
+            price: nairaPrice(pwyw.minimum.amountKobo),
+            priceCurrency: pwyw.minimum.currency,
+          },
+        }
+      : {}),
     availability: 'https://schema.org/InStock',
     seller: { '@type': 'Organization', name: sellerName },
   };
@@ -210,6 +239,74 @@ export function profileJsonLd(profile: PublicProfile) {
       alternateName: `@${profile.username}`,
       description: profile.bio ?? undefined,
       image: profile.avatarUrl ?? undefined,
+    },
+  };
+}
+
+// ── R1 bundles ───────────────────────────────────────────────────────────────
+
+export function bundleMetadata(bundle: Bundle): Metadata {
+  const price = formatKobo(bundle.price.amountKobo);
+  const title = `${bundle.title} – ${price}`;
+  const description = clip(
+    [
+      `${price} · ${bundle.worthLabel}${bundle.savingsLabel ? ` · ${bundle.savingsLabel}` : ''}`,
+      `by ${bundle.store.name} on ${site.name}.`,
+      bundle.description,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+  const image = bundle.cover.imageUrls[0];
+  return shared(
+    bundlePath(bundle),
+    title,
+    description,
+    image
+      ? { url: image, alt: bundle.title }
+      : { url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name },
+  );
+}
+
+/** Bundle prices for link previews (like productPriceTags). */
+export function bundlePriceTags(bundle: Bundle) {
+  return [
+    { property: 'product:price:amount', content: nairaPrice(bundle.price.amountKobo) },
+    { property: 'product:price:currency', content: bundle.price.currency },
+    { property: 'og:price:amount', content: nairaPrice(bundle.price.amountKobo) },
+    { property: 'og:price:currency', content: bundle.price.currency },
+  ];
+}
+
+/** schema.org ProductCollection: one offer at the bundle price, the items as parts. */
+export function bundleJsonLd(bundle: Bundle) {
+  const url = canonicalUrl(bundlePath(bundle));
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProductCollection',
+    name: bundle.title,
+    description: bundle.description ?? undefined,
+    image: bundle.cover.imageUrls,
+    sku: bundle.id,
+    url,
+    brand: { '@type': 'Brand', name: bundle.store.name },
+    includesObject: bundle.items.map((item) => ({
+      '@type': 'TypeAndQuantityNode',
+      amountOfThisGood: 1,
+      typeOfGood: {
+        '@type': 'Product',
+        name: item.title,
+        url: canonicalUrl(productPath({ slug: item.slug, store: bundle.store })),
+        image: item.imageUrl ?? undefined,
+      },
+    })),
+    offers: {
+      '@type': 'Offer',
+      url,
+      price: nairaPrice(bundle.price.amountKobo),
+      priceCurrency: bundle.price.currency,
+      availability: 'https://schema.org/InStock',
+      seller: { '@type': 'Organization', name: bundle.store.name },
     },
   };
 }

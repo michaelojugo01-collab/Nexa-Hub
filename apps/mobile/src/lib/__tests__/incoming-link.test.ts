@@ -27,6 +27,11 @@ describe('mapIncomingLink', () => {
     ['nexahub://store/jollofacademy', '/store/jollofacademy'],
     ['nexahub://seller/setup', '/seller/setup'],
     ['/store/kolacreates', '/store/kolacreates'],
+    // R1: the web's bundle page has the app route's path
+    [
+      'https://nexahub.app/bundle/adaezeprints/fashion-business-kit',
+      '/bundle/adaezeprints/fashion-business-kit',
+    ],
     // Plain paths (already inside the app)
     ['/kolacreates', '/store/kolacreates'],
     ['/', '/'],

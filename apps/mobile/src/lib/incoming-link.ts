@@ -39,6 +39,9 @@ const APP_ROUTES = new Set([
   // F10
   'search',
   'category',
+  // R1: /bundle/{store}/{bundle} is the same path on the web and in the app
+  'bundle',
+  'supporters',
 ]);
 
 const PRODUCT_SLUG = /^(?!.*--)[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;

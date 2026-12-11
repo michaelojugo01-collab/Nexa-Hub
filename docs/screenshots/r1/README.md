@@ -84,3 +84,17 @@ Buyer: Chidi. Seller: Adaeze (Amaka for the empty state and checklist).
 | ![](39-builder-published.png)                       | **39** Published: "Your bundle is live", See the bundle page.                                                                         |
 | ![](40-my-bundles-empty.png)                        | **40** Seller with no bundles: empty state with New bundle.                                                                           |
 | ![](41-dashboard-checklist-all-flags-on.png)        | **41** All three flags on (Amaka): optional checklist items for tips, pay what you want and bundles, plus the Tips and Bundles links. |
+
+## Public web pages (F3)
+
+Next.js in mock mode with `MOCK_FLAGS=payWhatYouWant,bundles` (Playwright, 360 × 800). With the
+flags off the pages are exactly as before (Vitest checks).
+
+|                                              |                                                                                                                                                            |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![](42-web-bundle-page.png)                  | **42** Bundle page at `/bundle/{store}/{bundle}` (the app's path, so the link opens the app): collage, price, the server's Worth and Save, Buy in the app. |
+| ![](42-web-bundle-page-dark.png)             | **42 dark** Same, dark theme.                                                                                                                              |
+| ![](43-web-bundle-items-and-seller.png)      | **43** What's inside (each item links to its product page) and the seller card.                                                                            |
+| ![](44-web-product-pay-what-you-want.png)    | **44** Pay-what-you-want product: the server's "Pay what you want · from ₦500" instead of a price; JSON-LD offer at the minimum with a PriceSpecification. |
+| ![](45-web-store-bundles.png)                | **45** Store page Bundles section (live bundles only).                                                                                                     |
+| ![](46-web-store-card-pay-what-you-want.png) | **46** Store page card with the server's label.                                                                                                            |

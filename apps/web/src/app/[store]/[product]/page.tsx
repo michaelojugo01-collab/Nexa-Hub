@@ -80,11 +80,18 @@ export default async function ProductPage({ params }: Props) {
         )}
       </div>
       <section className="flex flex-col gap-3 px-5 pt-5">
-        <span className="font-display text-overline uppercase text-text-muted" data-testid="product-facts">
+        <span
+          className="font-display text-overline uppercase text-text-muted"
+          data-testid="product-facts">
           {productFacts(product).join(' · ')}
         </span>
         <h1 className="font-display text-title uppercase text-text">{product.title}</h1>
-        <Price price={product.price} compareAt={product.compareAtPrice} large />
+        <Price
+          price={product.price}
+          compareAt={product.compareAtPrice}
+          label={product.pricing?.mode === 'pwyw' ? product.pricing.label : null}
+          large
+        />
         {product.description ? <p className="text-base text-text">{product.description}</p> : null}
         {product.preview.pages.length ? (
           <div className="flex gap-3 overflow-x-auto pb-1" aria-label="Sample pages">
@@ -115,7 +122,9 @@ export default async function ProductPage({ params }: Props) {
           data-testid="product-store-card">
           <Avatar name={store.name} src={store.avatarUrl} ring={store.verified} />
           <span className="flex-1">
-            <span className="block font-display text-subheading uppercase text-text">{store.name}</span>
+            <span className="block font-display text-subheading uppercase text-text">
+              {store.name}
+            </span>
             <span className="block text-sm text-text-muted">
               {[store.location, `${store.followerCount.toLocaleString('en-NG')} followers`]
                 .filter(Boolean)

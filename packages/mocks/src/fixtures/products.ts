@@ -526,7 +526,7 @@ const seeds: Seed[] = [
     sales: 23,
     tags: ['fashion'],
     description:
-      'Twelve adire patterns as colouring pages for children and adults. Pay what you want, from ₦500.',
+      'Twelve adire patterns as colouring pages for children and adults.',
   },
   {
     title: 'WAEC English Past Questions (2015–2025)',
@@ -547,7 +547,7 @@ const seeds: Seed[] = [
     pwyw: { min: 100000, suggested: 250000 },
     sales: 12,
     tags: ['branding'],
-    description: '25 Canva story templates for small businesses. Pay what you want, from ₦1,000.',
+    description: '25 Canva story templates for small businesses.',
   },
 ];
 

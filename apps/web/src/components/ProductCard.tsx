@@ -37,9 +37,17 @@ export function ProductCard({
         ) : null}
       </div>
       <div className="flex flex-col gap-1 p-3">
-        <span className="font-display text-overline uppercase text-text-muted">{product.typeName}</span>
-        <span className="line-clamp-2 font-display text-label uppercase text-text">{product.title}</span>
-        <Price price={product.price} compareAt={product.compareAtPrice} />
+        <span className="font-display text-overline uppercase text-text-muted">
+          {product.typeName}
+        </span>
+        <span className="line-clamp-2 font-display text-label uppercase text-text">
+          {product.title}
+        </span>
+        <Price
+          price={product.price}
+          compareAt={product.compareAtPrice}
+          label={product.pricing?.mode === 'pwyw' ? product.pricing.label : null}
+        />
       </div>
     </Link>
   );

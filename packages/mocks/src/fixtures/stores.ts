@@ -291,6 +291,9 @@ export const reservedSlugs = [
   'chat',
   'search',
   'category',
+  // R1 routes (app and web)
+  'bundle',
+  'supporters',
   // Public web pages and files (F3): nexahub.app/{slug} must never clash with them
   'sitemap',
   'sitemap.xml',

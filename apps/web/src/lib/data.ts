@@ -2,13 +2,15 @@ import { site } from '@nexa/config/site';
 import {
   createApiClient,
   isApiError,
+  type Bundle,
+  type BundleSummary,
   type Product,
   type ProductSummary,
   type PublicProfile,
   type SitemapEntry,
   type Store,
 } from '@nexa/api-contract';
-import { createMockFetch } from '@nexa/mocks';
+import { createMockBackend } from '@nexa/mocks';
 import { unstable_cache } from 'next/cache';
 
 /**
@@ -23,8 +25,19 @@ import { unstable_cache } from 'next/cache';
 
 export const useMocks = (process.env.USE_MOCKS ?? 'true') === 'true';
 
+/**
+ * Mock mode only: release-module flags (R1) the pretend server treats as on, e.g.
+ * MOCK_FLAGS=payWhatYouWant,bundles. Read on every request. The real server decides flags
+ * itself; the pages only show what it returns (no flag logic here).
+ */
+const mockFlagOn = (flag: string) =>
+  (process.env.MOCK_FLAGS ?? '')
+    .split(',')
+    .map((f) => f.trim())
+    .includes(flag);
+
 const fetchForMode = useMocks
-  ? createMockFetch() // fresh in-memory mock backend, read-only here
+  ? createMockBackend({ flagOn: mockFlagOn }).fetch() // fresh in-memory backend, read-only here
   : (url: string, init: RequestInit) =>
       fetch(url, { ...init, next: { revalidate: site.revalidateSeconds } });
 
@@ -54,7 +67,21 @@ function cached<A extends unknown[], R>(name: string, fn: (...args: A) => Promis
   });
 }
 
-export type StorePageData = { store: Store; products: ProductSummary[] };
+export type StorePageData = {
+  store: Store;
+  products: ProductSummary[];
+  /** R1: live bundles; empty while the server has bundles off (it answers 404). */
+  bundles: BundleSummary[];
+};
+
+async function storeBundles(slug: string): Promise<BundleSummary[]> {
+  try {
+    return (await api.listStoreBundles(slug)).data;
+  } catch (error) {
+    if (isApiError(error) && error.status === 404) return [];
+    throw error;
+  }
+}
 
 /** Store page: the store and its first products. Old slugs → redirect to the current one. */
 export const getStorePage = cached(
@@ -66,8 +93,11 @@ export const getStorePage = cached(
       if (store.redirectTo && store.redirectTo !== slug) {
         return { kind: 'redirect', to: `/${store.redirectTo}` };
       }
-      const page = await api.listProducts({ storeSlug: store.slug, limit: 24 });
-      return { kind: 'found', data: { store, products: page.data } };
+      const [page, bundles] = await Promise.all([
+        api.listProducts({ storeSlug: store.slug, limit: 24 }),
+        storeBundles(store.slug),
+      ]);
+      return { kind: 'found', data: { store, products: page.data, bundles } };
     } catch (error) {
       return missing(error);
     }
@@ -84,6 +114,18 @@ export const getProductPage = cached(
         return { kind: 'redirect', to: `/${product.redirectTo}/${product.slug}` };
       }
       return { kind: 'found', data: product };
+    } catch (error) {
+      return missing(error);
+    }
+  },
+);
+
+/** R1 bundle page: one live bundle (404 while bundles are off or it isn't live). */
+export const getBundlePage = cached(
+  'bundle-page',
+  async (storeSlug: string, bundleSlug: string): Promise<Result<Bundle>> => {
+    try {
+      return { kind: 'found', data: await api.getPublicBundle(storeSlug, bundleSlug) };
     } catch (error) {
       return missing(error);
     }
