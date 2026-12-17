@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Text } from '@/components';
-import type { FunnelStep } from '@/lib/analytics';
+import type { FunnelStep, ReportEntry } from '@/lib/analytics';
 import { useFunnelLog, type FunnelEntry } from '@/lib/events/funnel-log';
 import { useGuidanceDebug, WHY_WORDS } from '@/lib/guidance/debug';
 import { GUIDANCE_LIMITS } from '@/lib/guidance/rules';
@@ -20,6 +20,12 @@ const STEP_WORDS: Record<FunnelStep, string> = {
   launch_1: 'Launch step 1: store',
   launch_2: 'Launch step 2: first product',
   launch_3: 'Launch step 3: share',
+};
+
+const ENTRY_WORDS: Record<ReportEntry, string> = {
+  order: 'from the order',
+  library_menu: 'from the Library menu',
+  other: 'from elsewhere',
 };
 
 /** One funnel event in words (ids only: the log holds no personal data). */
@@ -41,9 +47,9 @@ export function funnelWords(e: Pick<FunnelEntry, 'event' | 'props'>) {
     case 'tip_dismissed':
       return `Tip dismissed: ${String(p.tipId)}`;
     case 'report_problem_started':
-      return `Report a problem opened (${String(p.entry)})`;
+      return `Report a problem opened ${ENTRY_WORDS[p.entry as ReportEntry] ?? ''}`.trim();
     case 'report_problem_sent':
-      return `Report a problem sent (${String(p.entry)})`;
+      return `Report a problem sent ${ENTRY_WORDS[p.entry as ReportEntry] ?? ''}`.trim();
     default:
       return e.event;
   }
@@ -145,7 +151,7 @@ export function FunnelTimer() {
           <Button
             label="Clear the timer"
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onPress={clear}
             testID="dev-funnel-clear"
           />

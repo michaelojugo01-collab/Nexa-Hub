@@ -218,6 +218,14 @@ support (placeholder). Dev settings → flags `memberships`, `tips`, `leaderboar
 Identity documents → Take a photo shows our camera card before the phone's prompt. Dev settings
 → **Run nudges now** sends the draft and setup reminders to new sellers (Notifications).
 
+**Onboarding (Phase 5):** Dev settings → **Onboarding**: Reset onboarding (cards, tips and
+sheets come back; checklist ticks stay), jump to Welcome, the onboarding questions or Launch
+your store, and switch to a new person, Amaka, Adaeze or Chidi. The **Guidance queue** says
+why each tip on the last screen shows or waits; the **Funnel timer** lists the onboarding
+events with seconds since the first (Clear, then sign up, to time the 90 s and 5-minute
+targets). As Chidi, Library → ⋯ on a bought item → **Report a problem** opens that order's
+report.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

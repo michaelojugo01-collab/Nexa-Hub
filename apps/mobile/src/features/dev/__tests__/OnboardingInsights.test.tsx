@@ -69,7 +69,7 @@ describe('Dev settings → Onboarding: queue and timer (Phase 5)', () => {
 
   it('words every event and formats offsets', () => {
     expect(funnelWords({ event: 'report_problem_sent', props: { entry: 'library_menu' } })).toBe(
-      'Report a problem sent (library_menu)',
+      'Report a problem sent from the Library menu',
     );
     expect(funnelWords({ event: 'product_published', props: { inLaunch: true } })).toBe(
       'First product published (launch)',

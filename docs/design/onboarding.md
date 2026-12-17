@@ -1,7 +1,9 @@
 # Onboarding and the new-user experience — Phase 1: audit and flow map
 
-Date: 2026-12-10. Status: **approved (D1–D7). Phases 2, 3 and 4 built** (see `docs/decisions.md`,
-"Onboarding Phase 2", "Phase 3" and "Phase 4"); Phase 5 not started.
+Date: 2026-12-10. Status: **approved (D1–D7). Phases 2–5 built** (see `docs/decisions.md`,
+"Onboarding Phase 2" to "Phase 5"). Phase 5 added the funnel events, Dev settings → Onboarding
+and the Library ⋯ → Report a problem shortcut. **Still owed: timing the targets on a real phone**
+(Dev settings → Onboarding → Funnel timer; steps in `docs/decisions.md`, 2026-12-17).
 
 Sources:
 

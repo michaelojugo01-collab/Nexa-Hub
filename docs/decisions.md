@@ -2,6 +2,50 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-17 — Onboarding Phase 5: measurements, Dev Onboarding panel, Library report shortcut
+
+Approved plan (owner, 2026-12-17, including the Library shortcut, P1). Screenshots:
+`docs/screenshots/onboarding-p5/`.
+
+- **Funnel events** (`lib/analytics.ts`, app analytics only, not `POST /v1/events`; the
+  `EventType` enum is unchanged): `onboarding_step_viewed` (`welcome`, `phone`, `code`, `terms`,
+  `intent`, `name`, `interests`, `launch_pick`, `launch_1`–`launch_3`), `account_verified`
+  (`newAccount`), `onboarding_finished` (`next`: launch or home), `product_published`
+  (`inLaunch`), `explainer_opened` (the deferred Phase 4 event: id and route pattern, never
+  ids in the path), `tip_shown`, `tip_dismissed`, `report_problem_started` /
+  `report_problem_sent` (`orderId`, `entry`: order, library_menu, other). Step ids and times
+  only, no personal data (a test checks the phone, name and username never appear). The
+  server works out durations; the app never judges a target. **Event names are a draft**
+  until the analytics consent question is answered and there is a provider.
+- A screen's "done" is the next screen's `step_viewed` (no separate `step_done` events), plus
+  the milestones above.
+- **Funnel log** (`lib/events/funnel-log.ts`): the last 60 funnel events, in memory only, for
+  Dev settings. Never sent or used to decide anything.
+- **Dev settings → Onboarding** (mock mode only, `features/dev/OnboardingDevTools.tsx`):
+  - Reset onboarding: `MockOnboardingServer.resetUser(userId)` (no intent, answers, dismissals
+    or seen sheets, nudges sendable again) plus this phone's tips. Checklist ticks stay: they
+    come from store, product and payout state.
+  - Jump to a step: Welcome (signs out), What brings you, Name and username, Interests (the
+    auth store's `onboarding` flag on, then the route), Launch your store.
+  - Switch person: a new person (random `+234 809…`, documents accepted like the sign-up
+    step, lands on the first question), Amaka, Adaeze, Chidi.
+  - Guidance queue: tips this session (of 2), cooldown left, what holds tips back, and the
+    last screen's triggered tips with the first rule holding each back (`lib/guidance/debug.ts`,
+    written by `GuidanceHost` in mock mode only; the rules are unchanged).
+  - Funnel timer: the funnel log with seconds since the first event; Clear.
+- **Library ⋯ → Report a problem** (proposed `LibraryItem.orderId`, null when no order granted
+  the item): opens `/orders/[id]/report?from=library`. The server still decides eligibility.
+  Taps from the Library: ⋯, Report a problem, a reason, Send = **4** (5 from Profile: Orders,
+  the order, Report a problem, a reason, Send). The spec's "3 taps" counts from the order's
+  Report button and still holds there; from the Library it is one tap more.
+- **How to time the targets on a phone**: Dev settings → Onboarding → Clear the timer, then
+  **Welcome (signs out)**, sign up with a new number and come back to the timer. Welcome to
+  "Account verified (new)" is the 90 s target; for a seller, Welcome to "First product
+  published (launch)" is the 5-minute one. **Still owed by the owner on a real phone.**
+
+**Copy for the owner** (app words): "Report a problem" / "Refund or help with this order" in the
+Library menu. The Dev panel's words are for testers only.
+
 ## 2026-12-17 — R2 front ends: app import flow, customers, invite, admin
 
 Built dark against the mocks (steps 3–6). With every R2 flag off the app, the Store tab, the
