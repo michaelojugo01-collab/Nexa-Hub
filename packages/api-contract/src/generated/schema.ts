@@ -5914,6 +5914,8 @@ export interface components {
       report: components['schemas']['Report'] | null;
       /** @description R1 (proposed). Set when this item came with a bundle purchase. */
       bundle?: components['schemas']['LibraryBundleGroup'] | null;
+      /** @description Onboarding Phase 5 (proposed). The order that granted this item, so the item's menu can open "Report a problem" for it (GET /v1/orders/{id}/refund-eligibility still decides). null when no order granted it (a gift or a grant by Nexa). */
+      orderId?: string | null;
     };
     LibraryPage: {
       data: components['schemas']['LibraryItem'][];

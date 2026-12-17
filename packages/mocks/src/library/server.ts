@@ -297,6 +297,7 @@ export class MockLibraryServer {
       progress: e.progress,
       report,
       bundle: e.bundle ?? null,
+      orderId: e.sourceOrderId ?? e.bundle?.orderId ?? null,
     };
   }
 

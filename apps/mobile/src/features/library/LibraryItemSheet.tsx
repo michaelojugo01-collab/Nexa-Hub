@@ -3,11 +3,15 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ListItem, Sheet, Text } from '@/components';
+import { copy as disputeCopy } from '@/features/disputes/copy';
 
 import { DownloadControls } from './DownloadControls';
 import { kindAction, reportStatusWords } from './library-ui';
 
-/** "⋯" on a library item: open, download, devices, report. */
+/**
+ * "⋯" on a library item: open, download, devices, Report a problem with the order (refund
+ * or help: Phase 5's shortcut, two taps from the Library) and Report this content.
+ */
 export function LibraryItemSheet({
   item,
   onClose,
@@ -58,6 +62,22 @@ export function LibraryItemSheet({
                 />
               ) : null}
             </>
+          ) : null}
+          {item.orderId ? (
+            <ListItem
+              icon="help-buoy-outline"
+              title={disputeCopy.report.button}
+              subtitle={disputeCopy.report.fromLibrary}
+              onPress={() => {
+                const orderId = item.orderId!;
+                onClose();
+                router.push({
+                  pathname: '/orders/[id]/report',
+                  params: { id: orderId, from: 'library' },
+                });
+              }}
+              testID="library-item-sheet-problem"
+            />
           ) : null}
           <ListItem
             icon="flag-outline"

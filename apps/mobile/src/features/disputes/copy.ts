@@ -21,6 +21,8 @@ export const copy = {
   } satisfies Record<RefundReason, string>,
   report: {
     button: 'Report a problem',
+    /** Library item ⋯ (Phase 5 shortcut). */
+    fromLibrary: 'Refund or help with this order',
     seeStatus: 'See request status',
     title: 'Report a problem',
     question: 'What went wrong?',

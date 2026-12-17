@@ -79,6 +79,15 @@ async function code(promise: Promise<unknown>) {
 }
 
 describe('mock refunds and disputes', () => {
+  it('library items name the order that granted them (Phase 5: Report a problem from the menu)', async () => {
+    const { as } = setup();
+    const chidi = await as(CHIDI);
+    const items = (await chidi.listLibrary({ limit: 50 })).data;
+    expect(items.find((i) => i.id === 'ent_f01')?.orderId).toBe('ord_fx_c_inside');
+    // Fixture grants with no order say so.
+    expect(items.some((i) => i.orderId === null)).toBe(true);
+  });
+
   it('eligibility: every refusal comes from the server, with a reason and a date', async () => {
     const { as } = setup();
     const chidi = await as(CHIDI);
