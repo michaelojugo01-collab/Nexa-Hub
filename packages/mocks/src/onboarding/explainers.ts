@@ -63,7 +63,7 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
       title: 'Tips and fees',
       paragraphs: [
         `Fans tip from your store page, from ${naira(R1_MIN_AMOUNT_KOBO)}. They choose public (their first name can appear in Top supporters, never the amount) or private (only you see it).`,
-        `For now our fee on tips is the same as on sales: ${TIP_FEE_LABEL} of each tip. This may change. ${example('For a tip of', 100_000, tipFeeKobo(100_000))}`,
+        `For now our fee on tips is the same as on sales: ${TIP_FEE_LABEL}. This may change. ${example('For a tip of', 100_000, tipFeeKobo(100_000))}`,
         'Tips show in Earnings with their own icon and follow the same payout schedule as sales.',
       ],
     });
