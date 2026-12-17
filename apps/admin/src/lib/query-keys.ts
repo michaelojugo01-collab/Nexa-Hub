@@ -23,6 +23,9 @@ export const queryKeys = {
   users: (query: AdminUsersQuery) => ['admin', 'users', 'list', query] as const,
   user: (id: string) => ['admin', 'users', 'detail', id] as const,
   flags: ['admin', 'flags'] as const,
+  /** R2 imports (support, super-admin). */
+  imports: (query: object) => ['admin', 'imports', 'list', query] as const,
+  importOne: (id: string) => ['admin', 'imports', 'detail', id] as const,
   killSwitches: ['admin', 'kill-switches'] as const,
   audit: (query: AuditLogQuery) => ['admin', 'audit', query] as const,
   moderation: (query: ModerationQuery) => ['admin', 'moderation', 'list', query] as const,

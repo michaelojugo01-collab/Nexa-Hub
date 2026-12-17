@@ -11,6 +11,7 @@ import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
 import { FeaturedPage } from '@/pages/FeaturedPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { HomePage } from '@/pages/HomePage';
+import { ImportDetailPage, ImportsPage } from '@/pages/ImportsPage';
 import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
 import { KycCasePage, KycPage } from '@/pages/KycPage';
 import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
@@ -57,6 +58,8 @@ export const routes: RouteObject[] = [
       { path: 'adjustments', element: section('adjustments', <AdjustmentsPage />) },
       { path: 'adjustments/:id', element: section('adjustments', <AdjustmentDetailPage />) },
       { path: 'featured', element: section('featured', <FeaturedPage />) },
+      { path: 'imports', element: section('imports', <ImportsPage />) },
+      { path: 'imports/:id', element: section('imports', <ImportDetailPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },
