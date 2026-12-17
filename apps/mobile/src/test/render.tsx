@@ -20,7 +20,13 @@ export async function renderWithProviders(
 ) {
   const queryClient =
     options.queryClient ??
-    new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    // gcTime Infinity: no cache-cleanup timers (5 minutes by default) that keep Jest from exiting.
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false, gcTime: Infinity },
+        mutations: { gcTime: Infinity },
+      },
+    });
   const result = await render(
     <QueryClientProvider client={queryClient}>
       <SafeAreaProvider initialMetrics={safeAreaMetrics}>
