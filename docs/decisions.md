@@ -30,11 +30,13 @@ the spec only names "imports" as an endpoint group).
   counts, never contacts).
 - **Endpoints (proposed)**: sources (presets + help), templates, consent text and consents,
   pre-signed CSV upload, start, get, preview, mapping, confirm, cancel, rows (preview before
-  confirm, report after), report link (10 minutes), to-do list, bulk price/category, publish
+  confirm, report after), report link (15 minutes), to-do list, bulk price/category, publish
   selected, invite (preview, send, result), public unsubscribe; admin list, detail, cancel
   (`imports.view`, `imports.cancel`; support and super-admin). `OwnProduct.imported` on imported
   drafts. Error codes: FILE_NOT_CSV, FILE_TOO_LARGE, TOO_MANY_ROWS, ENCODING_UNSUPPORTED,
-  REQUIRED_COLUMN_MISSING, IMPORTS_DISABLED, IMPORT_IN_PROGRESS, CONSENT_REQUIRED.
+  REQUIRED_COLUMN_MISSING, IMPORTS_DISABLED, IMPORT_IN_PROGRESS, CONSENT_REQUIRED. Added with
+  the mock: `DELETE /v1/imports/{id}/contacts` (default 4: the seller deletes the list any time;
+  counts stay, unsubscribes are kept so the people can't be emailed again).
 - **Notifications**: `import_finished` ("Your import is ready: 47 drafts, 3 skipped") and
   `import_failed` (push + in-app, module R2, flag `imports`); target type `import`.
 
@@ -56,6 +58,28 @@ Approved defaults (owner, 2026-12-17; not final until the backend):
 7. **Suggested naira price**: allowed, clearly labelled, never applied by itself; the app never
    calculates it.
 8. **Unsubscribe**: a mock endpoint only; the public page waits for the email provider.
+
+Mock server rules (step 2, `packages/mocks/src/imports/`; not final, for the owner to check):
+
+- **Reading the file**: UTF-8 with or without a BOM, or Windows-1252 (Excel on Windows);
+  UTF-16 → ENCODING_UNSUPPORTED; a spreadsheet (zip/xls bytes, whatever its name) →
+  FILE_NOT_CSV. Comma, semicolon or tab, whichever the header row uses. Quoted fields may hold
+  separators, quotes and line breaks. Empty rows are dropped; row numbers stay the
+  spreadsheet's. Extra columns are ignored. Header words are matched by synonyms (after the
+  source preset); the seller can change every match.
+- **Prices**: ₦, N, NGN, naira, $, USD, £, €, a currency column, thousands commas, "5k";
+  a semicolon file reads "5.000,00" the European way. Unreadable → skipped. Mock suggestion
+  rates (not real): USD ₦1,600, GBP ₦2,000, EUR ₦1,750, rounded to ₦100, none if under ₦100.
+- **Rows**: no type → guessed from the title, else "Ebooks and guides"; no category → the
+  type's default; a category the server can't match → needs attention (the seller can choose
+  one on the mapping screen, per value). A cover link that isn't public https is skipped
+  (INVALID_URL, the brief's skip reason); one that can't be copied is needs attention. Titles
+  over 80 and descriptions over 500 are shortened (needs attention). Every draft still needs
+  its file ("Files you re-upload").
+- **To-do list**: "ready" means only flagged words are left; flagged listings can be published
+  and go to review, like any F4 publish.
+- **Job**: an import waiting for review expires after 24 hours; cancel keeps the drafts already
+  made. The app's mock runs a job over a few seconds so progress shows.
 
 `importInvites` should stay **off at first launch** (no email provider; the consent text is a
 draft).

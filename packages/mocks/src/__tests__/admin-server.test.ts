@@ -177,10 +177,12 @@ describe('admin permission matrix (server enforced)', () => {
       'lists',
       'disputes',
       'payouts',
+      'imports',
       'flags',
       'kill_switches',
       'audit_log',
     ]);
+    expect(me.permissions).toContain('imports.cancel');
     expect(me.permissions).not.toContain('users.reveal_contact');
     expect(me.permissions).toContain('payouts.view');
     expect(me.permissions).not.toContain('payouts.act');

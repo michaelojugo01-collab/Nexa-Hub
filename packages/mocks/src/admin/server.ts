@@ -28,6 +28,7 @@ import {
 } from '@nexa/api-contract';
 
 import type { MockBundleServer } from '../bundles/server';
+import type { MockImportServer } from '../imports/server';
 import type { MockTipServer } from '../tips/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockChatServer } from '../chat/server';
@@ -65,6 +66,8 @@ export type MockAdminServerOptions = {
   /** R1: reported tip messages (moderation queue) and bundle facts for order views. */
   tips?: MockTipServer;
   bundles?: MockBundleServer;
+  /** R2: imports (support and super-admin can cancel a stuck one). */
+  imports?: MockImportServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -676,6 +679,77 @@ export class MockAdminServer {
       (r.store?.name ?? '').toLowerCase().includes(q) ||
       (digits.length === 4 && !!r.phone?.endsWith(digits))
     );
+  }
+
+  // ── R2 imports (support, super-admin) ─────────────────────────────────────
+
+  /** Wired after construction (the imports mock needs the notification worker). */
+  setImports(imports: MockImportServer) {
+    this.options.imports = imports;
+  }
+
+  async listImports(authorization: string | undefined, query: Map<string, string>) {
+    const auth = this.guard(authorization, 'imports.view');
+    if ('error' in auth) return auth.error;
+    const status = query.get('status') || undefined;
+    const kind = query.get('kind') || undefined;
+    if (
+      status &&
+      !['ready_for_review', 'running', 'completed', 'cancelled', 'failed'].includes(status)
+    ) {
+      return err(400, 'VALIDATION_ERROR', 'Unknown status.');
+    }
+    if (kind && kind !== 'products' && kind !== 'customers') {
+      return err(400, 'VALIDATION_ERROR', 'kind is products or customers.');
+    }
+    const rows = (await this.options.imports?.adminList({ status, kind, q: query.get('q') })) ?? [];
+    const canCancel = this.can(auth.account.role, 'imports.cancel');
+    const page = this.page(
+      rows.map((r) => ({ ...r, canCancel: r.canCancel && canCancel })),
+      query,
+    );
+    if ('error' in page) return page.error;
+    return ok(page);
+  }
+
+  async getImport(authorization: string | undefined, id: string) {
+    const auth = this.guard(authorization, 'imports.view');
+    if ('error' in auth) return auth.error;
+    const detail = await this.options.imports?.adminGet(id);
+    if (!detail) return err(404, 'NOT_FOUND', 'We couldn’t find that import.');
+    return ok({
+      ...detail,
+      canCancel: detail.canCancel && this.can(auth.account.role, 'imports.cancel'),
+    });
+  }
+
+  async cancelImport(
+    authorization: string | undefined,
+    id: string,
+    body: { reason?: unknown; expectedVersion?: unknown },
+  ) {
+    const auth = this.guard(authorization, 'imports.cancel');
+    if ('error' in auth) return auth.error;
+    const imports = this.options.imports;
+    const current = await imports?.adminGet(id);
+    if (!imports || !current) return err(404, 'NOT_FOUND', 'We couldn’t find that import.');
+    const reason = this.checkReason(body?.reason);
+    if ('error' in reason) return reason.error;
+    const stale = this.checkVersion(body?.expectedVersion, current.version);
+    if (stale) return stale;
+    if (!current.canCancel) {
+      return err(409, 'NOT_CANCELLABLE', 'This import has already finished.');
+    }
+    const updated = await imports.adminCancel(id);
+    this.audit(
+      auth.account,
+      'import.cancel',
+      { type: 'import', id, label: `Import for ${current.store.name}` },
+      { status: current.status },
+      { status: updated?.status ?? 'cancelled' },
+      reason.reason,
+    );
+    return ok(updated);
   }
 
   /** @internal shared with part-b.ts */

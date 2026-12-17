@@ -921,6 +921,8 @@ export function createApiClient(options: ApiClientOptions) {
         body,
         headers: { 'Idempotency-Key': idempotencyKey },
       }),
+    deleteImportContacts: (id: string) =>
+      request<void>('DELETE', `/v1/imports/${encodeURIComponent(id)}/contacts`),
     unsubscribe: (token: string) =>
       request<UnsubscribeResult>('POST', `/v1/unsubscribe/${encodeURIComponent(token)}`),
 

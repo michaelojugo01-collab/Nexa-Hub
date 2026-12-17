@@ -16,6 +16,7 @@ import type { MockOnboardingServer } from './onboarding/server';
 import type { MockOrderServer } from './orders/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
+import type { MockImportServer } from './imports/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
 
@@ -53,6 +54,8 @@ export type MockFetchOptions = {
   compliance?: MockComplianceServer;
   tips?: MockTipServer;
   bundles?: MockBundleServer;
+  /** R2 imports by CSV (proposed). */
+  imports?: MockImportServer;
   /** Onboarding state (proposed). */
   onboarding?: MockOnboardingServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
@@ -110,6 +113,7 @@ export function createMockFetch({
   compliance,
   tips,
   bundles,
+  imports,
   onboarding,
   getDelayMs,
   random = Math.random,
@@ -171,6 +175,7 @@ export function createMockFetch({
         compliance,
         tips,
         bundles,
+        imports,
         onboarding,
         scenario,
         flags,

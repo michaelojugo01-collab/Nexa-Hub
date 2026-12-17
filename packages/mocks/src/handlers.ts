@@ -17,6 +17,7 @@ import type { MockAnalyticsServer } from './analytics/server';
 import type { MockStoreServer } from './stores/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
+import type { MockImportServer } from './imports/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -66,6 +67,7 @@ type Ctx = {
   compliance: MockComplianceServer | undefined;
   tips: MockTipServer | undefined;
   bundles: MockBundleServer | undefined;
+  imports: MockImportServer | undefined;
   onboarding: MockOnboardingServer | undefined;
   headers: Record<string, string>;
 };
@@ -126,6 +128,7 @@ const emptySearch = (kind: string) =>
     nextCursor: null,
   });
 
+const noImports = () => error(404, { code: 'NOT_FOUND', message: 'No mock imports' });
 const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onboarding' });
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
@@ -1087,6 +1090,101 @@ const routes = [
           )
         : noAdmin(),
   ),
+  // ── R2 imports by CSV (proposed) ──────────────────────────────────────────
+  route('GET', '/v1/imports/sources', ({ imports, authorization, query }) =>
+    imports ? imports.sources(authorization, query.get('kind') as never) : noImports(),
+  ),
+  route('GET', '/v1/imports/templates/{kind}', ({ imports, authorization, params }) =>
+    imports ? imports.template(authorization, params.kind as never) : noImports(),
+  ),
+  route('GET', '/v1/imports/consent-text', ({ imports, authorization, query }) =>
+    imports ? imports.getConsentText(authorization, query.get('purpose') as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/consents', ({ imports, authorization, body }) =>
+    imports ? imports.recordConsent(authorization, body as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/uploads', ({ imports, authorization, body }) =>
+    imports ? imports.requestUpload(authorization, body as never) : noImports(),
+  ),
+  route('GET', '/v1/imports', ({ imports, authorization, query }) =>
+    imports ? imports.list(authorization, (all) => paginate(all, query, 20)) : noImports(),
+  ),
+  route('POST', '/v1/imports', ({ imports, authorization, body, headers }) =>
+    imports ? imports.start(authorization, body as never, headers['idempotency-key']) : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}', ({ imports, authorization, params }) =>
+    imports ? imports.get(authorization, params.id ?? '') : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/preview', ({ imports, authorization, params }) =>
+    imports ? imports.getPreview(authorization, params.id ?? '') : noImports(),
+  ),
+  route('PUT', '/v1/imports/{id}/mapping', ({ imports, authorization, params, body }) =>
+    imports ? imports.saveMapping(authorization, params.id ?? '', body as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/confirm', ({ imports, authorization, params, body, headers }) =>
+    imports
+      ? imports.confirm(
+          authorization,
+          params.id ?? '',
+          body.expectedVersion as number,
+          headers['idempotency-key'],
+        )
+      : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/cancel', ({ imports, authorization, params }) =>
+    imports ? imports.cancel(authorization, params.id ?? '') : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/rows', ({ imports, authorization, params, query }) =>
+    imports
+      ? imports.rows(authorization, params.id ?? '', query.get('outcome'), (all) =>
+          paginate(all, query, 50, 100),
+        )
+      : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/report-link', ({ imports, authorization, params }) =>
+    imports ? imports.reportLink(authorization, params.id ?? '') : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/todo', ({ imports, authorization, params, query }) =>
+    imports
+      ? imports.todo(authorization, params.id ?? '', (all) => paginate(all, query, 50, 100))
+      : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/drafts/bulk', ({ imports, authorization, params, body }) =>
+    imports ? imports.bulkUpdate(authorization, params.id ?? '', body as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/publish', ({ imports, authorization, params, body, headers }) =>
+    imports
+      ? imports.publish(authorization, params.id ?? '', body, headers['idempotency-key'])
+      : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/invite', ({ imports, authorization, params }) =>
+    imports ? imports.getInvite(authorization, params.id ?? '') : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/invite', ({ imports, authorization, params, body, headers }) =>
+    imports
+      ? imports.sendInvite(
+          authorization,
+          params.id ?? '',
+          body as never,
+          headers['idempotency-key'],
+        )
+      : noImports(),
+  ),
+  route('DELETE', '/v1/imports/{id}/contacts', ({ imports, authorization, params }) =>
+    imports ? imports.deleteContacts(authorization, params.id ?? '') : noImports(),
+  ),
+  route('POST', '/v1/unsubscribe/{token}', ({ imports, params }) =>
+    imports ? imports.unsubscribe(params.token ?? '') : noImports(),
+  ),
+  route('GET', '/admin/v1/imports', ({ admin, authorization, query }) =>
+    admin ? admin.listImports(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/imports/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.getImport(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/imports/{id}/cancel', ({ admin, authorization, params, body }) =>
+    admin ? admin.cancelImport(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
   route('POST', '/admin/v1/disputes/{id}/decide', ({ admin, authorization, params, body }) =>
     admin ? admin.partB.decideDispute(authorization, params.id ?? '', body as never) : noAdmin(),
   ),
@@ -1136,6 +1234,7 @@ export async function handleMockRequest(
     compliance?: MockComplianceServer;
     tips?: MockTipServer;
     bundles?: MockBundleServer;
+    imports?: MockImportServer;
     onboarding?: MockOnboardingServer;
     scenario?: MockScenario;
     flags?: MockFlags;
@@ -1171,6 +1270,7 @@ export async function handleMockRequest(
       compliance: options.compliance,
       tips: options.tips,
       bundles: options.bundles,
+      imports: options.imports,
       onboarding: options.onboarding,
       headers: request.headers ?? {},
     });

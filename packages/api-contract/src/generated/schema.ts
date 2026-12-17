@@ -4533,6 +4533,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/imports/{id}/contacts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete the customer list from this import (proposed)
+     * @description PROPOSED (R2, default 4). The seller can delete imported customer data at any time;
+     *     unused data is deleted after 90 days anyway. The import's counts stay; names, emails and
+     *     phone numbers go. Unsubscribes are kept so a later import can't email them again.
+     */
+    delete: operations['deleteImportContacts'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/unsubscribe/{token}': {
     parameters: {
       query?: never;
@@ -7639,7 +7663,8 @@ export interface components {
       | 'adjustment'
       | 'featured_slot'
       | 'admin_user'
-      | 'tip_message';
+      | 'tip_message'
+      | 'import';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -8896,7 +8921,8 @@ export interface components {
        * @description Skipped: MISSING_TITLE, PRICE_BELOW_MINIMUM, PRICE_UNREADABLE, PROHIBITED_CATEGORY,
        *     UNSUPPORTED_TYPE, MEMBERSHIPS_UNAVAILABLE, DUPLICATE, INVALID_URL, EMPTY_ROW,
        *     INVALID_EMAIL, DUPLICATE_EMAIL. Needs attention: NO_NAIRA_PRICE, KEYWORD_FLAGGED,
-       *     NO_CATEGORY_MATCH, COVER_NOT_FETCHED, UPDATED_DRAFT. Unknown codes: show `message`.
+       *     NO_CATEGORY_MATCH, COVER_NOT_FETCHED, UPDATED_DRAFT, TITLE_SHORTENED,
+       *     DESCRIPTION_SHORTENED. Unknown codes: show `message`.
        * @example PRICE_BELOW_MINIMUM
        */
       code: string;
@@ -17334,6 +17360,29 @@ export interface operations {
       401: components['responses']['Unauthenticated'];
       403: components['responses']['ImportProblem'];
       409: components['responses']['ImportProblem'];
+    };
+  };
+  deleteImportContacts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      404: components['responses']['NotFound'];
     };
   };
   unsubscribeImportInvites: {

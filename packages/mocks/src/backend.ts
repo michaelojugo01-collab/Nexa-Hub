@@ -16,6 +16,7 @@ import type { MockProductServerOptions } from './products/server';
 import { createSearchBackend } from './search/backend';
 import { MockBundleServer } from './bundles/server';
 import { MockTipServer } from './tips/server';
+import { MockImportServer } from './imports/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -34,6 +35,8 @@ export type MockBackendOptions = {
   environment?: 'mock' | 'staging' | 'production';
   /** Start fixture users' inboxes with their fixture history (the app; tests leave it off). */
   seedInbox?: boolean;
+  /** R2: how long an import job takes (0 = at once; the app uses a few seconds). */
+  importJobMs?: number;
 };
 
 /**
@@ -157,6 +160,24 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     seedInbox: options.seedInbox,
   });
 
+  const imports = new MockImportServer({
+    auth,
+    stores,
+    products,
+    persistence: persist('nexa-mock-imports-v1.json'),
+    flagOn,
+    jobMs: options.importJobMs ?? 0,
+  });
+  imports.setNotifier(async ({ event, userId, importId, detail }) => {
+    await notifications.publish({
+      event,
+      userId,
+      target: { type: 'import', id: importId },
+      detail,
+    });
+  });
+  admin.setImports(imports);
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -186,6 +207,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     compliance,
     tips,
     bundles,
+    imports,
     onboarding,
   };
   return {

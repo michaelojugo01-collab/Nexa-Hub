@@ -139,6 +139,10 @@ export class AdminPartB {
     products?.setScreening(
       {
         prohibited: (slug) => this.prohibitedName(slug),
+        prohibitedList: () =>
+          [...this.state.categories.values()]
+            .filter((c) => c.status === 'active')
+            .map((c) => ({ slug: c.slug, name: c.name })),
         keywordHits: (text) => this.keywordHits(text),
       },
       (productId, matched) => this.hold(productId, 'keyword', matched),

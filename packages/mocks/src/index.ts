@@ -124,6 +124,20 @@ export {
 export { createMockBackend, type MockBackend, type MockBackendOptions } from './backend';
 // R1: tips, pay what you want, bundles (all proposed)
 export { MockTipServer, TIP_PRESETS_KOBO, type MockTipServerOptions } from './tips/server';
+// R2: imports by CSV (all proposed)
+export {
+  checkCoverUrl,
+  CONSENT_TEXT_VERSION,
+  IMPORT_MAX_BYTES,
+  IMPORT_MAX_ROWS,
+  MOCK_FILE_ORIGIN,
+  MockImportServer,
+  type MockImportServerOptions,
+  type SentEmail,
+} from './imports/server';
+export { decodeCsvBytes, parseCsv, detectSeparator, utf8Bytes } from './imports/csv';
+export { parsePrice, suggestNaira } from './imports/prices';
+export * from './imports/fixtures';
 export {
   MockBundleServer,
   PARTLY_OWNED_PRICE_NOTE,

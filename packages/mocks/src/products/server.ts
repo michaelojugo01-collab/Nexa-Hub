@@ -13,6 +13,7 @@ import {
   type ContentMode,
   type DiscoverHome,
   type FeePreview,
+  type ImportedProductInfo,
   type MultipartUpload,
   type OwnProduct,
   type Product,
@@ -87,10 +88,13 @@ export type ProductScreening = {
   prohibited: (slug: string) => string | null;
   /** The screening keywords found in this text (empty: none). */
   keywordHits: (text: string) => string[];
+  /** R2: every category on the list now (imports match file values against it). */
+  prohibitedList?: () => { slug: string; name: string }[];
 };
 
 const defaultScreening: ProductScreening = {
   prohibited: (slug) => prohibitedCategories.find((c) => c.slug === slug)?.name ?? null,
+  prohibitedList: () => prohibitedCategories.map((c) => ({ slug: c.slug, name: c.name })),
   keywordHits: (text) => {
     const m = FLAGGED.exec(text);
     return m ? [m[0].toLowerCase()] : [];
@@ -148,6 +152,17 @@ function freshDb(): Db {
     seq: 1,
   };
 }
+
+export type ImportedDraftInput = {
+  title: string;
+  description: string;
+  typeCode: string;
+  categorySlug: string | null;
+  tags: string[];
+  priceKobo: number | null;
+  coverUrl: string | null;
+  imported: ImportedProductInfo;
+};
 
 const extOf = (fileName: string) => fileName.toLowerCase().split('.').pop() ?? '';
 
@@ -411,6 +426,7 @@ export class MockProductServer {
       publishedAt: product.publishedAt,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
+      imported: product.imported ?? null,
       review:
         product.review ??
         (product.state === 'pending_review'
@@ -905,6 +921,110 @@ export class MockProductServer {
     product.updatedAt = this.iso();
     await this.persist();
     return ok(this.ownView(product));
+  }
+
+  // ── R2 imports (the imports mock creates drafts here, with the same rules) ──
+
+  /** The screening lists as they are now (prohibited categories and keywords). */
+  screeningNow() {
+    const s = this.screening;
+    return {
+      prohibited: (slug: string) => s.prohibited(slug),
+      prohibitedList: () => s.prohibitedList?.() ?? defaultScreening.prohibitedList!(),
+      keywordHits: (text: string) => s.keywordHits(text),
+    };
+  }
+
+  /** A store's own products (duplicate checks by title). */
+  async importIndex(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.products)
+      .filter((p) => p.storeSlug === storeSlug)
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        state: p.state,
+        importId: p.imported?.importId ?? null,
+      }));
+  }
+
+  /** An imported row becomes a DRAFT (never published here). Returns its id. */
+  async createImported(storeSlug: string, input: ImportedDraftInput) {
+    await this.ensureLoaded();
+    await this.refreshStoreNames();
+    const type = findProductType(input.typeCode)!;
+    const now = this.iso();
+    const id = this.id('prd');
+    const product: ProductRecord = {
+      id,
+      slug: this.uniqueSlug(storeSlug, input.title, id),
+      storeSlug,
+      typeCode: type.code,
+      contentMode: type.modes[0]!,
+      state: 'draft',
+      visibility: 'public',
+      title: input.title,
+      description: input.description,
+      categorySlug: input.categorySlug,
+      tags: input.tags,
+      price: input.priceKobo === null ? null : { amountKobo: input.priceKobo, currency: 'NGN' },
+      compareAtPrice: null,
+      featured: false,
+      coverUrl: input.coverUrl,
+      coverAssetId: null,
+      mainAssetId: null,
+      previewAssetId: null,
+      previousMainAssetId: null,
+      linkUrl: null,
+      previewPages: type.preview === 'pages' ? 3 : 0,
+      previewClipUrl: null,
+      rightsDeclaredAt: null,
+      salesCount: 0,
+      assets: [],
+      publishedAt: null,
+      createdAt: now,
+      updatedAt: now,
+      imported: input.imported,
+    };
+    this.db.products[id] = product;
+    await this.persist();
+    return id;
+  }
+
+  /** Re-import: a draft from an earlier import takes the row's values (type and files stay). */
+  async updateImported(id: string, input: Omit<ImportedDraftInput, 'typeCode'>) {
+    await this.ensureLoaded();
+    const product = this.db.products[id];
+    if (!product || product.state !== 'draft') return false;
+    product.description = input.description || product.description;
+    if (input.categorySlug) product.categorySlug = input.categorySlug;
+    if (input.tags.length) product.tags = input.tags;
+    if (input.priceKobo !== null) product.price = { amountKobo: input.priceKobo, currency: 'NGN' };
+    if (input.coverUrl) product.coverUrl = input.coverUrl;
+    product.imported = input.imported;
+    product.updatedAt = this.iso();
+    await this.persist();
+    return true;
+  }
+
+  /** The products an import made (or updated), any state. */
+  async importedRecords(importId: string) {
+    await this.ensureLoaded();
+    await this.refreshStoreNames();
+    return Object.values(this.db.products).filter((p) => p.imported?.importId === importId);
+  }
+
+  /** The seller's view of one of their products (the imports to-do list reads it). */
+  ownViewOf(product: ProductRecord) {
+    return this.ownView(product);
+  }
+
+  /** Whether a main file is ready (or a valid link): the to-do list's "Upload the file". */
+  contentReady(product: ProductRecord) {
+    if (product.contentMode === 'LINK')
+      return !!product.linkUrl && isValidProductLink(product.linkUrl);
+    const main = this.assetOf(product, product.mainAssetId);
+    return !!main && this.assetStatus(main) === 'ready';
   }
 
   /** Mock admin: approve listings in review (one, or all of them). Dev settings / tests. */

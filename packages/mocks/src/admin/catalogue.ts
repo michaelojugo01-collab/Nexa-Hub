@@ -23,6 +23,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'disputes.decide',
     'payouts.view',
     'metrics.view',
+    'imports.view',
+    'imports.cancel',
   ],
   moderator: [
     'users.view',
@@ -112,6 +114,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'featured.edit',
     'metrics.view',
     'admin_users.manage',
+    'imports.view',
+    'imports.cancel',
   ],
 };
 
@@ -124,6 +128,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'lists',
     'disputes',
     'payouts',
+    'imports',
     'flags',
     'kill_switches',
     'audit_log',
@@ -164,6 +169,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'ledger',
     'adjustments',
     'featured',
+    'imports',
     'flags',
     'kill_switches',
     'audit_log',

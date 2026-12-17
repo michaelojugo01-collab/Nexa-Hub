@@ -2,6 +2,7 @@ import type {
   AssetKind,
   AssetStatus,
   ContentMode,
+  ImportedProductInfo,
   ProductState,
   ProductSummary,
   ProductVisibility,
@@ -76,6 +77,8 @@ export type ProductRecord = {
   pricingMode?: 'fixed' | 'pwyw';
   minimumPriceKobo?: number | null;
   suggestedPriceKobo?: number | null;
+  /** R2 (proposed): set on drafts made by an import (OwnProduct.imported). */
+  imported?: ImportedProductInfo | null;
   /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
   review?: {
     status: 'in_review' | 'not_approved';
@@ -525,8 +528,7 @@ const seeds: Seed[] = [
     pwyw: { min: 50000, suggested: 150000 },
     sales: 23,
     tags: ['fashion'],
-    description:
-      'Twelve adire patterns as colouring pages for children and adults.',
+    description: 'Twelve adire patterns as colouring pages for children and adults.',
   },
   {
     title: 'WAEC English Past Questions (2015–2025)',
