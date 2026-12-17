@@ -58,8 +58,9 @@ review before merging; the prohibited categories and screening words are placeho
 **R2 (moving from another platform, CSV only) built dark** behind `imports`, `importCustomers`,
 `importInvites` (app, mock, admin Imports section; `docs/decisions.md` 2026-12-17, screenshots
 `docs/screenshots/r2/`); prices are never converted silently (the seller sets the naira price);
-customer emails need consent twice; **awaiting the owner's review** (money: suggested prices
-and bulk price; NDPA: consent text is a draft) before merging.
+customer emails need consent twice. **Merged to the default branch on the owner's word
+(2026-12-17)**; still owed: the consent texts from the lawyer (DRAFT) and confirming the Selar,
+Gumroad and Patreon presets; keep `importInvites` off until there is an email provider.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
