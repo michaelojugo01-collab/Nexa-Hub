@@ -47,6 +47,8 @@ export default function SellerLayout() {
       <Stack.Screen name="imports/[id]/map" options={{ headerShown: false }} />
       <Stack.Screen name="imports/[id]/check" options={{ headerShown: false }} />
       <Stack.Screen name="imports/[id]/finish" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/[id]/invite" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/customers" options={{ headerShown: false }} />
       <Stack.Screen
         name="products/[id]/published"
         options={{ headerShown: false, gestureEnabled: false }}

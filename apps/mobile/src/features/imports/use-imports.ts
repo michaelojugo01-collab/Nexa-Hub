@@ -2,6 +2,8 @@ import type {
   Import,
   ImportBulkUpdate,
   ImportConsentPurpose,
+  ImportConsentRequest,
+  ImportInviteSend,
   ImportKind,
   ImportMappingUpdate,
   ImportOutcome,
@@ -111,6 +113,32 @@ export function useImportInvite(id: string, enabled = true) {
 /** POST /v1/imports/{id}/report-link : a short-lived link to the report CSV, used once. */
 export function useImportReportLink(id: string) {
   return useMutation({ mutationFn: () => api.createImportReportLink(id) });
+}
+
+/** POST /v1/imports/consents : the seller's recorded consent (single use, short-lived). */
+export function useRecordImportConsent() {
+  return useMutation({ mutationFn: (body: ImportConsentRequest) => api.recordImportConsent(body) });
+}
+
+/** POST /v1/imports/{id}/invite : one email per list, in the seller's name (one key per tap). */
+export function useSendImportInvite(id: string) {
+  return useMutation({
+    mutationFn: (v: { body: ImportInviteSend; key: string }) =>
+      api.sendImportInvite(id, v.body, v.key),
+    onSuccess: (invite) => {
+      queryClient.setQueryData(queryKeys.importInvite(id), invite);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.importOne(id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.importList });
+    },
+  });
+}
+
+/** DELETE /v1/imports/{id}/contacts : the seller removes the customer list. */
+export function useDeleteImportContacts(id: string) {
+  return useMutation({
+    mutationFn: () => api.deleteImportContacts(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: queryKeys.importOne(id) }),
+  });
 }
 
 function storeImport(imp: Import) {

@@ -813,6 +813,24 @@ describe('flags and admin (R2)', () => {
     ]);
   });
 
+  it('optional checklist item: only while imports is on, done once a product import finishes', async () => {
+    const off = setup([]);
+    const amakaOff = await off.as(AMAKA);
+    const before = await amakaOff.getOnboarding();
+    expect(before.checklist?.items.some((i) => i.id === 'import_products')).toBe(false);
+
+    const { as, run } = setup();
+    const amaka = await as(AMAKA);
+    const item = async () =>
+      (await amaka.getOnboarding()).checklist?.items.find((i) => i.id === 'import_products');
+    expect(await item()).toMatchObject({ done: false, optional: true });
+    const progress = (await amaka.getOnboarding()).checklist?.progressPercent;
+    await run(amaka, IMPORT_CSV_FOREIGN);
+    expect(await item()).toMatchObject({ done: true, optional: true });
+    // Optional items never count towards progress.
+    expect((await amaka.getOnboarding()).checklist?.progressPercent).toBe(progress);
+  });
+
   it('support and super-admin list imports and cancel a stuck one, audited; others are refused', async () => {
     const { admin } = setup();
     const bisi = await admin('bisi@nexahub.ng');

@@ -14,6 +14,7 @@ import { useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
 import { useProductTypes } from '@/features/products/use-product-types';
 import { BecomeSellerSheet } from '@/features/profile/BecomeSellerSheet';
 import { isSeller } from '@/features/profile/is-seller';
+import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 
 import { launchCopy } from './copy';
@@ -43,6 +44,8 @@ async function hasStore() {
 export function LaunchStartScreen() {
   const types = useProductTypes();
   const seller = useAuthStore((s) => isSeller(s.user));
+  // R2: sellers with a store can bring their listings instead (needs the store first).
+  const imports = useFeatureFlag('imports');
   const choose = useLaunch((s) => s.choose);
   const saveAnswers = useUpdateOnboarding();
   const [ideas, setIdeas] = useState(false);
@@ -97,6 +100,16 @@ export function LaunchStartScreen() {
           {copy.title}
         </Text>
         <Text className="text-body text-text-muted">{copy.subtitle}</Text>
+        {imports && seller ? (
+          <Button
+            label={copy.moving}
+            variant="ghost"
+            size="sm"
+            className="-ml-4 self-start"
+            onPress={() => router.push('/seller/imports/new' as never)}
+            testID="launch-import"
+          />
+        ) : null}
       </View>
       {notice ? <InlineNotice tone="error" message={notice} testID="launch-start-notice" /> : null}
 

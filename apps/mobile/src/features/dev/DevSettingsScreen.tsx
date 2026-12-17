@@ -6,6 +6,7 @@ import { Button, Card, Input, Screen, Text } from '@/components';
 import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';
+import { ImportDevTools } from './ImportDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
@@ -213,6 +214,7 @@ export function DevSettingsScreen() {
         <SearchDevTools />
         <GuidanceDevTools />
         <AnalyticsDevTools />
+        <ImportDevTools />
 
         <Card flush className="px-4">
           <Toggle

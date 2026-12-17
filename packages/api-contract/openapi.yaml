@@ -13192,10 +13192,11 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products]
       description: |
-        `tips`, `pay_what_you_want` and `bundles` (R1, proposed) are optional items the server
-        adds only while their release flag is on; they never count towards progress.
+        `tips`, `pay_what_you_want` and `bundles` (R1, proposed) and `import_products` (R2,
+        proposed: done once a product import has finished) are optional items the server adds
+        only while their release flag is on; they never count towards progress.
 
     SellerChecklist:
       type: object

@@ -8,6 +8,8 @@ export const launchCopy = {
     title: 'What will you sell first?',
     subtitle: 'Pick the closest one. You can sell other things later.',
     ideas: 'Need ideas?',
+    // R2, only while `imports` is on.
+    moving: 'Moving from another platform? Import a CSV',
     agreementError: 'Accept the seller agreement to carry on.',
   },
   ideas: {
@@ -83,6 +85,12 @@ export const launchCopy = {
         title: 'Make your first bundle (optional)',
         why: 'Sell two or more of your products together at one price.',
         action: 'Make a bundle',
+      },
+      // R2: optional, only while `imports` is on.
+      import_products: {
+        title: 'Bring your products from another platform (optional)',
+        why: 'Upload a CSV and your listings arrive as drafts.',
+        action: 'Import products',
       },
     },
   },

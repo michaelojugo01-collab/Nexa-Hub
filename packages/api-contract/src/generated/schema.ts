@@ -7208,8 +7208,9 @@ export interface components {
       restore?: string[];
     };
     /**
-     * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed) are optional items the server
-     *     adds only while their release flag is on; they never count towards progress.
+     * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed) and `import_products` (R2,
+     *     proposed: done once a product import has finished) are optional items the server adds
+     *     only while their release flag is on; they never count towards progress.
      * @enum {string}
      */
     ChecklistItemId:
@@ -7223,7 +7224,8 @@ export interface components {
       | 'first_sale'
       | 'tips'
       | 'pay_what_you_want'
-      | 'bundles';
+      | 'bundles'
+      | 'import_products';
     SellerChecklist: {
       show: boolean;
       /** @description Every item is done (the card shrinks until the first payout). */

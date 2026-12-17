@@ -22,16 +22,18 @@ import { useUpdateStore } from './use-update-store';
 type Props = { store: OwnStore };
 
 /**
- * R1 on the dashboard: announcements, the checklist and links to Tips and Bundles, each only
+ * R1 and R2 on the dashboard: announcements, the checklist and links to Tips, Bundles and
+ * Imports, each only
  * while its flag is on (with every flag off the dashboard is exactly as before).
  */
 function ReleaseModuleCards() {
   const { colors } = useTheme();
   const tips = useFeatureFlag('tips');
   const bundles = useFeatureFlag('bundles');
-  if (!tips && !bundles) return null;
+  const imports = useFeatureFlag('imports');
+  if (!tips && !bundles && !imports) return null;
   const link = (
-    path: '/seller/tips' | '/seller/bundles',
+    path: '/seller/tips' | '/seller/bundles' | '/seller/imports',
     title: string,
     body: string,
     id: string,
@@ -53,6 +55,14 @@ function ReleaseModuleCards() {
         : null}
       {bundles
         ? link('/seller/bundles', 'Bundles', 'Sell several products together', 'dashboard-bundles')
+        : null}
+      {imports
+        ? link(
+            '/seller/imports',
+            'Move from another platform',
+            'Bring your products and customers with a CSV file',
+            'dashboard-imports',
+          )
         : null}
     </>
   );

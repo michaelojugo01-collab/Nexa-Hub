@@ -1846,6 +1846,14 @@ export class MockImportServer {
     });
   }
 
+  /** R2 checklist item: a product import for this store has finished. */
+  async hasFinishedProductImport(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.imports).some(
+      (i) => i.storeSlug === storeSlug && i.kind === 'products' && i.status === 'completed',
+    );
+  }
+
   /** What the mock "sent" (tests and Dev settings; nothing leaves the mock). */
   sentEmails() {
     return [...this.db.sent];

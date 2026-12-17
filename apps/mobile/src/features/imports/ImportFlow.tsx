@@ -44,14 +44,17 @@ export function ImportFlowHeader({
  */
 export function ImportsGate({
   kind = 'products',
+  also = true,
   children,
 }: {
   kind?: ImportKind;
+  /** A further flag the screen needs (the invite: `importInvites`). */
+  also?: boolean;
   children: ReactNode;
 }) {
   const imports = useFeatureFlag('imports');
   const customers = useFeatureFlag('importCustomers');
-  if (imports && (kind === 'products' || customers)) return <>{children}</>;
+  if (imports && also && (kind === 'products' || customers)) return <>{children}</>;
   return (
     <Screen padded={false} edges={['top', 'bottom']} testID="imports-off">
       <ItemHeader title={copy.off.title} testID="imports-off-header" />

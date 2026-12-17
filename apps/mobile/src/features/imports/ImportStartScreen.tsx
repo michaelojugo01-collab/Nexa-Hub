@@ -1,5 +1,5 @@
 import type { ImportKind, ImportSourceId } from '@nexa/api-contract';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -39,6 +39,10 @@ type Phase =
 export function ImportStartScreen() {
   const params = useLocalSearchParams<{ kind?: string; consentId?: string }>();
   const kind: ImportKind = params.kind === 'customers' ? 'customers' : 'products';
+  if (kind === 'customers' && !params.consentId) {
+    // Consent comes before any customer upload (NDPA).
+    return <Redirect href={'/seller/imports/customers' as never} />;
+  }
   return (
     <ImportsGate kind={kind}>
       <StartBody kind={kind} consentId={params.consentId ?? null} />

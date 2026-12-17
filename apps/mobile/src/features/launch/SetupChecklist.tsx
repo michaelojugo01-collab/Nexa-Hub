@@ -32,6 +32,8 @@ const ROUTES: Partial<Record<ChecklistItemId, Href>> = {
   tips: '/seller/tips' as Href,
   pay_what_you_want: '/store',
   bundles: '/seller/bundles/new' as Href,
+  // R2 optional item (only while `imports` is on).
+  import_products: '/seller/imports/new' as Href,
 };
 
 function whyOf(item: SellerChecklist['items'][number]) {
