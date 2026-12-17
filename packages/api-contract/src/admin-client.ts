@@ -24,6 +24,11 @@ export type AdminUserPage = S['AdminUserPage'];
 export type AdminActionRequest = S['AdminActionRequest'];
 export type AdminTipMessage = S['AdminTipMessage'];
 export type AdminTipMessagePage = S['AdminTipMessagePage'];
+export type AdminImport = S['AdminImport'];
+export type AdminImportPage = S['AdminImportPage'];
+export type AdminImportDetail = S['AdminImportDetail'];
+type ImportStatus = S['ImportStatus'];
+type ImportKind = S['ImportKind'];
 export type TipMessageStatus = S['TipMessageStatus'];
 export type AdminRevealRequest = S['AdminRevealRequest'];
 export type AdminRevealedValue = S['AdminRevealedValue'];
@@ -205,6 +210,14 @@ export function createAdminClient(options: AdminClientOptions) {
     ) => request<AdminTipMessagePage>('GET', '/admin/v1/tip-messages', { query, ...call }),
     decideTipMessage: (id: string, action: 'hide' | 'keep', body: AdminActionRequest) =>
       request<AdminTipMessage>('POST', `/admin/v1/tip-messages/${enc(id)}/${action}`, { body }),
+    // R2 (proposed): sellers' CSV imports. Contact details never appear here.
+    listImports: (
+      query: { status?: ImportStatus; kind?: ImportKind; q?: string; cursor?: string } = {},
+      call: Call = {},
+    ) => request<AdminImportPage>('GET', '/admin/v1/imports', { query, ...call }),
+    getImport: (id: string) => request<AdminImportDetail>('GET', `/admin/v1/imports/${enc(id)}`),
+    cancelImport: (id: string, body: AdminActionRequest) =>
+      request<AdminImportDetail>('POST', `/admin/v1/imports/${enc(id)}/cancel`, { body }),
 
     listReports: (query: AdminReportsQuery = {}, call: Call = {}) =>
       request<AdminReportPage>('GET', '/admin/v1/reports', { query, ...call }),

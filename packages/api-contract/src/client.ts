@@ -128,6 +128,54 @@ export type BundleUpdate = Schemas['BundleUpdate'];
 export type BundleCandidate = Schemas['BundleCandidate'];
 export type BundleCandidatePage = Schemas['BundleCandidatePage'];
 export type LibraryBundleGroup = Schemas['LibraryBundleGroup'];
+
+// R2: moving from another platform by CSV (all proposed)
+export type ImportKind = Schemas['ImportKind'];
+export type ImportSourceId = Schemas['ImportSourceId'];
+export type ImportSource = Schemas['ImportSource'];
+export type ImportSourcePage = Schemas['ImportSourcePage'];
+export type ImportFileLink = Schemas['ImportFileLink'];
+export type ImportConsentPurpose = Schemas['ImportConsentPurpose'];
+export type ImportConsentText = Schemas['ImportConsentText'];
+export type ImportConsentRequest = Schemas['ImportConsentRequest'];
+export type ImportConsent = Schemas['ImportConsent'];
+export type ImportUploadRequest = Schemas['ImportUploadRequest'];
+export type ImportStartRequest = Schemas['ImportStartRequest'];
+export type ImportStatus = Schemas['ImportStatus'];
+export type ImportOutcome = Schemas['ImportOutcome'];
+export type ImportCounts = Schemas['ImportCounts'];
+export type ImportProgress = Schemas['ImportProgress'];
+export type Import = Schemas['Import'];
+export type ImportPage = Schemas['ImportPage'];
+export type ImportField = Schemas['ImportField'];
+export type ImportFieldDef = Schemas['ImportFieldDef'];
+export type ImportColumn = Schemas['ImportColumn'];
+export type ImportFieldMapping = Schemas['ImportFieldMapping'];
+export type ImportCategoryMapping = Schemas['ImportCategoryMapping'];
+export type ImportCategoryChoice = Schemas['ImportCategoryChoice'];
+export type ImportOriginalPrice = Schemas['ImportOriginalPrice'];
+export type ImportSuggestedPrice = Schemas['ImportSuggestedPrice'];
+export type ImportReason = Schemas['ImportReason'];
+export type ImportPreviewRow = Schemas['ImportPreviewRow'];
+export type ImportPreview = Schemas['ImportPreview'];
+export type ImportMappingUpdate = Schemas['ImportMappingUpdate'];
+export type ImportContact = Schemas['ImportContact'];
+export type ImportEditorStep = Schemas['ImportEditorStep'];
+export type ImportRow = Schemas['ImportRow'];
+export type ImportRowPage = Schemas['ImportRowPage'];
+export type ImportMissing = Schemas['ImportMissing'];
+export type ImportTodoTotals = Schemas['ImportTodoTotals'];
+export type ImportTodoItem = Schemas['ImportTodoItem'];
+export type ImportTodoPage = Schemas['ImportTodoPage'];
+export type ImportBulkUpdate = Schemas['ImportBulkUpdate'];
+export type ImportPublishRequest = Schemas['ImportPublishRequest'];
+export type ImportItemResult = Schemas['ImportItemResult'];
+export type ImportItemResults = Schemas['ImportItemResults'];
+export type ImportInviteStatus = Schemas['ImportInviteStatus'];
+export type ImportInvite = Schemas['ImportInvite'];
+export type ImportInviteSend = Schemas['ImportInviteSend'];
+export type UnsubscribeResult = Schemas['UnsubscribeResult'];
+export type ImportedProductInfo = Schemas['ImportedProductInfo'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
@@ -819,6 +867,62 @@ export function createApiClient(options: ApiClientOptions) {
       request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/publish`),
     unpublishBundle: (id: string) =>
       request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/unpublish`),
+
+    // R2 imports (proposed): CSV only. The server parses files and prices and decides every
+    // outcome; the app sends the file, the mapping and the seller's choices.
+    listImportSources: (kind: ImportKind, query: { cursor?: string } = {}) =>
+      request<ImportSourcePage>('GET', '/v1/imports/sources', { query: { kind, ...query } }),
+    getImportTemplate: (kind: ImportKind) =>
+      request<ImportFileLink>('GET', `/v1/imports/templates/${encodeURIComponent(kind)}`),
+    getImportConsentText: (purpose: ImportConsentPurpose) =>
+      request<ImportConsentText>('GET', '/v1/imports/consent-text', { query: { purpose } }),
+    recordImportConsent: (body: ImportConsentRequest) =>
+      request<ImportConsent>('POST', '/v1/imports/consents', { body }),
+    requestImportUpload: (body: ImportUploadRequest) =>
+      request<UploadTicket>('POST', '/v1/imports/uploads', { body }),
+    listImports: (query: { cursor?: string } = {}) =>
+      request<ImportPage>('GET', '/v1/imports', { query }),
+    startImport: (body: ImportStartRequest, idempotencyKey: string) =>
+      request<Import>('POST', '/v1/imports', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    getImport: (id: string) => request<Import>('GET', `/v1/imports/${encodeURIComponent(id)}`),
+    getImportPreview: (id: string) =>
+      request<ImportPreview>('GET', `/v1/imports/${encodeURIComponent(id)}/preview`),
+    saveImportMapping: (id: string, body: ImportMappingUpdate) =>
+      request<ImportPreview>('PUT', `/v1/imports/${encodeURIComponent(id)}/mapping`, { body }),
+    confirmImport: (id: string, expectedVersion: number, idempotencyKey: string) =>
+      request<Import>('POST', `/v1/imports/${encodeURIComponent(id)}/confirm`, {
+        body: { expectedVersion },
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    cancelImport: (id: string) =>
+      request<Import>('POST', `/v1/imports/${encodeURIComponent(id)}/cancel`),
+    listImportRows: (id: string, query: { outcome?: ImportOutcome; cursor?: string } = {}) =>
+      request<ImportRowPage>('GET', `/v1/imports/${encodeURIComponent(id)}/rows`, { query }),
+    createImportReportLink: (id: string) =>
+      request<ImportFileLink>('POST', `/v1/imports/${encodeURIComponent(id)}/report-link`),
+    getImportTodo: (id: string, query: { cursor?: string } = {}) =>
+      request<ImportTodoPage>('GET', `/v1/imports/${encodeURIComponent(id)}/todo`, { query }),
+    bulkUpdateImportDrafts: (id: string, body: ImportBulkUpdate) =>
+      request<ImportItemResults>('POST', `/v1/imports/${encodeURIComponent(id)}/drafts/bulk`, {
+        body,
+      }),
+    publishImportDrafts: (id: string, body: ImportPublishRequest, idempotencyKey: string) =>
+      request<ImportItemResults>('POST', `/v1/imports/${encodeURIComponent(id)}/publish`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    getImportInvite: (id: string) =>
+      request<ImportInvite>('GET', `/v1/imports/${encodeURIComponent(id)}/invite`),
+    sendImportInvite: (id: string, body: ImportInviteSend, idempotencyKey: string) =>
+      request<ImportInvite>('POST', `/v1/imports/${encodeURIComponent(id)}/invite`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    unsubscribe: (token: string) =>
+      request<UnsubscribeResult>('POST', `/v1/unsubscribe/${encodeURIComponent(token)}`),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

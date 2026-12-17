@@ -64,6 +64,8 @@ tags:
     description: R1 (K1, K2). Tips are orders of type `tip` (no product); all proposed, behind the `tips` flag.
   - name: Bundles
     description: R1 (A13). One price for several of a seller's products; all proposed, behind the `bundles` flag.
+  - name: Imports
+    description: R2. Moving listings (and optionally customers) from another platform by CSV only; all proposed, behind the `imports` flag.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -7638,6 +7640,650 @@ paths:
           $ref: '#/components/responses/AdminConflict'
 
 
+  # ── R2: Platform migration by CSV (all proposed, behind the `imports` flag) ──────────────────
+
+  /v1/imports/sources:
+    get:
+      tags: [Imports]
+      operationId: listImportSources
+      summary: Where a CSV can come from, each with its column preset and help (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). The source only pre-fills the column mapping; nothing connects to another
+        platform. `confirmed: false` presets (Selar, Gumroad, Patreon until the owner supplies
+        real export files) say so in `note`. The help text is the server's; the app adds none.
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ImportKind'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: The sources, in the order to show them
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportSourcePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/templates/{kind}:
+    parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/ImportKind'
+    get:
+      tags: [Imports]
+      operationId: getImportTemplate
+      summary: A short-lived link to the CSV template (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportFileLink'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/consent-text:
+    get:
+      tags: [Imports]
+      operationId: getImportConsentText
+      summary: The words the seller confirms before customer data is uploaded or emailed (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2, NDPA). Versioned; the confirmation records the version shown. DRAFT until
+        the lawyer approves it (`draft: true`).
+      parameters:
+        - name: purpose
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ImportConsentPurpose'
+      responses:
+        '200':
+          description: The text
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportConsentText'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/consents:
+    post:
+      tags: [Imports]
+      operationId: recordImportConsent
+      summary: Record the seller's explicit confirmation (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). `customer_upload` before a customer CSV is uploaded; `customer_email` (with
+        `importId`) before invites are sent. A consent is used once and expires after 30 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportConsentRequest'
+      responses:
+        '201':
+          description: The recorded consent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportConsent'
+        '400':
+          $ref: '#/components/responses/ImportProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/uploads:
+    post:
+      tags: [Imports]
+      operationId: requestImportUpload
+      summary: A pre-signed URL for the CSV (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). The file goes straight to storage. Checked here: type (FILE_NOT_CSV) and
+        size (FILE_TOO_LARGE, 5 MB). A customer CSV needs a `customer_upload` consent
+        (CONSENT_REQUIRED) before any upload.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportUploadRequest'
+      responses:
+        '201':
+          description: The upload ticket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          $ref: '#/components/responses/ImportProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+        '409':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports:
+    get:
+      tags: [Imports]
+      operationId: listImports
+      summary: The seller's imports, newest first (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of imports
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+    post:
+      tags: [Imports]
+      operationId: startImport
+      summary: Read an uploaded CSV and prepare the preview (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). The server reads the file (encoding, separator, header words, prices as
+        written) and suggests a mapping from the `source` preset or by detection. Nothing is
+        created until confirm. One open import per kind per seller (IMPORT_IN_PROGRESS).
+        Errors: FILE_NOT_CSV, ENCODING_UNSUPPORTED, TOO_MANY_ROWS (500 products, 5,000
+        customers), CONSENT_REQUIRED (customers), IMPORTS_DISABLED.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportStartRequest'
+      responses:
+        '201':
+          description: The import, ready for review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '400':
+          $ref: '#/components/responses/ImportProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+        '409':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    get:
+      tags: [Imports]
+      operationId: getImport
+      summary: Status, progress and counts (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/imports/{id}/preview:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    get:
+      tags: [Imports]
+      operationId: getImportPreview
+      summary: Columns, mapping, categories, counts and the first rows as they'll look (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/imports/{id}/mapping:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    put:
+      tags: [Imports]
+      operationId: saveImportMapping
+      summary: Save the column and category mapping; returns the new preview (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). REQUIRED_COLUMN_MISSING if a required field has no column. Prohibited
+        categories can't be mapped to a Nexa category: their rows are skipped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportMappingUpdate'
+      responses:
+        '200':
+          description: The new preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+        '400':
+          $ref: '#/components/responses/ImportProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/{id}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    post:
+      tags: [Imports]
+      operationId: confirmImport
+      summary: Start creating the drafts (or saving the customers) in the background (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). Every product lands as a DRAFT, never live. When the job ends the server
+        sends `import_finished` (or `import_failed`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportVersionRequest'
+      responses:
+        '200':
+          description: The running import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    post:
+      tags: [Imports]
+      operationId: cancelImport
+      summary: Cancel an import before or while it runs (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). Drafts already created stay (they are drafts, nothing is live); the report
+        lists them. Rows not reached are not created.
+      responses:
+        '200':
+          description: The cancelled import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Import'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/{id}/rows:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    get:
+      tags: [Imports]
+      operationId: listImportRows
+      summary: Rows with their outcome and reasons (preview before confirm, report after) (proposed)
+      x-status: proposed
+      parameters:
+        - name: outcome
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ImportOutcome'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of rows, in file order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportRowPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/imports/{id}/report-link:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    post:
+      tags: [Imports]
+      operationId: createImportReportLink
+      summary: A short-lived link to the report as CSV (proposed)
+      x-status: proposed
+      responses:
+        '201':
+          description: The link (valid 10 minutes)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportFileLink'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/imports/{id}/todo:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    get:
+      tags: [Imports]
+      operationId: getImportTodo
+      summary: The imported drafts and what each still needs before it can be published (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). `missing` and `ready` are the server's (the same checks as publish). The
+        app shows the server's `progressLabel` ("12 of 47 ready to publish"), never counts.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of drafts plus the totals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportTodoPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/imports/{id}/drafts/bulk:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    post:
+      tags: [Imports]
+      operationId: bulkUpdateImportDrafts
+      summary: Set the naira price or the category on several imported drafts (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). Only this import's drafts. The price is checked like the editor's
+        (₦100 minimum); each result says whether it was applied.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportBulkUpdate'
+      responses:
+        '200':
+          description: One result per draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportItemResults'
+        '400':
+          $ref: '#/components/responses/ImportProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/imports/{id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    post:
+      tags: [Imports]
+      operationId: publishImportDrafts
+      summary: Publish selected drafts, each through the normal publish checks (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). Runs exactly what POST /v1/products/{id}/publish runs for each draft:
+        prohibited category refused, screening words send it to review, rights declaration,
+        asset ready, naira price ≥ ₦100.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportPublishRequest'
+      responses:
+        '200':
+          description: One result per draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportItemResults'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/imports/{id}/invite:
+    parameters:
+      - $ref: '#/components/parameters/ImportId'
+    get:
+      tags: [Imports]
+      operationId: getImportInvite
+      summary: The invite email preview and, once sent, its result (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2, `importInvites` flag). Sent in the seller's name; `unsubscribeLine` is
+        always part of the email.
+      responses:
+        '200':
+          description: Preview and result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportInvite'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Imports]
+      operationId: sendImportInvite
+      summary: Send the invite email to the imported customers (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). Needs a fresh `customer_email` consent for this import (CONSENT_REQUIRED)
+        and the recipient count the seller saw (VERSION_CONFLICT if it changed). Sent once.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportInviteSend'
+      responses:
+        '200':
+          description: The result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportInvite'
+        '400':
+          $ref: '#/components/responses/ImportProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ImportProblem'
+        '409':
+          $ref: '#/components/responses/ImportProblem'
+
+  /v1/unsubscribe/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Imports]
+      operationId: unsubscribeImportInvites
+      summary: Stop emails from one store (the link in every invite) (proposed)
+      x-status: proposed
+      security: []
+      description: |
+        PROPOSED (R2). Public. The page behind the link waits for the email provider; the mock
+        answers this call only.
+      responses:
+        '200':
+          description: Unsubscribed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnsubscribeResult'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/imports:
+    get:
+      tags: [Admin]
+      operationId: adminListImports
+      security:
+        - adminBearer: []
+      summary: Every seller's imports (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). Permission `imports.view` (support, super-admin). Customer contact
+        details never appear here.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ImportStatus'
+        - name: kind
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ImportKind'
+        - name: q
+          in: query
+          required: false
+          description: Store name or handle.
+          schema:
+            type: string
+            maxLength: 80
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminImportPage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/imports/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetImport
+      security:
+        - adminBearer: []
+      summary: One import with its skip reasons and failures (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminImportDetail'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/imports/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminCancelImport
+      security:
+        - adminBearer: []
+      summary: Cancel a stuck import (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R2). Permission `imports.cancel`. Reason (10–500) and `expectedVersion`;
+        audited. The seller sees the import as cancelled, never the admin's reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The cancelled import
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminImportDetail'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
 components:
   securitySchemes:
     adminBearer:
@@ -7696,6 +8342,22 @@ components:
             maximum:
               $ref: '#/components/schemas/Money'
               description: AMOUNT_TOO_HIGH (R1, proposed).
+            maxRows:
+              type: integer
+              description: TOO_MANY_ROWS (R2, proposed).
+            rows:
+              type: integer
+            maxBytes:
+              type: integer
+              description: FILE_TOO_LARGE.
+            fields:
+              type: array
+              description: REQUIRED_COLUMN_MISSING (R2, proposed).
+              items:
+                type: string
+            importId:
+              type: string
+              description: IMPORT_IN_PROGRESS (R2, proposed).
             productIds:
               type: array
               items:
@@ -8688,6 +9350,11 @@ components:
           review,
         ]
       properties:
+        imported:
+          description: R2 (proposed). Set on drafts made by an import.
+          oneOf:
+            - $ref: '#/components/schemas/ImportedProductInfo'
+            - type: 'null'
         pricing:
           description: R1 (proposed). The product's pricing as the server stored it.
           $ref: '#/components/schemas/ProductPricing'
@@ -11025,6 +11692,8 @@ components:
         - message_received
         - draft_waiting
         - setup_left
+        - import_finished
+        - import_failed
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -11050,6 +11719,8 @@ components:
         message_received: { category: messages, channels: [push], locked: [], module: CHAT }
         draft_waiting: { category: updates, channels: [push, in_app], locked: [], module: ONBOARDING }
         setup_left: { category: updates, channels: [in_app], locked: [], module: ONBOARDING }
+        import_finished: { category: updates, channels: [push, in_app], locked: [in_app], module: R2, flag: imports }
+        import_failed: { category: updates, channels: [push, in_app], locked: [in_app], module: R2, flag: imports }
 
     NotificationTarget:
       type: object
@@ -11058,12 +11729,13 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import]
         id:
           type: [string, 'null']
           description: |
             The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
             (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
+            `import` (R2, proposed): the import id.
 
     Notification:
       type: object
@@ -11930,10 +12602,10 @@ components:
         Panel sections. The panel shows the ones it knows, in this order, and skips unknown
         ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
         reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
-        admin_users (metrics are on home; `metrics` is reserved).
+        admin_users (metrics are on home; `metrics` is reserved). R2: imports.
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports]
 
     AdminPermission:
       type: string
@@ -11980,6 +12652,8 @@ components:
         - featured.edit
         - metrics.view
         - admin_users.manage
+        - imports.view
+        - imports.cancel
 
     AdminActor:
       type: object
@@ -15427,7 +16101,859 @@ components:
           type: [string, 'null']
 
 
+    # ── R2 Imports (proposed) ─────────────────────────────────────────────────────────────────
+
+    ImportKind:
+      type: string
+      enum: [products, customers]
+
+    ImportSourceId:
+      type: string
+      description: Only picks a column preset. `other` = detect from the header words.
+      enum: [nexa_template, selar, gumroad, patreon, other]
+
+    ImportSource:
+      type: object
+      required: [id, name, confirmed, note, help]
+      properties:
+        id:
+          $ref: '#/components/schemas/ImportSourceId'
+        name:
+          type: string
+          example: Gumroad
+        confirmed:
+          type: boolean
+          description: false until the preset is checked against a real export file.
+        note:
+          type: [string, 'null']
+          example: Unconfirmed preset. Check the columns before you import.
+        help:
+          type: object
+          required: [title, steps]
+          properties:
+            title:
+              type: string
+            steps:
+              type: array
+              items:
+                type: string
+
+    ImportSourcePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportSource'
+        nextCursor:
+          type: [string, 'null']
+
+    ImportFileLink:
+      type: object
+      required: [fileName, url, expiresAt]
+      properties:
+        fileName:
+          type: string
+          example: nexa-products-template.csv
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+
+    ImportConsentPurpose:
+      type: string
+      enum: [customer_upload, customer_email]
+
+    ImportConsentText:
+      type: object
+      required: [purpose, version, draft, title, paragraphs, confirmLabel, lawfulBasis]
+      properties:
+        purpose:
+          $ref: '#/components/schemas/ImportConsentPurpose'
+        version:
+          type: string
+          example: '2026-12-17.draft'
+        draft:
+          type: boolean
+          description: true until the lawyer approves the words.
+        title:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
+        confirmLabel:
+          type: string
+          example: I confirm these people agreed to hear from me, and I may share their details with Nexa.
+        lawfulBasis:
+          type: string
+          enum: [consent, legitimate_interest]
+
+    ImportConsentRequest:
+      type: object
+      required: [purpose, textVersion, confirmed]
+      properties:
+        purpose:
+          $ref: '#/components/schemas/ImportConsentPurpose'
+        textVersion:
+          type: string
+        confirmed:
+          type: boolean
+          enum: [true]
+        importId:
+          type: [string, 'null']
+          description: Required for `customer_email`.
+
+    ImportConsent:
+      type: object
+      required: [id, purpose, textVersion, lawfulBasis, recordedAt, expiresAt, importId]
+      properties:
+        id:
+          type: string
+        purpose:
+          $ref: '#/components/schemas/ImportConsentPurpose'
+        textVersion:
+          type: string
+        lawfulBasis:
+          type: string
+          enum: [consent, legitimate_interest]
+        recordedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        importId:
+          type: [string, 'null']
+
+    ImportUploadRequest:
+      type: object
+      required: [kind, fileName, contentType, sizeBytes]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ImportKind'
+        fileName:
+          type: string
+          maxLength: 200
+        contentType:
+          type: string
+          description: As the phone reports it; the server checks the file itself too.
+          example: text/csv
+        sizeBytes:
+          type: integer
+          minimum: 1
+        consentId:
+          type: [string, 'null']
+          description: A `customer_upload` consent (customers only).
+
+    ImportStartRequest:
+      type: object
+      required: [kind, uploadId]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ImportKind'
+        uploadId:
+          type: string
+        source:
+          oneOf:
+            - $ref: '#/components/schemas/ImportSourceId'
+            - type: 'null'
+        consentId:
+          type: [string, 'null']
+
+    ImportStatus:
+      type: string
+      enum: [ready_for_review, running, completed, cancelled, failed]
+
+    ImportOutcome:
+      type: string
+      description: Before confirm these are what will happen; after, what happened.
+      enum: [imported, needs_attention, skipped]
+
+    ImportCounts:
+      type: object
+      required: [rows, imported, needsAttention, skipped]
+      properties:
+        rows:
+          type: integer
+        imported:
+          type: integer
+          description: Products imported without anything to look at (needs attention not included).
+        needsAttention:
+          type: integer
+        skipped:
+          type: integer
+
+    ImportProgress:
+      type: object
+      required: [done, total, percent]
+      properties:
+        done:
+          type: integer
+        total:
+          type: integer
+        percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+
+    Import:
+      type: object
+      required:
+        [id, kind, status, source, fileName, createdAt, finishedAt, progress, counts, summary,
+         canCancel, canConfirm, version, todo, inviteStatus]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ImportKind'
+        status:
+          $ref: '#/components/schemas/ImportStatus'
+        source:
+          oneOf:
+            - $ref: '#/components/schemas/ImportSourceId'
+            - type: 'null'
+        fileName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: [string, 'null']
+          format: date-time
+        progress:
+          oneOf:
+            - $ref: '#/components/schemas/ImportProgress'
+            - type: 'null'
+        counts:
+          $ref: '#/components/schemas/ImportCounts'
+        summary:
+          type: string
+          description: The server's one-line result, e.g. "47 drafts, 3 skipped".
+          example: 47 drafts, 3 skipped
+        canCancel:
+          type: boolean
+        canConfirm:
+          type: boolean
+        version:
+          type: integer
+        todo:
+          description: Products only, once drafts exist.
+          oneOf:
+            - $ref: '#/components/schemas/ImportTodoTotals'
+            - type: 'null'
+        inviteStatus:
+          description: Customers only.
+          oneOf:
+            - $ref: '#/components/schemas/ImportInviteStatus'
+            - type: 'null'
+
+    ImportPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Import'
+        nextCursor:
+          type: [string, 'null']
+
+    ImportField:
+      type: string
+      description: |
+        Nexa fields a column can fill. Products: title, description, price, currency, category,
+        type, cover_image_url, tags. Customers: name, email, phone.
+      enum:
+        [title, description, price, currency, category, type, cover_image_url, tags, name, email,
+         phone]
+
+    ImportFieldDef:
+      type: object
+      required: [field, label, required, help]
+      properties:
+        field:
+          $ref: '#/components/schemas/ImportField'
+        label:
+          type: string
+        required:
+          type: boolean
+        help:
+          type: [string, 'null']
+
+    ImportColumn:
+      type: object
+      required: [header, samples]
+      properties:
+        header:
+          type: string
+          description: The column's header as written in the file (unique within a file).
+        samples:
+          type: array
+          description: Up to 3 values from the first rows, as written.
+          items:
+            type: string
+
+    ImportFieldMapping:
+      type: object
+      required: [field, column]
+      properties:
+        field:
+          $ref: '#/components/schemas/ImportField'
+        column:
+          type: [string, 'null']
+          description: A header from `columns`, or null for "not in my file".
+
+    ImportCategoryMapping:
+      type: object
+      required: [value, rows, categorySlug, categoryName, prohibited, note]
+      properties:
+        value:
+          type: string
+          description: The category as written in the file.
+        rows:
+          type: integer
+        categorySlug:
+          type: [string, 'null']
+        categoryName:
+          type: [string, 'null']
+        prohibited:
+          type: boolean
+          description: Matches a prohibited category; its rows will be skipped.
+        note:
+          type: [string, 'null']
+          example: Not allowed on Nexa. These rows will be skipped.
+
+    ImportCategoryChoice:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+
+    ImportOriginalPrice:
+      type: object
+      description: The price as the file had it. Never converted silently.
+      required: [text, currency, amountMinor]
+      properties:
+        text:
+          type: string
+          example: $12.99
+        currency:
+          type: string
+          description: ISO 4217.
+          example: USD
+        amountMinor:
+          type: [integer, 'null']
+          description: In the currency's minor unit (cents, kobo); null if unreadable.
+          example: 1299
+
+    ImportSuggestedPrice:
+      type: object
+      description: |
+        Shown, never applied by itself. The seller sets the naira price. `label` is shown with it.
+      required: [price, label]
+      properties:
+        price:
+          $ref: '#/components/schemas/Money'
+        label:
+          type: string
+          example: Suggested from a recent rate. Check it.
+
+    ImportReason:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          description: |
+            Skipped: MISSING_TITLE, PRICE_BELOW_MINIMUM, PRICE_UNREADABLE, PROHIBITED_CATEGORY,
+            UNSUPPORTED_TYPE, MEMBERSHIPS_UNAVAILABLE, DUPLICATE, INVALID_URL, EMPTY_ROW,
+            INVALID_EMAIL, DUPLICATE_EMAIL. Needs attention: NO_NAIRA_PRICE, KEYWORD_FLAGGED,
+            NO_CATEGORY_MATCH, COVER_NOT_FETCHED, UPDATED_DRAFT. Unknown codes: show `message`.
+          example: PRICE_BELOW_MINIMUM
+        message:
+          type: string
+          example: The price is below ₦100.
+
+    ImportPreviewRow:
+      type: object
+      required: [rowNumber, title, priceText, originalPrice, categoryName, typeName, outcome, reasons]
+      properties:
+        rowNumber:
+          type: integer
+          description: The row in the file (header is row 1).
+        title:
+          type: [string, 'null']
+        priceText:
+          type: [string, 'null']
+          description: The server's naira price text, or null if none yet.
+          example: ₦5,000
+        originalPrice:
+          oneOf:
+            - $ref: '#/components/schemas/ImportOriginalPrice'
+            - type: 'null'
+        categoryName:
+          type: [string, 'null']
+        typeName:
+          type: [string, 'null']
+        outcome:
+          $ref: '#/components/schemas/ImportOutcome'
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportReason'
+
+    ImportPreview:
+      type: object
+      required:
+        [importId, kind, version, columns, fields, mapping, categories, categoryChoices, sample,
+         counts, detected]
+      properties:
+        importId:
+          type: string
+        kind:
+          $ref: '#/components/schemas/ImportKind'
+        version:
+          type: integer
+        detected:
+          type: object
+          description: What the server found in the file, to show as facts.
+          required: [encoding, separator, rows]
+          properties:
+            encoding:
+              type: string
+              example: UTF-8
+            separator:
+              type: string
+              enum: [comma, semicolon, tab]
+            rows:
+              type: integer
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportColumn'
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportFieldDef'
+        mapping:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportFieldMapping'
+        categories:
+          type: array
+          description: Products only. One entry per category value in the file.
+          items:
+            $ref: '#/components/schemas/ImportCategoryMapping'
+        categoryChoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportCategoryChoice'
+        sample:
+          type: array
+          description: The first rows as they'll look (up to 3).
+          items:
+            $ref: '#/components/schemas/ImportPreviewRow'
+        counts:
+          $ref: '#/components/schemas/ImportCounts'
+
+    ImportMappingUpdate:
+      type: object
+      required: [mapping, expectedVersion]
+      properties:
+        mapping:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportFieldMapping'
+        categories:
+          type: array
+          items:
+            type: object
+            required: [value, categorySlug]
+            properties:
+              value:
+                type: string
+              categorySlug:
+                type: [string, 'null']
+        expectedVersion:
+          type: integer
+
+    ImportVersionRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+
+    ImportContact:
+      type: object
+      description: Customers only, seller's own import. Never shown to anyone else.
+      required: [name, email, phone]
+      properties:
+        name:
+          type: [string, 'null']
+        email:
+          type: [string, 'null']
+        phone:
+          type: [string, 'null']
+
+    ImportEditorStep:
+      type: string
+      enum: [details, content, cover, publish]
+
+    ImportRow:
+      type: object
+      required: [rowNumber, outcome, title, reasons, productId, fix, originalPrice, contact]
+      properties:
+        rowNumber:
+          type: integer
+        outcome:
+          $ref: '#/components/schemas/ImportOutcome'
+        title:
+          type: [string, 'null']
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportReason'
+        productId:
+          type: [string, 'null']
+        fix:
+          description: Where the fix button goes; null when there's nothing to fix in Nexa.
+          oneOf:
+            - type: object
+              required: [label, step]
+              properties:
+                label:
+                  type: string
+                  example: Set naira price
+                step:
+                  $ref: '#/components/schemas/ImportEditorStep'
+            - type: 'null'
+        originalPrice:
+          oneOf:
+            - $ref: '#/components/schemas/ImportOriginalPrice'
+            - type: 'null'
+        contact:
+          oneOf:
+            - $ref: '#/components/schemas/ImportContact'
+            - type: 'null'
+
+    ImportRowPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportRow'
+        nextCursor:
+          type: [string, 'null']
+
+    ImportMissing:
+      type: object
+      required: [code, label, step]
+      properties:
+        code:
+          type: string
+          enum: [naira_price, file, cover, rights_declaration, flagged_text, category]
+        label:
+          type: string
+          example: Set the naira price
+        step:
+          $ref: '#/components/schemas/ImportEditorStep'
+
+    ImportTodoTotals:
+      type: object
+      required: [ready, total, published, progressLabel]
+      properties:
+        ready:
+          type: integer
+        total:
+          type: integer
+        published:
+          type: integer
+        progressLabel:
+          type: string
+          example: 12 of 47 ready to publish
+
+    ImportTodoItem:
+      type: object
+      required:
+        [productId, title, coverUrl, state, price, originalPrice, suggestedPrice, categoryName,
+         missing, ready]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        coverUrl:
+          type: [string, 'null']
+        state:
+          type: string
+          description: The product's state (draft, in_review, live, …).
+        price:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        originalPrice:
+          oneOf:
+            - $ref: '#/components/schemas/ImportOriginalPrice'
+            - type: 'null'
+        suggestedPrice:
+          oneOf:
+            - $ref: '#/components/schemas/ImportSuggestedPrice'
+            - type: 'null'
+        categoryName:
+          type: [string, 'null']
+        missing:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportMissing'
+        ready:
+          type: boolean
+
+    ImportTodoPage:
+      type: object
+      required: [data, nextCursor, totals]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportTodoItem'
+        nextCursor:
+          type: [string, 'null']
+        totals:
+          $ref: '#/components/schemas/ImportTodoTotals'
+
+    ImportBulkUpdate:
+      type: object
+      required: [productIds]
+      description: Exactly one of `price` or `categorySlug`.
+      properties:
+        productIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+        price:
+          $ref: '#/components/schemas/Money'
+        categorySlug:
+          type: string
+
+    ImportPublishRequest:
+      type: object
+      required: [productIds]
+      properties:
+        productIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: string
+
+    ImportItemResult:
+      type: object
+      required: [productId, title, outcome, message, code]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        outcome:
+          type: string
+          enum: [updated, published, in_review, refused]
+        code:
+          type: [string, 'null']
+          description: The publish/edit error code when refused (PRICE_TOO_LOW, PROHIBITED_CATEGORY, …).
+        message:
+          type: string
+
+    ImportItemResults:
+      type: object
+      required: [results, summary, totals]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportItemResult'
+        summary:
+          type: string
+          example: 3 published, 1 sent for review, 1 needs a naira price
+        totals:
+          $ref: '#/components/schemas/ImportTodoTotals'
+
+    ImportInviteStatus:
+      type: string
+      enum: [not_sent, sending, sent]
+
+    ImportInvite:
+      type: object
+      required: [importId, status, recipients, from, subject, paragraphs, unsubscribeLine, result]
+      properties:
+        importId:
+          type: string
+        status:
+          $ref: '#/components/schemas/ImportInviteStatus'
+        recipients:
+          type: integer
+          description: Customers with an email who haven't unsubscribed from this store.
+        from:
+          type: string
+          example: Adaeze Prints (via Nexa)
+        subject:
+          type: string
+        paragraphs:
+          type: array
+          items:
+            type: string
+        unsubscribeLine:
+          type: string
+          description: Always in the email.
+        result:
+          oneOf:
+            - type: object
+              required: [sent, bounced, unsubscribed, sentAt]
+              properties:
+                sent:
+                  type: integer
+                bounced:
+                  type: integer
+                unsubscribed:
+                  type: integer
+                sentAt:
+                  type: string
+                  format: date-time
+            - type: 'null'
+
+    ImportInviteSend:
+      type: object
+      required: [consentId, expectedRecipients]
+      properties:
+        consentId:
+          type: string
+        expectedRecipients:
+          type: integer
+
+    UnsubscribeResult:
+      type: object
+      required: [storeName, message]
+      properties:
+        storeName:
+          type: string
+        message:
+          type: string
+
+    ImportedProductInfo:
+      type: object
+      description: R2 (proposed). On a draft made by an import.
+      required: [importId, originalPrice, suggestedPrice]
+      properties:
+        importId:
+          type: string
+        originalPrice:
+          oneOf:
+            - $ref: '#/components/schemas/ImportOriginalPrice'
+            - type: 'null'
+        suggestedPrice:
+          oneOf:
+            - $ref: '#/components/schemas/ImportSuggestedPrice'
+            - type: 'null'
+
+    AdminImport:
+      type: object
+      required: [id, store, kind, status, counts, failures, summary, createdAt, finishedAt, version, canCancel]
+      properties:
+        id:
+          type: string
+        store:
+          type: object
+          required: [id, name, handle]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            handle:
+              type: string
+        kind:
+          $ref: '#/components/schemas/ImportKind'
+        status:
+          $ref: '#/components/schemas/ImportStatus'
+        counts:
+          $ref: '#/components/schemas/ImportCounts'
+        failures:
+          type: integer
+          description: Rows the job could not process (system errors, not skips).
+        summary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+        canCancel:
+          type: boolean
+
+    AdminImportPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminImport'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminImportDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminImport'
+        - type: object
+          required: [fileName, source, reasons, progress]
+          properties:
+            fileName:
+              type: string
+            source:
+              oneOf:
+                - $ref: '#/components/schemas/ImportSourceId'
+                - type: 'null'
+            progress:
+              oneOf:
+                - $ref: '#/components/schemas/ImportProgress'
+                - type: 'null'
+            reasons:
+              type: array
+              description: How many rows had each reason (no row contents).
+              items:
+                type: object
+                required: [code, message, rows]
+                properties:
+                  code:
+                    type: string
+                  message:
+                    type: string
+                  rows:
+                    type: integer
+
   parameters:
+    ImportId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        example: imp_001
+
     AdminCursor:
       name: cursor
       in: query
@@ -15545,6 +17071,54 @@ components:
         type: string
 
   responses:
+    ImportProblem:
+      description: An import the server refused (R2, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notCsv:
+              value:
+                code: FILE_NOT_CSV
+                message: That file isn't a CSV. Save it as CSV (comma-separated) and try again.
+            tooLarge:
+              value:
+                code: FILE_TOO_LARGE
+                message: CSV files can be up to 5 MB.
+                details: { maxBytes: 5242880 }
+            tooManyRows:
+              value:
+                code: TOO_MANY_ROWS
+                message: This file has 612 rows. Import up to 500 at a time by splitting the file.
+                details: { maxRows: 500, rows: 612 }
+            encoding:
+              value:
+                code: ENCODING_UNSUPPORTED
+                message: We couldn't read the letters in this file. Save it as CSV UTF-8 and try again.
+            requiredColumn:
+              value:
+                code: REQUIRED_COLUMN_MISSING
+                message: Choose a column for Title and Price.
+                details: { fields: [title, price] }
+            disabled:
+              value:
+                code: IMPORTS_DISABLED
+                message: Importing isn't available right now.
+            inProgress:
+              value:
+                code: IMPORT_IN_PROGRESS
+                message: You already have a products import open. Finish or cancel it first.
+                details: { importId: imp_001 }
+            consent:
+              value:
+                code: CONSENT_REQUIRED
+                message: Confirm you may share these customers' details before uploading.
+            version:
+              value:
+                code: VERSION_CONFLICT
+                message: This import changed. Check it again.
+
     TipProblem:
       description: A tip or tip setting the server refused (R1, proposed)
       content:

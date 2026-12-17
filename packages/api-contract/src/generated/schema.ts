@@ -4160,6 +4160,465 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/imports/sources': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where a CSV can come from, each with its column preset and help (proposed)
+     * @description PROPOSED (R2). The source only pre-fills the column mapping; nothing connects to another
+     *     platform. `confirmed: false` presets (Selar, Gumroad, Patreon until the owner supplies
+     *     real export files) say so in `note`. The help text is the server's; the app adds none.
+     */
+    get: operations['listImportSources'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/templates/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components['schemas']['ImportKind'];
+      };
+      cookie?: never;
+    };
+    /** A short-lived link to the CSV template (proposed) */
+    get: operations['getImportTemplate'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/consent-text': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The words the seller confirms before customer data is uploaded or emailed (proposed)
+     * @description PROPOSED (R2, NDPA). Versioned; the confirmation records the version shown. DRAFT until
+     *     the lawyer approves it (`draft: true`).
+     */
+    get: operations['getImportConsentText'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/consents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record the seller's explicit confirmation (proposed)
+     * @description PROPOSED (R2). `customer_upload` before a customer CSV is uploaded; `customer_email` (with
+     *     `importId`) before invites are sent. A consent is used once and expires after 30 minutes.
+     */
+    post: operations['recordImportConsent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A pre-signed URL for the CSV (proposed)
+     * @description PROPOSED (R2). The file goes straight to storage. Checked here: type (FILE_NOT_CSV) and
+     *     size (FILE_TOO_LARGE, 5 MB). A customer CSV needs a `customer_upload` consent
+     *     (CONSENT_REQUIRED) before any upload.
+     */
+    post: operations['requestImportUpload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's imports, newest first (proposed) */
+    get: operations['listImports'];
+    put?: never;
+    /**
+     * Read an uploaded CSV and prepare the preview (proposed)
+     * @description PROPOSED (R2). The server reads the file (encoding, separator, header words, prices as
+     *     written) and suggests a mapping from the `source` preset or by detection. Nothing is
+     *     created until confirm. One open import per kind per seller (IMPORT_IN_PROGRESS).
+     *     Errors: FILE_NOT_CSV, ENCODING_UNSUPPORTED, TOO_MANY_ROWS (500 products, 5,000
+     *     customers), CONSENT_REQUIRED (customers), IMPORTS_DISABLED.
+     */
+    post: operations['startImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /** Status, progress and counts (proposed) */
+    get: operations['getImport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /** Columns, mapping, categories, counts and the first rows as they'll look (proposed) */
+    get: operations['getImportPreview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/mapping': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save the column and category mapping; returns the new preview (proposed)
+     * @description PROPOSED (R2). REQUIRED_COLUMN_MISSING if a required field has no column. Prohibited
+     *     categories can't be mapped to a Nexa category: their rows are skipped.
+     */
+    put: operations['saveImportMapping'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start creating the drafts (or saving the customers) in the background (proposed)
+     * @description PROPOSED (R2). Every product lands as a DRAFT, never live. When the job ends the server
+     *     sends `import_finished` (or `import_failed`).
+     */
+    post: operations['confirmImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel an import before or while it runs (proposed)
+     * @description PROPOSED (R2). Drafts already created stay (they are drafts, nothing is live); the report
+     *     lists them. Rows not reached are not created.
+     */
+    post: operations['cancelImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/rows': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /** Rows with their outcome and reasons (preview before confirm, report after) (proposed) */
+    get: operations['listImportRows'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/report-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A short-lived link to the report as CSV (proposed) */
+    post: operations['createImportReportLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/todo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The imported drafts and what each still needs before it can be published (proposed)
+     * @description PROPOSED (R2). `missing` and `ready` are the server's (the same checks as publish). The
+     *     app shows the server's `progressLabel` ("12 of 47 ready to publish"), never counts.
+     */
+    get: operations['getImportTodo'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/drafts/bulk': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set the naira price or the category on several imported drafts (proposed)
+     * @description PROPOSED (R2). Only this import's drafts. The price is checked like the editor's
+     *     (₦100 minimum); each result says whether it was applied.
+     */
+    post: operations['bulkUpdateImportDrafts'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish selected drafts, each through the normal publish checks (proposed)
+     * @description PROPOSED (R2). Runs exactly what POST /v1/products/{id}/publish runs for each draft:
+     *     prohibited category refused, screening words send it to review, rights declaration,
+     *     asset ready, naira price ≥ ₦100.
+     */
+    post: operations['publishImportDrafts'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/invite': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The invite email preview and, once sent, its result (proposed)
+     * @description PROPOSED (R2, `importInvites` flag). Sent in the seller's name; `unsubscribeLine` is
+     *     always part of the email.
+     */
+    get: operations['getImportInvite'];
+    put?: never;
+    /**
+     * Send the invite email to the imported customers (proposed)
+     * @description PROPOSED (R2). Needs a fresh `customer_email` consent for this import (CONSENT_REQUIRED)
+     *     and the recipient count the seller saw (VERSION_CONFLICT if it changed). Sent once.
+     */
+    post: operations['sendImportInvite'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/unsubscribe/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stop emails from one store (the link in every invite) (proposed)
+     * @description PROPOSED (R2). Public. The page behind the link waits for the email provider; the mock
+     *     answers this call only.
+     */
+    post: operations['unsubscribeImportInvites'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Every seller's imports (proposed)
+     * @description PROPOSED (R2). Permission `imports.view` (support, super-admin). Customer contact
+     *     details never appear here.
+     */
+    get: operations['adminListImports'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One import with its skip reasons and failures (proposed) */
+    get: operations['adminGetImport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/imports/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a stuck import (proposed)
+     * @description PROPOSED (R2). Permission `imports.cancel`. Reason (10–500) and `expectedVersion`;
+     *     audited. The seller sees the import as cancelled, never the admin's reason.
+     */
+    post: operations['adminCancelImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4192,6 +4651,15 @@ export interface components {
         minimum?: components['schemas']['Money'];
         /** @description AMOUNT_TOO_HIGH (R1, proposed). */
         maximum?: components['schemas']['Money'];
+        /** @description TOO_MANY_ROWS (R2, proposed). */
+        maxRows?: number;
+        rows?: number;
+        /** @description FILE_TOO_LARGE. */
+        maxBytes?: number;
+        /** @description REQUIRED_COLUMN_MISSING (R2, proposed). */
+        fields?: string[];
+        /** @description IMPORT_IN_PROGRESS (R2, proposed). */
+        importId?: string;
         /** @description BUNDLE_ITEM_* (R1, proposed) — the products that can't go in. */
         productIds?: string[];
       };
@@ -4708,6 +5176,8 @@ export interface components {
     };
     /** @description The seller's own product, any state. Includes owner-only fields. */
     OwnProduct: {
+      /** @description R2 (proposed). Set on drafts made by an import. */
+      imported?: components['schemas']['ImportedProductInfo'] | null;
       /** @description R1 (proposed). The product's pricing as the server stored it. */
       pricing?: components['schemas']['ProductPricing'];
       id: string;
@@ -5927,7 +6397,9 @@ export interface components {
       | 'level_up'
       | 'message_received'
       | 'draft_waiting'
-      | 'setup_left';
+      | 'setup_left'
+      | 'import_finished'
+      | 'import_failed';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -5942,10 +6414,12 @@ export interface components {
         | 'inbox'
         | 'conversation'
         | 'setup'
-        | 'tip';
+        | 'tip'
+        | 'import';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
+       *     `import` (R2, proposed): the import id.
        */
       id: string | null;
     };
@@ -6389,7 +6863,7 @@ export interface components {
      * @description Panel sections. The panel shows the ones it knows, in this order, and skips unknown
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
-     *     admin_users (metrics are on home; `metrics` is reserved).
+     *     admin_users (metrics are on home; `metrics` is reserved). R2: imports.
      * @enum {string}
      */
     AdminSection:
@@ -6408,7 +6882,8 @@ export interface components {
       | 'flags'
       | 'kill_switches'
       | 'audit_log'
-      | 'admin_users';
+      | 'admin_users'
+      | 'imports';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -6454,7 +6929,9 @@ export interface components {
       | 'featured.view'
       | 'featured.edit'
       | 'metrics.view'
-      | 'admin_users.manage';
+      | 'admin_users.manage'
+      | 'imports.view'
+      | 'imports.cancel';
     AdminActor: {
       id: string;
       name: string;
@@ -8211,8 +8688,433 @@ export interface components {
       data: components['schemas']['AdminTipMessage'][];
       nextCursor: string | null;
     };
+    /** @enum {string} */
+    ImportKind: 'products' | 'customers';
+    /**
+     * @description Only picks a column preset. `other` = detect from the header words.
+     * @enum {string}
+     */
+    ImportSourceId: 'nexa_template' | 'selar' | 'gumroad' | 'patreon' | 'other';
+    ImportSource: {
+      id: components['schemas']['ImportSourceId'];
+      /** @example Gumroad */
+      name: string;
+      /** @description false until the preset is checked against a real export file. */
+      confirmed: boolean;
+      /** @example Unconfirmed preset. Check the columns before you import. */
+      note: string | null;
+      help: {
+        title: string;
+        steps: string[];
+      };
+    };
+    ImportSourcePage: {
+      data: components['schemas']['ImportSource'][];
+      nextCursor: string | null;
+    };
+    ImportFileLink: {
+      /** @example nexa-products-template.csv */
+      fileName: string;
+      /** Format: uri */
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    /** @enum {string} */
+    ImportConsentPurpose: 'customer_upload' | 'customer_email';
+    ImportConsentText: {
+      purpose: components['schemas']['ImportConsentPurpose'];
+      /** @example 2026-12-17.draft */
+      version: string;
+      /** @description true until the lawyer approves the words. */
+      draft: boolean;
+      title: string;
+      paragraphs: string[];
+      /** @example I confirm these people agreed to hear from me, and I may share their details with Nexa. */
+      confirmLabel: string;
+      /** @enum {string} */
+      lawfulBasis: 'consent' | 'legitimate_interest';
+    };
+    ImportConsentRequest: {
+      purpose: components['schemas']['ImportConsentPurpose'];
+      textVersion: string;
+      /** @enum {boolean} */
+      confirmed: true;
+      /** @description Required for `customer_email`. */
+      importId?: string | null;
+    };
+    ImportConsent: {
+      id: string;
+      purpose: components['schemas']['ImportConsentPurpose'];
+      textVersion: string;
+      /** @enum {string} */
+      lawfulBasis: 'consent' | 'legitimate_interest';
+      /** Format: date-time */
+      recordedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      importId: string | null;
+    };
+    ImportUploadRequest: {
+      kind: components['schemas']['ImportKind'];
+      fileName: string;
+      /**
+       * @description As the phone reports it; the server checks the file itself too.
+       * @example text/csv
+       */
+      contentType: string;
+      sizeBytes: number;
+      /** @description A `customer_upload` consent (customers only). */
+      consentId?: string | null;
+    };
+    ImportStartRequest: {
+      kind: components['schemas']['ImportKind'];
+      uploadId: string;
+      source?: components['schemas']['ImportSourceId'] | null;
+      consentId?: string | null;
+    };
+    /** @enum {string} */
+    ImportStatus: 'ready_for_review' | 'running' | 'completed' | 'cancelled' | 'failed';
+    /**
+     * @description Before confirm these are what will happen; after, what happened.
+     * @enum {string}
+     */
+    ImportOutcome: 'imported' | 'needs_attention' | 'skipped';
+    ImportCounts: {
+      rows: number;
+      /** @description Products imported without anything to look at (needs attention not included). */
+      imported: number;
+      needsAttention: number;
+      skipped: number;
+    };
+    ImportProgress: {
+      done: number;
+      total: number;
+      percent: number;
+    };
+    Import: {
+      id: string;
+      kind: components['schemas']['ImportKind'];
+      status: components['schemas']['ImportStatus'];
+      source: components['schemas']['ImportSourceId'] | null;
+      fileName: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      finishedAt: string | null;
+      progress: components['schemas']['ImportProgress'] | null;
+      counts: components['schemas']['ImportCounts'];
+      /**
+       * @description The server's one-line result, e.g. "47 drafts, 3 skipped".
+       * @example 47 drafts, 3 skipped
+       */
+      summary: string;
+      canCancel: boolean;
+      canConfirm: boolean;
+      version: number;
+      /** @description Products only, once drafts exist. */
+      todo: components['schemas']['ImportTodoTotals'] | null;
+      /** @description Customers only. */
+      inviteStatus: components['schemas']['ImportInviteStatus'] | null;
+    };
+    ImportPage: {
+      data: components['schemas']['Import'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description Nexa fields a column can fill. Products: title, description, price, currency, category,
+     *     type, cover_image_url, tags. Customers: name, email, phone.
+     * @enum {string}
+     */
+    ImportField:
+      | 'title'
+      | 'description'
+      | 'price'
+      | 'currency'
+      | 'category'
+      | 'type'
+      | 'cover_image_url'
+      | 'tags'
+      | 'name'
+      | 'email'
+      | 'phone';
+    ImportFieldDef: {
+      field: components['schemas']['ImportField'];
+      label: string;
+      required: boolean;
+      help: string | null;
+    };
+    ImportColumn: {
+      /** @description The column's header as written in the file (unique within a file). */
+      header: string;
+      /** @description Up to 3 values from the first rows, as written. */
+      samples: string[];
+    };
+    ImportFieldMapping: {
+      field: components['schemas']['ImportField'];
+      /** @description A header from `columns`, or null for "not in my file". */
+      column: string | null;
+    };
+    ImportCategoryMapping: {
+      /** @description The category as written in the file. */
+      value: string;
+      rows: number;
+      categorySlug: string | null;
+      categoryName: string | null;
+      /** @description Matches a prohibited category; its rows will be skipped. */
+      prohibited: boolean;
+      /** @example Not allowed on Nexa. These rows will be skipped. */
+      note: string | null;
+    };
+    ImportCategoryChoice: {
+      slug: string;
+      name: string;
+    };
+    /** @description The price as the file had it. Never converted silently. */
+    ImportOriginalPrice: {
+      /** @example $12.99 */
+      text: string;
+      /**
+       * @description ISO 4217.
+       * @example USD
+       */
+      currency: string;
+      /**
+       * @description In the currency's minor unit (cents, kobo); null if unreadable.
+       * @example 1299
+       */
+      amountMinor: number | null;
+    };
+    /** @description Shown, never applied by itself. The seller sets the naira price. `label` is shown with it. */
+    ImportSuggestedPrice: {
+      price: components['schemas']['Money'];
+      /** @example Suggested from a recent rate. Check it. */
+      label: string;
+    };
+    ImportReason: {
+      /**
+       * @description Skipped: MISSING_TITLE, PRICE_BELOW_MINIMUM, PRICE_UNREADABLE, PROHIBITED_CATEGORY,
+       *     UNSUPPORTED_TYPE, MEMBERSHIPS_UNAVAILABLE, DUPLICATE, INVALID_URL, EMPTY_ROW,
+       *     INVALID_EMAIL, DUPLICATE_EMAIL. Needs attention: NO_NAIRA_PRICE, KEYWORD_FLAGGED,
+       *     NO_CATEGORY_MATCH, COVER_NOT_FETCHED, UPDATED_DRAFT. Unknown codes: show `message`.
+       * @example PRICE_BELOW_MINIMUM
+       */
+      code: string;
+      /** @example The price is below ₦100. */
+      message: string;
+    };
+    ImportPreviewRow: {
+      /** @description The row in the file (header is row 1). */
+      rowNumber: number;
+      title: string | null;
+      /**
+       * @description The server's naira price text, or null if none yet.
+       * @example ₦5,000
+       */
+      priceText: string | null;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      categoryName: string | null;
+      typeName: string | null;
+      outcome: components['schemas']['ImportOutcome'];
+      reasons: components['schemas']['ImportReason'][];
+    };
+    ImportPreview: {
+      importId: string;
+      kind: components['schemas']['ImportKind'];
+      version: number;
+      /** @description What the server found in the file, to show as facts. */
+      detected: {
+        /** @example UTF-8 */
+        encoding: string;
+        /** @enum {string} */
+        separator: 'comma' | 'semicolon' | 'tab';
+        rows: number;
+      };
+      columns: components['schemas']['ImportColumn'][];
+      fields: components['schemas']['ImportFieldDef'][];
+      mapping: components['schemas']['ImportFieldMapping'][];
+      /** @description Products only. One entry per category value in the file. */
+      categories: components['schemas']['ImportCategoryMapping'][];
+      categoryChoices: components['schemas']['ImportCategoryChoice'][];
+      /** @description The first rows as they'll look (up to 3). */
+      sample: components['schemas']['ImportPreviewRow'][];
+      counts: components['schemas']['ImportCounts'];
+    };
+    ImportMappingUpdate: {
+      mapping: components['schemas']['ImportFieldMapping'][];
+      categories?: {
+        value: string;
+        categorySlug: string | null;
+      }[];
+      expectedVersion: number;
+    };
+    ImportVersionRequest: {
+      expectedVersion: number;
+    };
+    /** @description Customers only, seller's own import. Never shown to anyone else. */
+    ImportContact: {
+      name: string | null;
+      email: string | null;
+      phone: string | null;
+    };
+    /** @enum {string} */
+    ImportEditorStep: 'details' | 'content' | 'cover' | 'publish';
+    ImportRow: {
+      rowNumber: number;
+      outcome: components['schemas']['ImportOutcome'];
+      title: string | null;
+      reasons: components['schemas']['ImportReason'][];
+      productId: string | null;
+      /** @description Where the fix button goes; null when there's nothing to fix in Nexa. */
+      fix: {
+        /** @example Set naira price */
+        label: string;
+        step: components['schemas']['ImportEditorStep'];
+      } | null;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      contact: components['schemas']['ImportContact'] | null;
+    };
+    ImportRowPage: {
+      data: components['schemas']['ImportRow'][];
+      nextCursor: string | null;
+    };
+    ImportMissing: {
+      /** @enum {string} */
+      code: 'naira_price' | 'file' | 'cover' | 'rights_declaration' | 'flagged_text' | 'category';
+      /** @example Set the naira price */
+      label: string;
+      step: components['schemas']['ImportEditorStep'];
+    };
+    ImportTodoTotals: {
+      ready: number;
+      total: number;
+      published: number;
+      /** @example 12 of 47 ready to publish */
+      progressLabel: string;
+    };
+    ImportTodoItem: {
+      productId: string;
+      title: string;
+      coverUrl: string | null;
+      /** @description The product's state (draft, in_review, live, …). */
+      state: string;
+      price: components['schemas']['Money'] | null;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      suggestedPrice: components['schemas']['ImportSuggestedPrice'] | null;
+      categoryName: string | null;
+      missing: components['schemas']['ImportMissing'][];
+      ready: boolean;
+    };
+    ImportTodoPage: {
+      data: components['schemas']['ImportTodoItem'][];
+      nextCursor: string | null;
+      totals: components['schemas']['ImportTodoTotals'];
+    };
+    /** @description Exactly one of `price` or `categorySlug`. */
+    ImportBulkUpdate: {
+      productIds: string[];
+      price?: components['schemas']['Money'];
+      categorySlug?: string;
+    };
+    ImportPublishRequest: {
+      productIds: string[];
+    };
+    ImportItemResult: {
+      productId: string;
+      title: string;
+      /** @enum {string} */
+      outcome: 'updated' | 'published' | 'in_review' | 'refused';
+      /** @description The publish/edit error code when refused (PRICE_TOO_LOW, PROHIBITED_CATEGORY, …). */
+      code: string | null;
+      message: string;
+    };
+    ImportItemResults: {
+      results: components['schemas']['ImportItemResult'][];
+      /** @example 3 published, 1 sent for review, 1 needs a naira price */
+      summary: string;
+      totals: components['schemas']['ImportTodoTotals'];
+    };
+    /** @enum {string} */
+    ImportInviteStatus: 'not_sent' | 'sending' | 'sent';
+    ImportInvite: {
+      importId: string;
+      status: components['schemas']['ImportInviteStatus'];
+      /** @description Customers with an email who haven't unsubscribed from this store. */
+      recipients: number;
+      /** @example Adaeze Prints (via Nexa) */
+      from: string;
+      subject: string;
+      paragraphs: string[];
+      /** @description Always in the email. */
+      unsubscribeLine: string;
+      result: {
+        sent: number;
+        bounced: number;
+        unsubscribed: number;
+        /** Format: date-time */
+        sentAt: string;
+      } | null;
+    };
+    ImportInviteSend: {
+      consentId: string;
+      expectedRecipients: number;
+    };
+    UnsubscribeResult: {
+      storeName: string;
+      message: string;
+    };
+    /** @description R2 (proposed). On a draft made by an import. */
+    ImportedProductInfo: {
+      importId: string;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      suggestedPrice: components['schemas']['ImportSuggestedPrice'] | null;
+    };
+    AdminImport: {
+      id: string;
+      store: {
+        id: string;
+        name: string;
+        handle: string;
+      };
+      kind: components['schemas']['ImportKind'];
+      status: components['schemas']['ImportStatus'];
+      counts: components['schemas']['ImportCounts'];
+      /** @description Rows the job could not process (system errors, not skips). */
+      failures: number;
+      summary: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      finishedAt: string | null;
+      version: number;
+      canCancel: boolean;
+    };
+    AdminImportPage: {
+      data: components['schemas']['AdminImport'][];
+      nextCursor: string | null;
+    };
+    AdminImportDetail: components['schemas']['AdminImport'] & {
+      fileName: string;
+      source: components['schemas']['ImportSourceId'] | null;
+      progress: components['schemas']['ImportProgress'] | null;
+      /** @description How many rows had each reason (no row contents). */
+      reasons: {
+        code: string;
+        message: string;
+        rows: number;
+      }[];
+    };
   };
   responses: {
+    /** @description An import the server refused (R2, proposed) */
+    ImportProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description A tip or tip setting the server refused (R1, proposed) */
     TipProblem: {
       headers: {
@@ -8588,6 +9490,7 @@ export interface components {
     };
   };
   parameters: {
+    ImportId: string;
     AdminCursor: string;
     AdminLimit: number;
     AdminUserId: string;
@@ -15907,6 +16810,629 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminTipMessage'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  listImportSources: {
+    parameters: {
+      query: {
+        kind: components['schemas']['ImportKind'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The sources, in the order to show them */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportSourcePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  getImportTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components['schemas']['ImportKind'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportFileLink'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  getImportConsentText: {
+    parameters: {
+      query: {
+        purpose: components['schemas']['ImportConsentPurpose'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The text */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportConsentText'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  recordImportConsent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportConsentRequest'];
+      };
+    };
+    responses: {
+      /** @description The recorded consent */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportConsent'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  requestImportUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportUploadRequest'];
+      };
+    };
+    responses: {
+      /** @description The upload ticket */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UploadTicket'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  listImports: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of imports */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  startImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportStartRequest'];
+      };
+    };
+    responses: {
+      /** @description The import, ready for review */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  getImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getImportPreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportPreview'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  saveImportMapping: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportMappingUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportPreview'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  confirmImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description The running import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  cancelImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cancelled import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  listImportRows: {
+    parameters: {
+      query?: {
+        outcome?: components['schemas']['ImportOutcome'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of rows, in file order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportRowPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  createImportReportLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The link (valid 10 minutes) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportFileLink'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  getImportTodo: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of drafts plus the totals */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportTodoPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  bulkUpdateImportDrafts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportBulkUpdate'];
+      };
+    };
+    responses: {
+      /** @description One result per draft */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportItemResults'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  publishImportDrafts: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportPublishRequest'];
+      };
+    };
+    responses: {
+      /** @description One result per draft */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportItemResults'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getImportInvite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Preview and result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportInvite'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  sendImportInvite: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportInviteSend'];
+      };
+    };
+    responses: {
+      /** @description The result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportInvite'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  unsubscribeImportInvites: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Unsubscribed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnsubscribeResult'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListImports: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['ImportStatus'];
+        kind?: components['schemas']['ImportKind'];
+        /** @description Store name or handle. */
+        q?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminImportPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminImportDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminCancelImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The cancelled import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminImportDetail'];
         };
       };
       400: components['responses']['AdminReasonRequired'];

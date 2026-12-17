@@ -16,6 +16,12 @@ export const defaultFlags = {
   payWhatYouWant: false,
   /** Bundles (R1): bundle builder, bundle pages, library grouping, "Also in this bundle". */
   bundles: false,
+  /** Imports (R2): move listings from another platform by CSV; imported rows land as drafts. */
+  imports: false,
+  /** Import customers (R2): a customer list by CSV, after the consent step (needs `imports`). */
+  importCustomers: false,
+  /** Invite imported customers (R2): one email in the seller's name (needs `importCustomers`). */
+  importInvites: false,
   /** Memberships (R3): broadcast channels in Messages, renewal and drop notifications. */
   memberships: false,
   /** Referrals (R8): referral earning notifications. */

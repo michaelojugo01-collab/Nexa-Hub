@@ -565,13 +565,32 @@ export class MockNotificationServer {
       // Onboarding nudges (proposed): day 1 and day 3 for a waiting draft, day 2 with no store.
       case 'draft_waiting':
         return e.count && e.count > 1
-          ? { title: 'Your store is one step from selling', body: 'Publish your draft and share your link.' }
+          ? {
+              title: 'Your store is one step from selling',
+              body: 'Publish your draft and share your link.',
+            }
           : {
               title: 'Your draft is almost ready',
               body: `Finish “${e.productTitle ?? 'your product'}” in a minute.`,
             };
       case 'setup_left':
-        return { title: `${e.detail ?? 'A few'} steps left`, body: 'Finish setting up your store.' };
+        return {
+          title: `${e.detail ?? 'A few'} steps left`,
+          body: 'Finish setting up your store.',
+        };
+      // R2 (proposed): `detail` is the import's server summary ("47 drafts, 3 skipped").
+      case 'import_finished':
+        return {
+          title: 'Your import is ready',
+          body: e.detail
+            ? `${e.detail}. Finish your products to publish them.`
+            : 'Finish your products to publish them.',
+        };
+      case 'import_failed':
+        return {
+          title: 'Your import didn’t finish',
+          body: 'Open it to see what happened and try again.',
+        };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
         if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
@@ -949,6 +968,11 @@ export class MockNotificationServer {
       },
       draft_waiting: { target: { type: 'setup', id: null }, productTitle: 'Adire pattern pack' },
       setup_left: { target: { type: 'setup', id: null }, detail: '2' },
+      import_finished: {
+        target: { type: 'import', id: 'imp_dev' },
+        detail: '47 drafts, 3 skipped',
+      },
+      import_failed: { target: { type: 'import', id: 'imp_dev' } },
     };
     return this.publish({ event, userId, ...sample[event] });
   }

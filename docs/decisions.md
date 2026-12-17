@@ -2,6 +2,64 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-17 — R2: moving from another platform, CSV only (contract)
+
+Owner's brief and approval, 2026-12-17. Built dark behind `imports` (off), with sub-flags
+`importCustomers` and `importInvites` (both off). Endpoints are all **proposed** (tag Imports;
+the spec only names "imports" as an endpoint group).
+
+- **Scope: CSV import only.** No connections to other platforms' APIs, no OAuth, no sign-in to
+  other services, no file transfer from them. "Where is this file from?" only picks a column
+  preset. Selar, Gumroad and Patreon presets are **unconfirmed** (`confirmed: false`, labelled in
+  the app) until the owner supplies real export files; the Nexa template and detection always
+  work. Would change: confirmed exports, then the spec's adapters (one per platform) behind the
+  same interface.
+- **Honest wording**: "Your listings in about a minute. Files you re-upload." Product files can't
+  come across in a CSV; nothing promises a whole store in 60 seconds (spec R2 "Watch out for").
+- **Always drafts**: every imported product lands as a draft and goes through the normal F4
+  publish checks (prohibited category refused, screening words → review, rights declaration,
+  asset ready, naira price ≥ ₦100), including "Publish selected" on the to-do list.
+- **Money**: prices are parsed by the server only ("₦5,000", "N5,000", "5000", "$12.99", …). A
+  non-naira price is never converted silently: the draft keeps `imported.originalPrice` and has
+  no naira price until the seller sets one; the server may add a `suggestedPrice` labelled
+  "Suggested from a recent rate. Check it." (fixed rates in the mock, never applied by itself).
+- **Customers (NDPA)**: the seller confirms explicitly (versioned text, DRAFT until the lawyer
+  approves, lawful basis recorded) before any customer CSV is uploaded, and again before invites
+  are sent (`POST /v1/imports/consents`, single use, 30 minutes). Invites go in the seller's name
+  with an unsubscribe line, always. Contact details are visible only to that seller (admins see
+  counts, never contacts).
+- **Endpoints (proposed)**: sources (presets + help), templates, consent text and consents,
+  pre-signed CSV upload, start, get, preview, mapping, confirm, cancel, rows (preview before
+  confirm, report after), report link (10 minutes), to-do list, bulk price/category, publish
+  selected, invite (preview, send, result), public unsubscribe; admin list, detail, cancel
+  (`imports.view`, `imports.cancel`; support and super-admin). `OwnProduct.imported` on imported
+  drafts. Error codes: FILE_NOT_CSV, FILE_TOO_LARGE, TOO_MANY_ROWS, ENCODING_UNSUPPORTED,
+  REQUIRED_COLUMN_MISSING, IMPORTS_DISABLED, IMPORT_IN_PROGRESS, CONSENT_REQUIRED.
+- **Notifications**: `import_finished` ("Your import is ready: 47 drafts, 3 skipped") and
+  `import_failed` (push + in-app, module R2, flag `imports`); target type `import`.
+
+Approved defaults (owner, 2026-12-17; not final until the backend):
+
+1. **Duplicates on re-import**: a row matching one of the seller's live products (same title,
+   ignoring case and spaces) is skipped ("Already in your store"); one matching a draft from an
+   earlier import updates that draft ("Updated the draft from your last import"); a second copy
+   is never created.
+2. **Cover images**: the server fetches public https image URLs (images only, 5 MB, no private
+   addresses); a failure is "needs attention: add a cover". The app never fetches them.
+3. **Past customers** get nothing automatic on Nexa: no access to products, only the optional
+   invite email.
+4. **Unused customer data** is deleted 90 days after the import; the seller can delete it any
+   time.
+5. **Membership-tier rows** are skipped ("Memberships aren't available yet") while R3 is off.
+6. **Limits**: 500 product rows and 5,000 customer rows per file, 5 MB, one open import per
+   kind per seller.
+7. **Suggested naira price**: allowed, clearly labelled, never applied by itself; the app never
+   calculates it.
+8. **Unsubscribe**: a mock endpoint only; the public page waits for the email provider.
+
+`importInvites` should stay **off at first launch** (no email provider; the consent text is a
+draft).
+
 ## 2026-12-11 — R1 merged with Onboarding: one guidance system
 
 Onboarding Phase 4 (on the default branch) and R1 both added announcements, explainers and a

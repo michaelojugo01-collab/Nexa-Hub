@@ -177,7 +177,7 @@ export type CatalogueEntry = {
   locked: NotificationChannel[];
   module: string;
   /** Release modules: hidden until this feature flag is on. */
-  flag?: 'tips' | 'referrals' | 'memberships' | 'reviews' | 'earnerLevels';
+  flag?: 'tips' | 'referrals' | 'memberships' | 'reviews' | 'earnerLevels' | 'imports';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
@@ -233,6 +233,20 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.
   draft_waiting: { category: 'updates', channels: ['push', 'in_app'], locked: [], module: 'ONBOARDING' },
   setup_left: { category: 'updates', channels: ['in_app'], locked: [], module: 'ONBOARDING' },
+  import_finished: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R2',
+    flag: 'imports',
+  },
+  import_failed: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R2',
+    flag: 'imports',
+  },
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [

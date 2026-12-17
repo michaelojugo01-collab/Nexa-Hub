@@ -237,6 +237,26 @@ export const FLAG_CATALOGUE: {
     module: 'R1',
   },
   {
+    key: 'imports',
+    name: 'Imports',
+    description:
+      'Sellers move their listings from another platform by CSV; every row lands as a draft.',
+    module: 'R2',
+  },
+  {
+    key: 'importCustomers',
+    name: 'Import customers',
+    description: 'Sellers import a customer list by CSV, after confirming consent (needs Imports).',
+    module: 'R2',
+  },
+  {
+    key: 'importInvites',
+    name: 'Invite imported customers',
+    description:
+      'One invite email in the seller’s name with an unsubscribe link (needs Import customers). Keep off at launch.',
+    module: 'R2',
+  },
+  {
     key: 'memberships',
     name: 'Memberships',
     description: 'Broadcast channels, renewal and drop notifications.',
