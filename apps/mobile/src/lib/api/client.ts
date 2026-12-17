@@ -62,6 +62,8 @@ const backend =
             (useMockControl.getState().fastTransfers ? 15 : config.mockTransferConfirmSec) * 1000,
         },
         flagOn: (flag) => readFlag(flag),
+        // R2: an import job takes a few seconds so its progress shows (tests: at once).
+        importJobMs: process.env.NODE_ENV === 'test' ? 0 : config.mockDelayMs * 10,
       })
     : null;
 
@@ -94,6 +96,8 @@ export const mockCompliance = backend?.compliance ?? null;
 /** R1 mocks (tips, bundles), for tests and Dev settings. */
 export const mockTips = backend?.tips ?? null;
 export const mockBundles = backend?.bundles ?? null;
+/** R2 imports by CSV: the app's mock uploader hands it the file's bytes. */
+export const mockImports = backend?.imports ?? null;
 /** Onboarding (proposed): guidance state and the lifecycle nudges (Dev settings). */
 export const mockOnboarding = backend?.onboarding ?? null;
 

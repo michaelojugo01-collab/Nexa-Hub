@@ -141,4 +141,16 @@ export const queryKeys = {
   myBundles: ['bundles', 'mine'] as const,
   ownBundle: (id: string) => ['bundles', 'mine', 'one', id] as const,
   bundleCandidates: (q: string) => ['bundles', 'candidates', q] as const,
+  /** R2 imports. Prefix ['imports'] refreshes every import read. */
+  imports: ['imports'] as const,
+  importList: ['imports', 'list'] as const,
+  importSources: (kind: string) => ['imports', 'sources', kind] as const,
+  importOne: (id: string) => ['imports', 'one', id] as const,
+  importPreview: (id: string) => ['imports', 'one', id, 'preview'] as const,
+  importAllRows: (id: string) => ['imports', 'one', id, 'rows'] as const,
+  importRows: (id: string, outcome: string | null) =>
+    ['imports', 'one', id, 'rows', outcome] as const,
+  importTodo: (id: string) => ['imports', 'one', id, 'todo'] as const,
+  importInvite: (id: string) => ['imports', 'one', id, 'invite'] as const,
+  importConsentText: (purpose: string) => ['imports', 'consent-text', purpose] as const,
 };
