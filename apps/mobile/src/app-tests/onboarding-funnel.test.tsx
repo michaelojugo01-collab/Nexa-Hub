@@ -48,7 +48,6 @@ describe('onboarding funnel events (Phase 5)', () => {
 
     expect(steps()).toEqual(['welcome', 'phone', 'code', 'terms', 'intent', 'name', 'interests']);
     const entries = useFunnelLog.getState().entries;
-    const names = entries.map((e) => e.event);
     // The account is verified after the terms and before the intent question.
     const at = (event: string, step?: string) =>
       entries.findIndex((e) => e.event === event && (!step || e.props.step === step));

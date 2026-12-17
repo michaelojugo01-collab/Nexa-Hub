@@ -156,6 +156,17 @@ export class MockOnboardingServer {
     await this.options.persistence.clear();
   }
 
+  /**
+   * Dev settings (Phase 5): this person's onboarding starts over, as if new: no intent, no
+   * answers, every card, tip and sheet shows again, nudges can be sent again. Checklist ticks
+   * stay: they come from real store, product and payout state.
+   */
+  async resetUser(userId: string) {
+    await this.ensureLoaded();
+    this.db.users[userId] = blank();
+    await this.persist();
+  }
+
   private stateOf(userId: string) {
     return (this.db.users[userId] ??= blank());
   }

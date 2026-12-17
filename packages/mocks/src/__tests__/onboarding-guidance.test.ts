@@ -93,6 +93,20 @@ describe('explainers, guides, trust sheet and tips (proposed)', () => {
     const replayed = await me.updateOnboarding({ restore: ['tip:search-filters'] });
     expect(replayed.dismissed).not.toContain('tip:search-filters');
   });
+
+  it('Dev settings can start one person’s onboarding over (Phase 5); others keep theirs', async () => {
+    const { backend, user } = setup();
+    const chidi = await user('+2348055550000');
+    const adaeze = await user('+2348031234567');
+    const before = await chidi.getOnboarding();
+    expect(before.intent).toBe('buy');
+
+    await backend.onboarding.resetUser('usr_chidi');
+    const after = await chidi.getOnboarding();
+    expect(after).toMatchObject({ intent: null, dismissed: [], seen: [], referralCode: null });
+    expect(after.answers).toEqual({ firstProductType: null, category: null });
+    expect((await adaeze.getOnboarding()).dismissed).toContain('card:welcome');
+  });
 });
 
 describe('coming back (proposed)', () => {
