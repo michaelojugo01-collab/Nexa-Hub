@@ -55,6 +55,11 @@ review before merging; the prohibited categories and screening words are placeho
 **R1 (tips, pay what you want, bundles) built dark** behind `tips`, `payWhatYouWant`,
 `bundles` (app, web, admin, mock; `docs/decisions.md` 2026-12-11, screenshots `docs/screenshots/r1/`);
 **awaiting the owner's money review** before merging.
+**R2 (moving from another platform, CSV only) built dark** behind `imports`, `importCustomers`,
+`importInvites` (app, mock, admin Imports section; `docs/decisions.md` 2026-12-17, screenshots
+`docs/screenshots/r2/`); prices are never converted silently (the seller sets the naira price);
+customer emails need consent twice; **awaiting the owner's review** (money: suggested prices
+and bulk price; NDPA: consent text is a draft) before merging.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

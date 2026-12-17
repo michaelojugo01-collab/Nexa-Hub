@@ -159,6 +159,18 @@ in the library as one group. As **Adaeze**: Store → Tips (switch on, thank-you
 `/bundle/adaezeprints/fashion-business-kit`. Admin: Moderation → Reported tip messages; Ledger →
 kind Tip. Screenshots: `docs/screenshots/r1/`.
 
+**Moving from another platform (R2) with mocks:** off by default. In Dev settings → Imports
+switch on `imports` (and `importCustomers`, `importInvites` for the customer path). Sample CSVs
+are the mock fixtures (`packages/mocks/src/imports/fixtures.ts`): save one as a `.csv` file. As
+**Amaka** (`0807 777 0000`): Store → Move from another platform → Import products, choose the
+file, check the matches and categories, Import. The report shows Imported / To fix / Skipped
+with fix buttons and Download report; Finish your products lets you set one price or category
+for many and Publish selected (each draft still needs its file). Import customers asks for
+consent first; the invite shows the email, asks again and records what it would send (no real
+email; Dev settings → "Invite emails sent"). "Slow job (60 s)" shows the running screen and
+Cancel. Admin (support `bisi@nexahub.ng`): Imports → open `imp_fx_stuck` → Cancel import.
+Screenshots: `docs/screenshots/r2/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller

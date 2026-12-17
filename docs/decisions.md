@@ -2,6 +2,41 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-17 — R2 front ends: app import flow, customers, invite, admin
+
+Built dark against the mocks (steps 3–6). With every R2 flag off the app, the Store tab, the
+fast path and the checklist look exactly as before. Screenshots: `docs/screenshots/r2/`.
+
+- **App flow** (`features/imports`, routes under `/seller/imports`): start → upload (pre-signed
+  PUT; the app never parses the file) → match columns and categories (first rows from the
+  server) → the server's counts → run (poll every second; leave or cancel) → report. Every
+  count, reason, summary, outcome and price text is the server's.
+- **Report tabs** are labelled "Imported / To fix / Skipped": "Needs attention" did not fit a
+  third of a 360 dp screen. The row badges still say "Needs attention". _Copy for the owner._
+- **Finish your products** (`/seller/imports/[id]/finish`): the server's "X of Y ready to
+  publish", what each draft misses (each opens the F4 editor at the server's step), select
+  drafts, one price or category for many (`drafts/bulk`), Publish selected (`publish`, one
+  idempotency key per tap) through the normal F4 checks. A suggested naira price is applied
+  only when the seller taps "Use ₦…" (D7). The typed bulk price is read into kobo with
+  `parseNairaToKobo` (the seller's input, as in the editor); the server checks the minimum.
+- **Customers**: consent (the server's versioned words, DRAFT banner) comes first; asking for a
+  customer upload without a consent goes to the consent screen. The report shows the seller's
+  own list ("Only you can see this list") and Delete this customer list (confirm sheet).
+- **Invite** (`/seller/imports/[id]/invite`, `importInvites`): the server's preview (sender
+  "<Store> (via Nexa)", subject, body, unsubscribe line, recipient count) → a second consent in
+  a sheet → send with `expectedRecipients` (the count the seller saw) → the server's result.
+  It can be sent once; nothing is sent by the mock.
+- **Entry points** (only while `imports` is on): Store tab card "Move from another platform";
+  "Moving from another platform? Import a CSV" on the fast path's first screen, **for sellers
+  who already have a store** (an import needs a store; a buyer starting the fast path makes
+  the store first); optional checklist item `import_products` (contract enum + mock, done once
+  a product import finishes, never counted in progress); notification target `import` opens
+  the report.
+- **Admin** (`/imports`, support and super-admin): list (status, kind, store or id in the URL),
+  detail with counts and reason counts only, Cancel import through `ReasonDialog`
+  (expectedVersion, audited `import.cancel`). The panel stays light only.
+- Dev settings → Imports (R2): the three flags, a slow job (60 s) and what the mock "sent".
+
 ## 2026-12-17 — R2: moving from another platform, CSV only (contract)
 
 Owner's brief and approval, 2026-12-17. Built dark behind `imports` (off), with sub-flags
@@ -196,6 +231,7 @@ Defaults (not final; owner to decide):
 12. **Guidance**: one announcement card per flag (sellers only, dismissible), optional seller
     checklist items ("Add a tip button", "Try pay what you want", "Make your first bundle")
     only while the flag is on, explainers with server-worked examples.
+
 ## 2026-12-11 — Onboarding Phase 4: buyer trust, tips and help
 
 Built (awaiting the owner's review). All endpoints are **proposed** (`x-status: proposed`):
