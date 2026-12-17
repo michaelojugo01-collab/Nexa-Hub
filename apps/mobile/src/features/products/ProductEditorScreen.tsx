@@ -27,6 +27,7 @@ import {
 } from '@/components';
 import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
+import { track } from '@/lib/analytics';
 import { useFeatureFlag } from '@/lib/flags';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
@@ -168,6 +169,7 @@ function Editor({
       {
         onSuccess: (published) => {
           clearLocalDraft(product.id);
+          track('product_published', { productId: published.id, inLaunch });
           router.replace({
             pathname: '/seller/products/[id]/published',
             params: inLaunch ? { id: published.id, launch: '1' } : { id: published.id },

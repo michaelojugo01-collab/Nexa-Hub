@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { AccentText, AccentWordmark, Button, Text } from '@/components';
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { useAuthStore, type SignOutReason } from '@/stores/auth-store';
 import { guestCopy } from '@/features/guest/copy';
 import { useGuestStore } from '@/features/guest/guest-store';
@@ -18,6 +19,7 @@ const signOutMessages: Partial<Record<SignOutReason, string>> = {
 };
 
 export function WelcomeScreen() {
+  useFunnelStep('welcome');
   const reason = useAuthStore((s) => s.lastSignOutReason);
   const notice = reason ? signOutMessages[reason] : undefined;
 

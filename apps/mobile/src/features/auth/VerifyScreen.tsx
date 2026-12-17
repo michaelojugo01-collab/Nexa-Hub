@@ -4,7 +4,9 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { Button, Text } from '@/components';
+import { track } from '@/lib/analytics';
 import { publicApi } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
@@ -27,6 +29,7 @@ const channelLabel: Record<OtpChannel, string> = {
 };
 
 export function VerifyScreen() {
+  useFunnelStep('code');
   const destination = useSignInStore((s) => s.destination);
   const challenge = useSignInStore((s) => s.challenge);
   if (!challenge || !destination) return <Redirect href="/phone" />;
@@ -61,6 +64,7 @@ function VerifyForm() {
       setAccepted(true);
       if (!m.reduced) await new Promise((resolve) => setTimeout(resolve, SUCCESS_FLASH_MS));
       resetFlow();
+      track('account_verified', { newAccount: false });
       await startSession(session); // route guards move to onboarding or Home
     },
     onError: (error, value) => {

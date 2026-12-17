@@ -1,6 +1,7 @@
 import type { EventSource } from '@nexa/api-contract';
 
 import { config } from '@/lib/config';
+import { noteFunnelEvent } from '@/lib/events/funnel-log';
 import { enqueueEvent, type QueuedEvent } from '@/lib/events/queue';
 
 /**
@@ -41,7 +42,38 @@ export type AnalyticsEvent =
   | { event: 'content_opened'; props: { productId: string } }
   | { event: 'share_tapped'; props: { productId: string | null; storeId: string | null } }
   | { event: 'follow'; props: { storeId: string } }
-  | { event: 'unfollow'; props: { storeId: string } };
+  | { event: 'unfollow'; props: { storeId: string } }
+  // Onboarding Phase 5: the funnel, to time the targets (sign-up to a verified account under
+  // 90 s, seller sign-up to a first product under 5 min, a problem reported in 3 taps). Only
+  // step ids and times: the server works out durations; the app never judges a target.
+  | { event: 'onboarding_step_viewed'; props: { step: FunnelStep } }
+  | { event: 'account_verified'; props: { newAccount: boolean } }
+  | { event: 'onboarding_finished'; props: { next: 'launch' | 'home' } }
+  | { event: 'product_published'; props: { productId: string; inLaunch: boolean } }
+  | { event: 'explainer_opened'; props: { explainerId: string; screen: string } }
+  | { event: 'tip_shown'; props: { tipId: string; kind: string } }
+  | { event: 'tip_dismissed'; props: { tipId: string } }
+  | { event: 'report_problem_started'; props: { orderId: string; entry: ReportEntry } }
+  | { event: 'report_problem_sent'; props: { orderId: string; entry: ReportEntry } };
+
+/** The onboarding screens, in order (launch_* is the seller fast path, Steps 1–3). */
+export const FUNNEL_STEPS = [
+  'welcome',
+  'phone',
+  'code',
+  'terms',
+  'intent',
+  'name',
+  'interests',
+  'launch_pick',
+  'launch_1',
+  'launch_2',
+  'launch_3',
+] as const;
+export type FunnelStep = (typeof FUNNEL_STEPS)[number];
+
+/** Where "Report a problem" was opened from (to count taps per entry). */
+export type ReportEntry = 'order' | 'library_menu' | 'other';
 
 /** Filters as sent to the server (kobo for prices). */
 export type SearchFilterProps = {
@@ -111,6 +143,11 @@ export function track<K extends AnalyticsEvent['event']>(
     if (behaviour) enqueueEvent(behaviour);
   } catch {
     // Analytics must never break the app.
+  }
+  try {
+    noteFunnelEvent(event, props as Record<string, unknown>);
+  } catch {
+    // The dev log is best effort.
   }
   try {
     send(event, props);

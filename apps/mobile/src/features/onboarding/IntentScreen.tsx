@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Chip, Input } from '@/components';
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 
@@ -25,6 +26,7 @@ const copy = onboardingCopy.intent;
  * (referrals flag; a code from a ?ref= link is sent even while the flag is off, D3).
  */
 export function IntentScreen() {
+  useFunnelStep('intent');
   const studentFlag = useFeatureFlag('studentMarketplace');
   const referralsFlag = useFeatureFlag('referrals');
   const pendingCode = usePendingReferral((s) => s.code);

@@ -15,6 +15,7 @@ import {
 import Reanimated from 'react-native-reanimated';
 
 import { Text } from '@/components';
+import { track } from '@/lib/analytics';
 import { useMotion } from '@/lib/motion/use-motion';
 import {
   fillTipText,
@@ -106,6 +107,7 @@ export function GuidanceHost({ children }: { children: ReactNode }) {
         setRect(r);
       }
       useGuidance.getState().show(tip.id, visitId, now, true);
+      track('tip_shown', { tipId: tip.id, kind: tip.kind });
       return true;
     };
     let timer: ReturnType<typeof setInterval> | null = null;

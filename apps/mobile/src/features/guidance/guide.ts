@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { isSeller } from '@/features/profile/is-seller';
 import { useOnboarding } from '@/features/onboarding/use-onboarding';
+import { track } from '@/lib/analytics';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
@@ -83,6 +84,7 @@ export function useTipsData() {
 export function dismissTip(tipId: string) {
   const key = tipKey({ id: tipId });
   const g = useGuidance.getState();
+  track('tip_dismissed', { tipId });
   g.dismissLocal(key);
   if (g.active?.tipId === tipId) g.clearActive();
   queryClient.setQueryData<Onboarding>(queryKeys.onboarding, (o) =>

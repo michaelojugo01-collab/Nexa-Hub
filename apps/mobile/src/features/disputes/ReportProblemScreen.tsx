@@ -7,7 +7,7 @@ import {
 } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -25,6 +25,7 @@ import { orderLine } from '@/features/checkout/order-ui';
 import { useOrder } from '@/features/checkout/use-orders';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { ReportSheet } from '@/features/library/ReportSheet';
+import { track, type ReportEntry } from '@/lib/analytics';
 import { api } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { haptics } from '@/lib/haptics';
@@ -52,14 +53,24 @@ const REFUSALS: string[] = [
   RefundErrorCode.ORDER_NOT_ELIGIBLE,
 ];
 
+/** `?from=library` when opened from the Library item's ⋯ menu (Phase 5 shortcut). */
+export function reportEntry(from: string | undefined): ReportEntry {
+  if (from === 'library') return 'library_menu';
+  return from ? 'other' : 'order';
+}
+
 /**
  * /orders/[id]/report — Report a problem in three taps: Report (the order's button) → a
  * reason → Send. Details and photos are optional on the same screen. The server says whether
  * a refund can be asked for (and why not); the app never works that out.
  */
 export function ReportProblemScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const entry = reportEntry(from);
   const order = useOrder(id);
+  useEffect(() => {
+    if (id) track('report_problem_started', { orderId: id, entry });
+  }, [id, entry]);
   const [reason, setReason] = useState<RefundReason | null>(null);
   const [details, setDetails] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
@@ -76,6 +87,7 @@ export function ReportProblemScreen() {
         key.current,
       ),
     onSuccess: (d) => {
+      track('report_problem_sent', { orderId: id, entry });
       applyDispute(d);
       evidence.clear();
     },

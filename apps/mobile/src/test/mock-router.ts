@@ -11,6 +11,7 @@ export const Stack = { Screen: () => null };
 export const useNavigation = () => ({ dispatch: jest.fn() });
 export const useCanGoBack = () => false;
 export const usePreventRemove = jest.fn();
+export const useSegments = () => [] as string[];
 
 /**
  * Focus effects run on mount (the screen is focused); `blurFocusedScreens()` runs their cleanups

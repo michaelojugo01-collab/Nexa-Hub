@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Button, ErrorState, IconButton, Screen, Skeleton, Text } from '@/components';
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
@@ -42,6 +43,7 @@ async function hasStore() {
  * and the first product; buyers accept the seller agreement (F13 sheet) on the way.
  */
 export function LaunchStartScreen() {
+  useFunnelStep('launch_pick');
   const types = useProductTypes();
   const seller = useAuthStore((s) => isSeller(s.user));
   // R2: sellers with a store can bring their listings instead (needs the store first).

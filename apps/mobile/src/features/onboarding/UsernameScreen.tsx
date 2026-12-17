@@ -4,7 +4,9 @@ import { router } from 'expo-router';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { View } from 'react-native';
 
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { Button, Input } from '@/components';
+import { track } from '@/lib/analytics';
 import { api } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { nameUsernameSchema, type NameUsernameForm } from '@/lib/schemas';
@@ -27,6 +29,7 @@ import { useOnboarding } from './use-onboarding';
 
 /** Required step: a display name and a unique username (live check). */
 export function UsernameScreen() {
+  useFunnelStep('name');
   const user = useAuthStore((s) => s.user);
   const finishOnboarding = useAuthStore((s) => s.finishOnboarding);
   const intent = useOnboarding().data?.intent;
@@ -49,6 +52,7 @@ export function UsernameScreen() {
       }
       // Sellers: straight into the fast path, unless a guest action waits.
       if (!useReturnTo.getState().path) useReturnTo.getState().set('/seller/launch');
+      track('onboarding_finished', { next: 'launch' });
       finishOnboarding();
     },
     onError: (error) => {

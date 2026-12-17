@@ -4,7 +4,9 @@ import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { Button, Card, ListItem } from '@/components';
+import { track } from '@/lib/analytics';
 import { publicApi } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
@@ -24,6 +26,7 @@ import { appVersion } from './use-legal';
  * policy (with their versions). The box starts unticked; the versions sent are the ones shown.
  */
 export function AcceptTermsScreen() {
+  useFunnelStep('terms');
   const pending = useSignInStore((s) => s.pendingAcceptance);
   const challenge = useSignInStore((s) => s.challenge);
   if (!pending || !challenge) return <Redirect href="/phone" />;
@@ -49,6 +52,7 @@ function AcceptTermsForm() {
       }),
     onSuccess: async (session) => {
       resetFlow();
+      track('account_verified', { newAccount: true });
       await startSession(session); // route guards move to onboarding
     },
     onError: (error) => {
