@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 
 import { DEV_PEOPLE, devSwitchTo, newMockPhone } from './dev-sign-in';
+import { FunnelTimer, GuidanceQueue } from './OnboardingInsights';
 
 /** Onboarding screens a signed-in person can be sent back to (UI flow only, not access). */
 const ONBOARDING_JUMPS = [
@@ -129,7 +130,7 @@ export function OnboardingDevTools() {
         </View>
       </View>
 
-      <View className="gap-2 py-3">
+      <View className="gap-2 pt-3">
         <Text className="text-xs font-display text-text-muted">Switch person</Text>
         <View className="flex-row flex-wrap gap-2">
           {DEV_PEOPLE.map((p) => (
@@ -145,6 +146,11 @@ export function OnboardingDevTools() {
             />
           ))}
         </View>
+      </View>
+
+      <GuidanceQueue />
+      <View className="pb-3">
+        <FunnelTimer />
       </View>
     </Card>
   );
