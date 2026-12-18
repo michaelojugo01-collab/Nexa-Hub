@@ -74,8 +74,10 @@ welcome card), Phase 3 done (seller fast path `/seller/launch`, setup checklist)
 done (trust sheet, explainers, guidance tips, camera soft-ask, announcements, Help hub,
 nudges) and Phase 5 done (funnel events through `track()` and `lib/events/funnel-log.ts`,
 Dev settings → Onboarding: reset, jump, switch person, guidance queue, funnel timer; Library ⋯
-→ Report a problem via the proposed `LibraryItem.orderId`; `docs/screenshots/onboarding-p5/`),
-awaiting review**; still owed by the owner: timing the targets on a real phone.
+→ Report a problem via the proposed `LibraryItem.orderId`; `docs/screenshots/onboarding-p5/`)**.
+Phases 2–5 are on the default branch; **Phase 5 merged on the owner's word (2026-12-18)**; still
+owed by the owner: timing the targets on a real phone, and the Library menu copy ("Report a
+problem" / "Refund or help with this order").
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
 the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
