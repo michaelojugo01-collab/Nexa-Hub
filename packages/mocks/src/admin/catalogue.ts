@@ -225,12 +225,6 @@ export const FLAG_CATALOGUE: {
     module: 'R9',
   },
   {
-    key: 'subscriptionsTab',
-    name: 'Subscriptions',
-    description: 'Library Subscriptions tab.',
-    module: 'R3',
-  },
-  {
     key: 'tips',
     name: 'Tips',
     description: 'Tip button, Top Supporters, tips in earnings and analytics, tip notifications.',

@@ -1,4 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   CheckoutErrorCode,
   isApiError,
@@ -13,7 +12,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Button, ErrorState, PriceText, Sheet, Skeleton, Text } from '@/components';
 import { api } from '@/lib/api/client';
@@ -21,12 +20,12 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { useOnline } from '@/lib/use-online';
 import { useFeatureFlag } from '@/lib/flags';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { AmountPicker, type AmountChoice } from './AmountPicker';
+import { MethodChoice } from './MethodChoice';
 
 import { newIdempotencyKey } from './keys';
-import { methodWords, PAYMENT_METHODS } from './order-ui';
+import { PAYMENT_METHODS } from './order-ui';
 import { openCheckoutThenStatus, startPayment } from './pay';
 import { track } from '@/lib/analytics';
 
@@ -219,7 +218,6 @@ export function CheckoutPanel({
   priceLabel?: string;
   testID: string;
 }) {
-  const { colors } = useTheme();
   const online = useOnline();
   const [method, setMethod] = useState<PaymentMethod>('card');
   const payKey = useRef<string | null>(null);
@@ -321,35 +319,7 @@ export function CheckoutPanel({
           testID={`${testID}-change-amount`}
         />
       ) : null}
-      <View accessibilityRole="radiogroup" className="gap-2">
-        {PAYMENT_METHODS.map((m) => {
-          const selected = method === m;
-          return (
-            <Pressable
-              key={m}
-              onPress={() => setMethod(m)}
-              accessibilityRole="radio"
-              accessibilityState={{ selected }}
-              accessibilityLabel={methodWords[m].label}
-              testID={`${testID}-method-${m}`}
-              className={
-                selected
-                  ? 'flex-row items-center gap-3 rounded-md border border-text px-3 py-3'
-                  : 'flex-row items-center gap-3 rounded-md border border-border px-3 py-3'
-              }>
-              <Ionicons
-                name={selected ? 'radio-button-on' : 'radio-button-off'}
-                size={20}
-                color={selected ? colors.text : colors.textMuted}
-              />
-              <View className="flex-1">
-                <Text className="text-sm text-text">{methodWords[m].label}</Text>
-                <Text className="text-xs text-text-muted">{methodWords[m].hint}</Text>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
+      <MethodChoice value={method} onChange={setMethod} testID={testID} />
       <Button
         label={`Pay ${formatKobo(order.price.amountKobo)}`}
         onPress={onPay}

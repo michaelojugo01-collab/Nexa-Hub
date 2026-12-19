@@ -8,8 +8,6 @@ import { create } from 'zustand';
 export const defaultFlags = {
   /** Services tabs on store pages and in the library (R9, a later release module). */
   servicesTab: false,
-  /** Library Subscriptions tab (R3, a later release module). */
-  subscriptionsTab: false,
   /** Tips (R1): tip button and sheet, Top Supporters, seller tip settings, tips in earnings. */
   tips: false,
   /** Pay what you want (R1): PWYW pricing in the editor, amount picker when buying. */
@@ -24,7 +22,7 @@ export const defaultFlags = {
   importInvites: false,
   /**
    * Memberships (R3): tiers, joining, Manage, renewals and grace, members-only posts and drip,
-   * renewal notifications. Will replace `subscriptionsTab` once the Library tab is built.
+   * renewal notifications, the Library Subscriptions tab (it replaced `subscriptionsTab`).
    */
   memberships: false,
   /** Broadcast (R3): creator channels in Messages, read only for fans (needs `memberships`). */

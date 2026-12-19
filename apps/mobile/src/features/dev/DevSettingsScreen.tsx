@@ -35,7 +35,7 @@ export function DevSettingsScreen() {
   const control = useMockControl();
   const user = useAuthStore((s) => s.user);
   const servicesTab = useFeatureFlag('servicesTab');
-  const subscriptionsTab = useFeatureFlag('subscriptionsTab');
+  const memberships = useFeatureFlag('memberships');
   const timings = useTimingStore((s) => s.results);
   const [simulateId, setSimulateId] = useState('prd_006');
   const setFlag = useFlagOverrides((s) => s.setOverride);
@@ -130,10 +130,10 @@ export function DevSettingsScreen() {
             testID="dev-new-device"
           />
           <Toggle
-            title="Flag: Subscriptions tab"
-            subtitle="Library Subscriptions tab (R3, off by default)"
-            value={subscriptionsTab}
-            onChange={(v) => setFlag('subscriptionsTab', v)}
+            title="Flag: Memberships"
+            subtitle="Tiers, joining, Manage, the Library Subscriptions tab (R3, off by default)"
+            value={memberships}
+            onChange={(v) => setFlag('memberships', v)}
             testID="dev-flag-subscriptions"
           />
         </Card>

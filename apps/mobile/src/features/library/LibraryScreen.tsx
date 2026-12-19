@@ -33,6 +33,7 @@ import {
   refreshDownloadSnapshot,
   useDownloadStore,
 } from './downloads';
+import { SubscriptionsList } from '@/features/memberships/SubscriptionsList';
 import { LibraryItemRow } from './LibraryItemRow';
 import { LibraryItemSheet } from './LibraryItemSheet';
 import { ReportSheet } from './ReportSheet';
@@ -133,12 +134,12 @@ const PREFETCH = 3;
 export function LibraryScreen() {
   const { colors } = useTheme();
   const online = useOnline();
-  const subscriptions = useFeatureFlag('subscriptionsTab');
+  const subscriptions = useFeatureFlag('memberships');
   const services = useFeatureFlag('servicesTab');
   const [tab, setTab] = useState<LibraryTab>('products');
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 300);
-  const library = useLibrary(tab, q);
+  const library = useLibrary(tab, q, tab !== 'subscriptions');
   const entrance = useEntrance(library.data !== undefined);
   const [sheetItem, setSheetItem] = useState<LibraryItem | null>(null);
   const [reportItem, setReportItem] = useState<LibraryItem | null>(null);
@@ -330,7 +331,11 @@ export function LibraryScreen() {
         </>
       )}
 
-      {empty ? (
+      {tab === 'subscriptions' && !offline ? (
+        <View className="flex-1">
+          <SubscriptionsList />
+        </View>
+      ) : empty ? (
         <View className="flex-1">{empty}</View>
       ) : (
         <FlashList<Row>

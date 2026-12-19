@@ -87,6 +87,8 @@ export default function RootLayout() {
                   <Stack.Screen name="disputes" />
                   <Stack.Screen name="notifications" />
                   <Stack.Screen name="chat" />
+                  {/* R3: Manage a membership (behind `memberships`). */}
+                  <Stack.Screen name="memberships" />
                 </Stack.Protected>
                 {/* Public pages from links: open signed out too, but not in the middle of onboarding. */}
                 <Stack.Protected guard={!(signedIn && onboarding)}>

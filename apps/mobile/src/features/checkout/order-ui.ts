@@ -96,7 +96,9 @@ export function shortDate(iso: string, now = new Date()) {
  * R1: what an order is for, whatever its type. A tip has no product (`item` is null): it
  * shows as "Tip for {store}". Words only; every amount stays the server's.
  */
-export function orderLine(order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'>) {
+export function orderLine(
+  order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'> & Partial<Pick<Order, 'subscription'>>,
+) {
   if (order.item) {
     return {
       title: order.item.title,
@@ -107,6 +109,20 @@ export function orderLine(order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'>
       productSlug: order.type === 'product' ? order.item.slug : null,
       productId: order.type === 'product' ? order.item.productId : null,
       contentMode: order.item.contentMode,
+    };
+  }
+  // R3: a membership payment names the tier and the creator.
+  if (order.type === 'subscription' && order.subscription) {
+    const s = order.subscription;
+    return {
+      title: `${s.tierName} membership`,
+      imageUrl: null,
+      storeName: s.storeName,
+      storeSlug: s.storeSlug,
+      typeName: 'Membership',
+      productSlug: null,
+      productId: null,
+      contentMode: null,
     };
   }
   const storeName = order.tip?.storeName ?? '';
@@ -133,7 +149,7 @@ export function isReady(order: Pick<Order, 'type' | 'status' | 'entitlementId'>)
 
 /** Where "Open" goes after a purchase: the item, or the library for a bundle; none for a tip. */
 export function openPath(order: Pick<Order, 'type' | 'entitlementId'>): string | null {
-  if (order.type === 'tip') return null;
+  if (order.type === 'tip' || order.type === 'subscription') return null;
   if (order.type === 'bundle') return '/library';
   return order.entitlementId ? `/library/${order.entitlementId}` : null;
 }

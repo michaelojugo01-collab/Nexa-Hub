@@ -18,6 +18,7 @@ import {
   Screen,
   Text,
 } from '@/components';
+import { MembershipWelcome } from '@/features/memberships/MembershipWelcome';
 import { startTiming } from '@/features/library/timing';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { track } from '@/lib/analytics';
@@ -168,7 +169,14 @@ export function OrderStatusScreen() {
       />
     );
   } else if (phase === 'paid') {
-    body = order.type === 'tip' ? <TipThanks order={order} /> : <Success order={order} />;
+    body =
+      order.type === 'tip' ? (
+        <TipThanks order={order} />
+      ) : order.type === 'subscription' ? (
+        <MembershipWelcome order={order} />
+      ) : (
+        <Success order={order} />
+      );
   } else if (phase === 'pending') {
     body = <Pending order={order} offline={offline} />;
   } else if (phase === 'refunded' || phase === 'disputed') {

@@ -26,6 +26,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { StoreBundles } from '@/features/bundles/BundleLists';
+import { StoreMemberships } from '@/features/memberships/StoreMemberships';
 import { TipButton } from '@/features/tips/TipButton';
 import { TopSupportersCard } from '@/features/tips/TopSupportersCard';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -304,6 +305,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                       You’re viewing your store as a buyer sees it.
                     </Text>
                   ) : null}
+                  <StoreMemberships storeSlug={store.slug} storeName={store.name} />
                   <TopSupportersCard storeSlug={store.slug} />
                   <StoreBundles storeSlug={store.slug} />
                 </View>

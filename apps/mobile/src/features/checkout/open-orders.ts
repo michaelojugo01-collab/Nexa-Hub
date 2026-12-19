@@ -70,6 +70,10 @@ export function refreshAfterPaid(order: Order) {
   void queryClient.invalidateQueries({ queryKey: queryKeys.library });
   void queryClient.invalidateQueries({ queryKey: queryKeys.publicProducts });
   void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
+  // R3: a membership payment changes the membership, its banners and the creator page.
+  if (order.type === 'subscription') {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.memberships });
+  }
 }
 
 /**

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
 import { Screen, Text } from '@/components';
-import { mockOrders } from '@/lib/api/client';
+import { mockMemberships, mockOrders } from '@/lib/api/client';
 import { config } from '@/lib/config';
 import { useMockControl } from '@/mocks/mock-control';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -52,6 +52,76 @@ const outcomes: { key: MockCheckoutOutcome; title: string; detail: string }[] = 
 ];
 
 export function MockCheckoutScreen() {
+  const { url } = useLocalSearchParams<{ url: string }>();
+  // R3: the provider's hosted "update your card" page (no payment, no card details in the app).
+  const card = /\/card\/([^/?#]+)/.exec(url ?? '')?.[1];
+  return card ? <MockCardPage subscriptionId={card} /> : <MockPaymentPage />;
+}
+
+function MockCardPage({ subscriptionId }: { subscriptionId: string }) {
+  const { colors } = useTheme();
+  const { returnUrl } = useLocalSearchParams<{ returnUrl: string }>();
+  const [busy, setBusy] = useState(false);
+  const finished = useRef(false);
+
+  function end(status: string | null, { navigate = true } = {}) {
+    if (finished.current) return;
+    finished.current = true;
+    if (navigate && router.canGoBack()) router.back();
+    finishMockCheckout(
+      status ? { type: 'redirect', url: `${returnUrl}&status=${status}` } : { type: 'closed' },
+    );
+  }
+  useEffect(() => () => end(null, { navigate: false }), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function save() {
+    if (busy) return;
+    setBusy(true);
+    await mockMemberships!.completeCardUpdate(subscriptionId, true);
+    end('saved');
+  }
+
+  return (
+    <Screen padded={false} edges={['top', 'bottom']} testID="mock-checkout">
+      <View className="flex-row items-center gap-3 border-b border-border px-5 py-2">
+        <Pressable
+          onPress={() => end(null)}
+          accessibilityRole="button"
+          accessibilityLabel="Close the card page"
+          hitSlop={12}
+          testID="mock-checkout-close">
+          <Ionicons name="close" size={26} color={colors.text} />
+        </Pressable>
+        <Text className="flex-1 text-xs text-text-muted" numberOfLines={1}>
+          checkout.mock.nexahub.app
+        </Text>
+      </View>
+      <ScrollView contentContainerClassName="gap-4 px-5 pt-4 pb-10">
+        <View className="rounded-md bg-warning-bg px-3 py-2" testID="mock-checkout-banner">
+          <Text className="text-sm font-display text-warning">MOCK CARD PAGE</Text>
+          <Text className="text-xs text-warning">
+            Not a real card. Development only. The provider keeps the card; the app never sees it.
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => void save()}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel="Save a new card"
+          testID="mock-card-save"
+          className="rounded-md border border-border px-3 py-3 active:bg-surface-muted">
+          <Text className="text-sm font-display text-text">Save a new card (ending 1881)</Text>
+          <Text className="text-xs text-text-muted">
+            A renewal that is due is charged to it straight away
+          </Text>
+        </Pressable>
+        <Text className="text-xs text-text-muted">Closing with × keeps the old card.</Text>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function MockPaymentPage() {
   const { colors } = useTheme();
   const { url, returnUrl } = useLocalSearchParams<{ url: string; returnUrl: string }>();
   const fast = useMockControl((s) => s.fastTransfers);
