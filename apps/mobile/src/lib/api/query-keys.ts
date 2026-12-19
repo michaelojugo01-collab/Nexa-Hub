@@ -133,6 +133,20 @@ export const queryKeys = {
   supporters: (slug: string, month: string | null) => ['tips', 'supporters', slug, month] as const,
   myTipSettings: ['tips', 'mine'] as const,
   receivedTip: (id: string) => ['tips', 'received', id] as const,
+  /**
+   * R3 memberships. Prefix ['memberships'] refreshes everything a payment can change
+   * (tiers, my memberships, alerts, invoices, members).
+   */
+  memberships: ['memberships'] as const,
+  storeTiers: (slug: string) => ['memberships', 'store', slug] as const,
+  myTiers: ['memberships', 'tiers', 'mine'] as const,
+  mySubscriptions: ['memberships', 'subscriptions'] as const,
+  subscriptionAlerts: ['memberships', 'alerts'] as const,
+  subscription: (id: string) => ['memberships', 'subscription', id] as const,
+  subscriptionInvoices: (id: string) => ['memberships', 'invoices', id] as const,
+  tierChangePreview: (id: string, tierId: string) =>
+    ['memberships', 'change-preview', id, tierId] as const,
+  subscriberSummary: ['memberships', 'subscribers', 'summary'] as const,
   /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
   bundles: ['bundles'] as const,
   storeBundles: (slug: string) => ['bundles', 'store', slug] as const,

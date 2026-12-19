@@ -22,7 +22,7 @@ import { useUpdateStore } from './use-update-store';
 type Props = { store: OwnStore };
 
 /**
- * R1 and R2 on the dashboard: announcements, the checklist and links to Tips, Bundles and
+ * R1, R2 and R3 on the dashboard: announcements, the checklist and links to Tips, Bundles and
  * Imports, each only
  * while its flag is on (with every flag off the dashboard is exactly as before).
  */
@@ -31,9 +31,10 @@ function ReleaseModuleCards() {
   const tips = useFeatureFlag('tips');
   const bundles = useFeatureFlag('bundles');
   const imports = useFeatureFlag('imports');
-  if (!tips && !bundles && !imports) return null;
+  const memberships = useFeatureFlag('memberships');
+  if (!tips && !bundles && !imports && !memberships) return null;
   const link = (
-    path: '/seller/tips' | '/seller/bundles' | '/seller/imports',
+    path: '/seller/tips' | '/seller/bundles' | '/seller/imports' | '/seller/memberships',
     title: string,
     body: string,
     id: string,
@@ -52,6 +53,14 @@ function ReleaseModuleCards() {
     <>
       {tips
         ? link('/seller/tips', 'Tips', 'Tip button and thank-you note', 'dashboard-tips')
+        : null}
+      {memberships
+        ? link(
+            '/seller/memberships',
+            'Memberships',
+            'Monthly tiers for your biggest fans',
+            'dashboard-memberships',
+          )
         : null}
       {bundles
         ? link('/seller/bundles', 'Bundles', 'Sell several products together', 'dashboard-bundles')

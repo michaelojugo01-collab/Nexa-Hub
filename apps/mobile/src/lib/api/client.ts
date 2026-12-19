@@ -100,6 +100,8 @@ export const mockBundles = backend?.bundles ?? null;
 export const mockImports = backend?.imports ?? null;
 /** Onboarding (proposed): guidance state and the lifecycle nudges (Dev settings). */
 export const mockOnboarding = backend?.onboarding ?? null;
+/** R3 memberships mock (Dev settings renewal tools, tests). */
+export const mockMemberships = backend?.memberships ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

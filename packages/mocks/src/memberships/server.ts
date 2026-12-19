@@ -1707,8 +1707,8 @@ export class MockMembershipServer implements SubscriptionPolicy {
     }
     ids.forEach((tid, i) => {
       const t = this.db.tiers[tid]!;
+      // Order isn't the tier's content: no version bump, so an open edit stays valid.
       t.position = i + 1;
-      t.version += 1;
     });
     await this.persist();
     return ok(this.tierPage(ctx.store.slug));
