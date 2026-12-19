@@ -177,7 +177,7 @@ export type CatalogueEntry = {
   locked: NotificationChannel[];
   module: string;
   /** Release modules: hidden until this feature flag is on. */
-  flag?: 'tips' | 'referrals' | 'memberships' | 'reviews' | 'earnerLevels' | 'imports';
+  flag?: 'tips' | 'referrals' | 'memberships' | 'broadcast' | 'reviews' | 'earnerLevels' | 'imports';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
@@ -246,6 +246,20 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     locked: ['in_app'],
     module: 'R2',
     flag: 'imports',
+  },
+  // R3 (proposed): renewals are designed for failure first. A failed renewal and the last
+  // grace day always reach email as well (never SMS: that is for security and payouts).
+  renewal_upcoming: money('orders', 'R3', 'memberships'),
+  renewal_failed: { ...money('orders', 'R3', 'memberships'), locked: ['in_app', 'email'] },
+  grace_ending: { ...money('orders', 'R3', 'memberships'), locked: ['in_app', 'email'] },
+  membership_ended: money('orders', 'R3', 'memberships'),
+  new_member: money('sales', 'R3', 'memberships'),
+  broadcast: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R3',
+    flag: 'broadcast',
   },
 };
 

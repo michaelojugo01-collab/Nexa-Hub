@@ -272,6 +272,7 @@ const ACTIONS: {
 const ENTRY_LABEL: Record<AdminPayout['entries'][number]['type'], string> = {
   sale: 'Sale',
   tip: 'Tip',
+  subscription: 'Membership',
   refund: 'Refund',
   reversal: 'Chargeback lost',
   payout: 'Payout',

@@ -25,6 +25,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'metrics.view',
     'imports.view',
     'imports.cancel',
+    'memberships.view',
+    'memberships.cancel',
   ],
   moderator: [
     'users.view',
@@ -70,6 +72,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'ledger.view',
     'adjustments.propose',
     'adjustments.approve',
+    'memberships.view',
+    'memberships.cancel',
     'metrics.view',
   ],
   super_admin: [
@@ -116,6 +120,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'admin_users.manage',
     'imports.view',
     'imports.cancel',
+    'memberships.view',
+    'memberships.cancel',
   ],
 };
 
@@ -265,7 +271,14 @@ export const FLAG_CATALOGUE: {
   {
     key: 'memberships',
     name: 'Memberships',
-    description: 'Broadcast channels, renewal and drop notifications.',
+    description:
+      'Tiers, joining, renewals with grace, members-only posts and drip, the Library Subscriptions tab.',
+    module: 'R3',
+  },
+  {
+    key: 'broadcast',
+    name: 'Broadcast',
+    description: 'Creator channels in Messages, read only for fans (needs Memberships).',
     module: 'R3',
   },
   {

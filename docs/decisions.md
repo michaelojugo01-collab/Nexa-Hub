@@ -2,6 +2,97 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-19 — R3: memberships, members-only posts, drip and broadcast (contract)
+
+Approved plan (owner, 2026-12-19: "go with all your recommendations"). Built in two parts:
+**Part A** (contract for all of R3; tiers; join; Manage, cancel, resume, change tier; renewals
+with failures, grace and lapse; past-due recovery; Library Subscriptions tab; earnings and
+analytics; notifications; admin memberships), then a stop for the owner's review; **Part B**
+(posts and drip, fan Posts tab, attachment access, broadcast and channels, subscribers list,
+"From creators you support" on Home, admin moderation of posts and broadcasts, explainers,
+checklist item, announcements). **Money review needed before merging.**
+
+Failed renewals are the normal case: every renewal screen, notification and banner is designed
+for failure first (what happened, what still works, the one thing to do, by when).
+
+**Proposed endpoints** (all `x-status: proposed`, tags Memberships and Broadcast):
+`GET /v1/stores/{slug}/tiers`, `GET /v1/stores/{slug}/membership`; `GET|POST /v1/me/store/tiers`,
+`PUT /v1/me/store/tiers/order`, `PATCH /v1/me/store/tiers/{id}`, `POST …/{id}/archive`;
+`POST /v1/tiers/{id}/subscribe` (Idempotency-Key, `expectedPrice`); `GET /v1/me/subscriptions`,
+`GET …/alerts`, `GET …/{id}`, `POST …/{id}/cancel|resume|pay|update-card|change-tier`,
+`GET …/{id}/change-tier-preview`, `GET …/{id}/invoices`; `GET /v1/me/store/subscribers`,
+`GET …/summary`, `PATCH /v1/me/store/membership-settings`; posts
+`GET|POST /v1/me/store/posts`, `GET|PATCH|DELETE …/{id}`, `POST …/{id}/publish`,
+`GET …/{id}/preview?as=&memberDay=`, `POST …/{id}/attachments`, `GET /v1/stores/{slug}/posts`,
+`GET /v1/posts/{id}`, `GET /v1/posts/{id}/attachments/{attachmentId}/access`; broadcast
+`GET|POST /v1/me/store/broadcasts`, `GET …/audience`, `GET /v1/me/channels`,
+`GET /v1/channels/{slug}/messages`, `POST /v1/channels/{slug}/read`; admin
+`GET /admin/v1/users/{id}/memberships`, `GET /admin/v1/subscriptions/{id}`,
+`POST /admin/v1/subscriptions/{id}/cancel` (reason, `expectedVersion`, `when: period_end|now`;
+permissions `memberships.view`, `memberships.cancel` for support, finance and super-admin).
+Also: `OrderType` + `subscription` (with `Order.subscription`), `EarningsEntryType` +
+`subscription`, notification events `renewal_upcoming`, `renewal_failed`, `grace_ending`,
+`membership_ended`, `new_member` (flag `memberships`) and `broadcast` (flag `broadcast`),
+targets `subscription`, `channel`, `post`, report targets `post`, `broadcast`. Error codes with
+examples: ALREADY_SUBSCRIBED, CANNOT_SUBSCRIBE_SELF, TIER_ARCHIVED, TIER_LIMIT_REACHED,
+PRICE_BELOW_MINIMUM, SUBSCRIPTION_LAPSED, NOT_A_MEMBER, TIER_TOO_LOW, CONTENT_LOCKED_UNTIL
+(`unlocksAt`), RENEWAL_FAILED, PAYMENT_METHOD_REQUIRED, BROADCAST_DISABLED, plus
+MEMBERSHIPS_UNAVAILABLE, PRICE_CHANGED, TIER_PRICE_CHANGE_CONFIRM and TIER_ARCHIVE_CONFIRM
+(with `impact`), RECIPIENTS_CHANGED (`recipients`).
+
+**States** (R3-1). Subscription: `pending` (joined, first payment not done; no access) →
+`active` → `renewing` (charge in progress) → `active`, or → `past_due` (grace) → `active` when
+paid, or → `lapsed` (no access). Cancel: `active` → `cancelled_active` (access to the end of the
+paid period; `resume` undoes it) → `ended`. Re-joining after `lapsed` or `ended` makes the
+member `active` with `reactivatedAt` (not a stored state). Access (`canAccess`, the server's)
+for active, renewing, past_due and cancelled_active. Spec Part 7 mapping: past_due = past_due,
+cancelled = cancelled_active, expired = lapsed or ended; no `paused` in R3. Invoice:
+`pending`, `paid`, `failed`, `retrying` (`nextRetryAt`), `void`; kinds `first`, `renewal`,
+`upgrade`. Every invoice is paid through an order of type `subscription` (F6 checkout,
+idempotency, status screens; F7 earnings; F8 refunds).
+
+**Rules (defaults, not final; the owner decides):**
+
+- R3-2 Monthly billing only (no yearly).
+- R3-3 A price change applies to new joiners; existing members keep their price until they
+  change tier (the server confirms the impact first: TIER_PRICE_CHANGE_CONFIRM).
+- R3-4 Upgrade now with a server-calculated charge (`change-tier-preview` → `chargeNow`);
+  downgrade at the next renewal (`pendingChange`).
+- R3-5 **Grace 5 days (default, not final; one constant in the mock).** Card: the provider's
+  token is charged on the renewal date (server only; the app never sees card details), retried
+  on grace day 1 and day 3. Bank transfer and USSD: reminders 3 days before, on the day and on
+  grace day 3, each with a pay-to-renew link. "Grace ending" on day 4. Lapse right after grace.
+- R3-6 Members-only attachments are view only in the F5 viewers (no downloads), asked for on
+  every open.
+- R3-7 No scheduled posts.
+- R3-8 Refunds of membership payments go through F8 like any order (same window, full invoice
+  price). Refunding the latest invoice ends access and stops renewals.
+- R3-9 Archived tiers: members keep them, nobody new joins, tiers are never deleted; up to 3
+  live tiers (TIER_LIMIT_REACHED).
+- R3-10 One membership per creator (ALREADY_SUBSCRIBED: change tier instead).
+- R3-11 Same fee rule as sales, shown through `/v1/fees/preview`; minimum ₦100 a month.
+- R3-12 "Followers" visibility means followers and members.
+- R3-13 Broadcast reaches members with access, including those in grace.
+- R3-14 The public member count is on by default; the creator can hide it.
+
+**Access.** A lapsed or ended member loses members-only content immediately; the app asks the
+server on every open (F5 pattern) and never shows cached members-only content once access
+ends. Drip: unlock = the member's latest start + N days, worked out by the server at read time;
+the app shows only `access.state` and `unlocksAt`.
+
+**Privacy.** Subscriber lists, notifications and admin views show first name or username only,
+never phone or email. No buyer-to-creator DMs; broadcast is read only (no replies, comments or
+chat).
+
+**Flags.** `memberships` covers tiers, joining, Manage, renewals, posts, drip and the Library
+Subscriptions tab (it replaces `subscriptionsTab`, retired when the tab is built). New
+`broadcast` (needs `memberships`). The memberships announcement goes on the Store tab, the
+broadcast one on Messages. Both off: no trace.
+
+**Not built:** real recurring charges, provider tokens or card storage, DMs, replies or
+comments, yearly billing, pause, scheduled posts, downloads of members-only files, retainers
+(R9), and any fee, price, proration or date maths in the app.
+
 ## 2026-12-17 — Onboarding Phase 5: measurements, Dev Onboarding panel, Library report shortcut
 
 Approved plan (owner, 2026-12-17, including the Library shortcut, P1). Screenshots:

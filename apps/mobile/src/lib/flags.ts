@@ -22,8 +22,13 @@ export const defaultFlags = {
   importCustomers: false,
   /** Invite imported customers (R2): one email in the seller's name (needs `importCustomers`). */
   importInvites: false,
-  /** Memberships (R3): broadcast channels in Messages, renewal and drop notifications. */
+  /**
+   * Memberships (R3): tiers, joining, Manage, renewals and grace, members-only posts and drip,
+   * renewal notifications. Will replace `subscriptionsTab` once the Library tab is built.
+   */
   memberships: false,
+  /** Broadcast (R3): creator channels in Messages, read only for fans (needs `memberships`). */
+  broadcast: false,
   /** Referrals (R8): referral earning notifications. */
   referrals: false,
   /** Reviews (R11): review notifications. */

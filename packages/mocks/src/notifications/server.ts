@@ -591,6 +591,38 @@ export class MockNotificationServer {
           title: 'Your import didn’t finish',
           body: 'Open it to see what happened and try again.',
         };
+      // R3 (proposed): `productTitle` is the creator's store, `detail` the server's date words.
+      // Failure first: say what happened, what still works and the one thing to do.
+      case 'renewal_upcoming':
+        return {
+          title: 'Membership renews soon',
+          body: `Your ${product} membership renews ${e.detail ?? 'soon'}.`,
+        };
+      case 'renewal_failed':
+        return {
+          title: 'Payment didn’t go through',
+          body: `You still have ${product}. Pay by ${e.detail ?? 'the end of grace'} to keep it.`,
+        };
+      case 'grace_ending':
+        return {
+          title: 'Last day to keep your membership',
+          body: `Pay today to keep ${product}. It takes a minute.`,
+        };
+      case 'membership_ended':
+        return {
+          title: 'Membership ended',
+          body: `Your ${product} membership ended. You can re-join any time.`,
+        };
+      case 'new_member':
+        return {
+          title: 'New member',
+          body: `${buyer} joined ${e.detail ?? 'your membership'}.`,
+        };
+      case 'broadcast':
+        return {
+          title: product,
+          body: hide ? 'Sent a new update.' : (e.preview ?? 'Sent a new update.'),
+        };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
         if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
@@ -973,6 +1005,31 @@ export class MockNotificationServer {
         detail: '47 drafts, 3 skipped',
       },
       import_failed: { target: { type: 'import', id: 'imp_dev' } },
+      renewal_upcoming: {
+        target: { type: 'subscription', id: 'sub_dev' },
+        productTitle: 'Adaeze Prints',
+        detail: 'on 15 Jan',
+      },
+      renewal_failed: {
+        target: { type: 'subscription', id: 'sub_dev' },
+        productTitle: 'Adaeze Prints',
+        detail: '20 Dec',
+      },
+      grace_ending: { target: { type: 'subscription', id: 'sub_dev' }, productTitle: 'Adaeze Prints' },
+      membership_ended: {
+        target: { type: 'subscription', id: 'sub_dev' },
+        productTitle: 'Adaeze Prints',
+      },
+      new_member: {
+        target: { type: 'sale', id: 'txn_sample' },
+        buyerFirstName: 'Chidi',
+        detail: 'Standard',
+      },
+      broadcast: {
+        target: { type: 'channel', id: 'adaezeprints' },
+        productTitle: 'Adaeze Prints',
+        preview: 'New patterns drop on Friday.',
+      },
     };
     return this.publish({ event, userId, ...sample[event] });
   }

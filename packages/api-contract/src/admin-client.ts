@@ -27,6 +27,10 @@ export type AdminTipMessagePage = S['AdminTipMessagePage'];
 export type AdminImport = S['AdminImport'];
 export type AdminImportPage = S['AdminImportPage'];
 export type AdminImportDetail = S['AdminImportDetail'];
+export type AdminMembership = S['AdminMembership'];
+export type AdminUserMemberships = S['AdminUserMemberships'];
+export type AdminSubscriptionDetail = S['AdminSubscriptionDetail'];
+export type AdminSubscriptionCancel = S['AdminSubscriptionCancel'];
 type ImportStatus = S['ImportStatus'];
 type ImportKind = S['ImportKind'];
 export type TipMessageStatus = S['TipMessageStatus'];
@@ -210,6 +214,16 @@ export function createAdminClient(options: AdminClientOptions) {
     ) => request<AdminTipMessagePage>('GET', '/admin/v1/tip-messages', { query, ...call }),
     decideTipMessage: (id: string, action: 'hide' | 'keep', body: AdminActionRequest) =>
       request<AdminTipMessage>('POST', `/admin/v1/tip-messages/${enc(id)}/${action}`, { body }),
+    // R3 (proposed): memberships. Contact details never appear here.
+    getUserMemberships: (id: string) =>
+      request<AdminUserMemberships>('GET', `/admin/v1/users/${enc(id)}/memberships`),
+    getSubscription: (id: string) =>
+      request<AdminSubscriptionDetail>('GET', `/admin/v1/subscriptions/${enc(id)}`),
+    cancelSubscription: (id: string, body: AdminSubscriptionCancel) =>
+      request<AdminSubscriptionDetail>('POST', `/admin/v1/subscriptions/${enc(id)}/cancel`, {
+        body,
+      }),
+
     // R2 (proposed): sellers' CSV imports. Contact details never appear here.
     listImports: (
       query: { status?: ImportStatus; kind?: ImportKind; q?: string; cursor?: string } = {},

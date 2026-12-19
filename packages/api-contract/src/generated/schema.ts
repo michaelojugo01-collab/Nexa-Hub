@@ -4643,6 +4643,779 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/stores/{slug}/tiers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A creator's membership tiers and public subscriber count (proposed)
+     * @description PROPOSED (R3, `memberships`). Live tiers in the creator's order. `subscriberCount` is
+     *     null when the creator hides it. `viewer` is the signed-in viewer's membership with this
+     *     creator (null when signed out): the server decides `canAccess`; the app never derives
+     *     access from `status`.
+     */
+    get: operations['listStoreTiers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/membership': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The signed-in viewer's membership with this creator (proposed)
+     * @description PROPOSED (R3). Null `subscription` when the viewer has never joined. Used by the creator
+     *     page (Your tier, past-due banner, Re-join).
+     */
+    get: operations['getStoreMembership'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/tiers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The creator's own tiers, archived included, with member counts (proposed) */
+    get: operations['listMyTiers'];
+    put?: never;
+    /** Create a tier (up to 3 live tiers) (proposed) */
+    post: operations['createTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/tiers/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Put the live tiers in a new order (proposed) */
+    put: operations['reorderTiers'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/tiers/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Edit a tier (proposed)
+     * @description PROPOSED. A new price applies to new members only; existing members keep their price
+     *     until they change tier (R3-3). When the tier has members and `confirmPriceChange` is not
+     *     true, the server answers 409 TIER_PRICE_CHANGE_CONFIRM with `details.impact` (its own
+     *     words) and changes nothing. `expectedVersion` guards against two edits at once.
+     */
+    patch: operations['updateTier'];
+    trace?: never;
+  };
+  '/v1/me/store/tiers/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a tier (no new members; current members keep it) (proposed)
+     * @description PROPOSED (R3-9). Tiers are never deleted. With members and no `confirm`, 409
+     *     TIER_ARCHIVE_CONFIRM with `details.impact`.
+     */
+    post: operations['archiveTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tiers/{id}/subscribe': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join a tier; returns the subscription and its first order (proposed)
+     * @description PROPOSED (R3). Creates the subscription (not active yet) and an order of type
+     *     `subscription` for the first month. The app then pays it like any order (POST
+     *     /v1/orders/{id}/pay, the status screen). The subscription becomes `active` only when the
+     *     server marks the order paid. A card is kept by the provider as a token for renewals
+     *     (never by the app); transfer and USSD members get a reminder and a pay-to-renew link.
+     *     One membership per creator (ALREADY_SUBSCRIBED: change tier instead). Requires an
+     *     `Idempotency-Key`; `expectedPrice` is the price the fan saw (PRICE_CHANGED otherwise).
+     */
+    post: operations['subscribeToTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The fan's memberships, any state (proposed) */
+    get: operations['listMySubscriptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Memberships that need the fan's attention (past due) (proposed)
+     * @description PROPOSED. The past-due banners for Home, the creator page and the Library: the server's
+     *     words, pay-by date and action. Empty when nothing needs paying.
+     */
+    get: operations['listSubscriptionAlerts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** One membership (proposed) */
+    get: operations['getMySubscription'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel; access stays until the end of the paid period (proposed) */
+    post: operations['cancelSubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/resume': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Undo a cancel before the paid period ends (proposed) */
+    post: operations['resumeSubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/change-tier-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * What changing tier would charge and when it takes effect (proposed)
+     * @description PROPOSED (R3-4). Upgrade: now, with `chargeNow` worked out by the server for the rest
+     *     of the period. Downgrade: at the next renewal, no charge. The app shows these as given.
+     */
+    get: operations['previewTierChange'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/change-tier': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change tier (upgrade now with a charge, downgrade at renewal) (proposed)
+     * @description PROPOSED. `expectedChargeNow` is what the preview showed (null for a downgrade); if the
+     *     server's charge is different now, 409 PRICE_CHANGED. An upgrade returns an order to pay
+     *     through the normal pay flow; the new tier applies once it is paid.
+     */
+    post: operations['changeSubscriptionTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/pay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pay now (past due, or re-join after lapse) (proposed)
+     * @description PROPOSED. Returns the order for the open invoice (past due) or a new first order
+     *     (lapsed or ended: re-join on the same tier at its current price). The app pays it like
+     *     any order. Paying in grace makes the membership `active` again without losing content.
+     */
+    post: operations['paySubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/update-card': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change the card for renewals (hosted checkout) (proposed)
+     * @description PROPOSED. Returns the provider's hosted page; the app opens it only through
+     *     `payment-browser` (paymentCheckoutHosts) and then asks GET /v1/me/subscriptions/{id}.
+     *     Card details never touch the app.
+     */
+    post: operations['updateSubscriptionCard'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/invoices': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** Invoice history, newest first (proposed) */
+    get: operations['listSubscriptionInvoices'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/subscribers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The creator's members (first name or username only) (proposed) */
+    get: operations['listMySubscribers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/subscribers/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Member counts in total, by status and by tier (proposed) */
+    get: operations['getSubscriberSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/membership-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Show or hide the public subscriber count (proposed) */
+    patch: operations['updateMembershipSettings'];
+    trace?: never;
+  };
+  '/v1/me/store/posts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The creator's posts, drafts and published (proposed) */
+    get: operations['listMyPosts'];
+    put?: never;
+    /** Start a post (a draft) (proposed) */
+    post: operations['createPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** One of the creator's posts (proposed) */
+    get: operations['getMyPost'];
+    put?: never;
+    post?: never;
+    /** Delete a post (proposed) */
+    delete: operations['deletePost'];
+    options?: never;
+    head?: never;
+    /** Edit a post (draft or published) (proposed) */
+    patch: operations['updatePost'];
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish a draft; notifies the post's audience (proposed) */
+    post: operations['publishPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The post as a given audience sees it (proposed)
+     * @description PROPOSED. `as`: `public`, `follower`, `tier:<tierId>`; `memberDay` says how many days
+     *     the pretend member has been subscribed (drip preview). The server answers with the
+     *     viewer shape, locks and unlock date included.
+     */
+    get: operations['previewPost'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}/attachments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add an attachment (pre-signed upload, like product files) (proposed) */
+    post: operations['startPostAttachment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/posts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A creator's published posts, as this viewer sees them (proposed)
+     * @description PROPOSED. Newest first. Every post says whether it is unlocked for this viewer. Locked
+     *     posts are teasers: no body and no attachments, only the server's words and, for drip,
+     *     `unlocksAt` (member start + N days, worked out at read time).
+     */
+    get: operations['listStorePosts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/posts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One post, in full if this viewer may see it (proposed)
+     * @description PROPOSED. Asked on every open (like library access): a lapsed member gets 403
+     *     SUBSCRIPTION_LAPSED the moment grace ends, never cached content.
+     */
+    get: operations['getPost'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/posts/{id}/attachments/{attachmentId}/access': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+        attachmentId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * A short-lived URL to view an attachment (asked on every open) (proposed)
+     * @description PROPOSED (R3-6). View only, through the F5 viewers with the watermark; members-only
+     *     attachments are never downloaded. Same locks as GET /v1/posts/{id}.
+     */
+    get: operations['getPostAttachmentAccess'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/broadcasts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sent broadcasts with read counts (proposed) */
+    get: operations['listMyBroadcasts'];
+    put?: never;
+    /**
+     * Send a message to all members or a minimum tier (proposed)
+     * @description PROPOSED (`broadcast`). `expectedRecipients` is the count the creator confirmed; if it
+     *     changed, 409 RECIPIENTS_CHANGED with the new count. Recipients: members with access,
+     *     including those in grace (R3-13). Fans can't reply.
+     */
+    post: operations['sendBroadcast'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/broadcasts/audience': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many members a broadcast would reach (proposed) */
+    get: operations['previewBroadcastAudience'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/channels': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The fan's broadcast channels, one per creator they support (proposed) */
+    get: operations['listMyChannels'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/channels/{slug}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /** A channel's messages, oldest first (read only) (proposed) */
+    get: operations['listChannelMessages'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/channels/{slug}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark a channel read up to a message (channel_reads) (proposed) */
+    post: operations['markChannelRead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}/memberships': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A user's memberships as fan and as creator (proposed)
+     * @description PROPOSED (R3). Permission `memberships.view`. Names only, no phone or email.
+     */
+    get: operations['adminGetUserMemberships'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/subscriptions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One subscription with its invoices and history (proposed) */
+    get: operations['adminGetSubscription'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/subscriptions/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a subscription (audited) (proposed)
+     * @description PROPOSED (R3). Permission `memberships.cancel`. Reason (10–500) and `expectedVersion`;
+     *     `when`: at the end of the paid period, or now (access ends at once, no refund here:
+     *     refunds go through disputes). The fan sees the server's notice, never the reason.
+     */
+    post: operations['adminCancelSubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4684,6 +5457,19 @@ export interface components {
         fields?: string[];
         /** @description IMPORT_IN_PROGRESS (R2, proposed). */
         importId?: string;
+        /**
+         * Format: date-time
+         * @description CONTENT_LOCKED_UNTIL (R3, proposed).
+         */
+        unlocksAt?: string;
+        /** @description TIER_TOO_LOW (R3, proposed). */
+        requiredTier?: components['schemas']['SubscriptionTierRef'];
+        /** @description TIER_PRICE_CHANGE_CONFIRM, TIER_ARCHIVE_CONFIRM (R3, proposed). */
+        impact?: components['schemas']['TierImpact'];
+        /** @description ALREADY_SUBSCRIBED, RENEWAL_FAILED, SUBSCRIPTION_LAPSED (R3, proposed). */
+        subscriptionId?: string;
+        /** @description RECIPIENTS_CHANGED (R3, proposed). */
+        recipients?: number;
         /** @description BUNDLE_ITEM_* (R1, proposed) — the products that can't go in. */
         productIds?: string[];
       };
@@ -5875,10 +6661,10 @@ export interface components {
       productId?: string;
       target?: {
         /**
-         * @description R1 added `tip` (a seller reports a tip message; id = the tip's order id).
+         * @description R1 added `tip` (a seller reports a tip message; id = the tip's order id). R3 (proposed) added `post` and `broadcast` (id = the post or broadcast message id).
          * @enum {string}
          */
-        type: 'message' | 'conversation' | 'user' | 'tip';
+        type: 'message' | 'conversation' | 'user' | 'tip' | 'post' | 'broadcast';
         id: string;
       };
       entitlementId?: string;
@@ -6126,6 +6912,8 @@ export interface components {
       tip: components['schemas']['OrderTip'] | null;
       /** @description R1. Bundle orders only, else null. */
       bundle: components['schemas']['OrderBundle'] | null;
+      /** @description R3 (proposed). Subscription orders only (first month, renewal, upgrade). */
+      subscription?: components['schemas']['OrderSubscription'] | null;
       price: components['schemas']['Money'];
       fee: components['schemas']['Money'];
       sellerNet: components['schemas']['Money'];
@@ -6425,7 +7213,13 @@ export interface components {
       | 'draft_waiting'
       | 'setup_left'
       | 'import_finished'
-      | 'import_failed';
+      | 'import_failed'
+      | 'renewal_upcoming'
+      | 'renewal_failed'
+      | 'grace_ending'
+      | 'membership_ended'
+      | 'new_member'
+      | 'broadcast';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -6441,11 +7235,15 @@ export interface components {
         | 'conversation'
         | 'setup'
         | 'tip'
-        | 'import';
+        | 'import'
+        | 'subscription'
+        | 'channel'
+        | 'post';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
-       *     `import` (R2, proposed): the import id.
+       *     `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
+       *     `channel` = store slug, `post` = post id.
        */
       id: string | null;
     };
@@ -6662,10 +7460,11 @@ export interface components {
      */
     EarningsStatus: 'pending' | 'available' | 'paid' | 'on_hold';
     /**
-     * @description R1 added `tip` (fee on the amount paid; Part 9
+     * @description R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9
      * @enum {string}
      */
-    EarningsEntryType: 'sale' | 'tip' | 'refund' | 'reversal' | 'payout' | 'adjustment';
+    EarningsEntryType:
+      'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'payout' | 'adjustment';
     /** @enum {string} */
     NoPayoutReason:
       | 'below_minimum'
@@ -6957,7 +7756,9 @@ export interface components {
       | 'metrics.view'
       | 'admin_users.manage'
       | 'imports.view'
-      | 'imports.cancel';
+      | 'imports.cancel'
+      | 'memberships.view'
+      | 'memberships.cancel';
     AdminActor: {
       id: string;
       name: string;
@@ -8421,11 +9222,12 @@ export interface components {
       expectedVersion: number;
     };
     /**
-     * @description R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
+     * @description R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
+     *     R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
      *     (K1: no product). All three use the same checkout, idempotency and status screens.
      * @enum {string}
      */
-    OrderType: 'product' | 'bundle' | 'tip';
+    OrderType: 'product' | 'bundle' | 'tip' | 'subscription';
     /**
      * @description Public tips can appear in Top Supporters; private ones never do.
      * @enum {string}
@@ -9134,6 +9936,558 @@ export interface components {
         rows: number;
       }[];
     };
+    /** @description PROPOSED (R3). A live tier as fans see it. Monthly only (R3-2). */
+    MembershipTier: {
+      id: string;
+      storeSlug: components['schemas']['Slug'];
+      name: string;
+      /** @description Per month, what a new member pays (existing members keep theirs, R3-3). */
+      price: components['schemas']['Money'];
+      description: string;
+      benefits: string[];
+      position: number;
+    };
+    /**
+     * @description PROPOSED (R3). The signed-in viewer's membership with one creator. The server decides
+     *     `canAccess` (true for active, renewing, past_due in grace and cancelled_active).
+     */
+    StoreMembershipViewer: {
+      isOwnStore: boolean;
+      subscription: components['schemas']['Subscription'] | null;
+    };
+    StoreTiers: {
+      data: components['schemas']['MembershipTier'][];
+      nextCursor: string | null;
+      /** @description Members with access. Null when the creator hides the count (R3-14). */
+      subscriberCount: number | null;
+      viewer: components['schemas']['StoreMembershipViewer'] | null;
+    };
+    /** @enum {string} */
+    TierState: 'live' | 'archived';
+    OwnTier: components['schemas']['MembershipTier'] & {
+      state: components['schemas']['TierState'];
+      version: number;
+      /** @description Members with access on this tier. */
+      memberCount: number;
+      /** @description The server's fee preview for one member's month at `price`. */
+      youReceive: components['schemas']['Money'];
+      /** @example 5% + ₦10 per payment */
+      feeLabel: string;
+      /** @description e.g. "12 members keep ₦1,500 until they change tier." (the server's words) */
+      priceNote: string | null;
+    };
+    OwnTierPage: {
+      data: components['schemas']['OwnTier'][];
+      nextCursor: string | null;
+      /** @example 3 */
+      maxLiveTiers: number;
+      minimumPrice: components['schemas']['Money'];
+      showSubscriberCount: boolean;
+    };
+    TierCreate: {
+      name: string;
+      /** @description Monthly, at least ₦100 (PRICE_BELOW_MINIMUM). */
+      price: components['schemas']['Money'];
+      description?: string;
+      benefits?: string[];
+    };
+    TierUpdate: {
+      expectedVersion: number;
+      name?: string;
+      price?: components['schemas']['Money'];
+      description?: string;
+      benefits?: string[];
+      /** @description Send true after the server's TIER_PRICE_CHANGE_CONFIRM impact was shown. */
+      confirmPriceChange?: boolean;
+    };
+    TierArchiveRequest: {
+      expectedVersion: number;
+      confirm?: boolean;
+    };
+    TierOrder: {
+      tierIds: string[];
+    };
+    /** @description The server's words about who a change affects (TIER_*_CONFIRM). */
+    TierImpact: {
+      members: number;
+      /** @example 12 members keep ₦1,500 a month until they change tier. New members pay ₦2,000. */
+      message: string;
+    };
+    /**
+     * @description PROPOSED (R3). pending = joined, first payment not done yet (no access). active.
+     *     renewing = the renewal charge is in progress (access). past_due = a renewal failed or a
+     *     transfer/USSD member hasn't paid yet; in grace (5 days, default not final), with access.
+     *     lapsed = grace ended unpaid: no access. cancelled_active = cancelled, access until the
+     *     paid period ends. ended = the cancelled period ended: no access. A lapsed or ended member
+     *     who joins again is `active` with `reactivatedAt` (R3-1). Spec mapping: past_due =
+     *     past_due, cancelled = cancelled_active, expired = lapsed or ended; no `paused` in R3.
+     * @enum {string}
+     */
+    SubscriptionStatus:
+      'pending' | 'active' | 'renewing' | 'past_due' | 'lapsed' | 'cancelled_active' | 'ended';
+    /** @enum {string} */
+    SubscriptionAction: 'pay_now' | 'rejoin' | 'update_card' | 'resume';
+    /** @description What the fan should know now, in the server's words (never shaming). */
+    SubscriptionNotice: {
+      /** @enum {string} */
+      tone: 'info' | 'warning';
+      title: string;
+      message: string;
+      action: components['schemas']['SubscriptionAction'] | null;
+      /** Format: date-time */
+      payBy: string | null;
+    };
+    SubscriptionStoreRef: {
+      slug: components['schemas']['Slug'];
+      name: string;
+      avatarUrl: string | null;
+    };
+    SubscriptionTierRef: {
+      id: string;
+      name: string;
+    };
+    /** @description A downgrade waiting for the next renewal (R3-4). */
+    SubscriptionPendingChange: {
+      tier: components['schemas']['SubscriptionTierRef'];
+      price: components['schemas']['Money'];
+      /** Format: date-time */
+      effectiveAt: string;
+    };
+    /**
+     * @description PROPOSED (R3). Every amount and date is the server's; the app shows them as given and
+     *     uses `canAccess` and `can` for what it offers.
+     */
+    Subscription: {
+      id: string;
+      status: components['schemas']['SubscriptionStatus'];
+      store: components['schemas']['SubscriptionStoreRef'];
+      tier: components['schemas']['SubscriptionTierRef'];
+      /** @description What this member pays each month (may differ from the tier's price now). */
+      price: components['schemas']['Money'];
+      pendingChange: components['schemas']['SubscriptionPendingChange'] | null;
+      currentPeriod: {
+        /** Format: date-time */
+        start: string;
+        /** Format: date-time */
+        end: string;
+      } | null;
+      /**
+       * Format: date-time
+       * @description Drip counts from here (the latest start, after a re-join).
+       */
+      startedAt: string | null;
+      /** Format: date-time */
+      reactivatedAt: string | null;
+      /** Format: date-time */
+      nextRenewalAt: string | null;
+      /**
+       * Format: date-time
+       * @description cancelled_active only.
+       */
+      accessEndsAt: string | null;
+      /**
+       * Format: date-time
+       * @description past_due only.
+       */
+      graceEndsAt: string | null;
+      methodType: components['schemas']['PaymentMethod'] | null;
+      /** @description e.g. "Card ending 4242" or "Bank transfer (reminder each month)". */
+      methodLabel: string | null;
+      canAccess: boolean;
+      notice: components['schemas']['SubscriptionNotice'] | null;
+      can: {
+        cancel: boolean;
+        resume: boolean;
+        changeTier: boolean;
+        payNow: boolean;
+        updateCard: boolean;
+        rejoin: boolean;
+      };
+      openInvoiceId: string | null;
+      version: number;
+    };
+    SubscriptionPage: {
+      data: components['schemas']['Subscription'][];
+      nextCursor: string | null;
+    };
+    SubscriptionAlert: {
+      subscriptionId: string;
+      storeSlug: components['schemas']['Slug'];
+      storeName: string;
+      tierName: string;
+      title: string;
+      message: string;
+      /** Format: date-time */
+      payBy: string | null;
+      action: components['schemas']['SubscriptionAction'];
+    };
+    SubscriptionAlertPage: {
+      data: components['schemas']['SubscriptionAlert'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description pending = waiting for payment (transfer/USSD, or the first payment); retrying = a card
+     *     charge failed and another try is scheduled (`nextRetryAt`); failed = no more tries;
+     *     void = no longer owed (cancelled, lapsed, replaced).
+     * @enum {string}
+     */
+    InvoiceStatus: 'pending' | 'paid' | 'failed' | 'retrying' | 'void';
+    /** @enum {string} */
+    InvoiceKind: 'first' | 'renewal' | 'upgrade';
+    /** @enum {string} */
+    InvoiceFailureCode:
+      | 'three_ds_failed'
+      | 'otp_not_completed'
+      | 'insufficient_funds'
+      | 'declined'
+      | 'expired_card'
+      | 'not_paid'
+      | 'other';
+    SubscriptionInvoice: {
+      id: string;
+      kind: components['schemas']['InvoiceKind'];
+      status: components['schemas']['InvoiceStatus'];
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      periodStart: string;
+      /** Format: date-time */
+      periodEnd: string;
+      /** @description The order this invoice is paid through (F6, F7, F8 work on it). */
+      orderId: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      paidAt: string | null;
+      failure: {
+        code: components['schemas']['InvoiceFailureCode'];
+        /** @example Your bank asked for a one-time code and it wasn't completed. */
+        message: string;
+      } | null;
+      /** Format: date-time */
+      nextRetryAt: string | null;
+      attempts: number;
+    };
+    InvoicePage: {
+      data: components['schemas']['SubscriptionInvoice'][];
+      nextCursor: string | null;
+    };
+    SubscribeRequest: {
+      expectedPrice: components['schemas']['Money'];
+      method: components['schemas']['PaymentMethod'];
+    };
+    SubscribeResult: {
+      subscription: components['schemas']['Subscription'];
+      order: components['schemas']['Order'];
+    };
+    SubscriptionPayResult: {
+      subscription: components['schemas']['Subscription'];
+      order: components['schemas']['Order'];
+    };
+    TierChangePreview: {
+      tierId: string;
+      /** @enum {string} */
+      direction: 'upgrade' | 'downgrade';
+      /** @description Upgrade only; worked out by the server. Null for a downgrade. */
+      chargeNow: components['schemas']['Money'] | null;
+      newPrice: components['schemas']['Money'];
+      /** Format: date-time */
+      effectiveAt: string;
+      message: string;
+    };
+    TierChangeRequest: {
+      tierId: string;
+      expectedChargeNow: components['schemas']['Money'] | null;
+    };
+    TierChangeResult: {
+      subscription: components['schemas']['Subscription'];
+      /** @description The upgrade charge to pay; null for a downgrade. */
+      order: components['schemas']['Order'] | null;
+    };
+    CardUpdateStart: {
+      /** Format: uri */
+      checkoutUrl: string;
+      returnUrl: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    /** @description R3 (proposed). Subscription orders only. */
+    OrderSubscription: {
+      subscriptionId: string;
+      invoiceId: string;
+      kind: components['schemas']['InvoiceKind'];
+      tierName: string;
+      storeSlug: components['schemas']['Slug'];
+      storeName: string;
+      /** Format: date-time */
+      periodStart: string;
+      /** Format: date-time */
+      periodEnd: string;
+    };
+    /**
+     * @description cancelled = cancelled_active; ended = lapsed or ended.
+     * @enum {string}
+     */
+    SubscriberFilter: 'active' | 'past_due' | 'cancelled' | 'ended';
+    /** @description A member as the creator sees them. First name or username only, never phone or email. */
+    Subscriber: {
+      subscriptionId: string;
+      name: string;
+      avatarUrl: string | null;
+      status: components['schemas']['SubscriptionStatus'];
+      tier: components['schemas']['SubscriptionTierRef'];
+      /** Format: date-time */
+      since: string;
+    };
+    SubscriberPage: {
+      data: components['schemas']['Subscriber'][];
+      nextCursor: string | null;
+    };
+    SubscriberSummary: {
+      /** @description Members with access. */
+      total: number;
+      byStatus: {
+        active: number;
+        past_due: number;
+        cancelled: number;
+        ended: number;
+      };
+      byTier: {
+        tier: components['schemas']['SubscriptionTierRef'];
+        count: number;
+      }[];
+      showSubscriberCount: boolean;
+    };
+    MembershipSettings: {
+      showSubscriberCount: boolean;
+    };
+    /**
+     * @description followers = followers and members (R3-12); tier = members of `minTier` and above.
+     * @enum {string}
+     */
+    PostVisibility: 'public' | 'followers' | 'tier';
+    /** @enum {string} */
+    PostState: 'draft' | 'published';
+    /** @enum {string} */
+    PostAttachmentKind: 'image' | 'file' | 'audio' | 'video';
+    /** @description Never a URL; ask the access endpoint on every open. */
+    PostAttachment: {
+      id: string;
+      kind: components['schemas']['PostAttachmentKind'];
+      fileName: string;
+      sizeBytes: number;
+      pageCount: number | null;
+      durationSec: number | null;
+      /** @enum {string} */
+      status: 'uploading' | 'processing' | 'ready' | 'failed';
+    };
+    /** @enum {string} */
+    PostAccessState:
+      | 'unlocked'
+      | 'locked_tier'
+      | 'locked_followers'
+      | 'locked_drip'
+      | 'locked_lapsed'
+      | 'locked_sign_in';
+    PostAccess: {
+      state: components['schemas']['PostAccessState'];
+      /** @example Join Standard to see this */
+      message: string | null;
+      /** @enum {string|null} */
+      action: 'join' | 'follow' | 'rejoin' | 'pay_now' | 'sign_in' | null;
+      requiredTier: components['schemas']['MembershipTier'] | null;
+      /**
+       * Format: date-time
+       * @description locked_drip only. Member start + N days, worked out at read time.
+       */
+      unlocksAt: string | null;
+    };
+    /** @description A post as this viewer sees it. Locked posts carry no body and no attachments. */
+    Post: {
+      id: string;
+      store: components['schemas']['SubscriptionStoreRef'];
+      title: string | null;
+      body: string | null;
+      attachments: components['schemas']['PostAttachment'][];
+      visibility: components['schemas']['PostVisibility'];
+      minTier: components['schemas']['SubscriptionTierRef'] | null;
+      dripDays: number | null;
+      /** Format: date-time */
+      publishedAt: string;
+      access: components['schemas']['PostAccess'];
+      /** @example Standard and above · unlocks 7 days after joining */
+      audienceLabel: string;
+    };
+    PostPage: {
+      data: components['schemas']['Post'][];
+      nextCursor: string | null;
+    };
+    OwnPost: {
+      id: string;
+      state: components['schemas']['PostState'];
+      title: string | null;
+      body: string | null;
+      attachments: components['schemas']['PostAttachment'][];
+      visibility: components['schemas']['PostVisibility'];
+      minTier: components['schemas']['SubscriptionTierRef'] | null;
+      dripDays: number | null;
+      /** Format: date-time */
+      publishedAt: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+      version: number;
+      audienceLabel: string;
+    };
+    OwnPostPage: {
+      data: components['schemas']['OwnPost'][];
+      nextCursor: string | null;
+    };
+    PostUpdate: {
+      expectedVersion?: number;
+      title?: string | null;
+      body?: string | null;
+      visibility?: components['schemas']['PostVisibility'];
+      minTierId?: string | null;
+      /** @description Unlock N days after a member's start. Members-only posts only. */
+      dripDays?: number | null;
+      attachmentIds?: string[];
+    };
+    PostAttachmentStart: {
+      kind: components['schemas']['PostAttachmentKind'];
+      fileName: string;
+      contentType: string;
+      sizeBytes: number;
+    };
+    PostAttachmentTicket: {
+      attachment: components['schemas']['PostAttachment'];
+      upload: components['schemas']['UploadTicket'];
+    };
+    PostAttachmentAccess: {
+      /** Format: uri */
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
+      watermark: string | null;
+    };
+    BroadcastAudienceSpec: {
+      /** @description Null = all members with access. */
+      minTierId: string | null;
+    };
+    BroadcastCreate: {
+      audience: components['schemas']['BroadcastAudienceSpec'];
+      body: string;
+      imageUploadId?: string | null;
+      /** Format: uri */
+      link?: string | null;
+      expectedRecipients: number;
+    };
+    BroadcastAudience: {
+      recipients: number;
+      /** @example All 74 members */
+      label: string;
+    };
+    OwnBroadcast: {
+      id: string;
+      audienceLabel: string;
+      body: string;
+      imageUrl: string | null;
+      link: string | null;
+      /** Format: date-time */
+      sentAt: string;
+      recipients: number;
+      reads: number;
+    };
+    OwnBroadcastPage: {
+      data: components['schemas']['OwnBroadcast'][];
+      nextCursor: string | null;
+    };
+    /** @description One creator's broadcast channel. Read only for fans; no replies anywhere. */
+    Channel: {
+      store: components['schemas']['SubscriptionStoreRef'];
+      lastMessage: {
+        preview: string;
+        /** Format: date-time */
+        sentAt: string;
+      } | null;
+      unread: number;
+      /** @example Only Adaeze Prints can post here. */
+      readOnlyLine: string;
+    };
+    ChannelPage: {
+      data: components['schemas']['Channel'][];
+      nextCursor: string | null;
+    };
+    ChannelMessage: {
+      id: string;
+      body: string;
+      imageUrl: string | null;
+      link: string | null;
+      /** Format: date-time */
+      sentAt: string;
+    };
+    ChannelMessagePage: {
+      data: components['schemas']['ChannelMessage'][];
+      nextCursor: string | null;
+      readOnlyLine: string;
+    };
+    ChannelReadRequest: {
+      lastReadMessageId: string;
+    };
+    AdminMembership: {
+      subscriptionId: string;
+      fan: {
+        id: string;
+        name: string;
+      };
+      creator: {
+        storeSlug: string;
+        name: string;
+      };
+      tierName: string;
+      status: components['schemas']['SubscriptionStatus'];
+      price: components['schemas']['Money'];
+      /** Format: date-time */
+      since: string | null;
+      /** Format: date-time */
+      nextRenewalAt: string | null;
+    };
+    AdminUserMemberships: {
+      asFan: components['schemas']['AdminMembership'][];
+      asCreator: {
+        tiers: {
+          id: string;
+          name: string;
+          price: components['schemas']['Money'];
+          state: components['schemas']['TierState'];
+          members: number;
+        }[];
+        /** @description The latest members (first page). */
+        members: components['schemas']['AdminMembership'][];
+      } | null;
+    };
+    AdminSubscriptionEvent: {
+      /** Format: date-time */
+      at: string;
+      what: string;
+      /** @enum {string} */
+      actor: 'fan' | 'creator' | 'system' | 'admin';
+    };
+    AdminSubscriptionDetail: components['schemas']['AdminMembership'] & {
+      version: number;
+      /** Format: date-time */
+      graceEndsAt: string | null;
+      /** Format: date-time */
+      accessEndsAt: string | null;
+      methodType: components['schemas']['PaymentMethod'] | null;
+      invoices: components['schemas']['SubscriptionInvoice'][];
+      history: components['schemas']['AdminSubscriptionEvent'][];
+      can: {
+        cancel: boolean;
+      };
+    };
+    AdminSubscriptionCancel: components['schemas']['AdminActionRequest'] & {
+      /** @enum {string} */
+      when: 'period_end' | 'now';
+    };
   };
   responses: {
     /** @description An import the server refused (R2, proposed) */
@@ -9518,6 +10872,33 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description A membership, tier or broadcast request the server refused (R3, proposed) */
+    MembershipProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The membership changed, or the server needs a confirmation first (R3, proposed) */
+    MembershipConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The viewer can’t see this yet; the server says why (R3, proposed) */
+    ContentLocked: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
     ImportId: string;
@@ -9543,6 +10924,10 @@ export interface components {
     ConversationId: string;
     DisputeId: string;
     EntitlementId: string;
+    /** @description A store's slug (R3 membership paths). */
+    StoreSlug: components['schemas']['Slug'];
+    /** @description The id of the tier, subscription or post in the path (R3). */
+    ItemId: string;
   };
   requestBodies: never;
   headers: never;
@@ -17486,6 +18871,1203 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['AdminImportDetail'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  listStoreTiers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tiers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "tier_ada_basic",
+           *           "storeSlug": "adaeze-prints",
+           *           "name": "Basic",
+           *           "price": {
+           *             "amountKobo": 150000,
+           *             "currency": "NGN"
+           *           },
+           *           "description": "Monthly pattern drops.",
+           *           "benefits": [
+           *             "One new pattern each month",
+           *             "Members-only posts"
+           *           ],
+           *           "position": 0
+           *         }
+           *       ],
+           *       "nextCursor": null,
+           *       "subscriberCount": 74,
+           *       "viewer": null
+           *     }
+           */
+          'application/json': components['schemas']['StoreTiers'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getStoreMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The viewer's membership state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreMembershipViewer'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyTiers: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tiers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTierPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createTier: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Standard",
+         *       "price": {
+         *         "amountKobo": 300000,
+         *         "currency": "NGN"
+         *       },
+         *       "description": "Everything in Basic, plus the monthly live class recording.",
+         *       "benefits": [
+         *         "Two patterns a month",
+         *         "Live class recording"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['TierCreate'];
+      };
+    };
+    responses: {
+      /** @description The new tier (live at once) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTier'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  reorderTiers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierOrder'];
+      };
+    };
+    responses: {
+      /** @description The tiers in their new order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTierPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  updateTier: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierUpdate'];
+      };
+    };
+    responses: {
+      /** @description The tier */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTier'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  archiveTier: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierArchiveRequest'];
+      };
+    };
+    responses: {
+      /** @description The archived tier */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTier'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  subscribeToTier: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "expectedPrice": {
+         *         "amountKobo": 300000,
+         *         "currency": "NGN"
+         *       },
+         *       "method": "card"
+         *     }
+         */
+        'application/json': components['schemas']['SubscribeRequest'];
+      };
+    };
+    responses: {
+      /** @description The same answer again (repeated Idempotency-Key) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscribeResult'];
+        };
+      };
+      /** @description The subscription (pending first payment) and its order */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscribeResult'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  listMySubscriptions: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of memberships */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriptionPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listSubscriptionAlerts: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of alerts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "subscriptionId": "sub_chidi_ada",
+           *           "storeSlug": "adaeze-prints",
+           *           "storeName": "Adaeze Prints",
+           *           "tierName": "VIP",
+           *           "title": "Payment needed",
+           *           "message": "Your VIP membership with Adaeze Prints needs payment by Fri 20 Dec to keep access.",
+           *           "payBy": "2026-12-20T23:00:00Z",
+           *           "action": "pay_now"
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['SubscriptionAlertPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getMySubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Subscription'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  cancelSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership, now cancelled_active with `accessEndsAt` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Subscription'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  resumeSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership, active again */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Subscription'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  previewTierChange: {
+    parameters: {
+      query: {
+        tierId: string;
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The server's preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "tierId": "tier_ada_vip",
+           *       "direction": "upgrade",
+           *       "chargeNow": {
+           *         "amountKobo": 175000,
+           *         "currency": "NGN"
+           *       },
+           *       "newPrice": {
+           *         "amountKobo": 500000,
+           *         "currency": "NGN"
+           *       },
+           *       "effectiveAt": "2026-12-19T10:00:00Z",
+           *       "message": "You'll pay ₦1,750 now for the rest of this month, then ₦5,000 a month from 2 Jan."
+           *     }
+           */
+          'application/json': components['schemas']['TierChangePreview'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  changeSubscriptionTier: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierChangeRequest'];
+      };
+    };
+    responses: {
+      /** @description The membership, and the order to pay for an upgrade */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TierChangeResult'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  paySubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership and the order to pay */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriptionPayResult'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  updateSubscriptionCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where to enter the new card */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CardUpdateStart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  listSubscriptionInvoices: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of invoices */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvoicePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMySubscribers: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['SubscriberFilter'];
+        tierId?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of members */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriberPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getSubscriberSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The counts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriberSummary'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  updateMembershipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MembershipSettings'];
+      };
+    };
+    responses: {
+      /** @description The settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MembershipSettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listMyPosts: {
+    parameters: {
+      query?: {
+        state?: components['schemas']['PostState'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of posts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPostPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['PostUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getMyPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deletePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  updatePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PostUpdate'];
+      };
+    };
+    responses: {
+      /** @description The post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  publishPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The published post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  previewPost: {
+    parameters: {
+      query: {
+        as: string;
+        memberDay?: number;
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post as that audience sees it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  startPostAttachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PostAttachmentStart'];
+      };
+    };
+    responses: {
+      /** @description The attachment and where to upload it */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PostAttachmentTicket'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listStorePosts: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of posts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PostPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      403: components['responses']['ContentLocked'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPostAttachmentAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+        attachmentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where to stream it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PostAttachmentAccess'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ContentLocked'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyBroadcasts: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of broadcasts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBroadcastPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  sendBroadcast: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BroadcastCreate'];
+      };
+    };
+    responses: {
+      /** @description The sent broadcast */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBroadcast'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  previewBroadcastAudience: {
+    parameters: {
+      query?: {
+        minTierId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The count */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BroadcastAudience'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listMyChannels: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of channels */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChannelPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listChannelMessages: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of messages */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChannelMessagePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ContentLocked'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  markChannelRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChannelReadRequest'];
+      };
+    };
+    responses: {
+      /** @description The channel with its new unread count */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Channel'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminGetUserMemberships: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The memberships */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserMemberships'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminGetSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The subscription */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSubscriptionDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminCancelSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminSubscriptionCancel'];
+      };
+    };
+    responses: {
+      /** @description The subscription */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSubscriptionDetail'];
         };
       };
       400: components['responses']['AdminReasonRequired'];

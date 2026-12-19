@@ -66,6 +66,10 @@ tags:
     description: R1 (A13). One price for several of a seller's products; all proposed, behind the `bundles` flag.
   - name: Imports
     description: R2. Moving listings (and optionally customers) from another platform by CSV only; all proposed, behind the `imports` flag.
+  - name: Memberships
+    description: R3. Tiers, subscriptions, renewals (failure first), members-only posts and drip; all proposed, behind the `memberships` flag.
+  - name: Broadcast
+    description: R3. One-way creator channels, read only for fans; all proposed, behind `broadcast` (needs `memberships`).
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -8306,6 +8310,1101 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  # ── R3: Memberships, members-only posts, drip and broadcast (all proposed) ──
+  /v1/stores/{slug}/tiers:
+    parameters:
+      - $ref: '#/components/parameters/StoreSlug'
+    get:
+      tags: [Memberships]
+      operationId: listStoreTiers
+      summary: A creator's membership tiers and public subscriber count (proposed)
+      x-status: proposed
+      security: []
+      description: |
+        PROPOSED (R3, `memberships`). Live tiers in the creator's order. `subscriberCount` is
+        null when the creator hides it. `viewer` is the signed-in viewer's membership with this
+        creator (null when signed out): the server decides `canAccess`; the app never derives
+        access from `status`.
+      responses:
+        '200':
+          description: The tiers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreTiers'
+              example:
+                data:
+                  - id: tier_ada_basic
+                    storeSlug: adaeze-prints
+                    name: Basic
+                    price: { amountKobo: 150000, currency: NGN }
+                    description: Monthly pattern drops.
+                    benefits: [One new pattern each month, Members-only posts]
+                    position: 0
+                nextCursor: null
+                subscriberCount: 74
+                viewer: null
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/stores/{slug}/membership:
+    parameters:
+      - $ref: '#/components/parameters/StoreSlug'
+    get:
+      tags: [Memberships]
+      operationId: getStoreMembership
+      summary: The signed-in viewer's membership with this creator (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R3). Null `subscription` when the viewer has never joined. Used by the creator
+        page (Your tier, past-due banner, Re-join).
+      responses:
+        '200':
+          description: The viewer's membership state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreMembershipViewer'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/store/tiers:
+    get:
+      tags: [Memberships]
+      operationId: listMyTiers
+      summary: The creator's own tiers, archived included, with member counts (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: The tiers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnTierPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    post:
+      tags: [Memberships]
+      operationId: createTier
+      summary: Create a tier (up to 3 live tiers) (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TierCreate'
+            example:
+              name: Standard
+              price: { amountKobo: 300000, currency: NGN }
+              description: Everything in Basic, plus the monthly live class recording.
+              benefits: [Two patterns a month, Live class recording]
+      responses:
+        '201':
+          description: The new tier (live at once)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnTier'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/me/store/tiers/order:
+    put:
+      tags: [Memberships]
+      operationId: reorderTiers
+      summary: Put the live tiers in a new order (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TierOrder'
+      responses:
+        '200':
+          description: The tiers in their new order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnTierPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/store/tiers/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    patch:
+      tags: [Memberships]
+      operationId: updateTier
+      summary: Edit a tier (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. A new price applies to new members only; existing members keep their price
+        until they change tier (R3-3). When the tier has members and `confirmPriceChange` is not
+        true, the server answers 409 TIER_PRICE_CHANGE_CONFIRM with `details.impact` (its own
+        words) and changes nothing. `expectedVersion` guards against two edits at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TierUpdate'
+      responses:
+        '200':
+          description: The tier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnTier'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/me/store/tiers/{id}/archive:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: archiveTier
+      summary: Archive a tier (no new members; current members keep it) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R3-9). Tiers are never deleted. With members and no `confirm`, 409
+        TIER_ARCHIVE_CONFIRM with `details.impact`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TierArchiveRequest'
+      responses:
+        '200':
+          description: The archived tier
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnTier'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/tiers/{id}/subscribe:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: subscribeToTier
+      summary: Join a tier; returns the subscription and its first order (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R3). Creates the subscription (not active yet) and an order of type
+        `subscription` for the first month. The app then pays it like any order (POST
+        /v1/orders/{id}/pay, the status screen). The subscription becomes `active` only when the
+        server marks the order paid. A card is kept by the provider as a token for renewals
+        (never by the app); transfer and USSD members get a reminder and a pay-to-renew link.
+        One membership per creator (ALREADY_SUBSCRIBED: change tier instead). Requires an
+        `Idempotency-Key`; `expectedPrice` is the price the fan saw (PRICE_CHANGED otherwise).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscribeRequest'
+            example:
+              expectedPrice: { amountKobo: 300000, currency: NGN }
+              method: card
+      responses:
+        '201':
+          description: The subscription (pending first payment) and its order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscribeResult'
+        '200':
+          description: The same answer again (repeated Idempotency-Key)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscribeResult'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+        '503':
+          $ref: '#/components/responses/CheckoutDisabled'
+
+  /v1/me/subscriptions:
+    get:
+      tags: [Memberships]
+      operationId: listMySubscriptions
+      summary: The fan's memberships, any state (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of memberships
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/subscriptions/alerts:
+    get:
+      tags: [Memberships]
+      operationId: listSubscriptionAlerts
+      summary: Memberships that need the fan's attention (past due) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. The past-due banners for Home, the creator page and the Library: the server's
+        words, pay-by date and action. Empty when nothing needs paying.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of alerts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionAlertPage'
+              example:
+                data:
+                  - subscriptionId: sub_chidi_ada
+                    storeSlug: adaeze-prints
+                    storeName: Adaeze Prints
+                    tierName: VIP
+                    title: Payment needed
+                    message: Your VIP membership with Adaeze Prints needs payment by Fri 20 Dec to keep access.
+                    payBy: '2026-12-20T23:00:00Z'
+                    action: pay_now
+                nextCursor: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/subscriptions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Memberships]
+      operationId: getMySubscription
+      summary: One membership (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The membership
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+              examples:
+                pastDue:
+                  $ref: '#/components/examples/SubscriptionPastDue'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/subscriptions/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: cancelSubscription
+      summary: Cancel; access stays until the end of the paid period (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The membership, now cancelled_active with `accessEndsAt`
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/me/subscriptions/{id}/resume:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: resumeSubscription
+      summary: Undo a cancel before the paid period ends (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The membership, active again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/me/subscriptions/{id}/change-tier-preview:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Memberships]
+      operationId: previewTierChange
+      summary: What changing tier would charge and when it takes effect (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R3-4). Upgrade: now, with `chargeNow` worked out by the server for the rest
+        of the period. Downgrade: at the next renewal, no charge. The app shows these as given.
+      parameters:
+        - name: tierId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The server's preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TierChangePreview'
+              example:
+                tierId: tier_ada_vip
+                direction: upgrade
+                chargeNow: { amountKobo: 175000, currency: NGN }
+                newPrice: { amountKobo: 500000, currency: NGN }
+                effectiveAt: '2026-12-19T10:00:00Z'
+                message: You'll pay ₦1,750 now for the rest of this month, then ₦5,000 a month from 2 Jan.
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/subscriptions/{id}/change-tier:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: changeSubscriptionTier
+      summary: Change tier (upgrade now with a charge, downgrade at renewal) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. `expectedChargeNow` is what the preview showed (null for a downgrade); if the
+        server's charge is different now, 409 PRICE_CHANGED. An upgrade returns an order to pay
+        through the normal pay flow; the new tier applies once it is paid.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TierChangeRequest'
+      responses:
+        '200':
+          description: The membership, and the order to pay for an upgrade
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TierChangeResult'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/me/subscriptions/{id}/pay:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: paySubscription
+      summary: Pay now (past due, or re-join after lapse) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Returns the order for the open invoice (past due) or a new first order
+        (lapsed or ended: re-join on the same tier at its current price). The app pays it like
+        any order. Paying in grace makes the membership `active` again without losing content.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: The membership and the order to pay
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionPayResult'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+        '503':
+          $ref: '#/components/responses/CheckoutDisabled'
+
+  /v1/me/subscriptions/{id}/update-card:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: updateSubscriptionCard
+      summary: Change the card for renewals (hosted checkout) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Returns the provider's hosted page; the app opens it only through
+        `payment-browser` (paymentCheckoutHosts) and then asks GET /v1/me/subscriptions/{id}.
+        Card details never touch the app.
+      responses:
+        '200':
+          description: Where to enter the new card
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardUpdateStart'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/me/subscriptions/{id}/invoices:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Memberships]
+      operationId: listSubscriptionInvoices
+      summary: Invoice history, newest first (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of invoices
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoicePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/store/subscribers:
+    get:
+      tags: [Memberships]
+      operationId: listMySubscribers
+      summary: The creator's members (first name or username only) (proposed)
+      x-status: proposed
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SubscriberFilter'
+        - name: tierId
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of members
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriberPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/store/subscribers/summary:
+    get:
+      tags: [Memberships]
+      operationId: getSubscriberSummary
+      summary: Member counts in total, by status and by tier (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriberSummary'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/store/membership-settings:
+    patch:
+      tags: [Memberships]
+      operationId: updateMembershipSettings
+      summary: Show or hide the public subscriber count (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipSettings'
+      responses:
+        '200':
+          description: The settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/store/posts:
+    get:
+      tags: [Memberships]
+      operationId: listMyPosts
+      summary: The creator's posts, drafts and published (proposed)
+      x-status: proposed
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PostState'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnPostPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    post:
+      tags: [Memberships]
+      operationId: createPost
+      summary: Start a post (a draft) (proposed)
+      x-status: proposed
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+      responses:
+        '201':
+          description: The new draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnPost'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/store/posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Memberships]
+      operationId: getMyPost
+      summary: One of the creator's posts (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnPost'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Memberships]
+      operationId: updatePost
+      summary: Edit a post (draft or published) (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+      responses:
+        '200':
+          description: The post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnPost'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+    delete:
+      tags: [Memberships]
+      operationId: deletePost
+      summary: Delete a post (proposed)
+      x-status: proposed
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/store/posts/{id}/publish:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: publishPost
+      summary: Publish a draft; notifies the post's audience (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The published post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnPost'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/store/posts/{id}/preview:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Memberships]
+      operationId: previewPost
+      summary: The post as a given audience sees it (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. `as`: `public`, `follower`, `tier:<tierId>`; `memberDay` says how many days
+        the pretend member has been subscribed (drip preview). The server answers with the
+        viewer shape, locks and unlock date included.
+      parameters:
+        - name: as
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: '^(public|follower|tier:[A-Za-z0-9_]+)$'
+        - name: memberDay
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+      responses:
+        '200':
+          description: The post as that audience sees it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/store/posts/{id}/attachments:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Memberships]
+      operationId: startPostAttachment
+      summary: Add an attachment (pre-signed upload, like product files) (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostAttachmentStart'
+      responses:
+        '201':
+          description: The attachment and where to upload it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostAttachmentTicket'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/stores/{slug}/posts:
+    parameters:
+      - $ref: '#/components/parameters/StoreSlug'
+    get:
+      tags: [Memberships]
+      operationId: listStorePosts
+      summary: A creator's published posts, as this viewer sees them (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Newest first. Every post says whether it is unlocked for this viewer. Locked
+        posts are teasers: no body and no attachments, only the server's words and, for drip,
+        `unlocksAt` (member start + N days, worked out at read time).
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of posts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/posts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Memberships]
+      operationId: getPost
+      summary: One post, in full if this viewer may see it (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED. Asked on every open (like library access): a lapsed member gets 403
+        SUBSCRIPTION_LAPSED the moment grace ends, never cached content.
+      responses:
+        '200':
+          description: The post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '403':
+          $ref: '#/components/responses/ContentLocked'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/posts/{id}/attachments/{attachmentId}/access:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+      - name: attachmentId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Memberships]
+      operationId: getPostAttachmentAccess
+      summary: A short-lived URL to view an attachment (asked on every open) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R3-6). View only, through the F5 viewers with the watermark; members-only
+        attachments are never downloaded. Same locks as GET /v1/posts/{id}.
+      responses:
+        '200':
+          description: Where to stream it
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostAttachmentAccess'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ContentLocked'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/store/broadcasts:
+    get:
+      tags: [Broadcast]
+      operationId: listMyBroadcasts
+      summary: Sent broadcasts with read counts (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of broadcasts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBroadcastPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    post:
+      tags: [Broadcast]
+      operationId: sendBroadcast
+      summary: Send a message to all members or a minimum tier (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (`broadcast`). `expectedRecipients` is the count the creator confirmed; if it
+        changed, 409 RECIPIENTS_CHANGED with the new count. Recipients: members with access,
+        including those in grace (R3-13). Fans can't reply.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BroadcastCreate'
+      responses:
+        '201':
+          description: The sent broadcast
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnBroadcast'
+        '400':
+          $ref: '#/components/responses/MembershipProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/MembershipConflict'
+
+  /v1/me/store/broadcasts/audience:
+    get:
+      tags: [Broadcast]
+      operationId: previewBroadcastAudience
+      summary: How many members a broadcast would reach (proposed)
+      x-status: proposed
+      parameters:
+        - name: minTierId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BroadcastAudience'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/channels:
+    get:
+      tags: [Broadcast]
+      operationId: listMyChannels
+      summary: The fan's broadcast channels, one per creator they support (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of channels
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/channels/{slug}/messages:
+    parameters:
+      - $ref: '#/components/parameters/StoreSlug'
+    get:
+      tags: [Broadcast]
+      operationId: listChannelMessages
+      summary: A channel's messages, oldest first (read only) (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChannelMessagePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ContentLocked'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/channels/{slug}/read:
+    parameters:
+      - $ref: '#/components/parameters/StoreSlug'
+    post:
+      tags: [Broadcast]
+      operationId: markChannelRead
+      summary: Mark a channel read up to a message (channel_reads) (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChannelReadRequest'
+      responses:
+        '200':
+          description: The channel with its new unread count
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Channel'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/users/{id}/memberships:
+    parameters:
+      - $ref: '#/components/parameters/AdminUserId'
+    get:
+      tags: [Admin]
+      operationId: adminGetUserMemberships
+      security:
+        - adminBearer: []
+      summary: A user's memberships as fan and as creator (proposed)
+      x-status: proposed
+      description: PROPOSED (R3). Permission `memberships.view`. Names only, no phone or email.
+      responses:
+        '200':
+          description: The memberships
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserMemberships'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/subscriptions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetSubscription
+      security:
+        - adminBearer: []
+      summary: One subscription with its invoices and history (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The subscription
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSubscriptionDetail'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/subscriptions/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminCancelSubscription
+      security:
+        - adminBearer: []
+      summary: Cancel a subscription (audited) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R3). Permission `memberships.cancel`. Reason (10–500) and `expectedVersion`;
+        `when`: at the end of the paid period, or now (access ends at once, no refund here:
+        refunds go through disputes). The fan sees the server's notice, never the reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminSubscriptionCancel'
+      responses:
+        '200':
+          description: The subscription
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSubscriptionDetail'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
 components:
   securitySchemes:
     adminBearer:
@@ -8380,6 +9479,22 @@ components:
             importId:
               type: string
               description: IMPORT_IN_PROGRESS (R2, proposed).
+            unlocksAt:
+              type: string
+              format: date-time
+              description: CONTENT_LOCKED_UNTIL (R3, proposed).
+            requiredTier:
+              $ref: '#/components/schemas/SubscriptionTierRef'
+              description: TIER_TOO_LOW (R3, proposed).
+            impact:
+              $ref: '#/components/schemas/TierImpact'
+              description: TIER_PRICE_CHANGE_CONFIRM, TIER_ARCHIVE_CONFIRM (R3, proposed).
+            subscriptionId:
+              type: string
+              description: ALREADY_SUBSCRIBED, RENEWAL_FAILED, SUBSCRIPTION_LAPSED (R3, proposed).
+            recipients:
+              type: integer
+              description: RECIPIENTS_CHANGED (R3, proposed).
             productIds:
               type: array
               items:
@@ -10736,8 +11851,8 @@ components:
           properties:
             type:
               type: string
-              enum: [message, conversation, user, tip]
-              description: R1 added `tip` (a seller reports a tip message; id = the tip's order id).
+              enum: [message, conversation, user, tip, post, broadcast]
+              description: R1 added `tip` (a seller reports a tip message; id = the tip's order id). R3 (proposed) added `post` and `broadcast` (id = the post or broadcast message id).
             id:
               type: string
         entitlementId:
@@ -11204,6 +12319,11 @@ components:
           description: R1. Bundle orders only, else null.
           oneOf:
             - $ref: '#/components/schemas/OrderBundle'
+            - type: 'null'
+        subscription:
+          description: R3 (proposed). Subscription orders only (first month, renewal, upgrade).
+          oneOf:
+            - $ref: '#/components/schemas/OrderSubscription'
             - type: 'null'
         price:
           $ref: '#/components/schemas/Money'
@@ -11722,6 +12842,12 @@ components:
         - setup_left
         - import_finished
         - import_failed
+        - renewal_upcoming
+        - renewal_failed
+        - grace_ending
+        - membership_ended
+        - new_member
+        - broadcast
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -11749,6 +12875,12 @@ components:
         setup_left: { category: updates, channels: [in_app], locked: [], module: ONBOARDING }
         import_finished: { category: updates, channels: [push, in_app], locked: [in_app], module: R2, flag: imports }
         import_failed: { category: updates, channels: [push, in_app], locked: [in_app], module: R2, flag: imports }
+        renewal_upcoming: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R3, flag: memberships }
+        renewal_failed: { category: orders, channels: [push, in_app, email], locked: [in_app, email], module: R3, flag: memberships }
+        grace_ending: { category: orders, channels: [push, in_app, email], locked: [in_app, email], module: R3, flag: memberships }
+        membership_ended: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R3, flag: memberships }
+        new_member: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R3, flag: memberships }
+        broadcast: { category: updates, channels: [push, in_app], locked: [], module: R3, flag: broadcast }
 
     NotificationTarget:
       type: object
@@ -11757,13 +12889,14 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post]
         id:
           type: [string, 'null']
           description: |
             The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
             (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
-            `import` (R2, proposed): the import id.
+            `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
+            `channel` = store slug, `post` = post id.
 
     Notification:
       type: object
@@ -12190,8 +13323,8 @@ components:
 
     EarningsEntryType:
       type: string
-      enum: [sale, tip, refund, reversal, payout, adjustment]
-      description: R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
+      enum: [sale, tip, subscription, refund, reversal, payout, adjustment]
+      description: R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
 
     NoPayoutReason:
       type: string
@@ -12682,6 +13815,8 @@ components:
         - admin_users.manage
         - imports.view
         - imports.cancel
+        - memberships.view
+        - memberships.cancel
 
     AdminActor:
       type: object
@@ -15531,8 +16666,9 @@ components:
     # ── R1: tips, pay-what-you-want and bundles (PROPOSED) ─────────────────
     OrderType:
       type: string
-      enum: [product, bundle, tip]
+      enum: [product, bundle, tip, subscription]
       description: |
+        R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
         R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
         (K1: no product). All three use the same checkout, idempotency and status screens.
 
@@ -16975,6 +18111,1154 @@ components:
                   rows:
                     type: integer
 
+    # ── R3: Memberships (all proposed) ─────────────────────────────────────
+    MembershipTier:
+      type: object
+      description: PROPOSED (R3). A live tier as fans see it. Monthly only (R3-2).
+      required: [id, storeSlug, name, price, description, benefits, position]
+      properties:
+        id:
+          type: string
+        storeSlug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+          maxLength: 40
+        price:
+          description: Per month, what a new member pays (existing members keep theirs, R3-3).
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        description:
+          type: string
+          maxLength: 500
+        benefits:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 80
+        position:
+          type: integer
+
+    StoreMembershipViewer:
+      type: object
+      description: |
+        PROPOSED (R3). The signed-in viewer's membership with one creator. The server decides
+        `canAccess` (true for active, renewing, past_due in grace and cancelled_active).
+      required: [isOwnStore, subscription]
+      properties:
+        isOwnStore:
+          type: boolean
+        subscription:
+          oneOf:
+            - $ref: '#/components/schemas/Subscription'
+            - type: 'null'
+
+    StoreTiers:
+      type: object
+      required: [data, nextCursor, subscriberCount, viewer]
+      properties:
+        data:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/MembershipTier'
+        nextCursor:
+          type: [string, 'null']
+        subscriberCount:
+          type: [integer, 'null']
+          description: Members with access. Null when the creator hides the count (R3-14).
+        viewer:
+          oneOf:
+            - $ref: '#/components/schemas/StoreMembershipViewer'
+            - type: 'null'
+
+    TierState:
+      type: string
+      enum: [live, archived]
+
+    OwnTier:
+      allOf:
+        - $ref: '#/components/schemas/MembershipTier'
+        - type: object
+          required: [state, version, memberCount, youReceive, feeLabel, priceNote]
+          properties:
+            state:
+              $ref: '#/components/schemas/TierState'
+            version:
+              type: integer
+            memberCount:
+              type: integer
+              description: Members with access on this tier.
+            youReceive:
+              description: The server's fee preview for one member's month at `price`.
+              allOf:
+                - $ref: '#/components/schemas/Money'
+            feeLabel:
+              type: string
+              example: 5% + ₦10 per payment
+            priceNote:
+              type: [string, 'null']
+              description: e.g. "12 members keep ₦1,500 until they change tier." (the server's words)
+
+    OwnTierPage:
+      type: object
+      required: [data, nextCursor, maxLiveTiers, minimumPrice, showSubscriberCount]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnTier'
+        nextCursor:
+          type: [string, 'null']
+        maxLiveTiers:
+          type: integer
+          example: 3
+        minimumPrice:
+          $ref: '#/components/schemas/Money'
+        showSubscriberCount:
+          type: boolean
+
+    TierCreate:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        price:
+          description: Monthly, at least ₦100 (PRICE_BELOW_MINIMUM).
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        description:
+          type: string
+          maxLength: 500
+        benefits:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+
+    TierUpdate:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+        price:
+          $ref: '#/components/schemas/Money'
+        description:
+          type: string
+          maxLength: 500
+        benefits:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+        confirmPriceChange:
+          type: boolean
+          description: Send true after the server's TIER_PRICE_CHANGE_CONFIRM impact was shown.
+
+    TierArchiveRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+        confirm:
+          type: boolean
+
+    TierOrder:
+      type: object
+      required: [tierIds]
+      properties:
+        tierIds:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+
+    TierImpact:
+      type: object
+      description: The server's words about who a change affects (TIER_*_CONFIRM).
+      required: [members, message]
+      properties:
+        members:
+          type: integer
+        message:
+          type: string
+          example: 12 members keep ₦1,500 a month until they change tier. New members pay ₦2,000.
+
+    SubscriptionStatus:
+      type: string
+      enum: [pending, active, renewing, past_due, lapsed, cancelled_active, ended]
+      description: |
+        PROPOSED (R3). pending = joined, first payment not done yet (no access). active.
+        renewing = the renewal charge is in progress (access). past_due = a renewal failed or a
+        transfer/USSD member hasn't paid yet; in grace (5 days, default not final), with access.
+        lapsed = grace ended unpaid: no access. cancelled_active = cancelled, access until the
+        paid period ends. ended = the cancelled period ended: no access. A lapsed or ended member
+        who joins again is `active` with `reactivatedAt` (R3-1). Spec mapping: past_due =
+        past_due, cancelled = cancelled_active, expired = lapsed or ended; no `paused` in R3.
+
+    SubscriptionAction:
+      type: string
+      enum: [pay_now, rejoin, update_card, resume]
+
+    SubscriptionNotice:
+      type: object
+      description: What the fan should know now, in the server's words (never shaming).
+      required: [tone, title, message, action, payBy]
+      properties:
+        tone:
+          type: string
+          enum: [info, warning]
+        title:
+          type: string
+        message:
+          type: string
+        action:
+          oneOf:
+            - $ref: '#/components/schemas/SubscriptionAction'
+            - type: 'null'
+        payBy:
+          type: [string, 'null']
+          format: date-time
+
+    SubscriptionStoreRef:
+      type: object
+      required: [slug, name, avatarUrl]
+      properties:
+        slug:
+          $ref: '#/components/schemas/Slug'
+        name:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+
+    SubscriptionTierRef:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+
+    SubscriptionPendingChange:
+      type: object
+      description: A downgrade waiting for the next renewal (R3-4).
+      required: [tier, price, effectiveAt]
+      properties:
+        tier:
+          $ref: '#/components/schemas/SubscriptionTierRef'
+        price:
+          $ref: '#/components/schemas/Money'
+        effectiveAt:
+          type: string
+          format: date-time
+
+    Subscription:
+      type: object
+      description: |
+        PROPOSED (R3). Every amount and date is the server's; the app shows them as given and
+        uses `canAccess` and `can` for what it offers.
+      required:
+        [
+          id,
+          status,
+          store,
+          tier,
+          price,
+          pendingChange,
+          currentPeriod,
+          startedAt,
+          reactivatedAt,
+          nextRenewalAt,
+          accessEndsAt,
+          graceEndsAt,
+          methodType,
+          methodLabel,
+          canAccess,
+          notice,
+          can,
+          openInvoiceId,
+          version,
+        ]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/SubscriptionStatus'
+        store:
+          $ref: '#/components/schemas/SubscriptionStoreRef'
+        tier:
+          $ref: '#/components/schemas/SubscriptionTierRef'
+        price:
+          description: What this member pays each month (may differ from the tier's price now).
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        pendingChange:
+          oneOf:
+            - $ref: '#/components/schemas/SubscriptionPendingChange'
+            - type: 'null'
+        currentPeriod:
+          oneOf:
+            - type: object
+              required: [start, end]
+              properties:
+                start:
+                  type: string
+                  format: date-time
+                end:
+                  type: string
+                  format: date-time
+            - type: 'null'
+        startedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Drip counts from here (the latest start, after a re-join).
+        reactivatedAt:
+          type: [string, 'null']
+          format: date-time
+        nextRenewalAt:
+          type: [string, 'null']
+          format: date-time
+        accessEndsAt:
+          type: [string, 'null']
+          format: date-time
+          description: cancelled_active only.
+        graceEndsAt:
+          type: [string, 'null']
+          format: date-time
+          description: past_due only.
+        methodType:
+          oneOf:
+            - $ref: '#/components/schemas/PaymentMethod'
+            - type: 'null'
+        methodLabel:
+          type: [string, 'null']
+          description: e.g. "Card ending 4242" or "Bank transfer (reminder each month)".
+        canAccess:
+          type: boolean
+        notice:
+          oneOf:
+            - $ref: '#/components/schemas/SubscriptionNotice'
+            - type: 'null'
+        can:
+          type: object
+          required: [cancel, resume, changeTier, payNow, updateCard, rejoin]
+          properties:
+            cancel:
+              type: boolean
+            resume:
+              type: boolean
+            changeTier:
+              type: boolean
+            payNow:
+              type: boolean
+            updateCard:
+              type: boolean
+            rejoin:
+              type: boolean
+        openInvoiceId:
+          type: [string, 'null']
+        version:
+          type: integer
+
+    SubscriptionPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscription'
+        nextCursor:
+          type: [string, 'null']
+
+    SubscriptionAlert:
+      type: object
+      required: [subscriptionId, storeSlug, storeName, tierName, title, message, payBy, action]
+      properties:
+        subscriptionId:
+          type: string
+        storeSlug:
+          $ref: '#/components/schemas/Slug'
+        storeName:
+          type: string
+        tierName:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        payBy:
+          type: [string, 'null']
+          format: date-time
+        action:
+          $ref: '#/components/schemas/SubscriptionAction'
+
+    SubscriptionAlertPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubscriptionAlert'
+        nextCursor:
+          type: [string, 'null']
+
+    InvoiceStatus:
+      type: string
+      enum: [pending, paid, failed, retrying, void]
+      description: |
+        pending = waiting for payment (transfer/USSD, or the first payment); retrying = a card
+        charge failed and another try is scheduled (`nextRetryAt`); failed = no more tries;
+        void = no longer owed (cancelled, lapsed, replaced).
+
+    InvoiceKind:
+      type: string
+      enum: [first, renewal, upgrade]
+
+    InvoiceFailureCode:
+      type: string
+      enum: [three_ds_failed, otp_not_completed, insufficient_funds, declined, expired_card, not_paid, other]
+
+    SubscriptionInvoice:
+      type: object
+      required:
+        [id, kind, status, amount, periodStart, periodEnd, orderId, createdAt, paidAt, failure, nextRetryAt, attempts]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/InvoiceKind'
+        status:
+          $ref: '#/components/schemas/InvoiceStatus'
+        amount:
+          $ref: '#/components/schemas/Money'
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+        orderId:
+          type: [string, 'null']
+          description: The order this invoice is paid through (F6, F7, F8 work on it).
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        failure:
+          oneOf:
+            - type: object
+              required: [code, message]
+              properties:
+                code:
+                  $ref: '#/components/schemas/InvoiceFailureCode'
+                message:
+                  type: string
+                  example: Your bank asked for a one-time code and it wasn't completed.
+            - type: 'null'
+        nextRetryAt:
+          type: [string, 'null']
+          format: date-time
+        attempts:
+          type: integer
+
+    InvoicePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubscriptionInvoice'
+        nextCursor:
+          type: [string, 'null']
+
+    SubscribeRequest:
+      type: object
+      required: [expectedPrice, method]
+      properties:
+        expectedPrice:
+          $ref: '#/components/schemas/Money'
+        method:
+          $ref: '#/components/schemas/PaymentMethod'
+
+    SubscribeResult:
+      type: object
+      required: [subscription, order]
+      properties:
+        subscription:
+          $ref: '#/components/schemas/Subscription'
+        order:
+          $ref: '#/components/schemas/Order'
+
+    SubscriptionPayResult:
+      type: object
+      required: [subscription, order]
+      properties:
+        subscription:
+          $ref: '#/components/schemas/Subscription'
+        order:
+          $ref: '#/components/schemas/Order'
+
+    TierChangePreview:
+      type: object
+      required: [tierId, direction, chargeNow, newPrice, effectiveAt, message]
+      properties:
+        tierId:
+          type: string
+        direction:
+          type: string
+          enum: [upgrade, downgrade]
+        chargeNow:
+          description: Upgrade only; worked out by the server. Null for a downgrade.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        newPrice:
+          $ref: '#/components/schemas/Money'
+        effectiveAt:
+          type: string
+          format: date-time
+        message:
+          type: string
+
+    TierChangeRequest:
+      type: object
+      required: [tierId, expectedChargeNow]
+      properties:
+        tierId:
+          type: string
+        expectedChargeNow:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    TierChangeResult:
+      type: object
+      required: [subscription, order]
+      properties:
+        subscription:
+          $ref: '#/components/schemas/Subscription'
+        order:
+          description: The upgrade charge to pay; null for a downgrade.
+          oneOf:
+            - $ref: '#/components/schemas/Order'
+            - type: 'null'
+
+    CardUpdateStart:
+      type: object
+      required: [checkoutUrl, returnUrl, expiresAt]
+      properties:
+        checkoutUrl:
+          type: string
+          format: uri
+        returnUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+
+    OrderSubscription:
+      type: object
+      description: R3 (proposed). Subscription orders only.
+      required: [subscriptionId, invoiceId, kind, tierName, storeSlug, storeName, periodStart, periodEnd]
+      properties:
+        subscriptionId:
+          type: string
+        invoiceId:
+          type: string
+        kind:
+          $ref: '#/components/schemas/InvoiceKind'
+        tierName:
+          type: string
+        storeSlug:
+          $ref: '#/components/schemas/Slug'
+        storeName:
+          type: string
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+
+    SubscriberFilter:
+      type: string
+      enum: [active, past_due, cancelled, ended]
+      description: cancelled = cancelled_active; ended = lapsed or ended.
+
+    Subscriber:
+      type: object
+      description: A member as the creator sees them. First name or username only, never phone or email.
+      required: [subscriptionId, name, avatarUrl, status, tier, since]
+      properties:
+        subscriptionId:
+          type: string
+        name:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/SubscriptionStatus'
+        tier:
+          $ref: '#/components/schemas/SubscriptionTierRef'
+        since:
+          type: string
+          format: date-time
+
+    SubscriberPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subscriber'
+        nextCursor:
+          type: [string, 'null']
+
+    SubscriberSummary:
+      type: object
+      required: [total, byStatus, byTier, showSubscriberCount]
+      properties:
+        total:
+          type: integer
+          description: Members with access.
+        byStatus:
+          type: object
+          required: [active, past_due, cancelled, ended]
+          properties:
+            active:
+              type: integer
+            past_due:
+              type: integer
+            cancelled:
+              type: integer
+            ended:
+              type: integer
+        byTier:
+          type: array
+          items:
+            type: object
+            required: [tier, count]
+            properties:
+              tier:
+                $ref: '#/components/schemas/SubscriptionTierRef'
+              count:
+                type: integer
+        showSubscriberCount:
+          type: boolean
+
+    MembershipSettings:
+      type: object
+      required: [showSubscriberCount]
+      properties:
+        showSubscriberCount:
+          type: boolean
+
+    # ── R3: Posts and drip (Part B, all proposed) ─────────────────────────
+    PostVisibility:
+      type: string
+      enum: [public, followers, tier]
+      description: followers = followers and members (R3-12); tier = members of `minTier` and above.
+
+    PostState:
+      type: string
+      enum: [draft, published]
+
+    PostAttachmentKind:
+      type: string
+      enum: [image, file, audio, video]
+
+    PostAttachment:
+      type: object
+      description: Never a URL; ask the access endpoint on every open.
+      required: [id, kind, fileName, sizeBytes, pageCount, durationSec, status]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/PostAttachmentKind'
+        fileName:
+          type: string
+        sizeBytes:
+          type: integer
+        pageCount:
+          type: [integer, 'null']
+        durationSec:
+          type: [number, 'null']
+        status:
+          type: string
+          enum: [uploading, processing, ready, failed]
+
+    PostAccessState:
+      type: string
+      enum: [unlocked, locked_tier, locked_followers, locked_drip, locked_lapsed, locked_sign_in]
+
+    PostAccess:
+      type: object
+      required: [state, message, action, requiredTier, unlocksAt]
+      properties:
+        state:
+          $ref: '#/components/schemas/PostAccessState'
+        message:
+          type: [string, 'null']
+          example: Join Standard to see this
+        action:
+          type: [string, 'null']
+          enum: [join, follow, rejoin, pay_now, sign_in, null]
+        requiredTier:
+          oneOf:
+            - $ref: '#/components/schemas/MembershipTier'
+            - type: 'null'
+        unlocksAt:
+          type: [string, 'null']
+          format: date-time
+          description: locked_drip only. Member start + N days, worked out at read time.
+
+    Post:
+      type: object
+      description: A post as this viewer sees it. Locked posts carry no body and no attachments.
+      required:
+        [id, store, title, body, attachments, visibility, minTier, dripDays, publishedAt, access, audienceLabel]
+      properties:
+        id:
+          type: string
+        store:
+          $ref: '#/components/schemas/SubscriptionStoreRef'
+        title:
+          type: [string, 'null']
+          maxLength: 120
+        body:
+          type: [string, 'null']
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostAttachment'
+        visibility:
+          $ref: '#/components/schemas/PostVisibility'
+        minTier:
+          oneOf:
+            - $ref: '#/components/schemas/SubscriptionTierRef'
+            - type: 'null'
+        dripDays:
+          type: [integer, 'null']
+        publishedAt:
+          type: string
+          format: date-time
+        access:
+          $ref: '#/components/schemas/PostAccess'
+        audienceLabel:
+          type: string
+          example: Standard and above · unlocks 7 days after joining
+
+    PostPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Post'
+        nextCursor:
+          type: [string, 'null']
+
+    OwnPost:
+      type: object
+      required:
+        [id, state, title, body, attachments, visibility, minTier, dripDays, publishedAt, updatedAt, version, audienceLabel]
+      properties:
+        id:
+          type: string
+        state:
+          $ref: '#/components/schemas/PostState'
+        title:
+          type: [string, 'null']
+        body:
+          type: [string, 'null']
+        attachments:
+          type: array
+          items:
+            $ref: '#/components/schemas/PostAttachment'
+        visibility:
+          $ref: '#/components/schemas/PostVisibility'
+        minTier:
+          oneOf:
+            - $ref: '#/components/schemas/SubscriptionTierRef'
+            - type: 'null'
+        dripDays:
+          type: [integer, 'null']
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        audienceLabel:
+          type: string
+
+    OwnPostPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnPost'
+        nextCursor:
+          type: [string, 'null']
+
+    PostUpdate:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+        title:
+          type: [string, 'null']
+          maxLength: 120
+        body:
+          type: [string, 'null']
+          maxLength: 10000
+        visibility:
+          $ref: '#/components/schemas/PostVisibility'
+        minTierId:
+          type: [string, 'null']
+        dripDays:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 365
+          description: Unlock N days after a member's start. Members-only posts only.
+        attachmentIds:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+
+    PostAttachmentStart:
+      type: object
+      required: [kind, fileName, contentType, sizeBytes]
+      properties:
+        kind:
+          $ref: '#/components/schemas/PostAttachmentKind'
+        fileName:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 1
+
+    PostAttachmentTicket:
+      type: object
+      required: [attachment, upload]
+      properties:
+        attachment:
+          $ref: '#/components/schemas/PostAttachment'
+        upload:
+          $ref: '#/components/schemas/UploadTicket'
+
+    PostAttachmentAccess:
+      type: object
+      required: [url, expiresAt, watermark]
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+        watermark:
+          type: [string, 'null']
+
+    # ── R3: Broadcast (Part B, all proposed) ─────────────────────────────
+    BroadcastAudienceSpec:
+      type: object
+      required: [minTierId]
+      properties:
+        minTierId:
+          type: [string, 'null']
+          description: Null = all members with access.
+
+    BroadcastCreate:
+      type: object
+      required: [audience, body, expectedRecipients]
+      properties:
+        audience:
+          $ref: '#/components/schemas/BroadcastAudienceSpec'
+        body:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        imageUploadId:
+          type: [string, 'null']
+        link:
+          type: [string, 'null']
+          format: uri
+        expectedRecipients:
+          type: integer
+
+    BroadcastAudience:
+      type: object
+      required: [recipients, label]
+      properties:
+        recipients:
+          type: integer
+        label:
+          type: string
+          example: All 74 members
+
+    OwnBroadcast:
+      type: object
+      required: [id, audienceLabel, body, imageUrl, link, sentAt, recipients, reads]
+      properties:
+        id:
+          type: string
+        audienceLabel:
+          type: string
+        body:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        link:
+          type: [string, 'null']
+        sentAt:
+          type: string
+          format: date-time
+        recipients:
+          type: integer
+        reads:
+          type: integer
+
+    OwnBroadcastPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnBroadcast'
+        nextCursor:
+          type: [string, 'null']
+
+    Channel:
+      type: object
+      description: One creator's broadcast channel. Read only for fans; no replies anywhere.
+      required: [store, lastMessage, unread, readOnlyLine]
+      properties:
+        store:
+          $ref: '#/components/schemas/SubscriptionStoreRef'
+        lastMessage:
+          oneOf:
+            - type: object
+              required: [preview, sentAt]
+              properties:
+                preview:
+                  type: string
+                sentAt:
+                  type: string
+                  format: date-time
+            - type: 'null'
+        unread:
+          type: integer
+        readOnlyLine:
+          type: string
+          example: Only Adaeze Prints can post here.
+
+    ChannelPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Channel'
+        nextCursor:
+          type: [string, 'null']
+
+    ChannelMessage:
+      type: object
+      required: [id, body, imageUrl, link, sentAt]
+      properties:
+        id:
+          type: string
+        body:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        link:
+          type: [string, 'null']
+        sentAt:
+          type: string
+          format: date-time
+
+    ChannelMessagePage:
+      type: object
+      required: [data, nextCursor, readOnlyLine]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChannelMessage'
+        nextCursor:
+          type: [string, 'null']
+        readOnlyLine:
+          type: string
+
+    ChannelReadRequest:
+      type: object
+      required: [lastReadMessageId]
+      properties:
+        lastReadMessageId:
+          type: string
+
+    # ── R3: Admin (proposed) ───────────────────────────────────────────────
+    AdminMembership:
+      type: object
+      required: [subscriptionId, fan, creator, tierName, status, price, since, nextRenewalAt]
+      properties:
+        subscriptionId:
+          type: string
+        fan:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+        creator:
+          type: object
+          required: [storeSlug, name]
+          properties:
+            storeSlug:
+              type: string
+            name:
+              type: string
+        tierName:
+          type: string
+        status:
+          $ref: '#/components/schemas/SubscriptionStatus'
+        price:
+          $ref: '#/components/schemas/Money'
+        since:
+          type: [string, 'null']
+          format: date-time
+        nextRenewalAt:
+          type: [string, 'null']
+          format: date-time
+
+    AdminUserMemberships:
+      type: object
+      required: [asFan, asCreator]
+      properties:
+        asFan:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMembership'
+        asCreator:
+          oneOf:
+            - type: object
+              required: [tiers, members]
+              properties:
+                tiers:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, name, price, state, members]
+                    properties:
+                      id:
+                        type: string
+                      name:
+                        type: string
+                      price:
+                        $ref: '#/components/schemas/Money'
+                      state:
+                        $ref: '#/components/schemas/TierState'
+                      members:
+                        type: integer
+                members:
+                  type: array
+                  description: The latest members (first page).
+                  items:
+                    $ref: '#/components/schemas/AdminMembership'
+            - type: 'null'
+
+    AdminSubscriptionEvent:
+      type: object
+      required: [at, what, actor]
+      properties:
+        at:
+          type: string
+          format: date-time
+        what:
+          type: string
+        actor:
+          type: string
+          enum: [fan, creator, system, admin]
+
+    AdminSubscriptionDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminMembership'
+        - type: object
+          required: [version, graceEndsAt, accessEndsAt, methodType, invoices, history, can]
+          properties:
+            version:
+              type: integer
+            graceEndsAt:
+              type: [string, 'null']
+              format: date-time
+            accessEndsAt:
+              type: [string, 'null']
+              format: date-time
+            methodType:
+              oneOf:
+                - $ref: '#/components/schemas/PaymentMethod'
+                - type: 'null'
+            invoices:
+              type: array
+              items:
+                $ref: '#/components/schemas/SubscriptionInvoice'
+            history:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminSubscriptionEvent'
+            can:
+              type: object
+              required: [cancel]
+              properties:
+                cancel:
+                  type: boolean
+
+    AdminSubscriptionCancel:
+      allOf:
+        - $ref: '#/components/schemas/AdminActionRequest'
+        - type: object
+          required: [when]
+          properties:
+            when:
+              type: string
+              enum: [period_end, now]
+
   parameters:
     ImportId:
       name: id
@@ -17097,6 +19381,21 @@ components:
       name: entitlementId
       in: path
       required: true
+      schema:
+        type: string
+
+    StoreSlug:
+      name: slug
+      in: path
+      required: true
+      description: A store's slug (R3 membership paths).
+      schema:
+        $ref: '#/components/schemas/Slug'
+    ItemId:
+      name: id
+      in: path
+      required: true
+      description: The id of the tier, subscription or post in the path (R3).
       schema:
         type: string
 
@@ -17647,7 +19946,127 @@ components:
                 code: INVALID_STATE
                 message: This user is already suspended.
 
+    MembershipProblem:
+      description: A membership, tier or broadcast request the server refused (R3, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            cannotSubscribeSelf:
+              value: { code: CANNOT_SUBSCRIBE_SELF, message: You can’t join your own membership. }
+            tierArchived:
+              value: { code: TIER_ARCHIVED, message: This tier isn’t taking new members. Have a look at the others. }
+            tierLimitReached:
+              value:
+                code: TIER_LIMIT_REACHED
+                message: You can have up to 3 live tiers. Archive one to add another.
+            belowMinimum:
+              value:
+                code: PRICE_BELOW_MINIMUM
+                message: The lowest monthly price is ₦100.
+                details: { minimum: { amountKobo: 10000, currency: NGN } }
+            renewalFailed:
+              value:
+                code: RENEWAL_FAILED
+                message: Your bank declined the payment. Try another card or pay by transfer.
+                details: { subscriptionId: sub_002 }
+            paymentMethodRequired:
+              value:
+                code: PAYMENT_METHOD_REQUIRED
+                message: Add a card to renew automatically, or pay this month by transfer.
+            membershipsUnavailable:
+              value: { code: MEMBERSHIPS_UNAVAILABLE, message: Memberships aren’t available yet. }
+            broadcastDisabled:
+              value: { code: BROADCAST_DISABLED, message: Broadcasts aren’t available yet. }
+            notAMember:
+              value: { code: NOT_A_MEMBER, message: Join a tier to see this. }
+    MembershipConflict:
+      description: The membership changed, or the server needs a confirmation first (R3, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            alreadySubscribed:
+              value:
+                code: ALREADY_SUBSCRIBED
+                message: You’re already a member of Adaeze Prints. You can change tier from Manage.
+                details: { subscriptionId: sub_001 }
+            priceChanged:
+              value:
+                code: PRICE_CHANGED
+                message: The price changed. Please check the new price.
+                details: { currentPrice: { amountKobo: 200000, currency: NGN } }
+            priceChangeConfirm:
+              value:
+                code: TIER_PRICE_CHANGE_CONFIRM
+                message: 12 members keep ₦1,500 a month until they change tier. New members pay ₦2,000.
+                details: { impact: { members: 12, message: 12 members keep ₦1,500 a month until they change tier. New members pay ₦2,000. } }
+            archiveConfirm:
+              value:
+                code: TIER_ARCHIVE_CONFIRM
+                message: 12 members keep this tier. Nobody new can join it.
+                details: { impact: { members: 12, message: 12 members keep this tier. Nobody new can join it. } }
+            recipientsChanged:
+              value:
+                code: RECIPIENTS_CHANGED
+                message: This will now reach 75 members. Send anyway?
+                details: { recipients: 75 }
+            versionConflict:
+              value: { code: VERSION_CONFLICT, message: Someone changed this. Reload and try again. }
+    ContentLocked:
+      description: The viewer can’t see this yet; the server says why (R3, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            lockedUntil:
+              value:
+                code: CONTENT_LOCKED_UNTIL
+                message: Unlocks on 26 Dec.
+                details: { unlocksAt: '2026-12-26T09:00:00Z' }
+            tierTooLow:
+              value:
+                code: TIER_TOO_LOW
+                message: Join Standard to see this.
+                details: { requiredTier: { id: tier_002, name: Standard } }
+            lapsed:
+              value:
+                code: SUBSCRIPTION_LAPSED
+                message: Your membership ended. Re-join to see this again.
+                details: { subscriptionId: sub_003 }
+            notAMember:
+              value: { code: NOT_A_MEMBER, message: Join a tier to see this. }
+
   examples:
+    SubscriptionPastDue:
+      value:
+        id: sub_002
+        status: past_due
+        store: { slug: adaezeprints, name: Adaeze Prints, avatarUrl: null }
+        tier: { id: tier_002, name: Standard }
+        price: { amountKobo: 150000, currency: NGN }
+        pendingChange: null
+        currentPeriod: { start: '2026-12-15T09:00:00Z', end: '2027-01-15T09:00:00Z' }
+        startedAt: '2026-10-15T09:00:00Z'
+        reactivatedAt: null
+        nextRenewalAt: null
+        accessEndsAt: null
+        graceEndsAt: '2026-12-20T09:00:00Z'
+        methodType: card
+        methodLabel: Card ending 4242
+        canAccess: true
+        notice:
+          tone: warning
+          title: Payment didn’t go through
+          message: Your bank asked for a one-time code and it wasn’t completed. Pay by 20 Dec to keep your membership.
+          action: pay_now
+          payBy: '2026-12-20T09:00:00Z'
+        can: { cancel: true, resume: false, changeTier: false, payNow: true, updateCard: true, rejoin: false }
+        openInvoiceId: inv_014
+        version: 7
     BundlePartlyOwned:
       value:
         id: bdl_001

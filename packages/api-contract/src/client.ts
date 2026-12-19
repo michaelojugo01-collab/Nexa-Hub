@@ -176,6 +176,70 @@ export type ImportInvite = Schemas['ImportInvite'];
 export type ImportInviteSend = Schemas['ImportInviteSend'];
 export type UnsubscribeResult = Schemas['UnsubscribeResult'];
 export type ImportedProductInfo = Schemas['ImportedProductInfo'];
+// R3 memberships, posts and broadcast (proposed)
+export type MembershipTier = Schemas['MembershipTier'];
+export type StoreMembershipViewer = Schemas['StoreMembershipViewer'];
+export type StoreTiers = Schemas['StoreTiers'];
+export type TierState = Schemas['TierState'];
+export type OwnTier = Schemas['OwnTier'];
+export type OwnTierPage = Schemas['OwnTierPage'];
+export type TierCreate = Schemas['TierCreate'];
+export type TierUpdate = Schemas['TierUpdate'];
+export type TierArchiveRequest = Schemas['TierArchiveRequest'];
+export type TierOrder = Schemas['TierOrder'];
+export type TierImpact = Schemas['TierImpact'];
+export type SubscriptionStatus = Schemas['SubscriptionStatus'];
+export type SubscriptionAction = Schemas['SubscriptionAction'];
+export type SubscriptionNotice = Schemas['SubscriptionNotice'];
+export type SubscriptionStoreRef = Schemas['SubscriptionStoreRef'];
+export type SubscriptionTierRef = Schemas['SubscriptionTierRef'];
+export type SubscriptionPendingChange = Schemas['SubscriptionPendingChange'];
+export type Subscription = Schemas['Subscription'];
+export type SubscriptionPage = Schemas['SubscriptionPage'];
+export type SubscriptionAlert = Schemas['SubscriptionAlert'];
+export type SubscriptionAlertPage = Schemas['SubscriptionAlertPage'];
+export type InvoiceStatus = Schemas['InvoiceStatus'];
+export type InvoiceKind = Schemas['InvoiceKind'];
+export type InvoiceFailureCode = Schemas['InvoiceFailureCode'];
+export type SubscriptionInvoice = Schemas['SubscriptionInvoice'];
+export type InvoicePage = Schemas['InvoicePage'];
+export type SubscribeRequest = Schemas['SubscribeRequest'];
+export type SubscribeResult = Schemas['SubscribeResult'];
+export type SubscriptionPayResult = Schemas['SubscriptionPayResult'];
+export type TierChangePreview = Schemas['TierChangePreview'];
+export type TierChangeRequest = Schemas['TierChangeRequest'];
+export type TierChangeResult = Schemas['TierChangeResult'];
+export type CardUpdateStart = Schemas['CardUpdateStart'];
+export type OrderSubscription = Schemas['OrderSubscription'];
+export type SubscriberFilter = Schemas['SubscriberFilter'];
+export type Subscriber = Schemas['Subscriber'];
+export type SubscriberPage = Schemas['SubscriberPage'];
+export type SubscriberSummary = Schemas['SubscriberSummary'];
+export type MembershipSettings = Schemas['MembershipSettings'];
+export type PostVisibility = Schemas['PostVisibility'];
+export type PostState = Schemas['PostState'];
+export type PostAttachmentKind = Schemas['PostAttachmentKind'];
+export type PostAttachment = Schemas['PostAttachment'];
+export type PostAccessState = Schemas['PostAccessState'];
+export type PostAccess = Schemas['PostAccess'];
+export type Post = Schemas['Post'];
+export type PostPage = Schemas['PostPage'];
+export type OwnPost = Schemas['OwnPost'];
+export type OwnPostPage = Schemas['OwnPostPage'];
+export type PostUpdate = Schemas['PostUpdate'];
+export type PostAttachmentStart = Schemas['PostAttachmentStart'];
+export type PostAttachmentTicket = Schemas['PostAttachmentTicket'];
+export type PostAttachmentAccess = Schemas['PostAttachmentAccess'];
+export type BroadcastAudienceSpec = Schemas['BroadcastAudienceSpec'];
+export type BroadcastCreate = Schemas['BroadcastCreate'];
+export type BroadcastAudience = Schemas['BroadcastAudience'];
+export type OwnBroadcast = Schemas['OwnBroadcast'];
+export type OwnBroadcastPage = Schemas['OwnBroadcastPage'];
+export type Channel = Schemas['Channel'];
+export type ChannelPage = Schemas['ChannelPage'];
+export type ChannelMessage = Schemas['ChannelMessage'];
+export type ChannelMessagePage = Schemas['ChannelMessagePage'];
+export type ChannelReadRequest = Schemas['ChannelReadRequest'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
@@ -925,6 +989,116 @@ export function createApiClient(options: ApiClientOptions) {
       request<void>('DELETE', `/v1/imports/${encodeURIComponent(id)}/contacts`),
     unsubscribe: (token: string) =>
       request<UnsubscribeResult>('POST', `/v1/unsubscribe/${encodeURIComponent(token)}`),
+
+    // R3 memberships (proposed). Every price, charge, date and state is the server's. Joining
+    // and paying return an order of type `subscription`: pay it like any order (F6).
+    listStoreTiers: (slug: string) =>
+      request<StoreTiers>('GET', `/v1/stores/${encodeURIComponent(slug)}/tiers`),
+    getStoreMembership: (slug: string) =>
+      request<StoreMembershipViewer>('GET', `/v1/stores/${encodeURIComponent(slug)}/membership`),
+    listMyTiers: () => request<OwnTierPage>('GET', '/v1/me/store/tiers'),
+    createTier: (body: TierCreate) => request<OwnTier>('POST', '/v1/me/store/tiers', { body }),
+    reorderTiers: (body: TierOrder) =>
+      request<OwnTierPage>('PUT', '/v1/me/store/tiers/order', { body }),
+    updateTier: (id: string, body: TierUpdate) =>
+      request<OwnTier>('PATCH', `/v1/me/store/tiers/${encodeURIComponent(id)}`, { body }),
+    archiveTier: (id: string, body: TierArchiveRequest) =>
+      request<OwnTier>('POST', `/v1/me/store/tiers/${encodeURIComponent(id)}/archive`, { body }),
+    subscribeToTier: (tierId: string, body: SubscribeRequest, idempotencyKey: string) =>
+      request<SubscribeResult>('POST', `/v1/tiers/${encodeURIComponent(tierId)}/subscribe`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    listMySubscriptions: (query: { cursor?: string } = {}) =>
+      request<SubscriptionPage>('GET', '/v1/me/subscriptions', { query }),
+    listSubscriptionAlerts: () =>
+      request<SubscriptionAlertPage>('GET', '/v1/me/subscriptions/alerts'),
+    getMySubscription: (id: string) =>
+      request<Subscription>('GET', `/v1/me/subscriptions/${encodeURIComponent(id)}`),
+    cancelSubscription: (id: string) =>
+      request<Subscription>('POST', `/v1/me/subscriptions/${encodeURIComponent(id)}/cancel`),
+    resumeSubscription: (id: string) =>
+      request<Subscription>('POST', `/v1/me/subscriptions/${encodeURIComponent(id)}/resume`),
+    previewTierChange: (id: string, tierId: string) =>
+      request<TierChangePreview>(
+        'GET',
+        `/v1/me/subscriptions/${encodeURIComponent(id)}/change-tier-preview`,
+        { query: { tierId } },
+      ),
+    changeSubscriptionTier: (id: string, body: TierChangeRequest, idempotencyKey: string) =>
+      request<TierChangeResult>(
+        'POST',
+        `/v1/me/subscriptions/${encodeURIComponent(id)}/change-tier`,
+        { body, headers: { 'Idempotency-Key': idempotencyKey } },
+      ),
+    paySubscription: (id: string, idempotencyKey: string) =>
+      request<SubscriptionPayResult>('POST', `/v1/me/subscriptions/${encodeURIComponent(id)}/pay`, {
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    updateSubscriptionCard: (id: string) =>
+      request<CardUpdateStart>(
+        'POST',
+        `/v1/me/subscriptions/${encodeURIComponent(id)}/update-card`,
+      ),
+    listSubscriptionInvoices: (id: string, query: { cursor?: string } = {}) =>
+      request<InvoicePage>('GET', `/v1/me/subscriptions/${encodeURIComponent(id)}/invoices`, {
+        query,
+      }),
+    listMySubscribers: (
+      query: { status?: SubscriberFilter; tierId?: string; cursor?: string } = {},
+    ) => request<SubscriberPage>('GET', '/v1/me/store/subscribers', { query }),
+    getSubscriberSummary: () =>
+      request<SubscriberSummary>('GET', '/v1/me/store/subscribers/summary'),
+    updateMembershipSettings: (body: MembershipSettings) =>
+      request<MembershipSettings>('PATCH', '/v1/me/store/membership-settings', { body }),
+
+    // R3 posts and drip (proposed). Locks and unlock dates are worked out by the server.
+    listMyPosts: (query: { state?: PostState; cursor?: string } = {}) =>
+      request<OwnPostPage>('GET', '/v1/me/store/posts', { query }),
+    createPost: (body: PostUpdate) => request<OwnPost>('POST', '/v1/me/store/posts', { body }),
+    getMyPost: (id: string) =>
+      request<OwnPost>('GET', `/v1/me/store/posts/${encodeURIComponent(id)}`),
+    updatePost: (id: string, body: PostUpdate) =>
+      request<OwnPost>('PATCH', `/v1/me/store/posts/${encodeURIComponent(id)}`, { body }),
+    deletePost: (id: string) =>
+      request<void>('DELETE', `/v1/me/store/posts/${encodeURIComponent(id)}`),
+    publishPost: (id: string) =>
+      request<OwnPost>('POST', `/v1/me/store/posts/${encodeURIComponent(id)}/publish`),
+    previewPost: (id: string, query: { as: string; memberDay?: number }) =>
+      request<Post>('GET', `/v1/me/store/posts/${encodeURIComponent(id)}/preview`, { query }),
+    startPostAttachment: (id: string, body: PostAttachmentStart) =>
+      request<PostAttachmentTicket>(
+        'POST',
+        `/v1/me/store/posts/${encodeURIComponent(id)}/attachments`,
+        { body },
+      ),
+    listStorePosts: (slug: string, query: { cursor?: string } = {}) =>
+      request<PostPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/posts`, { query }),
+    getPost: (id: string) => request<Post>('GET', `/v1/posts/${encodeURIComponent(id)}`),
+    getPostAttachmentAccess: (id: string, attachmentId: string) =>
+      request<PostAttachmentAccess>(
+        'GET',
+        `/v1/posts/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}/access`,
+      ),
+
+    // R3 broadcast (proposed): one-way, read only for fans.
+    listMyBroadcasts: (query: { cursor?: string } = {}) =>
+      request<OwnBroadcastPage>('GET', '/v1/me/store/broadcasts', { query }),
+    sendBroadcast: (body: BroadcastCreate, idempotencyKey: string) =>
+      request<OwnBroadcast>('POST', '/v1/me/store/broadcasts', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    previewBroadcastAudience: (query: { minTierId?: string } = {}) =>
+      request<BroadcastAudience>('GET', '/v1/me/store/broadcasts/audience', { query }),
+    listMyChannels: (query: { cursor?: string } = {}) =>
+      request<ChannelPage>('GET', '/v1/me/channels', { query }),
+    listChannelMessages: (slug: string, query: { cursor?: string } = {}) =>
+      request<ChannelMessagePage>('GET', `/v1/channels/${encodeURIComponent(slug)}/messages`, {
+        query,
+      }),
+    markChannelRead: (slug: string, body: ChannelReadRequest) =>
+      request<Channel>('POST', `/v1/channels/${encodeURIComponent(slug)}/read`, { body }),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>
