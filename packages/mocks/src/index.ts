@@ -41,6 +41,7 @@ export {
   type CheckoutFlags,
   type MockCheckoutOutcome,
   type MockOrderServerOptions,
+  type SavedCardOutcome,
 } from './orders/server';
 export { platformFeeKobo } from './orders/fees';
 export {

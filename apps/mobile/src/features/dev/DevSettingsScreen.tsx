@@ -7,6 +7,7 @@ import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButto
 import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';
 import { ImportDevTools } from './ImportDevTools';
+import { MembershipDevTools } from './MembershipDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
@@ -35,7 +36,6 @@ export function DevSettingsScreen() {
   const control = useMockControl();
   const user = useAuthStore((s) => s.user);
   const servicesTab = useFeatureFlag('servicesTab');
-  const memberships = useFeatureFlag('memberships');
   const timings = useTimingStore((s) => s.results);
   const [simulateId, setSimulateId] = useState('prd_006');
   const setFlag = useFlagOverrides((s) => s.setOverride);
@@ -129,13 +129,6 @@ export function DevSettingsScreen() {
             onChange={(v) => control.set({ actAsNewDevice: v })}
             testID="dev-new-device"
           />
-          <Toggle
-            title="Flag: Memberships"
-            subtitle="Tiers, joining, Manage, the Library Subscriptions tab (R3, off by default)"
-            value={memberships}
-            onChange={(v) => setFlag('memberships', v)}
-            testID="dev-flag-subscriptions"
-          />
         </Card>
 
         <Card flush className="px-4">
@@ -169,6 +162,7 @@ export function DevSettingsScreen() {
         </Card>
 
         {user ? <EarningsDevTools userId={user.id} /> : null}
+        {user ? <MembershipDevTools userId={user.id} /> : null}
         {user ? <DisputeDevTools /> : null}
         {user ? <LegalDevTools /> : null}
         {user ? <ChatDevTools userId={user.id} /> : null}

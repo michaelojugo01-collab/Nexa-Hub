@@ -29,6 +29,7 @@ import { isHomeEmpty, toHomeRows, type HomeRow } from './home-items';
 import { HomeSkeleton } from './HomeSkeleton';
 import { SellerStrip } from './SellerStrip';
 import { WelcomeCard } from './WelcomeCard';
+import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
 import { SetupChecklist } from '@/features/launch/SetupChecklist';
 
 function Header() {
@@ -165,6 +166,7 @@ export function HomeScreen() {
       <SearchBarButton testID="home-search" />
       {!online && data ? <OfflineBanner /> : null}
       <DeletionBanner />
+      {signedIn ? <MembershipAlerts testID="home-membership-alerts" /> : null}
       {signedIn ? <SetupChecklist testID="home-checklist" /> : null}
       {signedIn ? <WelcomeCard /> : null}
       {seller ? <SellerStrip /> : null}

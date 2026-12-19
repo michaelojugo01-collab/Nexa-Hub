@@ -33,6 +33,7 @@ import {
   refreshDownloadSnapshot,
   useDownloadStore,
 } from './downloads';
+import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
 import { SubscriptionsList } from '@/features/memberships/SubscriptionsList';
 import { LibraryItemRow } from './LibraryItemRow';
 import { LibraryItemSheet } from './LibraryItemSheet';
@@ -293,6 +294,7 @@ export function LibraryScreen() {
         </Text>
       ) : (
         <>
+          <MembershipAlerts className="gap-2 px-5 pb-3" testID="library-membership-alerts" />
           {tabs.length > 1 ? (
             <View className="flex-row gap-2 px-5 pb-2" accessibilityRole="tablist">
               {tabs.map((t) => (

@@ -117,6 +117,10 @@ export const copy = {
     payBy: (date: string) => `Pay by ${date}`,
     open: (store: string) => `Open your ${store} membership`,
   },
+  alerts: {
+    more: (n: number) => (n === 1 ? 'And 1 more in your library' : `And ${n} more in your library`),
+    details: 'Details',
+  },
   manage: {
     title: 'Membership',
     tier: 'Tier',

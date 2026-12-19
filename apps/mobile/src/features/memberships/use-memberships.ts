@@ -134,3 +134,17 @@ export function useUpdateCard() {
 export function newMembershipKey(kind: 'join' | 'pay' | 'chg') {
   return newIdempotencyKey(kind);
 }
+
+/**
+ * GET /v1/me/subscriptions/alerts: memberships that need the fan now (a renewal that didn't go
+ * through, or one that just ended). Drives the banners on Home, the Library and creator pages.
+ */
+export function useSubscriptionAlerts() {
+  const on = useFeatureFlag('memberships');
+  const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
+  return useQuery({
+    queryKey: queryKeys.subscriptionAlerts,
+    queryFn: () => api.listSubscriptionAlerts(),
+    enabled: on && signedIn,
+  });
+}

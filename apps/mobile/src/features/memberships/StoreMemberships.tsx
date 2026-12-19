@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/auth-store';
 
 import { copy } from './copy';
 import { JoinSheet } from './JoinSheet';
+import { MembershipAlerts } from './MembershipAlerts';
 import { statusBadge } from './membership-ui';
 import { useStoreTiers } from './use-memberships';
 
@@ -73,6 +74,7 @@ export function StoreMemberships({
         </View>
       ) : null}
 
+      <MembershipAlerts storeSlug={storeSlug} className="gap-2" testID={`${testID}-alert`} />
       {sub ? (
         <Card className="flex-row items-center gap-3" testID={`${testID}-mine`}>
           <View className="flex-1 gap-1">
@@ -80,7 +82,7 @@ export function StoreMemberships({
               {copy.fan.youreMember(sub.tier.name)}
             </Text>
             <Badge {...statusBadge(sub.status)} testID={`${testID}-mine-status`} />
-            {sub.notice ? (
+            {sub.notice && sub.status !== 'past_due' && sub.status !== 'lapsed' ? (
               <Text className="text-body-sm text-text-muted">{sub.notice.message}</Text>
             ) : null}
           </View>

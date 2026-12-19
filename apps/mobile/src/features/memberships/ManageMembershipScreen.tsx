@@ -187,7 +187,7 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
 
         {sub.notice ? (
           <Card
-            className={sub.notice.tone === 'warning' ? 'gap-1 border border-warning' : 'gap-1'}
+            className={sub.notice.tone === 'warning' ? 'gap-1 border-warning' : 'gap-1'}
             testID="manage-notice">
             <Text className="font-display text-label text-text">{sub.notice.title}</Text>
             <Text className="text-body text-text">{sub.notice.message}</Text>
