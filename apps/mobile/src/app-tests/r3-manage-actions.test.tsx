@@ -42,7 +42,7 @@ describe('Manage: cancel, resume, update card (R3)', () => {
   it('cancel keeps access to the end of the period; Keep my membership undoes it', async () => {
     await signInAs(CHIDI);
     await openApp('/memberships/sub_fx_chidi_ss');
-    expect(await screen.findByTestId('manage-status', {}, T)).toHaveTextContent('Active');
+    expect(await screen.findByTestId('manage-status', {}, T)).toHaveTextContent(/Active/);
     expect(screen.getByTestId('manage-method')).toHaveTextContent(/transfer/i);
 
     await fireEvent.press(screen.getByTestId('manage-cancel'));
@@ -50,13 +50,13 @@ describe('Manage: cancel, resume, update card (R3)', () => {
     await elapse(600);
     await fireEvent.press(screen.getByTestId('manage-cancel-confirm'));
     await waitFor(
-      () => expect(screen.getByTestId('manage-status')).toHaveTextContent('Cancelled'),
+      () => expect(screen.getByTestId('manage-status')).toHaveTextContent(/Cancelled/),
       T,
     );
     expect(screen.getByTestId('manage-access-until')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('manage-action-resume'));
-    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent('Active'), T);
+    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent(/Active/), T);
   });
 
   it('a card that failed is replaced on the provider’s page and the renewal is charged', async () => {
@@ -67,7 +67,7 @@ describe('Manage: cancel, resume, update card (R3)', () => {
     const save = await screen.findByTestId('mock-card-save', {}, T);
     await elapse(600);
     await fireEvent.press(save);
-    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent('Active'), T);
+    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent(/Active/), T);
     expect(screen.getByTestId('manage-method')).toHaveTextContent(/1881/);
   });
 });

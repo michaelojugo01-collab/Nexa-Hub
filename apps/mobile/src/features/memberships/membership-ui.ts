@@ -1,7 +1,11 @@
 import type { BadgeVariant } from '@/components/Badge';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { SubscriptionStatus } from '@nexa/api-contract';
+import type { ComponentProps } from 'react';
 
 import { copy } from './copy';
+
+type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /**
  * Words and badge style for a membership's state. Words only: whether the fan has access, what
@@ -10,6 +14,8 @@ import { copy } from './copy';
 export function statusBadge(status: SubscriptionStatus): {
   label: string;
   variant: BadgeVariant;
+  icon: IconName | undefined;
+  className: string;
 } {
   const variant: Record<SubscriptionStatus, BadgeVariant> = {
     pending: 'warning',
@@ -20,7 +26,18 @@ export function statusBadge(status: SubscriptionStatus): {
     cancelled_active: 'neutral',
     ended: 'neutral',
   };
-  return { label: copy.status[status], variant: variant[status] };
+  // Neutral states get their own mark: a status is never words or colour alone.
+  const icon: Partial<Record<SubscriptionStatus, IconName>> = {
+    lapsed: 'close-circle',
+    ended: 'close-circle',
+    cancelled_active: 'pause-circle',
+  };
+  return {
+    label: copy.status[status],
+    variant: variant[status],
+    icon: icon[status],
+    className: 'self-start',
+  };
 }
 
 /** "8 Jan 2027": the server's date, in words. */

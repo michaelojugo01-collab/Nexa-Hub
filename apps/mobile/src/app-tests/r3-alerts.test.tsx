@@ -87,7 +87,7 @@ describe('past-due banners (R3)', () => {
     expect(
       await screen.findByTestId('store-memberships-alert-sub_fx_chidi_ad', {}, T),
     ).toBeTruthy();
-    expect(screen.getByTestId('store-memberships-mine-status')).toHaveTextContent('Payment needed');
+    expect(screen.getByTestId('store-memberships-mine-status')).toHaveTextContent(/Payment needed/);
     // A member in grace keeps access: no Join buttons.
     expect(screen.queryByTestId('store-memberships-tier-tier_fx_ad_1-join')).toBeNull();
   });

@@ -231,7 +231,7 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
           ) : null}
           {sub.can.updateCard && action !== 'update_card' ? (
             <Button
-              label={copy.manage.updateCard}
+              label={sub.methodType === 'card' ? copy.manage.updateCard : copy.manage.switchToCard}
               variant="secondary"
               onPress={updateCard}
               loading={card.isPending}
@@ -391,6 +391,8 @@ function InvoiceRow({ inv }: { inv: SubscriptionInvoice }) {
             {copy.manage.invoiceKinds[inv.kind]} · {longDate(inv.periodStart)}
           </Text>
           <Badge
+            className="self-start"
+            icon={inv.status === 'void' ? 'remove-circle' : undefined}
             label={copy.manage.invoiceStatus[inv.status]}
             variant={invoiceVariant[inv.status]}
             testID={`invoice-${inv.id}-status`}

@@ -55,14 +55,14 @@ describe('lapse and re-join (R3)', () => {
     );
 
     await act(async () => appRouter.push('/memberships/sub_fx_chidi_ad' as never));
-    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent('Ended'), T);
+    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent(/Ended/), T);
     expect(screen.getByTestId('manage-notice')).toHaveTextContent(/Re-join any time/);
     expect(screen.queryByTestId('manage-cancel')).toBeNull();
 
     // The one action is Re-join: the creator page, where Join is back.
     await fireEvent.press(screen.getByTestId('manage-action-rejoin'));
     const join = await screen.findByTestId('store-memberships-tier-tier_fx_ad_2-join', {}, T);
-    expect(screen.getByTestId('store-memberships-mine-status')).toHaveTextContent('Ended');
+    expect(screen.getByTestId('store-memberships-mine-status')).toHaveTextContent(/Ended/);
     await fireEvent.press(join);
     await screen.findByTestId('join-sheet-pay', {}, T);
     await elapse(600);
@@ -72,7 +72,7 @@ describe('lapse and re-join (R3)', () => {
     await elapse(600);
     await fireEvent.press(outcome);
     await fireEvent.press(await screen.findByTestId('membership-success-manage', {}, T));
-    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent('Active'), T);
+    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent(/Active/), T);
     expect(screen.getByTestId('manage-rejoined')).toBeTruthy();
   });
 });

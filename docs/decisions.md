@@ -99,16 +99,47 @@ funds, declined, bank one-time code failed, slow bank). The engine runs on the e
 catalogue's `renewal` event (not "order paid"). Earnings: entry type `subscription` (ledger
 posting kind `subscription`, contract enum extended). Analytics: new money metric
 `membership_income` (from the F7 entries, equal to Earnings to the kobo); `mrr` is now a
-*record* metric (members' own prices at the end of the period, a run rate, not money
+_record_ metric (members' own prices at the end of the period, a run rate, not money
 received); `active_members` and `churn_rate` come from access spans (the placeholders are
 gone). Fixtures: Adaeze's three tiers (Supporter ₦500, Standard ₦1,500, VIP ₦5,000) with
 members in every state; Chidi past due with Adaeze (card, bank code failed) and active with
 Study Smart (transfer); Ngozi lapsed; Tunde cancelled with time left. Tests:
 `src/__tests__/r3-memberships.test.ts`.
 
+**App (steps 3–5).** Creator: `/seller/memberships` (tiers in the server's order, reorder,
+archive with the server's member count, the public-count switch) and `/seller/memberships/tier`
+(the server's fee preview, PRICE_BELOW_MINIMUM, TIER_PRICE_CHANGE_CONFIRM shows the server's
+impact first); a Memberships entry on the store dashboard. Fan: the creator page's Membership
+section; `JoinSheet` (subscribe with the price seen and the method, then the same hosted
+checkout, keys and status screen as F6; `MembershipWelcome` on success); Library →
+Subscriptions (the `subscriptionsTab` flag is retired, `memberships` drives it); Manage
+`/memberships/[id]` (asked fresh on every open; the notice's action is the one primary
+button; Pay now, change tier with the server's preview and `expectedChargeNow`, cancel and
+resume, update card on the provider's hosted page, payments with receipts). Past-due and
+ended banners (`GET /v1/me/subscriptions/alerts`) on Home, the Library and the creator page:
+Pay now opens the payment straight away. Dev settings → Memberships: flags, next card
+outcome, Renew now, End grace. `MethodChoice` is shared with the buy sheet; the hosted
+checkout helper accepts the card page (same allow-list). Tests: `app-tests/r3-*.test.tsx`
+(iOS and Android).
+
+**Admin (step 6).** `GET /admin/v1/users/{id}/memberships`, `GET /admin/v1/subscriptions/{id}`,
+`POST …/cancel` (`when`: period_end or now; reason and `expectedVersion`; audited with the new
+audit target type `subscription`, actions `subscription.cancel` and `subscription.end`). The
+panel: a Memberships card on the user page and `/subscriptions/:id`. Mock tests in
+`r3-memberships.test.ts`, panel tests in `apps/admin/src/__tests__/r3-memberships.test.tsx`.
+
+**For the owner's review (money):** the upgrade charge rounds to the kobo, so a mid-month
+upgrade can read ₦3,499.99 (screenshot 25): keep, or round to the naira on the server?
+The editor's fee line says "per sale" (the shared F4 fee preview) and the tier list says "per
+payment": pick one. Grace 5 days, card retries on days 1 and 3, reminders and the ₦100
+minimum are defaults, not final. Admin "End now" does not refund (refunds go through F8).
+Screenshots: `docs/screenshots/r3/`.
+
 **Not built:** real recurring charges, provider tokens or card storage, DMs, replies or
 comments, yearly billing, pause, scheduled posts, downloads of members-only files, retainers
-(R9), and any fee, price, proration or date maths in the app.
+(R9), and any fee, price, proration or date maths in the app. Part B (posts, drip, broadcast,
+subscribers list, Home "From creators you support", post moderation, explainers, checklist,
+announcements) comes after the owner's review of Part A.
 
 ## 2026-12-17 — Onboarding Phase 5: measurements, Dev Onboarding panel, Library report shortcut
 

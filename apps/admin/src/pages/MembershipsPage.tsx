@@ -85,17 +85,17 @@ function MembershipTable({
     <table className="w-full text-sm" data-testid={testId}>
       <thead>
         <tr className="text-left text-text-muted">
-          <th className="py-1 font-normal">{who === 'creator' ? 'Creator' : 'Member'}</th>
-          <th className="py-1 font-normal">Tier</th>
-          <th className="py-1 font-normal">Price</th>
-          <th className="py-1 font-normal">Status</th>
-          <th className="py-1 font-normal">Next renewal</th>
+          <th className="py-1 pr-4 font-normal">{who === 'creator' ? 'Creator' : 'Member'}</th>
+          <th className="py-1 pr-4 font-normal">Tier</th>
+          <th className="py-1 pr-4 font-normal">Price</th>
+          <th className="py-1 pr-4 font-normal">Status</th>
+          <th className="py-1 pr-4 font-normal">Next renewal</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
         {rows.map((m) => (
           <tr key={m.subscriptionId}>
-            <td className="py-2">
+            <td className="py-2 pr-4">
               <Link
                 to={`/subscriptions/${encodeURIComponent(m.subscriptionId)}`}
                 className="text-accent"
@@ -103,12 +103,12 @@ function MembershipTable({
                 {who === 'creator' ? m.creator.name : m.fan.name}
               </Link>
             </td>
-            <td className="py-2 text-text">{m.tierName}</td>
-            <td className="py-2 tabular-nums text-text">{formatKobo(m.price.amountKobo)}</td>
-            <td className="py-2">
+            <td className="py-2 pr-4 text-text">{m.tierName}</td>
+            <td className="py-2 pr-4 tabular-nums text-text">{formatKobo(m.price.amountKobo)}</td>
+            <td className="py-2 pr-4">
               <SubscriptionStatusBadge status={m.status} />
             </td>
-            <td className="py-2 text-text-muted">{formatDate(m.nextRenewalAt)}</td>
+            <td className="py-2 pr-4 text-text-muted">{formatDate(m.nextRenewalAt)}</td>
           </tr>
         ))}
       </tbody>
@@ -305,32 +305,34 @@ export function SubscriptionDetailPage() {
         <table className="w-full text-sm" data-testid="subscription-invoices">
           <thead>
             <tr className="text-left text-text-muted">
-              <th className="py-1 font-normal">Kind</th>
-              <th className="py-1 font-normal">Period</th>
-              <th className="py-1 font-normal">Amount</th>
-              <th className="py-1 font-normal">Status</th>
-              <th className="py-1 font-normal">Attempts</th>
-              <th className="py-1 font-normal">Failure</th>
-              <th className="py-1 font-normal">Order</th>
+              <th className="py-1 pr-4 font-normal">Kind</th>
+              <th className="py-1 pr-4 font-normal">Period</th>
+              <th className="py-1 pr-4 font-normal">Amount</th>
+              <th className="py-1 pr-4 font-normal">Status</th>
+              <th className="py-1 pr-4 font-normal">Attempts</th>
+              <th className="py-1 pr-4 font-normal">Failure</th>
+              <th className="py-1 pr-4 font-normal">Order</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {s.invoices.map((inv) => (
               <tr key={inv.id} data-testid={`subscription-invoice-${inv.id}`}>
-                <td className="py-2 text-text">{inv.kind}</td>
-                <td className="py-2 text-text-muted">
+                <td className="py-2 pr-4 text-text">{inv.kind}</td>
+                <td className="py-2 pr-4 text-text-muted">
                   {formatDate(inv.periodStart)} – {formatDate(inv.periodEnd)}
                 </td>
-                <td className="py-2 tabular-nums text-text">{formatKobo(inv.amount.amountKobo)}</td>
-                <td className="py-2">
+                <td className="py-2 pr-4 tabular-nums text-text">
+                  {formatKobo(inv.amount.amountKobo)}
+                </td>
+                <td className="py-2 pr-4">
                   <Badge variant={INVOICE[inv.status].variant}>{INVOICE[inv.status].label}</Badge>
                 </td>
-                <td className="py-2 tabular-nums text-text">{inv.attempts}</td>
-                <td className="py-2 text-text-muted">
+                <td className="py-2 pr-4 tabular-nums text-text">{inv.attempts}</td>
+                <td className="py-2 pr-4 text-text-muted">
                   {inv.failure ? inv.failure.message : '—'}
                   {inv.nextRetryAt ? ` (retry ${formatDate(inv.nextRetryAt)})` : ''}
                 </td>
-                <td className="py-2 text-text-muted">{inv.orderId ?? '—'}</td>
+                <td className="py-2 pr-4 text-text-muted">{inv.orderId ?? '—'}</td>
               </tr>
             ))}
           </tbody>

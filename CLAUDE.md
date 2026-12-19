@@ -61,6 +61,11 @@ review before merging; the prohibited categories and screening words are placeho
 customer emails need consent twice. **Merged to the default branch on the owner's word
 (2026-12-17)**; still owed: the consent texts from the lawyer (DRAFT) and confirming the Selar,
 Gumroad and Patreon presets; keep `importInvites` off until there is an email provider.
+**R3 Part A (memberships: tiers, joining through F6, failure-first renewals with 5-day grace,
+Pay now, lapse and re-join, Library Subscriptions, Manage, change tier, admin memberships)
+built dark** behind `memberships` (`subscriptionsTab` retired; `broadcast` flag added for Part
+B); `docs/decisions.md` 2026-12-19, screenshots `docs/screenshots/r3/`. **Awaiting the owner's
+money review of Part A** before Part B (posts, drip, broadcast, subscribers list).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

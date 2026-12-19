@@ -14,6 +14,8 @@ export const copy = {
     archivedNote: 'Members keep archived tiers. Nobody new can join them.',
     perMonth: 'a month',
     members: (n: number) => (n === 1 ? '1 member' : `${n} members`),
+    keepers: (n: number) =>
+      n === 1 ? '1 member keeps it at their price.' : `${n} members keep it at their price.`,
     youReceive: 'You receive',
     edit: 'Edit',
     archive: 'Archive',
@@ -142,6 +144,7 @@ export const copy = {
     changeTier: 'Change tier',
     cancel: 'Cancel membership',
     updateCard: 'Update card',
+    switchToCard: 'Pay by card instead',
     viewStore: 'View creator',
     invoices: 'Payments',
     noInvoices: 'No payments yet.',

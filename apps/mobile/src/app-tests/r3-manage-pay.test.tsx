@@ -72,7 +72,7 @@ describe('Library Subscriptions and Pay now (R3)', () => {
     await fireEvent.press(outcome);
     expect(await screen.findByTestId('membership-success', {}, T)).toHaveTextContent(/carries on/);
     await fireEvent.press(screen.getByTestId('membership-success-manage'));
-    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent('Active'), T);
+    await waitFor(() => expect(screen.getByTestId('manage-status')).toHaveTextContent(/Active/), T);
     expect(screen.queryByTestId('manage-action-pay_now')).toBeNull();
   });
 });

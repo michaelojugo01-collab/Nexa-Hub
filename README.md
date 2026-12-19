@@ -171,6 +171,18 @@ email; Dev settings → "Invite emails sent"). "Slow job (60 s)" shows the runni
 Cancel. Admin (support `bisi@nexahub.ng`): Imports → open `imp_fx_stuck` → Cancel import.
 Screenshots: `docs/screenshots/r2/`.
 
+**Memberships (R3 Part A) with mocks:** off by default. Dev settings → Memberships → switch on
+`memberships`. **Chidi** (`0805 555 0000`) has a renewal that didn't go through with Adaeze
+(banner on Home, the Library and her page: Pay now) and an active transfer membership with
+Study Smart (cancel, resume). In the same panel set the next card outcome, Renew now (jump to
+the next renewal, retry or lapse) or End grace (access ends; Re-join from Manage). As
+**Amaka** (`0807 777 0000`): open `/store/adaezeprints` → Join → pay on the mock checkout →
+Manage → Change tier (upgrade charges the server's amount, downgrade waits for the renewal).
+As **Adaeze**: Store → Memberships to add, edit (a price change asks first), reorder and
+archive tiers. Dev settings → Earnings → Advance time moves the renewal clock. Admin (support
+`bisi@nexahub.ng`): Users → Chidi → Memberships → open one → Cancel at period end or End now.
+Screenshots: `docs/screenshots/r3/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller

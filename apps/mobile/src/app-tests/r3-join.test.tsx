@@ -87,7 +87,7 @@ describe('joining a membership (R3)', () => {
     expect(entries.map((e) => e.type)).toEqual(['subscription']);
 
     await fireEvent.press(screen.getByTestId('membership-success-manage'));
-    expect(await screen.findByTestId('manage-status', {}, T)).toHaveTextContent('Active');
+    expect(await screen.findByTestId('manage-status', {}, T)).toHaveTextContent(/Active/);
     expect(screen.getByTestId('manage-next-renewal')).toBeTruthy();
   });
 });

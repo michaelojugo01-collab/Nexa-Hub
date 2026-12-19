@@ -129,26 +129,28 @@ export function TiersScreen() {
             {copy.tiers.limit(page.maxLiveTiers)}
           </Text>
         ) : null}
-        <Card className="gap-2">
-          <View className="flex-row items-center justify-between gap-3">
-            <Text variant="label" className="flex-1 text-text">
-              {copy.tiers.showCount}
+        {live.length > 0 ? (
+          <Card className="gap-2">
+            <View className="flex-row items-center justify-between gap-3">
+              <Text variant="label" className="flex-1 text-text">
+                {copy.tiers.showCount}
+              </Text>
+              <Toggle
+                value={page.showSubscriberCount}
+                disabled={settings.isPending}
+                onValueChange={(showSubscriberCount) =>
+                  settings.mutate({ showSubscriberCount }, { onError: failed })
+                }
+                accessibilityLabel={copy.tiers.showCount}
+                testID="tiers-show-count"
+              />
+            </View>
+            <Text className="text-body-sm text-text-muted">
+              {page.showSubscriberCount ? copy.tiers.showCountOn : copy.tiers.showCountOff}
             </Text>
-            <Toggle
-              value={page.showSubscriberCount}
-              disabled={settings.isPending}
-              onValueChange={(showSubscriberCount) =>
-                settings.mutate({ showSubscriberCount }, { onError: failed })
-              }
-              accessibilityLabel={copy.tiers.showCount}
-              testID="tiers-show-count"
-            />
-          </View>
-          <Text className="text-body-sm text-text-muted">
-            {page.showSubscriberCount ? copy.tiers.showCountOn : copy.tiers.showCountOff}
-          </Text>
-        </Card>
-        {store.data?.slug ? (
+          </Card>
+        ) : null}
+        {live.length > 0 && store.data?.slug ? (
           <Button
             label={copy.tiers.preview}
             variant="ghost"
@@ -209,7 +211,7 @@ export function TiersScreen() {
           <Text className="text-body text-text">{copy.tiers.archiveBody}</Text>
           {archiving && archiving.memberCount > 0 ? (
             <Text className="text-body text-text-muted" testID="tiers-archive-members">
-              {copy.tiers.archivedNote} {copy.tiers.members(archiving.memberCount)}.
+              {copy.tiers.keepers(archiving.memberCount)}
             </Text>
           ) : null}
           <Button
