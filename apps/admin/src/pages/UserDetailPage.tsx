@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { ReasonDialog } from '@/components/ReasonDialog';
+import { UserMembershipsCard } from '@/pages/MembershipsPage';
 import { ErrorState, LoadingRows } from '@/components/states';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
@@ -337,6 +338,7 @@ export function UserDetailPage() {
       </div>
 
       <ComplianceCards u={u} />
+      <UserMembershipsCard userId={u.id} />
       {action ? (
         <ReasonDialog
           open

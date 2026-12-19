@@ -16,6 +16,7 @@ import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
 import { KycCasePage, KycPage } from '@/pages/KycPage';
 import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
 import { ListsPage } from '@/pages/ListsPage';
+import { SubscriptionDetailPage } from '@/pages/MembershipsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
 import { TipMessagesPage } from '@/pages/TipMessagesPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
@@ -41,6 +42,7 @@ export const routes: RouteObject[] = [
       { index: true, element: <HomePage /> },
       { path: 'users', element: section('users', <UsersPage />) },
       { path: 'users/:id', element: section('users', <UserDetailPage />) },
+      { path: 'subscriptions/:id', element: section('users', <SubscriptionDetailPage />) },
       { path: 'moderation', element: section('moderation', <ModerationPage />) },
       { path: 'moderation/tip-messages', element: section('moderation', <TipMessagesPage />) },
       { path: 'moderation/:id', element: section('moderation', <ModerationItemPage />) },

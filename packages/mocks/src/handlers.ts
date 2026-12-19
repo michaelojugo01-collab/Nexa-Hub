@@ -1319,6 +1319,15 @@ const routes = [
   route('POST', '/admin/v1/imports/{id}/cancel', ({ admin, authorization, params, body }) =>
     admin ? admin.cancelImport(authorization, params.id ?? '', body as never) : noAdmin(),
   ),
+  route('GET', '/admin/v1/users/{id}/memberships', ({ admin, authorization, params }) =>
+    admin ? admin.getUserMemberships(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('GET', '/admin/v1/subscriptions/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.getSubscription(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/subscriptions/{id}/cancel', ({ admin, authorization, params, body }) =>
+    admin ? admin.cancelSubscription(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
   route('POST', '/admin/v1/disputes/{id}/decide', ({ admin, authorization, params, body }) =>
     admin ? admin.partB.decideDispute(authorization, params.id ?? '', body as never) : noAdmin(),
   ),

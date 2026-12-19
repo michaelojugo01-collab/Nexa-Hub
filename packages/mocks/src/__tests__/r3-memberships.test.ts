@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { ApiError, createApiClient, type Subscription } from '@nexa/api-contract';
+import {
+  ApiError,
+  createAdminClient,
+  createApiClient,
+  type Subscription,
+} from '@nexa/api-contract';
 
 import { createMockBackend } from '../backend';
 import { MOCK_OTP_CODE } from '../fixtures';
@@ -556,5 +561,107 @@ describe('R3 memberships: analytics', () => {
     const tiers = await adaeze.getSubscriberSummary();
     expect(v.active_members).toBe(tiers.total);
     expect(v.mrr).toBeGreaterThan(0);
+  });
+});
+
+describe('admin memberships (R3)', () => {
+  async function admin(backend: ReturnType<typeof createMockBackend>, email: string) {
+    let token: string | null = null;
+    const client = createAdminClient({
+      baseUrl: 'https://t',
+      fetch: backend.fetch(),
+      getToken: () => token,
+      onSessionEnded: () => {},
+    });
+    const { twoStepToken } = await client.signIn({ email, password: 'nexa-admin' });
+    token = (await client.twoStep({ twoStepToken, code: '123456' })).accessToken;
+    return client;
+  }
+
+  it('support sees a fan’s and a creator’s memberships: names only, no phone or email', async () => {
+    const { backend } = setup();
+    const bisi = await admin(backend, 'bisi@nexahub.ng');
+    const chidi = await bisi.getUserMemberships('usr_chidi');
+    expect(chidi.asFan.map((m) => m.subscriptionId).sort()).toEqual([
+      'sub_fx_chidi_ad',
+      'sub_fx_chidi_ss',
+    ]);
+    expect(chidi.asCreator).toBeNull();
+    const adaeze = await bisi.getUserMemberships('usr_adaeze');
+    expect(adaeze.asCreator!.tiers.map((t) => t.name)).toEqual(['Supporter', 'Standard', 'VIP']);
+    const text = JSON.stringify(adaeze);
+    expect(text).not.toMatch(/\+234|0803|@/);
+
+    const detail = await bisi.getSubscription('sub_fx_chidi_ad');
+    expect(detail.status).toBe('past_due');
+    expect(detail.invoices.length).toBeGreaterThan(0);
+    expect(detail.can.cancel).toBe(true);
+  });
+
+  it('a moderator cannot see memberships', async () => {
+    const { backend } = setup();
+    const kemi = await admin(backend, 'kemi@nexahub.ng');
+    expect(await code(kemi.getUserMemberships('usr_chidi'))).toBe('FORBIDDEN_ROLE');
+    expect(await code(kemi.getSubscription('sub_fx_chidi_ad'))).toBe('FORBIDDEN_ROLE');
+  });
+
+  it('cancel needs a reason and the version, is audited, and the fan never sees the reason', async () => {
+    const { backend, as } = setup();
+    const bisi = await admin(backend, 'bisi@nexahub.ng');
+    const before = await bisi.getSubscription('sub_fx_chidi_ss');
+    expect(
+      await code(
+        bisi.cancelSubscription('sub_fx_chidi_ss', {
+          reason: 'short',
+          expectedVersion: before.version,
+          when: 'period_end',
+        }),
+      ),
+    ).toBe('REASON_REQUIRED');
+    expect(
+      await code(
+        bisi.cancelSubscription('sub_fx_chidi_ss', {
+          reason: 'Fan asked support to stop the membership.',
+          expectedVersion: before.version - 1,
+          when: 'period_end',
+        }),
+      ),
+    ).toBe('STALE_VERSION');
+    const reason = 'Fan asked support to stop the membership.';
+    const after = await bisi.cancelSubscription('sub_fx_chidi_ss', {
+      reason,
+      expectedVersion: before.version,
+      when: 'period_end',
+    });
+    expect(after.status).toBe('cancelled_active');
+    expect(after.history[0]!.actor).toBe('admin');
+
+    const audit = await bisi.listAuditLog({});
+    const entry = audit.data.find((e) => e.target.id === 'sub_fx_chidi_ss');
+    expect(entry).toMatchObject({ action: 'subscription.cancel', reason });
+
+    const fan = await as(CHIDI);
+    const mine = await fan.getMySubscription('sub_fx_chidi_ss');
+    expect(mine.status).toBe('cancelled_active');
+    expect(mine.canAccess).toBe(true);
+    expect(JSON.stringify(mine)).not.toContain(reason);
+
+    // Ending now takes access away at once.
+    const ended = await bisi.cancelSubscription('sub_fx_chidi_ad', {
+      reason: 'Chargeback received from the card issuer.',
+      expectedVersion: (await bisi.getSubscription('sub_fx_chidi_ad')).version,
+      when: 'now',
+    });
+    expect(ended.status).toBe('ended');
+    expect((await fan.getMySubscription('sub_fx_chidi_ad')).canAccess).toBe(false);
+    expect(
+      await code(
+        bisi.cancelSubscription('sub_fx_chidi_ad', {
+          reason: 'Trying again on an ended membership.',
+          expectedVersion: ended.version,
+          when: 'now',
+        }),
+      ),
+    ).toBe('NOT_CANCELLABLE');
   });
 });

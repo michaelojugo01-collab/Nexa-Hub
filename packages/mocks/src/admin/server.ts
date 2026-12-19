@@ -29,6 +29,7 @@ import {
 
 import type { MockBundleServer } from '../bundles/server';
 import type { MockImportServer } from '../imports/server';
+import type { MockMembershipServer } from '../memberships/server';
 import type { MockTipServer } from '../tips/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockChatServer } from '../chat/server';
@@ -68,6 +69,7 @@ export type MockAdminServerOptions = {
   bundles?: MockBundleServer;
   /** R2: imports (support and super-admin can cancel a stuck one). */
   imports?: MockImportServer;
+  memberships?: MockMembershipServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -747,6 +749,77 @@ export class MockAdminServer {
       { type: 'import', id, label: `Import for ${current.store.name}` },
       { status: current.status },
       { status: updated?.status ?? 'cancelled' },
+      reason.reason,
+    );
+    return ok(updated);
+  }
+
+  // ── R3 memberships (support, finance, super-admin) ────────────────────────
+
+  /** Wired after construction (memberships need orders and earnings first). */
+  setMemberships(memberships: MockMembershipServer) {
+    this.options.memberships = memberships;
+  }
+
+  async getUserMemberships(authorization: string | undefined, userId: string) {
+    const auth = this.guard(authorization, 'memberships.view');
+    if ('error' in auth) return auth.error;
+    if (!this.options.memberships) return err(404, 'NOT_FOUND', 'We couldn’t find that user.');
+    const user = await this.options.auth.findUserById(userId);
+    if (!user) return err(404, 'NOT_FOUND', 'We couldn’t find that user.');
+    return ok(await this.options.memberships.adminUserMemberships(userId));
+  }
+
+  private async subscriptionDetail(role: AdminRole, id: string) {
+    const detail = await this.options.memberships?.adminDetail(id);
+    if (!detail) return null;
+    return {
+      ...detail,
+      can: { cancel: detail.can.cancel && this.can(role, 'memberships.cancel') },
+    };
+  }
+
+  async getSubscription(authorization: string | undefined, id: string) {
+    const auth = this.guard(authorization, 'memberships.view');
+    if ('error' in auth) return auth.error;
+    const detail = await this.subscriptionDetail(auth.account.role, id);
+    if (!detail) return err(404, 'NOT_FOUND', 'We couldn’t find that membership.');
+    return ok(detail);
+  }
+
+  /** Cancel at period end or now. The fan sees the server's notice, never the reason. */
+  async cancelSubscription(
+    authorization: string | undefined,
+    id: string,
+    body: { reason?: unknown; expectedVersion?: unknown; when?: unknown },
+  ) {
+    const auth = this.guard(authorization, 'memberships.cancel');
+    if ('error' in auth) return auth.error;
+    const memberships = this.options.memberships;
+    const current = await memberships?.adminDetail(id);
+    if (!memberships || !current) return err(404, 'NOT_FOUND', 'We couldn’t find that membership.');
+    const reason = this.checkReason(body?.reason);
+    if ('error' in reason) return reason.error;
+    if (body?.when !== 'period_end' && body?.when !== 'now') {
+      return err(400, 'VALIDATION_ERROR', 'Choose when it ends: period_end or now.');
+    }
+    const stale = this.checkVersion(body?.expectedVersion, current.version);
+    if (stale) return stale;
+    if (!current.can.cancel) {
+      return err(409, 'NOT_CANCELLABLE', 'This membership has already ended.');
+    }
+    await memberships.adminCancel(id, body.when);
+    const updated = (await this.subscriptionDetail(auth.account.role, id))!;
+    this.audit(
+      auth.account,
+      body.when === 'now' ? 'subscription.end' : 'subscription.cancel',
+      {
+        type: 'subscription',
+        id,
+        label: `${current.fan.name} → ${current.creator.name} (${current.tierName})`,
+      },
+      { status: current.status },
+      { status: updated.status },
       reason.reason,
     );
     return ok(updated);

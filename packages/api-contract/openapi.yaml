@@ -15170,7 +15170,7 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user, tip_message, import]
+         featured_slot, admin_user, tip_message, import, subscription]
 
     AuditEntry:
       type: object

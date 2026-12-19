@@ -26,6 +26,9 @@ export const queryKeys = {
   /** R2 imports (support, super-admin). */
   imports: (query: object) => ['admin', 'imports', 'list', query] as const,
   importOne: (id: string) => ['admin', 'imports', 'detail', id] as const,
+  /** R3 memberships (support, finance, super-admin). */
+  userMemberships: (userId: string) => ['admin', 'memberships', 'user', userId] as const,
+  subscription: (id: string) => ['admin', 'memberships', 'subscription', id] as const,
   killSwitches: ['admin', 'kill-switches'] as const,
   audit: (query: AuditLogQuery) => ['admin', 'audit', query] as const,
   moderation: (query: ModerationQuery) => ['admin', 'moderation', 'list', query] as const,

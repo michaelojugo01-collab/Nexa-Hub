@@ -8469,7 +8469,8 @@ export interface components {
       | 'featured_slot'
       | 'admin_user'
       | 'tip_message'
-      | 'import';
+      | 'import'
+      | 'subscription';
     AuditEntry: {
       id: string;
       /** Format: date-time */

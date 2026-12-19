@@ -189,6 +189,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     flagOn,
   });
   analytics.setMemberships((slug) => memberships.analyticsFacts(slug));
+  admin.setMemberships(memberships);
   memberships.setNotifier(async (e) => {
     await notifications.publish(e);
   });
