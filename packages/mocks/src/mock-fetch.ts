@@ -17,6 +17,7 @@ import type { MockOrderServer } from './orders/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
 import type { MockImportServer } from './imports/server';
+import type { MockMembershipServer } from './memberships/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
 
@@ -58,6 +59,8 @@ export type MockFetchOptions = {
   imports?: MockImportServer;
   /** Onboarding state (proposed). */
   onboarding?: MockOnboardingServer;
+  /** R3 memberships (proposed). */
+  memberships?: MockMembershipServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -115,6 +118,7 @@ export function createMockFetch({
   bundles,
   imports,
   onboarding,
+  memberships,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -177,6 +181,7 @@ export function createMockFetch({
         bundles,
         imports,
         onboarding,
+        memberships,
         scenario,
         flags,
       },

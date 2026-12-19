@@ -8634,10 +8634,14 @@ export interface components {
       /** Format: date-time */
       asOf: string;
     };
-    /** @enum {string} */
+    /**
+     * @description R3 (proposed) added `subscription` (a membership payment, posted like a sale).
+     * @enum {string}
+     */
     LedgerPostingKind:
       | 'sale'
       | 'tip'
+      | 'subscription'
       | 'release'
       | 'hold'
       | 'hold_release'

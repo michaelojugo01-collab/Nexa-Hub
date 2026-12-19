@@ -170,13 +170,21 @@ export class MockNotificationServer {
       this.send({ event: 'security_new_sign_in', userId, target: { type: 'inbox', id: null } }),
     );
     orders?.onFulfilled((o) =>
-      this.send({
-        event: 'order_paid',
-        userId: o.userId,
-        target: { type: 'order', id: o.id },
-        productTitle: o.productTitle,
-        amountKobo: o.priceKobo,
-      }),
+      // R3: a renewal is told as `renewal` (an order-paid message for every month is noise).
+      o.type === 'subscription' && o.subscription?.kind === 'renewal'
+        ? this.send({
+            event: 'renewal',
+            userId: o.userId,
+            target: { type: 'subscription', id: o.subscription.subscriptionId },
+            productTitle: `${o.subscription.storeName} membership`,
+          })
+        : this.send({
+            event: 'order_paid',
+            userId: o.userId,
+            target: { type: 'order', id: o.id },
+            productTitle: o.productTitle,
+            amountKobo: o.priceKobo,
+          }),
     );
     earnings?.onEvent((e) => {
       if (e.type === 'sale') {
@@ -591,27 +599,27 @@ export class MockNotificationServer {
           title: 'Your import didn’t finish',
           body: 'Open it to see what happened and try again.',
         };
-      // R3 (proposed): `productTitle` is the creator's store, `detail` the server's date words.
-      // Failure first: say what happened, what still works and the one thing to do.
+      // R3 (proposed): `productTitle` is the creator's store; `detail` is the server's sentence
+      // (dates, what still works, the one thing to do). Failure first, never shaming.
       case 'renewal_upcoming':
         return {
-          title: 'Membership renews soon',
-          body: `Your ${product} membership renews ${e.detail ?? 'soon'}.`,
+          title: 'Membership renewal',
+          body: e.detail ?? `Your ${product} membership renews soon.`,
         };
       case 'renewal_failed':
         return {
           title: 'Payment didn’t go through',
-          body: `You still have ${product}. Pay by ${e.detail ?? 'the end of grace'} to keep it.`,
+          body: e.detail ?? `You still have ${product}. Pay now to keep it.`,
         };
       case 'grace_ending':
         return {
           title: 'Last day to keep your membership',
-          body: `Pay today to keep ${product}. It takes a minute.`,
+          body: e.detail ?? `Pay today to keep ${product}. It takes a minute.`,
         };
       case 'membership_ended':
         return {
           title: 'Membership ended',
-          body: `Your ${product} membership ended. You can re-join any time.`,
+          body: e.detail ?? `Your ${product} membership ended. You can re-join any time.`,
         };
       case 'new_member':
         return {
@@ -1006,22 +1014,23 @@ export class MockNotificationServer {
       },
       import_failed: { target: { type: 'import', id: 'imp_dev' } },
       renewal_upcoming: {
-        target: { type: 'subscription', id: 'sub_dev' },
-        productTitle: 'Adaeze Prints',
-        detail: 'on 15 Jan',
+        target: { type: 'subscription', id: 'sub_fx_chidi_ss' },
+        productTitle: 'Study Smart Abuja',
       },
       renewal_failed: {
-        target: { type: 'subscription', id: 'sub_dev' },
+        target: { type: 'subscription', id: 'sub_fx_chidi_ad' },
         productTitle: 'Adaeze Prints',
-        detail: '20 Dec',
       },
-      grace_ending: { target: { type: 'subscription', id: 'sub_dev' }, productTitle: 'Adaeze Prints' },
+      grace_ending: {
+        target: { type: 'subscription', id: 'sub_fx_chidi_ad' },
+        productTitle: 'Adaeze Prints',
+      },
       membership_ended: {
-        target: { type: 'subscription', id: 'sub_dev' },
+        target: { type: 'subscription', id: 'sub_fx_chidi_ad' },
         productTitle: 'Adaeze Prints',
       },
       new_member: {
-        target: { type: 'sale', id: 'txn_sample' },
+        target: { type: 'earnings', id: null },
         buyerFirstName: 'Chidi',
         detail: 'Standard',
       },

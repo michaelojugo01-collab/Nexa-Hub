@@ -37,6 +37,7 @@ const FILTERS = [
 export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   sale: 'Sale',
   tip: 'Tip',
+  subscription: 'Membership payment',
   release: 'Hold period ended',
   hold: 'Chargeback hold',
   hold_release: 'Hold released',

@@ -17,6 +17,7 @@ import { createSearchBackend } from './search/backend';
 import { MockBundleServer } from './bundles/server';
 import { MockTipServer } from './tips/server';
 import { MockImportServer } from './imports/server';
+import { MockMembershipServer } from './memberships/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -178,6 +179,20 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   admin.setImports(imports);
 
+  // R3 memberships: invoices are orders; renewals run from the earnings clock.
+  const memberships = new MockMembershipServer({
+    auth,
+    stores,
+    orders,
+    earnings,
+    persistence: persist('nexa-mock-memberships-v1.json'),
+    flagOn,
+  });
+  analytics.setMemberships((slug) => memberships.analyticsFacts(slug));
+  memberships.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -210,6 +225,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     bundles,
     imports,
     onboarding,
+    memberships,
   };
   return {
     ...servers,

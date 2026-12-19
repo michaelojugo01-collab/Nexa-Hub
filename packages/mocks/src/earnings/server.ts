@@ -96,7 +96,7 @@ const HOUR = 3_600_000;
 type Entry = {
   id: string;
   sellerId: string;
-  type: 'sale' | 'tip' | 'refund' | 'reversal' | 'adjustment';
+  type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment';
   /** R1: tip entries (and their refund/reversal) keep the tip's visibility. */
   tip?: { orderId: string; visibility: 'public' | 'private' } | null;
   grossKobo: number;
@@ -979,7 +979,12 @@ export class MockEarningsServer {
       gross: money(e.grossKobo),
       fee: money(e.feeKobo),
       net: money(e.netKobo),
-      feeLabel: e.type === 'sale' ? FEE_LABEL : e.type === 'tip' ? TIP_FEE_LABEL : null,
+      feeLabel:
+        e.type === 'sale' || e.type === 'subscription'
+          ? FEE_LABEL
+          : e.type === 'tip'
+            ? TIP_FEE_LABEL
+            : null,
       order: e.tip ? null : e.order,
       tip: e.tip ? { orderId: e.tip.orderId, visibility: e.tip.visibility } : null,
       buyerFirstName: e.buyerFirstName,
@@ -1410,10 +1415,12 @@ export class MockEarningsServer {
     const at = this.now();
     const id = this.id('txn');
     const isTip = order.type === 'tip';
+    // R3: membership payments are their own entry type (same fee rule as sales, R3-11).
+    const isMembership = order.type === 'subscription';
     this.db.entries[id] = {
       id,
       sellerId,
-      type: isTip ? 'tip' : 'sale',
+      type: isTip ? 'tip' : isMembership ? 'subscription' : 'sale',
       tip: isTip ? { orderId: order.id, visibility: order.tip?.visibility ?? 'public' } : null,
       grossKobo: order.priceKobo,
       feeKobo: order.feeKobo,
@@ -1431,6 +1438,7 @@ export class MockEarningsServer {
       note: null,
     };
     await this.persist();
+    if (isMembership) return; // the memberships mock tells the creator (new_member, F9)
     if (isTip) {
       await this.emit({
         type: 'tip',
@@ -1469,7 +1477,9 @@ export class MockEarningsServer {
 
   private saleOf(orderId: string) {
     return Object.values(this.db.entries).find(
-      (e) => (e.type === 'sale' || e.type === 'tip') && e.order?.id === orderId,
+      (e) =>
+        (e.type === 'sale' || e.type === 'tip' || e.type === 'subscription') &&
+        e.order?.id === orderId,
     );
   }
 
@@ -1607,6 +1617,8 @@ export class MockEarningsServer {
               ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
               : e.type === 'tip'
                 ? 'Tip received'
+                : e.type === 'subscription'
+                  ? `Membership payment${e.order ? `: ${e.order.productTitle}` : ''}`
                 : e.type === 'refund'
                   ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
                   : e.type === 'reversal'

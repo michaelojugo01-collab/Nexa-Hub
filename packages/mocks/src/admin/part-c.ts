@@ -47,6 +47,7 @@ const PAYOUT_ACTIONS: AdminPayoutActionName[] = ['pause', 'resume', 'retry', 'fr
 const LEDGER_KINDS: LedgerPostingKind[] = [
   'sale',
   'tip',
+  'subscription',
   'release',
   'hold',
   'hold_release',

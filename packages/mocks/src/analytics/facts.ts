@@ -56,7 +56,7 @@ const METHOD_WEIGHTS: [PaymentMethod, number][] = [
 
 export type EntryLike = {
   id: string;
-  type: 'sale' | 'tip' | 'refund' | 'reversal' | 'adjustment';
+  type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment';
   grossKobo: number;
   feeKobo: number;
   netKobo: number;
@@ -129,7 +129,12 @@ const sumArr = (a: number[], from = 0, to = 24) => {
   return t;
 };
 
+/** R3: one member's access spans and monthly price (no names). */
+export type MemberFact = { priceKobo: number; spans: [number, number | null][] };
+
 export class SellerFacts {
+  /** R3 memberships (set by the analytics server when the memberships mock is wired). */
+  members: MemberFact[] = [];
   readonly sales: SaleFact[];
   readonly attempts: AttemptFact[];
   readonly firstActivity: number;

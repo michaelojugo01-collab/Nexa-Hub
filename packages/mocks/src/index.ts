@@ -135,6 +135,13 @@ export {
   type MockImportServerOptions,
   type SentEmail,
 } from './imports/server';
+// R3: memberships (all proposed)
+export {
+  MockMembershipServer,
+  type MockMembershipServerOptions,
+  ACCESS_STATUSES,
+} from './memberships/server';
+export * as membershipRules from './memberships/rules';
 export { decodeCsvBytes, parseCsv, detectSeparator, utf8Bytes } from './imports/csv';
 export { parsePrice, suggestNaira } from './imports/prices';
 export * from './imports/fixtures';

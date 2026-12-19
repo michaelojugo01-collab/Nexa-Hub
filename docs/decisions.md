@@ -89,6 +89,23 @@ Subscriptions tab (it replaces `subscriptionsTab`, retired when the tab is built
 `broadcast` (needs `memberships`). The memberships announcement goes on the Store tab, the
 broadcast one on Messages. Both off: no trace.
 
+**Mock (step 2, `packages/mocks/src/memberships/`).** Rules in `rules.ts` (grace, retry and
+reminder days, 3 live tiers, ₦100–₦500,000, `upgradeChargeKobo`: the price difference for the
+part of the period left, rounded to the kobo; default, not final). Invoices are orders made by
+the server (`orders.createSubscriptionOrder`, no POST /v1/orders); renewals charge the
+provider's saved card in the mock (`chargeSavedCard`; Dev outcomes success, insufficient
+funds, declined, bank one-time code failed, slow bank). The engine runs on the earnings clock
+(Dev "Advance time") and catches up before every mock request. A paid renewal is told as the
+catalogue's `renewal` event (not "order paid"). Earnings: entry type `subscription` (ledger
+posting kind `subscription`, contract enum extended). Analytics: new money metric
+`membership_income` (from the F7 entries, equal to Earnings to the kobo); `mrr` is now a
+*record* metric (members' own prices at the end of the period, a run rate, not money
+received); `active_members` and `churn_rate` come from access spans (the placeholders are
+gone). Fixtures: Adaeze's three tiers (Supporter ₦500, Standard ₦1,500, VIP ₦5,000) with
+members in every state; Chidi past due with Adaeze (card, bank code failed) and active with
+Study Smart (transfer); Ngozi lapsed; Tunde cancelled with time left. Tests:
+`src/__tests__/r3-memberships.test.ts`.
+
 **Not built:** real recurring charges, provider tokens or card storage, DMs, replies or
 comments, yearly billing, pause, scheduled posts, downloads of members-only files, retainers
 (R9), and any fee, price, proration or date maths in the app.

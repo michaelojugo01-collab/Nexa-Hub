@@ -6,6 +6,7 @@ import {
   type OrderCreate,
   type OrderFilter,
   type OrderStatus,
+  type OrderSubscription,
   type OrderType,
   type PaymentFailureCode,
   type PaymentMethod,
@@ -116,6 +117,8 @@ type OrderRecord = {
       alreadyOwned: boolean;
     }[];
   };
+  /** R3 memberships: the invoice this order pays (first month, renewal or upgrade). */
+  subscription?: OrderSubscription;
   priceKobo: number;
   feeKobo: number;
   sellerNetKobo: number;
@@ -171,6 +174,8 @@ export type FulfilledOrder = {
   productTitle: string;
   /** R1 tips only. */
   tip?: { visibility: TipVisibility };
+  /** R3 memberships only. */
+  subscription?: OrderSubscription;
   /** The seller's store when the order was placed (F7 finds the seller from it). */
   storeSlug: string;
   priceKobo: number;
@@ -200,6 +205,18 @@ export type TipPolicy = {
   stillOpen(storeSlug: string): Promise<boolean>;
   thankYouNote(storeSlug: string): Promise<string | null>;
 };
+
+/**
+ * R3: the memberships mock answers whether a membership invoice can still be paid (set by the
+ * backend). Null = yes; otherwise the refusal to send.
+ */
+export type SubscriptionPolicy = {
+  stillPayable(invoiceId: string): Promise<MockResult<never> | null>;
+};
+
+/** R3: how a saved card charge (renewal) ends in the mock. */
+export type SavedCardOutcome =
+  'success' | 'insufficient_funds' | 'declined' | 'three_ds_failed' | 'pending';
 
 export type CheckoutFlags = {
   checkoutDisabled?: boolean;
@@ -394,6 +411,12 @@ export class MockOrderServer {
     this.bundles = bundles;
   }
 
+  private memberships: SubscriptionPolicy | null = null;
+
+  setSubscriptionPolicy(policy: SubscriptionPolicy) {
+    this.memberships = policy;
+  }
+
   /** The order's type (orders saved before R1 are products). */
   private typeOf(o: OrderRecord): OrderType {
     return o.type ?? 'product';
@@ -405,7 +428,16 @@ export class MockOrderServer {
   }
 
   private storeNameOfOrder(o: OrderRecord) {
-    return o.tip?.storeName ?? o.item?.store.name ?? this.storeOfOrder(o);
+    return (
+      o.tip?.storeName ?? o.subscription?.storeName ?? o.item?.store.name ?? this.storeOfOrder(o)
+    );
+  }
+
+  /** What the order is for, in words (checkout page, earnings). */
+  private titleOf(o: OrderRecord) {
+    if (o.item) return o.item.title;
+    if (o.subscription) return `${o.subscription.tierName} membership`;
+    return `Tip for ${this.storeNameOfOrder(o)}`;
   }
 
   // ── Storage ───────────────────────────────────────────────────────────────
@@ -523,6 +555,7 @@ export class MockOrderServer {
             items: o.bundle.items.map((i) => ({ ...i })),
           }
         : null,
+      subscription: o.subscription ? { ...o.subscription } : null,
       price: money(o.priceKobo),
       fee: money(o.feeKobo),
       sellerNet: money(o.sellerNetKobo),
@@ -994,6 +1027,12 @@ export class MockOrderServer {
   /** Pay (again): is what the order is for still on sale at the order's price? */
   private async stillOnSale(order: OrderRecord) {
     const type = this.typeOf(order);
+    if (type === 'subscription') {
+      if (!order.subscription || !this.memberships) {
+        return err(410, 'PRODUCT_UNAVAILABLE', 'This payment is no longer needed.');
+      }
+      return this.memberships.stillPayable(order.subscription.invoiceId);
+    }
     if (type === 'tip') {
       const open = await this.tips?.stillOpen(this.storeOfOrder(order));
       return open
@@ -1176,8 +1215,9 @@ export class MockOrderServer {
         type,
         userId: order.userId,
         productId: order.productId,
-        productTitle: order.item?.title ?? `Tip for ${this.storeNameOfOrder(order)}`,
+        productTitle: this.titleOf(order),
         ...(order.tip ? { tip: { visibility: order.tip.visibility } } : {}),
+        ...(order.subscription ? { subscription: { ...order.subscription } } : {}),
         storeSlug: this.storeOfOrder(order),
         priceKobo: order.priceKobo,
         feeKobo: order.feeKobo,
@@ -1252,7 +1292,7 @@ export class MockOrderServer {
       method: p.method,
       reference: p.reference,
       amount: money(p.amountKobo),
-      title: o.item?.title ?? `Tip for ${this.storeNameOfOrder(o)}`,
+      title: this.titleOf(o),
       storeName: this.storeNameOfOrder(o),
     };
   }
@@ -1339,6 +1379,150 @@ export class MockOrderServer {
       o.status = state;
     }
     await this.persist();
+    if (state === 'refunded') {
+      for (const listener of this.refundedListeners) await listener(o.id);
+    }
+  }
+
+  private refundedListeners: ((orderId: string) => Promise<void> | void)[] = [];
+
+  /** R3: memberships end access when the latest invoice's order is refunded (R3-8). */
+  onRefunded(listener: (orderId: string) => Promise<void> | void) {
+    this.refundedListeners.push(listener);
+  }
+
+  // ── R3: membership invoices ───────────────────────────────────────────────
+
+  /**
+   * A membership invoice becomes an order of type `subscription` (the server does this; there
+   * is no POST /v1/orders for it). Idempotent per key: the same key gives the same order.
+   */
+  async createSubscriptionOrder(input: {
+    userId: string;
+    storeSlug: string;
+    priceKobo: number;
+    subscription: OrderSubscription;
+    key: string;
+  }): Promise<Order> {
+    await this.ensureLoaded();
+    const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
+    if (existingId) return this.view(this.db.orders[existingId]!);
+    const order: OrderRecord = {
+      id: this.id('ord'),
+      type: 'subscription',
+      userId: input.userId,
+      productId: '',
+      item: null,
+      storeSlug: input.storeSlug,
+      subscription: { ...input.subscription },
+      ...this.priced(input.priceKobo),
+      status: 'pending',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey: input.key,
+      requestFingerprint: JSON.stringify(['subscription', input.subscription.invoiceId]),
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
+    await this.persist();
+    return this.view(order);
+  }
+
+  /** The order as the buyer sees it (for SubscribeResult and friends). */
+  async orderView(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    return o ? this.view(o) : null;
+  }
+
+  /**
+   * A renewal charge on the card the provider keeps (the token is the provider's; neither the
+   * app nor this mock ever holds card details). Returns the payment's status.
+   */
+  async chargeSavedCard(orderId: string, outcome: SavedCardOutcome): Promise<PaymentStatus> {
+    await this.ensureLoaded();
+    const order = this.db.orders[orderId];
+    if (!order || order.status !== 'pending') return 'failed';
+    const payment: PaymentRecord = {
+      id: this.id('pay'),
+      orderId: order.id,
+      method: 'card',
+      status: 'initiated',
+      providerStatus: 'initiated',
+      reference: this.reference(),
+      amountKobo: order.priceKobo,
+      createdAt: this.iso(),
+      expiresAt: this.iso(this.now() + (this.options.paymentTtlMs ?? 30 * 60_000)),
+      paidAt: null,
+      failureCode: null,
+      failureMessage: null,
+      confirmAt: null,
+      idempotencyKey: null,
+    };
+    this.db.payments[payment.id] = payment;
+    order.paymentIds.push(payment.id);
+    const failures: Record<string, [PaymentFailureCode, string]> = {
+      insufficient_funds: [
+        'insufficient_funds',
+        'Your bank declined the card: insufficient funds.',
+      ],
+      declined: ['declined', 'Your bank declined the card.'],
+      three_ds_failed: [
+        'not_completed',
+        'Your bank asked for a one-time code and it wasn’t completed.',
+      ],
+    };
+    if (outcome === 'success') {
+      payment.providerStatus = 'successful';
+    } else if (outcome === 'pending') {
+      payment.providerStatus = 'pending';
+    } else {
+      const [code, message] = failures[outcome]!;
+      payment.providerStatus = 'failed';
+      payment.failureCode = code;
+      payment.failureMessage = message;
+    }
+    await this.handleEvent({
+      id: `evt_${payment.id}_${payment.providerStatus}`,
+      paymentId: payment.id,
+      status: payment.providerStatus,
+    });
+    await this.persist();
+    return this.db.payments[payment.id]!.status;
+  }
+
+  /** R3: settle a saved-card charge left pending (the mock's "bank was slow"). */
+  async settlePendingCharge(orderId: string, success: boolean) {
+    await this.ensureLoaded();
+    const order = this.db.orders[orderId];
+    const p = order?.paymentIds.length ? this.db.payments[order.paymentIds.at(-1)!] : undefined;
+    if (!p || p.status !== 'pending') return;
+    p.providerStatus = success ? 'successful' : 'failed';
+    if (!success) {
+      p.failureCode = 'declined';
+      p.failureMessage = 'Your bank declined the card.';
+    }
+    await this.handleEvent({ id: `evt_settle_${p.id}`, paymentId: p.id, status: p.providerStatus });
+    await this.persist();
+  }
+
+  /** R3: the latest payment's failure, for the invoice. */
+  async lastFailure(orderId: string) {
+    await this.ensureLoaded();
+    const order = this.db.orders[orderId];
+    const p = order?.paymentIds.length ? this.db.payments[order.paymentIds.at(-1)!] : undefined;
+    return p && p.failureCode ? { code: p.failureCode, message: p.failureMessage ?? '' } : null;
+  }
+
+  /** R3: the order's status (memberships check whether an invoice's order is paid). */
+  async statusOf(orderId: string) {
+    await this.ensureLoaded();
+    await this.advance();
+    return this.db.orders[orderId]?.status ?? null;
   }
 
   /** Dev: the newest paid order (for "Simulate chargeback"). */

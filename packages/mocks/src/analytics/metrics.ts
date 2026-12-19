@@ -328,12 +328,21 @@ export const METRICS: MetricDef[] = [
   ),
   // Release modules (behind their flags)
   m(
+    'membership_income',
+    'Membership income',
+    'subscriptions',
+    'kobo',
+    'money',
+    'What members paid in this period (first months, renewals and upgrades), before Nexa fees and after refunds. The same payments as on your Earnings screen.',
+    { module: 'R3', flag: 'memberships' },
+  ),
+  m(
     'mrr',
     'Monthly recurring revenue',
     'subscriptions',
     'kobo',
-    'money',
-    'Subscription income per month at today’s members and prices.',
+    'record',
+    'What your members pay each month, added up at the end of this period (each at their own price). A run rate, not money received.',
     { module: 'R3', flag: 'memberships' },
   ),
   m(
@@ -342,7 +351,7 @@ export const METRICS: MetricDef[] = [
     'subscriptions',
     'count',
     'record',
-    'Members with an active subscription.',
+    'Members with access at the end of this period (active, renewing, in grace or cancelled with time left).',
     { module: 'R3', flag: 'memberships' },
   ),
   m(
@@ -351,7 +360,7 @@ export const METRICS: MetricDef[] = [
     'subscriptions',
     'percent',
     'record',
-    'Members who cancelled in this period, as a share of members at the start.',
+    'Members who lost access in this period (ended or lapsed after grace), as a share of members at the start.',
     { module: 'R3', flag: 'memberships', higherIsBetter: false },
   ),
   m(

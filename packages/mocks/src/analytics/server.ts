@@ -32,7 +32,14 @@ import type { MockOrderServer } from '../orders/server';
 import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
-import { hash, SellerFacts, SOURCE_WEIGHTS, type IngestedEvent, type SaleFact } from './facts';
+import {
+  hash,
+  SellerFacts,
+  SOURCE_WEIGHTS,
+  type IngestedEvent,
+  type MemberFact,
+  type SaleFact,
+} from './facts';
 import { DEFAULT_LAYOUT, METRIC_KEYS, METRICS, metricDef, SNAPSHOT_METRICS } from './metrics';
 import {
   autoBucket,
@@ -67,6 +74,9 @@ const err = (
 });
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
+/** R3: was this member's access open at `at`? */
+const covers = (spans: [number, number | null][], at: number) =>
+  spans.some(([from, to]) => from <= at && (to === null || to > at));
 const pct = (part: number, whole: number) =>
   whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
 const div = (a: number, b: number) => (b > 0 ? Math.round(a / b) : 0);
@@ -182,11 +192,21 @@ export class MockAnalyticsServer {
   /** One seller's facts, kept until their data changes or the minute turns (F11 mock speed). */
   private factsCache = new Map<string, { signature: string; facts: SellerFacts }>();
 
+  private memberFacts: ((storeSlug: string) => Promise<MemberFact[]>) | null = null;
+
+  /** R3: the memberships mock gives access spans and prices (no names). */
+  setMemberships(provider: (storeSlug: string) => Promise<MemberFact[]>) {
+    this.memberFacts = provider;
+    this.factsCache.clear();
+  }
+
   private async facts(sellerId: string, storeSlug: string) {
     await this.options.earnings.analyticsEntries(sellerId); // loads saved data first
     const live = (await this.options.orders?.analyticsOrders(storeSlug)) ?? [];
     const events = this.db.events.filter((e) => e.sellerId === sellerId);
+    const members = (await this.memberFacts?.(storeSlug)) ?? [];
     const signature = [
+      JSON.stringify(members),
       this.options.earnings.dataVersion,
       this.options.products.dataVersion,
       live.map((o) => `${o.id}${o.status}`).join(','),
@@ -200,6 +220,7 @@ export class MockAnalyticsServer {
       .filter((p) => p.storeSlug === storeSlug)
       .map((p) => p.id);
     const facts = new SellerFacts(storeSlug, own, entries, live, events, this.now());
+    facts.members = members;
     this.factsCache.set(sellerId, { signature, facts });
     return facts;
   }
@@ -346,13 +367,30 @@ export class MockAnalyticsServer {
               (45 + hash(`cmp${productId ?? f.storeSlug}${lagosDate(w.start)}`) * 30) * 10,
             ) / 10
           : 0;
-      // Release modules (flagged in the app): plausible placeholders until they exist.
+      // R3 memberships: money from the F7 entries; members and churn from access spans.
+      case 'membership_income': {
+        const paid = all.filter((s) => s.type === 'subscription');
+        const ids = new Set(
+          f.sales.filter((s) => s.type === 'subscription').map((s) => s.order?.id),
+        );
+        const undoneMembers = all.filter(
+          (s) => (s.type === 'refund' || s.type === 'reversal') && ids.has(s.order?.id),
+        );
+        return sum(paid.map((s) => s.grossKobo)) + sum(undoneMembers.map((s) => s.grossKobo));
+      }
       case 'mrr':
-        return f.hasActivity ? 18_500_000 : 0;
-      case 'active_members':
-        return f.hasActivity ? 74 : 0;
-      case 'churn_rate':
-        return f.hasActivity ? 4.1 : 0;
+      case 'active_members': {
+        const at = Math.min(w.end, f.now);
+        const members = f.members.filter((m) => covers(m.spans, at));
+        return key === 'mrr' ? sum(members.map((m) => m.priceKobo)) : members.length;
+      }
+      case 'churn_rate': {
+        const atStart = f.members.filter((m) => covers(m.spans, w.start)).length;
+        const lost = f.members.filter((m) =>
+          m.spans.some(([, to]) => to !== null && to >= w.start && to < w.end),
+        ).length;
+        return pct(lost, atStart);
+      }
       // R1: real tips from the F7 entries (the fee is on the amount paid; refunds take them off).
       case 'tips_received': {
         const tips = all.filter((s) => s.type === 'tip');

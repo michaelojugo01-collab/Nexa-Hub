@@ -15444,9 +15444,10 @@ components:
 
     LedgerPostingKind:
       type: string
+      description: R3 (proposed) added `subscription` (a membership payment, posted like a sale).
       enum:
-        [sale, tip, release, hold, hold_release, refund, reversal, payout_sent, payout_paid,
-         adjustment]
+        [sale, tip, subscription, release, hold, hold_release, refund, reversal, payout_sent,
+         payout_paid, adjustment]
 
     LedgerLine:
       type: object

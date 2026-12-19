@@ -18,6 +18,7 @@ import type { MockStoreServer } from './stores/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
 import type { MockImportServer } from './imports/server';
+import type { MockMembershipServer } from './memberships/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -69,6 +70,7 @@ type Ctx = {
   bundles: MockBundleServer | undefined;
   imports: MockImportServer | undefined;
   onboarding: MockOnboardingServer | undefined;
+  memberships: MockMembershipServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -133,6 +135,17 @@ const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onb
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
+const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
+
+/** A list result from a server, paginated here (`{ data, nextCursor }`). */
+async function pageOf<T>(
+  result: Promise<{ status: number; body: unknown }>,
+  query: Map<string, string>,
+  defaultLimit = 20,
+): Promise<MockResponse> {
+  const r = await result;
+  return r.status === 200 ? paginate(r.body as T[], query, defaultLimit) : r;
+}
 
 /** F12: kill switches and restricted sellers, for publish/republish/upload. */
 async function sellingBlocked(
@@ -550,6 +563,127 @@ const routes = [
   ),
   route('GET', '/v1/me/tips/{id}', ({ tips, authorization, params }) =>
     tips ? tips.receivedTip(authorization, params.id ?? '') : noR1(),
+  ),
+
+  // R3 memberships (proposed). Specific paths before `{id}`.
+  route('GET', '/v1/stores/{slug}/tiers', ({ memberships, authorization, params }) =>
+    memberships ? memberships.storeTiers(authorization, params.slug ?? '') : noMemberships(),
+  ),
+  route('GET', '/v1/stores/{slug}/membership', ({ memberships, authorization, params }) =>
+    memberships ? memberships.storeMembership(authorization, params.slug ?? '') : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/tiers', ({ memberships, authorization }) =>
+    memberships ? memberships.myTiers(authorization) : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/tiers', ({ memberships, authorization, body }) =>
+    memberships ? memberships.createTier(authorization, body) : noMemberships(),
+  ),
+  route('PUT', '/v1/me/store/tiers/order', ({ memberships, authorization, body }) =>
+    memberships ? memberships.reorderTiers(authorization, body as never) : noMemberships(),
+  ),
+  route('PATCH', '/v1/me/store/tiers/{id}', ({ memberships, authorization, params, body }) =>
+    memberships ? memberships.updateTier(authorization, params.id ?? '', body) : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/store/tiers/{id}/archive',
+    ({ memberships, authorization, params, body }) =>
+      memberships
+        ? memberships.archiveTier(authorization, params.id ?? '', body as never)
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/tiers/{id}/subscribe',
+    ({ memberships, authorization, params, body, headers, flags }) =>
+      memberships
+        ? memberships.subscribe(
+            authorization,
+            params.id ?? '',
+            body as never,
+            headers['idempotency-key'],
+            {
+              checkoutDisabled: flags.checkoutDisabled,
+              rateLimited: flags.rateLimited,
+            },
+          )
+        : noMemberships(),
+  ),
+  route('GET', '/v1/me/subscriptions', ({ memberships, authorization, query }) =>
+    memberships ? pageOf(memberships.list(authorization), query) : noMemberships(),
+  ),
+  route('GET', '/v1/me/subscriptions/alerts', ({ memberships, authorization, query }) =>
+    memberships ? pageOf(memberships.alerts(authorization), query) : noMemberships(),
+  ),
+  route('GET', '/v1/me/subscriptions/{id}', ({ memberships, authorization, params }) =>
+    memberships ? memberships.get(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route('POST', '/v1/me/subscriptions/{id}/cancel', ({ memberships, authorization, params }) =>
+    memberships ? memberships.cancel(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route('POST', '/v1/me/subscriptions/{id}/resume', ({ memberships, authorization, params }) =>
+    memberships ? memberships.resume(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/me/subscriptions/{id}/change-tier-preview',
+    ({ memberships, authorization, params, query }) =>
+      memberships
+        ? memberships.changePreview(authorization, params.id ?? '', query.get('tierId') ?? '')
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/subscriptions/{id}/change-tier',
+    ({ memberships, authorization, params, body, headers }) =>
+      memberships
+        ? memberships.changeTier(
+            authorization,
+            params.id ?? '',
+            body as never,
+            headers['idempotency-key'],
+          )
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/subscriptions/{id}/pay',
+    ({ memberships, authorization, params, headers }) =>
+      memberships
+        ? memberships.payNow(authorization, params.id ?? '', headers['idempotency-key'])
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/subscriptions/{id}/update-card',
+    ({ memberships, authorization, params }) =>
+      memberships ? memberships.updateCard(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/me/subscriptions/{id}/invoices',
+    ({ memberships, authorization, params, query }) =>
+      memberships
+        ? pageOf(memberships.invoices(authorization, params.id ?? ''), query)
+        : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/subscribers/summary', ({ memberships, authorization }) =>
+    memberships ? memberships.subscriberSummary(authorization) : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/subscribers', ({ memberships, authorization, query }) =>
+    memberships
+      ? pageOf(
+          memberships.subscribers(
+            authorization,
+            query.get('status') ?? undefined,
+            query.get('tierId') ?? undefined,
+          ),
+          query,
+        )
+      : noMemberships(),
+  ),
+  route('PATCH', '/v1/me/store/membership-settings', ({ memberships, authorization, body }) =>
+    memberships ? memberships.updateSettings(authorization, body as never) : noMemberships(),
   ),
 
   // R1: bundles (proposed). Buying one is POST /v1/orders with type bundle.
@@ -1236,11 +1370,15 @@ export async function handleMockRequest(
     bundles?: MockBundleServer;
     imports?: MockImportServer;
     onboarding?: MockOnboardingServer;
+    memberships?: MockMembershipServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
 ): Promise<MockResponse> {
   const { pathname, query } = parseUrl(request.url);
+  // R3: the real server renews on a schedule; the mock catches up before every request so
+  // notifications, earnings and analytics already show what renewals did.
+  await options.memberships?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1272,6 +1410,7 @@ export async function handleMockRequest(
       bundles: options.bundles,
       imports: options.imports,
       onboarding: options.onboarding,
+      memberships: options.memberships,
       headers: request.headers ?? {},
     });
   }
