@@ -48,6 +48,7 @@ export default function SellerLayout() {
       <Stack.Screen name="bundles/new" options={{ headerShown: false }} />
       <Stack.Screen name="bundles/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="products/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="products/[id]/variants" options={{ headerShown: false }} />
       <Stack.Screen name="imports/index" options={{ headerShown: false }} />
       <Stack.Screen name="imports/new" options={{ headerShown: false }} />
       <Stack.Screen name="imports/[id]/index" options={{ headerShown: false }} />

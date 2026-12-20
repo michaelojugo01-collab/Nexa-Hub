@@ -463,6 +463,28 @@ function DetailsStep({
           testID="physical-stock"
         />
       )}
+      <View className="gap-2" testID="physical-options">
+        {hasVariants ? (
+          <>
+            <Text className="font-display text-label uppercase text-text-muted">
+              {copy.variants.title}
+            </Text>
+            <Text className="text-body text-text" testID="physical-options-summary">
+              {copy.details.optionsSummary(product.physical!.variants.length)}
+            </Text>
+          </>
+        ) : (
+          <Text className="text-caption text-text-muted">{copy.details.optionsHint}</Text>
+        )}
+        <Button
+          label={hasVariants ? copy.details.editOptions : copy.details.options}
+          variant="secondary"
+          onPress={() =>
+            router.push({ pathname: '/seller/products/[id]/variants', params: { id: product.id } })
+          }
+          testID="physical-options-edit"
+        />
+      </View>
       <Input
         label={copy.details.lowStock}
         keyboardType="number-pad"

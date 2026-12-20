@@ -1,4 +1,9 @@
-import type { DeliverySettings, OwnProduct, ProductUpdate } from '@nexa/api-contract';
+import type {
+  DeliverySettings,
+  OwnProduct,
+  ProductUpdate,
+  VariantsRequest,
+} from '@nexa/api-contract';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
@@ -68,5 +73,16 @@ export function useArrangePhotos(productId: string) {
   return useMutation({
     mutationFn: (order: string[]) => api.arrangeProductPhotos(productId, order),
     onSuccess: (product: OwnProduct) => applyOwnProduct(product),
+  });
+}
+
+/** PUT /v1/products/{id}/variants (expectedVersion; STALE_VERSION when another device saved). */
+export function useSetVariants(productId: string) {
+  return useMutation({
+    mutationFn: (body: VariantsRequest) => api.setProductVariants(productId, body),
+    onSuccess: (product: OwnProduct) => {
+      applyOwnProduct(product);
+      void queryClient.invalidateQueries({ queryKey: ['physical', 'inventory'] });
+    },
   });
 }
