@@ -1,6 +1,7 @@
 import type {
   DiscoverHome,
   HomeCategorySection,
+  HomePostSection,
   HomeProductSection,
   HomeSection,
   HomeStoreSection,
@@ -18,13 +19,16 @@ export const KNOWN_SECTION_TYPES = [
   'categories',
   'new_arrivals',
   'stores',
+  // R3: members' and followers' posts from creators this person supports (server decides).
+  'from_creators_you_support',
 ] as const;
 
 export type HomeRow =
   | { kind: 'heading'; key: string; section: HomeSection }
   | { kind: 'products'; key: string; section: HomeProductSection }
   | { kind: 'stores'; key: string; section: HomeStoreSection }
-  | { kind: 'categories'; key: string; section: HomeCategorySection };
+  | { kind: 'categories'; key: string; section: HomeCategorySection }
+  | { kind: 'posts'; key: string; section: HomePostSection };
 
 const isKnown = (type: unknown): type is (typeof KNOWN_SECTION_TYPES)[number] =>
   (KNOWN_SECTION_TYPES as readonly unknown[]).includes(type);
@@ -52,7 +56,7 @@ export function toHomeRows(home: DiscoverHome): HomeRow[] {
         rows.push({ kind: 'categories', key: section.id, section });
         break;
       case 'from_creators_you_support':
-        // R3: not a known type yet (never reaches here).
+        rows.push({ kind: 'posts', key: section.id, section });
         break;
       default:
         rows.push({ kind: 'products', key: section.id, section });

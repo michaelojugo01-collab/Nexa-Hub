@@ -30,6 +30,7 @@ import { HomeSkeleton } from './HomeSkeleton';
 import { SellerStrip } from './SellerStrip';
 import { WelcomeCard } from './WelcomeCard';
 import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
+import { PostRail } from '@/features/memberships/PostRail';
 import { SetupChecklist } from '@/features/launch/SetupChecklist';
 
 function Header() {
@@ -120,6 +121,8 @@ function HomeRowView({ row }: { row: HomeRow }) {
           }}
         />
       );
+    case 'posts':
+      return <PostRail posts={row.section.items} testID={`home-rail-${row.section.id}`} />;
     case 'categories':
       return (
         <CategoryTiles

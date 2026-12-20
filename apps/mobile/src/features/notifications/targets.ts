@@ -16,6 +16,8 @@ const TYPES: NotificationTarget['type'][] = [
   'tip',
   'setup',
   'import',
+  'subscription',
+  'post',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -48,6 +50,12 @@ export function hrefFor(target: unknown): Href {
     case 'import':
       // R2: "Your import is ready" opens its report.
       return id ? (`/seller/imports/${id}` as Href) : ('/seller/imports' as Href);
+    case 'subscription':
+      // R3: renewal failed, grace ending, lapsed… open Manage (asked fresh from the server).
+      return id ? (`/memberships/${id}` as Href) : '/library';
+    case 'post':
+      // R3: "New post from…": the post, asked again on open (it may be locked by then).
+      return id ? (`/posts/${id}` as Href) : '/notifications';
     default:
       return '/notifications';
   }

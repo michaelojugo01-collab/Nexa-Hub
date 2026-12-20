@@ -5464,6 +5464,13 @@ export interface components {
         unlocksAt?: string;
         /** @description TIER_TOO_LOW (R3, proposed). */
         requiredTier?: components['schemas']['SubscriptionTierRef'];
+        /** @description NOT_A_MEMBER, TIER_TOO_LOW, CONTENT_LOCKED_UNTIL, SUBSCRIPTION_LAPSED on a post (R3, proposed) — whose page to open. */
+        storeSlug?: string;
+        /**
+         * @description The one-tap way past a locked post (R3, proposed); same words as PostAccess.action.
+         * @enum {string}
+         */
+        action?: 'join' | 'follow' | 'rejoin' | 'pay_now' | 'sign_in';
         /** @description TIER_PRICE_CHANGE_CONFIRM, TIER_ARCHIVE_CONFIRM (R3, proposed). */
         impact?: components['schemas']['TierImpact'];
         /** @description ALREADY_SUBSCRIBED, RENEWAL_FAILED, SUBSCRIPTION_LAPSED (R3, proposed). */

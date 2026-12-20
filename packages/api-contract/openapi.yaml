@@ -9486,6 +9486,13 @@ components:
             requiredTier:
               $ref: '#/components/schemas/SubscriptionTierRef'
               description: TIER_TOO_LOW (R3, proposed).
+            storeSlug:
+              type: string
+              description: NOT_A_MEMBER, TIER_TOO_LOW, CONTENT_LOCKED_UNTIL, SUBSCRIPTION_LAPSED on a post (R3, proposed) — whose page to open.
+            action:
+              type: string
+              enum: [join, follow, rejoin, pay_now, sign_in]
+              description: The one-tap way past a locked post (R3, proposed); same words as PostAccess.action.
             impact:
               $ref: '#/components/schemas/TierImpact'
               description: TIER_PRICE_CHANGE_CONFIRM, TIER_ARCHIVE_CONFIRM (R3, proposed).

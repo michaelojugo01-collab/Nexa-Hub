@@ -1,8 +1,8 @@
 import { ApiError, LibraryErrorCode } from '@nexa/api-contract';
-import { MOCK_FILES_ORIGIN } from '@nexa/mocks';
+import { MOCK_FILES_ORIGIN, type SampleFile } from '@nexa/mocks';
 import { Directory, File, Paths } from 'expo-file-system';
 
-import { mockLibrary } from '@/lib/api/client';
+import { mockLibrary, mockMemberships } from '@/lib/api/client';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { config } from '@/lib/config';
 import { sampleFileUri } from '@/mocks/content-files';
@@ -44,6 +44,13 @@ export function isMockSignedUrl(url: string) {
  */
 export async function resolveSignedUrl(url: string): Promise<string> {
   if (!mockLibrary || !isMockSignedUrl(url)) return url;
+  // R3: a members' post file. The gateway also asks whether the viewer may STILL see the post.
+  const postGateway = mockMemberships?.content;
+  if (postGateway && url.startsWith(`${MOCK_FILES_ORIGIN}/p/`)) {
+    const post = await postGateway.verifySignedUrl(url);
+    if (!post.ok) throw new ApiError(post.status, { code: post.code, message: post.message });
+    return sampleFileUri(post.file as SampleFile);
+  }
   const result = await mockLibrary.verifySignedUrl(url, await currentDeviceId());
   if (!result.ok) {
     throw new ApiError(result.status, { code: result.code, message: result.message });

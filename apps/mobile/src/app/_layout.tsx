@@ -102,6 +102,8 @@ export default function RootLayout() {
                   <Stack.Screen name="search" />
                   <Stack.Screen name="category/[slug]" />
                   <Stack.Screen name="discover/[list]" />
+                  {/* R3: a post; the server decides what this viewer sees (public ones for guests). */}
+                  <Stack.Screen name="posts" />
                 </Stack.Protected>
                 {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
                 <Stack.Screen name="legal/[id]" />

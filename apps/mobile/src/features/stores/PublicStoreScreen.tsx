@@ -1,6 +1,6 @@
 import { spacing } from '@nexa/ui';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ProductSummary, Store } from '@nexa/api-contract';
+import type { Post, ProductSummary, Store } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -26,7 +26,10 @@ import { useAuthStore } from '@/stores/auth-store';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { StoreBundles } from '@/features/bundles/BundleLists';
+import { copy as postCopy } from '@/features/memberships/copy';
+import { PostCard } from '@/features/memberships/PostCard';
 import { StoreMemberships } from '@/features/memberships/StoreMemberships';
+import { useStorePosts } from '@/features/memberships/use-fan-posts';
 import { TipButton } from '@/features/tips/TipButton';
 import { TopSupportersCard } from '@/features/tips/TopSupportersCard';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -42,7 +45,7 @@ import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
 import { GuideTarget } from '@/features/guidance/GuideTarget';
 import { useGuidance } from '@/lib/guidance/store';
 
-type Tab = 'products' | 'services' | 'about';
+type Tab = 'products' | 'posts' | 'services' | 'about';
 
 type Item =
   | { kind: 'header'; key: string }
@@ -50,6 +53,7 @@ type Item =
   | { kind: 'product'; key: string; product: ProductSummary; index: number }
   | { kind: 'state'; key: string; state: 'loading' | 'empty' | 'error' }
   | { kind: 'about'; key: string }
+  | { kind: 'post'; key: string; post: Post; index: number }
   | { kind: 'more'; key: string };
 
 const memberSince = (iso: string) =>
@@ -160,10 +164,14 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
   const { colors } = useTheme();
   const servicesEnabled = useFeatureFlag('servicesTab');
   const signedIn = useAuthStore((s) => s.status === 'signedIn');
-  const [tab, setTab] = useState<Tab>('products');
+  const postsOn = useFeatureFlag('memberships');
+  // `?tab=posts` opens the Posts tab (R3: straight to members-only posts after joining).
+  const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(postsOn && tabParam === 'posts' ? 'posts' : 'products');
   const [sharing, setSharing] = useState(false);
   const follow = useFollowStore(store.slug);
   const products = useStoreProducts(store.slug, tab === 'products');
+  const posts = useStorePosts(postsOn && tab === 'posts' ? store.slug : '');
   const owner = store.isOwner && !asBuyer;
   // Guidance: "Follow to see their new products on Home" from the second store opened.
   const visit = useGuideScreen('store_page');
@@ -198,6 +206,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: 'products', label: 'Products' },
+    ...(postsOn ? [{ key: 'posts' as const, label: postCopy.fanPosts.heading }] : []),
     ...(servicesEnabled ? [{ key: 'services' as const, label: 'Services' }] : []),
     { key: 'about', label: 'About' },
   ];
@@ -215,6 +224,16 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
     else {
       all.forEach((p, index) => items.push({ kind: 'product', key: p.id, product: p, index }));
       if (products.isFetchingNextPage) items.push({ kind: 'more', key: 'more' });
+    }
+  } else if (tab === 'posts') {
+    // R3: as this viewer sees them; locked ones show the server's teaser and action.
+    const all = posts.data?.pages.flatMap((p) => p.data) ?? [];
+    if (posts.isPending) items.push({ kind: 'state', key: 'posts-loading', state: 'loading' });
+    else if (posts.isError) items.push({ kind: 'state', key: 'posts-error', state: 'error' });
+    else if (all.length === 0) items.push({ kind: 'state', key: 'posts-empty', state: 'empty' });
+    else {
+      all.forEach((p, index) => items.push({ kind: 'post', key: p.id, post: p, index }));
+      if (posts.isFetchingNextPage) items.push({ kind: 'more', key: 'more' });
     }
   } else if (tab === 'services') {
     items.push({ kind: 'state', key: 'services', state: 'empty' });
@@ -234,6 +253,9 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
           if (item.kind !== 'product') layout.span = 2;
         }}
         onEndReached={() => {
+          if (tab === 'posts' && posts.hasNextPage && !posts.isFetchingNextPage) {
+            void posts.fetchNextPage();
+          }
           if (tab === 'products' && products.hasNextPage && !products.isFetchingNextPage) {
             void products.fetchNextPage();
           }
@@ -357,6 +379,16 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                   />
                 </Appear>
               );
+            case 'post':
+              return (
+                <Appear index={item.index} className="px-5 pt-4">
+                  <PostCard
+                    post={item.post}
+                    returnTo={`/store/${store.slug}?tab=posts`}
+                    testID={`store-post-${item.post.id}`}
+                  />
+                </Appear>
+              );
             case 'more':
               return (
                 <View className="items-center py-4">
@@ -373,6 +405,35 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                 </View>
               );
             case 'state':
+              if (tab === 'posts') {
+                if (item.state === 'loading') {
+                  return (
+                    <View className="gap-3 px-5 pt-4" testID="store-posts-loading">
+                      <Skeleton className="h-28 w-full rounded-lg" />
+                      <Skeleton className="h-28 w-full rounded-lg" />
+                    </View>
+                  );
+                }
+                if (item.state === 'error') {
+                  return (
+                    <ErrorState
+                      variant={isOfflineError(posts.error) ? 'offline' : 'error'}
+                      message={errorMessage(posts.error)}
+                      onRetry={() => void posts.refetch()}
+                      retrying={posts.isFetching}
+                      testID="store-posts-error"
+                    />
+                  );
+                }
+                return (
+                  <EmptyState
+                    icon="newspaper-outline"
+                    title={postCopy.fanPosts.empty}
+                    description={postCopy.fanPosts.emptyBody}
+                    testID="store-posts-empty"
+                  />
+                );
+              }
               if (item.state === 'loading') {
                 return (
                   <View className="flex-row gap-3 px-5 pt-4" testID="store-products-loading">

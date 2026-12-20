@@ -36,8 +36,23 @@ export function MembershipWelcome({ order }: { order: Order }) {
         </Text>
       </View>
       <View className="gap-3 px-5">
+        {first && s ? (
+          // Straight to what they joined for: the creator's posts, members-only ones unlocked.
+          <Button
+            label={copy.welcome.posts}
+            onPress={() =>
+              router.replace({
+                pathname: '/store/[slug]',
+                params: { slug: s.storeSlug, tab: 'posts' },
+              })
+            }
+            fullWidth
+            testID="membership-success-posts"
+          />
+        ) : null}
         <Button
           label={copy.welcome.manage}
+          variant={first ? 'secondary' : 'primary'}
           onPress={() =>
             s
               ? router.replace({ pathname: '/memberships/[id]', params: { id: s.subscriptionId } })
@@ -46,17 +61,19 @@ export function MembershipWelcome({ order }: { order: Order }) {
           fullWidth
           testID="membership-success-manage"
         />
-        <Button
-          label={copy.welcome.store}
-          variant="secondary"
-          onPress={() =>
-            s
-              ? router.replace({ pathname: '/store/[slug]', params: { slug: s.storeSlug } })
-              : router.replace('/')
-          }
-          fullWidth
-          testID="membership-success-store"
-        />
+        {first ? null : (
+          <Button
+            label={copy.welcome.store}
+            variant="secondary"
+            onPress={() =>
+              s
+                ? router.replace({ pathname: '/store/[slug]', params: { slug: s.storeSlug } })
+                : router.replace('/')
+            }
+            fullWidth
+            testID="membership-success-store"
+          />
+        )}
         <Button
           label="View receipt"
           variant="ghost"
