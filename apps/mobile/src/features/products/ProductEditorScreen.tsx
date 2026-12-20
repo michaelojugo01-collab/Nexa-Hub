@@ -39,6 +39,11 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import {
+  PHYSICAL_STEPS,
+  PhysicalEditor,
+  type PhysicalStep,
+} from '@/features/physical/PhysicalEditorScreen';
 
 import { CoverField, MainFileField, PreviewClipField } from './ContentFields';
 import { modeWords, reviewText } from './product-ui';
@@ -85,7 +90,7 @@ export function ProductEditorScreen() {
     launch,
   } = useLocalSearchParams<{
     id: string;
-    step?: Step;
+    step?: string;
     launch?: string;
   }>();
   const product = useOwnProduct(id);
@@ -115,6 +120,18 @@ export function ProductEditorScreen() {
           testID="editor-error-state"
         />
       </Screen>
+    );
+  }
+  if (product.data.kind === 'physical') {
+    return (
+      <PhysicalEditor
+        key={product.data.id}
+        product={product.data}
+        initialStep={
+          PHYSICAL_STEPS.includes(step as PhysicalStep) ? (step as PhysicalStep) : 'photos'
+        }
+        inLaunch={launch === '1'}
+      />
     );
   }
   return (

@@ -163,6 +163,12 @@ export const queryKeys = {
     ['memberships', 'broadcasts', 'audience', minTierId] as const,
   channels: ['memberships', 'channels'] as const,
   channelMessages: (slug: string) => ['memberships', 'channels', slug] as const,
+  /** R4 physical products. Prefix ['physical'] refreshes stock reads. */
+  physicalCategories: ['physical', 'categories'] as const,
+  deliveryAreas: ['physical', 'areas'] as const,
+  deliveryDefaults: ['physical', 'delivery-defaults'] as const,
+  inventory: (filter: string) => ['physical', 'inventory', filter] as const,
+  stockMovements: (itemId: string) => ['physical', 'movements', itemId] as const,
   /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
   bundles: ['bundles'] as const,
   storeBundles: (slug: string) => ['bundles', 'store', slug] as const,
