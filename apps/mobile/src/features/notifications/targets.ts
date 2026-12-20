@@ -19,6 +19,7 @@ const TYPES: NotificationTarget['type'][] = [
   'subscription',
   'post',
   'channel',
+  'inventory',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -60,6 +61,9 @@ export function hrefFor(target: unknown): Href {
     case 'channel':
       // R3: a broadcast message: the creator's read-only channel (id = store slug).
       return id ? (`/channels/${id}` as Href) : '/messages';
+    case 'inventory':
+      // R4: low or out of stock: the stock row (null opens the Inventory list).
+      return id ? (`/seller/inventory/${id}` as Href) : ('/seller/inventory' as Href);
     default:
       return '/notifications';
   }

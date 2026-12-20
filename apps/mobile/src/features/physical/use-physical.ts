@@ -2,14 +2,16 @@ import type {
   DeliverySettings,
   OwnProduct,
   ProductUpdate,
+  StockAdjustRequest,
   VariantsRequest,
 } from '@nexa/api-contract';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { applyOwnProduct } from '@/features/products/use-own-product';
+import { useFeatureFlag } from '@/lib/flags';
 
 /**
  * R4 physical listings (proposed endpoints). One hook per endpoint. The app never decides
@@ -83,6 +85,45 @@ export function useSetVariants(productId: string) {
     onSuccess: (product: OwnProduct) => {
       applyOwnProduct(product);
       void queryClient.invalidateQueries({ queryKey: ['physical', 'inventory'] });
+    },
+  });
+}
+
+export type InventoryFilter = 'all' | 'low' | 'out';
+
+/** GET /v1/me/inventory (cursor pages; the server sorts out → low → in and counts the chips). */
+export function useInventory(filter: InventoryFilter) {
+  const on = useFeatureFlag('physicalProducts');
+  return useInfiniteQuery({
+    queryKey: queryKeys.inventory(filter),
+    queryFn: ({ pageParam }) => api.listInventory({ filter, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: on,
+  });
+}
+
+/** GET /v1/me/inventory/{id}/movements (newest first). */
+export function useStockMovements(itemId: string) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.stockMovements(itemId),
+    queryFn: ({ pageParam }) => api.listStockMovements(itemId, { cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: itemId.length > 0,
+  });
+}
+
+/** POST /v1/me/inventory/{id}/adjust (one idempotency key per attempt; expectedStock guards). */
+export function useAdjustStock(itemId: string) {
+  return useMutation({
+    mutationFn: ({ body, key }: { body: StockAdjustRequest; key: string }) =>
+      api.adjustStock(itemId, body, key),
+    onSettled: () => {
+      // Stock reads (list, counts, movements) and the seller's own products follow the server.
+      void queryClient.invalidateQueries({ queryKey: ['physical', 'inventory'] });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.stockMovements(itemId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.myProducts });
     },
   });
 }
