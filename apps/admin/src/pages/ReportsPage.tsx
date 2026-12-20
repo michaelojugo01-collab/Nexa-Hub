@@ -46,6 +46,8 @@ const REASON_LABEL: Record<AdminReport['reason'], string> = {
   scam: 'Scam',
   harassment: 'Harassment',
   inappropriate: 'Inappropriate',
+  counterfeit: 'Counterfeit',
+  copied_photos: 'Copied photos',
 };
 
 const ACTIONS: Record<
@@ -80,6 +82,12 @@ const ACTIONS: Record<
     label: 'Remove it',
     title: 'Remove this post or message',
     body: 'Members stop seeing it now. The creator sees that we removed it, never your reason.',
+    destructive: true,
+  },
+  remove_listing: {
+    label: 'Remove and strike',
+    title: 'Remove this listing and record a strike',
+    body: 'The listing comes down for good and the seller gets a strike. They see that we removed it, never your reason.',
     destructive: true,
   },
 };

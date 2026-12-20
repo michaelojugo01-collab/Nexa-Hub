@@ -241,6 +241,37 @@ export type ChannelMessage = Schemas['ChannelMessage'];
 export type HomePostSection = Schemas['HomePostSection'];
 export type ChannelMessagePage = Schemas['ChannelMessagePage'];
 export type ChannelReadRequest = Schemas['ChannelReadRequest'];
+// R4 physical listings, variants and stock (proposed)
+export type ProductKind = Schemas['ProductKind'];
+export type PhysicalCategory = Schemas['PhysicalCategory'];
+export type PhysicalCategoryPage = Schemas['PhysicalCategoryPage'];
+export type DeliveryArea = Schemas['DeliveryArea'];
+export type DeliveryAreaPage = Schemas['DeliveryAreaPage'];
+export type SizeClass = Schemas['SizeClass'];
+export type DeliveryOption = Schemas['DeliveryOption'];
+export type DeliveryOptionKind = Schemas['DeliveryOptionKind'];
+export type DeliverySettings = Schemas['DeliverySettings'];
+export type ProductDelivery = Schemas['ProductDelivery'];
+export type ProductPhoto = Schemas['ProductPhoto'];
+export type Availability = Schemas['Availability'];
+export type VariantOption = Schemas['VariantOption'];
+export type VariantInput = Schemas['VariantInput'];
+export type OwnVariant = Schemas['OwnVariant'];
+export type PublicVariant = Schemas['PublicVariant'];
+export type VariantsRequest = Schemas['VariantsRequest'];
+export type StockStatus = Schemas['StockStatus'];
+export type PhysicalDetails = Schemas['PhysicalDetails'];
+export type PhysicalUpdate = Schemas['PhysicalUpdate'];
+export type PublicPhysical = Schemas['PublicPhysical'];
+export type ListingSuggestion = Schemas['ListingSuggestion'];
+export type InventoryItem = Schemas['InventoryItem'];
+export type InventoryPage = Schemas['InventoryPage'];
+export type StockMovement = Schemas['StockMovement'];
+export type StockMovementPage = Schemas['StockMovementPage'];
+export type StockMovementReason = Schemas['StockMovementReason'];
+export type StockAdjustRequest = Schemas['StockAdjustRequest'];
+export type StockAdjustResult = Schemas['StockAdjustResult'];
+export type RestockAlert = Schemas['RestockAlert'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
@@ -1100,6 +1131,53 @@ export function createApiClient(options: ApiClientOptions) {
       }),
     markChannelRead: (slug: string, body: ChannelReadRequest) =>
       request<Channel>('POST', `/v1/channels/${encodeURIComponent(slug)}/read`, { body }),
+
+    // R4 physical listings and stock (proposed). Stock, availability and every price are the
+    // server's; title and category suggestions come from the server's vision model.
+    listPhysicalCategories: () =>
+      request<PhysicalCategoryPage>('GET', '/v1/physical-categories'),
+    listDeliveryAreas: () =>
+      request<DeliveryAreaPage>('GET', '/v1/delivery-areas'),
+    suggestFromPhoto: (productId: string, photoId: string) =>
+      request<ListingSuggestion>(
+        'POST',
+        `/v1/products/${encodeURIComponent(productId)}/suggestions`,
+        { body: { photoId } },
+      ),
+    arrangeProductPhotos: (productId: string, order: string[]) =>
+      request<OwnProduct>('PUT', `/v1/products/${encodeURIComponent(productId)}/photos`, {
+        body: { order },
+      }),
+    setProductVariants: (productId: string, body: VariantsRequest) =>
+      request<OwnProduct>('PUT', `/v1/products/${encodeURIComponent(productId)}/variants`, {
+        body,
+      }),
+    listInventory: (query: { filter?: 'all' | 'low' | 'out'; cursor?: string } = {}) =>
+      request<InventoryPage>('GET', '/v1/me/inventory', { query }),
+    adjustStock: (itemId: string, body: StockAdjustRequest, idempotencyKey: string) =>
+      request<StockAdjustResult>('POST', `/v1/me/inventory/${encodeURIComponent(itemId)}/adjust`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    listStockMovements: (itemId: string, query: { cursor?: string } = {}) =>
+      request<StockMovementPage>(
+        'GET',
+        `/v1/me/inventory/${encodeURIComponent(itemId)}/movements`,
+        { query },
+      ),
+    getDeliveryDefaults: () => request<DeliverySettings>('GET', '/v1/me/store/delivery-defaults'),
+    setDeliveryDefaults: (body: DeliverySettings) =>
+      request<DeliverySettings>('PUT', '/v1/me/store/delivery-defaults', { body }),
+    requestRestockAlert: (productId: string, variantId?: string) =>
+      request<RestockAlert>(
+        'POST',
+        `/v1/products/${encodeURIComponent(productId)}/restock-alerts`,
+        { body: variantId ? { variantId } : {} },
+      ),
+    cancelRestockAlert: (productId: string, variantId?: string) =>
+      request<void>('DELETE', `/v1/products/${encodeURIComponent(productId)}/restock-alerts`, {
+        query: variantId ? { variantId } : {},
+      }),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

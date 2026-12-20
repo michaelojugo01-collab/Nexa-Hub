@@ -567,6 +567,8 @@ const sampleFile: Record<ContentMode, { name: string; type: string; size: number
   DOWNLOAD_LIMITED: { name: 'product.pdf', type: 'application/pdf', size: 14 * 1024 * 1024 },
   STREAM_ONLY: { name: 'lesson.mp4', type: 'video/mp4', size: 620 * 1024 * 1024 },
   LINK: { name: '', type: '', size: 0 },
+  // R4: physical items have no file.
+  PHYSICAL: { name: '', type: '', size: 0 },
 };
 
 /** Public sample media for preview clips in mock mode. */
@@ -576,7 +578,7 @@ export const SAMPLE_AUDIO_CLIP = 'https://www.soundhelix.com/examples/mp3/SoundH
 
 export function mainFileFor(typeCode: string, mode: ContentMode) {
   const type = findProductType(typeCode)!;
-  if (mode === 'LINK') return null;
+  if (mode === 'LINK' || mode === 'PHYSICAL') return null;
   if (type.preview === 'audio_clip')
     return { name: 'pack.zip', type: 'application/zip', size: 380 * 1024 * 1024 };
   if (type.files?.extensions.includes('pdf')) return sampleFile.DOWNLOAD_LIMITED;

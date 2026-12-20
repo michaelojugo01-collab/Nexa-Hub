@@ -177,7 +177,15 @@ export type CatalogueEntry = {
   locked: NotificationChannel[];
   module: string;
   /** Release modules: hidden until this feature flag is on. */
-  flag?: 'tips' | 'referrals' | 'memberships' | 'broadcast' | 'reviews' | 'earnerLevels' | 'imports';
+  flag?:
+    | 'tips'
+    | 'referrals'
+    | 'memberships'
+    | 'broadcast'
+    | 'reviews'
+    | 'earnerLevels'
+    | 'imports'
+    | 'physicalProducts';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
@@ -260,6 +268,29 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     locked: [],
     module: 'R3',
     flag: 'broadcast',
+  },
+  // R4 (proposed): stock alerts for the seller (never SMS) and back-in-stock for buyers who
+  // asked. Sold out can't be turned off in the inbox.
+  low_stock: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R4',
+    flag: 'physicalProducts',
+  },
+  out_of_stock: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R4',
+    flag: 'physicalProducts',
+  },
+  back_in_stock: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R4',
+    flag: 'physicalProducts',
   },
 };
 

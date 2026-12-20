@@ -70,6 +70,8 @@ tags:
     description: R3. Tiers, subscriptions, renewals (failure first), members-only posts and drip; all proposed, behind the `memberships` flag.
   - name: Broadcast
     description: R3. One-way creator channels, read only for fans; all proposed, behind `broadcast` (needs `memberships`).
+  - name: Physical
+    description: R4. Physical listings, variants and stock (no ordering or delivery yet, that is R5); all proposed, behind `physicalProducts`.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -1411,6 +1413,24 @@ paths:
           schema:
             type: boolean
             default: false
+        - name: productKind
+          in: query
+          required: false
+          description: R4 (proposed, `physicalProducts`). Only digital or only physical products.
+          schema:
+            $ref: '#/components/schemas/ProductKind'
+        - name: inStock
+          in: query
+          required: false
+          description: R4. true = leave out sold-out physical products (the server decides what is in stock).
+          schema:
+            type: boolean
+        - name: deliveryArea
+          in: query
+          required: false
+          description: R4. An area slug from GET /v1/delivery-areas; physical products that deliver there or offer pickup there.
+          schema:
+            type: string
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/SearchLimit'
       responses:
@@ -9405,6 +9425,372 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  /v1/physical-categories:
+    get:
+      tags: [Physical]
+      operationId: listPhysicalCategories
+      summary: The categories a physical item can be listed in (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4, `physicalProducts`). The allowlist, as data: the app shows these and the
+        server's `notAllowed` lines, and never decides on its own whether a category is allowed.
+        The admin prohibited list (F12 Part B) also applies when the product is saved.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The allowed categories and what isn't allowed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhysicalCategoryPage'
+              example:
+                data:
+                  - { slug: fashion, name: Fashion, description: Clothes, shoes, bags and jewellery. }
+                  - { slug: beauty-skincare, name: Beauty & skincare, description: Cosmetics only (no medicines or supplements). }
+                nextCursor: null
+                notAllowed:
+                  - Food and drink
+                  - Drugs, medicine and supplements
+                  - Adult products
+
+  /v1/delivery-areas:
+    get:
+      tags: [Physical]
+      operationId: listDeliveryAreas
+      summary: Delivery areas (the states and the FCT) (proposed)
+      x-status: proposed
+      description: PROPOSED (R4). Used by delivery options and the search filter `deliveryArea`.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All areas (one page)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryAreaPage'
+
+  /v1/products/{id}/suggestions:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Physical]
+      operationId: suggestFromPhoto
+      summary: A title, category and tags suggested from a photo (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4). The server sends one of the product's photos to a vision model and returns
+        suggestions; the app never runs a model. Suggestions are only filled in when the seller
+        taps Use; the seller can always type their own. SUGGESTION_UNAVAILABLE (503) when the
+        model is down or unsure: the listing carries on without it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuggestionRequest'
+            example: { photoId: ph_001 }
+      responses:
+        '200':
+          description: The suggestions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingSuggestion'
+              example:
+                title: Ankara wrap dress, mustard and blue
+                categorySlug: fashion
+                tags: [ankara, dress]
+                confidence: high
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/PhysicalProblem'
+
+  /v1/products/{id}/photos:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    put:
+      tags: [Physical]
+      operationId: arrangeProductPhotos
+      summary: Order the photos and choose the cover (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4). Photos are uploaded through POST /v1/products/{id}/uploads with
+        `kind: photo` (the app shrinks them first: 1600 px long edge, JPEG 80%). Up to 5;
+        the first is the cover. Send every photo id in the new order; leave one out to remove it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoOrderRequest'
+            example: { order: [ph_002, ph_001] }
+      responses:
+        '200':
+          description: The product with its photos in the new order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProduct'
+        '400':
+          $ref: '#/components/responses/PhysicalProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/products/{id}/variants:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    put:
+      tags: [Physical]
+      operationId: setProductVariants
+      summary: Replace the options and variants of a physical product (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4). Up to 2 option types (e.g. Size, Colour), 10 values each and 50
+        combinations. Each variant has its own stock and may override the price (at least the
+        minimum price). Send an empty `options` list to go back to one stock count. Existing
+        variant ids are kept when their options match; stock moves are recorded as
+        `correction` movements. `expectedVersion` guards against two editors.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VariantsRequest'
+            example:
+              expectedVersion: 4
+              options:
+                - { name: Size, values: [S, M, L] }
+              variants:
+                - { options: { Size: S }, price: null, stock: 4 }
+                - { options: { Size: M }, price: null, stock: 0 }
+                - { options: { Size: L }, price: { amountKobo: 1800000, currency: NGN }, stock: 2 }
+      responses:
+        '200':
+          description: The product with its variants
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnProduct'
+        '400':
+          $ref: '#/components/responses/PhysicalProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StockConflict'
+
+  /v1/me/inventory:
+    get:
+      tags: [Physical]
+      operationId: listInventory
+      summary: The seller's stock, one row per product or variant (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4). The server's truth: `stock`, `status` and `counts` come from the server
+        (low = at or below the item's threshold, default 3). Unpublished products keep their
+        stock and are listed with `published: false`.
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, low, out]
+            default: all
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of stock rows
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/inventory/{id}/adjust:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      tags: [Physical]
+      operationId: adjustStock
+      summary: Set or change one row's stock (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4). `set` replaces the count, `delta` adds or removes. `expectedStock` is the
+        count the seller saw: if an order or another device changed it, STOCK_CHANGED (409)
+        returns the current count and nothing changes. Never below 0 (STOCK_NEGATIVE). Every
+        change is a stock movement with a reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockAdjustRequest'
+            example: { mode: delta, quantity: 6, reason: restock, expectedStock: 2 }
+      responses:
+        '200':
+          description: The row and the movement recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockAdjustResult'
+        '400':
+          $ref: '#/components/responses/PhysicalProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/StockConflict'
+
+  /v1/me/inventory/{id}/movements:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Physical]
+      operationId: listStockMovements
+      summary: The history of one row's stock, newest first (proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of movements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockMovementPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/store/delivery-defaults:
+    get:
+      tags: [Physical]
+      operationId: getDeliveryDefaults
+      summary: The store's usual delivery options (proposed)
+      x-status: proposed
+      description: PROPOSED (R4). New physical listings start from these. Ordering and delivery are R5.
+      responses:
+        '200':
+          description: The defaults
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliverySettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    put:
+      tags: [Physical]
+      operationId: setDeliveryDefaults
+      summary: Save the store's usual delivery options (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliverySettings'
+      responses:
+        '200':
+          description: The saved defaults
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliverySettings'
+        '400':
+          $ref: '#/components/responses/PhysicalProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/products/{id}/restock-alerts:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    post:
+      tags: [Physical]
+      operationId: requestRestockAlert
+      summary: Tell me when this is back in stock (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4). Sold-out products stay visible with "Notify me when back". One alert per
+        buyer and product (or variant); sending again is fine. The buyer gets one notification
+        when the server sees stock again.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestockAlertRequest'
+      responses:
+        '200':
+          description: The alert is on
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestockAlert'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [Physical]
+      operationId: cancelRestockAlert
+      summary: Stop the back-in-stock alert (proposed)
+      x-status: proposed
+      parameters:
+        - name: variantId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Off
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /admin/v1/products/{id}/inventory:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetProductInventory
+      security:
+        - adminBearer: []
+      summary: A physical product's stock and movements, read only (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R4). Permission `moderation.view` (or `reports.view`). Stock is never edited from the panel; the
+        seller changes it, and orders (R5) move it.
+      responses:
+        '200':
+          description: The stock rows and recent movements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProductInventory'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     adminBearer:
@@ -9502,6 +9888,9 @@ components:
             recipients:
               type: integer
               description: RECIPIENTS_CHANGED (R3, proposed).
+            currentStock:
+              type: integer
+              description: STOCK_CHANGED (R4, proposed) — the count now.
             productIds:
               type: array
               items:
@@ -10240,11 +10629,12 @@ components:
 
     ContentMode:
       type: string
-      enum: [STREAM_ONLY, DOWNLOAD_LIMITED, LINK]
+      enum: [STREAM_ONLY, DOWNLOAD_LIMITED, LINK, PHYSICAL]
       description: |
         How buyers get a digital product. STREAM_ONLY: watched or listened to in the app.
         DOWNLOAD_LIMITED: files (PDF first) with a download limit. LINK: an external link
-        revealed only after purchase.
+        revealed only after purchase. PHYSICAL (R4, proposed): a physical item the seller
+        delivers; nothing to open in the Library.
 
     ProductState:
       type: string
@@ -10297,6 +10687,9 @@ components:
           type: string
           enum: [pages, video_clip, audio_clip, none]
           description: The kind of free preview buyers can see.
+        kind:
+          description: R4 (proposed). Physical types (modes [PHYSICAL]) are only listed while `physicalProducts` is on.
+          $ref: '#/components/schemas/ProductKind'
 
     FileRules:
       type: object
@@ -10377,7 +10770,8 @@ components:
 
     AssetKind:
       type: string
-      enum: [main, cover, preview]
+      enum: [main, cover, preview, photo]
+      description: photo (R4) — a physical product's photo, up to 5, shrunk by the app before upload.
 
     AssetStatus:
       type: string
@@ -10494,6 +10888,12 @@ components:
           review,
         ]
       properties:
+        kind:
+          description: R4 (proposed). Absent means digital.
+          $ref: '#/components/schemas/ProductKind'
+        physical:
+          description: R4 (proposed). Only on physical products.
+          $ref: '#/components/schemas/PhysicalDetails'
         imported:
           description: R2 (proposed). Set on drafts made by an import.
           oneOf:
@@ -10638,6 +11038,9 @@ components:
         minimumPrice:
           description: R1. Pay what you want only; at least ₦100.
           $ref: '#/components/schemas/Money'
+        physical:
+          description: R4 (proposed). Physical products only.
+          $ref: '#/components/schemas/PhysicalUpdate'
         suggestedPrice:
           description: R1. Pay what you want only; at least the minimum.
           $ref: '#/components/schemas/Money'
@@ -11042,6 +11445,15 @@ components:
         pricing:
           description: R1 (proposed). Absent or `fixed` for fixed-price products.
           $ref: '#/components/schemas/ProductPricing'
+        kind:
+          description: R4 (proposed). Absent means digital.
+          $ref: '#/components/schemas/ProductKind'
+        priceFrom:
+          type: boolean
+          description: R4. true when variants have different prices; `price` is then the lowest and the app shows "From ₦X".
+        availability:
+          description: R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left").
+          $ref: '#/components/schemas/Availability'
 
     Product:
       description: |
@@ -11090,6 +11502,9 @@ components:
                 format: uri
             storeInfo:
               $ref: '#/components/schemas/StoreSummary'
+            physical:
+              description: R4 (proposed). Physical products only.
+              $ref: '#/components/schemas/PublicPhysical'
             publishedAt:
               type: string
               format: date-time
@@ -11208,7 +11623,8 @@ components:
       description: |
         trending (sales in the last 7 days), new_arrivals (newest live products),
         from_stores_you_follow (signed-in users who follow a store), featured (R10, always
-        labelled, only when the server sends it).
+        labelled, only when the server sends it). R4 (proposed, `physicalProducts`):
+        physical_new and physical_trending (physical items only, sold-out ones left out).
       required: [id, type, title, items]
       properties:
         id:
@@ -11216,7 +11632,7 @@ components:
           description: Stable within a response; used for analytics and list keys.
         type:
           type: string
-          enum: [trending, new_arrivals, from_stores_you_follow, featured]
+          enum: [trending, new_arrivals, from_stores_you_follow, featured, physical_new, physical_trending]
         title:
           type: string
           example: Trending this week
@@ -11843,8 +12259,8 @@ components:
 
     ReportReason:
       type: string
-      enum: [not_as_described, broken, copied, offensive, other, spam, scam, harassment, inappropriate]
-      description: The first five are for products (F5); spam, scam, harassment and inappropriate for chat.
+      enum: [not_as_described, broken, copied, offensive, other, spam, scam, harassment, inappropriate, counterfeit, copied_photos]
+      description: The first five are for products (F5); spam, scam, harassment and inappropriate for chat. R4 (proposed) counterfeit and copied_photos for physical listings.
 
     ReportStatus:
       type: string
@@ -12878,6 +13294,9 @@ components:
         - membership_ended
         - new_member
         - broadcast
+        - low_stock
+        - out_of_stock
+        - back_in_stock
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -12911,6 +13330,9 @@ components:
         membership_ended: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R3, flag: memberships }
         new_member: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R3, flag: memberships }
         broadcast: { category: updates, channels: [push, in_app], locked: [], module: R3, flag: broadcast }
+        low_stock: { category: sales, channels: [push, in_app], locked: [], module: R4, flag: physicalProducts }
+        out_of_stock: { category: sales, channels: [push, in_app], locked: [in_app], module: R4, flag: physicalProducts }
+        back_in_stock: { category: updates, channels: [push, in_app], locked: [], module: R4, flag: physicalProducts }
 
     NotificationTarget:
       type: object
@@ -12919,14 +13341,16 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product]
         id:
           type: [string, 'null']
           description: |
             The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
             (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
             `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
-            `channel` = store slug, `post` = post id.
+            `channel` = store slug, `post` = post id. R4 (proposed): `inventory` = the stock row id
+            (low_stock, out_of_stock; null opens the Inventory list), `product` = product id
+            (back_in_stock).
 
     Notification:
       type: object
@@ -14999,6 +15423,10 @@ components:
           required:
             [bankAccount, statusReason, statusHistory, productsCount, openDisputes, compliance, can]
           properties:
+            strikes:
+              type: integer
+              minimum: 0
+              description: R4 (proposed). Strikes from removed listings (counterfeit, copied photos).
             compliance:
               $ref: '#/components/schemas/AdminUserCompliance'
             bankAccount:
@@ -16132,8 +16560,11 @@ components:
 
     ReportAction:
       type: string
-      enum: [dismiss, send_to_moderation, unpublish_product, restrict_user, remove_content]
-      description: R3 (proposed) added remove_content (a reported members' post or broadcast message).
+      enum: [dismiss, send_to_moderation, unpublish_product, restrict_user, remove_content, remove_listing]
+      description: |
+        R3 (proposed) added remove_content (a reported members' post or broadcast message). R4
+        (proposed) added remove_listing: takes a counterfeit or copied-photos listing down for
+        good and records a strike on the seller (the server decides what strikes lead to).
 
     AdminReport:
       type: object
@@ -16260,6 +16691,9 @@ components:
             remove_content:
               type: boolean
               description: R3. Remove a reported post or broadcast message (needs reports.act).
+            remove_listing:
+              type: boolean
+              description: R4. Remove a listing and record a strike (needs reports.act).
 
     AdminReportPage:
       type: object
@@ -19305,6 +19739,570 @@ components:
               type: string
               enum: [period_end, now]
 
+
+    # ── R4: physical listings, variants and stock (all proposed, `physicalProducts`) ──
+
+    ProductKind:
+      type: string
+      enum: [digital, physical]
+      description: R4 (proposed). Absent means digital. Physical products have contentMode PHYSICAL.
+
+    PhysicalCategory:
+      type: object
+      required: [slug, name, description]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+          example: Hair & wigs
+        description:
+          type: string
+
+    PhysicalCategoryPage:
+      type: object
+      required: [data, nextCursor, notAllowed]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhysicalCategory'
+        nextCursor:
+          type: [string, 'null']
+        notAllowed:
+          type: array
+          description: The server's words for what can't be listed, shown under the picker.
+          items:
+            type: string
+
+    DeliveryArea:
+      type: object
+      required: [slug, name]
+      properties:
+        slug:
+          type: string
+          example: lagos
+        name:
+          type: string
+          example: Lagos
+
+    DeliveryAreaPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryArea'
+        nextCursor:
+          type: [string, 'null']
+
+    SizeClass:
+      type: string
+      enum: [small, medium, large, bulky]
+      description: R4. Roughly how big the parcel is (fits in an envelope, a bag, a box, needs a van). R5 uses it for delivery.
+
+    DeliveryOptionKind:
+      type: string
+      enum: [pickup, local_delivery, nationwide]
+
+    DeliveryOption:
+      type: object
+      required: [kind, areas, fee, etaDays, note]
+      properties:
+        kind:
+          $ref: '#/components/schemas/DeliveryOptionKind'
+        areas:
+          type: array
+          description: Area slugs from GET /v1/delivery-areas. Empty for nationwide.
+          items:
+            type: string
+        fee:
+          description: What the seller charges for this option; null = free. Never worked out by the app.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        etaDays:
+          oneOf:
+            - type: object
+              required: [min, max]
+              properties:
+                min:
+                  type: integer
+                  minimum: 0
+                max:
+                  type: integer
+                  minimum: 0
+            - type: 'null'
+        note:
+          type: [string, 'null']
+          maxLength: 140
+          example: Pickup at Yaba market, weekdays after 4pm.
+        label:
+          type: string
+          readOnly: true
+          description: The server's one line for buyers (e.g. "Delivery in Lagos · ₦2,500 · 1–2 days").
+
+    DeliverySettings:
+      type: object
+      required: [options]
+      properties:
+        options:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/DeliveryOption'
+
+    ProductDelivery:
+      type: object
+      required: [useStoreDefaults, options]
+      properties:
+        useStoreDefaults:
+          type: boolean
+        options:
+          type: array
+          description: The options buyers see (the store's when useStoreDefaults).
+          items:
+            $ref: '#/components/schemas/DeliveryOption'
+
+    ProductPhoto:
+      type: object
+      required: [id, status, image, position]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/AssetStatus'
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/ImageVariants'
+            - type: 'null'
+        position:
+          type: integer
+          minimum: 0
+          maximum: 4
+          description: 0 is the cover.
+
+    AvailabilityState:
+      type: string
+      enum: [in_stock, low_stock, sold_out]
+
+    Availability:
+      type: object
+      description: |
+        R4. What buyers may see about stock. `left` is only sent at or below the seller's
+        low-stock threshold ("Only 2 left"); buyers never see exact counts above it. `label` is
+        the server's words; the app never works out availability.
+      required: [state, left, label]
+      properties:
+        state:
+          $ref: '#/components/schemas/AvailabilityState'
+        left:
+          type: [integer, 'null']
+        label:
+          type: string
+          example: Only 2 left
+
+    VariantOption:
+      type: object
+      required: [name, values]
+      properties:
+        name:
+          type: string
+          maxLength: 20
+          example: Size
+        values:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            maxLength: 20
+
+    VariantInput:
+      type: object
+      required: [options, price, stock]
+      properties:
+        id:
+          type: string
+          description: Keep an existing variant (its movements stay with it).
+        options:
+          type: object
+          additionalProperties:
+            type: string
+          example: { Size: M, Colour: Blue }
+        price:
+          description: Overrides the product price; null = the product price.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        stock:
+          type: integer
+          minimum: 0
+
+    OwnVariant:
+      type: object
+      required: [id, options, label, price, stock, status]
+      properties:
+        id:
+          type: string
+        options:
+          type: object
+          additionalProperties:
+            type: string
+        label:
+          type: string
+          example: M · Blue
+        price:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        stock:
+          type: integer
+        status:
+          $ref: '#/components/schemas/StockStatus'
+
+    PublicVariant:
+      type: object
+      required: [id, options, label, price, availability]
+      properties:
+        id:
+          type: string
+        options:
+          type: object
+          additionalProperties:
+            type: string
+        label:
+          type: string
+        price:
+          description: The price a buyer pays for this variant (the server's, overrides applied).
+          $ref: '#/components/schemas/Money'
+        availability:
+          $ref: '#/components/schemas/Availability'
+
+    VariantsRequest:
+      type: object
+      required: [options, variants, expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+        options:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/VariantOption'
+        variants:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/VariantInput'
+
+    StockStatus:
+      type: string
+      enum: [in_stock, low_stock, out_of_stock]
+
+    PhysicalDetails:
+      type: object
+      description: |
+        R4 (proposed). Owner-only physical fields on OwnProduct. `stock` is null when variants
+        carry the stock. `version` goes back as expectedVersion on variant changes.
+      required:
+        [photos, stock, stockStatus, lowStockThreshold, sizeClass, delivery, options, variants, version]
+      properties:
+        photos:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ProductPhoto'
+        stock:
+          type: [integer, 'null']
+        stockStatus:
+          $ref: '#/components/schemas/StockStatus'
+        lowStockThreshold:
+          type: integer
+          minimum: 0
+          maximum: 99
+          description: Default 3 (R4-3).
+        sizeClass:
+          oneOf:
+            - $ref: '#/components/schemas/SizeClass'
+            - type: 'null'
+        delivery:
+          $ref: '#/components/schemas/ProductDelivery'
+        options:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/VariantOption'
+        variants:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/OwnVariant'
+        version:
+          type: integer
+
+    PhysicalUpdate:
+      type: object
+      description: R4. The physical fields ProductUpdate may change (photos and variants have their own calls).
+      minProperties: 1
+      properties:
+        stock:
+          type: integer
+          minimum: 0
+          description: Only without variants, and only on drafts; live stock changes go through inventory adjust.
+        lowStockThreshold:
+          type: integer
+          minimum: 0
+          maximum: 99
+        sizeClass:
+          $ref: '#/components/schemas/SizeClass'
+        delivery:
+          type: object
+          required: [useStoreDefaults]
+          properties:
+            useStoreDefaults:
+              type: boolean
+            options:
+              type: array
+              maxItems: 3
+              items:
+                $ref: '#/components/schemas/DeliveryOption'
+
+    PublicPhysical:
+      type: object
+      description: R4 (proposed). What buyers see of a physical product. Never exact stock above the threshold.
+      required: [photos, availability, options, variants, delivery]
+      properties:
+        photos:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ImageVariants'
+        availability:
+          $ref: '#/components/schemas/Availability'
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/VariantOption'
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicVariant'
+        delivery:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryOption'
+        restockAlert:
+          type: boolean
+          description: Signed in only. The buyer already asked to be told when it's back.
+
+    SuggestionRequest:
+      type: object
+      required: [photoId]
+      properties:
+        photoId:
+          type: string
+
+    ListingSuggestion:
+      type: object
+      required: [title, categorySlug, tags, confidence]
+      properties:
+        title:
+          type: [string, 'null']
+          maxLength: 80
+        categorySlug:
+          type: [string, 'null']
+          description: Always one of GET /v1/physical-categories, or null.
+        tags:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+        confidence:
+          type: string
+          enum: [low, medium, high]
+
+    PhotoOrderRequest:
+      type: object
+      required: [order]
+      properties:
+        order:
+          type: array
+          minItems: 0
+          maxItems: 5
+          items:
+            type: string
+
+    InventoryItem:
+      type: object
+      required:
+        [id, productId, variantId, title, variantLabel, image, stock, reserved, status, lowStockThreshold, published, updatedAt]
+      properties:
+        id:
+          type: string
+          description: The row id used by adjust and movements (a product without variants, or one variant).
+        productId:
+          type: string
+        variantId:
+          type: [string, 'null']
+        title:
+          type: string
+        variantLabel:
+          type: [string, 'null']
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/ImageVariants'
+            - type: 'null'
+        stock:
+          type: integer
+          minimum: 0
+        reserved:
+          type: integer
+          minimum: 0
+          description: Held by checkouts that haven't finished (released after 15 minutes). Not available to sell.
+        status:
+          $ref: '#/components/schemas/StockStatus'
+        lowStockThreshold:
+          type: integer
+        published:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+
+    InventoryPage:
+      type: object
+      required: [data, nextCursor, counts]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryItem'
+        nextCursor:
+          type: [string, 'null']
+        counts:
+          type: object
+          description: The server's counts for the filter chips.
+          required: [all, low, out]
+          properties:
+            all:
+              type: integer
+            low:
+              type: integer
+            out:
+              type: integer
+
+    StockMovementReason:
+      type: string
+      enum: [restock, correction, damaged, sold_elsewhere, returned, other, order, reservation_released, listing_created, variants_changed, admin]
+
+    StockAdjustRequest:
+      type: object
+      required: [mode, quantity, reason, expectedStock]
+      properties:
+        mode:
+          type: string
+          enum: [set, delta]
+        quantity:
+          type: integer
+          description: set → the new count (0 or more); delta → added (negative removes).
+        reason:
+          type: string
+          enum: [restock, correction, damaged, sold_elsewhere, returned, other]
+        note:
+          type: string
+          maxLength: 140
+        expectedStock:
+          type: integer
+          minimum: 0
+
+    StockMovement:
+      type: object
+      required: [id, delta, stockAfter, reason, note, by, createdAt]
+      properties:
+        id:
+          type: string
+        delta:
+          type: integer
+        stockAfter:
+          type: integer
+        reason:
+          $ref: '#/components/schemas/StockMovementReason'
+        note:
+          type: [string, 'null']
+        by:
+          type: string
+          description: The server's words for who changed it ("You", "An order", "Nexa").
+        createdAt:
+          type: string
+          format: date-time
+
+    StockMovementPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/StockMovement'
+        nextCursor:
+          type: [string, 'null']
+
+    StockAdjustResult:
+      type: object
+      required: [item, movement]
+      properties:
+        item:
+          $ref: '#/components/schemas/InventoryItem'
+        movement:
+          $ref: '#/components/schemas/StockMovement'
+
+    RestockAlertRequest:
+      type: object
+      properties:
+        variantId:
+          type: string
+
+    RestockAlert:
+      type: object
+      required: [productId, variantId, active, message]
+      properties:
+        productId:
+          type: string
+        variantId:
+          type: [string, 'null']
+        active:
+          type: boolean
+        message:
+          type: string
+          example: We’ll let you know when it’s back.
+
+    AdminProductInventory:
+      type: object
+      required: [productId, title, items, movements]
+      properties:
+        productId:
+          type: string
+        title:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryItem'
+        movements:
+          type: array
+          maxItems: 50
+          items:
+            allOf:
+              - $ref: '#/components/schemas/StockMovement'
+              - type: object
+                required: [itemId]
+                properties:
+                  itemId:
+                    type: string
+
   parameters:
     ImportId:
       name: id
@@ -20085,6 +21083,56 @@ components:
                 details: { subscriptionId: sub_003 }
             notAMember:
               value: { code: NOT_A_MEMBER, message: Join a tier to see this. }
+
+    PhysicalProblem:
+      description: A physical listing request the server refused (R4, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            categoryNotAllowed:
+              value:
+                code: CATEGORY_NOT_ALLOWED
+                message: Food, medicine and adult products can’t be sold on Nexa Hub.
+            tooManyPhotos:
+              value: { code: TOO_MANY_PHOTOS, message: You can add up to 5 photos. }
+            variantLimit:
+              value:
+                code: VARIANT_LIMIT
+                message: Up to 2 options with 10 choices each, and 50 combinations in all.
+                details: { maximum: 50 }
+            duplicateVariant:
+              value: { code: DUPLICATE_VARIANT, message: Two rows have the same size and colour. }
+            stockNegative:
+              value: { code: STOCK_NEGATIVE, message: Stock can’t go below 0. }
+            belowMinimum:
+              value:
+                code: PRICE_BELOW_MINIMUM
+                message: The lowest price is ₦100.
+                details: { minimum: { amountKobo: 10000, currency: NGN } }
+            suggestionUnavailable:
+              value:
+                code: SUGGESTION_UNAVAILABLE
+                message: We couldn’t suggest anything from this photo. Type your own title.
+            physicalUnavailable:
+              value: { code: PHYSICAL_UNAVAILABLE, message: Physical products aren’t available yet. }
+    StockConflict:
+      description: The stock or the variants changed since the seller looked (R4, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            stockChanged:
+              value:
+                code: STOCK_CHANGED
+                message: The stock changed to 3 while you were editing. Check it and try again.
+                details: { currentStock: 3 }
+            staleVersion:
+              value: { code: STALE_VERSION, message: This product changed on another device. Reload it. }
+            outOfStock:
+              value: { code: OUT_OF_STOCK, message: This just sold out. }
 
   examples:
     SubscriptionPastDue:

@@ -2,6 +2,58 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-20 — R4: physical listings, variants and stock (contract)
+
+Approved plan (owner, 2026-12-20: "Finish R3 Part B first, then R4 as recommended"). Spec R4
+(H1–H9): a vendor turns a WhatsApp catalogue into a store in about two minutes. All endpoints
+**proposed** (tag Physical), behind the existing `physicalProducts` flag; R5 (orders,
+WhatsApp, delivery) will get its own `physicalOrders` flag. Not built: ordering, checkout,
+delivery, WhatsApp, on-device AI, real stock locking (the mock fakes the 15-minute reservation).
+
+- **One Product model.** `kind: physical` and a new content mode `PHYSICAL` (nothing to open in
+  the Library). Physical types are data in `GET /v1/product-types` (`kind: physical`), listed
+  only while the flag is on; screens never name a type.
+- **Categories (R4-6)** from `GET /v1/physical-categories`: Fashion, Hair & wigs, Beauty &
+  skincare (cosmetics only), Phones & accessories, Electronics accessories, Home & living, Books,
+  Arts & crafts, Thrift, Kids & baby, Sports gear. Not allowed (the server's `notAllowed` words):
+  food and drink, drugs/medicine/supplements, adult. The admin prohibited list also applies
+  (`CATEGORY_NOT_ALLOWED`, `PROHIBITED_CATEGORY`).
+- **Photos (R4-8)**: up to 5 (`TOO_MANY_PHOTOS`), uploaded with `kind: photo` after the app
+  shrinks them (1600 px long edge, JPEG 80%, 10 MB before shrinking). Order and cover with
+  `PUT /v1/products/{id}/photos` (arrows and "Make cover", no drag library).
+- **Suggestions** `POST /v1/products/{id}/suggestions`: the server's vision model, never the
+  app. Filled in only when the seller taps Use; `SUGGESTION_UNAVAILABLE` never blocks listing.
+- **Variants (R4-1, R4-7)** `PUT /v1/products/{id}/variants`: 2 option types, 10 values each,
+  50 combinations (`VARIANT_LIMIT`, `DUPLICATE_VARIANT`); a variant may override the price
+  (at least the minimum, `PRICE_BELOW_MINIMUM`); `priceFrom` tells the app to show "From ₦X"
+  (the lowest price, chosen by the server). `expectedVersion` guards two editors.
+- **Stock is the server's truth.** `GET /v1/me/inventory` (filters all/low/out, server counts),
+  `POST /v1/me/inventory/{id}/adjust` (set or delta, reason, `expectedStock`, Idempotency-Key;
+  `STOCK_CHANGED` with `currentStock`, `STOCK_NEGATIVE`), `GET …/movements`. Low stock at or
+  below the threshold, default 3 (R4-3). Unpublished products keep their stock (R4-4).
+  `reserved` shows checkouts holding stock (15 minutes, released if payment fails).
+- **Buyers (R4-2, R4-5)** see `availability` (in stock, "Only N left" at or below the
+  threshold, sold out), never exact counts above it. Sold-out products stay visible with
+  "Notify me when back" (`POST/DELETE /v1/products/{id}/restock-alerts`).
+- **Delivery options** (pickup, local delivery, nationwide; areas, fee, days, note): store
+  defaults `GET/PUT /v1/me/store/delivery-defaults`, per product `physical.delivery`. Shown
+  only; buying and delivering is R5. `sizeClass` (small … bulky) is for R5.
+- **Search and Home**: `productKind`, `inStock`, `deliveryArea` (search already uses `kind` for
+  products/stores); Home section types `physical_new`, `physical_trending` (unknown types are
+  skipped by older apps).
+- **Notifications**: `low_stock`, `out_of_stock` (seller, target `inventory`), and
+  `back_in_stock` (buyer, target `product`); push and in-app only, never SMS.
+- **Admin**: report reasons `counterfeit`, `copied_photos`; action `remove_listing` takes the
+  listing down and records a strike (`AdminUserDetail.strikes`; what strikes lead to is the
+  server's rule, not final). `GET /admin/v1/products/{id}/inventory` is read only.
+- Mock: a concurrency test (100 buyers, 10 in stock, never oversold) and a launch-readiness
+  note that the real API must use transactions with row locks.
+
+**Owner, please check (small additions to the approved list):** `GET /v1/delivery-areas` (the
+states and the FCT, needed by delivery options and the area filter), the `back_in_stock`
+notification (needed by "Notify me when back"), and paths under `/v1/products/{id}/…` rather
+than `/v1/me/products/{id}/…` to match the existing product endpoints.
+
 ## 2026-12-20 — R3 Part B: posts, drip, broadcast, subscribers (front ends)
 
 Built dark behind `memberships` (posts, members, Home section) and `broadcast` (composer,

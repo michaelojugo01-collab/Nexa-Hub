@@ -635,6 +635,22 @@ export class MockNotificationServer {
           title: product,
           body: hide ? 'Sent a new update.' : (e.preview ?? 'Sent a new update.'),
         };
+      // R4 (proposed): `productTitle` is the item (and variant); `detail` the server's line.
+      case 'low_stock':
+        return {
+          title: 'Running low',
+          body: e.detail ?? `${product} is running low. Add stock so you don’t miss sales.`,
+        };
+      case 'out_of_stock':
+        return {
+          title: 'Sold out',
+          body: e.detail ?? `${product} is sold out. Add stock to sell it again.`,
+        };
+      case 'back_in_stock':
+        return {
+          title: 'Back in stock',
+          body: `${product} is back. It may go quickly.`,
+        };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
         if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
@@ -1046,6 +1062,17 @@ export class MockNotificationServer {
         target: { type: 'channel', id: 'adaezeprints' },
         productTitle: 'Adaeze Prints',
         preview: 'New patterns drop on Friday.',
+      },      low_stock: {
+        target: { type: 'inventory', id: null },
+        productTitle: 'Ankara tote bag',
+      },
+      out_of_stock: {
+        target: { type: 'inventory', id: null },
+        productTitle: 'Ankara tote bag',
+      },
+      back_in_stock: {
+        target: { type: 'product', id: 'prod_dev' },
+        productTitle: 'Ankara tote bag',
       },
     };
     return this.publish({ event, userId, ...sample[event] });

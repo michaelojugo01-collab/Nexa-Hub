@@ -5416,6 +5416,267 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/physical-categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The categories a physical item can be listed in (proposed)
+     * @description PROPOSED (R4, `physicalProducts`). The allowlist, as data: the app shows these and the
+     *     server's `notAllowed` lines, and never decides on its own whether a category is allowed.
+     *     The admin prohibited list (F12 Part B) also applies when the product is saved.
+     */
+    get: operations['listPhysicalCategories'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/delivery-areas': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Delivery areas (the states and the FCT) (proposed)
+     * @description PROPOSED (R4). Used by delivery options and the search filter `deliveryArea`.
+     */
+    get: operations['listDeliveryAreas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A title, category and tags suggested from a photo (proposed)
+     * @description PROPOSED (R4). The server sends one of the product's photos to a vision model and returns
+     *     suggestions; the app never runs a model. Suggestions are only filled in when the seller
+     *     taps Use; the seller can always type their own. SUGGESTION_UNAVAILABLE (503) when the
+     *     model is down or unsure: the listing carries on without it.
+     */
+    post: operations['suggestFromPhoto'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/photos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Order the photos and choose the cover (proposed)
+     * @description PROPOSED (R4). Photos are uploaded through POST /v1/products/{id}/uploads with
+     *     `kind: photo` (the app shrinks them first: 1600 px long edge, JPEG 80%). Up to 5;
+     *     the first is the cover. Send every photo id in the new order; leave one out to remove it.
+     */
+    put: operations['arrangeProductPhotos'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/variants': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace the options and variants of a physical product (proposed)
+     * @description PROPOSED (R4). Up to 2 option types (e.g. Size, Colour), 10 values each and 50
+     *     combinations. Each variant has its own stock and may override the price (at least the
+     *     minimum price). Send an empty `options` list to go back to one stock count. Existing
+     *     variant ids are kept when their options match; stock moves are recorded as
+     *     `correction` movements. `expectedVersion` guards against two editors.
+     */
+    put: operations['setProductVariants'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/inventory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's stock, one row per product or variant (proposed)
+     * @description PROPOSED (R4). The server's truth: `stock`, `status` and `counts` come from the server
+     *     (low = at or below the item's threshold, default 3). Unpublished products keep their
+     *     stock and are listed with `published: false`.
+     */
+    get: operations['listInventory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/inventory/{id}/adjust': {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set or change one row's stock (proposed)
+     * @description PROPOSED (R4). `set` replaces the count, `delta` adds or removes. `expectedStock` is the
+     *     count the seller saw: if an order or another device changed it, STOCK_CHANGED (409)
+     *     returns the current count and nothing changes. Never below 0 (STOCK_NEGATIVE). Every
+     *     change is a stock movement with a reason.
+     */
+    post: operations['adjustStock'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/inventory/{id}/movements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** The history of one row's stock, newest first (proposed) */
+    get: operations['listStockMovements'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/delivery-defaults': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The store's usual delivery options (proposed)
+     * @description PROPOSED (R4). New physical listings start from these. Ordering and delivery are R5.
+     */
+    get: operations['getDeliveryDefaults'];
+    /** Save the store's usual delivery options (proposed) */
+    put: operations['setDeliveryDefaults'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/restock-alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Tell me when this is back in stock (proposed)
+     * @description PROPOSED (R4). Sold-out products stay visible with "Notify me when back". One alert per
+     *     buyer and product (or variant); sending again is fine. The buyer gets one notification
+     *     when the server sees stock again.
+     */
+    post: operations['requestRestockAlert'];
+    /** Stop the back-in-stock alert (proposed) */
+    delete: operations['cancelRestockAlert'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/products/{id}/inventory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A physical product's stock and movements, read only (proposed)
+     * @description PROPOSED (R4). Permission `moderation.view` (or `reports.view`). Stock is never edited from the panel; the
+     *     seller changes it, and orders (R5) move it.
+     */
+    get: operations['adminGetProductInventory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5477,6 +5738,8 @@ export interface components {
         subscriptionId?: string;
         /** @description RECIPIENTS_CHANGED (R3, proposed). */
         recipients?: number;
+        /** @description STOCK_CHANGED (R4, proposed) — the count now. */
+        currentStock?: number;
         /** @description BUNDLE_ITEM_* (R1, proposed) — the products that can't go in. */
         productIds?: string[];
       };
@@ -5866,10 +6129,11 @@ export interface components {
     /**
      * @description How buyers get a digital product. STREAM_ONLY: watched or listened to in the app.
      *     DOWNLOAD_LIMITED: files (PDF first) with a download limit. LINK: an external link
-     *     revealed only after purchase.
+     *     revealed only after purchase. PHYSICAL (R4, proposed): a physical item the seller
+     *     delivers; nothing to open in the Library.
      * @enum {string}
      */
-    ContentMode: 'STREAM_ONLY' | 'DOWNLOAD_LIMITED' | 'LINK';
+    ContentMode: 'STREAM_ONLY' | 'DOWNLOAD_LIMITED' | 'LINK' | 'PHYSICAL';
     /**
      * @description draft → live (or pending_review when flagged) ⇄ unpublished. Unpublished products leave
      *     every public list but are never deleted: past buyers keep access.
@@ -5906,6 +6170,8 @@ export interface components {
        * @enum {string}
        */
       preview: 'pages' | 'video_clip' | 'audio_clip' | 'none';
+      /** @description R4 (proposed). Physical types (modes [PHYSICAL]) are only listed while `physicalProducts` is on. */
+      kind?: components['schemas']['ProductKind'];
     };
     FileRules: {
       /**
@@ -5951,8 +6217,11 @@ export interface components {
       /** @example 5% + ₦10 per sale */
       label: string;
     };
-    /** @enum {string} */
-    AssetKind: 'main' | 'cover' | 'preview';
+    /**
+     * @description photo (R4) — a physical product's photo, up to 5, shrunk by the app before upload.
+     * @enum {string}
+     */
+    AssetKind: 'main' | 'cover' | 'preview' | 'photo';
     /** @enum {string} */
     AssetStatus: 'uploading' | 'scanning' | 'processing' | 'ready' | 'rejected';
     /** @description Owner-only. Never contains a file URL. */
@@ -5993,6 +6262,10 @@ export interface components {
     };
     /** @description The seller's own product, any state. Includes owner-only fields. */
     OwnProduct: {
+      /** @description R4 (proposed). Absent means digital. */
+      kind?: components['schemas']['ProductKind'];
+      /** @description R4 (proposed). Only on physical products. */
+      physical?: components['schemas']['PhysicalDetails'];
       /** @description R2 (proposed). Set on drafts made by an import. */
       imported?: components['schemas']['ImportedProductInfo'] | null;
       /** @description R1 (proposed). The product's pricing as the server stored it. */
@@ -6065,6 +6338,8 @@ export interface components {
       pricingMode?: components['schemas']['PricingMode'];
       /** @description R1. Pay what you want only; at least ₦100. */
       minimumPrice?: components['schemas']['Money'];
+      /** @description R4 (proposed). Physical products only. */
+      physical?: components['schemas']['PhysicalUpdate'];
       /** @description R1. Pay what you want only; at least the minimum. */
       suggestedPrice?: components['schemas']['Money'];
       contentMode?: components['schemas']['ContentMode'];
@@ -6255,6 +6530,12 @@ export interface components {
       featured: boolean;
       /** @description R1 (proposed). Absent or `fixed` for fixed-price products. */
       pricing?: components['schemas']['ProductPricing'];
+      /** @description R4 (proposed). Absent means digital. */
+      kind?: components['schemas']['ProductKind'];
+      /** @description R4. true when variants have different prices; `price` is then the lowest and the app shows "From ₦X". */
+      priceFrom?: boolean;
+      /** @description R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left"). */
+      availability?: components['schemas']['Availability'];
     };
     /**
      * @description A live product as public pages show it (PROPOSED, F3/F4). SECURITY: never contains the
@@ -6271,6 +6552,8 @@ export interface components {
       /** @description Cover first. Empty when the product has no images. */
       images: string[];
       storeInfo: components['schemas']['StoreSummary'];
+      /** @description R4 (proposed). Physical products only. */
+      physical?: components['schemas']['PublicPhysical'];
       /** Format: date-time */
       publishedAt: string;
       /** @description Set when the request used the store's old slug; its current slug. */
@@ -6333,13 +6616,20 @@ export interface components {
     /**
      * @description trending (sales in the last 7 days), new_arrivals (newest live products),
      *     from_stores_you_follow (signed-in users who follow a store), featured (R10, always
-     *     labelled, only when the server sends it).
+     *     labelled, only when the server sends it). R4 (proposed, `physicalProducts`):
+     *     physical_new and physical_trending (physical items only, sold-out ones left out).
      */
     HomeProductSection: {
       /** @description Stable within a response; used for analytics and list keys. */
       id: string;
       /** @enum {string} */
-      type: 'trending' | 'new_arrivals' | 'from_stores_you_follow' | 'featured';
+      type:
+        | 'trending'
+        | 'new_arrivals'
+        | 'from_stores_you_follow'
+        | 'featured'
+        | 'physical_new'
+        | 'physical_trending';
       /** @example Trending this week */
       title: string;
       items: components['schemas']['ProductSummary'][];
@@ -6653,7 +6943,7 @@ export interface components {
       limit: number;
     };
     /**
-     * @description The first five are for products (F5); spam, scam, harassment and inappropriate for chat.
+     * @description The first five are for products (F5); spam, scam, harassment and inappropriate for chat. R4 (proposed) counterfeit and copied_photos for physical listings.
      * @enum {string}
      */
     ReportReason:
@@ -6665,7 +6955,9 @@ export interface components {
       | 'spam'
       | 'scam'
       | 'harassment'
-      | 'inappropriate';
+      | 'inappropriate'
+      | 'counterfeit'
+      | 'copied_photos';
     /** @enum {string} */
     ReportStatus: 'received' | 'reviewing' | 'resolved';
     Report: {
@@ -7240,7 +7532,10 @@ export interface components {
       | 'grace_ending'
       | 'membership_ended'
       | 'new_member'
-      | 'broadcast';
+      | 'broadcast'
+      | 'low_stock'
+      | 'out_of_stock'
+      | 'back_in_stock';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -7259,12 +7554,16 @@ export interface components {
         | 'import'
         | 'subscription'
         | 'channel'
-        | 'post';
+        | 'post'
+        | 'inventory'
+        | 'product';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
        *     `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
-       *     `channel` = store slug, `post` = post id.
+       *     `channel` = store slug, `post` = post id. R4 (proposed): `inventory` = the stock row id
+       *     (low_stock, out_of_stock; null opens the Inventory list), `product` = product id
+       *     (back_in_stock).
        */
       id: string | null;
     };
@@ -8380,6 +8679,8 @@ export interface components {
       deletesAt: string | null;
     };
     AdminUserDetail: components['schemas']['AdminUserSummary'] & {
+      /** @description R4 (proposed). Strikes from removed listings (counterfeit, copied photos). */
+      strikes?: number;
       compliance: components['schemas']['AdminUserCompliance'];
       /** @description The payout account, masked (sellers only). */
       bankAccount: {
@@ -8996,11 +9297,18 @@ export interface components {
     /** @enum {string} */
     AdminReportStatus: 'open' | 'sent_to_moderation' | 'actioned' | 'dismissed';
     /**
-     * @description R3 (proposed) added remove_content (a reported members' post or broadcast message).
+     * @description R3 (proposed) added remove_content (a reported members' post or broadcast message). R4
+     *     (proposed) added remove_listing: takes a counterfeit or copied-photos listing down for
+     *     good and records a strike on the seller (the server decides what strikes lead to).
      * @enum {string}
      */
     ReportAction:
-      'dismiss' | 'send_to_moderation' | 'unpublish_product' | 'restrict_user' | 'remove_content';
+      | 'dismiss'
+      | 'send_to_moderation'
+      | 'unpublish_product'
+      | 'restrict_user'
+      | 'remove_content'
+      | 'remove_listing';
     AdminReport: {
       id: string;
       /**
@@ -9067,6 +9375,8 @@ export interface components {
         restrict_user: boolean;
         /** @description R3. Remove a reported post or broadcast message (needs reports.act). */
         remove_content: boolean;
+        /** @description R4. Remove a listing and record a strike (needs reports.act). */
+        remove_listing?: boolean;
       };
     };
     AdminReportPage: {
@@ -10535,6 +10845,270 @@ export interface components {
       /** @enum {string} */
       when: 'period_end' | 'now';
     };
+    /**
+     * @description R4 (proposed). Absent means digital. Physical products have contentMode PHYSICAL.
+     * @enum {string}
+     */
+    ProductKind: 'digital' | 'physical';
+    PhysicalCategory: {
+      slug: string;
+      /** @example Hair & wigs */
+      name: string;
+      description: string;
+    };
+    PhysicalCategoryPage: {
+      data: components['schemas']['PhysicalCategory'][];
+      nextCursor: string | null;
+      /** @description The server's words for what can't be listed, shown under the picker. */
+      notAllowed: string[];
+    };
+    DeliveryArea: {
+      /** @example lagos */
+      slug: string;
+      /** @example Lagos */
+      name: string;
+    };
+    DeliveryAreaPage: {
+      data: components['schemas']['DeliveryArea'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description R4. Roughly how big the parcel is (fits in an envelope, a bag, a box, needs a van). R5 uses it for delivery.
+     * @enum {string}
+     */
+    SizeClass: 'small' | 'medium' | 'large' | 'bulky';
+    /** @enum {string} */
+    DeliveryOptionKind: 'pickup' | 'local_delivery' | 'nationwide';
+    DeliveryOption: {
+      kind: components['schemas']['DeliveryOptionKind'];
+      /** @description Area slugs from GET /v1/delivery-areas. Empty for nationwide. */
+      areas: string[];
+      /** @description What the seller charges for this option; null = free. Never worked out by the app. */
+      fee: components['schemas']['Money'] | null;
+      etaDays: {
+        min: number;
+        max: number;
+      } | null;
+      /** @example Pickup at Yaba market, weekdays after 4pm. */
+      note: string | null;
+      /** @description The server's one line for buyers (e.g. "Delivery in Lagos · ₦2,500 · 1–2 days"). */
+      readonly label?: string;
+    };
+    DeliverySettings: {
+      options: components['schemas']['DeliveryOption'][];
+    };
+    ProductDelivery: {
+      useStoreDefaults: boolean;
+      /** @description The options buyers see (the store's when useStoreDefaults). */
+      options: components['schemas']['DeliveryOption'][];
+    };
+    ProductPhoto: {
+      id: string;
+      status: components['schemas']['AssetStatus'];
+      image: components['schemas']['ImageVariants'] | null;
+      /** @description 0 is the cover. */
+      position: number;
+    };
+    /** @enum {string} */
+    AvailabilityState: 'in_stock' | 'low_stock' | 'sold_out';
+    /**
+     * @description R4. What buyers may see about stock. `left` is only sent at or below the seller's
+     *     low-stock threshold ("Only 2 left"); buyers never see exact counts above it. `label` is
+     *     the server's words; the app never works out availability.
+     */
+    Availability: {
+      state: components['schemas']['AvailabilityState'];
+      left: number | null;
+      /** @example Only 2 left */
+      label: string;
+    };
+    VariantOption: {
+      /** @example Size */
+      name: string;
+      values: string[];
+    };
+    VariantInput: {
+      /** @description Keep an existing variant (its movements stay with it). */
+      id?: string;
+      /**
+       * @example {
+       *       "Size": "M",
+       *       "Colour": "Blue"
+       *     }
+       */
+      options: {
+        [key: string]: string;
+      };
+      /** @description Overrides the product price; null = the product price. */
+      price: components['schemas']['Money'] | null;
+      stock: number;
+    };
+    OwnVariant: {
+      id: string;
+      options: {
+        [key: string]: string;
+      };
+      /** @example M · Blue */
+      label: string;
+      price: components['schemas']['Money'] | null;
+      stock: number;
+      status: components['schemas']['StockStatus'];
+    };
+    PublicVariant: {
+      id: string;
+      options: {
+        [key: string]: string;
+      };
+      label: string;
+      /** @description The price a buyer pays for this variant (the server's, overrides applied). */
+      price: components['schemas']['Money'];
+      availability: components['schemas']['Availability'];
+    };
+    VariantsRequest: {
+      expectedVersion: number;
+      options: components['schemas']['VariantOption'][];
+      variants: components['schemas']['VariantInput'][];
+    };
+    /** @enum {string} */
+    StockStatus: 'in_stock' | 'low_stock' | 'out_of_stock';
+    /**
+     * @description R4 (proposed). Owner-only physical fields on OwnProduct. `stock` is null when variants
+     *     carry the stock. `version` goes back as expectedVersion on variant changes.
+     */
+    PhysicalDetails: {
+      photos: components['schemas']['ProductPhoto'][];
+      stock: number | null;
+      stockStatus: components['schemas']['StockStatus'];
+      /** @description Default 3 (R4-3). */
+      lowStockThreshold: number;
+      sizeClass: components['schemas']['SizeClass'] | null;
+      delivery: components['schemas']['ProductDelivery'];
+      options: components['schemas']['VariantOption'][];
+      variants: components['schemas']['OwnVariant'][];
+      version: number;
+    };
+    /** @description R4. The physical fields ProductUpdate may change (photos and variants have their own calls). */
+    PhysicalUpdate: {
+      /** @description Only without variants, and only on drafts; live stock changes go through inventory adjust. */
+      stock?: number;
+      lowStockThreshold?: number;
+      sizeClass?: components['schemas']['SizeClass'];
+      delivery?: {
+        useStoreDefaults: boolean;
+        options?: components['schemas']['DeliveryOption'][];
+      };
+    };
+    /** @description R4 (proposed). What buyers see of a physical product. Never exact stock above the threshold. */
+    PublicPhysical: {
+      photos: components['schemas']['ImageVariants'][];
+      availability: components['schemas']['Availability'];
+      options: components['schemas']['VariantOption'][];
+      variants: components['schemas']['PublicVariant'][];
+      delivery: components['schemas']['DeliveryOption'][];
+      /** @description Signed in only. The buyer already asked to be told when it's back. */
+      restockAlert?: boolean;
+    };
+    SuggestionRequest: {
+      photoId: string;
+    };
+    ListingSuggestion: {
+      title: string | null;
+      /** @description Always one of GET /v1/physical-categories, or null. */
+      categorySlug: string | null;
+      tags: string[];
+      /** @enum {string} */
+      confidence: 'low' | 'medium' | 'high';
+    };
+    PhotoOrderRequest: {
+      order: string[];
+    };
+    InventoryItem: {
+      /** @description The row id used by adjust and movements (a product without variants, or one variant). */
+      id: string;
+      productId: string;
+      variantId: string | null;
+      title: string;
+      variantLabel: string | null;
+      image: components['schemas']['ImageVariants'] | null;
+      stock: number;
+      /** @description Held by checkouts that haven't finished (released after 15 minutes). Not available to sell. */
+      reserved: number;
+      status: components['schemas']['StockStatus'];
+      lowStockThreshold: number;
+      published: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    InventoryPage: {
+      data: components['schemas']['InventoryItem'][];
+      nextCursor: string | null;
+      /** @description The server's counts for the filter chips. */
+      counts: {
+        all: number;
+        low: number;
+        out: number;
+      };
+    };
+    /** @enum {string} */
+    StockMovementReason:
+      | 'restock'
+      | 'correction'
+      | 'damaged'
+      | 'sold_elsewhere'
+      | 'returned'
+      | 'other'
+      | 'order'
+      | 'reservation_released'
+      | 'listing_created'
+      | 'variants_changed'
+      | 'admin';
+    StockAdjustRequest: {
+      /** @enum {string} */
+      mode: 'set' | 'delta';
+      /** @description set → the new count (0 or more); delta → added (negative removes). */
+      quantity: number;
+      /** @enum {string} */
+      reason: 'restock' | 'correction' | 'damaged' | 'sold_elsewhere' | 'returned' | 'other';
+      note?: string;
+      expectedStock: number;
+    };
+    StockMovement: {
+      id: string;
+      delta: number;
+      stockAfter: number;
+      reason: components['schemas']['StockMovementReason'];
+      note: string | null;
+      /** @description The server's words for who changed it ("You", "An order", "Nexa"). */
+      by: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    StockMovementPage: {
+      data: components['schemas']['StockMovement'][];
+      nextCursor: string | null;
+    };
+    StockAdjustResult: {
+      item: components['schemas']['InventoryItem'];
+      movement: components['schemas']['StockMovement'];
+    };
+    RestockAlertRequest: {
+      variantId?: string;
+    };
+    RestockAlert: {
+      productId: string;
+      variantId: string | null;
+      active: boolean;
+      /** @example We’ll let you know when it’s back. */
+      message: string;
+    };
+    AdminProductInventory: {
+      productId: string;
+      title: string;
+      items: components['schemas']['InventoryItem'][];
+      movements: (components['schemas']['StockMovement'] & {
+        itemId: string;
+      })[];
+    };
   };
   responses: {
     /** @description An import the server refused (R2, proposed) */
@@ -10939,6 +11513,24 @@ export interface components {
     };
     /** @description The viewer can’t see this yet; the server says why (R3, proposed) */
     ContentLocked: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description A physical listing request the server refused (R4, proposed) */
+    PhysicalProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The stock or the variants changed since the seller looked (R4, proposed) */
+    StockConflict: {
       headers: {
         [name: string]: unknown;
       };
@@ -12398,6 +12990,12 @@ export interface operations {
         sort?: components['schemas']['SearchSort'];
         /** @description PROPOSED. true = do not correct typos ("Search instead for …"). */
         exact?: boolean;
+        /** @description R4 (proposed, `physicalProducts`). Only digital or only physical products. */
+        productKind?: components['schemas']['ProductKind'];
+        /** @description R4. true = leave out sold-out physical products (the server decides what is in stock). */
+        inStock?: boolean;
+        /** @description R4. An area slug from GET /v1/delivery-areas; physical products that deliver there or offer pickup there. */
+        deliveryArea?: string;
         /** @description The `nextCursor` from the previous page. Omit for the first page. */
         cursor?: components['parameters']['Cursor'];
         limit?: components['parameters']['SearchLimit'];
@@ -20121,6 +20719,447 @@ export interface operations {
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['AdminConflict'];
+    };
+  };
+  listPhysicalCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The allowed categories and what isn't allowed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "slug": "fashion",
+           *           "name": "Fashion",
+           *           "description": "Clothes",
+           *           "shoes": null,
+           *           "bags and jewellery.": null
+           *         },
+           *         {
+           *           "slug": "beauty-skincare",
+           *           "name": "Beauty & skincare",
+           *           "description": "Cosmetics only (no medicines or supplements)."
+           *         }
+           *       ],
+           *       "nextCursor": null,
+           *       "notAllowed": [
+           *         "Food and drink",
+           *         "Drugs, medicine and supplements",
+           *         "Adult products"
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['PhysicalCategoryPage'];
+        };
+      };
+    };
+  };
+  listDeliveryAreas: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All areas (one page) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryAreaPage'];
+        };
+      };
+    };
+  };
+  suggestFromPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "photoId": "ph_001"
+         *     }
+         */
+        'application/json': components['schemas']['SuggestionRequest'];
+      };
+    };
+    responses: {
+      /** @description The suggestions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "title": "Ankara wrap dress, mustard and blue",
+           *       "categorySlug": "fashion",
+           *       "tags": [
+           *         "ankara",
+           *         "dress"
+           *       ],
+           *       "confidence": "high"
+           *     }
+           */
+          'application/json': components['schemas']['ListingSuggestion'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      503: components['responses']['PhysicalProblem'];
+    };
+  };
+  arrangeProductPhotos: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "order": [
+         *         "ph_002",
+         *         "ph_001"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['PhotoOrderRequest'];
+      };
+    };
+    responses: {
+      /** @description The product with its photos in the new order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnProduct'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  setProductVariants: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "expectedVersion": 4,
+         *       "options": [
+         *         {
+         *           "name": "Size",
+         *           "values": [
+         *             "S",
+         *             "M",
+         *             "L"
+         *           ]
+         *         }
+         *       ],
+         *       "variants": [
+         *         {
+         *           "options": {
+         *             "Size": "S"
+         *           },
+         *           "price": null,
+         *           "stock": 4
+         *         },
+         *         {
+         *           "options": {
+         *             "Size": "M"
+         *           },
+         *           "price": null,
+         *           "stock": 0
+         *         },
+         *         {
+         *           "options": {
+         *             "Size": "L"
+         *           },
+         *           "price": {
+         *             "amountKobo": 1800000,
+         *             "currency": "NGN"
+         *           },
+         *           "stock": 2
+         *         }
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['VariantsRequest'];
+      };
+    };
+    responses: {
+      /** @description The product with its variants */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnProduct'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['StockConflict'];
+    };
+  };
+  listInventory: {
+    parameters: {
+      query?: {
+        filter?: 'all' | 'low' | 'out';
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of stock rows */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InventoryPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  adjustStock: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "mode": "delta",
+         *       "quantity": 6,
+         *       "reason": "restock",
+         *       "expectedStock": 2
+         *     }
+         */
+        'application/json': components['schemas']['StockAdjustRequest'];
+      };
+    };
+    responses: {
+      /** @description The row and the movement recorded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StockAdjustResult'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['StockConflict'];
+    };
+  };
+  listStockMovements: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of movements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StockMovementPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getDeliveryDefaults: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The defaults */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliverySettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  setDeliveryDefaults: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeliverySettings'];
+      };
+    };
+    responses: {
+      /** @description The saved defaults */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliverySettings'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  requestRestockAlert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RestockAlertRequest'];
+      };
+    };
+    responses: {
+      /** @description The alert is on */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RestockAlert'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  cancelRestockAlert: {
+    parameters: {
+      query?: {
+        variantId?: string;
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Off */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  adminGetProductInventory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The stock rows and recent movements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminProductInventory'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
     };
   };
 }
