@@ -14,6 +14,7 @@ import {
   TIER0_PAYOUT_LIMIT_KOBO,
   TIER1_MONTHLY_LIMIT_KOBO,
 } from '../earnings/server';
+import { CARD_RETRY_DAYS, GRACE_DAYS, REMINDER_DAYS_BEFORE } from '../memberships/rules';
 
 /**
  * The teaching text (PROPOSED, onboarding Phase 4): explainers, guides, the "How buying works"
@@ -56,6 +57,38 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         `Our fee is ${FEE_LABEL} of the bundle price. ${example('For a bundle of', 600_000, platformFeeKobo(600_000))}`,
       ],
     });
+  }
+  if (flagOn('memberships')) {
+    const retries = CARD_RETRY_DAYS.map((d) => `day ${d}`).join(' and ');
+    out.push(
+      {
+        id: 'membership_renewals',
+        title: 'How memberships renew',
+        paragraphs: [
+          `A membership renews every month on the day you joined. We remind you ${days(REMINDER_DAYS_BEFORE)} before.`,
+          `Paying by card: we charge your card on the renewal day. If it doesn’t go through, we try again on ${retries} after, and you can tap Pay now any time.`,
+          'Paying by bank transfer: we send you a Pay now reminder on the renewal day.',
+          'Cancel any time. You keep access until the end of the month you paid for.',
+        ],
+      },
+      {
+        id: 'grace_period',
+        title: 'Grace period',
+        paragraphs: [
+          `If a renewal payment doesn’t go through, you keep access for ${days(GRACE_DAYS)} while you sort it out.`,
+          `If it’s still not paid after ${days(GRACE_DAYS)}, the membership ends and members-only posts lock straight away. You can re-join any time.`,
+        ],
+      },
+      {
+        id: 'drip_content',
+        title: 'Drip content',
+        paragraphs: [
+          'Some posts unlock a set number of days after you join, like lessons in a course.',
+          'The days count from when your current membership started. If it ends and you re-join, they count again from the new start.',
+          'A locked post shows the date it unlocks for you.',
+        ],
+      },
+    );
   }
   if (flagOn('tips')) {
     out.push({
@@ -362,9 +395,17 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ann-memberships',
     flag: 'memberships',
-    screen: 'messages',
+    screen: 'store_tab',
     title: 'Memberships are here',
-    body: 'Follow a creator’s channel for drops and updates, right in Messages.',
+    body: 'Offer monthly tiers: fans pay each month for posts, files and updates only members see.',
+    action: { label: 'Create a tier', href: '/seller/memberships' },
+  },
+  {
+    id: 'ann-broadcast',
+    flag: 'broadcast',
+    screen: 'messages',
+    title: 'Updates from creators you support',
+    body: 'When you join a creator’s membership, their updates show under Creators. Read them any time; nobody can reply.',
     action: null,
   },
   {

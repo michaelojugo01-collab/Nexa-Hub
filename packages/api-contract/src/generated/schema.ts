@@ -8032,9 +8032,10 @@ export interface components {
       restore?: string[];
     };
     /**
-     * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed) and `import_products` (R2,
-     *     proposed: done once a product import has finished) are optional items the server adds
-     *     only while their release flag is on; they never count towards progress.
+     * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
+     *     proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
+     *     done once the creator has a live tier) are optional items the server adds only while
+     *     their release flag is on; they never count towards progress.
      * @enum {string}
      */
     ChecklistItemId:
@@ -8049,7 +8050,8 @@ export interface components {
       | 'tips'
       | 'pay_what_you_want'
       | 'bundles'
-      | 'import_products';
+      | 'import_products'
+      | 'membership_tier';
     SellerChecklist: {
       show: boolean;
       /** @description Every item is done (the card shrinks until the first payout). */
@@ -8087,6 +8089,8 @@ export interface components {
     /**
      * @description `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
      *     while their release flag is on; their worked examples use the server's fee.
+     *     `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
+     *     `memberships` is on; the grace days and retry days are the server's.
      * @enum {string}
      */
     ExplainerId:
@@ -8100,7 +8104,10 @@ export interface components {
       | 'watermark'
       | 'pay_what_you_want'
       | 'bundles'
-      | 'tips_and_fees';
+      | 'tips_and_fees'
+      | 'membership_renewals'
+      | 'grace_period'
+      | 'drip_content';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;

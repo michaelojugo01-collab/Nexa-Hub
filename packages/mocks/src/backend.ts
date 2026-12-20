@@ -218,6 +218,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     tips,
     bundles,
     importsDone: (storeSlug) => imports.hasFinishedProductImport(storeSlug),
+    membershipTierDone: (storeSlug) => memberships.hasLiveTier(storeSlug),
     persistence: persist('nexa-mock-onboarding-v1.json'),
     flagOn,
   });

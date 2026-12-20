@@ -17,6 +17,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
+import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -262,6 +263,11 @@ function LockedPost({
         <Text className="text-center text-body text-text-muted" testID="post-locked-message">
           {lock.message}
         </Text>
+        {lock.code === 'CONTENT_LOCKED_UNTIL' ? (
+          <InfoButton explainer="drip_content" testID="post-locked-drip-info" />
+        ) : lock.code === 'SUBSCRIPTION_LAPSED' ? (
+          <InfoButton explainer="grace_period" testID="post-locked-grace-info" />
+        ) : null}
       </View>
     </Screen>
   );

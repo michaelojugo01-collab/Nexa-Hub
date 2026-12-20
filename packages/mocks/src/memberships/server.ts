@@ -1828,6 +1828,12 @@ export class MockMembershipServer implements SubscriptionPolicy {
     return this.db.tiers[id];
   }
 
+  /** Onboarding (R3): has this creator a live tier yet? (optional checklist item) */
+  async hasLiveTier(storeSlug: string) {
+    await this.tick();
+    return this.liveTiers(storeSlug).length > 0;
+  }
+
   /** Part B: the creator's live tiers, in the creator's order. */
   liveTierViews(storeSlug: string) {
     return this.liveTiers(storeSlug).map((t) => this.tierView(t));

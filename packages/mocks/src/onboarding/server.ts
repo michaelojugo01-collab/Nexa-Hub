@@ -37,7 +37,7 @@ const WELCOME_ITEMS: WelcomeItemId[] = ['search', 'follow_store', 'open_product'
 const WELCOME_SOURCES = new Set(['home', 'discover']);
 type CoreChecklistItemId = Exclude<
   ChecklistItemId,
-  'tips' | 'pay_what_you_want' | 'bundles' | 'import_products'
+  'tips' | 'pay_what_you_want' | 'bundles' | 'import_products' | 'membership_tier'
 >;
 const CHECKLIST_ITEMS: CoreChecklistItemId[] = [
   'account',
@@ -81,6 +81,8 @@ export type MockOnboardingServerOptions = {
   bundles?: MockBundleServer;
   /** R2: has this store finished a product import? (optional checklist item) */
   importsDone?: (storeSlug: string) => Promise<boolean>;
+  /** R3: has this creator a live membership tier? (optional checklist item) */
+  membershipTierDone?: (storeSlug: string) => Promise<boolean>;
   persistence: MockPersistence;
   /** Release-module flags (R1): explainers and optional checklist items follow them. */
   flagOn?: (flag: string) => boolean;
@@ -264,6 +266,14 @@ export class MockOnboardingServer {
         items.push({
           id: 'import_products',
           done: await o.importsDone(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('memberships') && o.membershipTierDone) {
+        items.push({
+          id: 'membership_tier',
+          done: await o.membershipTierDone(store.slug),
           limit: null,
           optional: true,
         });

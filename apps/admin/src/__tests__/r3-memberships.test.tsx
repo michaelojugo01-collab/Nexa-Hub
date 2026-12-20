@@ -1,4 +1,5 @@
-import { createMockBackend } from '@nexa/mocks';
+import { createApiClient } from '@nexa/api-contract';
+import { createMockBackend, MOCK_OTP_CODE } from '@nexa/mocks';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -12,6 +13,61 @@ function r3Backend() {
   setAdminFetch(backend.fetch({ delayMs: 0 }));
   return backend;
 }
+
+async function fan(backend: ReturnType<typeof createMockBackend>, phone: string) {
+  const fetch = backend.fetch({ delayMs: 0 });
+  const anon = createApiClient({ baseUrl: 'http://mock', fetch });
+  const { challengeId } = await anon.requestOtp({ phone, channel: 'sms' });
+  const s = await anon.verifyOtp({ challengeId, code: MOCK_OTP_CODE, deviceId: 'd' });
+  return createApiClient({
+    baseUrl: 'http://mock',
+    fetch,
+    auth: { getAccessToken: () => s.accessToken, refresh: async () => null, onSessionEnded() {} },
+  });
+}
+
+describe('reports on members’ posts and broadcasts (R3 Part B)', () => {
+  it('a moderator removes a reported post; fans lose it, the creator sees our note', async () => {
+    const backend = r3Backend();
+    const chidi = await fan(backend, '+2348055550000');
+    const report = await chidi.createReport({
+      target: { type: 'post', id: 'post_fx_ad_1' },
+      reason: 'inappropriate',
+      detail: 'Not okay. Call me on 0803 111 2222.',
+    });
+
+    const { user } = await renderPanel(`/reports/${report.id}`, { as: 'moderator', backend });
+    expect(await screen.findByTestId('report-message')).toHaveTextContent('Reported post');
+    expect(screen.getByTestId('report-detail-text')).not.toHaveTextContent('0803');
+    await user.click(screen.getByTestId('report-remove_content'));
+    await user.type(await screen.findByTestId('report-remove_content-dialog-reason'), REASON);
+    await user.click(screen.getByTestId('report-remove_content-dialog-confirm'));
+    await waitFor(() =>
+      expect(screen.getByTestId('report-status')).toHaveTextContent('Action taken'),
+    );
+
+    await expect(chidi.getPost('post_fx_ad_1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const adaeze = await fan(backend, '+2348031234567');
+    const own = await adaeze.getMyPost('post_fx_ad_1');
+    expect(own.removedNote).toMatch(/community rules/);
+    // The creator never sees the admin's reason.
+    expect(own.removedNote).not.toContain(REASON);
+  });
+
+  it('support can triage a broadcast report but not remove it', async () => {
+    const backend = r3Backend();
+    const chidi = await fan(backend, '+2348055550000');
+    const report = await chidi.createReport({
+      target: { type: 'broadcast', id: 'bc_fx_ad_3' },
+      reason: 'scam',
+    });
+    await renderPanel(`/reports/${report.id}`, { as: 'support', backend });
+    expect(await screen.findByTestId('report-message')).toHaveTextContent(
+      'Reported broadcast message',
+    );
+    expect(screen.queryByTestId('report-remove_content')).toBeNull();
+  });
+});
 
 describe('memberships (R3)', () => {
   it('support sees a fan’s memberships on the user page and opens one', async () => {

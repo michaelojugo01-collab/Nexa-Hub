@@ -20,6 +20,7 @@ import {
   Text,
   Toggle,
 } from '@/components';
+import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -319,6 +320,7 @@ function PostForm({ post }: { post?: OwnPost }) {
                     <Text variant="label" className="flex-1 text-text">
                       {copy.composer.drip}
                     </Text>
+                    <InfoButton explainer="drip_content" testID="post-editor-drip-info" />
                     <Toggle
                       value={drip}
                       onValueChange={setDrip}

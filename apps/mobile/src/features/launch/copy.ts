@@ -92,6 +92,12 @@ export const launchCopy = {
         why: 'Upload a CSV and your listings arrive as drafts.',
         action: 'Import products',
       },
+      // R3: optional, only while `memberships` is on.
+      membership_tier: {
+        title: 'Create your first membership tier (optional)',
+        why: 'Fans pay monthly for posts, files and updates only members see.',
+        action: 'Create a tier',
+      },
     },
   },
   share: {

@@ -17,6 +17,7 @@ import {
   Text,
 } from '@/components';
 import { openHostedCheckout } from '@/features/checkout/payment-browser';
+import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
@@ -173,7 +174,11 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
           />
         ) : undefined
       }>
-      <ItemHeader title={copy.manage.title} testID="manage-header" />
+      <ItemHeader
+        title={copy.manage.title}
+        right={<InfoButton explainer="membership_renewals" testID="manage-renewals-info" />}
+        testID="manage-header"
+      />
       <View className="gap-5 px-5 pt-4 pb-6">
         <View className="flex-row items-center gap-3">
           <Avatar uri={sub.store.avatarUrl} name={sub.store.name} size="lg" />
@@ -189,7 +194,12 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
           <Card
             className={sub.notice.tone === 'warning' ? 'gap-1 border-warning' : 'gap-1'}
             testID="manage-notice">
-            <Text className="font-display text-label text-text">{sub.notice.title}</Text>
+            <View className="flex-row items-center justify-between gap-2">
+              <Text className="flex-1 font-display text-label text-text">{sub.notice.title}</Text>
+              {sub.status === 'past_due' ? (
+                <InfoButton explainer="grace_period" testID="manage-grace-info" />
+              ) : null}
+            </View>
             <Text className="text-body text-text">{sub.notice.message}</Text>
           </Card>
         ) : null}
