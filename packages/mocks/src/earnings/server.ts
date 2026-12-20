@@ -1619,11 +1619,11 @@ export class MockEarningsServer {
                 ? 'Tip received'
                 : e.type === 'subscription'
                   ? `Membership payment${e.order ? `: ${e.order.productTitle}` : ''}`
-                : e.type === 'refund'
-                  ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
-                  : e.type === 'reversal'
-                    ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
-                    : `Adjustment: ${e.note ?? ''}`.trim(),
+                  : e.type === 'refund'
+                    ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
+                    : e.type === 'reversal'
+                      ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
+                      : `Adjustment: ${e.note ?? ''}`.trim(),
           lines,
           refs,
         });

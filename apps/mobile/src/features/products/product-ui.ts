@@ -25,7 +25,7 @@ export const modeWords: Record<ContentMode, { short: string; buyer: string; you:
   },
   // R4 (physical products): the seller sends the item; delivery itself comes with R5.
   PHYSICAL: {
-    short: 'Physical item',
+    short: 'Physical',
     buyer: 'You send the item to the buyer.',
     you: 'The seller sends it to you.',
   },

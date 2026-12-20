@@ -67,6 +67,22 @@ export const PRODUCT_COVER_ASPECT = 4 / 3;
 /** Bytes per multipart part (S3's minimum is 5 MB except the last part). */
 export const UPLOAD_PART_SIZE = 5 * 1024 * 1024;
 
+// ── Physical products (R4, proposed; docs/decisions.md 2026-12-20) ─────────────
+/** Photos per physical listing (TOO_MANY_PHOTOS). */
+export const PHYSICAL_PHOTOS_MAX = 5;
+/** The app shrinks photos before upload: long edge, JPEG quality (0–1), size before shrinking. */
+export const PHYSICAL_PHOTO_LONG_EDGE = 1600;
+export const PHYSICAL_PHOTO_QUALITY = 0.8;
+export const PHYSICAL_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+/** Variant limits (VARIANT_LIMIT): option types, values per type, combinations. */
+export const VARIANT_OPTIONS_MAX = 2;
+export const VARIANT_VALUES_MAX = 10;
+export const VARIANT_COMBINATIONS_MAX = 50;
+/** Default low-stock threshold (the seller can change it per product). */
+export const LOW_STOCK_DEFAULT = 3;
+/** How long a checkout holds stock before it is released (mock; the real API uses row locks). */
+export const STOCK_RESERVATION_MS = 15 * 60_000;
+
 /** A link buyers get after paying: https only, with a real host. */
 export function isValidProductLink(link: string) {
   if (!/^https:\/\/[^\s/$.?#][^\s]*$/i.test(link.trim())) return false;
@@ -239,7 +255,12 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.
-  draft_waiting: { category: 'updates', channels: ['push', 'in_app'], locked: [], module: 'ONBOARDING' },
+  draft_waiting: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'ONBOARDING',
+  },
   setup_left: { category: 'updates', channels: ['in_app'], locked: [], module: 'ONBOARDING' },
   import_finished: {
     category: 'updates',

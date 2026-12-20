@@ -803,6 +803,14 @@ export class MockOrderServer {
     if (!product || !(await this.buyable(product))) {
       return err(410, 'PRODUCT_UNAVAILABLE', 'This product isn’t on sale any more.');
     }
+    if (product.contentMode === 'PHYSICAL') {
+      // R4: listings only. Ordering, delivery and WhatsApp come with R5 (`physicalOrders`).
+      return err(
+        409,
+        'PHYSICAL_ORDERS_UNAVAILABLE',
+        'You can’t order physical items in the app yet. Message the seller to buy it.',
+      );
+    }
     if (await this.isOwnProduct(user.id, product)) {
       return err(409, 'OWN_PRODUCT', 'This is your own product.');
     }

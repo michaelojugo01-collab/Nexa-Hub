@@ -22,6 +22,7 @@ import { findProductType, productTypes } from '../fixtures/product-types';
 import type { ProductRecord } from '../fixtures/products';
 import type { StoreRecord } from '../fixtures/stores';
 import type { MockOrderServer } from '../orders/server';
+import { DELIVERY_AREAS, deliversTo, PHYSICAL_CATEGORIES } from '../products/physical';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { decodeSnapshotCursor, encodeSnapshotCursor, SnapshotStore } from './snapshots';
@@ -92,6 +93,10 @@ type Params = {
   category: string | null;
   min: number | null;
   max: number | null;
+  /** R4 (proposed, `physicalProducts`). */
+  productKind: 'digital' | 'physical' | null;
+  inStock: boolean;
+  deliveryArea: string | null;
   sort: SearchSort;
   exact: boolean;
   limit: number;
@@ -185,7 +190,9 @@ export class MockSearchServer {
         title: searchable(record.title),
         tags: searchable(record.tags.join(' ').replace(/-/g, ' ')),
         store: searchable(storeNames.get(record.storeSlug) ?? record.storeSlug),
-        category: searchable(categories.find((c) => c.slug === record.categorySlug)?.name ?? ''),
+        category: searchable(
+          allCategories().find((c) => c.slug === record.categorySlug)?.name ?? '',
+        ),
         type: searchable(findProductType(record.typeCode)?.name ?? ''),
         description: searchable(record.description),
       };
@@ -314,8 +321,16 @@ export class MockSearchServer {
       return err(400, 'INVALID_FILTER', 'That product type doesn’t exist.');
     }
     const category = query.get('category') || null;
-    if (category && !categories.some((c) => c.slug === category)) {
+    if (category && !allCategories().some((c) => c.slug === category)) {
       return err(400, 'INVALID_FILTER', 'That category doesn’t exist.');
+    }
+    const productKind = query.get('productKind') || null;
+    if (productKind && productKind !== 'digital' && productKind !== 'physical') {
+      return err(400, 'INVALID_FILTER', 'Choose digital or physical.');
+    }
+    const deliveryArea = query.get('deliveryArea') || null;
+    if (deliveryArea && !DELIVERY_AREAS.some((a) => a.slug === deliveryArea)) {
+      return err(400, 'INVALID_FILTER', 'That delivery area doesn’t exist.');
     }
     const price = (name: string) => {
       const raw = query.get(name);
@@ -340,7 +355,7 @@ export class MockSearchServer {
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
       return err(400, 'VALIDATION_ERROR', `limit must be between 1 and ${MAX_LIMIT}.`);
     }
-    const browsing = !!category || !!type;
+    const browsing = !!category || !!type || productKind === 'physical';
     if (normalize(q).replace(/ /g, '').length < 2 && !(browsing && q === '')) {
       return err(400, 'QUERY_TOO_SHORT', 'Type at least 2 letters to search.');
     }
@@ -351,11 +366,28 @@ export class MockSearchServer {
       category,
       min,
       max,
+      productKind: productKind as Params['productKind'],
+      inStock: query.get('inStock') === 'true',
+      deliveryArea,
       sort,
       exact: query.get('exact') === 'true',
       limit,
       cursor: query.get('cursor') || null,
     };
+  }
+
+  /** R4: digital/physical, in stock (the server's availability) and delivery area. */
+  private physicalOk(doc: ProductDoc, p: Pick<Params, 'productKind' | 'inStock' | 'deliveryArea'>) {
+    const r = doc.record;
+    const physical = r.contentMode === 'PHYSICAL';
+    if (p.productKind === 'physical' && !physical) return false;
+    if (p.productKind === 'digital' && physical) return false;
+    if (!physical || !r.physical) return true;
+    if (p.inStock && this.options.products.summaryOf(r).availability?.state === 'sold_out') {
+      return false;
+    }
+    if (p.deliveryArea && !deliversTo(r.physical, p.deliveryArea)) return false;
+    return true;
   }
 
   private inPrice(doc: ProductDoc, min: number | null, max: number | null) {
@@ -390,7 +422,7 @@ export class MockSearchServer {
         .filter((t) => types.has(t.code))
         .map((t) => ({ value: t.code, label: t.name, count: types.get(t.code)! }))
         .sort((a, b) => b.count - a.count),
-      categories: categories
+      categories: allCategories()
         .filter((c) => cats.has(c.slug))
         .map((c) => ({ value: c.slug, label: c.name, count: cats.get(c.slug)! }))
         .sort((a, b) => b.count - a.count),
@@ -447,6 +479,8 @@ export class MockSearchServer {
         }
       }
     }
+    // R4: kind, stock and delivery filters narrow everything (facets included).
+    found = { ...found, products: found.products.filter(({ doc }) => this.physicalOk(doc, p)) };
     const facets = this.facets(found.products, p);
     const products = found.products.filter(
       ({ doc }) =>
@@ -671,6 +705,32 @@ export class MockSearchServer {
         });
       }
     }
+    if (this.options.products.physicalOn()) {
+      // R4: physical items, sold-out ones left out (the server decides what is in stock).
+      const inStock = (id: string) =>
+        this.options.products.summaryOf(index.productsById.get(id)!.record).availability?.state !==
+        'sold_out';
+      const physical = (id: string) =>
+        index.productsById.get(id)?.record.contentMode === 'PHYSICAL' && inStock(id);
+      const trendingPhysical = this.trendingIds(index, sales).filter(physical);
+      if (trendingPhysical.length) {
+        sections.push({
+          id: 'sec_physical_trending',
+          type: 'physical_trending',
+          title: 'Popular things to buy',
+          items: this.productResults(trendingPhysical.slice(0, HOME_ITEMS), index),
+        });
+      }
+      sections.push({
+        id: 'sec_physical_new',
+        type: 'physical_new',
+        title: 'New in physical items',
+        items: this.productResults(
+          this.newestIds(index).filter(physical).slice(0, HOME_ITEMS),
+          index,
+        ),
+      });
+    }
     sections.push({
       id: 'sec_categories',
       type: 'categories',
@@ -754,6 +814,19 @@ export class MockSearchServer {
   }
 }
 
+/** Digital categories, then the physical ones that aren't already there (R4). */
+function allCategories(): Category[] {
+  const known = new Set(categories.map((c) => c.slug));
+  return [
+    ...categories,
+    ...PHYSICAL_CATEGORIES.filter((c) => !known.has(c.slug)).map(({ id, slug, name }) => ({
+      id,
+      slug,
+      name,
+    })),
+  ];
+}
+
 function isUnknown(section: HomeSection) {
   return ![
     'trending',
@@ -763,6 +836,8 @@ function isUnknown(section: HomeSection) {
     'featured',
     'stores',
     'from_creators_you_support',
+    'physical_new',
+    'physical_trending',
   ].includes(section.type);
 }
 

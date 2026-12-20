@@ -136,6 +136,7 @@ const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock com
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
+const noPhysical = () => error(404, { code: 'NOT_FOUND', message: 'No mock physical products' });
 
 /** A list result from a server, paginated here (`{ data, nextCursor }`). */
 async function pageOf<T>(
@@ -432,6 +433,68 @@ const routes = [
   route('GET', '/v1/fees/preview', ({ products, query }) =>
     products.feePreview(Number(query.get('priceKobo'))),
   ),
+  // R4 physical listings and stock (proposed). Literal paths before /v1/products/{id}.
+  route('GET', '/v1/physical-categories', ({ products }) =>
+    products.physical ? products.physical.categories() : noPhysical(),
+  ),
+  route('GET', '/v1/delivery-areas', ({ products }) =>
+    products.physical ? products.physical.areas() : noPhysical(),
+  ),
+  route('GET', '/v1/me/inventory', ({ products, authorization, query }) =>
+    products.physical ? products.physical.inventory(authorization, query) : noPhysical(),
+  ),
+  route(
+    'POST',
+    '/v1/me/inventory/{id}/adjust',
+    ({ products, authorization, params, body, headers }) =>
+      products.physical
+        ? products.physical.adjust(
+            authorization,
+            params.id ?? '',
+            body as never,
+            headers['idempotency-key'] ?? headers['Idempotency-Key'],
+          )
+        : noPhysical(),
+  ),
+  route('GET', '/v1/me/inventory/{id}/movements', ({ products, authorization, params, query }) =>
+    products.physical
+      ? products.physical.movements(authorization, params.id ?? '', query.get('cursor'))
+      : noPhysical(),
+  ),
+  route('GET', '/v1/me/store/delivery-defaults', ({ products, authorization }) =>
+    products.physical ? products.physical.getDefaults(authorization) : noPhysical(),
+  ),
+  route('PUT', '/v1/me/store/delivery-defaults', ({ products, authorization, body }) =>
+    products.physical ? products.physical.setDefaults(authorization, body as never) : noPhysical(),
+  ),
+  route('POST', '/v1/products/{id}/suggestions', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.suggest(authorization, params.id ?? '', body.photoId)
+      : noPhysical(),
+  ),
+  route('PUT', '/v1/products/{id}/photos', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.arrangePhotos(authorization, params.id ?? '', body.order)
+      : noPhysical(),
+  ),
+  route('PUT', '/v1/products/{id}/variants', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.setVariants(authorization, params.id ?? '', body as never)
+      : noPhysical(),
+  ),
+  route('POST', '/v1/products/{id}/restock-alerts', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.requestAlert(authorization, params.id ?? '', body?.variantId)
+      : noPhysical(),
+  ),
+  route(
+    'DELETE',
+    '/v1/products/{id}/restock-alerts',
+    ({ products, authorization, params, query }) =>
+      products.physical
+        ? products.physical.cancelAlert(authorization, params.id ?? '', query.get('variantId'))
+        : noPhysical(),
+  ),
   route('POST', '/v1/products', ({ products, authorization, body }) =>
     products.create(authorization, body as never),
   ),
@@ -485,7 +548,19 @@ const routes = [
     'GET',
     '/v1/stores/{storeSlug}/products/{productSlug}',
     async ({ products, orders, params, authorization }) => {
-      const res = await products.getPublic(params.storeSlug ?? '', params.productSlug ?? '');
+      let res: MockResponse = await products.getPublic(
+        params.storeSlug ?? '',
+        params.productSlug ?? '',
+      );
+      // R4: whether this signed-in viewer asked to hear when it's back.
+      const phys = (res.body as { id?: string; physical?: object } | null)?.physical;
+      if (res.status === 200 && phys && products.physical && authorization) {
+        const body = res.body as { id: string; physical: object };
+        const alert = await products.physical.hasAlert(authorization, body.id);
+        if (alert !== undefined) {
+          res = { ...res, body: { ...body, physical: { ...body.physical, restockAlert: alert } } };
+        }
+      }
       // Proposed (F6): who the signed-in viewer is to this product. Never for signed-out reads.
       if (res.status === 200 && orders && authorization) {
         const body = res.body as { id: string };

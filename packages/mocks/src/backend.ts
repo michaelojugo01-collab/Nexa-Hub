@@ -19,6 +19,7 @@ import { MockTipServer } from './tips/server';
 import { MockImportServer } from './imports/server';
 import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
+import { MockPhysicalServer } from './physical/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -208,6 +209,18 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   search.setSupportedPostsSource((userId) => memberContent.supportedPosts(userId));
 
+  // R4 physical listings, variants and stock (attaches itself to the products mock).
+  const physical = new MockPhysicalServer({
+    auth,
+    stores,
+    products,
+    persistence: persist('nexa-mock-physical-v1.json'),
+    flagOn,
+  });
+  physical.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -246,6 +259,8 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   return {
     ...servers,
     auth,
+    /** R4: inventory, reservations and restock alerts (also reachable as `products.physical`). */
+    physical,
     /** A fetch that answers from these servers (delay, failures and flags as options). */
     fetch: (fetchOptions: Omit<MockFetchOptions, keyof typeof servers> = {}) =>
       createMockFetch({ ...fetchOptions, ...servers }),

@@ -116,48 +116,52 @@ const sampleFor = (ext: string) => ({
 });
 
 describe('every product type can be created and published end to end', () => {
-  it.each(productTypes.map((t) => [t.code, t.name]))('%s %s', async (code) => {
-    const { as, products, anon } = setup();
-    const api = await as(ADAEZE);
-    const type = productTypes.find((t) => t.code === code)!;
-    let p: OwnProduct = await api.createProduct({ typeCode: code, title: `Test ${type.name}` });
-    expect(p).toMatchObject({ state: 'draft', contentMode: type.modes[0] });
+  // Digital types; the physical type (R4) has its own flow in packages/mocks r4-physical.test.ts.
+  it.each(productTypes.filter((t) => t.kind !== 'physical').map((t) => [t.code, t.name]))(
+    '%s %s',
+    async (code) => {
+      const { as, products, anon } = setup();
+      const api = await as(ADAEZE);
+      const type = productTypes.find((t) => t.code === code)!;
+      let p: OwnProduct = await api.createProduct({ typeCode: code, title: `Test ${type.name}` });
+      expect(p).toMatchObject({ state: 'draft', contentMode: type.modes[0] });
 
-    p = await api.updateProduct(p.id, {
-      description: 'A test product.',
-      price: { amountKobo: 150050, currency: 'NGN' },
-      tags: ['test'],
-      ...(type.modes[0] === 'LINK' ? { linkUrl: 'https://www.notion.so/test' } : {}),
-    });
-    if (type.modes[0] !== 'LINK') {
-      const mainAssetId = await uploadFile(api, products, p.id, {
-        kind: 'main',
-        ...sampleFor(type.files!.extensions[0]!),
+      p = await api.updateProduct(p.id, {
+        description: 'A test product.',
+        price: { amountKobo: 150050, currency: 'NGN' },
+        tags: ['test'],
+        ...(type.modes[0] === 'LINK' ? { linkUrl: 'https://www.notion.so/test' } : {}),
       });
-      p = await api.updateProduct(p.id, { mainAssetId });
-      expect(p.assets.find((a) => a.id === mainAssetId)?.status).toBe('ready');
-    }
-    const coverAssetId = await uploadFile(api, products, p.id, {
-      kind: 'cover',
-      name: 'cover.jpg',
-      type: 'image/jpeg',
-      size: 200_000,
-    });
-    p = await api.updateProduct(p.id, {
-      coverAssetId,
-      ...(type.rightsRequired ? { rightsDeclared: true } : {}),
-    });
+      if (type.modes[0] !== 'LINK') {
+        const mainAssetId = await uploadFile(api, products, p.id, {
+          kind: 'main',
+          ...sampleFor(type.files!.extensions[0]!),
+        });
+        p = await api.updateProduct(p.id, { mainAssetId });
+        expect(p.assets.find((a) => a.id === mainAssetId)?.status).toBe('ready');
+      }
+      const coverAssetId = await uploadFile(api, products, p.id, {
+        kind: 'cover',
+        name: 'cover.jpg',
+        type: 'image/jpeg',
+        size: 200_000,
+      });
+      p = await api.updateProduct(p.id, {
+        coverAssetId,
+        ...(type.rightsRequired ? { rightsDeclared: true } : {}),
+      });
 
-    const live = await api.publishProduct(p.id, 'public');
-    expect(live).toMatchObject({ state: 'live', visibility: 'public' });
-    const pub = await anon.getPublicProduct('adaezeprints', live.slug);
-    expect(pub).toMatchObject({
-      typeCode: code,
-      typeName: type.name,
-      price: { amountKobo: 150050 },
-    });
-    expect(JSON.stringify(pub)).not.toContain('notion.so/test');
-  });
+      const live = await api.publishProduct(p.id, 'public');
+      expect(live).toMatchObject({ state: 'live', visibility: 'public' });
+      const pub = await anon.getPublicProduct('adaezeprints', live.slug);
+      expect(pub).toMatchObject({
+        typeCode: code,
+        typeName: type.name,
+        price: { amountKobo: 150050 },
+      });
+      expect(JSON.stringify(pub)).not.toContain('notion.so/test');
+    },
+  );
 });
 
 describe('publish rules', () => {

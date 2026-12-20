@@ -8,6 +8,9 @@ import type {
   ProductVisibility,
 } from '@nexa/api-contract';
 
+import type { PhysicalRecord } from '../products/physical';
+import { physicalRecordsFresh } from './physical';
+
 import { coverVariants } from './image-variants';
 import { findProductType } from './product-types';
 import { slugify } from './slugify';
@@ -79,6 +82,8 @@ export type ProductRecord = {
   suggestedPriceKobo?: number | null;
   /** R2 (proposed): set on drafts made by an import (OwnProduct.imported). */
   imported?: ImportedProductInfo | null;
+  /** R4 (proposed): photos, stock, variants and delivery of a physical product. */
+  physical?: PhysicalRecord | null;
   /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
   review?: {
     status: 'in_review' | 'not_approved';
@@ -699,7 +704,8 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 
 /** Fresh copies each call, so the mock server can change its own. */
 export function productRecordsFresh(): ProductRecord[] {
-  return seeds.map(toRecord);
+  // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
+  return [...seeds.map(toRecord), ...physicalRecordsFresh()];
 }
 
 /** The fixture records as first loaded (read-only use: tests and static data). */
@@ -724,8 +730,10 @@ export function toProductSummary(record: ProductRecord): ProductSummary {
 }
 
 /** Listed in public: live, public, in a public store. */
+/** Static lists (fixtures, web fallbacks) are digital only; the server lists physical by flag. */
 export function isListed(record: ProductRecord) {
   return (
+    record.contentMode !== 'PHYSICAL' &&
     record.state === 'live' &&
     record.visibility === 'public' &&
     storeOf(record.storeSlug).visibility === 'public'

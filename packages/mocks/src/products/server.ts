@@ -7,10 +7,13 @@ import {
   PRODUCT_TITLE_MAX,
   R1_MAX_AMOUNT_KOBO,
   R1_MIN_AMOUNT_KOBO,
+  PHYSICAL_PHOTOS_MAX,
+  PHYSICAL_PHOTO_MAX_BYTES,
   UPLOAD_PART_SIZE,
   type AssetStatus,
   type CompletedPart,
   type ContentMode,
+  type DeliveryOption,
   type DiscoverHome,
   type FeePreview,
   type ImportedProductInfo,
@@ -50,6 +53,20 @@ import { platformFeeKobo } from '../orders/fees';
 import { FEE_LABEL } from '../earnings/server';
 import { coverVariants } from '../fixtures/image-variants';
 import { effectivePricing, ownPricingView, pricingView, type EffectivePricing } from './pricing';
+import {
+  availability as availabilityOf,
+  cleanDelivery,
+  deliveryProblem,
+  freshPhysical,
+  ownDetails,
+  physicalCategory,
+  physicalCategoryRefused,
+  priceSpan,
+  publicDetails,
+  SIZE_CLASSES,
+  stockRows,
+  type PhysicalRecord,
+} from './physical';
 
 /**
  * Fake products backend (F4), following the spec's rules: one Product model with a content
@@ -189,7 +206,16 @@ export class MockProductServer {
     this.random = options.random ?? Math.random;
     options.auth.onReset(() => this.reset());
     options.stores.setProductCounter(
-      (slug) => this.all().filter((p) => p.storeSlug === slug && isListed(p)).length,
+      (slug) =>
+        this.all().filter(
+          (p) =>
+            p.storeSlug === slug &&
+            (isListed(p) ||
+              (p.contentMode === 'PHYSICAL' &&
+                this.physicalOn() &&
+                p.state === 'live' &&
+                p.visibility === 'public')),
+        ).length,
     );
   }
 
@@ -208,7 +234,8 @@ export class MockProductServer {
 
   /** Bumped on every change, so the search mock knows when to rebuild its index (F10). */
   get dataVersion() {
-    return this.version;
+    // R4: turning `physicalProducts` on or off changes what is listed.
+    return this.version * 2 + (this.physicalOn() ? 1 : 0);
   }
 
   // ── Storage ───────────────────────────────────────────────────────────────
@@ -358,6 +385,130 @@ export class MockProductServer {
   }
 
   /** R1: is the product in any of the seller's bundles (draft or live)? */
+  // ── R4: physical products (the physical mock attaches itself) ──────────────
+
+  /** Units held by unfinished checkouts, per stock row (the physical mock's reservations). */
+  private reservedOf: (itemId: string) => number = () => 0;
+  private deliveryDefaultsOf: (storeSlug: string) => Promise<DeliveryOption[]> = async () => [];
+  private onStockChange: (product: ProductRecord, before: Map<string, number>) => void = () => {};
+  /** The physical mock (inventory, suggestions, restock alerts), once attached. */
+  physical: import('../physical/server').MockPhysicalServer | undefined;
+
+  attachPhysical(
+    physical: import('../physical/server').MockPhysicalServer,
+    hooks: {
+      reservedOf: (itemId: string) => number;
+      deliveryDefaultsOf: (storeSlug: string) => Promise<DeliveryOption[]>;
+      onStockChange: (product: ProductRecord, before: Map<string, number>) => void;
+    },
+  ) {
+    this.physical = physical;
+    this.reservedOf = hooks.reservedOf;
+    this.deliveryDefaultsOf = hooks.deliveryDefaultsOf;
+    this.onStockChange = hooks.onStockChange;
+  }
+
+  physicalOn() {
+    return this.flagSource('physicalProducts');
+  }
+
+  private isPhysical(product: ProductRecord) {
+    return product.contentMode === 'PHYSICAL' && !!product.physical;
+  }
+
+  /** Physical products are hidden from buyers while the flag is off. */
+  private visibleKind(product: ProductRecord) {
+    return product.contentMode !== 'PHYSICAL' || this.physicalOn();
+  }
+
+  private photoSources(product: ProductRecord) {
+    return (product.physical?.photoIds ?? []).flatMap((id) => {
+      const asset = product.assets.find((a) => a.id === id);
+      return asset
+        ? [
+            {
+              id,
+              status: this.assetStatus(asset),
+              url: asset.completedAt ? asset.storageUri : null,
+            },
+          ]
+        : [];
+    });
+  }
+
+  private readyPhotoUrls(product: ProductRecord) {
+    return this.photoSources(product).flatMap((p) =>
+      p.status === 'ready' && p.url ? [p.url] : [],
+    );
+  }
+
+  /** The cover follows the first photo. */
+  private syncCover(product: ProductRecord) {
+    const first = this.photoSources(product)[0];
+    product.coverAssetId = first?.id ?? null;
+    product.coverUrl = first?.url ?? null;
+  }
+
+  /** For the physical mock: the seller's own product (any state). */
+  async ownPhysical(authorization: string | undefined, id: string) {
+    const ctx = await this.own(authorization, id);
+    if (ctx.error) return ctx;
+    if (!this.isPhysical(ctx.product)) return { error: notFound() };
+    return ctx;
+  }
+
+  /** For the physical mock: the signed-in seller and their store. */
+  async sellerOf(authorization: string | undefined) {
+    return this.seller(authorization);
+  }
+
+  /** For the physical mock: a store's own physical products (any state). */
+  async physicalOf(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.products).filter(
+      (p) => p.storeSlug === storeSlug && this.isPhysical(p),
+    );
+  }
+
+  /** For the physical mock: save a change to a physical product (stock alerts follow). */
+  async savePhysical(product: ProductRecord, before?: Map<string, number>) {
+    product.updatedAt = this.iso();
+    await this.persist();
+    if (before) this.onStockChange(product, before);
+  }
+
+  /** Stock per row before a change (for low/out/back alerts). */
+  stockBefore(product: ProductRecord) {
+    return new Map(
+      product.physical
+        ? stockRows(product.id, product.physical).map((r) => [r.itemId, r.stock])
+        : [],
+    );
+  }
+
+  /** Mock id for new records (variants, movements). */
+  newId(prefix: string) {
+    return this.id(prefix);
+  }
+
+  nowIso() {
+    return this.iso();
+  }
+
+  /** Buyers: a physical product's public details with this viewer's restock alert. */
+  publicPhysicalOf(product: ProductRecord, restockAlert?: boolean) {
+    if (!product.physical) return undefined;
+    const pricing = this.pricingOf(product);
+    return publicDetails(
+      product.id,
+      pricing.priceKobo,
+      product.physical,
+      this.readyPhotoUrls(product),
+      this.reservedOf,
+      restockAlert,
+    );
+  }
+
   setBundleCheck(check: (productId: string) => Promise<boolean>) {
     this.bundleCheck = check;
   }
@@ -389,6 +540,24 @@ export class MockProductServer {
       image: coverVariants(product.coverUrl),
       store: { slug: product.storeSlug, name },
       featured: product.featured,
+      ...this.physicalSummary(product, pricing.priceKobo),
+    };
+  }
+
+  /** R4: kind, the lowest price ("From ₦X") and the server's stock words for cards. */
+  private physicalSummary(product: ProductRecord, priceKobo: number) {
+    if (!this.isPhysical(product)) return {};
+    const phys = product.physical!;
+    const span = priceSpan(priceKobo, phys);
+    const available = stockRows(product.id, phys).reduce(
+      (sum, r) => sum + Math.max(0, r.stock - this.reservedOf(r.itemId)),
+      0,
+    );
+    return {
+      kind: 'physical' as const,
+      price: { amountKobo: span.lowestKobo ?? priceKobo, currency: 'NGN' as const },
+      priceFrom: span.priceFrom,
+      availability: availabilityOf(available, phys.lowStockThreshold),
     };
   }
 
@@ -397,6 +566,17 @@ export class MockProductServer {
     const pricing = ownPricingView(product, this.pwywOn());
     return {
       ...(pricing ? { pricing } : {}),
+      ...(this.isPhysical(product)
+        ? {
+            kind: 'physical' as const,
+            physical: ownDetails(
+              product.id,
+              product.physical!,
+              this.photoSources(product),
+              this.reservedOf,
+            ),
+          }
+        : {}),
       id: product.id,
       slug: product.slug,
       typeCode: product.typeCode,
@@ -461,8 +641,9 @@ export class MockProductServer {
   // ── Catalogue data ────────────────────────────────────────────────────────
 
   listTypes() {
+    const physicalOn = this.physicalOn();
     return ok({
-      data: productTypes,
+      data: productTypes.filter((t) => t.kind !== 'physical' || physicalOn),
       nextCursor: null,
       // D6: the app shows these, never decides them.
       pricing: {
@@ -483,7 +664,10 @@ export class MockProductServer {
   async liveCountOf(storeSlug: string) {
     await this.ensureLoaded();
     return Object.values(this.db.products).filter(
-      (p) => p.storeSlug === storeSlug && (p.state === 'live' || p.state === 'pending_review'),
+      (p) =>
+        p.storeSlug === storeSlug &&
+        (p.state === 'live' || p.state === 'pending_review') &&
+        this.visibleKind(p),
     ).length;
   }
 
@@ -491,7 +675,7 @@ export class MockProductServer {
   async draftsOf(storeSlug: string) {
     await this.ensureLoaded();
     return Object.values(this.db.products)
-      .filter((p) => p.storeSlug === storeSlug && p.state === 'draft')
+      .filter((p) => p.storeSlug === storeSlug && p.state === 'draft' && this.visibleKind(p))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map((p) => ({ id: p.id, title: p.title }));
   }
@@ -545,10 +729,20 @@ export class MockProductServer {
     );
   }
 
-  private categoryError(slug: string | undefined | null) {
+  private categoryError(slug: string | undefined | null, physical = false) {
     if (slug === undefined || slug === null) return null;
     const prohibited = this.prohibitedError(slug, 400);
     if (prohibited) return prohibited;
+    if (physical) {
+      // R4-6: the physical allowlist (no food, drugs or adult products).
+      return physicalCategoryRefused(slug)
+        ? err(
+            400,
+            'CATEGORY_NOT_ALLOWED',
+            'Food, medicine and adult products can’t be sold on Nexa Hub.',
+          )
+        : null;
+    }
     if (!categories.some((c) => c.slug === slug)) {
       return err(400, 'CATEGORY_NOT_ALLOWED', 'That category isn’t allowed on Nexa Hub.');
     }
@@ -592,6 +786,7 @@ export class MockProductServer {
     if (!product.price || product.price.amountKobo < PRODUCT_MIN_PRICE_KOBO) {
       return err(409, 'PRICE_TOO_LOW', 'The minimum price is ₦100.');
     }
+    if (this.isPhysical(product)) return this.physicalBlocker(product);
     if (product.contentMode === 'LINK') {
       if (!product.linkUrl || !isValidProductLink(product.linkUrl)) {
         return err(409, 'LINK_INVALID', 'Add the link buyers get after paying.');
@@ -618,6 +813,30 @@ export class MockProductServer {
     return null;
   }
 
+  /** R4: a physical listing needs a ready photo, a category on the list and a delivery option. */
+  private physicalBlocker(product: ProductRecord) {
+    if (!this.physicalOn()) {
+      return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
+    }
+    if (physicalCategoryRefused(product.categorySlug ?? '')) {
+      return err(409, 'CATEGORY_NOT_ALLOWED', 'Choose a category from the list.');
+    }
+    const photos = this.photoSources(product);
+    if (!photos.some((p) => p.status === 'ready')) {
+      return err(
+        409,
+        'COVER_REQUIRED',
+        photos.length
+          ? 'Your photo is still uploading. Try again in a moment.'
+          : 'Add at least one photo.',
+      );
+    }
+    if (product.physical!.delivery.options.length === 0) {
+      return err(409, 'VALIDATION_ERROR', 'Add how buyers get it (pickup or delivery).');
+    }
+    return null;
+  }
+
   // ── Seller endpoints ──────────────────────────────────────────────────────
 
   async listMine(
@@ -634,7 +853,9 @@ export class MockProductServer {
           ? ['unpublished']
           : ['live', 'pending_review'];
     const mine = Object.values(this.db.products)
-      .filter((p) => p.storeSlug === ctx.store.slug && wanted.includes(p.state))
+      .filter(
+        (p) => p.storeSlug === ctx.store.slug && wanted.includes(p.state) && this.visibleKind(p),
+      )
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
       .map((p) => this.ownView(p));
     return paginate(mine);
@@ -645,6 +866,10 @@ export class MockProductServer {
     if (ctx.error) return ctx.error;
     const type = findProductType(body?.typeCode ?? '');
     if (!type) return err(400, 'VALIDATION_ERROR', 'Choose a product type.');
+    const physical = type.kind === 'physical';
+    if (physical && !this.physicalOn()) {
+      return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
+    }
     const mode = body.contentMode ?? type.modes[0]!;
     if (!type.modes.includes(mode)) {
       return err(400, 'MODE_NOT_ALLOWED', 'This product type can’t be delivered that way.');
@@ -665,7 +890,8 @@ export class MockProductServer {
       visibility: 'public',
       title,
       description: '',
-      categorySlug: type.defaultCategorySlug,
+      // R4: a physical item's category is chosen (or suggested from a photo), never assumed.
+      categorySlug: physical ? null : type.defaultCategorySlug,
       tags: [],
       price: null,
       compareAtPrice: null,
@@ -684,6 +910,9 @@ export class MockProductServer {
       publishedAt: null,
       createdAt: now,
       updatedAt: now,
+      ...(physical
+        ? { physical: freshPhysical(await this.deliveryDefaultsOf(ctx.store.slug)) }
+        : {}),
     };
     this.db.products[id] = product;
     await this.persist();
@@ -723,8 +952,10 @@ export class MockProductServer {
     }
     const pricingError = await this.pricingError(product, body);
     if (pricingError) return pricingError;
-    const categoryError = this.categoryError(body.categorySlug);
+    const categoryError = this.categoryError(body.categorySlug, this.isPhysical(product));
     if (categoryError) return categoryError;
+    const physicalError = await this.physicalPatchError(product, body);
+    if (physicalError) return physicalError;
     if (
       body.tags !== undefined &&
       (body.tags.length > PRODUCT_TAGS_MAX || body.tags.some((t) => !t.trim() || t.length > 30))
@@ -799,6 +1030,11 @@ export class MockProductServer {
     }
     if (body.previewAssetId !== undefined) product.previewAssetId = body.previewAssetId;
     if (body.visibility !== undefined) product.visibility = body.visibility;
+    let before: Map<string, number> | undefined;
+    if (body.physical && product.physical) {
+      before = this.stockBefore(product);
+      await this.applyPhysicalPatch(product, product.physical, body.physical);
+    }
     if (body.rightsDeclared !== undefined) {
       // The server records when; the app only sends the tick.
       product.rightsDeclaredAt = body.rightsDeclared
@@ -807,7 +1043,82 @@ export class MockProductServer {
     }
     product.updatedAt = this.iso();
     await this.persist();
+    if (before) this.onStockChange(product, before);
     return ok(this.ownView(product));
+  }
+
+  /** R4: checks the physical fields of a PATCH (photos and variants have their own calls). */
+  private async physicalPatchError(product: ProductRecord, body: ProductUpdate) {
+    const patch = body.physical;
+    if (patch === undefined) return null;
+    if (!this.isPhysical(product)) {
+      return err(400, 'VALIDATION_ERROR', 'Only physical products have stock and delivery.');
+    }
+    if (!this.physicalOn()) {
+      return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
+    }
+    if (patch.stock !== undefined) {
+      if (!Number.isSafeInteger(patch.stock) || patch.stock < 0) {
+        return err(400, 'STOCK_NEGATIVE', 'Stock can’t go below 0.');
+      }
+      if (product.physical!.variants.length > 0) {
+        return err(400, 'VALIDATION_ERROR', 'This product has variants: set stock for each one.');
+      }
+      if (product.state !== 'draft') {
+        return err(400, 'VALIDATION_ERROR', 'Change live stock from Inventory.');
+      }
+    }
+    if (
+      patch.lowStockThreshold !== undefined &&
+      (!Number.isInteger(patch.lowStockThreshold) ||
+        patch.lowStockThreshold < 0 ||
+        patch.lowStockThreshold > 99)
+    ) {
+      return err(400, 'VALIDATION_ERROR', 'The low-stock alert is 0 to 99.');
+    }
+    if (patch.sizeClass !== undefined && !SIZE_CLASSES.includes(patch.sizeClass)) {
+      return err(400, 'VALIDATION_ERROR', 'Choose a parcel size.');
+    }
+    if (patch.delivery !== undefined) {
+      if (typeof patch.delivery?.useStoreDefaults !== 'boolean') {
+        return err(400, 'VALIDATION_ERROR', 'Say whether to use your usual delivery options.');
+      }
+      if (!patch.delivery.useStoreDefaults) {
+        const problem = deliveryProblem(patch.delivery.options);
+        if (problem) return err(400, 'VALIDATION_ERROR', problem);
+      }
+    }
+    return null;
+  }
+
+  private async applyPhysicalPatch(
+    product: ProductRecord,
+    phys: PhysicalRecord,
+    patch: NonNullable<ProductUpdate['physical']>,
+  ) {
+    if (patch.stock !== undefined && patch.stock !== phys.stock) {
+      phys.movements.unshift({
+        id: this.id('mov'),
+        itemId: product.id,
+        delta: patch.stock - phys.stock,
+        stockAfter: patch.stock,
+        reason: 'listing_created',
+        note: null,
+        by: 'You',
+        createdAt: this.iso(),
+      });
+      phys.stock = patch.stock;
+    }
+    if (patch.lowStockThreshold !== undefined) phys.lowStockThreshold = patch.lowStockThreshold;
+    if (patch.sizeClass !== undefined) phys.sizeClass = patch.sizeClass;
+    if (patch.delivery !== undefined) {
+      phys.delivery = patch.delivery.useStoreDefaults
+        ? {
+            useStoreDefaults: true,
+            options: cleanDelivery(await this.deliveryDefaultsOf(product.storeSlug)),
+          }
+        : { useStoreDefaults: false, options: cleanDelivery(patch.delivery.options ?? []) };
+    }
   }
 
   /** R1: checks a pay-what-you-want change (the minimum ₦100, the cap, suggested ≥ minimum). */
@@ -1142,6 +1453,27 @@ export class MockProductServer {
     return null;
   }
 
+  /** R4: physical products take photos only (JPEG, PNG or WebP, up to 5). */
+  private photoRuleError(product: ProductRecord, body: UploadStart) {
+    if (!this.isPhysical(product) || body.kind !== 'photo') {
+      return err(400, 'FILE_TYPE_NOT_ALLOWED', 'Physical products have photos only.');
+    }
+    if (!COVER_TYPES.includes(body.contentType)) {
+      return err(400, 'FILE_TYPE_NOT_ALLOWED', 'Use a JPEG, PNG or WebP photo.');
+    }
+    if (body.sizeBytes > PHYSICAL_PHOTO_MAX_BYTES) {
+      return err(400, 'FILE_TOO_LARGE', 'Photos can be up to 10 MB.');
+    }
+    const kept = product.physical!.photoIds.length;
+    const pending = Object.values(this.db.uploads).filter(
+      (u) => u.productId === product.id && u.kind === 'photo',
+    ).length;
+    if (kept + pending >= PHYSICAL_PHOTOS_MAX) {
+      return err(400, 'TOO_MANY_PHOTOS', 'You can add up to 5 photos.');
+    }
+    return null;
+  }
+
   async startUpload(authorization: string | undefined, id: string, body: UploadStart) {
     const ctx = await this.own(authorization, id);
     if (ctx.error) return ctx.error;
@@ -1168,7 +1500,10 @@ export class MockProductServer {
       );
     }
     const type = findProductType(product.typeCode)!;
-    const ruleError = this.fileRuleError(type, product.contentMode, body);
+    const ruleError =
+      body.kind === 'photo' || this.isPhysical(product)
+        ? this.photoRuleError(product, body)
+        : this.fileRuleError(type, product.contentMode, body);
     if (ruleError) return ruleError;
 
     const assetId = this.id('ast');
@@ -1246,7 +1581,12 @@ export class MockProductServer {
     }
     const asset = ctx.product.assets.find((a) => a.id === session.assetId)!;
     asset.completedAt = this.iso();
-    if (asset.kind !== 'cover') {
+    if (asset.kind === 'photo' && ctx.product.physical) {
+      // R4: photos are ready at once (like covers) and join the end of the list.
+      asset.status = 'ready';
+      ctx.product.physical.photoIds.push(asset.id);
+      this.syncCover(ctx.product);
+    } else if (asset.kind !== 'cover') {
       const rejectRate = this.options.rejectRate?.() ?? 0;
       this.db.outcomes[asset.id] = this.random() < rejectRate ? 'rejected' : 'ready';
     }
@@ -1267,6 +1607,7 @@ export class MockProductServer {
     if (!product || !asset) return;
     asset.storageUri = fileUri;
     if (product.coverAssetId === assetId) product.coverUrl = fileUri;
+    if (product.physical) this.syncCover(product);
     await this.persist();
   }
 
@@ -1277,6 +1618,11 @@ export class MockProductServer {
     if (!session || session.productId !== id) return notFound();
     delete this.db.uploads[uploadId];
     ctx.product.assets = ctx.product.assets.filter((a) => a.id !== session.assetId);
+    if (ctx.product.physical) {
+      ctx.product.physical.photoIds = ctx.product.physical.photoIds.filter(
+        (p) => p !== session.assetId,
+      );
+    }
     await this.persist();
     return { status: 204, body: null } as MockResult;
   }
@@ -1297,6 +1643,7 @@ export class MockProductServer {
         (p) =>
           p.state === 'live' &&
           p.visibility === 'public' &&
+          this.visibleKind(p) &&
           (publicStores.has(p.storeSlug) || includePrivateStore) &&
           (!storeSlug || p.storeSlug === storeSlug),
       )
@@ -1314,7 +1661,12 @@ export class MockProductServer {
     const store = await this.options.stores.findStoreRecord(storeSlug);
     if (!store || store.visibility !== 'public') return notFound();
     const product = this.all().find((p) => p.storeSlug === store.slug && p.slug === productSlug);
-    if (!product || product.state === 'draft' || product.state === 'pending_review') {
+    if (
+      !product ||
+      product.state === 'draft' ||
+      product.state === 'pending_review' ||
+      !this.visibleKind(product)
+    ) {
       return notFound();
     }
     if (product.state === 'unpublished') {
@@ -1323,13 +1675,22 @@ export class MockProductServer {
     const type = findProductType(product.typeCode)!;
     const main = this.assetOf(product, product.mainAssetId);
     const mainView = main ? this.assetView(main) : null;
-    const category = categories.find((c) => c.slug === product.categorySlug) ?? null;
+    const physicalCat = this.isPhysical(product) ? physicalCategory(product.categorySlug) : null;
+    const category = physicalCat
+      ? { id: physicalCat.id, slug: physicalCat.slug, name: physicalCat.name }
+      : (categories.find((c) => c.slug === product.categorySlug) ?? null);
     const summary = this.summary(product);
+    const physicalView = this.publicPhysicalOf(product);
     const body: Product = {
       ...summary,
       store: { slug: store.slug, name: store.name },
       description: product.description || null,
-      images: product.coverUrl ? [product.coverUrl] : [],
+      images: physicalView
+        ? this.readyPhotoUrls(product)
+        : product.coverUrl
+          ? [product.coverUrl]
+          : [],
+      ...(physicalView ? { physical: physicalView } : {}),
       storeInfo: this.options.stores.storeSummary(store),
       publishedAt: product.publishedAt ?? product.createdAt,
       redirectTo: storeSlug !== store.slug ? store.slug : null,
@@ -1415,7 +1776,11 @@ export class MockProductServer {
         .map((s) => s.slug),
     );
     return this.all().filter(
-      (p) => p.state === 'live' && p.visibility === 'public' && publicStores.has(p.storeSlug),
+      (p) =>
+        p.state === 'live' &&
+        p.visibility === 'public' &&
+        this.visibleKind(p) &&
+        publicStores.has(p.storeSlug),
     );
   }
 

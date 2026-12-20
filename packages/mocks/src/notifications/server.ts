@@ -1062,7 +1062,8 @@ export class MockNotificationServer {
         target: { type: 'channel', id: 'adaezeprints' },
         productTitle: 'Adaeze Prints',
         preview: 'New patterns drop on Friday.',
-      },      low_stock: {
+      },
+      low_stock: {
         target: { type: 'inventory', id: null },
         productTitle: 'Ankara tote bag',
       },
