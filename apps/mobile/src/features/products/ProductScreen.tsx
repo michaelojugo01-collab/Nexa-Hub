@@ -17,6 +17,8 @@ import { useAuthStore } from '@/stores/auth-store';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 
+import { PhysicalBuyerView } from '@/features/physical/PhysicalBuyerView';
+
 import { ProductBuyerView } from './ProductBuyerView';
 
 /**
@@ -134,6 +136,15 @@ export function ProductScreen() {
           testID="product-error"
         />
       );
+  } else if (query.data.kind === 'physical' && query.data.physical) {
+    body = (
+      <PhysicalBuyerView
+        product={query.data}
+        storeSlug={store}
+        productSlug={slug}
+        signedIn={signedIn}
+      />
+    );
   } else {
     const p = query.data;
     body = (

@@ -1,4 +1,10 @@
-import type { SearchKind, SearchPriceRange, SearchQuery, SearchSort } from '@nexa/api-contract';
+import type {
+  ProductKind,
+  SearchKind,
+  SearchPriceRange,
+  SearchQuery,
+  SearchSort,
+} from '@nexa/api-contract';
 
 import { formatKobo, parseNairaToKobo } from '@/lib/money';
 
@@ -14,12 +20,29 @@ export type SearchFilters = {
   minKobo: number | null;
   maxKobo: number | null;
   sort: SearchSort;
+  /** R4 (physicalProducts): only digital or only physical; in stock; delivers to an area. */
+  productKind?: ProductKind | null;
+  inStock?: boolean;
+  deliveryArea?: string | null;
   /** "Search instead for …": the server must not correct the query. */
   exact?: boolean;
 };
 
 export type SearchRouteParams = Partial<
-  Record<'q' | 'kind' | 'type' | 'category' | 'min' | 'max' | 'sort' | 'exact', string | string[]>
+  Record<
+    | 'q'
+    | 'kind'
+    | 'type'
+    | 'category'
+    | 'min'
+    | 'max'
+    | 'sort'
+    | 'exact'
+    | 'pkind'
+    | 'instock'
+    | 'area',
+    string | string[]
+  >
 >;
 
 export const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
@@ -59,6 +82,11 @@ export function parseSearchParams(params: SearchRouteParams): {
       maxKobo: kobo(one(params.max)),
       sort: sort && SORT_OPTIONS.some((o) => o.value === sort) ? sort : 'relevance',
       ...(one(params.exact) === '1' ? { exact: true } : {}),
+      ...(one(params.pkind) === 'physical' || one(params.pkind) === 'digital'
+        ? { productKind: one(params.pkind) as ProductKind }
+        : {}),
+      ...(one(params.instock) === '1' ? { inStock: true } : {}),
+      ...(one(params.area) ? { deliveryArea: one(params.area)!.slice(0, 40) } : {}),
     },
   };
 }
@@ -74,6 +102,9 @@ export function toRouteParams(filters: SearchFilters, kind: SearchKind = 'produc
   if (filters.maxKobo !== null) params.max = String(filters.maxKobo);
   if (filters.sort !== 'relevance') params.sort = filters.sort;
   if (filters.exact) params.exact = '1';
+  if (filters.productKind) params.pkind = filters.productKind;
+  if (filters.inStock) params.instock = '1';
+  if (filters.deliveryArea) params.area = filters.deliveryArea;
   return params;
 }
 
@@ -100,6 +131,9 @@ export function toApiQuery(
     maxPriceKobo: filters.maxKobo ?? undefined,
     sort: filters.sort,
     exact,
+    productKind: filters.productKind ?? undefined,
+    inStock: filters.inStock ? true : undefined,
+    deliveryArea: filters.deliveryArea ?? undefined,
   };
 }
 
@@ -113,7 +147,10 @@ export function activeFilterCount(f: SearchFilters) {
     Number(!!f.type) +
     Number(!!f.category) +
     Number(f.minKobo !== null || f.maxKobo !== null) +
-    Number(f.sort !== 'relevance')
+    Number(f.sort !== 'relevance') +
+    Number(!!f.productKind) +
+    Number(!!f.inStock) +
+    Number(!!f.deliveryArea)
   );
 }
 

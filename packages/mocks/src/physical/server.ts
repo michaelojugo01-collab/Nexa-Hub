@@ -709,7 +709,7 @@ export class MockPhysicalServer {
           await this.notify({
             event: 'back_in_stock',
             userId: a.userId,
-            target: { type: 'product', id: product.id },
+            target: { type: 'product', id: `${product.storeSlug}/${product.slug}` },
             productTitle: title,
           });
         }

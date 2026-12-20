@@ -186,7 +186,13 @@ function offer(product: ProductSummary, sellerName: string) {
           },
         }
       : {}),
-    availability: 'https://schema.org/InStock',
+    // R4: physical items carry the server's availability; digital products are always in stock.
+    availability:
+      product.availability?.state === 'sold_out'
+        ? 'https://schema.org/OutOfStock'
+        : product.availability?.state === 'low_stock'
+          ? 'https://schema.org/LimitedAvailability'
+          : 'https://schema.org/InStock',
     seller: { '@type': 'Organization', name: sellerName },
   };
 }
@@ -197,7 +203,13 @@ export function productJsonLd(product: Product) {
     '@type': 'Product',
     name: product.title,
     description: product.description ?? undefined,
-    image: product.images.length ? product.images : product.imageUrl ? [product.imageUrl] : [],
+    image: product.physical?.photos.length
+      ? product.physical.photos.map((p) => p.large)
+      : product.images.length
+        ? product.images
+        : product.imageUrl
+          ? [product.imageUrl]
+          : [],
     sku: product.id,
     url: canonicalUrl(productPath(product)),
     brand: { '@type': 'Brand', name: product.storeInfo.name },

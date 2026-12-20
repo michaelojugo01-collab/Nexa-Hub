@@ -7,12 +7,15 @@ export function Price({
   compareAt,
   large = false,
   label = null,
+  from = false,
 }: {
   price: Money;
   compareAt?: Money | null;
   large?: boolean;
   /** R1: the server's words instead of a price, e.g. "Pay what you want · from ₦500". */
   label?: string | null;
+  /** R4: the server says variants differ in price; `price` is the lowest. */
+  from?: boolean;
 }) {
   if (label) {
     return (
@@ -29,6 +32,9 @@ export function Price({
   }
   return (
     <span className="flex items-baseline gap-2">
+      {from ? (
+        <span className="font-display text-overline uppercase text-text-muted">From</span>
+      ) : null}
       <span
         className={
           large ? 'font-display text-title text-text' : 'font-display text-subheading text-text'

@@ -190,6 +190,23 @@ export const copy = {
     changed: 'Stock changed while you were editing. Check the new number and save again.',
     saved: 'Stock updated',
   },
+  buyer: {
+    photoOf: (title: string, n: number, total: number) => `${title}, photo ${n} of ${total}`,
+    zoomHint: 'Pinch to zoom · drag to move',
+    closeZoom: 'Close photo',
+    resetZoom: 'Reset',
+    choose: (name: string) => `Choose ${name.toLowerCase()}`,
+    unavailableChoice: (value: string) => `${value}, sold out`,
+    delivery: 'Delivery',
+    noDelivery: 'Ask the seller how to get it.',
+    notifyMe: 'Notify me when back',
+    notifyCancel: 'Stop telling me',
+    notifyOn: 'We’ll let you know when it’s back.',
+    orderLater:
+      'Ordering physical items in the app comes in a later update. Message the seller to buy it.',
+    message: 'Message the seller',
+    from: 'From',
+  },
   reasons: {
     restock: 'New stock',
     correction: 'Count corrected',

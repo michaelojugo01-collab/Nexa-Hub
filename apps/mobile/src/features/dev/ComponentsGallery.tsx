@@ -391,6 +391,17 @@ function CardsSection() {
       </View>
       <ProductCard
         layout="row"
+        title="Adire wrap dress"
+        storeName="Adaeze Prints"
+        priceKobo={1800000}
+        priceFrom
+        availability={{ state: 'low_stock', label: 'Only 2 left' }}
+        typeLabel="Clothing"
+        onPress={() => {}}
+        testID="gallery-product-physical"
+      />
+      <ProductCard
+        layout="row"
         title="Logo design — 3 concepts"
         storeName="Kola Creates"
         priceKobo={2500000}

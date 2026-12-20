@@ -7562,8 +7562,8 @@ export interface components {
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
        *     `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
        *     `channel` = store slug, `post` = post id. R4 (proposed): `inventory` = the stock row id
-       *     (low_stock, out_of_stock; null opens the Inventory list), `product` = product id
-       *     (back_in_stock).
+       *     (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
+       *     path `storeSlug/productSlug` (back_in_stock).
        */
       id: string | null;
     };

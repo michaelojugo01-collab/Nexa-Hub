@@ -340,7 +340,7 @@ describe('stock alerts', () => {
     const chidiInbox = await chidi.listNotifications();
     expect(chidiInbox.data[0]).toMatchObject({
       event: 'back_in_stock',
-      target: { type: 'product', id: 'prd_p04' },
+      target: { type: 'product', id: `adaezeprints/${slippers.slug}` },
     });
     // Asked once, told once.
     expect(

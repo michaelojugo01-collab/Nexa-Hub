@@ -174,3 +174,28 @@ describe('JSON-LD output', () => {
     expect(jsonLdString({ name: '</script><script>alert(1)</script>' })).not.toContain('</script>');
   });
 });
+
+describe('physical items (R4, physicalProducts)', () => {
+  it('JSON-LD uses the photos and the server’s availability', async () => {
+    const { createMockBackend } = await import('@nexa/mocks');
+    const physicalApi = createApiClient({
+      baseUrl: 'https://mock.test',
+      fetch: createMockBackend({ flagOn: (f) => f === 'physicalProducts' }).fetch(),
+    });
+    const slippers = await physicalApi.getPublicProduct(
+      'adaezeprints',
+      'leather-slippers-handmade',
+    );
+    const fabric = await physicalApi.getPublicProduct(
+      'adaezeprints',
+      'hand-dyed-adire-fabric-2-yards',
+    );
+    const tote = await physicalApi.getPublicProduct('adaezeprints', 'ankara-tote-bag');
+    expect(productJsonLd(slippers).offers.availability).toBe('https://schema.org/OutOfStock');
+    expect(productJsonLd(fabric).offers.availability).toBe(
+      'https://schema.org/LimitedAvailability',
+    );
+    expect(productJsonLd(tote).offers.availability).toBe('https://schema.org/InStock');
+    expect(productJsonLd(tote).image).toHaveLength(3);
+  });
+});

@@ -5,6 +5,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 
 import { AppActions } from '@/components/AppActions';
+import { Availability } from '@/components/Availability';
 import { Avatar } from '@/components/Avatar';
 import { JsonLd } from '@/components/JsonLd';
 import { PageShell } from '@/components/PageShell';
@@ -22,6 +23,8 @@ import {
 type Props = { params: Promise<{ store: string; product: string }> };
 
 function productFacts(product: Awaited<ReturnType<typeof load>>) {
+  if (product.kind === 'physical')
+    return [product.typeName, product.category?.name].filter(Boolean);
   const mb = product.content.fileSizeBytes ? product.content.fileSizeBytes / (1024 * 1024) : null;
   const minutes = product.content.durationSeconds
     ? Math.round(product.content.durationSeconds / 60)
@@ -56,7 +59,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ProductPage({ params }: Props) {
   const product = await load(params);
   const path = productPath(product);
-  const cover = product.images[0] ?? product.imageUrl;
+  const physical = product.kind === 'physical' ? product.physical : undefined;
+  const cover = physical?.photos[0]?.large ?? product.images[0] ?? product.imageUrl;
   const store = product.storeInfo;
 
   return (
@@ -79,6 +83,23 @@ export default async function ProductPage({ params }: Props) {
           <div className="chrome-bar h-full w-full" aria-hidden />
         )}
       </div>
+      {physical && physical.photos.length > 1 ? (
+        <div
+          className="flex gap-2 overflow-x-auto px-5 pt-3"
+          aria-label="More photos"
+          data-testid="product-photos">
+          {physical.photos.slice(1).map((photo, i) => (
+            <Image
+              key={photo.large}
+              src={photo.medium}
+              alt={`${product.title}, photo ${i + 2}`}
+              width={96}
+              height={96}
+              className="h-24 w-24 flex-none rounded-md border border-border object-cover"
+            />
+          ))}
+        </div>
+      ) : null}
       <section className="flex flex-col gap-3 px-5 pt-5">
         <span
           className="font-display text-overline uppercase text-text-muted"
@@ -90,8 +111,20 @@ export default async function ProductPage({ params }: Props) {
           price={product.price}
           compareAt={product.compareAtPrice}
           label={product.pricing?.mode === 'pwyw' ? product.pricing.label : null}
+          from={!!product.priceFrom}
           large
         />
+        {physical ? <Availability availability={physical.availability} /> : null}
+        {physical && physical.options.length > 0 ? (
+          <dl className="flex flex-col gap-1 text-sm" data-testid="product-options">
+            {physical.options.map((o) => (
+              <div key={o.name} className="flex gap-2">
+                <dt className="font-display text-label uppercase text-text-muted">{o.name}</dt>
+                <dd className="text-text">{o.values.join(', ')}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
         {product.description ? <p className="text-base text-text">{product.description}</p> : null}
         {product.preview.pages.length ? (
           <div className="flex gap-3 overflow-x-auto pb-1" aria-label="Sample pages">
@@ -107,10 +140,30 @@ export default async function ProductPage({ params }: Props) {
             ))}
           </div>
         ) : null}
+        {physical ? (
+          <div className="flex flex-col gap-1" data-testid="product-delivery">
+            <span className="font-display text-label uppercase text-text-muted">Delivery</span>
+            {physical.delivery.length ? (
+              physical.delivery.map((d, i) => (
+                <span key={i} className="text-sm text-text">
+                  {d.label}
+                  {d.note ? <span className="block text-xs text-text-muted">{d.note}</span> : null}
+                </span>
+              ))
+            ) : (
+              <span className="text-sm text-text-muted">Ask the seller how to get it.</span>
+            )}
+          </div>
+        ) : null}
         <RefCodeBox path={path} />
-        <AppActions path={path} primaryLabel="Buy in the app" />
+        <AppActions
+          path={path}
+          primaryLabel={physical ? 'Message the seller in the app' : 'Buy in the app'}
+        />
         <p className="text-xs text-text-subtle">
-          Payment happens securely in the Nexa Hub app. This page never asks for card details.
+          {physical
+            ? 'Ordering physical items in the app comes in a later update. Message the seller to buy it.'
+            : 'Payment happens securely in the Nexa Hub app. This page never asks for card details.'}
         </p>
       </section>
 

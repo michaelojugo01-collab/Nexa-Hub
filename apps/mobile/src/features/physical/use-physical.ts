@@ -127,3 +127,18 @@ export function useAdjustStock(itemId: string) {
     },
   });
 }
+
+/** POST / DELETE /v1/products/{id}/restock-alerts ("Notify me when back"; R4-2). */
+export function useRestockAlert(productId: string, store: string, slug: string) {
+  const refresh = () =>
+    void queryClient.invalidateQueries({ queryKey: queryKeys.publicProduct(store, slug) });
+  const ask = useMutation({
+    mutationFn: (variantId: string | undefined) => api.requestRestockAlert(productId, variantId),
+    onSuccess: refresh,
+  });
+  const cancel = useMutation({
+    mutationFn: (variantId: string | undefined) => api.cancelRestockAlert(productId, variantId),
+    onSuccess: refresh,
+  });
+  return { ask, cancel };
+}

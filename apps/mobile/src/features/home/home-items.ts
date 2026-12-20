@@ -21,6 +21,9 @@ export const KNOWN_SECTION_TYPES = [
   'stores',
   // R3: members' and followers' posts from creators this person supports (server decides).
   'from_creators_you_support',
+  // R4: physical items (only while physicalProducts is on; the server decides).
+  'physical_trending',
+  'physical_new',
 ] as const;
 
 export type HomeRow =

@@ -374,6 +374,8 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                       item.product.pricing?.mode === 'pwyw' ? item.product.pricing.label : null
                     }
                     imageUrl={item.product.imageUrl}
+                    priceFrom={item.product.priceFrom}
+                    availability={item.product.availability}
                     typeLabel={item.product.typeName}
                     featured={item.product.featured}
                   />

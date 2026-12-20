@@ -105,8 +105,8 @@ describe('bundles on (pay what you want off)', () => {
     expect(markup).toContain('data-testid="store-bundles"');
     expect(markup).toContain('/bundle/adaezeprints/fashion-business-kit');
     expect(markup).not.toContain('Everything Adaeze'); // draft
-    expect(await digestOf(BundlePage(p({ store: 'adaezeprints', bundle: 'everything-adaeze' })))).toBe(
-      'NEXT_HTTP_ERROR_FALLBACK;404',
-    );
+    expect(
+      await digestOf(BundlePage(p({ store: 'adaezeprints', bundle: 'everything-adaeze' }))),
+    ).toBe('NEXT_HTTP_ERROR_FALLBACK;404');
   });
 });

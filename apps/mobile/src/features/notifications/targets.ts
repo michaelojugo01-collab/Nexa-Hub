@@ -20,6 +20,7 @@ const TYPES: NotificationTarget['type'][] = [
   'post',
   'channel',
   'inventory',
+  'product',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -64,6 +65,13 @@ export function hrefFor(target: unknown): Href {
     case 'inventory':
       // R4: low or out of stock: the stock row (null opens the Inventory list).
       return id ? (`/seller/inventory/${id}` as Href) : ('/seller/inventory' as Href);
+    case 'product': {
+      // R4: back in stock (id = "storeSlug/productSlug").
+      const [store, product] = typeof t.id === 'string' ? t.id.split('/') : [];
+      return store && product
+        ? (`/product/${encodeURIComponent(store)}/${encodeURIComponent(product)}` as Href)
+        : '/notifications';
+    }
     default:
       return '/notifications';
   }

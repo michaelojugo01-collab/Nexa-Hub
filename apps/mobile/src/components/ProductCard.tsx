@@ -19,6 +19,10 @@ type ProductCardProps = {
   /** The server's price words instead of a plain price (R1: "Pay what you want · from ₦500") */
   priceLabel?: string | null;
   imageUrl?: string | null;
+  /** R4: the server says variants differ in price; the price is then the lowest ("From ₦X"). */
+  priceFrom?: boolean;
+  /** R4: the server's stock words for physical items ("Sold out", "Only 2 left"). */
+  availability?: { state: 'in_stock' | 'low_stock' | 'sold_out'; label: string } | null;
   /** e.g. "Ebook", "Course" — shown as a small label */
   typeLabel?: string;
   featured?: boolean;
@@ -36,6 +40,8 @@ export function ProductCard({
   compareAtKobo,
   priceLabel,
   imageUrl,
+  priceFrom = false,
+  availability,
   typeLabel,
   featured = false,
   onPress,
@@ -44,7 +50,10 @@ export function ProductCard({
   testID,
 }: ProductCardProps) {
   const { colors } = useTheme();
-  const a11yLabel = `${title} by ${storeName}, ${priceLabel ?? speakKobo(priceKobo)}${featured ? ', featured' : ''}`;
+  const spokenPrice = priceLabel ?? `${priceFrom ? 'from ' : ''}${speakKobo(priceKobo)}`;
+  // Only the server's words; in stock says nothing (the card stays quiet).
+  const stockWords = availability && availability.state !== 'in_stock' ? availability : null;
+  const a11yLabel = `${title} by ${storeName}, ${spokenPrice}${stockWords ? `, ${stockWords.label}` : ''}${featured ? ', featured' : ''}`;
 
   const image = imageUrl ? (
     <Image
@@ -108,8 +117,26 @@ export function ProductCard({
             {priceLabel}
           </Text>
         ) : (
-          <PriceText amountKobo={priceKobo} compareAtKobo={compareAtKobo} size="sm" />
+          <View className="flex-row items-baseline gap-1">
+            {priceFrom ? (
+              <Text
+                className="font-display text-overline uppercase text-text-muted"
+                testID={testID ? `${testID}-from` : undefined}>
+                From
+              </Text>
+            ) : null}
+            <PriceText amountKobo={priceKobo} compareAtKobo={compareAtKobo} size="sm" />
+          </View>
         )}
+        {stockWords ? (
+          <Badge
+            label={stockWords.label}
+            variant={stockWords.state === 'sold_out' ? 'error' : 'warning'}
+            icon={stockWords.state === 'sold_out' ? 'close-circle-outline' : 'alert-circle-outline'}
+            className="self-start"
+            testID={testID ? `${testID}-stock` : undefined}
+          />
+        ) : null}
       </View>
     </PressableScale>
   );

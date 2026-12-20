@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { productPath } from '@/lib/seo';
 
+import { Availability } from './Availability';
 import { Price } from './Price';
 
 export function ProductCard({
@@ -47,7 +48,11 @@ export function ProductCard({
           price={product.price}
           compareAt={product.compareAtPrice}
           label={product.pricing?.mode === 'pwyw' ? product.pricing.label : null}
+          from={!!product.priceFrom}
         />
+        {product.availability && product.availability.state !== 'in_stock' ? (
+          <Availability availability={product.availability} />
+        ) : null}
       </div>
     </Link>
   );

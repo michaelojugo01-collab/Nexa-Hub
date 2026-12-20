@@ -1,5 +1,6 @@
 /** Why we ask a guest to sign up, by what they tapped. One line each, plain and warm. */
-export type SignUpReason = 'buy' | 'follow' | 'sell' | 'library' | 'messages' | 'profile';
+export type SignUpReason =
+  'buy' | 'follow' | 'sell' | 'library' | 'messages' | 'profile' | 'restock';
 
 export const guestCopy = {
   welcome: {
@@ -30,6 +31,10 @@ export const guestCopy = {
       body: 'Chat with sellers and buyers. Sign in to see your messages.',
     },
     profile: { title: 'Your profile', body: 'Sign in to see your orders, settings and store.' },
+    restock: {
+      title: 'Create an account to be told',
+      body: 'We’ll let you know when this item is back in stock.',
+    },
   } satisfies Record<SignUpReason, { title: string; body: string }>,
   home: { signIn: 'Sign in' },
 };

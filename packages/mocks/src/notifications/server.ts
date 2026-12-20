@@ -1072,7 +1072,7 @@ export class MockNotificationServer {
         productTitle: 'Ankara tote bag',
       },
       back_in_stock: {
-        target: { type: 'product', id: 'prod_dev' },
+        target: { type: 'product', id: 'adaezeprints/leather-slippers-handmade' },
         productTitle: 'Ankara tote bag',
       },
     };
