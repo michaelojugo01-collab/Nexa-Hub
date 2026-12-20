@@ -64,8 +64,11 @@ Gumroad and Patreon presets; keep `importInvites` off until there is an email pr
 **R3 Part A (memberships: tiers, joining through F6, failure-first renewals with 5-day grace,
 Pay now, lapse and re-join, Library Subscriptions, Manage, change tier, admin memberships)
 built dark** behind `memberships` (`subscriptionsTab` retired; `broadcast` flag added for Part
-B); `docs/decisions.md` 2026-12-19, screenshots `docs/screenshots/r3/`. **Awaiting the owner's
-money review of Part A** before Part B (posts, drip, broadcast, subscribers list).
+B); `docs/decisions.md` 2026-12-19, screenshots `docs/screenshots/r3/`. **R3 Part B (posts,
+drip, broadcast channels in Messages, subscribers list, Home "From creators you support", admin
+post and broadcast reports) built dark** too (`docs/decisions.md` 2026-12-20, screenshots 31–55).
+**Awaiting the owner's review of Parts A and B** (money review of A). **Next: R4 physical
+products** (approved plan, 8 steps, flag `physicalProducts`).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

@@ -55,7 +55,7 @@ describe('posts on the creator page and Home (R3)', () => {
     // Drafts never show to fans.
     expect(screen.queryByTestId('store-post-post_fx_ad_8')).toBeNull();
 
-    await fireEvent.press(screen.getByTestId('store-post-post_fx_ad_4'));
+    await fireEvent.press(screen.getByTestId('store-post-post_fx_ad_4-open'));
     expect(await screen.findByTestId('post-body', {}, T)).toBeTruthy();
   });
 

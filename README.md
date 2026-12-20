@@ -183,6 +183,17 @@ archive tiers. Dev settings → Earnings → Advance time moves the renewal cloc
 `bisi@nexahub.ng`): Users → Chidi → Memberships → open one → Cancel at period end or End now.
 Screenshots: `docs/screenshots/r3/`.
 
+**Members-only posts and broadcast (R3 Part B) with mocks:** Dev settings → Memberships → switch
+on `memberships` (and `broadcast` for channels). As **Adaeze**: Store → Memberships → Posts
+(write a post for followers or a tier and up, drip after N days, attach a file, Preview as a
+tier), Members, Broadcasts (pick an audience, the confirm shows the server's count). As
+**Chidi** (in grace with Adaeze): `/store/adaezeprints?tab=posts` → open a post (Payment needed,
+Pay now); a VIP post says Change tier; drip posts show the unlock date. Messages → Creators
+shows Adaeze's read-only channel. Home shows "From creators you support". Dev settings → End
+grace and every post locks at once. As a guest or **Amaka**, a locked post offers Sign in or
+Join. Report a post from its ⋯; admin (moderator `kemi@nexahub.ng`): Reports → Kind "Members'
+posts and broadcasts" → Remove it.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller

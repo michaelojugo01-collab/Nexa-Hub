@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { fetchToFile, readerDir, resolveSignedUrl } from '@/features/library/content';
@@ -41,10 +41,13 @@ export function PostFileScreen() {
   useEffect(() => {
     if (!url || !file) return;
     let live = true;
-    const session = new File(readerDir(), `post-${file.id}.pdf`);
+    // The PDF reader is phone-only: there it reads a private copy, deleted on close. The web
+    // preview build has no file system and shows "Open this in the app" instead.
+    const copy = file.kind === 'file' && Platform.OS !== 'web';
+    const session = copy ? new File(readerDir(), `post-${file.id}.pdf`) : null;
     void (async () => {
       try {
-        if (file.kind === 'file') {
+        if (session) {
           await fetchToFile(url, session, file.sizeBytes);
           if (live) setUri(session.uri);
         } else {
@@ -58,7 +61,7 @@ export function PostFileScreen() {
     return () => {
       live = false;
       try {
-        if (session.exists) session.delete();
+        if (session?.exists) session.delete();
       } catch {
         // nothing to delete
       }

@@ -2,6 +2,35 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-20 — R3 Part B: posts, drip, broadcast, subscribers (front ends)
+
+Built dark behind `memberships` (posts, members, Home section) and `broadcast` (composer,
+channels; needs `memberships`). Awaiting the owner's review with Part A.
+
+- **Locks come from the server.** A locked post or file is a 403 (`NOT_A_MEMBER`,
+  `TIER_TOO_LOW`, `CONTENT_LOCKED_UNTIL`, `SUBSCRIPTION_LAPSED`) whose `details` now carry
+  `storeSlug` and `action` (`join`, `follow`, `rejoin`, `pay_now`, `sign_in`). The app draws the
+  button the server names; it never works out tiers, drip dates or grace.
+- **Never cached after access ends.** Post, file and channel queries use `staleTime 0`,
+  `gcTime 0`, refetch on every open, keyed by viewer. The Home "From creators you support"
+  section is never written to or read from the saved Home copy (also a privacy fix).
+- **Files are view only** (R3-6): signed URLs through the access query, `useSecureScreen`,
+  PDFs copied into a temporary reader file deleted on close, watermark on PDFs.
+- **Broadcast is read only for fans** (no replies, comments or chat). Reach = members with
+  access, grace included (R3-13). The confirm shows the server's count; if it changed
+  (`RECIPIENTS_CHANGED`) the new count is shown and Send needs a second tap; one idempotency
+  key per send. Link only, no image upload yet (proposed later).
+- **Subscribers list**: first name or username only, never phone or email.
+- **Explainers** `membership_renewals`, `grace_period`, `drip_content` from the server with its
+  numbers (grace days, retry days, reminder days). Optional checklist item
+  `membership_tier` while `memberships` is on. Announcements: memberships on the Store tab,
+  broadcast on Messages.
+- **Admin**: post and broadcast reports in Reports (kind filter); a moderator removes them with a
+  reason; the creator sees a removed note, never the admin's reason.
+- Not built: scheduled posts (R3-7), comments, broadcast images, real push for channels.
+- Owed: the PDF reader on a real phone (web build screenshots only). Copy question: the grace
+  line "Payment needed… Pay now" repeats on every post card while in grace; keep or show once?
+
 ## 2026-12-19 — R3: memberships, members-only posts, drip and broadcast (contract)
 
 Approved plan (owner, 2026-12-19: "go with all your recommendations"). Built in two parts:

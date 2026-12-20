@@ -65,3 +65,48 @@ checkout), 25 (upgrade: the server's charge), 05 (price change: existing members
 | ![](28-admin-subscription-detail.png) | **28** One membership: dates, history, invoices with attempts and failure reasons; Cancel at period end / End now. |
 | ![](29-admin-end-now-dialog.png)      | **29** End now: reason (audited), typed name, "the member sees our notice, never your reason".                     |
 | ![](30-admin-creator-memberships.png) | **30** A creator's tiers and members in every state.                                                               |
+
+# Part B: posts, drip, broadcast, subscribers
+
+Web build (approved fallback) at phone size, light and dark. **Still owed on a real phone:** the
+PDF reader for post files (the web build shows "Open this in the app" instead of the reader).
+
+## Creator (Adaeze)
+
+| Screen                                                             | What it shows                                                                                         |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| ![](31-tiers-hub.png) ![](31-tiers-hub-dark.png)                   | **31** Memberships hub: Tiers, Posts, Members, Broadcasts (behind `broadcast`).                       |
+| ![](32-posts-list.png) ![](32-posts-list-dark.png)                 | **32** Posts: published and drafts, who can see each, drip days, a removed post's notice.             |
+| ![](33-post-composer.png) ![](33-post-composer-dark.png)           | **33** Composer: who can see it (public, followers, a tier and up), drip on, file, Publish.           |
+| ![](34-post-preview-drip-locked.png)                               | **34** Preview as a tier: a VIP on day 0 sees the drip lock with the server's unlock date.            |
+| ![](35-members.png) ![](35-members-dark.png)                       | **35** Members: first name or username only, tier, status with icon and words (never phone or email). |
+| ![](36-broadcasts-sent.png) ![](36-broadcasts-sent-dark.png)       | **36** Sent broadcasts: "Sent … · Read by N of M" from the server.                                    |
+| ![](37-broadcast-composer.png) ![](37-broadcast-composer-dark.png) | **37** Broadcast composer: audience chips (all members or a tier and up), message, optional link.     |
+| ![](38-broadcast-confirm.png)                                      | **38** Confirm: the server's recipient count; sends once (idempotency key).                           |
+| ![](52-posts-empty.png)                                            | **52** Posts with none yet.                                                                           |
+| ![](53-broadcasts-empty.png)                                       | **53** Broadcasts with none sent yet.                                                                 |
+| ![](54-store-tab-announcement.png)                                 | **54** Store tab: the memberships announcement ("Create a tier").                                     |
+
+## Fans
+
+| Screen                                                                           | What it shows                                                                                 |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| ![](39-store-posts-tab.png) ![](39-store-posts-tab-dark.png)                     | **39** Store Posts tab: open posts and the server's teasers for locked ones.                  |
+| ![](40-post-member-grace.png) ![](40-post-member-grace-dark.png)                 | **40** Member in grace (Chidi) reading a post: "Payment needed" with Pay now (failure first). |
+| ![](41-post-locked-upgrade.png) ![](41-post-locked-upgrade-dark.png)             | **41** Locked: tier too low, Change tier.                                                     |
+| ![](42-post-locked-drip.png) ![](42-post-locked-drip-dark.png)                   | **42** Locked by drip: the server's unlock date, ⓘ explains drip.                             |
+| ![](43-post-file-image.png)                                                      | **43** Post file (image), view only, secure screen.                                           |
+| ![](44-post-report-sheet.png)                                                    | **44** Report a post: spam, scam, harassment, inappropriate, other.                           |
+| ![](45-home-creators-you-support.png) ![](45-home-creators-you-support-dark.png) | **45** Home: From creators you support (never kept in the saved Home copy).                   |
+| ![](46-messages-creators.png) ![](46-messages-creators-dark.png)                 | **46** Messages → Creators folder with unread counts (primary contrast, not red).             |
+| ![](47-channel-read-only.png) ![](47-channel-read-only-dark.png)                 | **47** A creator's channel: read only, no replies (the server's line at the bottom).          |
+| ![](48-drip-explainer.png)                                                       | **48** Drip explainer with the server's numbers.                                              |
+| ![](49-post-locked-join.png)                                                     | **49** Not a member: Join from the locked post.                                               |
+
+## Admin panel (moderator: Kemi)
+
+| Screen                               | What it shows                                                                                     |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| ![](50-admin-reports-membership.png) | **50** Reports filtered to members' posts and broadcasts.                                         |
+| ![](51-admin-report-post.png)        | **51** A reported post: the reporter's words (phone number hidden) and the post itself.           |
+| ![](55-admin-remove-post-dialog.png) | **55** Remove: reason goes in the audit log; the creator sees that we removed it, not the reason. |
