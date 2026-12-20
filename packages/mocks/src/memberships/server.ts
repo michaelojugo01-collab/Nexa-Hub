@@ -40,6 +40,7 @@ import {
 } from '../orders/server';
 import type { MockPersistence } from '../persistence';
 import type { MockStoreServer } from '../stores/server';
+import type { MockMemberContentServer } from './content';
 import {
   membershipFixtures,
   type InvoiceRecord,
@@ -139,6 +140,8 @@ export class MockMembershipServer implements SubscriptionPolicy {
   private flagSource: (flag: string) => boolean;
   private notify: Notify = async () => {};
   private ticking = false;
+  /** Part B: posts, drip and broadcast (wired by createMockBackend). */
+  content: MockMemberContentServer | null = null;
 
   constructor(private readonly options: MockMembershipServerOptions) {
     this.db = membershipFixtures(this.now());
@@ -151,6 +154,10 @@ export class MockMembershipServer implements SubscriptionPolicy {
 
   setNotifier(notify: Notify) {
     this.notify = notify;
+  }
+
+  attachContent(content: MockMemberContentServer) {
+    this.content = content;
   }
 
   setFlagSource(flagOn: (flag: string) => boolean) {
@@ -1800,8 +1807,50 @@ export class MockMembershipServer implements SubscriptionPolicy {
     await this.tick();
     const s = this.subOf(userId, storeSlug);
     return s
-      ? { status: s.status, canAccess: hasAccess(s), tierId: s.tierId, startedAt: s.startedAt }
+      ? {
+          subscriptionId: s.id,
+          status: s.status,
+          canAccess: hasAccess(s),
+          tierId: s.tierId,
+          startedAt: s.startedAt,
+          graceEndsAt: s.status === 'past_due' ? s.graceEndsAt : null,
+        }
       : null;
+  }
+
+  /** Part B: the creator behind the token (seller with a store, flag on), or the error. */
+  async sellerOf(authorization: string | undefined) {
+    return this.seller(authorization);
+  }
+
+  /** Part B: a tier record (archived ones too: members keep them). */
+  tierRecord(id: string): TierRecord | undefined {
+    return this.db.tiers[id];
+  }
+
+  /** Part B: the creator's live tiers, in the creator's order. */
+  liveTierViews(storeSlug: string) {
+    return this.liveTiers(storeSlug).map((t) => this.tierView(t));
+  }
+
+  tierViewOf(t: TierRecord) {
+    return this.tierView(t);
+  }
+
+  /** Part B (R3-13): members with access right now, including those in grace. */
+  async membersWithAccess(storeSlug: string) {
+    await this.tick();
+    return this.subsOfStore(storeSlug)
+      .filter(hasAccess)
+      .map((s) => ({ userId: s.userId, tierId: s.tierId, fanName: s.fanName }));
+  }
+
+  /** Part B: creators this fan has access to right now (channels, Home). */
+  async storesWithAccess(userId: string) {
+    await this.tick();
+    return Object.values(this.db.subs)
+      .filter((s) => s.userId === userId && hasAccess(s))
+      .map((s) => s.storeSlug);
   }
 
   /** F11: access spans and prices per member (no names). */

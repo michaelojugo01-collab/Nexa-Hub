@@ -17,6 +17,7 @@ import { createSearchBackend } from './search/backend';
 import { MockBundleServer } from './bundles/server';
 import { MockTipServer } from './tips/server';
 import { MockImportServer } from './imports/server';
+import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 
 export type MockBackendOptions = {
@@ -193,6 +194,19 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   memberships.setNotifier(async (e) => {
     await notifications.publish(e);
   });
+  // R3 Part B: posts, drip, broadcast and channels.
+  const memberContent = new MockMemberContentServer({
+    auth,
+    stores,
+    memberships,
+    persistence: persist('nexa-mock-member-posts-v1.json'),
+    flagOn,
+  });
+  memberships.attachContent(memberContent);
+  memberContent.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  search.setSupportedPostsSource((userId) => memberContent.supportedPosts(userId));
 
   const onboarding = new MockOnboardingServer({
     auth,

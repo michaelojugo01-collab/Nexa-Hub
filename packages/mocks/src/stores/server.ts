@@ -160,6 +160,14 @@ export class MockStoreServer {
     return this.db.follows[userId] ?? [];
   }
 
+  /** R3 (posts): the users who follow a store (server-side only, never sent to the app). */
+  async followerIdsOf(storeId: string) {
+    await this.ensureLoaded();
+    return Object.entries(this.db.follows)
+      .filter(([, ids]) => ids.includes(storeId))
+      .map(([userId]) => userId);
+  }
+
   /** Current follower count, including follows made in the app. */
   followersOf(record: StoreRecord) {
     return this.followerCount(record);

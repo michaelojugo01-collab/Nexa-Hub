@@ -3144,8 +3144,8 @@ export interface paths {
     put?: never;
     /**
      * Act on a report (proposed)
-     * @description dismiss and send_to_moderation are triage (support can); unpublish_product and
-     *     restrict_user need reports.act. The reporter's report becomes `resolved` (dismissed
+     * @description dismiss and send_to_moderation are triage (support can); unpublish_product,
+     *     restrict_user and remove_content (R3: a post or broadcast message) need reports.act. The reporter's report becomes `resolved` (dismissed
      *     or acted on) or `reviewing` (sent to moderation).
      */
     post: operations['adminResolveReport'];
@@ -6308,7 +6308,21 @@ export interface components {
     HomeSection:
       | components['schemas']['HomeProductSection']
       | components['schemas']['HomeStoreSection']
-      | components['schemas']['HomeCategorySection'];
+      | components['schemas']['HomeCategorySection']
+      | components['schemas']['HomePostSection'];
+    /**
+     * @description PROPOSED (R3, `memberships`). from_creators_you_support: the newest posts from creators
+     *     the signed-in fan is a member of (access right now), as this viewer sees them (locked
+     *     drip posts are teasers with `unlocksAt`). Only sent when the fan has such a membership.
+     */
+    HomePostSection: {
+      id: string;
+      /** @enum {string} */
+      type: 'from_creators_you_support';
+      /** @example From creators you support */
+      title: string;
+      items: components['schemas']['Post'][];
+    };
     /**
      * @description trending (sales in the last 7 days), new_arrivals (newest live products),
      *     from_stores_you_follow (signed-in users who follow a store), featured (R10, always
@@ -8967,12 +8981,19 @@ export interface components {
     };
     /** @enum {string} */
     AdminReportStatus: 'open' | 'sent_to_moderation' | 'actioned' | 'dismissed';
-    /** @enum {string} */
-    ReportAction: 'dismiss' | 'send_to_moderation' | 'unpublish_product' | 'restrict_user';
+    /**
+     * @description R3 (proposed) added remove_content (a reported members' post or broadcast message).
+     * @enum {string}
+     */
+    ReportAction:
+      'dismiss' | 'send_to_moderation' | 'unpublish_product' | 'restrict_user' | 'remove_content';
     AdminReport: {
       id: string;
-      /** @enum {string} */
-      kind: 'product' | 'chat';
+      /**
+       * @description R3 (proposed) added membership (a creator's post or broadcast message).
+       * @enum {string}
+       */
+      kind: 'product' | 'chat' | 'membership';
       reason: components['schemas']['ReportReason'];
       detail: string | null;
       status: components['schemas']['AdminReportStatus'];
@@ -8982,7 +9003,7 @@ export interface components {
       };
       target: {
         /** @enum {string} */
-        type: 'product' | 'message' | 'conversation' | 'user';
+        type: 'product' | 'message' | 'conversation' | 'user' | 'post' | 'broadcast';
         id: string;
         label: string;
       };
@@ -8995,8 +9016,9 @@ export interface components {
         sellerUserId: string;
       } | null;
       /**
-       * @description Chat reports on a message: only that message (never the conversation). Phone
-       *     numbers and emails in it are masked.
+       * @description Chat reports on a message: only that message (never the conversation). R3: the
+       *     reported post (title and body) or broadcast message. Phone numbers and emails in it
+       *     are masked.
        */
       message: {
         id: string;
@@ -9029,6 +9051,8 @@ export interface components {
         send_to_moderation: boolean;
         unpublish_product: boolean;
         restrict_user: boolean;
+        /** @description R3. Remove a reported post or broadcast message (needs reports.act). */
+        remove_content: boolean;
       };
     };
     AdminReportPage: {
@@ -10341,6 +10365,8 @@ export interface components {
       updatedAt: string;
       version: number;
       audienceLabel: string;
+      /** @description Set when Nexa removed the post after a report (fans no longer see it). The server's words, never the admin's reason. */
+      removedNote: string | null;
     };
     OwnPostPage: {
       data: components['schemas']['OwnPost'][];
@@ -10400,6 +10426,8 @@ export interface components {
       sentAt: string;
       recipients: number;
       reads: number;
+      /** @description Set when Nexa removed the message after a report (fans no longer see it). */
+      removedNote: string | null;
     };
     OwnBroadcastPage: {
       data: components['schemas']['OwnBroadcast'][];
@@ -16413,7 +16441,7 @@ export interface operations {
     parameters: {
       query?: {
         status?: components['schemas']['AdminReportStatus'];
-        kind?: 'product' | 'chat';
+        kind?: 'product' | 'chat' | 'membership';
         reason?: components['schemas']['ReportReason'];
         sort?: 'created' | '-created';
         cursor?: components['parameters']['AdminCursor'];

@@ -565,7 +565,11 @@ export class MockNotificationServer {
       case 'renewal':
         return { title: 'Membership renewed', body: `${product} renewed.` };
       case 'drop':
-        return { title: 'New post', body: `${product} has something new for members.` };
+        // R3: the post's title (a members' post title is hidden with "Hide amounts").
+        return {
+          title: `New post from ${product}`,
+          body: hide || !e.preview ? `${product} posted something new.` : e.preview,
+        };
       case 'review':
         return { title: 'New review', body: `${buyer} reviewed ${product}.` };
       case 'level_up':
@@ -994,7 +998,11 @@ export class MockNotificationServer {
       },
       security_new_sign_in: { target: { type: 'inbox', id: null } },
       security_bank_account_changed: { target: { type: 'earnings', id: null } },
-      drop: { target: { type: 'inbox', id: null }, productTitle: 'Adaeze Prints' },
+      drop: {
+        target: { type: 'post', id: 'post_fx_ad_4' },
+        productTitle: 'Adaeze Prints',
+        preview: 'Live session: printing on cotton',
+      },
       review: {
         target: { type: 'store', id: 'adaezeprints' },
         productTitle: 'Adire Textile Mockups',

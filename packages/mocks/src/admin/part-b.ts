@@ -105,13 +105,13 @@ type State = {
 /** One raw report from the library (products) or chat. */
 type RawReport = {
   id: string;
-  kind: 'product' | 'chat';
+  kind: 'product' | 'chat' | 'membership';
   reporterId: string;
   reason: AdminReport['reason'];
   detail: string | null;
   createdAt: string;
   productId: string | null;
-  target: { type: 'message' | 'conversation' | 'user'; id: string } | null;
+  target: { type: 'message' | 'conversation' | 'user' | 'post' | 'broadcast'; id: string } | null;
 };
 
 function escapeRegExp(text: string) {
@@ -539,6 +539,7 @@ export class AdminPartB {
   private async loadReports() {
     const product = (await this.core.options.library?.allReports()) ?? [];
     const chat = (await this.core.options.chat?.allReports()) ?? [];
+    const content = (await this.memberContent()?.allReports()) ?? [];
     this.rawCache = [
       ...product.map((r): RawReport => ({
         id: r.id,
@@ -560,8 +561,23 @@ export class AdminPartB {
         productId: null,
         target: r.target,
       })),
+      ...content.map((r): RawReport => ({
+        id: r.id,
+        kind: 'membership',
+        reporterId: r.reporterId,
+        reason: r.reason as AdminReport['reason'],
+        detail: r.detail,
+        createdAt: new Date(r.createdAt).toISOString(),
+        productId: null,
+        target: r.target,
+      })),
     ];
     return this.rawCache;
+  }
+
+  /** R3: posts and broadcast messages (the memberships mock's Part B). */
+  private memberContent() {
+    return this.core.options.memberships?.content ?? null;
   }
 
   private reportState(id: string) {
@@ -585,12 +601,30 @@ export class AdminPartB {
     let reportedUserId: string | null = null;
     let label = '';
     let message: AdminReport['message'] = null;
-    if (raw.kind === 'product') {
+    let contentUp = false;
+    if (raw.kind === 'membership' && raw.target) {
+      const type = raw.target.type as 'post' | 'broadcast';
+      const c = await this.memberContent()?.contentForAdmin({ type, id: raw.target.id });
+      reportedUserId = c?.creatorUserId ?? null;
+      label = `${type === 'post' ? 'Post' : 'Broadcast message'} from ${c?.storeName ?? 'a creator'}`;
+      contentUp = !!c && !c.removed;
+      if (c) {
+        message = {
+          id: c.id,
+          body: maskContactDetails(c.text),
+          sentAt: c.sentAt,
+          senderName: c.storeName,
+        };
+      }
+    } else if (raw.kind === 'product') {
       reportedUserId = product ? (owners.get(product.storeSlug)?.ownerId ?? null) : null;
       label = product?.title ?? raw.productId ?? '';
     } else if (raw.target) {
       reportedUserId =
-        (await this.core.options.chat?.reportedUserId(raw.reporterId, raw.target)) ?? null;
+        (await this.core.options.chat?.reportedUserId(
+          raw.reporterId,
+          raw.target as { type: 'message' | 'conversation' | 'user'; id: string },
+        )) ?? null;
       const who = reportedUserId ? await this.nameOf(reportedUserId) : 'someone';
       label =
         raw.target.type === 'message'
@@ -656,6 +690,7 @@ export class AdminPartB {
         send_to_moderation: triage && productUp,
         unpublish_product: act && productUp,
         restrict_user: act && userStatus === 'active',
+        remove_content: act && contentUp,
       },
     };
   }
@@ -719,6 +754,7 @@ export class AdminPartB {
       'send_to_moderation',
       'unpublish_product',
       'restrict_user',
+      'remove_content',
     ];
     const action = body.action as ReportAction;
     if (!actions.includes(action)) {
@@ -760,6 +796,10 @@ export class AdminPartB {
           };
         }
       }
+      s.status = 'actioned';
+    } else if (action === 'remove_content') {
+      const type = raw.target!.type as 'post' | 'broadcast';
+      await this.memberContent()?.adminRemove({ type, id: raw.target!.id });
       s.status = 'actioned';
     } else if (action === 'restrict_user') {
       const failed = await this.core.restrictBy(account, view.reportedUser!.userId, reason.reason);

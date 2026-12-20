@@ -238,6 +238,7 @@ export type OwnBroadcastPage = Schemas['OwnBroadcastPage'];
 export type Channel = Schemas['Channel'];
 export type ChannelPage = Schemas['ChannelPage'];
 export type ChannelMessage = Schemas['ChannelMessage'];
+export type HomePostSection = Schemas['HomePostSection'];
 export type ChannelMessagePage = Schemas['ChannelMessagePage'];
 export type ChannelReadRequest = Schemas['ChannelReadRequest'];
 export type OrderPage = Schemas['OrderPage'];

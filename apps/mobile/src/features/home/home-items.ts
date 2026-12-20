@@ -51,6 +51,9 @@ export function toHomeRows(home: DiscoverHome): HomeRow[] {
       case 'categories':
         rows.push({ kind: 'categories', key: section.id, section });
         break;
+      case 'from_creators_you_support':
+        // R3: not a known type yet (never reaches here).
+        break;
       default:
         rows.push({ kind: 'products', key: section.id, section });
     }

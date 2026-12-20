@@ -1,6 +1,7 @@
 import type {
   Category,
   DiscoverHome,
+  HomePostSection,
   HomeSection,
   ProductPage,
   ProductSearchPage,
@@ -131,6 +132,13 @@ export class MockSearchServer {
   /** F12 Part C: Home's Featured section comes from the admin's live featured slots. */
   setFeaturedSource(source: () => Promise<string[]>) {
     this.featuredSource = source;
+  }
+
+  private supportedSource: ((userId: string) => Promise<HomePostSection['items']>) | null = null;
+
+  /** R3: Home's "From creators you support" (posts from the memberships mock). */
+  setSupportedPostsSource(source: (userId: string) => Promise<HomePostSection['items']>) {
+    this.supportedSource = source;
   }
 
   /** Sales sources can be attached after construction (the orders mock needs products first). */
@@ -652,6 +660,17 @@ export class MockSearchServer {
         });
       }
     }
+    if (viewer.viewerId && this.supportedSource) {
+      const posts = await this.supportedSource(viewer.viewerId);
+      if (posts.length) {
+        sections.push({
+          id: 'sec_supported',
+          type: 'from_creators_you_support',
+          title: 'From creators you support',
+          items: posts,
+        });
+      }
+    }
     sections.push({
       id: 'sec_categories',
       type: 'categories',
@@ -743,6 +762,7 @@ function isUnknown(section: HomeSection) {
     'from_stores_you_follow',
     'featured',
     'stores',
+    'from_creators_you_support',
   ].includes(section.type);
 }
 

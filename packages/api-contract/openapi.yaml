@@ -5725,7 +5725,7 @@ paths:
           required: false
           schema:
             type: string
-            enum: [product, chat]
+            enum: [product, chat, membership]
         - name: reason
           in: query
           required: false
@@ -5786,8 +5786,8 @@ paths:
       summary: Act on a report (proposed)
       x-status: proposed
       description: |
-        dismiss and send_to_moderation are triage (support can); unpublish_product and
-        restrict_user need reports.act. The reporter's report becomes `resolved` (dismissed
+        dismiss and send_to_moderation are triage (support can); unpublish_product,
+        restrict_user and remove_content (R3: a post or broadcast message) need reports.act. The reporter's report becomes `resolved` (dismissed
         or acted on) or `reviewing` (sent to moderation).
       security:
         - adminBearer: []
@@ -11171,7 +11171,30 @@ components:
         - $ref: '#/components/schemas/HomeProductSection'
         - $ref: '#/components/schemas/HomeStoreSection'
         - $ref: '#/components/schemas/HomeCategorySection'
+        - $ref: '#/components/schemas/HomePostSection'
       description: Discriminated by `type`. Clients skip types they don't know.
+
+    HomePostSection:
+      type: object
+      description: |
+        PROPOSED (R3, `memberships`). from_creators_you_support: the newest posts from creators
+        the signed-in fan is a member of (access right now), as this viewer sees them (locked
+        drip posts are teasers with `unlocksAt`). Only sent when the fan has such a membership.
+      required: [id, type, title, items]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [from_creators_you_support]
+        title:
+          type: string
+          example: From creators you support
+        items:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/Post'
 
     HomeProductSection:
       type: object
@@ -16099,7 +16122,8 @@ components:
 
     ReportAction:
       type: string
-      enum: [dismiss, send_to_moderation, unpublish_product, restrict_user]
+      enum: [dismiss, send_to_moderation, unpublish_product, restrict_user, remove_content]
+      description: R3 (proposed) added remove_content (a reported members' post or broadcast message).
 
     AdminReport:
       type: object
@@ -16111,7 +16135,8 @@ components:
           type: string
         kind:
           type: string
-          enum: [product, chat]
+          enum: [product, chat, membership]
+          description: R3 (proposed) added membership (a creator's post or broadcast message).
         reason:
           $ref: '#/components/schemas/ReportReason'
         detail:
@@ -16132,7 +16157,7 @@ components:
           properties:
             type:
               type: string
-              enum: [product, message, conversation, user]
+              enum: [product, message, conversation, user, post, broadcast]
             id:
               type: string
             label:
@@ -16156,8 +16181,9 @@ components:
             - type: 'null'
         message:
           description: |
-            Chat reports on a message: only that message (never the conversation). Phone
-            numbers and emails in it are masked.
+            Chat reports on a message: only that message (never the conversation). R3: the
+            reported post (title and body) or broadcast message. Phone numbers and emails in it
+            are masked.
           oneOf:
             - type: object
               required: [id, body, sentAt, senderName]
@@ -16211,7 +16237,7 @@ components:
         can:
           type: object
           description: Which actions THIS admin may take on THIS report now (display only).
-          required: [dismiss, send_to_moderation, unpublish_product, restrict_user]
+          required: [dismiss, send_to_moderation, unpublish_product, restrict_user, remove_content]
           properties:
             dismiss:
               type: boolean
@@ -16221,6 +16247,9 @@ components:
               type: boolean
             restrict_user:
               type: boolean
+            remove_content:
+              type: boolean
+              description: R3. Remove a reported post or broadcast message (needs reports.act).
 
     AdminReportPage:
       type: object
@@ -18885,7 +18914,7 @@ components:
     OwnPost:
       type: object
       required:
-        [id, state, title, body, attachments, visibility, minTier, dripDays, publishedAt, updatedAt, version, audienceLabel]
+        [id, state, title, body, attachments, visibility, minTier, dripDays, publishedAt, updatedAt, version, audienceLabel, removedNote]
       properties:
         id:
           type: string
@@ -18917,6 +18946,9 @@ components:
           type: integer
         audienceLabel:
           type: string
+        removedNote:
+          type: [string, 'null']
+          description: Set when Nexa removed the post after a report (fans no longer see it). The server's words, never the admin's reason.
 
     OwnPostPage:
       type: object
@@ -19030,7 +19062,7 @@ components:
 
     OwnBroadcast:
       type: object
-      required: [id, audienceLabel, body, imageUrl, link, sentAt, recipients, reads]
+      required: [id, audienceLabel, body, imageUrl, link, sentAt, recipients, reads, removedNote]
       properties:
         id:
           type: string
@@ -19049,6 +19081,9 @@ components:
           type: integer
         reads:
           type: integer
+        removedNote:
+          type: [string, 'null']
+          description: Set when Nexa removed the message after a report (fans no longer see it).
 
     OwnBroadcastPage:
       type: object

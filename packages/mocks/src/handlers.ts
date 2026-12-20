@@ -147,6 +147,20 @@ async function pageOf<T>(
   return r.status === 200 ? paginate(r.body as T[], query, defaultLimit) : r;
 }
 
+/** R3: a channel's messages (oldest first), paginated, with the read-only line. */
+async function channelPage(
+  result: Promise<{ status: number; body: unknown }>,
+  query: Map<string, string>,
+): Promise<MockResponse> {
+  const r = await result;
+  if (r.status !== 200) return r;
+  const body = r.body as { data: unknown[]; readOnlyLine: string };
+  const page = paginate(body.data, query, 50, 100);
+  return page.status === 200
+    ? { status: 200, body: { ...(page.body as object), readOnlyLine: body.readOnlyLine } }
+    : page;
+}
+
 /** F12: kill switches and restricted sellers, for publish/republish/upload. */
 async function sellingBlocked(
   ctx: Ctx,
@@ -530,7 +544,14 @@ const routes = [
           )
         : noLibrary(),
   ),
-  route('POST', '/v1/reports', ({ library, chat, tips, authorization, body }) => {
+  route('POST', '/v1/reports', ({ library, chat, tips, memberships, authorization, body }) => {
+    // R3: a post or a broadcast message.
+    const reportType = (body.target as { type?: string } | undefined)?.type;
+    if (reportType === 'post' || reportType === 'broadcast') {
+      return memberships?.content
+        ? memberships.content.report(authorization, body)
+        : noMemberships();
+    }
     // R1: a seller reports a tip message (target type tip).
     if ((body.target as { type?: string } | undefined)?.type === 'tip') {
       return tips ? tips.report(authorization, body as never) : noR1();
@@ -684,6 +705,111 @@ const routes = [
   ),
   route('PATCH', '/v1/me/store/membership-settings', ({ memberships, authorization, body }) =>
     memberships ? memberships.updateSettings(authorization, body as never) : noMemberships(),
+  ),
+
+  // R3 Part B: posts and drip (proposed). Specific paths before `{id}`.
+  route('GET', '/v1/me/store/posts', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.myPosts(authorization, query.get('state')), query)
+      : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/posts', ({ memberships, authorization, body }) =>
+    memberships?.content ? memberships.content.createPost(authorization, body) : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/posts/{id}', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.myPost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+  route('PATCH', '/v1/me/store/posts/{id}', ({ memberships, authorization, params, body }) =>
+    memberships?.content
+      ? memberships.content.updatePost(authorization, params.id ?? '', body)
+      : noMemberships(),
+  ),
+  route('DELETE', '/v1/me/store/posts/{id}', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.deletePost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/posts/{id}/publish', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.publishPost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/me/store/posts/{id}/preview',
+    ({ memberships, authorization, params, query }) =>
+      memberships?.content
+        ? memberships.content.previewPost(
+            authorization,
+            params.id ?? '',
+            query.get('as'),
+            query.get('memberDay'),
+          )
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/store/posts/{id}/attachments',
+    ({ memberships, authorization, params, body }) =>
+      memberships?.content
+        ? memberships.content.startAttachment(authorization, params.id ?? '', body)
+        : noMemberships(),
+  ),
+  route('GET', '/v1/stores/{slug}/posts', ({ memberships, authorization, params, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.storePosts(authorization, params.slug ?? ''), query)
+      : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/posts/{id}/attachments/{attachmentId}/access',
+    ({ memberships, authorization, params }) =>
+      memberships?.content
+        ? memberships.content.attachmentAccess(
+            authorization,
+            params.id ?? '',
+            params.attachmentId ?? '',
+          )
+        : noMemberships(),
+  ),
+  route('GET', '/v1/posts/{id}', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.getPost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+
+  // R3 Part B: broadcast (proposed, flag `broadcast`).
+  route('GET', '/v1/me/store/broadcasts/audience', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? memberships.content.audience(authorization, query.get('minTierId'))
+      : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/broadcasts', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.myBroadcasts(authorization), query)
+      : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/broadcasts', ({ memberships, authorization, body, headers }) =>
+    memberships?.content
+      ? memberships.content.sendBroadcast(authorization, body, headers['idempotency-key'])
+      : noMemberships(),
+  ),
+  route('GET', '/v1/me/channels', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.channels(authorization), query)
+      : noMemberships(),
+  ),
+  route('GET', '/v1/channels/{slug}/messages', ({ memberships, authorization, params, query }) =>
+    memberships?.content
+      ? channelPage(memberships.content.channelMessages(authorization, params.slug ?? ''), query)
+      : noMemberships(),
+  ),
+  route('POST', '/v1/channels/{slug}/read', ({ memberships, authorization, params, body }) =>
+    memberships?.content
+      ? memberships.content.markRead(authorization, params.slug ?? '', body)
+      : noMemberships(),
   ),
 
   // R1: bundles (proposed). Buying one is POST /v1/orders with type bundle.

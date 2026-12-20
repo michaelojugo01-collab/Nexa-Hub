@@ -143,6 +143,13 @@ export {
   ACCESS_STATUSES,
 } from './memberships/server';
 export * as membershipRules from './memberships/rules';
+export {
+  MockMemberContentServer,
+  MOCK_POST_FILES_ORIGIN,
+  POST_URL_TTL_MS,
+  REMOVED_NOTE,
+  type MockMemberContentServerOptions,
+} from './memberships/content';
 export { decodeCsvBytes, parseCsv, detectSeparator, utf8Bytes } from './imports/csv';
 export { parsePrice, suggestNaira } from './imports/prices';
 export * from './imports/fixtures';
