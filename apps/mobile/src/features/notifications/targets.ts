@@ -18,6 +18,7 @@ const TYPES: NotificationTarget['type'][] = [
   'import',
   'subscription',
   'post',
+  'channel',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -56,6 +57,9 @@ export function hrefFor(target: unknown): Href {
     case 'post':
       // R3: "New post from…": the post, asked again on open (it may be locked by then).
       return id ? (`/posts/${id}` as Href) : '/notifications';
+    case 'channel':
+      // R3: a broadcast message: the creator's read-only channel (id = store slug).
+      return id ? (`/channels/${id}` as Href) : '/messages';
     default:
       return '/notifications';
   }

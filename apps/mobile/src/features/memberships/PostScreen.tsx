@@ -113,7 +113,9 @@ function PostBody({ post }: { post: Post }) {
   return (
     <View className="gap-4 px-5 pb-8 pt-4">
       <Pressable
-        onPress={() => router.push({ pathname: '/store/[slug]', params: { slug: post.store.slug } })}
+        onPress={() =>
+          router.push({ pathname: '/store/[slug]', params: { slug: post.store.slug } })
+        }
         accessibilityRole="link"
         accessibilityLabel={post.store.name}
         className="min-h-12 flex-row items-center gap-3"
@@ -202,7 +204,13 @@ function fileFacts(file: PostAttachment) {
   return undefined;
 }
 
-function LockedPost({ lock, postId }: { lock: ReturnType<typeof postLockOf> & {}; postId: string }) {
+function LockedPost({
+  lock,
+  postId,
+}: {
+  lock: ReturnType<typeof postLockOf> & {};
+  postId: string;
+}) {
   const { colors } = useTheme();
   const action = lock.action;
   const slug = lock.storeSlug;

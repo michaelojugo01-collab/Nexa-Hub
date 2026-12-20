@@ -41,6 +41,8 @@ export default function SellerLayout() {
       <Stack.Screen name="memberships/posts" options={{ headerShown: false }} />
       <Stack.Screen name="memberships/post" options={{ headerShown: false }} />
       <Stack.Screen name="memberships/members" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/broadcasts" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/broadcast" options={{ headerShown: false }} />
       <Stack.Screen name="tips/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="bundles/index" options={{ headerShown: false }} />
       <Stack.Screen name="bundles/new" options={{ headerShown: false }} />

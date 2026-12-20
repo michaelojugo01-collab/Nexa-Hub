@@ -20,6 +20,7 @@ import {
 } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { useMyStore } from '@/features/stores/use-my-store';
+import { useFeatureFlag } from '@/lib/flags';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { formatKobo } from '@/lib/money';
 import { toast } from '@/stores/toast-store';
@@ -45,6 +46,7 @@ export function TiersScreen() {
   const reorder = useReorderTiers();
   const settings = useUpdateMembershipSettings();
   const archive = useArchiveTier();
+  const broadcastOn = useFeatureFlag('broadcast');
   const [archiving, setArchiving] = useState<OwnTier | null>(null);
   const page = tiers.data;
   const live = page?.data.filter((t) => t.state === 'live') ?? [];
@@ -115,9 +117,19 @@ export function TiersScreen() {
               subtitle={copy.hub.membersBody}
               icon="people-outline"
               onPress={() => router.push('/seller/memberships/members')}
-              last
+              last={!broadcastOn}
               testID="tiers-hub-members"
             />
+            {broadcastOn ? (
+              <ListItem
+                title={copy.hub.broadcast}
+                subtitle={copy.hub.broadcastBody}
+                icon="megaphone-outline"
+                onPress={() => router.push('/seller/memberships/broadcasts')}
+                last
+                testID="tiers-hub-broadcast"
+              />
+            ) : null}
           </Card>
         ) : null}
         {live.length === 0 ? (
