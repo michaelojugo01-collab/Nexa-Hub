@@ -10,6 +10,7 @@ import {
   EmptyState,
   ErrorState,
   IconButton,
+  ListItem,
   PriceText,
   Screen,
   Sheet,
@@ -100,6 +101,25 @@ export function TiersScreen() {
     body = (
       <View className="gap-5">
         <Text className="text-body text-text-muted">{copy.tiers.intro}</Text>
+        {page ? (
+          <Card className="py-1" testID="tiers-hub">
+            <ListItem
+              title={copy.hub.posts}
+              subtitle={copy.hub.postsBody}
+              icon="document-text-outline"
+              onPress={() => router.push('/seller/memberships/posts')}
+              testID="tiers-hub-posts"
+            />
+            <ListItem
+              title={copy.hub.members}
+              subtitle={copy.hub.membersBody}
+              icon="people-outline"
+              onPress={() => router.push('/seller/memberships/members')}
+              last
+              testID="tiers-hub-members"
+            />
+          </Card>
+        ) : null}
         {live.length === 0 ? (
           <EmptyState
             icon="people-outline"

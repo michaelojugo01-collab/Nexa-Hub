@@ -147,6 +147,22 @@ export const queryKeys = {
   tierChangePreview: (id: string, tierId: string) =>
     ['memberships', 'change-preview', id, tierId] as const,
   subscriberSummary: ['memberships', 'subscribers', 'summary'] as const,
+  subscribers: (status: string | null, tierId: string | null) =>
+    ['memberships', 'subscribers', 'list', status, tierId] as const,
+  /** R3 Part B: posts (the creator's and as a viewer sees them) and broadcast. */
+  myPosts: ['memberships', 'posts', 'mine'] as const,
+  myPost: (id: string) => ['memberships', 'posts', 'mine', id] as const,
+  postPreview: (id: string, as: string, memberDay: number) =>
+    ['memberships', 'posts', 'preview', id, as, memberDay] as const,
+  storePosts: (slug: string) => ['memberships', 'posts', 'store', slug] as const,
+  post: (id: string) => ['memberships', 'post', id] as const,
+  postAttachmentAccess: (postId: string, attachmentId: string) =>
+    ['memberships', 'post-file', postId, attachmentId] as const,
+  myBroadcasts: ['memberships', 'broadcasts', 'mine'] as const,
+  broadcastAudience: (minTierId: string | null) =>
+    ['memberships', 'broadcasts', 'audience', minTierId] as const,
+  channels: ['memberships', 'channels'] as const,
+  channelMessages: (slug: string) => ['memberships', 'channels', slug] as const,
   /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
   bundles: ['bundles'] as const,
   storeBundles: (slug: string) => ['bundles', 'store', slug] as const,
