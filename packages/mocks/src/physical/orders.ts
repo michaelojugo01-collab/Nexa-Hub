@@ -130,6 +130,8 @@ type CartRecord = {
   lines: CartLineRecord[];
   /** Words for lines the server changed since the buyer last looked (line id → words). */
   warnings: Record<string, string>;
+  /** R6: the attribution the app sent with the last add (used if checkout sends none). */
+  attribution?: unknown;
 };
 
 type AddressRecord = Omit<Address, 'summary' | 'stateName'> & { userId: string; createdAt: string };
@@ -143,6 +145,8 @@ type QuoteRecord = {
   label: string;
   feeKobo: number | null;
   etaLabel: string | null;
+  /** R6: the last day of the quoted ETA (days after payment), for the on-time rate. */
+  etaDaysMax?: number | null;
   /** Days for self-delivery ETA, kept for the order. */
   pickup: { location: string; hours: string } | null;
   expiresAt: number;
@@ -155,7 +159,7 @@ type QuoteRecord = {
   orderId?: string | null;
 };
 
-type ReturnRecord = {
+export type ReturnRecord = {
   id: string;
   status: ReturnInfo['status'];
   reason: ReturnReason;
@@ -170,7 +174,7 @@ type ReturnRecord = {
   declinedAt: number | null;
 };
 
-type ProblemRecord = {
+export type ProblemRecord = {
   kind: PhysicalProblemKind;
   note: string | null;
   status: PhysicalProblem['status'];
@@ -196,7 +200,7 @@ type StoreWhatsappRecord = {
   tries: number;
 };
 
-type PhysicalState =
+export type PhysicalState =
   | 'pending'
   | 'paid'
   | 'accepted'
@@ -206,7 +210,7 @@ type PhysicalState =
   | 'returned'
   | 'refunded';
 
-type OrderRecordR5 = {
+export type OrderRecordR5 = {
   orderId: string;
   number: string;
   userId: string;
@@ -264,7 +268,17 @@ type OrderRecordR5 = {
   /** Where the order was when the return opened (delivered or confirmed). */
   stateBeforeReturn?: 'delivered' | 'confirmed' | null;
   problem?: ProblemRecord | null;
+  // R6 (optional: orders saved before R6 lack them).
+  /** The last day of the quoted ETA, in days after payment (null for pickup or no ETA). */
+  etaDaysMax?: number | null;
+  /** Who confirmed: the buyer, automatically, or Nexa (admin). */
+  confirmedBy?: 'buyer' | 'auto' | 'admin' | null;
+  /** Generated history: the buyer's first name (history buyers have no account). */
+  buyerFirstName?: string | null;
 };
+
+/** R6: what analytics reads of a physical order (a copy of the server's record). */
+export type PhysicalOrderFact = OrderRecordR5;
 
 type Db = {
   carts: Record<string, CartRecord>;
@@ -640,6 +654,9 @@ export class MockPhysicalOrderServer {
     if (existing) existing.quantity = wanted;
     else cart.lines.push({ id: this.id('cl'), productId, variantId, quantity: wanted });
     cart.storeSlug = product.storeSlug;
+    if (body.attribution && typeof body.attribution === 'object') {
+      cart.attribution = body.attribution;
+    }
     cart.version++;
     await this.persist();
     return ok(await this.cartView(cart));
@@ -893,6 +910,7 @@ export class MockPhysicalOrderServer {
             : `Seller delivery in ${o.areas.map(areaName).join(', ')}`,
         feeKobo: o.fee?.amountKobo ?? null,
         etaLabel: eta(o),
+        etaDaysMax: o.etaDays?.max ?? null,
         pickup: null,
         available: serves,
         unavailableCode: serves ? null : 'ADDRESS_NOT_SERVICEABLE',
@@ -934,6 +952,7 @@ export class MockPhysicalOrderServer {
         label: c.label,
         feeKobo: c.feeKobo,
         etaLabel: c.etaLabel,
+        etaDaysMax: c.etaDaysMax,
         pickup: null,
         available: true,
         unavailableCode: null,
@@ -1122,6 +1141,8 @@ export class MockPhysicalOrderServer {
         platformFeeKobo(subtotalKobo) + (quote.method === 'courier' ? (quote.feeKobo ?? 0) : 0),
       key,
       fingerprint,
+      // R6: the app's attribution (checkout's, else the cart's); the orders mock decides.
+      attribution: body.attribution ?? this.cartOf(user.id).attribution ?? null,
     });
     if ('conflict' in created) {
       for (const h of holds) await this.options.physical.release(h.ref);
@@ -1151,6 +1172,7 @@ export class MockPhysicalOrderServer {
       deliveryFeeKobo: quote.feeKobo,
       totalKobo,
       delivery: { method: quote.method, label: quote.label, etaLabel: quote.etaLabel },
+      etaDaysMax: quote.method === 'pickup' ? null : (quote.etaDaysMax ?? null),
       address: quote.method === 'pickup' || !address ? null : this.addressView(address),
       pickup: quote.pickup,
       holds,
@@ -1442,6 +1464,7 @@ export class MockPhysicalOrderServer {
   private async confirm(o: OrderRecordR5, how: 'buyer' | 'auto' | 'admin', at = this.now()) {
     o.state = 'confirmed';
     o.confirmedAt = at;
+    o.confirmedBy = how;
     o.release = 'released';
     o.autoConfirmAt = null;
     if (how === 'buyer') this.event(o, 'confirmed_received', 'buyer', null, at);
@@ -2111,6 +2134,7 @@ export class MockPhysicalOrderServer {
     const area = o.address ? `${o.address.lga}, ${o.address.stateName}` : null;
     const packed = o.packedAt !== null;
     return {
+      attribution: await this.options.orders.attributionOf(o.orderId),
       id: o.orderId,
       number: o.number,
       status: m.status,
@@ -2842,6 +2866,15 @@ export class MockPhysicalOrderServer {
   }
 
   /** Dev: every physical order (newest first), for the Dev settings list. */
+  /** R6 (analytics): a store's physical order records, as copies (after the timers ran). */
+  async analyticsRecords(storeSlug: string): Promise<PhysicalOrderFact[]> {
+    await this.ensureLoaded();
+    await this.tick();
+    return Object.values(this.db.orders)
+      .filter((o) => o.storeSlug === storeSlug)
+      .map((o) => JSON.parse(JSON.stringify(o)) as PhysicalOrderFact);
+  }
+
   async devOrders() {
     await this.ensureLoaded();
     await this.tick();

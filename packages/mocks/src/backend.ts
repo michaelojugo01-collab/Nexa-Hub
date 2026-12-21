@@ -1,5 +1,6 @@
 import { MockAdminServer } from './admin/server';
 import { MockAnalyticsServer } from './analytics/server';
+import { MockAttributionServer } from './attribution/server';
 import { MockAuthServer } from './auth/server';
 import { MockChatServer } from './chat/server';
 import { MockComplianceServer } from './compliance/server';
@@ -241,6 +242,19 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   admin.setPhysicalOrders(physicalOrders);
 
+  // R6: link clicks, tracking links and the attribution rule (stored on orders at creation).
+  const attribution = new MockAttributionServer({
+    auth,
+    stores,
+    products,
+    persistence: persist('nexa-mock-attribution-v1.json'),
+    now: () => earnings.now(),
+    flagOn,
+  });
+  orders.setAttribution((input, storeSlug) => attribution.decide(input, storeSlug, earnings.now()));
+  analytics.setAttribution(attribution);
+  analytics.setPhysicalOrders((slug) => physicalOrders.analyticsRecords(slug));
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -282,6 +296,8 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     auth,
     /** R4: inventory, reservations and restock alerts (also reachable as `products.physical`). */
     physical,
+    /** R6: clicks, tracking links and the attribution rule (also `analytics.attribution`). */
+    attribution,
     /** A fetch that answers from these servers (delay, failures and flags as options). */
     fetch: (fetchOptions: Omit<MockFetchOptions, keyof typeof servers> = {}) =>
       createMockFetch({ ...fetchOptions, ...servers }),

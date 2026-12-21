@@ -817,7 +817,15 @@ export class MockPhysicalServer {
     if (variant) variant.stock = next;
     else phys.stock = next;
     phys.movements.unshift(
-      this.movement(itemId, quantity, next, 'reservation_released', 'Order cancelled', this.iso(), 'An order'),
+      this.movement(
+        itemId,
+        quantity,
+        next,
+        'reservation_released',
+        'Order cancelled',
+        this.iso(),
+        'An order',
+      ),
     );
     await this.options.products.savePhysical(product, before);
   }

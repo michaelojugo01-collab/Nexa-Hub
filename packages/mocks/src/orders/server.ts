@@ -3,6 +3,7 @@ import {
   R1_MIN_AMOUNT_KOBO,
   TIP_MESSAGE_MAX,
   type Order,
+  type OrderAttribution,
   type OrderCreate,
   type OrderFilter,
   type OrderStatus,
@@ -134,6 +135,8 @@ type OrderRecord = {
   requestFingerprint: string;
   /** F8: what the status was before a dispute or refund changed it (to put it back). */
   statusBeforeDispute?: OrderStatus | null;
+  /** R6: where the order came from, decided once at creation (absent before R6). */
+  attribution?: OrderAttribution | null;
 };
 
 type Db = {
@@ -256,7 +259,13 @@ const naira = (kobo: number) =>
 const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 const PAID: OrderStatus[] = ['paid', 'fulfilled', 'completed'];
 /** R5: a physical order after payment, before any refund (the "Paid" filter). */
-const PHYSICAL_PAID: OrderStatus[] = ['accepted', 'dispatched', 'delivered', 'confirmed', 'returned'];
+const PHYSICAL_PAID: OrderStatus[] = [
+  'accepted',
+  'dispatched',
+  'delivered',
+  'confirmed',
+  'returned',
+];
 
 /** F8 fixture orders (paid and fulfilled), dated relative to now. */
 function refundFixtureOrders(now: number) {
@@ -431,6 +440,24 @@ export class MockOrderServer {
 
   private memberships: SubscriptionPolicy | null = null;
   private physical: PhysicalOrderPolicy | null = null;
+  /** R6: the attribution rule (the attribution mock, on its own clock), set by the backend. */
+  private decideSource: ((input: unknown, storeSlug: string) => Promise<OrderAttribution>) | null =
+    null;
+
+  setAttribution(decide: (input: unknown, storeSlug: string) => Promise<OrderAttribution>) {
+    this.decideSource = decide;
+  }
+
+  private async attributionFor(input: unknown, storeSlug: string | undefined) {
+    if (!this.decideSource || !storeSlug) return null;
+    return this.decideSource(input, storeSlug);
+  }
+
+  /** R6: where an order came from (null before R6 or when nothing was decided). */
+  async attributionOf(orderId: string) {
+    await this.ensureLoaded();
+    return this.db.orders[orderId]?.attribution ?? null;
+  }
 
   setPhysicalPolicy(policy: PhysicalOrderPolicy) {
     this.physical = policy;
@@ -521,6 +548,22 @@ export class MockOrderServer {
           paymentStatus: p?.status ?? null,
         };
       });
+  }
+
+  /** R6: every order of a store with its stored attribution (copies; any type). */
+  async attributedOrders(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.orders)
+      .filter((o) => this.storeOfOrder(o) === storeSlug)
+      .map((o) => ({
+        id: o.id,
+        type: this.typeOf(o),
+        status: o.status,
+        priceKobo: o.priceKobo,
+        createdAt: Date.parse(o.createdAt),
+        paidAt: o.paidAt ? Date.parse(o.paidAt) : null,
+        attribution: o.attribution ? { ...o.attribution } : null,
+      }));
   }
 
   // ── F10 hook (trending) ───────────────────────────────────────────────────
@@ -777,9 +820,11 @@ export class MockOrderServer {
           : await this.productDraft(user, body);
     if ('status' in draft) return draft;
 
+    const storeOfDraft = draft.storeSlug ?? draft.item?.store.slug;
     const order: OrderRecord = {
       id: this.id('ord'),
       ...draft,
+      attribution: await this.attributionFor(body.attribution, storeOfDraft),
       userId: user.id,
       status: 'pending',
       paymentIds: [],
@@ -1495,6 +1540,8 @@ export class MockOrderServer {
     feeKobo: number;
     key: string;
     fingerprint: string;
+    /** R6: what the app sent (the rule runs here). */
+    attribution?: unknown;
   }): Promise<{ order: Order; created: boolean } | { conflict: true }> {
     await this.ensureLoaded();
     const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
@@ -1510,6 +1557,7 @@ export class MockOrderServer {
       productId: input.item.productId,
       item: input.item,
       storeSlug: input.storeSlug,
+      attribution: await this.attributionFor(input.attribution ?? null, input.storeSlug),
       ...this.priced(input.priceKobo, input.feeKobo),
       status: 'pending',
       paymentIds: [],

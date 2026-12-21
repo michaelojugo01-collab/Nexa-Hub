@@ -24,7 +24,9 @@ import type {
   WebPlatform,
 } from '@nexa/api-contract';
 
+import type { MockAttributionServer, TrackingLinkRecord } from '../attribution/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
+import type { PhysicalOrderFact } from '../physical/orders';
 import type { MockEarningsServer } from '../earnings/server';
 import { findProductType } from '../fixtures/product-types';
 import { mockLog as logger } from '../log';
@@ -193,6 +195,137 @@ export class MockAnalyticsServer {
   private factsCache = new Map<string, { signature: string; facts: SellerFacts }>();
 
   private memberFacts: ((storeSlug: string) => Promise<MemberFact[]>) | null = null;
+
+  /** R6: clicks, tracking links and the attribution rule. */
+  attribution: MockAttributionServer | null = null;
+  /** R6: a store's physical order records (the R5 mock). */
+  private physicalRecords: ((storeSlug: string) => Promise<PhysicalOrderFact[]>) | null = null;
+
+  setAttribution(attribution: MockAttributionServer) {
+    this.attribution = attribution;
+  }
+
+  setPhysicalOrders(provider: (storeSlug: string) => Promise<PhysicalOrderFact[]>) {
+    this.physicalRecords = provider;
+    this.factsCache.clear();
+  }
+
+  // ── R6: tracking links (stats: orders exact from stored attribution, clicks estimated) ──
+
+  private async linkStats(storeSlug: string, w: Window | null) {
+    const orders = (await this.options.orders?.attributedOrders(storeSlug)) ?? [];
+    const physical = new Map(
+      ((await this.physicalRecords?.(storeSlug)) ?? []).map((o) => [o.orderId, o]),
+    );
+    const clicks = (await this.attribution?.clickCounts(storeSlug, w)) ?? new Map();
+    const stats = new Map<
+      string,
+      { clicks: number; orders: number; units: number; revenueKobo: number }
+    >();
+    const get = (id: string) => {
+      let x = stats.get(id);
+      if (!x)
+        stats.set(id, (x = { clicks: clicks.get(id) ?? 0, orders: 0, units: 0, revenueKobo: 0 }));
+      return x;
+    };
+    for (const id of clicks.keys()) get(id);
+    for (const o of orders) {
+      const linkId = o.attribution?.trackingLinkId;
+      if (!linkId || o.paidAt === null) continue;
+      if (w && (o.paidAt < w.start || o.paidAt >= w.end)) continue;
+      const x = get(linkId);
+      x.orders += 1;
+      x.units += physical.get(o.id)?.lines.reduce((a, l) => a + l.quantity, 0) ?? 1;
+      x.revenueKobo += o.priceKobo;
+    }
+    return stats;
+  }
+
+  private async linkView(l: TrackingLinkRecord, w: Window | null) {
+    const s = (await this.linkStats(l.storeSlug, w)).get(l.id);
+    return this.attribution!.view(l, {
+      clicks: s?.clicks ?? 0,
+      orders: s?.orders ?? 0,
+      units: s?.units ?? 0,
+      revenue: money(s?.revenueKobo ?? 0),
+    });
+  }
+
+  private linkRange(query: Map<string, string>, links: TrackingLinkRecord[]) {
+    const first = Math.min(this.now(), ...links.map((l) => l.createdAt));
+    return resolveRange(
+      query.has('range') ? query : new Map([['range', '30d']]),
+      this.now(),
+      first,
+    );
+  }
+
+  async listTrackingLinks(authorization: string | undefined, query: Map<string, string>) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'No tracking links here.');
+    const who = await this.attribution.sellerLinks(authorization);
+    if (who.error) return who.error;
+    const r = this.linkRange(query, who.links);
+    if ('code' in r) return err(400, r.code, r.message);
+    const archived = query.get('archived') === 'true';
+    const list = who.links
+      .filter((l) => (archived ? l.archivedAt !== null : l.archivedAt === null))
+      .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+    const start = Number(query.get('cursor') ?? 0) || 0;
+    const page = list.slice(start, start + 20);
+    const stats = await this.linkStats(who.store.slug, r.window);
+    const data = await Promise.all(
+      page.map((l) => {
+        const x = stats.get(l.id);
+        return this.attribution!.view(l, {
+          clicks: x?.clicks ?? 0,
+          orders: x?.orders ?? 0,
+          units: x?.units ?? 0,
+          revenue: money(x?.revenueKobo ?? 0),
+        });
+      }),
+    );
+    return ok({
+      range: r.range,
+      data,
+      nextCursor: start + 20 < list.length ? String(start + 20) : null,
+    });
+  }
+
+  async getTrackingLink(authorization: string | undefined, id: string, query: Map<string, string>) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'We couldn’t find that link.');
+    const who = await this.attribution.sellerLinks(authorization);
+    if (who.error) return who.error;
+    const link = who.links.find((l) => l.id === id);
+    if (!link) return err(404, 'NOT_FOUND', 'We couldn’t find that link.');
+    const r = this.linkRange(query, who.links);
+    if ('code' in r) return err(400, r.code, r.message);
+    const bucket = autoBucket(r.window);
+    const orders = ((await this.options.orders?.attributedOrders(who.store.slug)) ?? []).filter(
+      (o) => o.attribution?.trackingLinkId === id && o.paidAt !== null,
+    );
+    const series = buckets(r.window, bucket)
+      .slice(-MAX_POINTS)
+      .map((b) => ({
+        start: new Date(b.start).toISOString(),
+        label: bucketLabel(b.start, bucket),
+        value: orders.filter((o) => o.paidAt! >= b.start && o.paidAt! < b.end).length,
+      }));
+    return ok({ range: r.range, link: await this.linkView(link, r.window), series });
+  }
+
+  async createTrackingLink(authorization: string | undefined, body: Record<string, unknown>) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'No tracking links here.');
+    const made = await this.attribution.create(authorization, body);
+    if (made.status !== 201) return made;
+    return ok(await this.linkView(made.body as TrackingLinkRecord, null), 201);
+  }
+
+  async archiveTrackingLink(authorization: string | undefined, id: string) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'We couldn’t find that link.');
+    const done = await this.attribution.archive(authorization, id);
+    if (done.status !== 200) return done;
+    return ok(await this.linkView(done.body as TrackingLinkRecord, null));
+  }
 
   /** R3: the memberships mock gives access spans and prices (no names). */
   setMemberships(provider: (storeSlug: string) => Promise<MemberFact[]>) {
