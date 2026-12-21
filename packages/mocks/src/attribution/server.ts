@@ -94,8 +94,14 @@ export type TrackingLinkRecord = {
   archivedAt: number | null;
 };
 
-type Db = { clicks: ClickRecord[]; links: TrackingLinkRecord[]; seq: number };
-const freshDb = (): Db => ({ clicks: [], links: [], seq: 1 });
+type Db = {
+  clicks: ClickRecord[];
+  links: TrackingLinkRecord[];
+  seq: number;
+  /** History links the seller archived (history itself is never saved). */
+  archivedHistory?: Record<string, number>;
+};
+const freshDb = (): Db => ({ clicks: [], links: [], seq: 1, archivedHistory: {} });
 const MAX_CLICKS = 5000;
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -118,8 +124,21 @@ export class MockAttributionServer {
   private db: Db = freshDb();
   private loaded: Promise<void> | null = null;
   /** R6 generated history (never saved): clicks and links of the demo vendor. */
-  private historyClicks: ClickRecord[] = [];
-  private historyLinks: TrackingLinkRecord[] = [];
+  private history: () => { clicks: ClickRecord[]; links: TrackingLinkRecord[] } = () => ({
+    clicks: [],
+    links: [],
+  });
+
+  private get historyClicks() {
+    return this.history().clicks;
+  }
+
+  private get historyLinks() {
+    const archived = this.db.archivedHistory ?? {};
+    return this.history().links.map((l) =>
+      archived[l.id] === undefined ? l : { ...l, archivedAt: archived[l.id]! },
+    );
+  }
 
   constructor(private readonly options: MockAttributionServerOptions) {
     options.auth.onReset(() => this.reset());
@@ -152,9 +171,9 @@ export class MockAttributionServer {
   }
 
   /** R6 demo history (generated from a seed; kept in memory only). */
-  setHistory(history: { clicks: ClickRecord[]; links: TrackingLinkRecord[] }) {
-    this.historyClicks = history.clicks;
-    this.historyLinks = history.links;
+  /** R6: generated history (fixtures/kemi.ts), read on each call so it follows the clock. */
+  setHistory(history: () => { clicks: ClickRecord[]; links: TrackingLinkRecord[] }) {
+    this.history = history;
   }
 
   private allLinks() {
@@ -397,8 +416,12 @@ export class MockAttributionServer {
     const link = this.allLinks().find((l) => l.id === id && l.storeSlug === who.store.slug);
     if (!link) return err(404, 'NOT_FOUND', 'We couldn’t find that link.');
     if (link.archivedAt === null) {
-      link.archivedAt = this.options.now();
+      const at = this.options.now();
+      const own = this.db.links.find((l) => l.id === id);
+      if (own) own.archivedAt = at;
+      else this.db.archivedHistory = { ...this.db.archivedHistory, [id]: at };
       await this.persist();
+      return ok({ ...link, archivedAt: at });
     }
     return ok(link);
   }

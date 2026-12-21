@@ -66,6 +66,22 @@ export const meTunde: Me = {
   createdAt: '2026-08-20T09:00:00Z',
 };
 
+/** R6: a busy physical vendor with a year of orders (fixtures/kemi.ts). */
+export const meKemi: Me = {
+  id: 'usr_kemi',
+  username: 'kemi',
+  displayName: 'Kemi Adebayo',
+  avatarUrl: null,
+  bio: 'Clothes and accessories, made in Lagos.',
+  phone: '+2348098880000',
+  email: 'kemi@example.com',
+  emailVerified: true,
+  interests: ['fashion'],
+  roles: ['buyer', 'seller'],
+  store: storeBySlug('kemithreads'),
+  createdAt: '2025-12-01T09:00:00Z',
+};
+
 /** F8: a buyer over the refund abuse limit (server-only; the app never shows the limit). */
 export const meNgozi: Me = {
   id: 'usr_ngozi',

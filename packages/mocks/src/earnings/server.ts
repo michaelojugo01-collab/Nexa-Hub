@@ -20,6 +20,8 @@ import type { MockOrderServer } from '../orders/server';
 import { platformFeeKobo, TIP_FEE_LABEL, tipFeeKobo } from '../orders/fees';
 import type { MockPersistence } from '../persistence';
 import { refundOrderFixtures } from '../fixtures/refunds';
+import { KEMI_ACCOUNT, KEMI_USER_ID } from '../fixtures/kemi';
+import { kemiEntries } from '../fixtures/kemi-records';
 import type { MockStoreServer } from '../stores/server';
 import { directoryUsers } from '../admin/directory';
 import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord } from './ledger';
@@ -96,7 +98,7 @@ export type EarningsEvent =
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-type Entry = {
+export type Entry = {
   id: string;
   sellerId: string;
   type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment';
@@ -509,7 +511,7 @@ export class MockEarningsServer {
       entries: {},
       payouts: {},
       accounts: {},
-      tiers: { usr_adaeze: 1 },
+      tiers: { usr_adaeze: 1, usr_kemi: 1 },
       offsetMs: 0,
       payoutsDisabled: false,
       seq: 1,
@@ -714,6 +716,7 @@ export class MockEarningsServer {
       payoutAt += 7 * DAY;
     }
 
+    addKemiHistory(db, start);
     addQueueFixtures(db, start);
     return db;
   }
@@ -725,7 +728,19 @@ export class MockEarningsServer {
       .load()
       .then((json) => {
         if (json) {
-          this.db = { ...this.fresh(), ...(JSON.parse(json) as Partial<Db>) };
+          const fresh = this.fresh();
+          const saved = JSON.parse(json) as Partial<Db>;
+          this.db = { ...fresh, ...saved };
+          // R6: Kemi's history (ids `txn_k…`, `pyt_k…`) comes from the seed when older saved
+          // data has none of it.
+          if (saved.entries && !Object.keys(saved.entries).some(isKemiId)) {
+            this.db.entries = { ...pick(fresh.entries, isKemiId), ...saved.entries };
+            this.db.payouts = { ...pick(fresh.payouts, isKemiId), ...saved.payouts };
+            this.db.accounts = {
+              ...pick(fresh.accounts, (k) => k === KEMI_USER_ID),
+              ...saved.accounts,
+            };
+          }
           this.journal = new Journal();
         }
       })
@@ -2245,5 +2260,66 @@ export class MockEarningsServer {
       payoutId: null,
       note: 'Refunded to the buyer.',
     };
+  }
+}
+
+// ── R6: Kemi Threads (fixtures/kemi.ts) ─────────────────────────────────────
+
+const isKemiId = (id: string) => id.startsWith('txn_k') || id.startsWith('pyt_k');
+
+function pick<T>(record: Record<string, T>, keep: (key: string) => boolean): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([k]) => keep(k)));
+}
+
+/** Kemi's sale and refund entries, bank account and weekly payouts of what was released. */
+function addKemiHistory(db: Db, start: number) {
+  let n = 0;
+  const nextId = () => `txn_k${(n++).toString(36).padStart(4, '0')}`;
+  for (const e of kemiEntries(start, nextId)) db.entries[e.id] = e;
+  db.accounts[KEMI_USER_ID] = {
+    ...KEMI_ACCOUNT,
+    verifiedAt: start - 370 * DAY,
+    payoutsHeldUntil: null,
+    changes: [],
+  };
+  const masked = `•••• ${KEMI_ACCOUNT.accountNumber.slice(-4)}`;
+  let payoutAt = nextPayoutDate(start - 365 * DAY);
+  let k = 0;
+  while (payoutAt < start - 7 * DAY) {
+    const due = Object.values(db.entries).filter(
+      (e) =>
+        e.sellerId === KEMI_USER_ID &&
+        !e.payoutId &&
+        !e.heldUntilConfirmed &&
+        e.availableAt <= payoutAt,
+    );
+    const amount = due.reduce((sum, e) => sum + e.netKobo, 0);
+    if (amount >= MINIMUM_PAYOUT_KOBO) {
+      const id = `pyt_k${(k++).toString(36).padStart(4, '0')}`;
+      const paidAt = payoutAt + 2 * HOUR;
+      db.payouts[id] = {
+        id,
+        sellerId: KEMI_USER_ID,
+        status: 'paid',
+        amountKobo: amount,
+        entryIds: due.map((e) => e.id),
+        scheduledFor: payoutAt,
+        paidAt,
+        reference: `NXP-${id.slice(4).toUpperCase()}-${String(k).padStart(3, '0')}`,
+        bankName: KEMI_ACCOUNT.bankName,
+        accountNumberMasked: masked,
+        reason: null,
+        attempts: 1,
+        createdAt: payoutAt,
+        plan: null,
+        retryAt: null,
+        history: [
+          { at: payoutAt, action: 'created', by: null, note: null },
+          { at: paidAt, action: 'paid', by: null, note: null },
+        ],
+      };
+      for (const e of due) e.payoutId = id;
+    }
+    payoutAt += 7 * DAY;
   }
 }

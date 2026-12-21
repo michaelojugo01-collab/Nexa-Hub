@@ -23,9 +23,9 @@ the app drops flagged metrics while `vendorAnalytics` is off (F11's mechanism). 
   "paid to courier" (the open R5 question of who keeps the courier fee stands).
 - Net sales / net earnings / refunded: the F7 entries of physical orders (net = after the
   fee; earnings = net minus refunds and reversals).
-- Estimated metrics (clicks, conversion per source, add-to-cart, cart and checkout
-  abandonment, the cart funnel, lost sales from stock-outs) carry the Estimated badge and are
-  never added to exact totals.
+- Estimated metrics (clicks, conversion per source, add-to-cart, cart abandonment, the cart
+  funnel, lost sales from stock-outs) carry the Estimated badge and are never added to exact
+  totals. *Checkouts not paid* is a record (R5 checkouts whose 15-minute hold ran out).
 
 **Link tags (owner approved).** `?ref=` stays the referral code (D3, R8). Shared links carry
 `utm_source` (whatsapp, instagram, tiktok, x, qr, copy_link, bio, other; `link` for tracking
@@ -74,7 +74,8 @@ days left, return rate, sell-through, variants) and `/v1/analytics/customers`; `
   R4 stock movements. Days of stock left = stock ÷ average daily units over the last 28 days.
 - Delivery stages: accept = paid → accepted; dispatch = accepted → dispatched; deliver =
   dispatched → delivered; median and slowest 10% (90th percentile). On time = delivered by
-  the end (Lagos) of the quoted ETA's last day (pickup excluded; R5 orders now keep `etaBy`).
+  the end (Lagos) of the quoted ETA's last day, counted from dispatch (pickup excluded; R5
+  orders now keep `etaDaysMax` and `confirmedBy`).
 - Buyer areas: state and LGA of the delivery address only; pickup orders counted apart.
 - Lost sales (estimated) = days sold out in the period × the item's average daily units in
   the 28 days before it sold out × its price.
@@ -85,6 +86,21 @@ F7 entries and R4 stock movements (rebuilt from the seed, not saved), so her R5 
 and F7 Earnings show the same orders. Adaeze is unchanged: before "Add sample orders" she is
 the empty state (physical products, no physical orders). A consistency test recomputes every
 exact metric from the raw records for every range.
+
+**Metrics (step 3).** 34 `px_*` metrics in the F11 catalogue (module R6, flag
+`vendorAnalytics`), by section: Sales (physical) gross, item sales, net earnings, orders,
+units, AOV, items per order, delivery fees, top seller (value + `label`); Products & stock
+stock-outs, low on stock (a snapshot), sell-through, sales missed while sold out
+(estimated); Customers & areas buyers, repeat buyers, repeat rate, top state; Sources &
+links orders from your links, share from your links, link clicks (estimated), click to order
+(estimated); Returns requested, return rate, refunded; Delivery time to dispatch (median),
+on time, failed attempts, confirmed by buyers; Cart add to cart (estimated), carts not
+checked out (estimated), checkouts not paid. Physical Overview default: gross, orders, units,
+AOV, repeat rate, share from links, return rate, on time (only while the flag is on). CSV
+export adds physical columns (estimated ones say so) while the flag is on.
+`packages/mocks/src/__tests__/r6-consistency.test.ts` recomputes every exact metric from the
+R5 records, F7 entries and stored attribution for today, yesterday, 7d, 30d, 90d, 12m, all and
+two custom ranges, checks revenue by source adds up to gross, and checks a live order.
 
 **Out of scope.** A separate dashboard, a map or any new library, real rollups or a backend,
 a short-link domain, multi-touch or cross-device attribution, ad pixels, editing tracking

@@ -35,6 +35,7 @@ import type { MockStoreServer } from '../stores/server';
 import type { MockBundleServer } from '../bundles/server';
 import { fixtureSupporters, tipFixtures } from '../fixtures';
 import { platformFeeKobo, tipFeeKobo } from './fees';
+import { kemiOrderRecords } from '../fixtures/kemi-records';
 
 /**
  * Fake checkout backend (F6), acting like the real server:
@@ -81,7 +82,7 @@ type PaymentRecord = {
   idempotencyKey: string | null;
 };
 
-type OrderRecord = {
+export type OrderRecord = {
   id: string;
   /** R1: absent on orders saved before R1 (= product). */
   type?: OrderType;
@@ -337,6 +338,7 @@ function tipFixtureOrders(now: number) {
     usr_adaeze: 'Adaeze',
     usr_amaka: 'Amaka',
     usr_tunde: 'Tunde',
+    usr_kemi: 'Kemi',
     ...fixtureSupporters,
   };
   tipFixtures.forEach((f, i) => {
@@ -397,11 +399,16 @@ function tipFixtureOrders(now: number) {
 /** True for the F8 fixture orders (tests about fresh purchases leave them out). */
 export const isFixtureOrderId = (id: string) => id.startsWith('ord_fx_');
 
+/** R6: Kemi's generated orders (fixtures/kemi.ts), as fresh copies, by id. */
+function historyOrders(now: number): Record<string, OrderRecord> {
+  return Object.fromEntries(kemiOrderRecords(now).map((o) => [o.id, o]));
+}
+
 function freshDb(now = Date.now()): Db {
   const fixtures = refundFixtureOrders(now);
   const tips = tipFixtureOrders(now);
   return {
-    orders: { ...fixtures.orders, ...tips.orders },
+    orders: { ...historyOrders(now), ...fixtures.orders, ...tips.orders },
     payments: { ...fixtures.payments, ...tips.payments },
     orderKeys: {},
     payKeys: {},
@@ -496,7 +503,14 @@ export class MockOrderServer {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...freshDb(this.now()), ...(JSON.parse(json) as Partial<Db>) };
+        if (!json) return;
+        const saved = JSON.parse(json) as Partial<Db>;
+        // R6: history orders are saved only once changed; the rest come from the seed.
+        this.db = {
+          ...freshDb(this.now()),
+          ...saved,
+          orders: { ...historyOrders(this.now()), ...saved.orders },
+        };
       })
       .catch(() => {
         this.db = freshDb(this.now());

@@ -54,6 +54,7 @@ import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { CourierAdapter, hours, MockExpressCourier } from './courier';
 import type { MockPhysicalServer } from './server';
+import { kemiPhysicalRecords } from '../fixtures/kemi-records';
 
 /**
  * Fake physical orders backend (R5 Part A, proposed; docs/decisions.md 2026-12-21).
@@ -269,7 +270,7 @@ export type OrderRecordR5 = {
   stateBeforeReturn?: 'delivered' | 'confirmed' | null;
   problem?: ProblemRecord | null;
   // R6 (optional: orders saved before R6 lack them).
-  /** The last day of the quoted ETA, in days after payment (null for pickup or no ETA). */
+  /** The last day of the quoted ETA, in days after dispatch (null for pickup or no ETA). */
   etaDaysMax?: number | null;
   /** Who confirmed: the buyer, automatically, or Nexa (admin). */
   confirmedBy?: 'buyer' | 'auto' | 'admin' | null;
@@ -277,8 +278,8 @@ export type OrderRecordR5 = {
   buyerFirstName?: string | null;
 };
 
-/** R6: what analytics reads of a physical order (a copy of the server's record). */
-export type PhysicalOrderFact = OrderRecordR5;
+/** R6: what analytics reads of a physical order (the server's record; read only, never changed). */
+export type PhysicalOrderFact = Readonly<OrderRecordR5>;
 
 type Db = {
   carts: Record<string, CartRecord>;
@@ -299,11 +300,15 @@ type Db = {
   whatsappDown: boolean;
 };
 
-const freshDb = (): Db => ({
+/** R6: Kemi's generated physical orders (fixtures/kemi.ts), by order id. */
+const historyOrders = (now: number): Record<string, OrderRecordR5> =>
+  Object.fromEntries(kemiPhysicalRecords(now).map((o) => [o.orderId, o]));
+
+const freshDb = (now = Date.now()): Db => ({
   carts: {},
   addresses: {},
   quotes: {},
-  orders: {},
+  orders: historyOrders(now),
   keys: {},
   seq: 1,
   numberSeq: 4820,
@@ -380,7 +385,7 @@ const TRACKING_WORDS = {
 } as const;
 
 export class MockPhysicalOrderServer {
-  private db: Db = freshDb();
+  private db: Db;
   private loaded: Promise<void> | null = null;
   private notify: Notify = async () => {};
   private readonly random: () => number;
@@ -389,6 +394,7 @@ export class MockPhysicalOrderServer {
 
   constructor(private readonly options: MockPhysicalOrderServerOptions) {
     this.random = options.random ?? Math.random;
+    this.db = freshDb(options.earnings.now());
     options.auth.onReset(() => this.reset());
     options.products.setWhatsappLookup((slug) => this.storeWhatsappOf(slug));
     options.orders.setPhysicalPolicy({
@@ -427,10 +433,17 @@ export class MockPhysicalOrderServer {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...freshDb(), ...(JSON.parse(json) as Partial<Db>) };
+        if (!json) return;
+        const saved = JSON.parse(json) as Partial<Db>;
+        // R6: history orders missing from older saved data come from the seed.
+        this.db = {
+          ...freshDb(this.options.earnings.now()),
+          ...saved,
+          orders: { ...historyOrders(this.options.earnings.now()), ...saved.orders },
+        };
       })
       .catch(() => {
-        this.db = freshDb();
+        this.db = freshDb(this.options.earnings.now());
       });
     return this.loaded;
   }
@@ -442,7 +455,7 @@ export class MockPhysicalOrderServer {
   }
 
   async reset() {
-    this.db = freshDb();
+    this.db = freshDb(this.now());
     this.couriers.reset();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
@@ -2127,7 +2140,7 @@ export class MockPhysicalOrderServer {
   private async sellerView(o: OrderRecordR5): Promise<SellerOrder> {
     const m = (await this.options.orders.physicalMoney(o.orderId))!;
     const buyer = await this.options.auth.findUserById(o.userId);
-    const first = buyer?.displayName?.split(' ')[0] ?? 'The buyer';
+    const first = buyer?.displayName?.split(' ')[0] ?? o.buyerFirstName ?? 'The buyer';
     // R5-10: the full address and the buyer's phone only after accepting (and while the
     // order is open); before, the first name and area only.
     const accepted = ['accepted', 'dispatched', 'delivered'].includes(o.state);
@@ -2870,9 +2883,7 @@ export class MockPhysicalOrderServer {
   async analyticsRecords(storeSlug: string): Promise<PhysicalOrderFact[]> {
     await this.ensureLoaded();
     await this.tick();
-    return Object.values(this.db.orders)
-      .filter((o) => o.storeSlug === storeSlug)
-      .map((o) => JSON.parse(JSON.stringify(o)) as PhysicalOrderFact);
+    return Object.values(this.db.orders).filter((o) => o.storeSlug === storeSlug);
   }
 
   async devOrders() {

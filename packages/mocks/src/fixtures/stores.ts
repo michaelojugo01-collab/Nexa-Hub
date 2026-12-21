@@ -187,6 +187,22 @@ const seeds: Seed[] = [
     createdAt: '2026-11-25T12:00:00Z',
     visibility: 'private',
   },
+  {
+    // R6: a busy physical vendor (fixtures/kemi.ts), a year of orders for vendor analytics.
+    id: 'str_kemi',
+    slug: 'kemithreads',
+    name: 'Kemi Threads',
+    ownerId: 'usr_kemi',
+    location: 'Surulere, Lagos',
+    verified: true,
+    followerCount: 4210,
+    bio: 'Wrap dresses, adire kaftans and leather slides, made in Lagos.',
+    category: 'fashion',
+    avatar: 'kemi',
+    banner: null,
+    productCount: 6,
+    createdAt: '2025-12-01T10:00:00Z',
+  },
 ];
 
 function toRecord(seed: Seed): StoreRecord {

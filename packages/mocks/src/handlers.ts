@@ -378,6 +378,16 @@ const routes = [
   route('GET', '/v1/analytics/sources', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.sources(authorization, query, flags) : noAnalytics(),
   ),
+  // R6 (proposed): restock list, buyer areas and delivery performance.
+  route('GET', '/v1/analytics/restock', ({ analytics, authorization, flags }) =>
+    analytics ? analytics.restock(authorization, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/areas', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.areas(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/delivery', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.delivery(authorization, query, flags) : noAnalytics(),
+  ),
   route('GET', '/v1/analytics/heatmap', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.heatmap(authorization, query, flags) : noAnalytics(),
   ),

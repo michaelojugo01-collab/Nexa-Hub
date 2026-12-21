@@ -1,4 +1,5 @@
 import { MockAdminServer } from './admin/server';
+import { kemiHistory } from './fixtures/kemi';
 import { MockAnalyticsServer } from './analytics/server';
 import { MockAttributionServer } from './attribution/server';
 import { MockAuthServer } from './auth/server';
@@ -129,6 +130,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     earnings,
     orders,
     persistence: persist('nexa-mock-analytics-v1.json'),
+    flagOn: (flag) => flagOn(flag),
   });
   search.attachSales({ orders, earnings });
   const compliance = new MockComplianceServer({
@@ -252,6 +254,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     flagOn,
   });
   orders.setAttribution((input, storeSlug) => attribution.decide(input, storeSlug, earnings.now()));
+  attribution.setHistory(() => kemiHistory(earnings.now()));
   analytics.setAttribution(attribution);
   analytics.setPhysicalOrders((slug) => physicalOrders.analyticsRecords(slug));
 
