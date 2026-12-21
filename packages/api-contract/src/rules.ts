@@ -201,7 +201,8 @@ export type CatalogueEntry = {
     | 'reviews'
     | 'earnerLevels'
     | 'imports'
-    | 'physicalProducts';
+    | 'physicalProducts'
+    | 'physicalOrders';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
@@ -313,6 +314,27 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     module: 'R4',
     flag: 'physicalProducts',
   },
+  // R5 (proposed): physical orders. New orders and releases for the seller (a new order can't
+  // be turned off in the inbox: it has a deadline); one "order update" event for the buyer
+  // (accepted, declined, dispatched, ready for pickup, delivered, cancelled). WhatsApp is a
+  // separate channel the server adds in Part B for buyers who opted in.
+  physical_order_new: money('sales', 'R5', 'physicalOrders'),
+  physical_accept_reminder: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R5',
+    flag: 'physicalOrders',
+  },
+  physical_funds_released: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R5',
+    flag: 'physicalOrders',
+  },
+  physical_order_update: money('orders', 'R5', 'physicalOrders'),
+  return_requested: money('disputes', 'R5', 'physicalOrders'),
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [

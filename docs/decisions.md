@@ -2,6 +2,77 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
+
+Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and
+start Part A". Built dark behind three flags: `physicalOrders` (cart, checkout, orders,
+vendor inbox), `courierDelivery` (courier quotes and booking, Part B) and
+`whatsappOrderMessages` (opt-in and templates, Part B). All endpoints are **proposed** (tag
+`PhysicalOrders`). Money goes through the existing F6 (pay), F7 (earnings, release) and F8
+(refunds) code; every amount (items, delivery fee, courier quote, total, refund) comes from the
+server, and the app does no money, quote or stock maths.
+
+**Split.** Part A: contract, mock (cart, addresses, quotes for pickup and seller delivery,
+15-minute holds, the state machine, a manual provider, accept-window and auto-confirm timers,
+release in F7, Dev settings), buyer cart → checkout → tracker → "I've received it", vendor
+inbox and actions, notifications, screenshots; then stop for the owner's review. Part B:
+courier adapter (mock provider), tracking events, booking-failure fallback, returns end to
+end, disputes, WhatsApp (opt-in, vendor number with OTP, wa.me, template log), admin, the
+physical trust sheet.
+
+**Proposed endpoints.** Cart `GET/DELETE /v1/cart`, `POST /v1/cart/items`,
+`PATCH/DELETE /v1/cart/items/{lineId}`; addresses `/v1/me/addresses(/{addressId})`;
+`POST /v1/cart/delivery-quotes`; `POST /v1/checkout/physical` (Idempotency-Key); buyer
+`POST /v1/orders/{id}/confirm-received`, `GET/POST /v1/orders/{id}/return`; vendor
+`GET /v1/me/sales/physical?tab`, `/{id}` and `/accept`, `/decline`, `/pack`,
+`/courier-quotes`, `/dispatch`, `/tracking-updates`, `/mark-delivered`, `/confirm-pickup`,
+`/return/{action}`; WhatsApp `GET/PUT /v1/me/order-updates`, `GET/PUT /v1/me/store/whatsapp`,
+`POST /v1/me/store/whatsapp/verify`; admin `/admin/v1/physical-orders(/{id}(/{action}))`,
+`/admin/v1/couriers`, `/admin/v1/whatsapp-messages`. Orders reuse `Order` with
+`type: physical` and `Order.physical` (stage, status line, release, `can` flags, Buyer
+Protection, hold expiry); the vendor sees `SellerOrder` with its own `can` flags.
+
+**State machine** (Part 5 states exactly): pending → paid (server verifies the payment);
+pending stays pending and closes on a failed payment or when the 15-minute hold ends (stock
+released). paid → refunded (declined, or not accepted in time). paid → accepted ("packed" is a
+sub-step) → dispatched (courier, seller delivery or pickup) → delivered (courier event, or the
+seller for their own delivery). Pickup: the 6-digit code makes it delivered and confirmed in
+one step. delivered → confirmed (buyer, or automatically): **money is released only here**.
+confirmed → returned → refunded; dispatched → returned (returned to sender) → refunded;
+dispatched/delivered → disputed → confirmed or refunded (Nexa decides).
+
+**Defaults (not final; the owner can change any):**
+
+- R5-1 Courier delivery auto-confirms 3 days after the delivered event.
+- R5-2 Seller delivery auto-confirms 5 days after the seller marks it delivered.
+- R5-3 The seller has 24 h to accept (reminder at 12 h); then it is cancelled and fully refunded.
+- R5-4 Returns: within 7 days of delivery, only wrong item, damaged, or not as described;
+  the seller pays return delivery; a return after release posts a reversal in F7.
+- R5-5 The delivery fee is refunded too when the seller is at fault.
+- R5-6 Pickup is confirmed with a 6-digit code the buyer shows.
+- R5-7 WhatsApp order updates are off by default; the phone number is prefilled.
+- R5-8 The vendor's WhatsApp number must be verified with an OTP.
+- R5-9 Delivery quotes expire after 15 minutes (`QUOTE_EXPIRED` returns fresh quotes); stock
+  is held only when the order is created (15 minutes, then released).
+- R5-10 Exactly three phone exposures: the seller's number in the wa.me link; the rider's
+  phone shown to the buyer; the buyer's phone and full address shown to the seller after
+  Accept. Chat scans keep forbidding numbers everywhere else.
+- R5-11 R4's in-app "Message the seller" stays, plus WhatsApp; no order-scoped chat (the
+  order timeline with notes, and wa.me).
+- One seller per cart (`CART_DIFFERENT_SELLER` → the app asks to switch); buyers can't cancel
+  after paying; no partial refunds, cash on delivery, campus pickup or labels.
+
+**Couriers.** No real courier API in R5. Candidates for the adapter behind the server:
+Shipbubble, Terminal Africa, Kwikpik (Kwik is out). Part B builds a mock provider only.
+
+**Contract changes to existing types:** `OrderType` gains `physical`; `OrderStatus` gains
+accepted, dispatched, delivered, confirmed, returned; 20 new timeline events (accepted,
+declined, packed, dispatched, delivered, funds released, returns…); `Error.details` gains
+`storeName` and `quotes`; `EarningsTransaction.releaseLabel`; `DeliveryArea.lgas`;
+`PublicPhysical.purchase` and `sellerWhatsapp`; notification target `physical_sale`; five
+notification events (`physical_order_new`, `physical_accept_reminder`,
+`physical_funds_released`, `physical_order_update`, `return_requested`) in the catalogue.
+
 ## 2026-12-21 — R4: physical products (front ends, mock, admin)
 
 Built dark behind `physicalProducts` (app, mock, web, admin; Dev settings → Flag: Physical

@@ -41,6 +41,12 @@ export const defaultFlags = {
   studentMarketplace: false,
   /** Physical products and delivery (R4/R5): their analytics (stock-outs, delivery times). */
   physicalProducts: false,
+  /** Physical orders (R5): cart, checkout with delivery, order tracking, seller order actions. */
+  physicalOrders: false,
+  /** Courier delivery (R5 Part B): courier quotes, booking and tracking. */
+  courierDelivery: false,
+  /** WhatsApp order messages (R5 Part B): the opt-in and the server's template sends. */
+  whatsappOrderMessages: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;

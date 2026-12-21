@@ -651,6 +651,33 @@ export class MockNotificationServer {
           title: 'Back in stock',
           body: `${product} is back. It may go quickly.`,
         };
+      // R5 (proposed): `productTitle` is the order's first item; `detail` the server's sentence
+      // (what happened and the one thing to do).
+      case 'physical_order_new':
+        return {
+          title: 'New order',
+          body: e.detail ?? `${buyer} ordered ${product}. Accept it within 24 hours.`,
+        };
+      case 'physical_accept_reminder':
+        return {
+          title: 'Order waiting for you',
+          body: e.detail ?? `Accept ${buyer}’s order for ${product} soon or it will be cancelled.`,
+        };
+      case 'physical_funds_released':
+        return {
+          title: 'Money released',
+          body: e.detail ?? `${buyer} got ${product}. The money is now available.`,
+        };
+      case 'physical_order_update':
+        return {
+          title: 'Order update',
+          body: e.detail ?? `There’s news about your order for ${product}.`,
+        };
+      case 'return_requested':
+        return {
+          title: 'Return requested',
+          body: e.detail ?? `${buyer} asked to return ${product}. Reply within 48 hours.`,
+        };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
         if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
@@ -1074,6 +1101,31 @@ export class MockNotificationServer {
       back_in_stock: {
         target: { type: 'product', id: 'adaezeprints/leather-slippers-handmade' },
         productTitle: 'Ankara tote bag',
+      },
+      physical_order_new: {
+        target: { type: 'physical_sale', id: 'ord_px_paid' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
+      },
+      physical_accept_reminder: {
+        target: { type: 'physical_sale', id: 'ord_px_paid' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
+      },
+      physical_funds_released: {
+        target: { type: 'physical_sale', id: 'ord_px_confirmed' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
+      },
+      physical_order_update: {
+        target: { type: 'order', id: 'ord_px_dispatched' },
+        productTitle: 'Ankara tote bag',
+        detail: 'Adaeze Prints sent your order. Musa is bringing it.',
+      },
+      return_requested: {
+        target: { type: 'physical_sale', id: 'ord_px_confirmed' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
       },
     };
     return this.publish({ event, userId, ...sample[event] });

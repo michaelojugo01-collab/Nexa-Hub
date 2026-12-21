@@ -272,6 +272,40 @@ export type StockMovementReason = Schemas['StockMovementReason'];
 export type StockAdjustRequest = Schemas['StockAdjustRequest'];
 export type StockAdjustResult = Schemas['StockAdjustResult'];
 export type RestockAlert = Schemas['RestockAlert'];
+// R5 (proposed): physical orders.
+export type Cart = Schemas['Cart'];
+export type CartLine = Schemas['CartLine'];
+export type CartItemAdd = Schemas['CartItemAdd'];
+export type CartItemUpdate = Schemas['CartItemUpdate'];
+export type Address = Schemas['Address'];
+export type AddressInput = Schemas['AddressInput'];
+export type AddressPage = Schemas['AddressPage'];
+export type DeliveryMethod = Schemas['DeliveryMethod'];
+export type DeliveryQuote = Schemas['DeliveryQuote'];
+export type DeliveryQuoteRequest = Schemas['DeliveryQuoteRequest'];
+export type DeliveryQuoteSet = Schemas['DeliveryQuoteSet'];
+export type PhysicalCheckoutRequest = Schemas['PhysicalCheckoutRequest'];
+export type PhysicalOrderLine = Schemas['PhysicalOrderLine'];
+export type PhysicalOrderInfo = Schemas['PhysicalOrderInfo'];
+export type PhysicalStage = Schemas['PhysicalStage'];
+export type Fulfilment = Schemas['Fulfilment'];
+export type ShipmentEvent = Schemas['ShipmentEvent'];
+export type ShipmentEventType = Schemas['ShipmentEventType'];
+export type SellerOrder = Schemas['SellerOrder'];
+export type SellerOrderPage = Schemas['SellerOrderPage'];
+export type SellerOrderTab = Schemas['SellerOrderTab'];
+export type DeclineReason = Schemas['DeclineReason'];
+export type DeclineRequest = Schemas['DeclineRequest'];
+export type DispatchRequest = Schemas['DispatchRequest'];
+export type TrackingUpdateRequest = Schemas['TrackingUpdateRequest'];
+export type MarkDeliveredRequest = Schemas['MarkDeliveredRequest'];
+export type ReturnReason = Schemas['ReturnReason'];
+export type ReturnStatus = Schemas['ReturnStatus'];
+export type ReturnCreate = Schemas['ReturnCreate'];
+export type ReturnAction = Schemas['ReturnAction'];
+export type ReturnInfo = Schemas['ReturnInfo'];
+export type OrderUpdatesSetting = Schemas['OrderUpdatesSetting'];
+export type StoreWhatsapp = Schemas['StoreWhatsapp'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
@@ -1134,10 +1168,8 @@ export function createApiClient(options: ApiClientOptions) {
 
     // R4 physical listings and stock (proposed). Stock, availability and every price are the
     // server's; title and category suggestions come from the server's vision model.
-    listPhysicalCategories: () =>
-      request<PhysicalCategoryPage>('GET', '/v1/physical-categories'),
-    listDeliveryAreas: () =>
-      request<DeliveryAreaPage>('GET', '/v1/delivery-areas'),
+    listPhysicalCategories: () => request<PhysicalCategoryPage>('GET', '/v1/physical-categories'),
+    listDeliveryAreas: () => request<DeliveryAreaPage>('GET', '/v1/delivery-areas'),
     suggestFromPhoto: (productId: string, photoId: string) =>
       request<ListingSuggestion>(
         'POST',
@@ -1177,6 +1209,96 @@ export function createApiClient(options: ApiClientOptions) {
     cancelRestockAlert: (productId: string, variantId?: string) =>
       request<void>('DELETE', `/v1/products/${encodeURIComponent(productId)}/restock-alerts`, {
         query: variantId ? { variantId } : {},
+      }),
+
+    // R5 (proposed): cart (one seller), addresses, delivery quotes, physical orders.
+    getCart: () => request<Cart>('GET', '/v1/cart'),
+    clearCart: () => request<Cart>('DELETE', '/v1/cart'),
+    addCartItem: (body: CartItemAdd) => request<Cart>('POST', '/v1/cart/items', { body }),
+    updateCartItem: (lineId: string, body: CartItemUpdate) =>
+      request<Cart>('PATCH', `/v1/cart/items/${encodeURIComponent(lineId)}`, { body }),
+    removeCartItem: (lineId: string) =>
+      request<Cart>('DELETE', `/v1/cart/items/${encodeURIComponent(lineId)}`),
+    listAddresses: () => request<AddressPage>('GET', '/v1/me/addresses'),
+    createAddress: (body: AddressInput) => request<Address>('POST', '/v1/me/addresses', { body }),
+    updateAddress: (id: string, body: AddressInput) =>
+      request<Address>('PATCH', `/v1/me/addresses/${encodeURIComponent(id)}`, { body }),
+    deleteAddress: (id: string) =>
+      request<void>('DELETE', `/v1/me/addresses/${encodeURIComponent(id)}`),
+    quoteDelivery: (body: DeliveryQuoteRequest) =>
+      request<DeliveryQuoteSet>('POST', '/v1/cart/delivery-quotes', { body }),
+    createPhysicalOrder: (body: PhysicalCheckoutRequest, idempotencyKey: string) =>
+      request<Order>('POST', '/v1/checkout/physical', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    confirmReceived: (orderId: string) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/confirm-received`),
+    getReturn: (orderId: string) =>
+      request<ReturnInfo>('GET', `/v1/orders/${encodeURIComponent(orderId)}/return`),
+    requestReturn: (orderId: string, body: ReturnCreate) =>
+      request<ReturnInfo>('POST', `/v1/orders/${encodeURIComponent(orderId)}/return`, { body }),
+    listPhysicalSales: (query: { tab?: SellerOrderTab; cursor?: string } = {}) =>
+      request<SellerOrderPage>('GET', '/v1/me/sales/physical', { query }),
+    getPhysicalSale: (id: string) =>
+      request<SellerOrder>('GET', `/v1/me/sales/physical/${encodeURIComponent(id)}`),
+    acceptPhysicalSale: (id: string, idempotencyKey?: string) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/accept`, {
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
+    declinePhysicalSale: (id: string, body: DeclineRequest) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/decline`, {
+        body,
+      }),
+    packPhysicalSale: (id: string) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/pack`),
+    quoteCourierForSale: (id: string) =>
+      request<DeliveryQuoteSet>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/courier-quotes`,
+      ),
+    dispatchPhysicalSale: (id: string, body: DispatchRequest, idempotencyKey?: string) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/dispatch`, {
+        body,
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
+    addTrackingUpdate: (id: string, body: TrackingUpdateRequest) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/tracking-updates`,
+        { body },
+      ),
+    markPhysicalSaleDelivered: (id: string, body: MarkDeliveredRequest = {}) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/mark-delivered`,
+        { body },
+      ),
+    confirmPickup: (id: string, code: string) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/confirm-pickup`,
+        { body: { code } },
+      ),
+    actOnReturn: (
+      id: string,
+      action: 'approve' | 'decline' | 'received',
+      body: ReturnAction = {},
+    ) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/return/${action}`,
+        { body },
+      ),
+    getOrderUpdates: () => request<OrderUpdatesSetting>('GET', '/v1/me/order-updates'),
+    setOrderUpdates: (body: OrderUpdatesSetting) =>
+      request<OrderUpdatesSetting>('PUT', '/v1/me/order-updates', { body }),
+    getStoreWhatsapp: () => request<StoreWhatsapp>('GET', '/v1/me/store/whatsapp'),
+    startStoreWhatsapp: (phone: string | null) =>
+      request<StoreWhatsapp>('PUT', '/v1/me/store/whatsapp', { body: { phone } }),
+    verifyStoreWhatsapp: (challengeId: string, code: string) =>
+      request<StoreWhatsapp>('POST', '/v1/me/store/whatsapp/verify', {
+        body: { challengeId, code },
       }),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.

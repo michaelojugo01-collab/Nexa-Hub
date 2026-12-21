@@ -5677,6 +5677,652 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/cart': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's cart (one seller) (proposed)
+     * @description PROPOSED (R5). One cart per buyer, from one seller only. Every amount (unit prices, line
+     *     totals, subtotal) and each line's stock state come from the server; the app adds
+     *     nothing up. Stock is not held in the cart, only when the order is created. A line whose
+     *     stock dropped carries a `warning` and a lower `maxQuantity`; the server never sells
+     *     more than it has.
+     */
+    get: operations['getCart'];
+    put?: never;
+    post?: never;
+    /** Empty the cart (proposed) */
+    delete: operations['clearCart'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/cart/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a product (and variant) to the cart (proposed)
+     * @description PROPOSED (R5). Adding the same product and variant again adds to the quantity. A product
+     *     from another seller is CART_DIFFERENT_SELLER (409, `details.storeName` is the seller in
+     *     the cart): the app asks "Replace your cart?" and sends again with `replace: true`.
+     *     OUT_OF_STOCK when nothing is left; a quantity above what is left is lowered and the line
+     *     carries a `warning`.
+     */
+    post: operations['addCartItem'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/cart/items/{lineId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lineId: components['parameters']['CartLineId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a line (proposed) */
+    delete: operations['removeCartItem'];
+    options?: never;
+    head?: never;
+    /** Change a line's quantity or variant (proposed) */
+    patch: operations['updateCartItem'];
+    trace?: never;
+  };
+  '/v1/me/addresses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's saved addresses (proposed)
+     * @description PROPOSED (R5). The default address first. Nigerian format (state, area/LGA, landmark).
+     */
+    get: operations['listAddresses'];
+    put?: never;
+    /**
+     * Save an address (proposed)
+     * @description PROPOSED (R5). The first address becomes the default. `state` is a slug from
+     *     GET /v1/delivery-areas and `lga` one of that area's `lgas`. The phone is a Nigerian
+     *     number (the rider calls it); it is shown to the seller only after they accept.
+     */
+    post: operations['createAddress'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/addresses/{addressId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        addressId: components['parameters']['AddressId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete an address (proposed) */
+    delete: operations['deleteAddress'];
+    options?: never;
+    head?: never;
+    /** Change an address or make it the default (proposed) */
+    patch: operations['updateAddress'];
+    trace?: never;
+  };
+  '/v1/cart/delivery-quotes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delivery options and prices for the cart and an address (proposed)
+     * @description PROPOSED (R5). The server works out every option for this cart and address: pickup
+     *     (place and hours), the seller's own delivery (the seller's fee for that area) and, with
+     *     `courierDelivery` on, courier options from the courier adapter (price, delivery days and
+     *     `expiresAt`, 15 minutes by default). An option that can't be used comes back with
+     *     `available: false` and the reason (ADDRESS_NOT_SERVICEABLE, DELIVERY_OPTION_UNAVAILABLE).
+     *     `addressId` may be left out for pickup only. Quotes are never worked out by the app.
+     */
+    post: operations['quoteDelivery'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/checkout/physical': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Turn the cart into an order and hold the stock (proposed)
+     * @description PROPOSED (R5). Creates a `physical` order (status `pending`) from the cart and the chosen
+     *     delivery option, and holds the stock until `physical.reservation.expiresAt` (15 minutes).
+     *     Then the normal F6 flow: POST /v1/orders/{id}/pay, the hosted checkout, the status
+     *     screen. If payment fails or the hold ends, the server releases the stock and the order
+     *     stays `pending` and closed (RESERVATION_EXPIRED on pay). The cart is emptied when the
+     *     order is paid, not before.
+     *
+     *     Requires an `Idempotency-Key` (one per checkout attempt). `cartVersion` is the cart the
+     *     buyer saw: STOCK_CHANGED or OUT_OF_STOCK (409) if it moved. QUOTE_EXPIRED (409) carries
+     *     fresh options in `details.quotes`. `whatsappUpdates` saves the buyer's opt-in (R5 Part B,
+     *     `whatsappOrderMessages`).
+     */
+    post: operations['createPhysicalOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/confirm-received': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The buyer says they got the order (proposed)
+     * @description PROPOSED (R5). Only while `physical.can.confirmReceived`. Moves the order to `confirmed`
+     *     and releases the seller's money (F7: the sale becomes available). Sending again is fine.
+     *     Without it, the server confirms by itself on `physical.fulfilment.autoConfirmAt`.
+     */
+    post: operations['confirmReceived'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/return': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The order's return request (proposed)
+     * @description PROPOSED (R5 Part B). 404 when there is none.
+     */
+    get: operations['getReturn'];
+    put?: never;
+    /**
+     * Ask to return the order (proposed)
+     * @description PROPOSED (R5 Part B). Only while `physical.can.requestReturn` (7 days after delivery by
+     *     default; RETURN_WINDOW_CLOSED after). Reasons: wrong item, damaged, not as described.
+     *     Photos are uploaded first through the uploader (`kind: evidence`). The seller approves or
+     *     declines; Nexa decides if the buyer disagrees (F8).
+     */
+    post: operations['requestReturn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's physical orders by tab (proposed)
+     * @description PROPOSED (R5). Tabs: to_accept, to_pack, to_dispatch, in_transit, delivered, returns,
+     *     done. The server puts each order in a tab and counts them (`counts`, for the badges).
+     *     Newest first, except to_accept (soonest deadline first).
+     */
+    get: operations['listPhysicalSales'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One physical order, as the seller sees it (proposed)
+     * @description PROPOSED (R5). The buyer's first name and area always; the full address and phone only
+     *     after the seller accepts (they need them to deliver). `can` says which actions the
+     *     server allows now; the app shows one main action per state.
+     */
+    get: operations['getPhysicalSale'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept the order (proposed)
+     * @description PROPOSED (R5). Within `acceptBy` (24 hours by default); ACCEPT_WINDOW_PASSED after, when the server has already cancelled and refunded it.
+     */
+    post: operations['acceptPhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/decline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline the order (full refund, stock back) (proposed)
+     * @description PROPOSED (R5). The buyer is refunded in full (delivery fee included) through F8 and the stock goes back. The reason is shown to the buyer.
+     */
+    post: operations['declinePhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/pack': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark the order packed (proposed)
+     * @description PROPOSED (R5). A step inside `accepted` (not a state); moves the order to the "To dispatch" tab.
+     */
+    post: operations['packPhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/courier-quotes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Courier prices to book now (proposed)
+     * @description PROPOSED (R5 Part B, `courierDelivery`). When the buyer chose courier delivery, the
+     *     server re-quotes through the adapter if the buyer's quote expired. The seller never pays
+     *     more than the buyer paid for delivery unless the server says so (`sellerPays`).
+     */
+    post: operations['quoteCourierForSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/dispatch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the order (courier, own rider or pickup) (proposed)
+     * @description PROPOSED (R5). `courier` books through the courier adapter and returns a tracking number
+     *     (COURIER_BOOKING_FAILED: the seller can use their own rider instead). `self`: the rider's
+     *     name and phone (shown to the buyer), then manual updates. `pickup`: the buyer gets a
+     *     6-digit code; the seller enters it when the buyer collects.
+     */
+    post: operations['dispatchPhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/tracking-updates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A manual delivery update (own rider) (proposed)
+     * @description PROPOSED (R5). Self-delivery only. Shown on the buyer's tracker.
+     */
+    post: operations['addTrackingUpdate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/mark-delivered': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The seller's rider delivered it (proposed)
+     * @description PROPOSED (R5). Self-delivery only (couriers report delivery themselves). An optional
+     *     photo (uploaded first, `kind: evidence`). Auto-confirm is 5 days later by default, longer
+     *     than for couriers because there is no carrier proof.
+     */
+    post: operations['markPhysicalSaleDelivered'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/confirm-pickup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The buyer collected it (seller enters the buyer's code) (proposed)
+     * @description PROPOSED (R5). Pickup only. The right code means the buyer has the item: the order is
+     *     delivered and confirmed in one step and the money is released. INVALID_PICKUP_CODE
+     *     otherwise (the server limits attempts).
+     */
+    post: operations['confirmPickup'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/return/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+        action: 'approve' | 'decline' | 'received';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve, decline or receive a return (proposed)
+     * @description PROPOSED (R5 Part B). approve: the buyer gets return instructions (the seller pays the
+     *     return delivery by default). decline: a reason; the buyer can ask Nexa (F8). received:
+     *     the seller has the item back; the server refunds through F8 and posts the reversal in
+     *     earnings (the amount comes from the server).
+     */
+    post: operations['actOnReturn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/order-updates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's WhatsApp order updates setting (proposed)
+     * @description PROPOSED (R5 Part B, `whatsappOrderMessages`). Off until the buyer opts in.
+     */
+    get: operations['getOrderUpdates'];
+    /**
+     * Turn WhatsApp order updates on or off (proposed)
+     * @description PROPOSED (R5 Part B). The server sends pre-approved templates (order confirmation,
+     *     payment receipt, dispatch) through the WhatsApp Cloud API; the app never sends any.
+     */
+    put: operations['setOrderUpdates'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/whatsapp': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's WhatsApp number for Chat with seller (proposed) */
+    get: operations['getStoreWhatsapp'];
+    /**
+     * Set the number and send a code to it (proposed)
+     * @description PROPOSED (R5 Part B). The number shows to buyers (in the wa.me link) only once verified
+     *     with the code (decision R5-8). An empty `phone` removes it.
+     */
+    put: operations['startStoreWhatsapp'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/whatsapp/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm the number with the code (proposed) */
+    post: operations['verifyStoreWhatsapp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/physical-orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Physical orders (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.view`. Filters by state and by "needs Nexa" (disputes about non-delivery or wrong items).
+     */
+    get: operations['adminListPhysicalOrders'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/physical-orders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One physical order with its shipment and tracking events (proposed) */
+    get: operations['adminGetPhysicalOrder'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/physical-orders/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'force-confirm' | 'refund';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Force-confirm (release) or refund an order (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.decide`. A reason (10–500) and `expectedVersion`; audited. Refunds go through F8 (full price).
+     */
+    post: operations['adminActOnPhysicalOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/couriers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Courier adapter status (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.view`. The providers behind the adapter, whether each is up, and the last errors.
+     */
+    get: operations['adminCourierStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/whatsapp-messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * WhatsApp template sends (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.view`. Template, masked recipient, order, sent and delivered times, and failures.
+     */
+    get: operations['adminWhatsappLog'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5740,6 +6386,10 @@ export interface components {
         recipients?: number;
         /** @description STOCK_CHANGED (R4, proposed) — the count now. */
         currentStock?: number;
+        /** @description CART_DIFFERENT_SELLER (R5, proposed) — the seller already in the cart. */
+        storeName?: string;
+        /** @description QUOTE_EXPIRED (R5, proposed) — fresh delivery options. */
+        quotes?: components['schemas']['DeliveryQuote'][];
         /** @description BUNDLE_ITEM_* (R1, proposed) — the products that can't go in. */
         productIds?: string[];
       };
@@ -7112,9 +7762,29 @@ export interface components {
      * @description Digital orders (Part 5): pending → paid → fulfilled (entitlement granted) → completed
      *     (after the hold period); refunded and disputed from paid onwards. Fulfilled only after a
      *     verified payment.
+     *
+     *     Physical orders (Part 5, R5 proposed): pending → paid (payment verified) → accepted
+     *     (seller) → dispatched (courier booked, own rider, or ready for pickup) → delivered
+     *     (courier event or the seller's rider) → confirmed (the buyer, or auto-confirm; the money
+     *     is released only here). paid → refunded (seller declines or misses the accept window).
+     *     Pickup: the right code makes it delivered and confirmed in one step. confirmed →
+     *     returned → refunded (a return); dispatched → returned (returned to sender) → refunded.
+     *     dispatched/delivered → disputed (a problem report Nexa decides) → confirmed or refunded.
+     *     A pending order whose payment failed or whose 15-minute hold ended stays pending, closed.
      * @enum {string}
      */
-    OrderStatus: 'pending' | 'paid' | 'fulfilled' | 'completed' | 'refunded' | 'disputed';
+    OrderStatus:
+      | 'pending'
+      | 'paid'
+      | 'fulfilled'
+      | 'completed'
+      | 'refunded'
+      | 'disputed'
+      | 'accepted'
+      | 'dispatched'
+      | 'delivered'
+      | 'confirmed'
+      | 'returned';
     /**
      * @description initiated: checkout opened, nothing paid yet. pending: the provider is waiting for the
      *     money (bank transfer, USSD). successful/failed/cancelled/expired are final.
@@ -7248,6 +7918,8 @@ export interface components {
       timeline: components['schemas']['TimelineEvent'][];
       /** @description F8. The latest refund request or chargeback, or null. */
       dispute: components['schemas']['DisputeRef'] | null;
+      /** @description R5 (proposed). Physical orders only (then `item` is null and `price` is the total). */
+      physical?: components['schemas']['PhysicalOrderInfo'] | null;
     };
     OrderPage: {
       data: components['schemas']['Order'][];
@@ -7305,7 +7977,10 @@ export interface components {
     DisputeListStatus: 'open' | 'escalated' | 'closed';
     /** @enum {string} */
     TimelineActor: 'buyer' | 'seller' | 'admin' | 'system';
-    /** @enum {string} */
+    /**
+     * @description R5 (proposed) added the physical order events from order_accepted on.
+     * @enum {string}
+     */
     TimelineEventType:
       | 'order_placed'
       | 'payment_received'
@@ -7329,7 +8004,27 @@ export interface components {
       | 'closed'
       | 'chargeback_opened'
       | 'chargeback_won'
-      | 'chargeback_lost';
+      | 'chargeback_lost'
+      | 'order_accepted'
+      | 'order_declined'
+      | 'accept_window_missed'
+      | 'packed'
+      | 'dispatched'
+      | 'courier_booked'
+      | 'courier_booking_failed'
+      | 'ready_for_pickup'
+      | 'tracking_update'
+      | 'delivered'
+      | 'picked_up'
+      | 'confirmed_received'
+      | 'auto_confirmed'
+      | 'funds_released'
+      | 'reservation_expired'
+      | 'return_requested'
+      | 'return_approved'
+      | 'return_declined'
+      | 'return_received'
+      | 'returned_to_sender';
     Evidence: {
       id: string;
       /**
@@ -7535,7 +8230,12 @@ export interface components {
       | 'broadcast'
       | 'low_stock'
       | 'out_of_stock'
-      | 'back_in_stock';
+      | 'back_in_stock'
+      | 'physical_order_new'
+      | 'physical_accept_reminder'
+      | 'physical_funds_released'
+      | 'physical_order_update'
+      | 'return_requested';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -7556,14 +8256,17 @@ export interface components {
         | 'channel'
         | 'post'
         | 'inventory'
-        | 'product';
+        | 'product'
+        | 'physical_sale';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
        *     `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
        *     `channel` = store slug, `post` = post id. R4 (proposed): `inventory` = the stock row id
        *     (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
-       *     path `storeSlug/productSlug` (back_in_stock).
+       *     path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
+       *     order id for the seller (new order, reminder, release, return); buyers' physical order
+       *     updates use `order`.
        */
       id: string | null;
     };
@@ -7873,6 +8576,12 @@ export interface components {
       payoutId: string | null;
       /** @description E.g. the reason for an adjustment or reversal. */
       note: string | null;
+      /**
+       * @description R5 (proposed). Physical sales while held (Buyer Protection): the server's words, e.g.
+       *     "Releases when the buyer confirms, or automatically on 24 Dec". `availableAt` is null
+       *     until the buyer confirms or the order auto-confirms.
+       */
+      releaseLabel?: string | null;
     };
     EarningsTransactionPage: {
       data: components['schemas']['EarningsTransaction'][];
@@ -9575,12 +10284,13 @@ export interface components {
       expectedVersion: number;
     };
     /**
-     * @description R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
+     * @description R5 (proposed) added `physical` (a cart from one seller, with delivery; see `physical`).
+     *     R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
      *     R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
      *     (K1: no product). All three use the same checkout, idempotency and status screens.
      * @enum {string}
      */
-    OrderType: 'product' | 'bundle' | 'tip' | 'subscription';
+    OrderType: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical';
     /**
      * @description Public tips can appear in Top Supporters; private ones never do.
      * @enum {string}
@@ -10867,6 +11577,16 @@ export interface components {
       slug: string;
       /** @example Lagos */
       name: string;
+      /**
+       * @description R5 (proposed). The areas / LGAs, for addresses.
+       * @example [
+       *       "Eti-Osa",
+       *       "Ikeja",
+       *       "Surulere",
+       *       "Yaba"
+       *     ]
+       */
+      lgas?: string[];
     };
     DeliveryAreaPage: {
       data: components['schemas']['DeliveryArea'][];
@@ -11007,6 +11727,16 @@ export interface components {
       delivery: components['schemas']['DeliveryOption'][];
       /** @description Signed in only. The buyer already asked to be told when it's back. */
       restockAlert?: boolean;
+      /**
+       * @description R5 (proposed). Present while `physicalOrders` is on: whether Add to cart and Buy now
+       *     show, and why not (own product, sold out, seller paused orders). The server decides.
+       */
+      purchase?: {
+        available: boolean;
+        reason: string | null;
+      } | null;
+      /** @description R5 Part B (proposed). The seller's verified WhatsApp number for the wa.me link. */
+      sellerWhatsapp?: string | null;
     };
     SuggestionRequest: {
       photoId: string;
@@ -11108,6 +11838,493 @@ export interface components {
       movements: (components['schemas']['StockMovement'] & {
         itemId: string;
       })[];
+    };
+    /** @description One product (and variant) in the cart. Every amount is the server's. */
+    CartLine: {
+      id: string;
+      productId: string;
+      variantId: string | null;
+      storeSlug: components['schemas']['Slug'];
+      productSlug: components['schemas']['ProductSlug'];
+      title: string;
+      /** @example M · Rust */
+      variantLabel: string | null;
+      /** Format: uri */
+      imageUrl: string | null;
+      unitPrice: components['schemas']['Money'];
+      quantity: number;
+      /** @description The most the buyer can have now (the server's stock, capped at 10). 0 = sold out. */
+      maxQuantity: number;
+      lineTotal: components['schemas']['Money'];
+      availability: components['schemas']['Availability'];
+      /**
+       * @description The server's words when stock changed (e.g. "Only 2 left, so we changed your quantity to 2.").
+       * @example This size sold out. Remove it to check out.
+       */
+      warning: string | null;
+    };
+    Cart: {
+      /** @description Goes up on every change; sent back at checkout (`cartVersion`). */
+      version: number;
+      /** @description The one seller in the cart, or null when empty. */
+      store: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        /** Format: uri */
+        avatarUrl: string | null;
+      } | null;
+      lines: components['schemas']['CartLine'][];
+      /** @description The items only (delivery comes with the quote). Null when empty. */
+      subtotal: components['schemas']['Money'] | null;
+      /** @description For the cart badge. */
+      itemCount: number;
+      canCheckout: boolean;
+      /** @description Why checkout is blocked now (e.g. a sold-out line), in the server's words. */
+      problem: string | null;
+    };
+    CartItemAdd: {
+      productId: string;
+      /** @description Required when the product has options. */
+      variantId?: string | null;
+      quantity: number;
+      /** @description Empty a cart from another seller first (after the buyer said yes). */
+      replace?: boolean;
+    };
+    CartItemUpdate: {
+      quantity?: number;
+      variantId?: string | null;
+    };
+    Address: {
+      id: string;
+      name: string;
+      /** @description Nigerian number in E.164. The buyer's own; the seller sees it only after accepting. */
+      phone: string;
+      street: string;
+      /** @description A slug from GET /v1/delivery-areas. */
+      state: string;
+      stateName: string;
+      /** @description Area / LGA, one of the area's `lgas`. */
+      lga: string;
+      landmark: string | null;
+      notes: string | null;
+      isDefault: boolean;
+      /** @description The server's one line (e.g. "14 Adeola Odeku Street, Eti-Osa, Lagos"). */
+      readonly summary: string;
+    };
+    AddressInput: {
+      name: string;
+      phone: string;
+      street: string;
+      state: string;
+      lga: string;
+      landmark?: string | null;
+      notes?: string | null;
+      isDefault?: boolean;
+    };
+    AddressPage: {
+      data: components['schemas']['Address'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description pickup (the buyer collects with a code), seller_delivery (the seller's own rider), courier (booked through the courier adapter, `courierDelivery`).
+     * @enum {string}
+     */
+    DeliveryMethod: 'pickup' | 'seller_delivery' | 'courier';
+    DeliveryQuoteRequest: {
+      /** @description Leave out to see pickup only. */
+      addressId?: string | null;
+    };
+    /** @description One delivery option with the server's price. Never worked out by the app. */
+    DeliveryQuote: {
+      id: string;
+      method: components['schemas']['DeliveryMethod'];
+      /** @example Seller delivery in Lagos */
+      label: string;
+      /** @description Null = free. */
+      fee: components['schemas']['Money'] | null;
+      /** @example 1–2 days */
+      etaLabel: string | null;
+      /** @description Courier options only. The provider name is shown; nothing else about it lives in the app. */
+      courier: {
+        /** @example Mock Express */
+        name: string;
+        /** @example Standard */
+        service: string;
+      } | null;
+      pickup: {
+        /** @example Shop 12, Yaba Market, Lagos */
+        location: string;
+        /** @example Weekdays after 4pm, Saturdays 10am–2pm */
+        hours: string;
+      } | null;
+      /**
+       * Format: date-time
+       * @description Courier quotes expire (15 minutes by default); the server re-quotes.
+       */
+      expiresAt: string | null;
+      available: boolean;
+      /** @example ADDRESS_NOT_SERVICEABLE */
+      unavailableCode: string | null;
+      /** @example The seller doesn’t deliver to Rivers. Choose pickup or another address. */
+      unavailableReason: string | null;
+    };
+    DeliveryQuoteSet: {
+      data: components['schemas']['DeliveryQuote'][];
+      nextCursor: string | null;
+      cartVersion: number;
+      address: components['schemas']['Address'] | null;
+    };
+    PhysicalCheckoutRequest: {
+      cartVersion: number;
+      /** @description Required unless the option is pickup. */
+      addressId?: string | null;
+      quoteId: string;
+      whatsappUpdates?: components['schemas']['OrderUpdatesSetting'];
+    };
+    PhysicalOrderLine: {
+      productId: string;
+      variantId: string | null;
+      title: string;
+      variantLabel: string | null;
+      /** Format: uri */
+      imageUrl: string | null;
+      unitPrice: components['schemas']['Money'];
+      quantity: number;
+      lineTotal: components['schemas']['Money'];
+      storeSlug: components['schemas']['Slug'];
+      productSlug: components['schemas']['ProductSlug'];
+    };
+    /** @enum {string} */
+    ShipmentEventType:
+      | 'picked_up'
+      | 'in_transit'
+      | 'out_for_delivery'
+      | 'delivered'
+      | 'failed_attempt'
+      | 'returned_to_sender';
+    ShipmentEvent: {
+      id: string;
+      type: components['schemas']['ShipmentEventType'];
+      /** Format: date-time */
+      at: string;
+      /** @example Out for delivery */
+      label: string;
+      note: string | null;
+      /** @enum {string} */
+      source: 'courier' | 'seller' | 'system';
+    };
+    /**
+     * @description Where the order is in the work (the seller's tabs and the buyer's header). The server decides it from the state.
+     * @enum {string}
+     */
+    PhysicalStage:
+      | 'awaiting_payment'
+      | 'to_accept'
+      | 'to_pack'
+      | 'to_dispatch'
+      | 'in_transit'
+      | 'ready_for_pickup'
+      | 'delivered'
+      | 'done'
+      | 'returns'
+      | 'cancelled';
+    Fulfilment: {
+      method: components['schemas']['DeliveryMethod'];
+      /**
+       * Format: date-time
+       * @description While waiting for the seller (24 hours after payment by default).
+       */
+      acceptBy: string | null;
+      /** Format: date-time */
+      packedAt: string | null;
+      /** Format: date-time */
+      dispatchedAt: string | null;
+      /** Format: date-time */
+      deliveredAt: string | null;
+      /** Format: date-time */
+      confirmedAt: string | null;
+      /**
+       * Format: date-time
+       * @description Set once delivered (3 days after a courier delivery, 5 after the seller's own, by default).
+       */
+      autoConfirmAt: string | null;
+      /** @description Self-delivery. The rider's phone is shown to the buyer (decision R5-10). */
+      rider: {
+        name: string;
+        phone: string;
+      } | null;
+      courier: {
+        name: string;
+        service: string;
+      } | null;
+      trackingNumber: string | null;
+      /** Format: uri */
+      trackingUrl: string | null;
+      /** @example Arrives tomorrow */
+      etaLabel: string | null;
+      /** @description Buyer only, pickup orders once ready. The seller never sees it. */
+      pickupCode: string | null;
+      pickup: {
+        location: string;
+        hours: string;
+      } | null;
+      /**
+       * Format: uri
+       * @description Signed, short-lived. Never cache or log it.
+       */
+      proofPhotoUrl: string | null;
+      events: components['schemas']['ShipmentEvent'][];
+    };
+    /**
+     * @description R5 (proposed). The physical part of an order. Every amount comes from the server
+     *     (`subtotal + deliveryFee = total` is the server's sum, never the app's).
+     */
+    PhysicalOrderInfo: {
+      lines: components['schemas']['PhysicalOrderLine'][];
+      subtotal: components['schemas']['Money'];
+      /** @description Null = free. */
+      deliveryFee: components['schemas']['Money'] | null;
+      total: components['schemas']['Money'];
+      delivery: {
+        method: components['schemas']['DeliveryMethod'];
+        label: string;
+        etaLabel: string | null;
+      };
+      /** @description The buyer's copy of the address (null for pickup). */
+      address: components['schemas']['Address'] | null;
+      /** @description While pending. `released` once the hold ended or payment failed. */
+      reservation: {
+        /** Format: date-time */
+        expiresAt: string;
+        released: boolean;
+      } | null;
+      stage: components['schemas']['PhysicalStage'];
+      /**
+       * @description The server's one sentence for the header.
+       * @example Adaeze Prints is packing your order.
+       */
+      statusLine: string;
+      fulfilment: components['schemas']['Fulfilment'];
+      /** @description Where the seller's money is (Buyer Protection). */
+      release: {
+        /** @enum {string} */
+        state: 'not_paid' | 'held' | 'released' | 'refunded' | 'reversed';
+        /** @example Held until you confirm you got your order. */
+        label: string;
+      };
+      can: {
+        confirmReceived: boolean;
+        requestReturn: boolean;
+        reportProblem: boolean;
+        pay: boolean;
+      };
+      /**
+       * @description The server's Buyer Protection line.
+       * @example Your money is held until you confirm you got your order.
+       */
+      buyerProtection: string;
+      whatsappUpdates: boolean;
+      /** @description The seller's verified WhatsApp number (E.164) for the wa.me link, or null (Part B). */
+      sellerWhatsapp: string | null;
+      /** Format: date-time */
+      returnWindowEndsAt: string | null;
+      return: components['schemas']['ReturnInfo'] | null;
+    };
+    /** @enum {string} */
+    SellerOrderTab:
+      'to_accept' | 'to_pack' | 'to_dispatch' | 'in_transit' | 'delivered' | 'returns' | 'done';
+    /** @enum {string} */
+    DeclineReason: 'out_of_stock' | 'cant_deliver' | 'price_error' | 'other';
+    DeclineRequest: {
+      reason: components['schemas']['DeclineReason'];
+      note?: string | null;
+    };
+    DispatchRequest: {
+      /** @enum {string} */
+      method: 'courier' | 'self' | 'pickup';
+      /** @description courier only. */
+      quoteId?: string;
+      /** @description self only. */
+      rider?: {
+        name: string;
+        phone: string;
+      };
+    };
+    TrackingUpdateRequest: {
+      /** @enum {string} */
+      event: 'picked_up' | 'in_transit' | 'out_for_delivery' | 'failed_attempt';
+      note?: string | null;
+    };
+    MarkDeliveredRequest: {
+      photoUploadId?: string | null;
+    };
+    ConfirmPickupRequest: {
+      code: string;
+    };
+    /** @enum {string} */
+    ReturnReason: 'wrong_item' | 'damaged' | 'not_as_described';
+    /** @enum {string} */
+    ReturnStatus:
+      'requested' | 'approved' | 'declined' | 'escalated' | 'received' | 'refunded' | 'closed';
+    ReturnCreate: {
+      reason: components['schemas']['ReturnReason'];
+      note?: string | null;
+      photoUploadIds: string[];
+    };
+    ReturnAction: {
+      /** @description decline only (shown to the buyer). */
+      reason?: string | null;
+    };
+    ReturnInfo: {
+      id: string;
+      status: components['schemas']['ReturnStatus'];
+      reason: components['schemas']['ReturnReason'];
+      note: string | null;
+      photos: components['schemas']['Evidence'][];
+      /** @description The server's words once approved (where to send it, who pays). */
+      instructions: string | null;
+      declineReason: string | null;
+      refund: components['schemas']['Money'] | null;
+      /** Format: date-time */
+      createdAt: string;
+      timeline: components['schemas']['TimelineEvent'][];
+    };
+    /**
+     * @description R5 (proposed). One physical order as the seller sees it. The buyer's first name and area
+     *     always; the full address and phone only after accepting. `can` is the server's.
+     */
+    SellerOrder: {
+      id: string;
+      /** @example NXH-P-4821 */
+      number: string;
+      status: components['schemas']['OrderStatus'];
+      stage: components['schemas']['PhysicalStage'];
+      buyerFirstName: string;
+      /** @example Eti-Osa, Lagos */
+      buyerArea: string | null;
+      address: components['schemas']['Address'] | null;
+      buyerPhone: string | null;
+      lines: components['schemas']['PhysicalOrderLine'][];
+      subtotal: components['schemas']['Money'];
+      deliveryFee: components['schemas']['Money'] | null;
+      total: components['schemas']['Money'];
+      sellerNet: components['schemas']['Money'];
+      delivery: {
+        method: components['schemas']['DeliveryMethod'];
+        label: string;
+      };
+      fulfilment: components['schemas']['Fulfilment'];
+      release: {
+        /** @enum {string} */
+        state: 'not_paid' | 'held' | 'released' | 'refunded' | 'reversed';
+        /** @example Releases when the buyer confirms, or automatically on 24 Dec. */
+        label: string;
+      };
+      statusLine: string;
+      can: {
+        accept: boolean;
+        decline: boolean;
+        pack: boolean;
+        /** @description The dispatch methods allowed now (empty = none). */
+        dispatch: ('courier' | 'self' | 'pickup')[];
+        addTrackingUpdate: boolean;
+        markDelivered: boolean;
+        confirmPickup: boolean;
+        handleReturn: boolean;
+      };
+      timeline: components['schemas']['TimelineEvent'][];
+      return: components['schemas']['ReturnInfo'] | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      paidAt: string | null;
+    };
+    SellerOrderPage: {
+      data: components['schemas']['SellerOrder'][];
+      nextCursor: string | null;
+      /** @description The server's count per tab (badges). */
+      counts: {
+        [key: string]: number;
+      };
+    };
+    OrderUpdatesSetting: {
+      whatsapp: boolean;
+      /** @description E.164. Prefilled with the account's phone. */
+      phone?: string | null;
+    };
+    StoreWhatsapp: {
+      /** @description Masked (•••• 4567) until verified, then shown in full to the seller. */
+      phone: string | null;
+      verified: boolean;
+      /** @description Set while a code is waiting. */
+      challengeId: string | null;
+    };
+    StoreWhatsappStart: {
+      phone: string | null;
+    };
+    StoreWhatsappVerify: {
+      challengeId: string;
+      code: string;
+    };
+    AdminPhysicalOrder: {
+      id: string;
+      version: number;
+      number: string;
+      status: components['schemas']['OrderStatus'];
+      stage: components['schemas']['PhysicalStage'];
+      buyer: {
+        userId: string;
+        firstName: string | null;
+      };
+      seller: components['schemas']['AdminSellerRef'];
+      total: components['schemas']['Money'];
+      delivery: {
+        method: components['schemas']['DeliveryMethod'];
+        label: string;
+      };
+      fulfilment: components['schemas']['Fulfilment'];
+      timeline: components['schemas']['TimelineEvent'][];
+      return: components['schemas']['ReturnInfo'] | null;
+      needsNexa: boolean;
+    };
+    AdminPhysicalOrderPage: {
+      data: components['schemas']['AdminPhysicalOrder'][];
+      nextCursor: string | null;
+    };
+    AdminCourierStatus: {
+      providers: {
+        /** @example mock */
+        key: string;
+        name: string;
+        active: boolean;
+        up: boolean;
+        lastErrors: {
+          /** Format: date-time */
+          at: string;
+          /** @enum {string} */
+          operation: 'quote' | 'book' | 'track' | 'cancel';
+          message: string;
+        }[];
+      }[];
+    };
+    AdminWhatsappMessage: {
+      id: string;
+      /** @enum {string} */
+      template: 'order_confirmation' | 'payment_receipt' | 'dispatch';
+      /** @description Masked. */
+      to: string;
+      orderId: string;
+      /** Format: date-time */
+      sentAt: string;
+      /** Format: date-time */
+      deliveredAt: string | null;
+      /** @enum {string} */
+      status: 'sent' | 'delivered' | 'failed';
+      error: string | null;
+    };
+    AdminWhatsappMessagePage: {
+      data: components['schemas']['AdminWhatsappMessage'][];
+      nextCursor: string | null;
     };
   };
   responses: {
@@ -11538,8 +12755,52 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description Physical orders are not switched on (R5, proposed, `physicalOrders` off) */
+    PhysicalOrdersOff: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "PHYSICAL_ORDERS_UNAVAILABLE",
+         *       "message": "Buying physical items isn’t available yet."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The cart can't take this (R5, proposed) */
+    CartConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The order couldn't be created as asked (R5, proposed) */
+    PhysicalCheckoutConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The order isn't in a state that allows this (R5, proposed) */
+    PhysicalOrderConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
+    CartLineId: string;
+    AddressId: string;
     ImportId: string;
     AdminCursor: string;
     AdminLimit: number;
@@ -21160,6 +22421,996 @@ export interface operations {
       };
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
+    };
+  };
+  getCart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cart (empty when there is nothing in it) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['PhysicalOrdersOff'];
+    };
+  };
+  clearCart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The empty cart */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  addCartItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "productId": "prd_p02",
+         *       "variantId": "var_p02_m_rust",
+         *       "quantity": 1
+         *     }
+         */
+        'application/json': components['schemas']['CartItemAdd'];
+      };
+    };
+    responses: {
+      /** @description The cart after adding */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['CartConflict'];
+    };
+  };
+  removeCartItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lineId: components['parameters']['CartLineId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cart after removing */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateCartItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lineId: components['parameters']['CartLineId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "quantity": 2
+         *     }
+         */
+        'application/json': components['schemas']['CartItemUpdate'];
+      };
+    };
+    responses: {
+      /** @description The cart after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['CartConflict'];
+    };
+  };
+  listAddresses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All addresses (one page; at most 10) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AddressPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  createAddress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Chidi Nwosu",
+         *       "phone": "+2348055550000",
+         *       "street": "14 Adeola Odeku Street",
+         *       "state": "lagos",
+         *       "lga": "Eti-Osa",
+         *       "landmark": "Opposite the Zenith Bank",
+         *       "notes": "Call when you get to the gate.",
+         *       "isDefault": true
+         *     }
+         */
+        'application/json': components['schemas']['AddressInput'];
+      };
+    };
+    responses: {
+      /** @description The saved address */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Address'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  deleteAddress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        addressId: components['parameters']['AddressId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted (orders keep their own copy of the address) */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateAddress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        addressId: components['parameters']['AddressId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddressInput'];
+      };
+    };
+    responses: {
+      /** @description The address */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Address'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  quoteDelivery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "addressId": "adr_chidi_home"
+         *     }
+         */
+        'application/json': components['schemas']['DeliveryQuoteRequest'];
+      };
+    };
+    responses: {
+      /** @description The options */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryQuoteSet'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['CartConflict'];
+    };
+  };
+  createPhysicalOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "cartVersion": 7,
+         *       "addressId": "adr_chidi_home",
+         *       "quoteId": "dq_seller_lagos_7",
+         *       "whatsappUpdates": {
+         *         "enabled": true,
+         *         "phone": "+2348055550000"
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['PhysicalCheckoutRequest'];
+      };
+    };
+    responses: {
+      /** @description The same order again (repeated Idempotency-Key) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      /** @description The order (pending, stock held) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalCheckoutConflict'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  confirmReceived: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order, confirmed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  getReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The return */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReturnInfo'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  requestReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "damaged",
+         *       "note": "The strap came torn.",
+         *       "photoUploadIds": [
+         *         "upl_91x"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['ReturnCreate'];
+      };
+    };
+    responses: {
+      /** @description The return request */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReturnInfo'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  listPhysicalSales: {
+    parameters: {
+      query?: {
+        tab?: components['schemas']['SellerOrderTab'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page and the counts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrderPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  acceptPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: {
+        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      };
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order, accepted */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  declinePhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "out_of_stock",
+         *       "note": "Sold the last one at my shop this morning."
+         *     }
+         */
+        'application/json': components['schemas']['DeclineRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, refunded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  packPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  quoteCourierForSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The options */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryQuoteSet'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  dispatchPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: {
+        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      };
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DispatchRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, dispatched */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  addTrackingUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "event": "out_for_delivery",
+         *       "note": "Musa is on his way",
+         *       "about 30 minutes.": null
+         *     }
+         */
+        'application/json': components['schemas']['TrackingUpdateRequest'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  markPhysicalSaleDelivered: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['MarkDeliveredRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, delivered */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  confirmPickup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "code": "482913"
+         *     }
+         */
+        'application/json': components['schemas']['ConfirmPickupRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, confirmed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  actOnReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+        action: 'approve' | 'decline' | 'received';
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ReturnAction'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  getOrderUpdates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderUpdatesSetting'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  setOrderUpdates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "whatsapp": true,
+         *       "phone": "+2348055550000"
+         *     }
+         */
+        'application/json': components['schemas']['OrderUpdatesSetting'];
+      };
+    };
+    responses: {
+      /** @description The setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderUpdatesSetting'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getStoreWhatsapp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The number (masked) and whether it is verified */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreWhatsapp'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  startStoreWhatsapp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "phone": "+2348031234567"
+         *     }
+         */
+        'application/json': components['schemas']['StoreWhatsappStart'];
+      };
+    };
+    responses: {
+      /** @description The code was sent */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreWhatsapp'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  verifyStoreWhatsapp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "challengeId": "wch_1",
+         *       "code": "123456"
+         *     }
+         */
+        'application/json': components['schemas']['StoreWhatsappVerify'];
+      };
+    };
+    responses: {
+      /** @description Verified */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreWhatsapp'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  adminListPhysicalOrders: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['OrderStatus'];
+        needsNexa?: boolean;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPhysicalOrderPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetPhysicalOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPhysicalOrder'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminActOnPhysicalOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'force-confirm' | 'refund';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPhysicalOrder'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminCourierStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The providers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCourierStatus'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminWhatsappLog: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminWhatsappMessagePage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
     };
   };
 }

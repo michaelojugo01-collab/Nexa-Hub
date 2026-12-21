@@ -312,6 +312,24 @@ export const FLAG_CATALOGUE: {
     description: 'Physical products and delivery analytics.',
     module: 'R4/R5',
   },
+  {
+    key: 'physicalOrders',
+    name: 'Physical orders',
+    description: 'Cart, checkout with delivery, order tracking and seller order actions.',
+    module: 'R5',
+  },
+  {
+    key: 'courierDelivery',
+    name: 'Courier delivery',
+    description: 'Courier quotes, booking and tracking (own rider and pickup always work).',
+    module: 'R5',
+  },
+  {
+    key: 'whatsappOrderMessages',
+    name: 'WhatsApp order messages',
+    description: 'Buyers opt in; the server sends order confirmation, receipt and dispatch templates.',
+    module: 'R5',
+  },
 ];
 
 export const KILL_SWITCH_CATALOGUE: {

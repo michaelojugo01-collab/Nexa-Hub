@@ -72,6 +72,8 @@ tags:
     description: R3. One-way creator channels, read only for fans; all proposed, behind `broadcast` (needs `memberships`).
   - name: Physical
     description: R4. Physical listings, variants and stock (no ordering or delivery yet, that is R5); all proposed, behind `physicalProducts`.
+  - name: PhysicalOrders
+    description: R5. Cart (one seller), addresses, delivery quotes, physical orders from acceptance to delivery, returns and WhatsApp order updates; all proposed, behind `physicalOrders` (courier parts behind `courierDelivery`, WhatsApp messages behind `whatsappOrderMessages`).
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -9791,6 +9793,951 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  # ── R5: physical orders, delivery and WhatsApp (all proposed, `physicalOrders`) ──────────
+  /v1/cart:
+    get:
+      tags: [PhysicalOrders]
+      operationId: getCart
+      summary: The buyer's cart (one seller) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). One cart per buyer, from one seller only. Every amount (unit prices, line
+        totals, subtotal) and each line's stock state come from the server; the app adds
+        nothing up. Stock is not held in the cart, only when the order is created. A line whose
+        stock dropped carries a `warning` and a lower `maxQuantity`; the server never sells
+        more than it has.
+      responses:
+        '200':
+          description: The cart (empty when there is nothing in it)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+              examples:
+                twoLines:
+                  $ref: '#/components/examples/CartTwoLines'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/PhysicalOrdersOff'
+    delete:
+      tags: [PhysicalOrders]
+      operationId: clearCart
+      summary: Empty the cart (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The empty cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/cart/items:
+    post:
+      tags: [PhysicalOrders]
+      operationId: addCartItem
+      summary: Add a product (and variant) to the cart (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). Adding the same product and variant again adds to the quantity. A product
+        from another seller is CART_DIFFERENT_SELLER (409, `details.storeName` is the seller in
+        the cart): the app asks "Replace your cart?" and sends again with `replace: true`.
+        OUT_OF_STOCK when nothing is left; a quantity above what is left is lowered and the line
+        carries a `warning`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartItemAdd'
+            example: { productId: prd_p02, variantId: var_p02_m_rust, quantity: 1 }
+      responses:
+        '200':
+          description: The cart after adding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CartConflict'
+
+  /v1/cart/items/{lineId}:
+    parameters:
+      - $ref: '#/components/parameters/CartLineId'
+    patch:
+      tags: [PhysicalOrders]
+      operationId: updateCartItem
+      summary: Change a line's quantity or variant (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CartItemUpdate'
+            example: { quantity: 2 }
+      responses:
+        '200':
+          description: The cart after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/CartConflict'
+    delete:
+      tags: [PhysicalOrders]
+      operationId: removeCartItem
+      summary: Remove a line (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The cart after removing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/addresses:
+    get:
+      tags: [PhysicalOrders]
+      operationId: listAddresses
+      summary: The buyer's saved addresses (proposed)
+      x-status: proposed
+      description: PROPOSED (R5). The default address first. Nigerian format (state, area/LGA, landmark).
+      responses:
+        '200':
+          description: All addresses (one page; at most 10)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddressPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    post:
+      tags: [PhysicalOrders]
+      operationId: createAddress
+      summary: Save an address (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). The first address becomes the default. `state` is a slug from
+        GET /v1/delivery-areas and `lga` one of that area's `lgas`. The phone is a Nigerian
+        number (the rider calls it); it is shown to the seller only after they accept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+            example:
+              name: Chidi Nwosu
+              phone: '+2348055550000'
+              street: 14 Adeola Odeku Street
+              state: lagos
+              lga: Eti-Osa
+              landmark: Opposite the Zenith Bank
+              notes: Call when you get to the gate.
+              isDefault: true
+      responses:
+        '201':
+          description: The saved address
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/addresses/{addressId}:
+    parameters:
+      - $ref: '#/components/parameters/AddressId'
+    patch:
+      tags: [PhysicalOrders]
+      operationId: updateAddress
+      summary: Change an address or make it the default (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddressInput'
+      responses:
+        '200':
+          description: The address
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Address'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [PhysicalOrders]
+      operationId: deleteAddress
+      summary: Delete an address (proposed)
+      x-status: proposed
+      responses:
+        '204':
+          description: Deleted (orders keep their own copy of the address)
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/cart/delivery-quotes:
+    post:
+      tags: [PhysicalOrders]
+      operationId: quoteDelivery
+      summary: Delivery options and prices for the cart and an address (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). The server works out every option for this cart and address: pickup
+        (place and hours), the seller's own delivery (the seller's fee for that area) and, with
+        `courierDelivery` on, courier options from the courier adapter (price, delivery days and
+        `expiresAt`, 15 minutes by default). An option that can't be used comes back with
+        `available: false` and the reason (ADDRESS_NOT_SERVICEABLE, DELIVERY_OPTION_UNAVAILABLE).
+        `addressId` may be left out for pickup only. Quotes are never worked out by the app.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryQuoteRequest'
+            example: { addressId: adr_chidi_home }
+      responses:
+        '200':
+          description: The options
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryQuoteSet'
+              examples:
+                lagos:
+                  $ref: '#/components/examples/DeliveryQuotesLagos'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/CartConflict'
+
+  /v1/checkout/physical:
+    post:
+      tags: [PhysicalOrders]
+      operationId: createPhysicalOrder
+      summary: Turn the cart into an order and hold the stock (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). Creates a `physical` order (status `pending`) from the cart and the chosen
+        delivery option, and holds the stock until `physical.reservation.expiresAt` (15 minutes).
+        Then the normal F6 flow: POST /v1/orders/{id}/pay, the hosted checkout, the status
+        screen. If payment fails or the hold ends, the server releases the stock and the order
+        stays `pending` and closed (RESERVATION_EXPIRED on pay). The cart is emptied when the
+        order is paid, not before.
+
+        Requires an `Idempotency-Key` (one per checkout attempt). `cartVersion` is the cart the
+        buyer saw: STOCK_CHANGED or OUT_OF_STOCK (409) if it moved. QUOTE_EXPIRED (409) carries
+        fresh options in `details.quotes`. `whatsappUpdates` saves the buyer's opt-in (R5 Part B,
+        `whatsappOrderMessages`).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhysicalCheckoutRequest'
+            example:
+              cartVersion: 7
+              addressId: adr_chidi_home
+              quoteId: dq_seller_lagos_7
+              whatsappUpdates: { enabled: true, phone: '+2348055550000' }
+      responses:
+        '201':
+          description: The order (pending, stock held)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                held:
+                  $ref: '#/components/examples/PhysicalOrderHeld'
+        '200':
+          description: The same order again (repeated Idempotency-Key)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalCheckoutConflict'
+        '503':
+          $ref: '#/components/responses/CheckoutDisabled'
+
+  /v1/orders/{id}/confirm-received:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: confirmReceived
+      summary: The buyer says they got the order (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). Only while `physical.can.confirmReceived`. Moves the order to `confirmed`
+        and releases the seller's money (F7: the sale becomes available). Sending again is fine.
+        Without it, the server confirms by itself on `physical.fulfilment.autoConfirmAt`.
+      responses:
+        '200':
+          description: The order, confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/orders/{id}/return:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [PhysicalOrders]
+      operationId: getReturn
+      summary: The order's return request (proposed)
+      x-status: proposed
+      description: PROPOSED (R5 Part B). 404 when there is none.
+      responses:
+        '200':
+          description: The return
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnInfo'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [PhysicalOrders]
+      operationId: requestReturn
+      summary: Ask to return the order (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5 Part B). Only while `physical.can.requestReturn` (7 days after delivery by
+        default; RETURN_WINDOW_CLOSED after). Reasons: wrong item, damaged, not as described.
+        Photos are uploaded first through the uploader (`kind: evidence`). The seller approves or
+        declines; Nexa decides if the buyer disagrees (F8).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnCreate'
+            example:
+              reason: damaged
+              note: The strap came torn.
+              photoUploadIds: [upl_91x]
+      responses:
+        '201':
+          description: The return request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnInfo'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical:
+    get:
+      tags: [PhysicalOrders]
+      operationId: listPhysicalSales
+      summary: The seller's physical orders by tab (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). Tabs: to_accept, to_pack, to_dispatch, in_transit, delivered, returns,
+        done. The server puts each order in a tab and counts them (`counts`, for the badges).
+        Newest first, except to_accept (soonest deadline first).
+      parameters:
+        - name: tab
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/SellerOrderTab'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page and the counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrderPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/sales/physical/{id}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [PhysicalOrders]
+      operationId: getPhysicalSale
+      summary: One physical order, as the seller sees it (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). The buyer's first name and area always; the full address and phone only
+        after the seller accepts (they need them to deliver). `can` says which actions the
+        server allows now; the app shows one main action per state.
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+              examples:
+                toAccept:
+                  $ref: '#/components/examples/SellerOrderToAccept'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/sales/physical/{id}/accept:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: acceptPhysicalSale
+      summary: Accept the order (proposed)
+      x-status: proposed
+      description: PROPOSED (R5). Within `acceptBy` (24 hours by default); ACCEPT_WINDOW_PASSED after, when the server has already cancelled and refunded it.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+      responses:
+        '200':
+          description: The order, accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical/{id}/decline:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: declinePhysicalSale
+      summary: Decline the order (full refund, stock back) (proposed)
+      x-status: proposed
+      description: PROPOSED (R5). The buyer is refunded in full (delivery fee included) through F8 and the stock goes back. The reason is shown to the buyer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclineRequest'
+            example: { reason: out_of_stock, note: Sold the last one at my shop this morning. }
+      responses:
+        '200':
+          description: The order, refunded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical/{id}/pack:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: packPhysicalSale
+      summary: Mark the order packed (proposed)
+      x-status: proposed
+      description: PROPOSED (R5). A step inside `accepted` (not a state); moves the order to the "To dispatch" tab.
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical/{id}/courier-quotes:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: quoteCourierForSale
+      summary: Courier prices to book now (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5 Part B, `courierDelivery`). When the buyer chose courier delivery, the
+        server re-quotes through the adapter if the buyer's quote expired. The seller never pays
+        more than the buyer paid for delivery unless the server says so (`sellerPays`).
+      responses:
+        '200':
+          description: The options
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryQuoteSet'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical/{id}/dispatch:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: dispatchPhysicalSale
+      summary: Send the order (courier, own rider or pickup) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). `courier` books through the courier adapter and returns a tracking number
+        (COURIER_BOOKING_FAILED: the seller can use their own rider instead). `self`: the rider's
+        name and phone (shown to the buyer), then manual updates. `pickup`: the buyer gets a
+        6-digit code; the seller enters it when the buyer collects.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispatchRequest'
+            examples:
+              self:
+                value: { method: self, rider: { name: Musa, phone: '+2348021112222' } }
+              pickup:
+                value: { method: pickup }
+              courier:
+                value: { method: courier, quoteId: dq_courier_std_3 }
+      responses:
+        '200':
+          description: The order, dispatched
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical/{id}/tracking-updates:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: addTrackingUpdate
+      summary: A manual delivery update (own rider) (proposed)
+      x-status: proposed
+      description: PROPOSED (R5). Self-delivery only. Shown on the buyer's tracker.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackingUpdateRequest'
+            example: { event: out_for_delivery, note: Musa is on his way, about 30 minutes. }
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical/{id}/mark-delivered:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: markPhysicalSaleDelivered
+      summary: The seller's rider delivered it (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). Self-delivery only (couriers report delivery themselves). An optional
+        photo (uploaded first, `kind: evidence`). Auto-confirm is 5 days later by default, longer
+        than for couriers because there is no carrier proof.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MarkDeliveredRequest'
+      responses:
+        '200':
+          description: The order, delivered
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/sales/physical/{id}/confirm-pickup:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: confirmPickup
+      summary: The buyer collected it (seller enters the buyer's code) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5). Pickup only. The right code means the buyer has the item: the order is
+        delivered and confirmed in one step and the money is released. INVALID_PICKUP_CODE
+        otherwise (the server limits attempts).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPickupRequest'
+            example: { code: '482913' }
+      responses:
+        '200':
+          description: The order, confirmed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/me/sales/physical/{id}/return/{action}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [approve, decline, received]
+    post:
+      tags: [PhysicalOrders]
+      operationId: actOnReturn
+      summary: Approve, decline or receive a return (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5 Part B). approve: the buyer gets return instructions (the seller pays the
+        return delivery by default). decline: a reason; the buyer can ask Nexa (F8). received:
+        the seller has the item back; the server refunds through F8 and posts the reversal in
+        earnings (the amount comes from the server).
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnAction'
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/me/order-updates:
+    get:
+      tags: [PhysicalOrders]
+      operationId: getOrderUpdates
+      summary: The buyer's WhatsApp order updates setting (proposed)
+      x-status: proposed
+      description: PROPOSED (R5 Part B, `whatsappOrderMessages`). Off until the buyer opts in.
+      responses:
+        '200':
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderUpdatesSetting'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    put:
+      tags: [PhysicalOrders]
+      operationId: setOrderUpdates
+      summary: Turn WhatsApp order updates on or off (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5 Part B). The server sends pre-approved templates (order confirmation,
+        payment receipt, dispatch) through the WhatsApp Cloud API; the app never sends any.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderUpdatesSetting'
+            example: { whatsapp: true, phone: '+2348055550000' }
+      responses:
+        '200':
+          description: The setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderUpdatesSetting'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/store/whatsapp:
+    get:
+      tags: [PhysicalOrders]
+      operationId: getStoreWhatsapp
+      summary: The seller's WhatsApp number for Chat with seller (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The number (masked) and whether it is verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreWhatsapp'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    put:
+      tags: [PhysicalOrders]
+      operationId: startStoreWhatsapp
+      summary: Set the number and send a code to it (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5 Part B). The number shows to buyers (in the wa.me link) only once verified
+        with the code (decision R5-8). An empty `phone` removes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreWhatsappStart'
+            example: { phone: '+2348031234567' }
+      responses:
+        '200':
+          description: The code was sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreWhatsapp'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/me/store/whatsapp/verify:
+    post:
+      tags: [PhysicalOrders]
+      operationId: verifyStoreWhatsapp
+      summary: Confirm the number with the code (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreWhatsappVerify'
+            example: { challengeId: wch_1, code: '123456' }
+      responses:
+        '200':
+          description: Verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreWhatsapp'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /admin/v1/physical-orders:
+    get:
+      tags: [Admin]
+      operationId: adminListPhysicalOrders
+      security:
+        - adminBearer: []
+      summary: Physical orders (proposed)
+      x-status: proposed
+      description: PROPOSED (R5 Part B). Permission `disputes.view`. Filters by state and by "needs Nexa" (disputes about non-delivery or wrong items).
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+        - name: needsNexa
+          in: query
+          required: false
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPhysicalOrderPage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/physical-orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetPhysicalOrder
+      security:
+        - adminBearer: []
+      summary: One physical order with its shipment and tracking events (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPhysicalOrder'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/physical-orders/{id}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [force-confirm, refund]
+    post:
+      tags: [Admin]
+      operationId: adminActOnPhysicalOrder
+      security:
+        - adminBearer: []
+      summary: Force-confirm (release) or refund an order (proposed)
+      x-status: proposed
+      description: PROPOSED (R5 Part B). Permission `disputes.decide`. A reason (10–500) and `expectedVersion`; audited. Refunds go through F8 (full price).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPhysicalOrder'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/couriers:
+    get:
+      tags: [Admin]
+      operationId: adminCourierStatus
+      security:
+        - adminBearer: []
+      summary: Courier adapter status (proposed)
+      x-status: proposed
+      description: PROPOSED (R5 Part B). Permission `disputes.view`. The providers behind the adapter, whether each is up, and the last errors.
+      responses:
+        '200':
+          description: The providers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCourierStatus'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/whatsapp-messages:
+    get:
+      tags: [Admin]
+      operationId: adminWhatsappLog
+      security:
+        - adminBearer: []
+      summary: WhatsApp template sends (proposed)
+      x-status: proposed
+      description: PROPOSED (R5 Part B). Permission `disputes.view`. Template, masked recipient, order, sent and delivered times, and failures.
+      parameters:
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminWhatsappMessagePage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
 components:
   securitySchemes:
     adminBearer:
@@ -9891,6 +10838,14 @@ components:
             currentStock:
               type: integer
               description: STOCK_CHANGED (R4, proposed) — the count now.
+            storeName:
+              type: string
+              description: CART_DIFFERENT_SELLER (R5, proposed) — the seller already in the cart.
+            quotes:
+              type: array
+              description: QUOTE_EXPIRED (R5, proposed) — fresh delivery options.
+              items:
+                $ref: '#/components/schemas/DeliveryQuote'
             productIds:
               type: array
               items:
@@ -12539,11 +13494,20 @@ components:
     # ── Checkout (F6) ──────────────────────────────────────────────────────
     OrderStatus:
       type: string
-      enum: [pending, paid, fulfilled, completed, refunded, disputed]
+      enum: [pending, paid, fulfilled, completed, refunded, disputed, accepted, dispatched, delivered, confirmed, returned]
       description: |
         Digital orders (Part 5): pending → paid → fulfilled (entitlement granted) → completed
         (after the hold period); refunded and disputed from paid onwards. Fulfilled only after a
         verified payment.
+
+        Physical orders (Part 5, R5 proposed): pending → paid (payment verified) → accepted
+        (seller) → dispatched (courier booked, own rider, or ready for pickup) → delivered
+        (courier event or the seller's rider) → confirmed (the buyer, or auto-confirm; the money
+        is released only here). paid → refunded (seller declines or misses the accept window).
+        Pickup: the right code makes it delivered and confirmed in one step. confirmed →
+        returned → refunded (a return); dispatched → returned (returned to sender) → refunded.
+        dispatched/delivered → disputed (a problem report Nexa decides) → confirmed or refunded.
+        A pending order whose payment failed or whose 15-minute hold ended stays pending, closed.
 
     PaymentStatus:
       type: string
@@ -12810,6 +13774,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/DisputeRef'
             - type: 'null'
+        physical:
+          description: R5 (proposed). Physical orders only (then `item` is null and `price` is the total).
+          oneOf:
+            - $ref: '#/components/schemas/PhysicalOrderInfo'
+            - type: 'null'
 
     OrderPage:
       type: object
@@ -12919,7 +13888,28 @@ components:
           chargeback_opened,
           chargeback_won,
           chargeback_lost,
+          order_accepted,
+          order_declined,
+          accept_window_missed,
+          packed,
+          dispatched,
+          courier_booked,
+          courier_booking_failed,
+          ready_for_pickup,
+          tracking_update,
+          delivered,
+          picked_up,
+          confirmed_received,
+          auto_confirmed,
+          funds_released,
+          reservation_expired,
+          return_requested,
+          return_approved,
+          return_declined,
+          return_received,
+          returned_to_sender,
         ]
+      description: R5 (proposed) added the physical order events from order_accepted on.
 
     Evidence:
       type: object
@@ -13297,6 +14287,11 @@ components:
         - low_stock
         - out_of_stock
         - back_in_stock
+        - physical_order_new
+        - physical_accept_reminder
+        - physical_funds_released
+        - physical_order_update
+        - return_requested
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -13333,6 +14328,11 @@ components:
         low_stock: { category: sales, channels: [push, in_app], locked: [], module: R4, flag: physicalProducts }
         out_of_stock: { category: sales, channels: [push, in_app], locked: [in_app], module: R4, flag: physicalProducts }
         back_in_stock: { category: updates, channels: [push, in_app], locked: [], module: R4, flag: physicalProducts }
+        physical_order_new: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R5, flag: physicalOrders }
+        physical_accept_reminder: { category: sales, channels: [push, in_app], locked: [in_app], module: R5, flag: physicalOrders }
+        physical_funds_released: { category: sales, channels: [push, in_app], locked: [in_app], module: R5, flag: physicalOrders }
+        physical_order_update: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R5, flag: physicalOrders }
+        return_requested: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: R5, flag: physicalOrders }
 
     NotificationTarget:
       type: object
@@ -13341,7 +14341,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale]
         id:
           type: [string, 'null']
           description: |
@@ -13350,7 +14350,9 @@ components:
             `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
             `channel` = store slug, `post` = post id. R4 (proposed): `inventory` = the stock row id
             (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
-            path `storeSlug/productSlug` (back_in_stock).
+            path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
+            order id for the seller (new order, reminder, release, return); buyers' physical order
+            updates use `order`.
 
     Notification:
       type: object
@@ -13972,6 +14974,12 @@ components:
         note:
           type: [string, 'null']
           description: E.g. the reason for an adjustment or reversal.
+        releaseLabel:
+          type: [string, 'null']
+          description: |
+            R5 (proposed). Physical sales while held (Buyer Protection): the server's words, e.g.
+            "Releases when the buyer confirms, or automatically on 24 Dec". `availableAt` is null
+            until the buyer confirms or the order auto-confirms.
 
     EarningsTransactionPage:
       type: object
@@ -17140,8 +18148,9 @@ components:
     # ── R1: tips, pay-what-you-want and bundles (PROPOSED) ─────────────────
     OrderType:
       type: string
-      enum: [product, bundle, tip, subscription]
+      enum: [product, bundle, tip, subscription, physical]
       description: |
+        R5 (proposed) added `physical` (a cart from one seller, with delivery; see `physical`).
         R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
         R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
         (K1: no product). All three use the same checkout, idempotency and status screens.
@@ -19785,6 +20794,12 @@ components:
         name:
           type: string
           example: Lagos
+        lgas:
+          type: array
+          description: R5 (proposed). The areas / LGAs, for addresses.
+          items:
+            type: string
+          example: [Eti-Osa, Ikeja, Surulere, Yaba]
 
     DeliveryAreaPage:
       type: object
@@ -20097,6 +21112,22 @@ components:
         restockAlert:
           type: boolean
           description: Signed in only. The buyer already asked to be told when it's back.
+        purchase:
+          description: |
+            R5 (proposed). Present while `physicalOrders` is on: whether Add to cart and Buy now
+            show, and why not (own product, sold out, seller paused orders). The server decides.
+          oneOf:
+            - type: object
+              required: [available, reason]
+              properties:
+                available:
+                  type: boolean
+                reason:
+                  type: [string, 'null']
+            - type: 'null'
+        sellerWhatsapp:
+          type: [string, 'null']
+          description: R5 Part B (proposed). The seller's verified WhatsApp number for the wa.me link.
 
     SuggestionRequest:
       type: object
@@ -20303,7 +21334,950 @@ components:
                   itemId:
                     type: string
 
+    # ── R5: physical orders (all proposed, `physicalOrders`) ──────────────────────────────
+    CartLine:
+      type: object
+      description: One product (and variant) in the cart. Every amount is the server's.
+      required:
+        [id, productId, variantId, storeSlug, productSlug, title, variantLabel, imageUrl, unitPrice, quantity, maxQuantity, lineTotal, availability, warning]
+      properties:
+        id:
+          type: string
+        productId:
+          type: string
+        variantId:
+          type: [string, 'null']
+        storeSlug:
+          $ref: '#/components/schemas/Slug'
+        productSlug:
+          $ref: '#/components/schemas/ProductSlug'
+        title:
+          type: string
+        variantLabel:
+          type: [string, 'null']
+          example: M · Rust
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        quantity:
+          type: integer
+          minimum: 1
+        maxQuantity:
+          type: integer
+          minimum: 0
+          description: The most the buyer can have now (the server's stock, capped at 10). 0 = sold out.
+        lineTotal:
+          $ref: '#/components/schemas/Money'
+        availability:
+          $ref: '#/components/schemas/Availability'
+        warning:
+          type: [string, 'null']
+          description: The server's words when stock changed (e.g. "Only 2 left, so we changed your quantity to 2.").
+          example: This size sold out. Remove it to check out.
+
+    Cart:
+      type: object
+      required: [version, store, lines, subtotal, itemCount, canCheckout, problem]
+      properties:
+        version:
+          type: integer
+          description: Goes up on every change; sent back at checkout (`cartVersion`).
+        store:
+          description: The one seller in the cart, or null when empty.
+          oneOf:
+            - type: object
+              required: [slug, name, avatarUrl]
+              properties:
+                slug:
+                  $ref: '#/components/schemas/Slug'
+                name:
+                  type: string
+                avatarUrl:
+                  type: [string, 'null']
+                  format: uri
+            - type: 'null'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartLine'
+        subtotal:
+          description: The items only (delivery comes with the quote). Null when empty.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        itemCount:
+          type: integer
+          description: For the cart badge.
+        canCheckout:
+          type: boolean
+        problem:
+          type: [string, 'null']
+          description: Why checkout is blocked now (e.g. a sold-out line), in the server's words.
+
+    CartItemAdd:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+        variantId:
+          type: [string, 'null']
+          description: Required when the product has options.
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+        replace:
+          type: boolean
+          description: Empty a cart from another seller first (after the buyer said yes).
+
+    CartItemUpdate:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 10
+        variantId:
+          type: [string, 'null']
+
+    Address:
+      type: object
+      required: [id, name, phone, street, state, stateName, lga, landmark, notes, isDefault, summary]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          maxLength: 60
+        phone:
+          type: string
+          description: Nigerian number in E.164. The buyer's own; the seller sees it only after accepting.
+        street:
+          type: string
+          maxLength: 120
+        state:
+          type: string
+          description: A slug from GET /v1/delivery-areas.
+        stateName:
+          type: string
+        lga:
+          type: string
+          description: Area / LGA, one of the area's `lgas`.
+        landmark:
+          type: [string, 'null']
+          maxLength: 80
+        notes:
+          type: [string, 'null']
+          maxLength: 140
+        isDefault:
+          type: boolean
+        summary:
+          type: string
+          readOnly: true
+          description: The server's one line (e.g. "14 Adeola Odeku Street, Eti-Osa, Lagos").
+
+    AddressInput:
+      type: object
+      required: [name, phone, street, state, lga]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 60
+        phone:
+          type: string
+        street:
+          type: string
+          minLength: 3
+          maxLength: 120
+        state:
+          type: string
+        lga:
+          type: string
+        landmark:
+          type: [string, 'null']
+          maxLength: 80
+        notes:
+          type: [string, 'null']
+          maxLength: 140
+        isDefault:
+          type: boolean
+
+    AddressPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/Address'
+        nextCursor:
+          type: [string, 'null']
+
+    DeliveryMethod:
+      type: string
+      enum: [pickup, seller_delivery, courier]
+      description: pickup (the buyer collects with a code), seller_delivery (the seller's own rider), courier (booked through the courier adapter, `courierDelivery`).
+
+    DeliveryQuoteRequest:
+      type: object
+      properties:
+        addressId:
+          type: [string, 'null']
+          description: Leave out to see pickup only.
+
+    DeliveryQuote:
+      type: object
+      description: One delivery option with the server's price. Never worked out by the app.
+      required: [id, method, label, fee, etaLabel, courier, pickup, expiresAt, available, unavailableCode, unavailableReason]
+      properties:
+        id:
+          type: string
+        method:
+          $ref: '#/components/schemas/DeliveryMethod'
+        label:
+          type: string
+          example: Seller delivery in Lagos
+        fee:
+          description: Null = free.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        etaLabel:
+          type: [string, 'null']
+          example: 1–2 days
+        courier:
+          description: Courier options only. The provider name is shown; nothing else about it lives in the app.
+          oneOf:
+            - type: object
+              required: [name, service]
+              properties:
+                name:
+                  type: string
+                  example: Mock Express
+                service:
+                  type: string
+                  example: Standard
+            - type: 'null'
+        pickup:
+          oneOf:
+            - type: object
+              required: [location, hours]
+              properties:
+                location:
+                  type: string
+                  example: Shop 12, Yaba Market, Lagos
+                hours:
+                  type: string
+                  example: Weekdays after 4pm, Saturdays 10am–2pm
+            - type: 'null'
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: Courier quotes expire (15 minutes by default); the server re-quotes.
+        available:
+          type: boolean
+        unavailableCode:
+          type: [string, 'null']
+          example: ADDRESS_NOT_SERVICEABLE
+        unavailableReason:
+          type: [string, 'null']
+          example: The seller doesn’t deliver to Rivers. Choose pickup or another address.
+
+    DeliveryQuoteSet:
+      type: object
+      required: [data, nextCursor, cartVersion, address]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryQuote'
+        nextCursor:
+          type: [string, 'null']
+        cartVersion:
+          type: integer
+        address:
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: 'null'
+
+    PhysicalCheckoutRequest:
+      type: object
+      required: [cartVersion, quoteId]
+      properties:
+        cartVersion:
+          type: integer
+        addressId:
+          type: [string, 'null']
+          description: Required unless the option is pickup.
+        quoteId:
+          type: string
+        whatsappUpdates:
+          $ref: '#/components/schemas/OrderUpdatesSetting'
+
+    PhysicalOrderLine:
+      type: object
+      required: [productId, variantId, title, variantLabel, imageUrl, unitPrice, quantity, lineTotal, storeSlug, productSlug]
+      properties:
+        productId:
+          type: string
+        variantId:
+          type: [string, 'null']
+        title:
+          type: string
+        variantLabel:
+          type: [string, 'null']
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        quantity:
+          type: integer
+        lineTotal:
+          $ref: '#/components/schemas/Money'
+        storeSlug:
+          $ref: '#/components/schemas/Slug'
+        productSlug:
+          $ref: '#/components/schemas/ProductSlug'
+
+    ShipmentEventType:
+      type: string
+      enum: [picked_up, in_transit, out_for_delivery, delivered, failed_attempt, returned_to_sender]
+
+    ShipmentEvent:
+      type: object
+      required: [id, type, at, label, note, source]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/ShipmentEventType'
+        at:
+          type: string
+          format: date-time
+        label:
+          type: string
+          example: Out for delivery
+        note:
+          type: [string, 'null']
+        source:
+          type: string
+          enum: [courier, seller, system]
+
+    PhysicalStage:
+      type: string
+      enum: [awaiting_payment, to_accept, to_pack, to_dispatch, in_transit, ready_for_pickup, delivered, done, returns, cancelled]
+      description: Where the order is in the work (the seller's tabs and the buyer's header). The server decides it from the state.
+
+    Fulfilment:
+      type: object
+      required:
+        [method, acceptBy, packedAt, dispatchedAt, deliveredAt, confirmedAt, autoConfirmAt, rider, courier, trackingNumber, trackingUrl, etaLabel, pickupCode, pickup, proofPhotoUrl, events]
+      properties:
+        method:
+          $ref: '#/components/schemas/DeliveryMethod'
+        acceptBy:
+          type: [string, 'null']
+          format: date-time
+          description: While waiting for the seller (24 hours after payment by default).
+        packedAt:
+          type: [string, 'null']
+          format: date-time
+        dispatchedAt:
+          type: [string, 'null']
+          format: date-time
+        deliveredAt:
+          type: [string, 'null']
+          format: date-time
+        confirmedAt:
+          type: [string, 'null']
+          format: date-time
+        autoConfirmAt:
+          type: [string, 'null']
+          format: date-time
+          description: Set once delivered (3 days after a courier delivery, 5 after the seller's own, by default).
+        rider:
+          description: Self-delivery. The rider's phone is shown to the buyer (decision R5-10).
+          oneOf:
+            - type: object
+              required: [name, phone]
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+            - type: 'null'
+        courier:
+          oneOf:
+            - type: object
+              required: [name, service]
+              properties:
+                name:
+                  type: string
+                service:
+                  type: string
+            - type: 'null'
+        trackingNumber:
+          type: [string, 'null']
+        trackingUrl:
+          type: [string, 'null']
+          format: uri
+        etaLabel:
+          type: [string, 'null']
+          example: Arrives tomorrow
+        pickupCode:
+          type: [string, 'null']
+          description: Buyer only, pickup orders once ready. The seller never sees it.
+        pickup:
+          oneOf:
+            - type: object
+              required: [location, hours]
+              properties:
+                location:
+                  type: string
+                hours:
+                  type: string
+            - type: 'null'
+        proofPhotoUrl:
+          type: [string, 'null']
+          format: uri
+          description: Signed, short-lived. Never cache or log it.
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShipmentEvent'
+
+    PhysicalOrderInfo:
+      type: object
+      description: |
+        R5 (proposed). The physical part of an order. Every amount comes from the server
+        (`subtotal + deliveryFee = total` is the server's sum, never the app's).
+      required:
+        [lines, subtotal, deliveryFee, total, delivery, address, reservation, stage, statusLine, fulfilment, release, can, buyerProtection, whatsappUpdates, sellerWhatsapp, returnWindowEndsAt, return]
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhysicalOrderLine'
+        subtotal:
+          $ref: '#/components/schemas/Money'
+        deliveryFee:
+          description: Null = free.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        total:
+          $ref: '#/components/schemas/Money'
+        delivery:
+          type: object
+          required: [method, label, etaLabel]
+          properties:
+            method:
+              $ref: '#/components/schemas/DeliveryMethod'
+            label:
+              type: string
+            etaLabel:
+              type: [string, 'null']
+        address:
+          description: The buyer's copy of the address (null for pickup).
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: 'null'
+        reservation:
+          description: While pending. `released` once the hold ended or payment failed.
+          oneOf:
+            - type: object
+              required: [expiresAt, released]
+              properties:
+                expiresAt:
+                  type: string
+                  format: date-time
+                released:
+                  type: boolean
+            - type: 'null'
+        stage:
+          $ref: '#/components/schemas/PhysicalStage'
+        statusLine:
+          type: string
+          description: The server's one sentence for the header.
+          example: Adaeze Prints is packing your order.
+        fulfilment:
+          $ref: '#/components/schemas/Fulfilment'
+        release:
+          description: Where the seller's money is (Buyer Protection).
+          type: object
+          required: [state, label]
+          properties:
+            state:
+              type: string
+              enum: [not_paid, held, released, refunded, reversed]
+            label:
+              type: string
+              example: Held until you confirm you got your order.
+        can:
+          type: object
+          required: [confirmReceived, requestReturn, reportProblem, pay]
+          properties:
+            confirmReceived:
+              type: boolean
+            requestReturn:
+              type: boolean
+            reportProblem:
+              type: boolean
+            pay:
+              type: boolean
+        buyerProtection:
+          type: string
+          description: The server's Buyer Protection line.
+          example: Your money is held until you confirm you got your order.
+        whatsappUpdates:
+          type: boolean
+        sellerWhatsapp:
+          type: [string, 'null']
+          description: The seller's verified WhatsApp number (E.164) for the wa.me link, or null (Part B).
+        returnWindowEndsAt:
+          type: [string, 'null']
+          format: date-time
+        return:
+          oneOf:
+            - $ref: '#/components/schemas/ReturnInfo'
+            - type: 'null'
+
+    SellerOrderTab:
+      type: string
+      enum: [to_accept, to_pack, to_dispatch, in_transit, delivered, returns, done]
+
+    DeclineReason:
+      type: string
+      enum: [out_of_stock, cant_deliver, price_error, other]
+
+    DeclineRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          $ref: '#/components/schemas/DeclineReason'
+        note:
+          type: [string, 'null']
+          maxLength: 280
+
+    DispatchRequest:
+      type: object
+      required: [method]
+      properties:
+        method:
+          type: string
+          enum: [courier, self, pickup]
+        quoteId:
+          type: string
+          description: courier only.
+        rider:
+          type: object
+          description: self only.
+          required: [name, phone]
+          properties:
+            name:
+              type: string
+              minLength: 2
+              maxLength: 60
+            phone:
+              type: string
+
+    TrackingUpdateRequest:
+      type: object
+      required: [event]
+      properties:
+        event:
+          type: string
+          enum: [picked_up, in_transit, out_for_delivery, failed_attempt]
+        note:
+          type: [string, 'null']
+          maxLength: 140
+
+    MarkDeliveredRequest:
+      type: object
+      properties:
+        photoUploadId:
+          type: [string, 'null']
+
+    ConfirmPickupRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+
+    ReturnReason:
+      type: string
+      enum: [wrong_item, damaged, not_as_described]
+
+    ReturnStatus:
+      type: string
+      enum: [requested, approved, declined, escalated, received, refunded, closed]
+
+    ReturnCreate:
+      type: object
+      required: [reason, photoUploadIds]
+      properties:
+        reason:
+          $ref: '#/components/schemas/ReturnReason'
+        note:
+          type: [string, 'null']
+          maxLength: 500
+        photoUploadIds:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items:
+            type: string
+
+    ReturnAction:
+      type: object
+      properties:
+        reason:
+          type: [string, 'null']
+          maxLength: 280
+          description: decline only (shown to the buyer).
+
+    ReturnInfo:
+      type: object
+      required: [id, status, reason, note, photos, instructions, declineReason, refund, createdAt, timeline]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/ReturnStatus'
+        reason:
+          $ref: '#/components/schemas/ReturnReason'
+        note:
+          type: [string, 'null']
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+        instructions:
+          type: [string, 'null']
+          description: The server's words once approved (where to send it, who pays).
+        declineReason:
+          type: [string, 'null']
+        refund:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+
+    SellerOrder:
+      type: object
+      description: |
+        R5 (proposed). One physical order as the seller sees it. The buyer's first name and area
+        always; the full address and phone only after accepting. `can` is the server's.
+      required:
+        [id, number, status, stage, buyerFirstName, buyerArea, address, buyerPhone, lines, subtotal, deliveryFee, total, sellerNet, delivery, fulfilment, release, statusLine, can, timeline, return, createdAt, paidAt]
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+          example: NXH-P-4821
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        stage:
+          $ref: '#/components/schemas/PhysicalStage'
+        buyerFirstName:
+          type: string
+        buyerArea:
+          type: [string, 'null']
+          example: Eti-Osa, Lagos
+        address:
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: 'null'
+        buyerPhone:
+          type: [string, 'null']
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhysicalOrderLine'
+        subtotal:
+          $ref: '#/components/schemas/Money'
+        deliveryFee:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        total:
+          $ref: '#/components/schemas/Money'
+        sellerNet:
+          $ref: '#/components/schemas/Money'
+        delivery:
+          type: object
+          required: [method, label]
+          properties:
+            method:
+              $ref: '#/components/schemas/DeliveryMethod'
+            label:
+              type: string
+        fulfilment:
+          $ref: '#/components/schemas/Fulfilment'
+        release:
+          type: object
+          required: [state, label]
+          properties:
+            state:
+              type: string
+              enum: [not_paid, held, released, refunded, reversed]
+            label:
+              type: string
+              example: Releases when the buyer confirms, or automatically on 24 Dec.
+        statusLine:
+          type: string
+        can:
+          type: object
+          required: [accept, decline, pack, dispatch, addTrackingUpdate, markDelivered, confirmPickup, handleReturn]
+          properties:
+            accept:
+              type: boolean
+            decline:
+              type: boolean
+            pack:
+              type: boolean
+            dispatch:
+              type: array
+              description: The dispatch methods allowed now (empty = none).
+              items:
+                type: string
+                enum: [courier, self, pickup]
+            addTrackingUpdate:
+              type: boolean
+            markDelivered:
+              type: boolean
+            confirmPickup:
+              type: boolean
+            handleReturn:
+              type: boolean
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+        return:
+          oneOf:
+            - $ref: '#/components/schemas/ReturnInfo'
+            - type: 'null'
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+
+    SellerOrderPage:
+      type: object
+      required: [data, nextCursor, counts]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerOrder'
+        nextCursor:
+          type: [string, 'null']
+        counts:
+          type: object
+          description: The server's count per tab (badges).
+          additionalProperties:
+            type: integer
+
+    OrderUpdatesSetting:
+      type: object
+      required: [whatsapp]
+      properties:
+        whatsapp:
+          type: boolean
+        phone:
+          type: [string, 'null']
+          description: E.164. Prefilled with the account's phone.
+
+    StoreWhatsapp:
+      type: object
+      required: [phone, verified, challengeId]
+      properties:
+        phone:
+          type: [string, 'null']
+          description: Masked (•••• 4567) until verified, then shown in full to the seller.
+        verified:
+          type: boolean
+        challengeId:
+          type: [string, 'null']
+          description: Set while a code is waiting.
+
+    StoreWhatsappStart:
+      type: object
+      required: [phone]
+      properties:
+        phone:
+          type: [string, 'null']
+
+    StoreWhatsappVerify:
+      type: object
+      required: [challengeId, code]
+      properties:
+        challengeId:
+          type: string
+        code:
+          type: string
+
+    AdminPhysicalOrder:
+      type: object
+      required: [id, version, number, status, stage, buyer, seller, total, delivery, fulfilment, timeline, return, needsNexa]
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        stage:
+          $ref: '#/components/schemas/PhysicalStage'
+        buyer:
+          type: object
+          required: [userId, firstName]
+          properties:
+            userId:
+              type: string
+            firstName:
+              type: [string, 'null']
+        seller:
+          $ref: '#/components/schemas/AdminSellerRef'
+        total:
+          $ref: '#/components/schemas/Money'
+        delivery:
+          type: object
+          required: [method, label]
+          properties:
+            method:
+              $ref: '#/components/schemas/DeliveryMethod'
+            label:
+              type: string
+        fulfilment:
+          $ref: '#/components/schemas/Fulfilment'
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimelineEvent'
+        return:
+          oneOf:
+            - $ref: '#/components/schemas/ReturnInfo'
+            - type: 'null'
+        needsNexa:
+          type: boolean
+
+    AdminPhysicalOrderPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminPhysicalOrder'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminCourierStatus:
+      type: object
+      required: [providers]
+      properties:
+        providers:
+          type: array
+          items:
+            type: object
+            required: [key, name, active, up, lastErrors]
+            properties:
+              key:
+                type: string
+                example: mock
+              name:
+                type: string
+              active:
+                type: boolean
+              up:
+                type: boolean
+              lastErrors:
+                type: array
+                items:
+                  type: object
+                  required: [at, operation, message]
+                  properties:
+                    at:
+                      type: string
+                      format: date-time
+                    operation:
+                      type: string
+                      enum: [quote, book, track, cancel]
+                    message:
+                      type: string
+
+    AdminWhatsappMessage:
+      type: object
+      required: [id, template, to, orderId, sentAt, deliveredAt, status, error]
+      properties:
+        id:
+          type: string
+        template:
+          type: string
+          enum: [order_confirmation, payment_receipt, dispatch]
+        to:
+          type: string
+          description: Masked.
+        orderId:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type: [string, 'null']
+          format: date-time
+        status:
+          type: string
+          enum: [sent, delivered, failed]
+        error:
+          type: [string, 'null']
+
+    AdminWhatsappMessagePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminWhatsappMessage'
+        nextCursor:
+          type: [string, 'null']
+
   parameters:
+    CartLineId:
+      name: lineId
+      in: path
+      required: true
+      schema:
+        type: string
+    AddressId:
+      name: addressId
+      in: path
+      required: true
+      schema:
+        type: string
     ImportId:
       name: id
       in: path
@@ -21134,7 +23108,268 @@ components:
             outOfStock:
               value: { code: OUT_OF_STOCK, message: This just sold out. }
 
+    PhysicalOrdersOff:
+      description: Physical orders are not switched on (R5, proposed, `physicalOrders` off)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: PHYSICAL_ORDERS_UNAVAILABLE, message: Buying physical items isn’t available yet. }
+    CartConflict:
+      description: The cart can't take this (R5, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            differentSeller:
+              value:
+                code: CART_DIFFERENT_SELLER
+                message: Your cart has items from Tolu’s Records. Replace them with this item?
+                details: { storeName: Tolu’s Records }
+            outOfStock:
+              value: { code: OUT_OF_STOCK, message: This just sold out. }
+            stockChanged:
+              value:
+                code: STOCK_CHANGED
+                message: Only 2 left, so we changed your quantity to 2.
+                details: { currentStock: 2 }
+            variantRequired:
+              value: { code: VARIANT_REQUIRED, message: Choose a size and colour first. }
+    PhysicalCheckoutConflict:
+      description: The order couldn't be created as asked (R5, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            quoteExpired:
+              value:
+                code: QUOTE_EXPIRED
+                message: The delivery price changed. Check it and try again.
+                details:
+                  quotes:
+                    - id: dq_courier_std_9
+                      method: courier
+                      label: Courier · Standard
+                      fee: { amountKobo: 310000, currency: NGN }
+                      etaLabel: 2–3 days
+                      courier: { name: Mock Express, service: Standard }
+                      pickup: null
+                      expiresAt: '2026-12-21T10:45:00Z'
+                      available: true
+                      unavailableCode: null
+                      unavailableReason: null
+            notServiceable:
+              value:
+                code: ADDRESS_NOT_SERVICEABLE
+                message: The seller doesn’t deliver to Rivers. Choose pickup or another address.
+            optionUnavailable:
+              value: { code: DELIVERY_OPTION_UNAVAILABLE, message: This delivery option isn’t available any more. }
+            stockChanged:
+              value:
+                code: STOCK_CHANGED
+                message: Your cart changed. Check it and try again.
+            outOfStock:
+              value: { code: OUT_OF_STOCK, message: Adire wrap dress (L · Indigo) sold out. Remove it to check out. }
+            reservationExpired:
+              value:
+                code: RESERVATION_EXPIRED
+                message: We held your items for 15 minutes and the time ran out. Your cart is still here.
+    PhysicalOrderConflict:
+      description: The order isn't in a state that allows this (R5, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notAcceptable:
+              value: { code: ORDER_NOT_ACCEPTABLE, message: This order can’t be accepted now. }
+            acceptWindowPassed:
+              value:
+                code: ACCEPT_WINDOW_PASSED
+                message: The 24 hours to accept have passed. We cancelled the order and refunded the buyer.
+            invalidPickupCode:
+              value: { code: INVALID_PICKUP_CODE, message: That code isn’t right. Ask the buyer to check it in their app. }
+            returnWindowClosed:
+              value: { code: RETURN_WINDOW_CLOSED, message: Returns closed 7 days after delivery. You can still report a problem. }
+            courierBookingFailed:
+              value:
+                code: COURIER_BOOKING_FAILED
+                message: We couldn’t book the courier. Try again, or deliver it with your own rider.
+            reservationExpired:
+              value: { code: RESERVATION_EXPIRED, message: The hold on these items ended. Start again from your cart. }
+
   examples:
+    CartTwoLines:
+      value:
+        version: 7
+        store: { slug: adaezeprints, name: Adaeze Prints, avatarUrl: null }
+        lines:
+          - id: cl_1
+            productId: prd_p01
+            variantId: null
+            storeSlug: adaezeprints
+            productSlug: ankara-tote-bag
+            title: Ankara tote bag
+            variantLabel: null
+            imageUrl: null
+            unitPrice: { amountKobo: 850000, currency: NGN }
+            quantity: 2
+            maxQuantity: 10
+            lineTotal: { amountKobo: 1700000, currency: NGN }
+            availability: { state: in_stock, left: null, label: In stock }
+            warning: null
+          - id: cl_2
+            productId: prd_p02
+            variantId: var_p02_m_rust
+            storeSlug: adaezeprints
+            productSlug: adire-wrap-dress
+            title: Adire wrap dress
+            variantLabel: M · Rust
+            imageUrl: null
+            unitPrice: { amountKobo: 1800000, currency: NGN }
+            quantity: 2
+            maxQuantity: 2
+            lineTotal: { amountKobo: 3600000, currency: NGN }
+            availability: { state: low_stock, left: 2, label: Only 2 left }
+            warning: Only 2 left, so we changed your quantity to 2.
+        subtotal: { amountKobo: 5300000, currency: NGN }
+        itemCount: 4
+        canCheckout: true
+        problem: null
+    DeliveryQuotesLagos:
+      value:
+        cartVersion: 7
+        nextCursor: null
+        address: null
+        data:
+          - id: dq_pickup_7
+            method: pickup
+            label: Pickup in Yaba
+            fee: null
+            etaLabel: Ready in 1 day
+            courier: null
+            pickup: { location: Shop 12, Yaba Market, Lagos, hours: Weekdays after 4pm }
+            expiresAt: null
+            available: true
+            unavailableCode: null
+            unavailableReason: null
+          - id: dq_seller_lagos_7
+            method: seller_delivery
+            label: Seller delivery in Lagos
+            fee: { amountKobo: 250000, currency: NGN }
+            etaLabel: 1–2 days
+            courier: null
+            pickup: null
+            expiresAt: null
+            available: true
+            unavailableCode: null
+            unavailableReason: null
+          - id: dq_courier_std_7
+            method: courier
+            label: Courier · Standard
+            fee: { amountKobo: 290000, currency: NGN }
+            etaLabel: 2–3 days
+            courier: { name: Mock Express, service: Standard }
+            pickup: null
+            expiresAt: '2026-12-21T10:30:00Z'
+            available: true
+            unavailableCode: null
+            unavailableReason: null
+    PhysicalOrderHeld:
+      value:
+        id: ord_p_4821
+        type: physical
+        status: pending
+        item: null
+        tip: null
+        bundle: null
+        price: { amountKobo: 5550000, currency: NGN }
+        fee: { amountKobo: 278500, currency: NGN }
+        sellerNet: { amountKobo: 5271500, currency: NGN }
+        payment: null
+        entitlementId: null
+        receipt: null
+        createdAt: '2026-12-21T10:15:00Z'
+        paidAt: null
+        fulfilledAt: null
+        timeline: []
+        dispute: null
+        physical:
+          lines: []
+          subtotal: { amountKobo: 5300000, currency: NGN }
+          deliveryFee: { amountKobo: 250000, currency: NGN }
+          total: { amountKobo: 5550000, currency: NGN }
+          delivery: { method: seller_delivery, label: Seller delivery in Lagos, etaLabel: 1–2 days }
+          address: null
+          reservation: { expiresAt: '2026-12-21T10:30:00Z', released: false }
+          stage: awaiting_payment
+          statusLine: We’re holding your items for 15 minutes while you pay.
+          fulfilment:
+            method: seller_delivery
+            acceptBy: null
+            packedAt: null
+            dispatchedAt: null
+            deliveredAt: null
+            confirmedAt: null
+            autoConfirmAt: null
+            rider: null
+            courier: null
+            trackingNumber: null
+            trackingUrl: null
+            etaLabel: null
+            pickupCode: null
+            pickup: null
+            proofPhotoUrl: null
+            events: []
+          release: { state: not_paid, label: Not paid yet. }
+          can: { confirmReceived: false, requestReturn: false, reportProblem: false, pay: true }
+          buyerProtection: Your money is held until you confirm you got your order.
+          whatsappUpdates: false
+          sellerWhatsapp: null
+          returnWindowEndsAt: null
+          return: null
+    SellerOrderToAccept:
+      value:
+        id: ord_p_4821
+        number: NXH-P-4821
+        status: paid
+        stage: to_accept
+        buyerFirstName: Chidi
+        buyerArea: Eti-Osa, Lagos
+        address: null
+        buyerPhone: null
+        lines: []
+        subtotal: { amountKobo: 5300000, currency: NGN }
+        deliveryFee: { amountKobo: 250000, currency: NGN }
+        total: { amountKobo: 5550000, currency: NGN }
+        sellerNet: { amountKobo: 5271500, currency: NGN }
+        delivery: { method: seller_delivery, label: Seller delivery in Lagos }
+        fulfilment:
+          method: seller_delivery
+          acceptBy: '2026-12-22T10:20:00Z'
+          packedAt: null
+          dispatchedAt: null
+          deliveredAt: null
+          confirmedAt: null
+          autoConfirmAt: null
+          rider: null
+          courier: null
+          trackingNumber: null
+          trackingUrl: null
+          etaLabel: null
+          pickupCode: null
+          pickup: null
+          proofPhotoUrl: null
+          events: []
+        release: { state: held, label: Releases when the buyer confirms they got it. }
+        statusLine: Accept by 10:20 tomorrow or the order is cancelled and refunded.
+        can: { accept: true, decline: true, pack: false, dispatch: [], addTrackingUpdate: false, markDelivered: false, confirmPickup: false, handleReturn: false }
+        timeline: []
+        return: null
+        createdAt: '2026-12-21T10:15:00Z'
+        paidAt: '2026-12-21T10:20:00Z'
     SubscriptionPastDue:
       value:
         id: sub_002
