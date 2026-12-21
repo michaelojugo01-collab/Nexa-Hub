@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Availability, Product, PublicVariant } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -9,9 +10,11 @@ import { StartChatButton } from '@/features/chat/StartChatButton';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
+import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
 import { PhotoGallery } from './PhotoGallery';
+import { ReportListingSheet } from './ReportListingSheet';
 import { useRestockAlert } from './use-physical';
 
 const words = copy.buyer;
@@ -59,6 +62,8 @@ export function PhysicalBuyerView({
 }) {
   const physical = product.physical!;
   const [chosen, setChosen] = useState<Record<string, string>>({});
+  const [reporting, setReporting] = useState(false);
+  const { colors } = useTheme();
   const alert = useRestockAlert(product.id, storeSlug, productSlug);
   const own = !!product.viewer?.isOwnProduct;
   const path = `/product/${storeSlug}/${productSlug}`;
@@ -214,8 +219,28 @@ export function PhysicalBuyerView({
               {product.storeInfo.name}
             </Text>
           </Pressable>
+
+          {!own ? (
+            <Button
+              label={copy.report.open}
+              variant="ghost"
+              size="sm"
+              icon={<Ionicons name="flag-outline" size={16} color={colors.textMuted} />}
+              onPress={() => (signedIn ? setReporting(true) : promptSignUp('report', path))}
+              className="self-start"
+              testID={`${testID}-report`}
+            />
+          ) : null}
         </View>
       </ScrollView>
+      {signedIn && !own ? (
+        <ReportListingSheet
+          visible={reporting}
+          onClose={() => setReporting(false)}
+          productId={product.id}
+          testID={`${testID}-report-sheet`}
+        />
+      ) : null}
 
       <BottomBar safeBottom className="flex-row items-center gap-4" testID={`${testID}-bar`}>
         {price ? (

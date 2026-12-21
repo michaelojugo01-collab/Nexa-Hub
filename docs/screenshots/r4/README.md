@@ -164,3 +164,16 @@ for one pairing, Notify me, Only N left), 28 (web) and 32–36 (admin Remove and
 **36-admin-seller-strikes.png** — The seller's page: Activity → Strikes 1.
 
 ![The seller's page: Activity → Strikes 1.](36-admin-seller-strikes.png)
+
+**37-buyer-report-button.png** — "Report this listing" under the store card (not shown on your own listing).
+
+![Report this listing under the store card.](37-buyer-report-button.png)
+
+**38-buyer-report-sheet.png** — The report sheet: five reasons, an optional note, Send report.
+
+![The report sheet with Fake or counterfeit chosen and a note.](38-buyer-report-sheet.png)
+![The report sheet (dark).](38-buyer-report-sheet-dark.png)
+
+**39-buyer-report-sent.png** — Sent: "Our team will look at this listing." It reaches admin Reports (31–36).
+
+![Report sent.](39-buyer-report-sent.png)

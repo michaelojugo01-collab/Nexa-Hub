@@ -200,7 +200,7 @@ from my photo, details, delivery with her usual options, publish); open "Adire w
 Sizes and colours; Store → Inventory (All / Low / Out) → an item → Change stock. As **Chidi**
 (`0805 555 0000`): `/store/adaezeprints` shows From prices and stock badges; the wrap dress
 (choose L · Indigo: sold out), the slippers (sold out: Notify me when back), the fabric (Only 2
-left); search "adire" → Filters → Physical items, In stock only, Delivers to. The web page:
+left), and "Report this listing" under the store card; search "adire" → Filters → Physical items, In stock only, Delivers to. The web page:
 `USE_MOCKS=true MOCK_FLAGS=physicalProducts pnpm --filter @nexa/web dev` →
 `/adaezeprints/adire-wrap-dress`. Admin (moderator `kemi@nexahub.ng`, with the flag on in
 Feature flags): a Counterfeit report → Remove and strike; the seller's page shows Strikes.

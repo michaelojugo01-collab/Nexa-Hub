@@ -30,14 +30,17 @@ items). Steps 2–8 of the approved plan; screenshots `docs/screenshots/r4/`, li
 - **Web**: the product page shows photos, availability, options and delivery, and asks
   buyers to message the seller in the app; JSON-LD offers say InStock / LimitedAvailability /
   OutOfStock.
+- **Report this listing** (owner, 2026-12-21: "Yes, add Report this listing"): a quiet button
+  under the store card on a physical product page (the page has no ⋯ menu), hidden on your
+  own listing; guests get the new sign-up reason `report`. The sheet sends `POST /v1/reports`
+  with the product id and one of: fake or counterfeit, photos copied, looks like a scam, not
+  allowed or offensive, something else (optional note). No new endpoint.
 - **Admin**: reports for `counterfeit` and `copied_photos` offer Remove and strike (moderators;
   the listing goes back to unpublished with a note, the seller gets a strike, shown on the
   user page); the report shows the product's stock read only (moderation or reports view;
   finance cannot).
 - **Owed / open:** the listing time on a real mid-range Android (estimate 45–75 s on the fast
-  path); buyers have **no Report button on a physical product page** yet (the reasons exist on
-  the server and in admin; the app's report sheet is for Library items, which physical items
-  don't have): add "Report this listing" to the product ⋯? What strikes lead to (warning,
+  path). What strikes lead to (warning,
   suspension) is still the server's rule to decide. The mock suggestion is canned (it can
   suggest "Human hair wig" for a tote bag): the real vision model is server work.
 

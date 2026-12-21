@@ -71,8 +71,7 @@ post and broadcast reports) built dark** too (`docs/decisions.md` 2026-12-20, sc
 products: listing, sizes and colours, inventory, buyer view, search/Home/web, admin Remove and
 strike) built dark** behind `physicalProducts` (`docs/decisions.md` 2026-12-20 and 2026-12-21,
 screenshots `docs/screenshots/r4/`, listing time `docs/r4-listing-timing.md`); **awaiting the
-owner's review**; owed: timing on a real mid-range Android, a Report button for physical
-listings. R5 (orders, WhatsApp, delivery) gets its own `physicalOrders` flag.
+owner's review**; owed: timing on a real mid-range Android. R5 (orders, WhatsApp, delivery) gets its own `physicalOrders` flag.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

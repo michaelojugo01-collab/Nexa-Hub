@@ -12,6 +12,7 @@ const icons = {
   buy: 'bag-outline',
   follow: 'heart-outline',
   restock: 'notifications-outline',
+  report: 'flag-outline',
 } as const;
 
 /** A tab that needs an account, seen while looking around: what it is and one way in. */

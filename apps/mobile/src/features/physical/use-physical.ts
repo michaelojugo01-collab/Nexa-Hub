@@ -1,4 +1,5 @@
 import type {
+  ReportReason,
   DeliverySettings,
   OwnProduct,
   ProductUpdate,
@@ -141,4 +142,12 @@ export function useRestockAlert(productId: string, store: string, slug: string) 
     onSuccess: refresh,
   });
   return { ask, cancel };
+}
+
+/** POST /v1/reports for a listing (R4): the buyer has nothing in the Library to report from. */
+export function useReportListing(productId: string) {
+  return useMutation({
+    mutationFn: (body: { reason: ReportReason; detail?: string }) =>
+      api.createReport({ productId, reason: body.reason, detail: body.detail }),
+  });
 }

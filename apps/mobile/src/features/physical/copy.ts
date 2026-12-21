@@ -1,4 +1,9 @@
-import type { DeliveryOptionKind, SizeClass, StockMovementReason } from '@nexa/api-contract';
+import type {
+  DeliveryOptionKind,
+  ReportReason,
+  SizeClass,
+  StockMovementReason,
+} from '@nexa/api-contract';
 
 /**
  * R4 physical products: every word in one place (propose changes to the owner as a list).
@@ -206,6 +211,23 @@ export const copy = {
       'Ordering physical items in the app comes in a later update. Message the seller to buy it.',
     message: 'Message the seller',
     from: 'From',
+  },
+  report: {
+    open: 'Report this listing',
+    title: 'Report this listing',
+    sentTitle: 'Thanks for telling us',
+    sent: 'Our team will look at this listing.',
+    detail: 'Anything else? (optional)',
+    detailHint: 'For example: the same photos are on another shop',
+    send: 'Send report',
+    done: 'Done',
+    reasons: [
+      { key: 'counterfeit', label: 'Fake or counterfeit' },
+      { key: 'copied_photos', label: 'Photos copied from someone else' },
+      { key: 'scam', label: 'Looks like a scam' },
+      { key: 'offensive', label: 'Not allowed on Nexa or offensive' },
+      { key: 'other', label: 'Something else' },
+    ] satisfies { key: ReportReason; label: string }[],
   },
   reasons: {
     restock: 'New stock',
