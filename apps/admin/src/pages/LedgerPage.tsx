@@ -55,6 +55,7 @@ const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   tip: 'Tip',
   subscription: 'Membership payment',
   physical: 'Physical order',
+  service: 'Service order',
 };
 
 /** The accounts' names (the server's), for lines that only carry the key. */

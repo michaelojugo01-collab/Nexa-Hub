@@ -89,6 +89,7 @@ export const copy = {
     available: 'Available',
     paid: 'Paid',
     on_hold: 'On hold',
+    in_escrow: 'In escrow',
   } satisfies Record<EarningsStatus, string>,
   row: {
     from: (buyer: string) => `from ${buyer}`,

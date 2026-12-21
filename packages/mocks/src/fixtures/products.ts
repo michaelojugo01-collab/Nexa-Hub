@@ -574,6 +574,8 @@ const sampleFile: Record<ContentMode, { name: string; type: string; size: number
   LINK: { name: '', type: '', size: 0 },
   // R4: physical items have no file.
   PHYSICAL: { name: '', type: '', size: 0 },
+  // R9: services are delivered per order, not as a product file.
+  SERVICE: { name: '', type: '', size: 0 },
 };
 
 /** Public sample media for preview clips in mock mode. */

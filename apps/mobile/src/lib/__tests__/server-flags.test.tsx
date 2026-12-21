@@ -13,11 +13,11 @@ describe('feature flags from the server (F12)', () => {
   });
 
   it('server values win over defaults; Dev overrides win over both; unknown keys ignored', () => {
-    expect(readFlag('servicesTab')).toBe(false);
-    useServerFlags.getState().setValues({ servicesTab: true, somethingNew: true });
-    expect(readFlag('servicesTab')).toBe(true);
-    expect(useServerFlags.getState().values).toEqual({ servicesTab: true });
-    useFlagOverrides.getState().setOverride('servicesTab', false);
-    expect(readFlag('servicesTab')).toBe(false);
+    expect(readFlag('services')).toBe(false);
+    useServerFlags.getState().setValues({ services: true, somethingNew: true });
+    expect(readFlag('services')).toBe(true);
+    expect(useServerFlags.getState().values).toEqual({ services: true });
+    useFlagOverrides.getState().setOverride('services', false);
+    expect(readFlag('services')).toBe(false);
   });
 });

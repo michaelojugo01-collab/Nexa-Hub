@@ -23,6 +23,12 @@ export const modeWords: Record<ContentMode, { short: string; buyer: string; you:
     buyer: 'Buyers get your link after they pay.',
     you: 'You get the link right after you pay.',
   },
+  // R9 (services): work done to the buyer's brief, held in escrow until approved.
+  SERVICE: {
+    short: 'Service',
+    buyer: 'You do the work and deliver it in the order.',
+    you: 'The seller does the work and delivers it in your order.',
+  },
   // R4 (physical products): the seller sends the item; delivery itself comes with R5.
   PHYSICAL: {
     short: 'Physical',

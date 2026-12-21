@@ -36,7 +36,7 @@ import SmsRetriever from '../../../modules/sms-retriever';
 export function DevSettingsScreen() {
   const control = useMockControl();
   const user = useAuthStore((s) => s.user);
-  const servicesTab = useFeatureFlag('servicesTab');
+  const services = useFeatureFlag('services');
   const physicalProducts = useFeatureFlag('physicalProducts');
   const timings = useTimingStore((s) => s.results);
   const [simulateId, setSimulateId] = useState('prd_006');
@@ -219,8 +219,8 @@ export function DevSettingsScreen() {
           <Toggle
             title="Flag: Services tab"
             subtitle="Services tab on store pages and in the library (R9, off by default)"
-            value={servicesTab}
-            onChange={(v) => setFlag('servicesTab', v)}
+            value={services}
+            onChange={(v) => setFlag('services', v)}
             testID="dev-flag-services"
           />
           <Toggle

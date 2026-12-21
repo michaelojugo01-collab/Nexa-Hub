@@ -278,7 +278,7 @@ describe('F11 analytics mock', () => {
         'tips',
         'referrals',
         'physicalProducts',
-        'servicesTab',
+        'services',
       ]),
     );
   });

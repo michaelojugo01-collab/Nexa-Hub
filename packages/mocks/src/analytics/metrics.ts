@@ -401,7 +401,7 @@ export const METRICS: MetricDef[] = [
     'count',
     'record',
     'Service orders booked in this period.',
-    { module: 'R9', flag: 'servicesTab' },
+    { module: 'R9', flag: 'services' },
   ),
 ];
 

@@ -298,6 +298,38 @@ export type DeclineReason = Schemas['DeclineReason'];
 export type DeclineRequest = Schemas['DeclineRequest'];
 export type DispatchRequest = Schemas['DispatchRequest'];
 export type TrackingUpdateRequest = Schemas['TrackingUpdateRequest'];
+// R9: services and escrow (proposed)
+export type ServiceFormat = Schemas['ServiceFormat'];
+export type ServiceCategory = Schemas['ServiceCategory'];
+export type ServiceCategoryPage = Schemas['ServiceCategoryPage'];
+export type ServicePackage = Schemas['ServicePackage'];
+export type ServicePackageInput = Schemas['ServicePackageInput'];
+export type RequirementKind = Schemas['RequirementKind'];
+export type RequirementQuestion = Schemas['RequirementQuestion'];
+export type RequirementQuestionInput = Schemas['RequirementQuestionInput'];
+export type ServiceDetails = Schemas['ServiceDetails'];
+export type ServiceUpdate = Schemas['ServiceUpdate'];
+export type ServiceCheckoutRequest = Schemas['ServiceCheckoutRequest'];
+export type ServiceStage = Schemas['ServiceStage'];
+export type ServiceFile = Schemas['ServiceFile'];
+export type ServiceLink = Schemas['ServiceLink'];
+export type ServiceAnswer = Schemas['ServiceAnswer'];
+export type ServiceRequirements = Schemas['ServiceRequirements'];
+export type ServiceRequirementsInput = Schemas['ServiceRequirementsInput'];
+export type ServiceDelivery = Schemas['ServiceDelivery'];
+export type ServiceTimelineEvent = Schemas['ServiceTimelineEvent'];
+export type ServiceMoney = Schemas['ServiceMoney'];
+export type ServiceCan = Schemas['ServiceCan'];
+export type ServiceOrderInfo = Schemas['ServiceOrderInfo'];
+export type ServiceSalesTab = Schemas['ServiceSalesTab'];
+export type SellerServiceOrder = Schemas['SellerServiceOrder'];
+export type SellerServiceOrderPage = Schemas['SellerServiceOrderPage'];
+export type ServiceNoteRequest = Schemas['ServiceNoteRequest'];
+export type ServiceRevisionRequest = Schemas['ServiceRevisionRequest'];
+export type ServiceDeliveryRequest = Schemas['ServiceDeliveryRequest'];
+export type ServiceDeclineRequest = Schemas['ServiceDeclineRequest'];
+export type ServiceFileUploadRequest = Schemas['ServiceFileUploadRequest'];
+export type ServiceFileAccess = Schemas['ServiceFileAccess'];
 export type MarkDeliveredRequest = Schemas['MarkDeliveredRequest'];
 export type ReturnReason = Schemas['ReturnReason'];
 export type ReturnStatus = Schemas['ReturnStatus'];
@@ -1248,6 +1280,62 @@ export function createApiClient(options: ApiClientOptions) {
       }),
     reportPhysicalProblem: (orderId: string, body: PhysicalProblemCreate) =>
       request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/problem`, { body }),
+    // ── R9: services and escrow (proposed) ──
+    listServiceCategories: () => request<ServiceCategoryPage>('GET', '/v1/service-categories'),
+    createServiceOrder: (body: ServiceCheckoutRequest, idempotencyKey: string) =>
+      request<Order>('POST', '/v1/checkout/service', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    getServiceRequirements: (orderId: string) =>
+      request<ServiceRequirements>('GET', `/v1/orders/${encodeURIComponent(orderId)}/requirements`),
+    saveServiceRequirements: (orderId: string, body: ServiceRequirementsInput) =>
+      request<Order>('PUT', `/v1/orders/${encodeURIComponent(orderId)}/requirements`, { body }),
+    addServiceOrderNote: (orderId: string, body: ServiceNoteRequest) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/notes`, { body }),
+    approveServiceOrder: (orderId: string) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/approve`),
+    requestServiceRevision: (orderId: string, body: ServiceRevisionRequest) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/revision`, { body }),
+    cancelLateServiceOrder: (orderId: string) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/cancel-late`),
+    getServiceFileAccess: (orderId: string, fileId: string) =>
+      request<ServiceFileAccess>(
+        'GET',
+        `/v1/orders/${encodeURIComponent(orderId)}/files/${encodeURIComponent(fileId)}/access`,
+      ),
+    requestServiceFileUpload: (body: ServiceFileUploadRequest) =>
+      request<UploadTicket>('POST', '/v1/service-files/uploads', { body }),
+    listServiceSales: (query: { tab?: ServiceSalesTab; cursor?: string } = {}) =>
+      request<SellerServiceOrderPage>('GET', '/v1/me/sales/services', { query }),
+    getServiceSale: (id: string) =>
+      request<SellerServiceOrder>('GET', `/v1/me/sales/services/${encodeURIComponent(id)}`),
+    deliverServiceOrder: (id: string, body: ServiceDeliveryRequest, idempotencyKey: string) =>
+      request<SellerServiceOrder>(
+        'POST',
+        `/v1/me/sales/services/${encodeURIComponent(id)}/deliver`,
+        {
+          body,
+          headers: { 'Idempotency-Key': idempotencyKey },
+        },
+      ),
+    addServiceSaleNote: (id: string, body: ServiceNoteRequest) =>
+      request<SellerServiceOrder>('POST', `/v1/me/sales/services/${encodeURIComponent(id)}/notes`, {
+        body,
+      }),
+    declineServiceOrder: (id: string, body: ServiceDeclineRequest) =>
+      request<SellerServiceOrder>(
+        'POST',
+        `/v1/me/sales/services/${encodeURIComponent(id)}/decline`,
+        {
+          body,
+        },
+      ),
+    cancelServiceOrderNoBrief: (id: string) =>
+      request<SellerServiceOrder>(
+        'POST',
+        `/v1/me/sales/services/${encodeURIComponent(id)}/cancel-no-brief`,
+      ),
     listPhysicalSales: (query: { tab?: SellerOrderTab; cursor?: string } = {}) =>
       request<SellerOrderPage>('GET', '/v1/me/sales/physical', { query }),
     getPhysicalSale: (id: string) =>

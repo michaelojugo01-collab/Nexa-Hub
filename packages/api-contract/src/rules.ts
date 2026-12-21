@@ -228,13 +228,22 @@ export type CatalogueEntry = {
     | 'earnerLevels'
     | 'imports'
     | 'physicalProducts'
-    | 'physicalOrders';
+    | 'physicalOrders'
+    | 'services';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
   ({
     category,
     channels: ['push', 'in_app', 'email'],
+    locked: ['in_app'],
+    module,
+    flag,
+  }) satisfies CatalogueEntry;
+const quiet = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
+  ({
+    category,
+    channels: ['push', 'in_app'],
     locked: ['in_app'],
     module,
     flag,
@@ -361,6 +370,14 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   },
   physical_order_update: money('orders', 'R5', 'physicalOrders'),
   return_requested: money('disputes', 'R5', 'physicalOrders'),
+  // R9 (proposed): service orders. Push and in-app (email for the ones that need an answer).
+  service_order_new: money('sales', 'R9', 'services'),
+  service_requirements_submitted: quiet('sales', 'R9', 'services'),
+  service_requirements_reminder: money('orders', 'R9', 'services'),
+  service_delivered: money('orders', 'R9', 'services'),
+  service_revision_requested: quiet('sales', 'R9', 'services'),
+  service_auto_approve_soon: money('orders', 'R9', 'services'),
+  service_released: quiet('sales', 'R9', 'services'),
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [

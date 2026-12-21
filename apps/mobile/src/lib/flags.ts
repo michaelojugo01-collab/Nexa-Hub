@@ -6,8 +6,14 @@ import { create } from 'zustand';
  * overrides on top. `readFlag` could read PostHog instead without changing any screen.
  */
 export const defaultFlags = {
-  /** Services tabs on store pages and in the library (R9, a later release module). */
-  servicesTab: false,
+  /**
+   * Services and escrow (R9): service listings with packages and requirements, service orders
+   * held in escrow, seller service inbox, "In escrow" in earnings, store and Library Services
+   * tabs (it replaced `servicesTab`).
+   */
+  services: false,
+  /** Retainers (R9): monthly retainer packages through the R3 renewal engine (needs `services`). */
+  retainers: false,
   /** Tips (R1): tip button and sheet, Top Supporters, seller tip settings, tips in earnings. */
   tips: false,
   /** Pay what you want (R1): PWYW pricing in the editor, amount picker when buying. */

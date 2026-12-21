@@ -222,9 +222,15 @@ export const FLAG_CATALOGUE: {
   module: string;
 }[] = [
   {
-    key: 'servicesTab',
-    name: 'Services',
-    description: 'Services tabs on store pages and in the library.',
+    key: 'services',
+    name: 'Services and escrow',
+    description: 'Service listings, service orders held in escrow, Services tabs on stores and in the library.',
+    module: 'R9',
+  },
+  {
+    key: 'retainers',
+    name: 'Retainers',
+    description: 'Monthly retainer packages for services (needs Services and escrow).',
     module: 'R9',
   },
   {

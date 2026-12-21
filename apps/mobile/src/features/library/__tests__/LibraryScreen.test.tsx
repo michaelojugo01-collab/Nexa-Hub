@@ -65,7 +65,7 @@ describe('LibraryScreen states', () => {
     await renderWithProviders(<LibraryScreen />, { queryClient });
     expect(screen.queryByTestId('library-tab-subscriptions')).toBeNull();
     useFlagOverrides.getState().setOverride('memberships', true);
-    useFlagOverrides.getState().setOverride('servicesTab', true);
+    useFlagOverrides.getState().setOverride('services', true);
     // R3: the tab lists the fan's memberships (Chidi has two), or says none yet.
     await fireEvent.press(await screen.findByTestId('library-tab-subscriptions'));
     expect(await screen.findByTestId('subscription-row-sub_fx_chidi_ad')).toBeOnTheScreen();

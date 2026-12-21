@@ -162,7 +162,7 @@ function StoreSkeleton() {
 
 function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
   const { colors } = useTheme();
-  const servicesEnabled = useFeatureFlag('servicesTab');
+  const servicesEnabled = useFeatureFlag('services');
   const signedIn = useAuthStore((s) => s.status === 'signedIn');
   const postsOn = useFeatureFlag('memberships');
   // `?tab=posts` opens the Posts tab (R3: straight to members-only posts after joining).

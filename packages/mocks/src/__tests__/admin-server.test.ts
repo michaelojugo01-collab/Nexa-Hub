@@ -116,7 +116,7 @@ const CASES: {
   {
     name: 'change a flag',
     allowed: ['super_admin'],
-    run: (c) => c.updateFlag('servicesTab', { enabled: true, reason: REASON, expectedVersion: 1 }),
+    run: (c) => c.updateFlag('services', { enabled: true, reason: REASON, expectedVersion: 1 }),
     audited: 'flags.update',
   },
   ...(
@@ -442,10 +442,10 @@ describe('kill switches reach the app', () => {
 
   it('GET /v1/flags follows the panel', async () => {
     const { as, app } = setup();
-    expect((await app.getAppFlags()).flags.servicesTab).toBe(false);
+    expect((await app.getAppFlags()).flags.services).toBe(false);
     await (
       await as('super_admin')
-    ).updateFlag('servicesTab', { enabled: true, reason: REASON, expectedVersion: 1 });
-    expect((await app.getAppFlags()).flags.servicesTab).toBe(true);
+    ).updateFlag('services', { enabled: true, reason: REASON, expectedVersion: 1 });
+    expect((await app.getAppFlags()).flags.services).toBe(true);
   });
 });

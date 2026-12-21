@@ -2,6 +2,88 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-21 — R9: services and escrow (contract)
+
+Owner's brief (E1, E2, E5, E6, E8), plan approved 2026-12-21: "Approved, go with all your
+defaults and use the web build". Built dark behind `services` (it replaces the old
+`servicesTab` placeholder, the way R3 retired `subscriptionsTab`) and `retainers` (needs
+`services`). All endpoints are **proposed** (tag `Services`, contract v0.18.0). Money goes
+through F6 (pay), F7 (ledger, earnings, release) and F8 (disputes, refunds); every amount, fee,
+refund, due date, release time and countdown target comes from the server.
+
+**Split.** Part A: contract; mock (service listings, the state machine, escrow postings and
+"In escrow" in Earnings, 72-hour timers on the earnings clock, F9 events, Dev tools: buyer
+approves, stays silent, asks for revisions until none are left); listing builder; service page
+and the services Buyer Protection line; requirements form; seller inbox, detail and Deliver;
+buyer tracker (approve, revise, countdown); onboarding cards and explainers; screenshots; then
+stop for the owner's money review. Part B: F8 disputes for services (both sides, admin), late
+cancel, seller decline, no-brief cancel, retainers (R3 engine, cycle tracker), campus services,
+Library Services tab, F11 Services section, the R8 hook, admin service orders and force actions.
+
+**Not built yet elsewhere.** R7 (campus, student badge) and R8 (referrals) don't exist. R9 adds
+a Campus services category group (`GET /v1/service-categories`, `group: campus`) and safety tips
+for in-person work; the student badge waits for R7's verification. R8 gets a marked spot where a
+released service sale would post the commission (nothing posts; `referral_payable` stays unused).
+R5 holds physical money in `seller_pending` with its own problem flow; R9 uses `escrow_hold` and
+F8 as the brief asks. Moving R5 onto the escrow account is a separate change (not done).
+
+**Listings reuse products.** `kind: service`, content mode `SERVICE`, service types in
+`GET /v1/product-types` (`kind: service`, only while `services` is on), and `Product.service`
+(format, 1–3 packages, requirement questions, meeting note, area, campus). Saved through the
+existing product PATCH (`service` part) so drafts, autosave, moderation, search and store pages
+work unchanged. The gallery uses R4's photos. The product's price is the lowest package price
+with `priceFrom`. Packages carry `youReceive` (the server's fee preview) for the owner only.
+
+**Proposed endpoints.** `GET /v1/service-categories`; `POST /v1/checkout/service`
+(Idempotency-Key, `expectedPrice`); buyer `GET/PUT /v1/orders/{id}/requirements`,
+`POST /v1/orders/{id}/notes`, `/approve`, `/revision`, `/cancel-late` (Part B),
+`GET /v1/orders/{id}/files/{fileId}/access`; `POST /v1/service-files/uploads`; seller
+`GET /v1/me/sales/services?tab` and `/{id}`, `/{id}/deliver` (Idempotency-Key), `/{id}/notes`,
+`/{id}/decline` and `/{id}/cancel-no-brief` (Part B). Orders reuse `Order` with `type: service`
+and `Order.service` (`ServiceOrderInfo`: package snapshot, stage, status line, requirements,
+due date, late flag, timers, revisions, deliveries, timeline, money line, Buyer Protection,
+wa.me link, `can` flags). Admin endpoints come with Part B. Error codes:
+REQUIREMENTS_MISSING, ORDER_NOT_DELIVERABLE, NO_REVISIONS_LEFT, CONFIRM_WINDOW_CLOSED,
+DISPUTE_WINDOW_CLOSED, ALREADY_RELEASED, SELLER_LATE (an early late-cancel; `details.cancelableAt`),
+CANNOT_BUY_OWN_SERVICE (403), PACKAGE_UNAVAILABLE (`details.currentPrice` when the price moved),
+SERVICES_DISABLED (503).
+
+**State machine** (Part 5 states exactly, `OrderStatus` gains `pending_payment`,
+`paid_in_escrow`, `released`): pending_payment → paid_in_escrow (the server verifies the
+payment; fee to platform revenue, the seller's net to `escrow_hold`) → delivered (seller) →
+confirmed (buyer approves, or 72 hours of silence) → released (escrow → seller available, same
+step). delivered → paid_in_escrow (revision) → delivered. delivered → disputed (F8, within 72
+hours) → refunded, or confirmed → released. paid_in_escrow → refunded (decline, late cancel, no
+brief). The finer step is `service.stage` (needs_requirements, in_progress, revision, …).
+**Money never releases before confirmation or the timer.** Earnings show `in_escrow` with the
+server's `releaseLabel`; released service money is available at once (spec: "service after
+confirmation"), paid in the next weekly payout.
+
+**Decisions (approved defaults, not final):**
+- R9-D1 A new delivery after a revision starts a fresh 72-hour timer.
+- R9-D2 Delivered files can be downloaded in full as soon as they're delivered (signed URLs, 10
+  minutes, never stored), not previewed only.
+- R9-D3 No partial refunds for services (full refunds only, like F8 and R5).
+- R9-D4 Late: past the due date the order shows "Late"; 24 hours later the buyer may cancel for a
+  full refund until the seller delivers. The seller may still deliver late.
+- R9-D5 The seller may decline within 24 hours of payment (full refund); counted for admin.
+- R9-D6 0–5 revisions per package (never unlimited); a revision is due in 3 days, or the
+  package's delivery time if shorter.
+- R9-D7 Requirements after payment; the clock starts when they're submitted (at payment if the
+  package has no questions).
+- R9-D8 Disputes only after delivery, within 72 hours; before delivery: late cancel or decline.
+- R9-D9 No brief 7 days after payment: the seller may cancel (full refund).
+- R9-D10 Limits: ₦100–₦500,000 per package; 1–30 delivery days; 10 questions, 6 choices each;
+  8 "what's included" lines; 10 files and 5 links per delivery; 50 MB per file; notes 1,000.
+- R9-D11 Fee: 5% + ₦10, taken at payment, returned with a refund.
+- R9-D12 One retainer package per service, monthly; each paid renewal makes one cycle (an order
+  in `paid_in_escrow`), with a fresh short brief (questions copied).
+
+**Notifications** (push and in-app; email where the buyer has to act): `service_order_new`,
+`service_requirements_submitted`, `service_requirements_reminder`, `service_delivered`,
+`service_revision_requested`, `service_auto_approve_soon`, `service_released`; target
+`service_sale` (seller) or `order` (buyer). Disputes use F8's events.
+
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
 Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and

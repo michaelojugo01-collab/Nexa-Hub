@@ -136,7 +136,7 @@ export function LibraryScreen() {
   const { colors } = useTheme();
   const online = useOnline();
   const subscriptions = useFeatureFlag('memberships');
-  const services = useFeatureFlag('servicesTab');
+  const services = useFeatureFlag('services');
   const [tab, setTab] = useState<LibraryTab>('products');
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 300);

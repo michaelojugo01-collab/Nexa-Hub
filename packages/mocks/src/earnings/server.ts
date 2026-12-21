@@ -1404,7 +1404,7 @@ export class MockEarningsServer {
   async recordSale(order: {
     id: string;
     /** R1: a tip becomes a `tip` entry (fee on the amount paid); bundles are sales. */
-    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical';
+    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical' | 'service';
     tip?: { visibility: 'public' | 'private' };
     userId: string;
     productId: string;
