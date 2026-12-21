@@ -1,5 +1,6 @@
 import type {
   DeclineRequest,
+  ReturnAction,
   DispatchRequest,
   SellerOrder,
   SellerOrderTab,
@@ -48,7 +49,8 @@ export type SaleAction =
   | { type: 'dispatch'; body: DispatchRequest; key: string }
   | { type: 'tracking'; body: TrackingUpdateRequest }
   | { type: 'delivered' }
-  | { type: 'pickup'; code: string };
+  | { type: 'pickup'; code: string }
+  | { type: 'return'; action: 'approve' | 'decline' | 'received'; body?: ReturnAction };
 
 function run(id: string, a: SaleAction): Promise<SellerOrder> {
   switch (a.type) {
@@ -66,6 +68,8 @@ function run(id: string, a: SaleAction): Promise<SellerOrder> {
       return api.markPhysicalSaleDelivered(id);
     case 'pickup':
       return api.confirmPickup(id, a.code);
+    case 'return':
+      return api.actOnReturn(id, a.action, a.body ?? {});
   }
 }
 
@@ -74,5 +78,16 @@ export function useSaleAction(id: string) {
   return useMutation({
     mutationFn: (a: SaleAction) => run(id, a),
     onSuccess: applySale,
+    // A refusal can change what's allowed (a failed courier booking lets the seller's own
+    // rider take it): ask the server again.
+    onError: () => void queryClient.invalidateQueries({ queryKey: queryKeys.physicalSale(id) }),
+  });
+}
+
+/** POST /v1/me/sales/physical/{id}/courier-quotes: fresh courier prices (Part B). */
+export function useCourierQuotes(id: string) {
+  return useMutation({
+    mutationFn: () => api.quoteCourierForSale(id),
+    onError: () => void queryClient.invalidateQueries({ queryKey: queryKeys.physicalSale(id) }),
   });
 }

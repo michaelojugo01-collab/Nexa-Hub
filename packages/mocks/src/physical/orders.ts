@@ -2828,6 +2828,8 @@ export class MockPhysicalOrderServer {
         stage: this.stage(o),
         title: this.titleOf(o),
         storeSlug: o.storeSlug,
+        /** Part B: a booked courier is carrying it (Dev settings' courier tools). */
+        courierBooked: o.state === 'dispatched' && o.courier !== undefined && o.courier !== null,
       }));
   }
 

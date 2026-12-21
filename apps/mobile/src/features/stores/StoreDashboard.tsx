@@ -36,6 +36,7 @@ function ReleaseModuleCards() {
   const memberships = useFeatureFlag('memberships');
   const physical = useFeatureFlag('physicalProducts');
   const physicalOrders = useFeatureFlag('physicalOrders');
+  const whatsapp = useFeatureFlag('whatsappOrderMessages');
   if (!tips && !bundles && !imports && !memberships && !physical) return null;
   const link = (
     path:
@@ -44,7 +45,8 @@ function ReleaseModuleCards() {
       | '/seller/imports'
       | '/seller/memberships'
       | '/seller/inventory'
-      | '/seller/orders',
+      | '/seller/orders'
+      | '/seller/whatsapp',
     title: string,
     body: string,
     id: string,
@@ -78,6 +80,14 @@ function ReleaseModuleCards() {
             salesCopy.dashboardTitle,
             salesCopy.dashboardBody,
             'dashboard-orders',
+          )
+        : null}
+      {physical && physicalOrders && whatsapp
+        ? link(
+            '/seller/whatsapp',
+            salesCopy.whatsappRow,
+            salesCopy.whatsappRowBody,
+            'dashboard-whatsapp',
           )
         : null}
       {physical
