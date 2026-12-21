@@ -318,3 +318,169 @@ Earnings: held physical sales show Pending and the server’s release line; conf
 Dark: earnings: held physical sales show Pending and the server’s release line; confirmed ones are available.
 
 ![34-earnings-held-until-confirmed-dark](34-earnings-held-until-confirmed-dark.png)
+
+## Part B (courier, returns, problems, WhatsApp, admin)
+
+Web build for the phone screens (360×800) and the admin panel at 1280×860, against the mocks with every R5 flag on. Start with 42–44 (courier booking and its failure), then 45 and 55 (a return from both sides and Nexa's decision).
+
+### 35-checkout-courier-and-whatsapp
+
+Checkout with `courierDelivery`: Mock Express Standard and Express beside the seller's own options (prices from the server), the WhatsApp updates switch (off by default) and "How buying things works".
+
+![35-checkout-courier-and-whatsapp](35-checkout-courier-and-whatsapp.png)
+
+### 35-checkout-courier-and-whatsapp-dark
+
+Dark: the same checkout.
+
+![35-checkout-courier-and-whatsapp-dark](35-checkout-courier-and-whatsapp-dark.png)
+
+### 36-physical-trust-sheet
+
+"How buying things works": money held, follow your order, 7 days to return it, Nexa steps in. Shown before the first physical buy (server text).
+
+![36-physical-trust-sheet](36-physical-trust-sheet.png)
+
+### 37-delivered-return-or-report
+
+A delivered order: the server's return window, Return it and Report a problem.
+
+![37-delivered-return-or-report](37-delivered-return-or-report.png)
+
+### 38-return-request
+
+Return it: reason (the contract's three), 1 to 5 photos through F8's evidence uploads, a note.
+
+![38-return-request](38-return-request.png)
+
+### 39-buyer-return-waiting
+
+The buyer's return card: "Waiting for the seller" with an icon, reason, note and photo.
+
+![39-buyer-return-waiting](39-buyer-return-waiting.png)
+
+### 39-buyer-return-waiting-dark
+
+Dark: the buyer's return card.
+
+![39-buyer-return-waiting-dark](39-buyer-return-waiting-dark.png)
+
+### 40-report-a-problem
+
+Report a problem on a sent order: the kinds the server allows now (never arrived, something else) and a note.
+
+![40-report-a-problem](40-report-a-problem.png)
+
+### 41-order-updates-whatsapp
+
+Profile → Notifications → Order updates: WhatsApp on, the number prefilled by the server.
+
+![41-order-updates-whatsapp](41-order-updates-whatsapp.png)
+
+### 42-seller-courier-prices
+
+Seller, Send it: Book a courier with fresh prices from the courier adapter; the server's status line asks for the courier the buyer paid for.
+
+![42-seller-courier-prices](42-seller-courier-prices.png)
+
+### 42-seller-courier-prices-dark
+
+Dark: courier prices.
+
+![42-seller-courier-prices-dark](42-seller-courier-prices-dark.png)
+
+### 43-seller-booking-failed-own-rider
+
+The booking failed: the server's message, and the server now also allows the seller's own rider.
+
+![43-seller-booking-failed-own-rider](43-seller-booking-failed-own-rider.png)
+
+### 44-seller-courier-booked
+
+Booked on the second try: courier, tracking number (Copy), and the failure in the timeline.
+
+![44-seller-courier-booked](44-seller-courier-booked.png)
+
+### 45-seller-return-to-answer
+
+Seller's return: the buyer's reason, note and photo; Approve the return in the thumb zone, Decline in the card.
+
+![45-seller-return-to-answer](45-seller-return-to-answer.png)
+
+### 45-seller-return-to-answer-dark
+
+Dark: the seller's return.
+
+![45-seller-return-to-answer-dark](45-seller-return-to-answer-dark.png)
+
+### 46-seller-return-decline
+
+Decline a return: the reason goes to the buyer, who can ask Nexa to decide.
+
+![46-seller-return-decline](46-seller-return-decline.png)
+
+### 47-seller-whatsapp-number
+
+Store WhatsApp number: what buyers will see and why we send a code.
+
+![47-seller-whatsapp-number](47-seller-whatsapp-number.png)
+
+### 48-seller-whatsapp-code
+
+The 6-digit code step (masked number); "Use a different number".
+
+![48-seller-whatsapp-code](48-seller-whatsapp-code.png)
+
+### 49-seller-whatsapp-verified
+
+Verified: the number, a Verified badge, change or remove.
+
+![49-seller-whatsapp-verified](49-seller-whatsapp-verified.png)
+
+### 49-seller-whatsapp-verified-dark
+
+Dark: verified number.
+
+![49-seller-whatsapp-verified-dark](49-seller-whatsapp-verified-dark.png)
+
+### 50-product-chat-on-whatsapp
+
+Product page: "Chat on WhatsApp" appears only once the store's number is verified.
+
+![50-product-chat-on-whatsapp](50-product-chat-on-whatsapp.png)
+
+### 51-buyer-courier-tracking
+
+Buyer's order with a courier: Mock Express Standard, tracking number, tracking events from the adapter, Chat on WhatsApp.
+
+![51-buyer-courier-tracking](51-buyer-courier-tracking.png)
+
+### 52-admin-physical-orders
+
+Admin (support): Physical orders, with stage, Needs Nexa and the money line in Nexa's own words.
+
+![52-admin-physical-orders](52-admin-physical-orders.png)
+
+### 53-admin-couriers-and-whatsapp-log
+
+Admin: courier adapter health (recent errors) and the WhatsApp log (numbers masked).
+
+![53-admin-couriers-and-whatsapp-log](53-admin-couriers-and-whatsapp-log.png)
+
+### 54-admin-needs-nexa
+
+Admin: filtered to orders that need a decision (an escalated return, a reported problem).
+
+![54-admin-needs-nexa](54-admin-needs-nexa.png)
+
+### 55-admin-escalated-return
+
+Admin: an escalated return: both sides' notes in the timeline, Release to the seller or Refund the buyer in full.
+
+![55-admin-escalated-return](55-admin-escalated-return.png)
+
+### 56-admin-refund-dialog
+
+Admin: refund in full needs a reason (audited) and the typed order number.
+
+![56-admin-refund-dialog](56-admin-refund-dialog.png)

@@ -140,7 +140,7 @@ export function PhysicalOrderView({ order }: { order: Order }) {
                 <Text className="font-display text-label uppercase text-text-muted">
                   {words.courier}
                 </Text>
-                <Text className="text-body text-text">{f.courier.service}</Text>
+                <Text className="text-body text-text">{`${f.courier.name} · ${f.courier.service}`}</Text>
               </View>
             </View>
             {f.trackingNumber ? (

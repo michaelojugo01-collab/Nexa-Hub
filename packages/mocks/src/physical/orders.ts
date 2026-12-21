@@ -1910,7 +1910,9 @@ export class MockPhysicalOrderServer {
       autoConfirmAt: o.autoConfirmAt ? this.iso(o.autoConfirmAt) : null,
       // R5-10: the rider's phone is shown to the buyer (and the seller, who entered it).
       rider: o.rider ? { ...o.rider } : null,
-      courier: o.courier ? { name: o.courier.name, service: o.courier.label } : null,
+      courier: o.courier
+        ? { name: o.courier.name, service: o.courier.label.replace(`${o.courier.name} · `, '') }
+        : null,
       trackingNumber: o.courier?.trackingNumber ?? null,
       trackingUrl: null,
       etaLabel: o.state === 'dispatched' ? o.delivery.etaLabel : null,
@@ -1922,7 +1924,25 @@ export class MockPhysicalOrderServer {
     };
   }
 
-  private releaseFor(o: OrderRecordR5, viewer: 'buyer' | 'seller') {
+  private releaseFor(o: OrderRecordR5, viewer: 'buyer' | 'seller' | 'admin') {
+    if (viewer === 'admin') {
+      // Nexa's own words: neither side's "you".
+      const admin =
+        o.release === 'not_paid'
+          ? 'Not paid yet.'
+          : o.release === 'released'
+            ? 'Released to the seller.'
+            : o.release === 'refunded'
+              ? 'Refunded to the buyer in full.'
+              : o.release === 'reversed'
+                ? 'Refunded to the buyer; taken back from the seller’s earnings.'
+                : o.problem?.status === 'open' || o.state === 'returned'
+                  ? 'Held while the return or problem is sorted out.'
+                  : o.autoConfirmAt
+                    ? `Held; releases when the buyer confirms, or on ${dayWords(o.autoConfirmAt)}.`
+                    : 'Held until the buyer confirms they got it.';
+      return { state: o.release, label: admin };
+    }
     const label =
       o.release === 'not_paid'
         ? 'Not paid yet.'
@@ -2032,9 +2052,15 @@ export class MockPhysicalOrderServer {
       case 'to_dispatch':
         return o.delivery.method === 'pickup'
           ? `Tell ${buyerFirst} it’s ready for pickup.`
-          : 'Send it: add the rider’s name and phone.';
+          : o.delivery.method === 'courier'
+            ? o.courierFailed
+              ? 'The courier booking didn’t go through. Try again, or send it with your own rider.'
+              : `Book the courier ${buyerFirst} paid for.`
+            : 'Send it: add the rider’s name and phone.';
       case 'in_transit':
-        return 'On the way. Add updates, then mark it delivered.';
+        return o.courier
+          ? `${o.courier.name} has it. Tracking updates come in by themselves.`
+          : 'On the way. Add updates, then mark it delivered.';
       case 'ready_for_pickup':
         return `Waiting for ${buyerFirst} to collect it. Ask for their 6-digit code.`;
       case 'delivered':
@@ -2667,7 +2693,7 @@ export class MockPhysicalOrderServer {
       timeline: o.timeline.map((e) => ({ ...e })),
       return: await this.returnView(o),
       problem: this.problemView(o),
-      release: this.releaseFor(o, 'seller'),
+      release: this.releaseFor(o, 'admin'),
       canForceConfirm:
         (open && o.release === 'held') ||
         (problemOpen && o.state === 'confirmed') ||

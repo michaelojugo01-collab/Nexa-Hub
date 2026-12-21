@@ -261,8 +261,7 @@ export function PhysicalCheckoutScreen() {
           <Button
             label={words.howBuyingWorks}
             variant="ghost"
-            size="sm"
-            className="self-start"
+            fullWidth
             onPress={() => setTrustOpen('info')}
             testID="checkout-how-it-works"
           />

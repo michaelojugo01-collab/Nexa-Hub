@@ -214,7 +214,7 @@ describe('R5 Part B: couriers', () => {
     expect(sent.stage).toBe('in_transit');
     expect(sent.fulfilment.courier).toEqual({
       name: 'Mock Express',
-      service: 'Mock Express · Standard',
+      service: 'Standard',
     });
     expect(sent.fulfilment.trackingNumber).toMatch(/^MX\d+NG$/);
     expect(sent.can.markDelivered).toBe(false); // the courier says when it's delivered

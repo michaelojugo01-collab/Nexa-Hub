@@ -49,7 +49,7 @@ describe('physical orders (R5 Part B)', () => {
     expect(await screen.findByTestId('physical-order-problem')).toHaveTextContent('Not received');
     // First name only: never the buyer's address or phone.
     expect(screen.getByTestId('physical-order-detail')).not.toHaveTextContent('Adeola Odeku');
-    expect(screen.getByTestId('physical-order-release')).toHaveTextContent(/On hold/);
+    expect(screen.getByTestId('physical-order-release')).toHaveTextContent(/Held while/);
     await user.click(screen.getByTestId('physical-order-refund'));
     await user.type(await screen.findByTestId('physical-order-refund-dialog-reason'), REASON);
     const number = screen.getByTestId('physical-order-number').textContent ?? '';

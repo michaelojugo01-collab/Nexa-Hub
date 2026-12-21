@@ -93,7 +93,7 @@ export const checkoutCopy = {
   // Return request screen
   returnScreenTitle: 'Return it',
   returnWhy: 'What’s wrong with it?',
-  returnPhotos: 'Photos (1 to 5)',
+  returnPhotos: 'Photos',
   returnPhotosHelp: 'Show the problem clearly: the item, the label and any damage.',
   returnNote: 'Anything else the seller should know? (optional)',
   returnSend: 'Send return request',

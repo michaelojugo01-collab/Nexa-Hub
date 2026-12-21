@@ -219,6 +219,19 @@ a pickup order takes the buyer's 6-digit code. Earnings shows held sales with th
 Earnings → Advance time moves the accept window and auto-confirm. Screenshots:
 `docs/screenshots/r5/`.
 
+**R5 Part B (courier, returns, problems, WhatsApp) with mocks:** also turn on **Flag:
+courierDelivery** and **Flag: whatsappOrderMessages**, then **Add sample orders** (adds a packed
+courier order and a return waiting for the seller). As **Chidi**: checkout shows Mock Express
+Standard/Express and the WhatsApp switch; "How buying things works" comes before the first
+physical buy; `/orders/ord_px_delivered` → Return it (reason, photos, note) or Report a problem;
+Profile → Notifications → Order updates. As **Adaeze**: `/seller/orders/ord_px_courier` → Send
+it → Get courier prices → Book the courier (Dev settings → **Courier: fail the next booking**
+shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approve or Decline, then
+"I've got it back" refunds the buyer in full; Store → WhatsApp number (code `123456`) adds
+"Chat on WhatsApp" for buyers. Dev settings: courier down, next tracking step, return to
+sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
+the seller or Refund the buyer in full (the shared mock server needs the flags on).
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller

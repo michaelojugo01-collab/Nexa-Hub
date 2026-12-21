@@ -159,6 +159,38 @@ dispatched/delivered → disputed → confirmed or refunded (Nexa decides).
 - Notifications: the seller gets `return_requested`; other return, problem and courier news uses
   `physical_order_update` (buyer or seller).
 
+**Part B, steps 2–4: app and admin (defaults, not final; owner's review owed, including money).**
+
+- **Buyer.** Checkout shows the courier options like any other (the server's price and ETA),
+  a WhatsApp updates switch (off by default) and "How buying things works" (also before the
+  first physical buy, once, like F6's trust sheet; `sheet:how-physical-buying-works` in
+  `seen`). The order screen shows the courier and tracking number (Copy), the return card
+  (status with icon and words, reason, note, photos never cached, the server's instructions,
+  the decline reason, the refund), "Ask Nexa to decide" after a decline, "Report a problem"
+  with the kinds the server allows now, and "Chat on WhatsApp" when the store has a verified
+  number (also on the product page). "Return it" opens `/orders/[id]/return` (reason, 1–5
+  photos through F8's evidence picker, note). Profile → Notifications → Order updates holds
+  the WhatsApp setting.
+- **Seller.** Send it → Book a courier asks the server for fresh prices and books the chosen
+  one; a refusal shows the server's message and the order is asked again, so the own-rider
+  option appears when the server allows it. Returns: Approve (footer), Decline (reason, in a
+  sheet), "I've got it back" (sheet; the server refunds in full). `/seller/whatsapp`: the
+  store's number with a code check (OTP boxes), change or remove; a Store dashboard link
+  behind the flag. The status line for courier orders now asks to book the courier.
+- **Dev settings.** Courier down, fail the next booking, the next tracking step and return to
+  sender per order, WhatsApp down. "Add sample orders" also adds `ord_px_courier` (packed,
+  needs `courierDelivery`) and `ord_px_return` (a return waiting for the seller).
+- **Admin.** "Physical orders" (support, finance, super-admin): list (stage, needs Nexa, the
+  money line in Nexa's own words), the "needs a decision" filter in the URL, order detail
+  (problem, return with photos, timeline, audit link), Release to the seller / Refund the
+  buyer in full through `ReasonDialog` (refund also asks for the typed order number) only when
+  the server's `can` says so; the courier adapter's health and the WhatsApp log (masked).
+- **Copy for the owner** (proposed, all in `copy.ts` files): "How buying things works" (four
+  points, server text), the return and problem words, "Order updates on WhatsApp… Off unless
+  you turn it on", the seller's return and WhatsApp-number words.
+- **Still open (money):** who keeps the courier fee, and whether the seller gets it when they
+  fall back to their own rider; a separate "Courier" line in earnings needs a new field.
+
 **Couriers.** No real courier API in R5. Candidates for the adapter behind the server:
 Shipbubble, Terminal Africa, Kwikpik (Kwik is out). Part B builds a mock provider only.
 
