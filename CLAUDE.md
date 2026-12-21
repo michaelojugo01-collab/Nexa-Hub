@@ -256,6 +256,18 @@ Copy
 - After `updateMe` use `applyMe()` (store and cache agree). No tour, tooltip or illustration
   libraries without asking.
 
+## Screenshots rule (owner, 2026-12-21)
+
+- After building screens, run the app on an emulator or simulator when one is available,
+  otherwise the Expo web build in Chromium (Playwright), and the admin panel the same way.
+- Capture every new screen and each important state (loading, empty, error, offline, busy),
+  in light and dark.
+- Save them in `docs/screenshots/<module>/` with numbered names (`01-refer-empty-light.png`)
+  and a `README.md` gallery with a one-line caption per image.
+- Check each image against the Design rules and fix what's wrong before showing it.
+- Share after each screen group and at the end: list the paths and say which to look at first.
+- If nothing can be run, stop and say what needs starting. Never skip screenshots silently.
+
 ## Conventions
 
 - Files: components `PascalCase.tsx`; hooks `use-thing.ts`; other modules `kebab-case.ts`;

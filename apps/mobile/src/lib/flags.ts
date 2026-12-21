@@ -14,8 +14,12 @@ export const defaultFlags = {
   tips: false,
   /** Memberships (R3): broadcast channels in Messages, renewal and drop notifications. */
   memberships: false,
-  /** Referrals (R8): referral earning notifications. */
+  /** Referrals (R8): Refer and earn, the code at sign-up, referral earnings and notifications. */
   referrals: false,
+  /** Campus ambassadors (R8): the ambassador dashboard and monthly pay. */
+  ambassadors: false,
+  /** Referral leaderboard and the "Top referrer" store badge (R8). */
+  affiliateLeaderboard: false,
   /** Reviews (R11): review notifications. */
   reviews: false,
   /** Earner levels (R12): level-up notifications. */

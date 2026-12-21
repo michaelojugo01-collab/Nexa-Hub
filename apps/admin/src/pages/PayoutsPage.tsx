@@ -275,6 +275,8 @@ const ENTRY_LABEL: Record<AdminPayout['entries'][number]['type'], string> = {
   reversal: 'Chargeback lost',
   payout: 'Payout',
   adjustment: 'Adjustment',
+  referral: 'Referral earning',
+  ambassador: 'Ambassador pay',
 };
 
 const HISTORY_LABEL: Record<string, string> = {

@@ -308,6 +308,7 @@ export class MockComplianceServer {
         privacy: [LEGAL_V1.privacy],
         seller_agreement: [LEGAL_V1.seller_agreement],
         prohibited_items: [LEGAL_V1.prohibited_items],
+        referral_terms: [LEGAL_V1.referral_terms],
       },
       acceptances,
       consents: {},

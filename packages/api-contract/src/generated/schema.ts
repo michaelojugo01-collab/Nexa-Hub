@@ -407,6 +407,289 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/referrals/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My referral code, link, totals and terms (proposed, R8)
+     * @description PROPOSED (R8). Everything on "Refer and earn": my code and tagged link
+     *     (`?ref=CODE&utm_source=referral`), the one-line explanation with the server's numbers,
+     *     totals (earned, pending, available, paid), whether the programme terms are accepted,
+     *     who referred me and whether I can still add a code (7 days after sign-up). The app does
+     *     no maths on any of it. Behind the `referrals` flag.
+     */
+    get: operations['getMyReferrals'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/referrals/me/code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Choose a custom referral code (proposed, R8)
+     * @description PROPOSED (R8). 4–20 letters and digits, case-insensitive (stored in capitals). Reserved
+     *     words and the admin's reserved names are refused. One change every 30 days; the old
+     *     code keeps working for 90 days. Needs the programme terms (PROGRAMME_TERMS_REQUIRED).
+     */
+    put: operations['setReferralCode'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/referrals/codes/{code}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Who a referral code belongs to (proposed, R8, public)
+     * @description PROPOSED (R8). Public, for "Referred by Ada" before the code is attached. Only the
+     *     display name, username and avatar. Unknown or retired codes answer CODE_NOT_FOUND.
+     */
+    get: operations['lookupReferralCode'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/referrals/attach': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Attach a referral code to my account (proposed, R8)
+     * @description PROPOSED (R8). From a link, the web `?ref=` fallback or the onboarding code field
+     *     (`source`). One referrer per account, never changed; only within 7 days of sign-up.
+     *     The server checks self-referral (phone, device, bank account) and answers
+     *     SELF_REFERRAL_BLOCKED without saying which signal matched. The first 100 referrals of
+     *     the programme, and risk-flagged ones, are `under_review` until an admin decides.
+     *     `deviceId` is the one the app already sends at sign-in (F1).
+     */
+    post: operations['attachReferral'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/referrals/referred': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * People I referred (proposed, R8)
+     * @description PROPOSED (R8). Newest first. Status, sales count and the commission earned from each
+     *     person, all from the server. No buyer details and no amounts of their sales.
+     */
+    get: operations['listReferredPeople'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/referrals/referred/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One referred person and their commission timeline (proposed, R8) */
+    get: operations['getReferredPerson'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/referrals/earnings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My referral commission entries (proposed, R8)
+     * @description PROPOSED (R8). One entry per completed sale by a referred seller (25% of the 5% part of
+     *     Nexa's fee, "default, not final"), plus reversals (refund before payout) and recoveries
+     *     (refund after payout, taken from future referral earnings). Ledger-backed: account
+     *     `referral_payable`. Amounts, statuses and dates are the server's.
+     */
+    get: operations['listReferralEarnings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/referrals/settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Leaderboard opt-out (proposed, R8) */
+    patch: operations['updateReferralSettings'];
+    trace?: never;
+  };
+  '/v1/referrals/leaderboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Monthly top referrers (proposed, R8)
+     * @description PROPOSED (R8, `affiliateLeaderboard` flag). Ranked by approved referred sellers in the
+     *     month; counts only, no amounts. People who opted out never appear. `me` is my own rank
+     *     (null when outside the list or opted out).
+     */
+    get: operations['getReferralLeaderboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ambassador/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My ambassador dashboard (proposed, R8)
+     * @description PROPOSED (R8, `ambassadors` flag). Only for people an admin made Ambassador
+     *     (NOT_AN_AMBASSADOR otherwise). The current month: sign-ups, verified sign-ups, base
+     *     (₦15,000 with at least 10 verified sign-ups), bonus (₦500 per verified sign-up) and the
+     *     total, all from the server.
+     */
+    get: operations['getAmbassador'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ambassador/signups': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My campus sign-ups (proposed, R8) */
+    get: operations['listAmbassadorSignups'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ambassador/periods': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My past ambassador months (proposed, R8) */
+    get: operations['listAmbassadorPeriods'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ambassador/periods/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One ambassador month's statement (proposed, R8) */
+    get: operations['getAmbassadorPeriod'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/ambassador/periods/{id}/statement': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A month's statement as PDF or CSV (proposed, R8) */
+    post: operations['createAmbassadorStatement'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/me/verification': {
     parameters: {
       query?: never;
@@ -3521,6 +3804,164 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/v1/referral-reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Referral review queue (proposed, R8)
+     * @description PROPOSED (R8). `referrals.view`. The first 100 referrals of the programme
+     *     (REFERRAL_REVIEW_FIRST_N) and, after that, risk-flagged ones. Oldest first.
+     */
+    get: operations['adminListReferralReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/referral-reviews/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One referral review, referrer and referred side by side (proposed, R8) */
+    get: operations['adminGetReferralReview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/referral-reviews/{id}/decision': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or reject a referral (proposed, R8)
+     * @description PROPOSED (R8). `referrals.decide`. Approve releases the held commission; reject voids
+     *     it, and the referral never earns. Reason required, audited.
+     */
+    post: operations['adminDecideReferralReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ambassadors': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Ambassadors and their current month (proposed, R8) */
+    get: operations['adminListAmbassadors'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}/ambassador': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Make a user an Ambassador, or change their campus (proposed, R8)
+     * @description PROPOSED (R8). `ambassadors.manage`. Audited.
+     */
+    put: operations['adminSetAmbassador'];
+    post?: never;
+    /**
+     * Remove the Ambassador role (proposed, R8)
+     * @description PROPOSED (R8). `ambassadors.manage`. The open month closes as it stands and still needs
+     *     approval before it is paid. Audited.
+     */
+    delete: operations['adminRemoveAmbassador'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ambassador-months/{month}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One month of ambassador pay (proposed, R8) */
+    get: operations['adminGetAmbassadorMonth'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/ambassador-months/{month}/approvals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a closed month's ambassador pay (proposed, R8)
+     * @description PROPOSED (R8). `ambassadors.approve_pay`. One approval joins the month to the next
+     *     weekly payout batch; a second, different admin is needed when one ambassador's month is
+     *     over ₦100,000 or the month's total is over ₦1,000,000. Corrections are ledger
+     *     adjustments only (Part C). Audited.
+     */
+    post: operations['adminApproveAmbassadorMonth'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campuses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Campuses for ambassadors (proposed, R8; placeholder until R7) */
+    get: operations['adminListCampuses'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/v1/payouts': {
     parameters: {
       query?: never;
@@ -4519,6 +4960,8 @@ export interface components {
       followerCount: number;
     };
     Store: components['schemas']['StoreSummary'] & {
+      /** @description R8 (proposed, flag affiliateLeaderboard). Absent or null when not earned or the flag is off. */
+      affiliateBadge?: components['schemas']['AffiliateBadge'] | null;
       bio: string | null;
       /**
        * Format: uri
@@ -5574,7 +6017,11 @@ export interface components {
       | 'level_up'
       | 'message_received'
       | 'draft_waiting'
-      | 'setup_left';
+      | 'setup_left'
+      | 'referral_signed_up'
+      | 'referral_verified'
+      | 'referral_rejected'
+      | 'ambassador_statement';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -5588,7 +6035,9 @@ export interface components {
         | 'store'
         | 'inbox'
         | 'conversation'
-        | 'setup';
+        | 'setup'
+        | 'referrals'
+        | 'ambassador';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
@@ -5807,8 +6256,12 @@ export interface components {
      * @enum {string}
      */
     EarningsStatus: 'pending' | 'available' | 'paid' | 'on_hold';
-    /** @enum {string} */
-    EarningsEntryType: 'sale' | 'refund' | 'reversal' | 'payout' | 'adjustment';
+    /**
+     * @description referral and ambassador are R8 money (proposed).
+     * @enum {string}
+     */
+    EarningsEntryType:
+      'sale' | 'refund' | 'reversal' | 'payout' | 'adjustment' | 'referral' | 'ambassador';
     /** @enum {string} */
     NoPayoutReason:
       | 'below_minimum'
@@ -6027,7 +6480,7 @@ export interface components {
      * @description Panel sections. The panel shows the ones it knows, in this order, and skips unknown
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
-     *     admin_users (metrics are on home; `metrics` is reserved).
+     *     admin_users (metrics are on home; `metrics` is reserved). R8: referrals, ambassadors.
      * @enum {string}
      */
     AdminSection:
@@ -6042,6 +6495,8 @@ export interface components {
       | 'ledger'
       | 'adjustments'
       | 'featured'
+      | 'referrals'
+      | 'ambassadors'
       | 'metrics'
       | 'flags'
       | 'kill_switches'
@@ -6092,7 +6547,12 @@ export interface components {
       | 'featured.view'
       | 'featured.edit'
       | 'metrics.view'
-      | 'admin_users.manage';
+      | 'admin_users.manage'
+      | 'referrals.view'
+      | 'referrals.decide'
+      | 'ambassadors.view'
+      | 'ambassadors.manage'
+      | 'ambassadors.approve_pay';
     AdminActor: {
       id: string;
       name: string;
@@ -6203,8 +6663,371 @@ export interface components {
       /** Format: date-time */
       at: string;
     };
+    /** @description Public facts about the owner of a code (R8, proposed). */
+    ReferralPerson: {
+      displayName: string;
+      username: string;
+      /** Format: uri */
+      avatarUrl: string | null;
+    };
+    ReferralCodeLookup: {
+      /** @example ADAEZE */
+      code: string;
+      referrer: components['schemas']['ReferralPerson'];
+    };
+    ReferralCodeRequest: {
+      /** @example ADAPRINTS */
+      code: string;
+    };
+    /**
+     * @description Where the code came from (an app link, the web `?ref=` page, or typed).
+     * @enum {string}
+     */
+    ReferralSource: 'link' | 'web_ref' | 'code_field';
+    ReferralAttachRequest: {
+      code: string;
+      source: components['schemas']['ReferralSource'];
+      /** @description The device id the app already sends at sign-in (F1). Used only for fraud checks. */
+      deviceId: string;
+    };
+    ReferralAttachResult: {
+      /** @enum {string} */
+      status: 'counted' | 'under_review';
+      referredBy: components['schemas']['ReferralPerson'];
+      /** @example You were referred by Adaeze Okafor. */
+      message: string;
+    };
+    /** @description "Refer and earn" (R8, proposed). Every figure and sentence is the server's. */
+    ReferralProgramme: {
+      /** @example ADAEZE */
+      code: string;
+      /**
+       * Format: uri
+       * @description Tagged link (R6 rule) — `?ref=CODE&utm_source=referral`.
+       * @example https://nexahub.app/?ref=ADAEZE&utm_source=referral
+       */
+      link: string;
+      /** @example Earn 25% of Nexa's fee on every sale by sellers you bring in. */
+      headline: string;
+      /** @description The prefilled message for WhatsApp, Instagram and other apps. */
+      shareMessage: string;
+      totals: {
+        earned: components['schemas']['Money'];
+        pending: components['schemas']['Money'];
+        available: components['schemas']['Money'];
+        paid: components['schemas']['Money'];
+      };
+      /** @description The "Referral programme terms" (F13 legal system), accepted before the first share. */
+      terms: {
+        accepted: boolean;
+        document: components['schemas']['LegalDocumentSummary'];
+      };
+      customCode: {
+        canChange: boolean;
+        /** Format: date-time */
+        nextChangeAt: string | null;
+        /** @example 4–20 letters and numbers. You can change it once every 30 days. */
+        rules: string;
+      };
+      referredBy: components['schemas']['ReferralPerson'] | null;
+      /** @description Whether I can still add a code (7 days after sign-up, only if none is set). */
+      attach: {
+        open: boolean;
+        /** Format: date-time */
+        closesAt: string | null;
+      };
+      leaderboardOptOut: boolean;
+      isAmbassador: boolean;
+      /** @description Shown while any of my referrals is under review (the server's words). */
+      reviewNote: string | null;
+    };
+    /**
+     * @description signed_up = account only; verified = listed a product or bought something; selling =
+     *     has a completed sale; under_review = an admin is checking it; not_counted = rejected
+     *     or blocked (the reason is never shown).
+     * @enum {string}
+     */
+    ReferralStatus: 'signed_up' | 'verified' | 'selling' | 'under_review' | 'not_counted';
+    ReferredPerson: {
+      id: string;
+      displayName: string;
+      storeName: string | null;
+      status: components['schemas']['ReferralStatus'];
+      /** @example Selling */
+      statusLabel: string;
+      /** @description Completed sales (the server's count). */
+      salesCount: number;
+      commission: components['schemas']['Money'];
+      /** Format: date-time */
+      joinedAt: string;
+    };
+    ReferredPersonPage: {
+      data: components['schemas']['ReferredPerson'][];
+      nextCursor: string | null;
+    };
+    ReferredPersonDetail: {
+      person: components['schemas']['ReferredPerson'];
+      /** @description Signed up → listed or bought → first completed sale (server facts). */
+      steps: {
+        /** @enum {string} */
+        key: 'signed_up' | 'verified' | 'first_sale';
+        label: string;
+        done: boolean;
+        /** Format: date-time */
+        at: string | null;
+      }[];
+      /** @description E.g. "This referral couldn't be counted." Never says why. */
+      note: string | null;
+    };
+    /**
+     * @description held = the referral is under review; pending = the sale isn't completed yet; available
+     *     = goes in the next payout; paid; reversed = the sale was refunded before payout;
+     *     recovered = a refund after payout, taken from later referral earnings (a negative
+     *     entry); voided = the referral was rejected.
+     * @enum {string}
+     */
+    ReferralEarningStatus:
+      'held' | 'pending' | 'available' | 'paid' | 'reversed' | 'recovered' | 'voided';
+    ReferralEarning: {
+      id: string;
+      referredId: string;
+      referredName: string;
+      status: components['schemas']['ReferralEarningStatus'];
+      statusLabel: string;
+      amount: components['schemas']['Money'];
+      /**
+       * @description The server's explanation of the amount.
+       * @example 25% of Nexa's ₦250 fee
+       */
+      basisLabel: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      availableAt: string | null;
+      payoutId: string | null;
+      note: string | null;
+    };
+    ReferralEarningPage: {
+      data: components['schemas']['ReferralEarning'][];
+      nextCursor: string | null;
+    };
+    ReferralSettingsUpdate: {
+      leaderboardOptOut?: boolean;
+    };
+    ReferralLeaderboardEntry: {
+      rank: number;
+      displayName: string;
+      username: string;
+      storeSlug: string | null;
+      /** @example Top referrer */
+      badge: string | null;
+      referredSellers: number;
+      isMe: boolean;
+    };
+    ReferralLeaderboard: {
+      /** @example 2026-12 */
+      month: string;
+      /** @example December 2026 */
+      monthLabel: string;
+      months: {
+        month: string;
+        label: string;
+      }[];
+      me: {
+        rank: number | null;
+        referredSellers: number;
+        optedOut: boolean;
+        /** @example You're 4th this month */
+        label: string;
+      };
+      data: components['schemas']['ReferralLeaderboardEntry'][];
+      nextCursor: string | null;
+    };
+    /** @description R8 (proposed). Top 10 referrers of the last finished month. */
+    AffiliateBadge: {
+      /** @example Top referrer */
+      label: string;
+      /** @example One of Nexa's top 10 referrers in November 2026. */
+      explainer: string;
+    };
+    /** @description A campus (placeholder list until R7 builds campuses). */
+    Campus: {
+      id: string;
+      /** @example University of Lagos */
+      name: string;
+      /** @example UNILAG */
+      shortName: string;
+    };
     /** @enum {string} */
-    LegalDocumentId: 'terms' | 'privacy' | 'seller_agreement' | 'prohibited_items';
+    AmbassadorPeriodStatus: 'open' | 'awaiting_approval' | 'approved' | 'paid';
+    /** @description One ambassador month. Every number is the server's. */
+    AmbassadorPeriod: {
+      id: string;
+      /** @example 2026-12 */
+      month: string;
+      /** @example December 2026 */
+      label: string;
+      campus: components['schemas']['Campus'];
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      daysLeft: number | null;
+      signups: number;
+      verifiedSignups: number;
+      /** @description Verified sign-ups needed for the base (10, proposed). */
+      minimumVerified: number;
+      progressPercent: number;
+      /** @example 7 of 10 verified sign-ups for your base */
+      progressLabel: string;
+      base: components['schemas']['Money'];
+      bonusPerVerified: components['schemas']['Money'];
+      bonus: components['schemas']['Money'];
+      total: components['schemas']['Money'];
+      status: components['schemas']['AmbassadorPeriodStatus'];
+      statusLabel: string;
+      payoutId: string | null;
+      /** Format: date-time */
+      paidAt: string | null;
+      /** @example Your pay needs verified adult identity details before it can be paid. */
+      note: string | null;
+    };
+    AmbassadorDashboard: {
+      campus: components['schemas']['Campus'];
+      /** Format: date-time */
+      since: string;
+      current: components['schemas']['AmbassadorPeriod'];
+      code: string;
+      /**
+       * Format: uri
+       * @example https://nexahub.app/?ref=TOLU&utm_source=ambassador&utm_campaign=unilag
+       */
+      link: string;
+      posterTitle: string;
+      posterLine: string;
+      tips: string[];
+    };
+    AmbassadorSignup: {
+      id: string;
+      displayName: string;
+      /** Format: date-time */
+      joinedAt: string;
+      verified: boolean;
+      /** Format: date-time */
+      verifiedAt: string | null;
+      /** @example Needs to list a product or make a purchase */
+      missing: string | null;
+    };
+    AmbassadorSignupPage: {
+      data: components['schemas']['AmbassadorSignup'][];
+      nextCursor: string | null;
+    };
+    AmbassadorPeriodPage: {
+      data: components['schemas']['AmbassadorPeriod'][];
+      nextCursor: string | null;
+    };
+    AmbassadorStatementRequest: {
+      /** @enum {string} */
+      format: 'pdf' | 'csv';
+    };
+    AdminReferralSignal: {
+      /** @enum {string} */
+      key:
+        | 'shared_phone'
+        | 'shared_device'
+        | 'shared_bank'
+        | 'burst'
+        | 'device_cluster'
+        | 'self_purchase'
+        | 'bank_cluster'
+        | 'first_hundred';
+      label: string;
+      /** @enum {string} */
+      severity: 'info' | 'warning' | 'block';
+    };
+    AdminReferralParty: {
+      userId: string;
+      displayName: string;
+      username: string;
+      /** @example +234 •••• ••67 */
+      phoneMasked: string;
+      /** Format: date-time */
+      joinedAt: string;
+      isSeller: boolean;
+      salesCount: number;
+    };
+    AdminReferralReview: {
+      id: string;
+      /** @enum {string} */
+      status: 'pending' | 'approved' | 'rejected';
+      /** @description The referral's number among the first 100 (null after that). */
+      position: number | null;
+      code: string;
+      source: components['schemas']['ReferralSource'];
+      /** Format: date-time */
+      createdAt: string;
+      referrer: components['schemas']['AdminReferralParty'];
+      referred: components['schemas']['AdminReferralParty'];
+      signals: components['schemas']['AdminReferralSignal'][];
+      heldCommission: components['schemas']['Money'];
+      decidedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      decidedAt: string | null;
+      reason: string | null;
+      version: number;
+    };
+    AdminReferralReviewPage: {
+      data: components['schemas']['AdminReferralReview'][];
+      nextCursor: string | null;
+      pendingCount: number;
+    };
+    AdminReferralDecision: components['schemas']['AdminActionRequest'] & {
+      /** @enum {string} */
+      decision: 'approve' | 'reject';
+    };
+    AdminAmbassadorRequest: components['schemas']['AdminActionRequest'] & {
+      campusId: string;
+    };
+    AdminAmbassador: {
+      userId: string;
+      displayName: string;
+      username: string;
+      active: boolean;
+      campus: components['schemas']['Campus'];
+      /** Format: date-time */
+      since: string;
+      current: components['schemas']['AmbassadorPeriod'] | null;
+      version: number;
+    };
+    AdminAmbassadorPage: {
+      data: components['schemas']['AdminAmbassador'][];
+      nextCursor: string | null;
+    };
+    AdminAmbassadorMonth: {
+      month: string;
+      label: string;
+      status: components['schemas']['AmbassadorPeriodStatus'];
+      total: components['schemas']['Money'];
+      periods: {
+        ambassador: components['schemas']['AdminReferralParty'];
+        period: components['schemas']['AmbassadorPeriod'];
+      }[];
+      approvals: {
+        admin: components['schemas']['AdminActor'];
+        /** Format: date-time */
+        at: string;
+        reason: string;
+      }[];
+      approvalsNeeded: number;
+      /** @example One ambassador's month is over ₦100,000. */
+      secondApprovalReason: string | null;
+      /** @example Goes in the payout on Mon 4 Jan */
+      payoutBatchLabel: string | null;
+      version: number;
+    };
+    /** @enum {string} */
+    LegalDocumentId:
+      'terms' | 'privacy' | 'seller_agreement' | 'prohibited_items' | 'referral_terms';
     LegalDocumentSummary: {
       id: components['schemas']['LegalDocumentId'];
       title: string;
@@ -7861,6 +8684,15 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description The referral request can't be done (R8, proposed) */
+    ReferralConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description Someone else changed it first, or it was already decided. */
     AdminConflict: {
       headers: {
@@ -8844,6 +9676,361 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+    };
+  };
+  getMyReferrals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My referral programme */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferralProgramme'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  setReferralCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReferralCodeRequest'];
+      };
+    };
+    responses: {
+      /** @description The new code (the whole programme view) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferralProgramme'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['ReferralConflict'];
+    };
+  };
+  lookupReferralCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The code's owner */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferralCodeLookup'];
+        };
+      };
+      404: components['responses']['ReferralConflict'];
+    };
+  };
+  attachReferral: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReferralAttachRequest'];
+      };
+    };
+    responses: {
+      /** @description Attached */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferralAttachResult'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['ReferralConflict'];
+      409: components['responses']['ReferralConflict'];
+    };
+  };
+  listReferredPeople: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of referred people */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferredPersonPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getReferredPerson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The referral */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferredPersonDetail'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listReferralEarnings: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+        referredId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of entries */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferralEarningPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateReferralSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReferralSettingsUpdate'];
+      };
+    };
+    responses: {
+      /** @description The programme view with the new setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferralProgramme'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getReferralLeaderboard: {
+    parameters: {
+      query?: {
+        /** @description YYYY-MM. Omit for the current month. */
+        month?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The month's leaderboard */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReferralLeaderboard'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getAmbassador: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My ambassador status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AmbassadorDashboard'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReferralConflict'];
+    };
+  };
+  listAmbassadorSignups: {
+    parameters: {
+      query?: {
+        /** @description A period id. Omit for the current month. */
+        period?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of sign-ups */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AmbassadorSignupPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReferralConflict'];
+    };
+  };
+  listAmbassadorPeriods: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of closed periods, newest first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AmbassadorPeriodPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReferralConflict'];
+    };
+  };
+  getAmbassadorPeriod: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The period */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AmbassadorPeriod'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReferralConflict'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  createAmbassadorStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AmbassadorStatementRequest'];
+      };
+    };
+    responses: {
+      /** @description A short-lived file link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StatementFile'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReferralConflict'];
+      404: components['responses']['NotFound'];
     };
   };
   getVerification: {
@@ -11896,7 +13083,7 @@ export interface operations {
     parameters: {
       query?: {
         /** @description sale; refund (refunds and reversals); payout. Omit for all. */
-        type?: 'sale' | 'refund' | 'payout';
+        type?: 'sale' | 'refund' | 'payout' | 'referral';
         cursor?: string;
         limit?: number;
       };
@@ -14141,6 +15328,250 @@ export interface operations {
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListReferralReviews: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'approved' | 'rejected';
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of reviews */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReferralReviewPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetReferralReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReferralReview'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminDecideReferralReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReferralDecision'];
+      };
+    };
+    responses: {
+      /** @description Decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReferralReview'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListAmbassadors: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A page of ambassadors */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAmbassadorPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminSetAmbassador: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminAmbassadorRequest'];
+      };
+    };
+    responses: {
+      /** @description The ambassador */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAmbassador'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRemoveAmbassador: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAmbassador'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminGetAmbassadorMonth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The month */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAmbassadorMonth'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminApproveAmbassadorMonth: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        month: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The month after this approval */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminAmbassadorMonth'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListCampuses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All campuses */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Campus'][];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
     };
   };
   adminListPayouts: {

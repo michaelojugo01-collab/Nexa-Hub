@@ -177,7 +177,7 @@ export type CatalogueEntry = {
   locked: NotificationChannel[];
   module: string;
   /** Release modules: hidden until this feature flag is on. */
-  flag?: 'tips' | 'referrals' | 'memberships' | 'reviews' | 'earnerLevels';
+  flag?: 'tips' | 'referrals' | 'ambassadors' | 'memberships' | 'reviews' | 'earnerLevels';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
@@ -231,8 +231,42 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.
-  draft_waiting: { category: 'updates', channels: ['push', 'in_app'], locked: [], module: 'ONBOARDING' },
+  draft_waiting: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'ONBOARDING',
+  },
   setup_left: { category: 'updates', channels: ['in_app'], locked: [], module: 'ONBOARDING' },
+  // Referrals and ambassadors (R8, proposed): in-app and push, never SMS.
+  referral_signed_up: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R8',
+    flag: 'referrals',
+  },
+  referral_verified: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R8',
+    flag: 'referrals',
+  },
+  referral_rejected: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R8',
+    flag: 'referrals',
+  },
+  ambassador_statement: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R8',
+    flag: 'ambassadors',
+  },
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [

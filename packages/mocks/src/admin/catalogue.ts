@@ -228,7 +228,19 @@ export const FLAG_CATALOGUE: {
   {
     key: 'referrals',
     name: 'Referrals',
-    description: 'Referral earning notifications.',
+    description: 'Refer and earn, the code at sign-up, referral earnings and notifications.',
+    module: 'R8',
+  },
+  {
+    key: 'ambassadors',
+    name: 'Campus ambassadors',
+    description: 'The ambassador dashboard and monthly ambassador pay.',
+    module: 'R8',
+  },
+  {
+    key: 'affiliateLeaderboard',
+    name: 'Referral leaderboard',
+    description: 'The referral leaderboard and the Top referrer badge on store pages.',
     module: 'R8',
   },
   { key: 'reviews', name: 'Reviews', description: 'Review notifications.', module: 'R11' },

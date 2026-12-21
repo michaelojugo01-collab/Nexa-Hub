@@ -81,6 +81,8 @@ export const copy = {
     reversal: 'Reversal',
     payout: 'Payout',
     adjustment: 'Adjustment',
+    referral: 'Referral earning',
+    ambassador: 'Ambassador pay',
   } satisfies Record<EarningsEntryType, string>,
   entryStatus: {
     pending: 'Pending',
