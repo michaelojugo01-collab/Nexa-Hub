@@ -73,6 +73,12 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
           <Amount value={tx.net} size="sm" tone="auto" />
         </View>
       ) : null}
+      {tx.releaseLabel ? (
+        // R5: a physical sale is held until the buyer confirms; the server's line says when.
+        <Text className="text-xs text-text-muted" testID={`tx-row-${tx.id}-release`}>
+          {tx.releaseLabel}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }

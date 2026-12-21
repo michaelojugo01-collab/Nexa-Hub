@@ -89,6 +89,11 @@ export function SaleDetailScreen() {
                 </Text>
               </Row>
             ) : null}
+            {t.releaseLabel ? (
+              <Text className="text-sm text-text-muted" testID="sale-detail-release">
+                {t.releaseLabel}
+              </Text>
+            ) : null}
             <Row label={copy.sale.date}>
               <Text className="text-sm text-text">{dateTime(t.createdAt)}</Text>
             </Row>

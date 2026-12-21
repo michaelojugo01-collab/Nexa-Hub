@@ -15,6 +15,7 @@ import { copy as earningsCopy } from '@/features/earnings/copy';
 
 import { useFeatureFlag } from '@/lib/flags';
 
+import { salesCopy } from '@/features/physical-sales/copy';
 import { copy as physicalCopy } from '@/features/physical/copy';
 import { PayoutReminder } from './PayoutReminder';
 import { ShareStoreSheet } from './ShareStoreSheet';
@@ -34,6 +35,7 @@ function ReleaseModuleCards() {
   const imports = useFeatureFlag('imports');
   const memberships = useFeatureFlag('memberships');
   const physical = useFeatureFlag('physicalProducts');
+  const physicalOrders = useFeatureFlag('physicalOrders');
   if (!tips && !bundles && !imports && !memberships && !physical) return null;
   const link = (
     path:
@@ -41,7 +43,8 @@ function ReleaseModuleCards() {
       | '/seller/bundles'
       | '/seller/imports'
       | '/seller/memberships'
-      | '/seller/inventory',
+      | '/seller/inventory'
+      | '/seller/orders',
     title: string,
     body: string,
     id: string,
@@ -67,6 +70,14 @@ function ReleaseModuleCards() {
             'Memberships',
             'Monthly tiers for your biggest fans',
             'dashboard-memberships',
+          )
+        : null}
+      {physical && physicalOrders
+        ? link(
+            '/seller/orders',
+            salesCopy.dashboardTitle,
+            salesCopy.dashboardBody,
+            'dashboard-orders',
           )
         : null}
       {physical
