@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { DataTable, tableKitFeatures } from '@/components/DataTable';
+import { ProductInventory } from '@/components/ProductInventory';
 import { ReasonDialog } from '@/components/ReasonDialog';
 import { ErrorState, LoadingRows, PageHeader } from '@/components/states';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -396,6 +397,7 @@ export function ReportDetailPage() {
           ) : null}
         </Card>
       </div>
+      {r.product ? <ProductInventory productId={r.product.id} /> : null}
 
       {action ? (
         <ReasonDialog

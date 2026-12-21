@@ -63,7 +63,16 @@ export type SampleFile = (typeof SAMPLE_CONTENT)[keyof typeof SAMPLE_CONTENT]['f
 
 const DAY = 86_400_000;
 const DOWNLOAD_RESUME_MS = DAY;
-const REASONS: ReportReason[] = ['not_as_described', 'broken', 'copied', 'offensive', 'other'];
+const REASONS: ReportReason[] = [
+  'not_as_described',
+  'broken',
+  'copied',
+  'offensive',
+  'other',
+  // R4: physical items.
+  'counterfeit',
+  'copied_photos',
+];
 
 type EntitlementRecord = {
   id: string;

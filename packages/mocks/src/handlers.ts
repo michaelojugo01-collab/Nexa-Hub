@@ -1208,6 +1208,9 @@ const routes = [
   route('GET', '/admin/v1/moderation', ({ admin, authorization, query }) =>
     admin ? admin.partB.listModeration(authorization, query) : noAdmin(),
   ),
+  route('GET', '/admin/v1/products/{id}/inventory', ({ admin, authorization, params }) =>
+    admin ? admin.productInventory(authorization, params.id ?? '') : noAdmin(),
+  ),
   route('GET', '/admin/v1/moderation/{id}', ({ admin, authorization, params }) =>
     admin ? admin.partB.getModerationItem(authorization, params.id ?? '') : noAdmin(),
   ),

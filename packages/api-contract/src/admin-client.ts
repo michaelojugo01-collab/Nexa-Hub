@@ -19,6 +19,7 @@ export type AdminUserStatus = S['AdminUserStatus'];
 export type AdminStoreRef = S['AdminStoreRef'];
 export type AdminUserSummary = S['AdminUserSummary'];
 export type AdminStatusChange = S['AdminStatusChange'];
+export type AdminProductInventory = S['AdminProductInventory'];
 export type AdminUserDetail = S['AdminUserDetail'];
 export type AdminUserPage = S['AdminUserPage'];
 export type AdminActionRequest = S['AdminActionRequest'];
@@ -179,6 +180,9 @@ export function createAdminClient(options: AdminClientOptions) {
     listUsers: (query: AdminUsersQuery = {}, call: { signal?: AbortSignal } = {}) =>
       request<AdminUserPage>('GET', '/admin/v1/users', { query, ...call }),
     getUser: (id: string) => request<AdminUserDetail>('GET', `/admin/v1/users/${enc(id)}`),
+    /** R4 (proposed): a physical product's stock and movements, read only. */
+    getProductInventory: (id: string) =>
+      request<AdminProductInventory>('GET', `/admin/v1/products/${enc(id)}/inventory`),
     userAction: (id: string, action: AdminUserAction, body: AdminActionRequest) =>
       request<AdminUserDetail>('POST', `/admin/v1/users/${enc(id)}/${action}`, { body }),
     revealUserField: (id: string, body: AdminRevealRequest) =>

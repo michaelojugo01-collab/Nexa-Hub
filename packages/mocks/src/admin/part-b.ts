@@ -691,6 +691,9 @@ export class AdminPartB {
         unpublish_product: act && productUp,
         restrict_user: act && userStatus === 'active',
         remove_content: act && contentUp,
+        // R4: counterfeit or copied photos: take the listing down and add a strike.
+        remove_listing:
+          act && productUp && (raw.reason === 'counterfeit' || raw.reason === 'copied_photos'),
       },
     };
   }
@@ -755,6 +758,7 @@ export class AdminPartB {
       'unpublish_product',
       'restrict_user',
       'remove_content',
+      'remove_listing',
     ];
     const action = body.action as ReportAction;
     if (!actions.includes(action)) {
@@ -771,7 +775,7 @@ export class AdminPartB {
     if (s.status !== 'open') return this.decided('Someone already handled this report.');
     const stale = this.core.checkVersion(body.expectedVersion, s.version);
     if (stale) return stale;
-    if (!found.view.can[action]) {
+    if (!found.view.can[action as keyof typeof found.view.can]) {
       return err(409, 'INVALID_STATE', 'That action doesn’t apply to this report now.');
     }
     const { raw, view } = found;
@@ -796,6 +800,14 @@ export class AdminPartB {
           };
         }
       }
+      s.status = 'actioned';
+    } else if (action === 'remove_listing') {
+      const note =
+        raw.reason === 'counterfeit'
+          ? 'Removed because it looks counterfeit. A strike was added to your account.'
+          : 'Removed because the photos look copied from someone else. A strike was added to your account.';
+      await this.core.options.products!.moderate(raw.productId!, 'reject', note);
+      this.core.addStrike(view.product!.sellerUserId);
       s.status = 'actioned';
     } else if (action === 'remove_content') {
       const type = raw.target!.type as 'post' | 'broadcast';

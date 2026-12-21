@@ -36,6 +36,8 @@ export const queryKeys = {
   tipMessages: (query: object) => ['admin', 'tip-messages', query] as const,
   reports: (query: AdminReportsQuery) => ['admin', 'reports', 'list', query] as const,
   report: (id: string) => ['admin', 'reports', 'detail', id] as const,
+  /** R4: a physical listing's stock (read only). */
+  productInventory: (id: string) => ['admin', 'products', 'inventory', id] as const,
   prohibitedCategories: ['admin', 'lists', 'categories'] as const,
   keywords: ['admin', 'lists', 'keywords'] as const,
   reservedNames: (query: ReservedNamesQuery) => ['admin', 'lists', 'reserved', query] as const,

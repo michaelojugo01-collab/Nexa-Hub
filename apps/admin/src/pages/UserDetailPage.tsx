@@ -278,6 +278,8 @@ export function UserDetailPage() {
               ['Sales', String(u.salesCount)],
               ['Products', String(u.productsCount)],
               ['Open disputes', String(u.openDisputes)],
+              // R4: strikes from listings removed for counterfeits or copied photos.
+              ...(u.roles.includes('seller') ? [['Strikes', String(u.strikes ?? 0)]] : []),
               ['Store', u.store ? `${u.store.name} (/${u.store.slug})` : '—'],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between py-2">

@@ -128,6 +128,8 @@ type Db = {
   seq: number;
   /** F12 Part C: admin accounts (start as the catalogue's five). */
   accounts: AccountRecord[];
+  /** R4: strikes per user from removed listings (counterfeit, copied photos). */
+  strikes: Map<string, number>;
 };
 
 const ABSOLUTE_SESSION_MS = 12 * 3_600_000;
@@ -239,7 +241,26 @@ export class MockAdminServer {
         createdAt: Date.parse('2026-10-01T09:00:00Z'),
         version: 1,
       })),
+      strikes: new Map(),
     };
+  }
+
+  /** @internal Part B: a removed listing adds a strike to the seller. */
+  addStrike(userId: string) {
+    this.db.strikes.set(userId, (this.db.strikes.get(userId) ?? 0) + 1);
+  }
+
+  /** GET /admin/v1/products/{id}/inventory (R4): read only; moderation or reports viewers. */
+  async productInventory(authorization: string | undefined, productId: string) {
+    const auth = this.guard(authorization, null);
+    if ('error' in auth) return auth.error;
+    const role = auth.account.role;
+    if (!this.can(role, 'moderation.view') && !this.can(role, 'reports.view')) {
+      return this.forbidden(role);
+    }
+    const inventory = await this.options.products?.physical?.adminInventory(productId);
+    if (!inventory) return err(404, 'NOT_FOUND', 'That product has no stock to show.');
+    return ok(inventory);
   }
 
   /** @internal Part C: the admin accounts (live records). */
@@ -630,6 +651,7 @@ export class MockAdminServer {
       statusHistory: m ? [...m.history] : [],
       productsCount: row.productsCount,
       openDisputes: row.openDisputes,
+      strikes: this.db.strikes.get(row.id) ?? 0,
       can: {
         restrict: status === 'active' && this.can(role, 'users.restrict'),
         suspend: status !== 'suspended' && this.can(role, 'users.suspend'),
