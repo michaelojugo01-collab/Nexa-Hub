@@ -408,6 +408,11 @@ export class MockPhysicalServer {
 
   // ── Inventory ─────────────────────────────────────────────────────────────
 
+  /** R5: units of a stock row held by open checkouts (the cart's "left" number). */
+  reservedOfItem(itemId: string) {
+    return this.reservedOf(itemId);
+  }
+
   private reservedOf(itemId: string) {
     const now = this.now();
     return this.db.reservations
@@ -794,6 +799,33 @@ export class MockPhysicalServer {
     await this.options.products.savePhysical(product, before);
     await this.persist();
     return ok({ itemId: r.itemId, stock: next });
+  }
+
+  /**
+   * R5: an order that took stock was refunded before it left (declined, not accepted in
+   * time): the units go back, as a movement "Order cancelled".
+   */
+  async returnStock(productId: string, itemId: string, quantity: number) {
+    await this.ensureLoaded();
+    const product = await this.options.products.record(productId);
+    if (!product?.physical) return;
+    const phys = product.physical;
+    const variant = phys.variants.find((v) => v.id === itemId);
+    if (!variant && itemId !== productId) return; // the option was removed since
+    const before = this.options.products.stockBefore(product);
+    const next = (variant ? variant.stock : phys.stock) + quantity;
+    if (variant) variant.stock = next;
+    else phys.stock = next;
+    phys.movements.unshift(
+      this.movement(itemId, quantity, next, 'reservation_released', 'Order cancelled', this.iso(), 'An order'),
+    );
+    await this.options.products.savePhysical(product, before);
+  }
+
+  /** R5: whether a hold is still on (the physical orders mock checks before paying). */
+  async holdActive(ref: string) {
+    await this.ensureLoaded();
+    return this.db.reservations.some((r) => r.ref === ref && r.expiresAt > this.now());
   }
 
   // ── Admin (read only, Part 7) ─────────────────────────────────────────────

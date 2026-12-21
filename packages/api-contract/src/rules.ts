@@ -83,6 +83,24 @@ export const LOW_STOCK_DEFAULT = 3;
 /** How long a checkout holds stock before it is released (mock; the real API uses row locks). */
 export const STOCK_RESERVATION_MS = 15 * 60_000;
 
+// ── Physical orders (R5, proposed; docs/decisions.md 2026-12-21). Mock defaults, not final. ──
+/** Most of one item a cart line can hold. */
+export const CART_LINE_MAX_QUANTITY = 10;
+/** Saved addresses per buyer. */
+export const ADDRESSES_MAX = 10;
+/** R5-3: the seller accepts within 24 hours (reminder at 12), or the order is refunded. */
+export const ACCEPT_WINDOW_MS = 24 * 3_600_000;
+export const ACCEPT_REMINDER_MS = 12 * 3_600_000;
+/** R5-1 / R5-2: days after delivery before the order confirms itself and money is released. */
+export const AUTO_CONFIRM_COURIER_DAYS = 3;
+export const AUTO_CONFIRM_SELF_DAYS = 5;
+/** R5-4: returns within 7 days of delivery. */
+export const RETURN_WINDOW_DAYS = 7;
+/** R5-9: delivery quotes last 15 minutes. */
+export const DELIVERY_QUOTE_TTL_MS = 15 * 60_000;
+/** R5-6: wrong pickup codes allowed before a short lock (RATE_LIMITED). */
+export const PICKUP_CODE_ATTEMPTS = 5;
+
 /** A link buyers get after paying: https only, with a real host. */
 export function isValidProductLink(link: string) {
   if (!/^https:\/\/[^\s/$.?#][^\s]*$/i.test(link.trim())) return false;

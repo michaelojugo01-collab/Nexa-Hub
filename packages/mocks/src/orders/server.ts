@@ -8,6 +8,7 @@ import {
   type OrderStatus,
   type OrderSubscription,
   type OrderType,
+  type PhysicalOrderInfo,
   type PaymentFailureCode,
   type PaymentMethod,
   type PaymentStart,
@@ -218,6 +219,21 @@ export type SubscriptionPolicy = {
 export type SavedCardOutcome =
   'success' | 'insufficient_funds' | 'declined' | 'three_ds_failed' | 'pending';
 
+/**
+ * R5: the physical orders mock answers for the physical part of an order (set by the backend).
+ * The order record here keeps the money and the status; everything else lives there.
+ */
+export type PhysicalOrderPolicy = {
+  /** Null = the hold is still on; otherwise the refusal (RESERVATION_EXPIRED). */
+  stillPayable(orderId: string): Promise<MockResult<never> | null>;
+  /** After the payment is verified (and the sale recorded): commit stock, start the clock. */
+  onPaid(orderId: string): Promise<void>;
+  info(orderId: string): Promise<PhysicalOrderInfo | null>;
+  events(orderId: string): Promise<Order['timeline']>;
+  /** Physical orders show in lists only while `physicalOrders` is on. */
+  visible(): boolean;
+};
+
 export type CheckoutFlags = {
   checkoutDisabled?: boolean;
   rateLimited?: boolean;
@@ -239,6 +255,8 @@ const naira = (kobo: number) =>
 
 const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 const PAID: OrderStatus[] = ['paid', 'fulfilled', 'completed'];
+/** R5: a physical order after payment, before any refund (the "Paid" filter). */
+const PHYSICAL_PAID: OrderStatus[] = ['accepted', 'dispatched', 'delivered', 'confirmed', 'returned'];
 
 /** F8 fixture orders (paid and fulfilled), dated relative to now. */
 function refundFixtureOrders(now: number) {
@@ -412,6 +430,11 @@ export class MockOrderServer {
   }
 
   private memberships: SubscriptionPolicy | null = null;
+  private physical: PhysicalOrderPolicy | null = null;
+
+  setPhysicalPolicy(policy: PhysicalOrderPolicy) {
+    this.physical = policy;
+  }
 
   setSubscriptionPolicy(policy: SubscriptionPolicy) {
     this.memberships = policy;
@@ -556,6 +579,9 @@ export class MockOrderServer {
           }
         : null,
       subscription: o.subscription ? { ...o.subscription } : null,
+      ...(this.typeOf(o) === 'physical'
+        ? { physical: (await this.physical?.info(o.id)) ?? null }
+        : {}),
       price: money(o.priceKobo),
       fee: money(o.feeKobo),
       sellerNet: money(o.sellerNetKobo),
@@ -591,6 +617,10 @@ export class MockOrderServer {
 
   private async caseOf(o: OrderRecord): Promise<Pick<Order, 'timeline' | 'dispute'>> {
     const own = this.orderEvents(o);
+    if (this.typeOf(o) === 'physical' && this.physical) {
+      own.push(...(await this.physical.events(o.id)));
+      own.sort((a, b) => a.at.localeCompare(b.at));
+    }
     const extra = this.caseProvider ? await this.caseProvider(o.id) : null;
     if (!extra) return { timeline: own, dispute: null };
     return {
@@ -1035,6 +1065,10 @@ export class MockOrderServer {
   /** Pay (again): is what the order is for still on sale at the order's price? */
   private async stillOnSale(order: OrderRecord) {
     const type = this.typeOf(order);
+    if (type === 'physical') {
+      if (!this.physical) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
+      return this.physical.stillPayable(order.id);
+    }
     if (type === 'subscription') {
       if (!order.subscription || !this.memberships) {
         return err(410, 'PRODUCT_UNAVAILABLE', 'This payment is no longer needed.');
@@ -1110,13 +1144,14 @@ export class MockOrderServer {
     await this.advance();
     const mine = Object.values(this.db.orders)
       .filter((o) => o.userId === user.id && o.paymentIds.length > 0)
+      .filter((o) => this.typeOf(o) !== 'physical' || !!this.physical?.visible())
       .filter((o) => !filter || this.filterOf(o) === (filter as OrderFilter))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return ok(await Promise.all(mine.map((o) => this.view(o))));
   }
 
   private filterOf(o: OrderRecord): OrderFilter {
-    if (PAID.includes(o.status)) return 'paid';
+    if (PAID.includes(o.status) || PHYSICAL_PAID.includes(o.status)) return 'paid';
     if (o.status === 'refunded' || o.status === 'disputed') return o.status;
     const last = this.db.payments[o.paymentIds.at(-1)!]!;
     return ['failed', 'cancelled', 'expired'].includes(last.status) ? 'failed' : 'pending';
@@ -1211,8 +1246,11 @@ export class MockOrderServer {
     } else if (type === 'tip' && order.tip) {
       order.tip.thankYouNote = (await this.tips?.thankYouNote(order.tip.storeSlug)) ?? null;
     }
-    order.status = 'fulfilled';
-    order.fulfilledAt = this.iso();
+    // R5: a physical order stays `paid` (the seller accepts next); nothing goes to the library.
+    if (type !== 'physical') {
+      order.status = 'fulfilled';
+      order.fulfilledAt = this.iso();
+    }
     order.receiptNumber = `NXH-R-${new Date(this.now()).getUTCFullYear()}-${String(
       ++this.db.receiptSeq,
     ).padStart(6, '0')}`;
@@ -1232,6 +1270,7 @@ export class MockOrderServer {
         sellerNetKobo: order.sellerNetKobo,
       });
     }
+    if (type === 'physical') await this.physical?.onPaid(order.id);
   }
 
   /** Mock checkout: the buyer's choice on the provider page. Returns the redirect status. */
@@ -1438,6 +1477,83 @@ export class MockOrderServer {
     this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
     await this.persist();
     return this.view(order);
+  }
+
+  // ── R5: physical orders ───────────────────────────────────────────────────
+
+  /**
+   * A physical checkout becomes an order of type `physical` (POST /v1/checkout/physical, in the
+   * physical orders mock). Idempotent per key. `priceKobo` is the server's total (items +
+   * delivery); the fee is worked out by that mock with the one fee rule.
+   */
+  async createPhysicalOrder(input: {
+    id?: string;
+    userId: string;
+    storeSlug: string;
+    item: NonNullable<Order['item']>;
+    priceKobo: number;
+    feeKobo: number;
+    key: string;
+    fingerprint: string;
+  }): Promise<{ order: Order; created: boolean } | { conflict: true }> {
+    await this.ensureLoaded();
+    const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
+    if (existingId) {
+      const existing = this.db.orders[existingId]!;
+      if (existing.requestFingerprint !== input.fingerprint) return { conflict: true };
+      return { order: await this.view(existing), created: false };
+    }
+    const order: OrderRecord = {
+      id: input.id && !this.db.orders[input.id] ? input.id : this.id('ord'),
+      type: 'physical',
+      userId: input.userId,
+      productId: input.item.productId,
+      item: input.item,
+      storeSlug: input.storeSlug,
+      ...this.priced(input.priceKobo, input.feeKobo),
+      status: 'pending',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey: input.key,
+      requestFingerprint: input.fingerprint,
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
+    await this.persist();
+    return { order: await this.view(order), created: true };
+  }
+
+  /** R5: the physical orders mock moves the status (its state machine decides). */
+  async setPhysicalStatus(id: string, status: OrderStatus) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o || this.typeOf(o) !== 'physical') return;
+    o.status = status;
+    await this.persist();
+    if (status === 'refunded') {
+      for (const listener of this.refundedListeners) await listener(o.id);
+    }
+  }
+
+  /** R5: the money snapshot of a physical order (seller view, admin). */
+  async physicalMoney(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o) return null;
+    return {
+      userId: o.userId,
+      status: o.status,
+      priceKobo: o.priceKobo,
+      feeKobo: o.feeKobo,
+      sellerNetKobo: o.sellerNetKobo,
+      createdAt: o.createdAt,
+      paidAt: o.paidAt,
+      receiptNumber: o.receiptNumber,
+    };
   }
 
   /** The order as the buyer sees it (for SubscribeResult and friends). */

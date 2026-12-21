@@ -35,6 +35,9 @@ import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord }
 
 /** Decision #5 (default): digital earnings become available after 3 days. */
 export const DIGITAL_HOLD_DAYS = 3;
+/** R5: a held physical sale's placeholder release time (it has no date until confirmed). */
+const PHYSICAL_HELD_PLACEHOLDER_MS = 3650 * 86_400_000;
+const PHYSICAL_HELD_LABEL = 'Releases when the buyer confirms they got it.';
 /** Decision #6 (default): ₦1,000 minimum payout; less carries over to the next week. */
 export const MINIMUM_PAYOUT_KOBO = 100_000;
 /** Decision #12 (default): Tier 0 sellers can receive up to ₦50,000 in total. */
@@ -112,6 +115,13 @@ type Entry = {
   note: string | null;
   /** F8: held while the buyer's bank disputes the payment (chargeback). */
   onHold?: boolean;
+  /**
+   * R5 physical sales (Buyer Protection): pending with no date until the buyer confirms or the
+   * order confirms itself (`releasePhysical`); `availableAt` is a placeholder far ahead.
+   */
+  heldUntilConfirmed?: boolean;
+  /** R5: the server's words while held ("Releases when the buyer confirms…"). */
+  releaseLabel?: string | null;
   /** F12 Part C: a manual adjustment (two-person approved) and its other ledger account. */
   adjustmentId?: string;
   counterAccount?: LedgerAccountKey;
@@ -989,9 +999,10 @@ export class MockEarningsServer {
       tip: e.tip ? { orderId: e.tip.orderId, visibility: e.tip.visibility } : null,
       buyerFirstName: e.buyerFirstName,
       createdAt: this.iso(e.createdAt),
-      availableAt: this.iso(e.availableAt),
+      availableAt: e.heldUntilConfirmed ? null : this.iso(e.availableAt),
       payoutId: e.payoutId,
       note: e.note,
+      ...(e.heldUntilConfirmed ? { releaseLabel: e.releaseLabel ?? PHYSICAL_HELD_LABEL } : {}),
     };
   }
 
@@ -1054,8 +1065,11 @@ export class MockEarningsServer {
       .sort((a, b) => a.createdAt - b.createdAt)[0];
     return ok({
       pending: money(this.sum(pending)),
-      nextAvailableAt: pending.length
-        ? this.iso(Math.min(...pending.map((e) => e.availableAt)))
+      // R5: held physical sales have no date until confirmed, so they don't set the next one.
+      nextAvailableAt: pending.some((e) => !e.heldUntilConfirmed)
+        ? this.iso(
+            Math.min(...pending.filter((e) => !e.heldUntilConfirmed).map((e) => e.availableAt)),
+          )
         : null,
       available: money(this.sum(available)),
       paidToDate: money(paidToDate),
@@ -1417,6 +1431,8 @@ export class MockEarningsServer {
     const isTip = order.type === 'tip';
     // R3: membership payments are their own entry type (same fee rule as sales, R3-11).
     const isMembership = order.type === 'subscription';
+    // R5: a physical sale is held until the buyer confirms (Buyer Protection).
+    const isPhysical = order.type === 'physical';
     this.db.entries[id] = {
       id,
       sellerId,
@@ -1426,7 +1442,8 @@ export class MockEarningsServer {
       feeKobo: order.feeKobo,
       netKobo: order.sellerNetKobo,
       createdAt: at,
-      availableAt: at + DIGITAL_HOLD_DAYS * DAY,
+      availableAt: isPhysical ? at + PHYSICAL_HELD_PLACEHOLDER_MS : at + DIGITAL_HOLD_DAYS * DAY,
+      ...(isPhysical ? { heldUntilConfirmed: true, releaseLabel: PHYSICAL_HELD_LABEL } : {}),
       payoutId: null,
       order: {
         id: order.id,
@@ -1439,6 +1456,7 @@ export class MockEarningsServer {
     };
     await this.persist();
     if (isMembership) return; // the memberships mock tells the creator (new_member, F9)
+    if (isPhysical) return; // the physical orders mock tells the seller (physical_order_new)
     if (isTip) {
       await this.emit({
         type: 'tip',
@@ -1458,6 +1476,45 @@ export class MockEarningsServer {
       productTitle: order.productTitle,
       buyerFirstName: this.db.entries[id]!.buyerFirstName,
     });
+  }
+
+  // ── R5 hooks (the physical orders mock) ──────────────────────────────────
+
+  /** The words on a held physical sale (e.g. with the auto-confirm date). */
+  async setReleaseLabel(orderId: string, label: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s?.heldUntilConfirmed) return;
+    s.releaseLabel = label;
+    await this.persist();
+  }
+
+  /** Confirmed (buyer or automatic): the held sale becomes available now. Once only. */
+  async releasePhysical(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s?.heldUntilConfirmed) return false;
+    s.heldUntilConfirmed = false;
+    s.releaseLabel = null;
+    s.availableAt = this.now();
+    await this.persist();
+    return true;
+  }
+
+  /**
+   * Refunded before release (declined, not accepted in time): the sale and its refund both
+   * settle now, so they net to zero in "available" instead of waiting forever.
+   */
+  async refundPhysical(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s) return null;
+    if (s.heldUntilConfirmed) {
+      s.heldUntilConfirmed = false;
+      s.releaseLabel = null;
+      s.availableAt = this.now();
+    }
+    return this.recordRefund(orderId, 'refund');
   }
 
   // ── F9 hook (the notifications mock) ──────────────────────────────────────

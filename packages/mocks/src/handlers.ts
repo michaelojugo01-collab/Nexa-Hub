@@ -19,6 +19,7 @@ import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
+import type { MockPhysicalOrderServer } from './physical/orders';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -71,6 +72,7 @@ type Ctx = {
   imports: MockImportServer | undefined;
   onboarding: MockOnboardingServer | undefined;
   memberships: MockMembershipServer | undefined;
+  physicalOrders: MockPhysicalOrderServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -136,6 +138,8 @@ const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock com
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
+const noPhysicalOrders = () =>
+  error(404, { code: 'NOT_FOUND', message: 'No mock physical orders' });
 const noPhysical = () => error(404, { code: 'NOT_FOUND', message: 'No mock physical products' });
 
 /** A list result from a server, paginated here (`{ data, nextCursor }`). */
@@ -432,6 +436,101 @@ const routes = [
   ),
   route('GET', '/v1/fees/preview', ({ products, query }) =>
     products.feePreview(Number(query.get('priceKobo'))),
+  ),
+  // R5 physical orders (proposed): cart, addresses, delivery quotes, checkout, seller actions.
+  route('GET', '/v1/cart', ({ physicalOrders: p, authorization }) =>
+    p ? p.getCart(authorization) : noPhysicalOrders(),
+  ),
+  route('DELETE', '/v1/cart', ({ physicalOrders: p, authorization }) =>
+    p ? p.clearCart(authorization) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/cart/items', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.addItem(authorization, body) : noPhysicalOrders(),
+  ),
+  route('PATCH', '/v1/cart/items/{lineId}', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.updateItem(authorization, params.lineId ?? '', body) : noPhysicalOrders(),
+  ),
+  route('DELETE', '/v1/cart/items/{lineId}', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.removeItem(authorization, params.lineId ?? '') : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/cart/delivery-quotes', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.quote(authorization, body) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/addresses', ({ physicalOrders: p, authorization }) =>
+    p ? p.listAddresses(authorization) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/me/addresses', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.createAddress(authorization, body as never) : noPhysicalOrders(),
+  ),
+  route('PATCH', '/v1/me/addresses/{id}', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.updateAddress(authorization, params.id ?? '', body as never) : noPhysicalOrders(),
+  ),
+  route('DELETE', '/v1/me/addresses/{id}', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.deleteAddress(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/checkout/physical',
+    ({ physicalOrders: p, authorization, body, headers, flags }) =>
+      p
+        ? p.checkout(authorization, body, headers['idempotency-key'], {
+            checkoutDisabled: flags.checkoutDisabled,
+          })
+        : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/orders/{id}/confirm-received',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.confirmReceived(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/sales/physical', ({ physicalOrders: p, authorization, query }) =>
+    p ? p.listSales(authorization, query) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/sales/physical/{id}', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.getSale(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/accept',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.accept(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/decline',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.decline(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/pack',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.pack(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/dispatch',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.dispatch(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/tracking-updates',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.addTracking(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/mark-delivered',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.markSaleDelivered(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/confirm-pickup',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.confirmPickup(authorization, params.id ?? '', body) : noPhysicalOrders(),
   ),
   // R4 physical listings and stock (proposed). Literal paths before /v1/products/{id}.
   route('GET', '/v1/physical-categories', ({ products }) =>
@@ -1584,6 +1683,7 @@ export async function handleMockRequest(
     imports?: MockImportServer;
     onboarding?: MockOnboardingServer;
     memberships?: MockMembershipServer;
+    physicalOrders?: MockPhysicalOrderServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1592,6 +1692,7 @@ export async function handleMockRequest(
   // R3: the real server renews on a schedule; the mock catches up before every request so
   // notifications, earnings and analytics already show what renewals did.
   await options.memberships?.tick();
+  await options.physicalOrders?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1624,6 +1725,7 @@ export async function handleMockRequest(
       imports: options.imports,
       onboarding: options.onboarding,
       memberships: options.memberships,
+      physicalOrders: options.physicalOrders,
       headers: request.headers ?? {},
     });
   }

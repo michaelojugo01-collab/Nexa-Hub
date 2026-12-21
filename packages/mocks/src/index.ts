@@ -136,6 +136,13 @@ export {
   type MockImportServerOptions,
   type SentEmail,
 } from './imports/server';
+// R5: physical orders (all proposed)
+export {
+  MockPhysicalOrderServer,
+  nigerianE164,
+  type MockPhysicalOrderServerOptions,
+} from './physical/orders';
+export { seedPhysicalOrders, SAMPLE_PHYSICAL_ORDER_IDS } from './physical/seed';
 // R3: memberships (all proposed)
 export {
   MockMembershipServer,

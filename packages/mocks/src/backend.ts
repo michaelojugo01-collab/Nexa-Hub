@@ -20,6 +20,7 @@ import { MockImportServer } from './imports/server';
 import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
+import { MockPhysicalOrderServer } from './physical/orders';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -216,8 +217,25 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     products,
     persistence: persist('nexa-mock-physical-v1.json'),
     flagOn,
+    // R5: holds run on the earnings clock, like the accept window and auto-confirm.
+    now: () => earnings.now(),
   });
   physical.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+
+  // R5 physical orders: cart, delivery, holds and the order state machine (proposed).
+  const physicalOrders = new MockPhysicalOrderServer({
+    auth,
+    stores,
+    products,
+    physical,
+    orders,
+    earnings,
+    persistence: persist('nexa-mock-physical-orders-v1.json'),
+    flagOn,
+  });
+  physicalOrders.setNotifier(async (e) => {
     await notifications.publish(e);
   });
 
@@ -255,6 +273,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     imports,
     onboarding,
     memberships,
+    physicalOrders,
   };
   return {
     ...servers,

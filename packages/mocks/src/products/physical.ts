@@ -158,10 +158,42 @@ const STATES = [
   'Zamfara',
 ];
 
-export const DELIVERY_AREAS: DeliveryArea[] = STATES.map((name) => ({
-  slug: name === 'FCT (Abuja)' ? 'fct' : name.toLowerCase().replace(/\s+/g, '-'),
-  name,
-}));
+/**
+ * R5: areas (LGAs) for the address form in the busiest states; other states take free text
+ * (the real list comes from the server).
+ */
+const LGAS: Record<string, string[]> = {
+  lagos: [
+    'Agege',
+    'Ajeromi-Ifelodun',
+    'Alimosho',
+    'Amuwo-Odofin',
+    'Apapa',
+    'Badagry',
+    'Epe',
+    'Eti-Osa',
+    'Ibeju-Lekki',
+    'Ifako-Ijaiye',
+    'Ikeja',
+    'Ikorodu',
+    'Kosofe',
+    'Lagos Island',
+    'Lagos Mainland',
+    'Mushin',
+    'Ojo',
+    'Oshodi-Isolo',
+    'Shomolu',
+    'Surulere',
+  ],
+  fct: ['Abaji', 'Abuja Municipal', 'Bwari', 'Gwagwalada', 'Kuje', 'Kwali'],
+  rivers: ['Eleme', 'Obio-Akpor', 'Okrika', 'Oyigbo', 'Port Harcourt'],
+  oyo: ['Akinyele', 'Egbeda', 'Ibadan North', 'Ibadan North-East', 'Ibadan South-West', 'Oluyole'],
+};
+
+export const DELIVERY_AREAS: DeliveryArea[] = STATES.map((name) => {
+  const slug = name === 'FCT (Abuja)' ? 'fct' : name.toLowerCase().replace(/\s+/g, '-');
+  return LGAS[slug] ? { slug, name, lgas: LGAS[slug] } : { slug, name };
+});
 
 export const SIZE_CLASSES: SizeClass[] = ['small', 'medium', 'large', 'bulky'];
 

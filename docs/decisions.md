@@ -62,6 +62,25 @@ dispatched/delivered → disputed → confirmed or refunded (Nexa decides).
 - One seller per cart (`CART_DIFFERENT_SELLER` → the app asks to switch); buyers can't cancel
   after paying; no partial refunds, cash on delivery, campus pickup or labels.
 
+**Mock (step 2, `packages/mocks/src/physical/orders.ts`).** Defaults, not final:
+
+- The platform fee (the one rule in `orders/fees.ts`) is taken on the **items only**; the
+  delivery fee goes to whoever delivers (the seller for seller delivery). The order's price is
+  items + delivery; the seller's net is the price minus the fee.
+- A paid physical order is a held sale in F7 (`pending`, `availableAt: null`,
+  `releaseLabel`); it becomes available only at `confirmed`. A refund before release settles
+  the sale and its refund together (they net to zero in Available). The ledger property test
+  covers held, released and refunded physical sales.
+- The accept window, reminder, hold expiry and auto-confirm run on the earnings clock (Dev
+  "Advance time"). The R4 reservations now use the same clock.
+- No physical order fixtures at reset (they would change existing Earnings and order-list
+  figures). `seedPhysicalOrders()` makes five sample orders (Chidi buys from Adaeze, one per
+  stage: `ord_px_paid`, `_packing`, `_dispatched`, `_delivered`, `_confirmed`) through the
+  real flow, for Dev settings, the screenshots and the notification samples.
+- Physical orders are hidden from `GET /v1/orders` while `physicalOrders` is off.
+- Part A gives `COURIER_BOOKING_FAILED` for a courier dispatch; return, WhatsApp and admin
+  endpoints come with Part B.
+
 **Couriers.** No real courier API in R5. Candidates for the adapter behind the server:
 Shipbubble, Terminal Africa, Kwikpik (Kwik is out). Part B builds a mock provider only.
 
