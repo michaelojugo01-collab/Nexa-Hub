@@ -45,6 +45,7 @@ const icons: Partial<Record<TimelineEventType, IconName>> = {
   reservation_expired: 'hourglass-outline',
   return_requested: 'return-down-back-outline',
   returned_to_sender: 'return-down-back-outline',
+  problem_reported: 'alert-circle-outline',
 };
 
 /**

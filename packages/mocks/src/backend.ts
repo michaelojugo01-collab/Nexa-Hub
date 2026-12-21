@@ -232,12 +232,14 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     physical,
     orders,
     earnings,
+    disputes,
     persistence: persist('nexa-mock-physical-orders-v1.json'),
     flagOn,
   });
   physicalOrders.setNotifier(async (e) => {
     await notifications.publish(e);
   });
+  admin.setPhysicalOrders(physicalOrders);
 
   const onboarding = new MockOnboardingServer({
     auth,

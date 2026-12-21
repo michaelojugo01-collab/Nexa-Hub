@@ -613,6 +613,56 @@ export class MockDisputeServer {
     }
   }
 
+  /**
+   * R5 Part B: return photos reuse F8's evidence uploads. Claims finished, unused uploads of
+   * this user for `holder` (a return id), all or nothing. Returns the ids or the error.
+   */
+  async claimEvidenceFor(
+    userId: string,
+    ids: unknown,
+    holder: string,
+    limits: { min: number; max: number },
+  ): Promise<MockResult<never> | string[]> {
+    await this.ensureLoaded();
+    if (!Array.isArray(ids) || ids.some((x) => typeof x !== 'string')) {
+      return err(400, 'VALIDATION_ERROR', 'photoUploadIds must be a list of upload ids.');
+    }
+    const unique = [...new Set(ids as string[])];
+    if (unique.length < limits.min || unique.length > limits.max) {
+      return err(
+        400,
+        'VALIDATION_ERROR',
+        `Add ${limits.min === limits.max ? limits.min : `${limits.min} to ${limits.max}`} photos.`,
+      );
+    }
+    for (const id of unique) {
+      const e = this.db.evidence[id];
+      if (!e || e.ownerId !== userId || e.disputeId) {
+        return err(400, 'VALIDATION_ERROR', 'One of the photos can’t be used. Add it again.');
+      }
+      if (!e.uri) {
+        return err(400, 'VALIDATION_ERROR', 'One of the photos didn’t finish uploading.');
+      }
+    }
+    for (const id of unique) {
+      const e = this.db.evidence[id]!;
+      e.disputeId = holder;
+      e.actor = 'buyer';
+      e.addedAt = this.now();
+    }
+    await this.persist();
+    return unique;
+  }
+
+  /** R5 Part B: the photos a return holds (signed, short-lived URLs). */
+  async evidenceOf(ids: string[]): Promise<Evidence[]> {
+    await this.ensureLoaded();
+    return ids.flatMap((id) => {
+      const e = this.db.evidence[id];
+      return e ? [this.evidenceView(e)] : [];
+    });
+  }
+
   private evidenceView(e: EvidenceRecord): Evidence {
     return {
       id: e.id,

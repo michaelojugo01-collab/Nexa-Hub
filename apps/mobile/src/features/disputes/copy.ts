@@ -247,6 +247,7 @@ export const copy = {
     return_declined: 'Return declined',
     return_received: 'Return received',
     returned_to_sender: 'Returned to the seller',
+    problem_reported: 'Problem reported',
   } satisfies Record<TimelineEventType, string>,
   myRequests: {
     title: 'My requests',

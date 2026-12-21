@@ -10170,6 +10170,74 @@ paths:
         '409':
           $ref: '#/components/responses/PhysicalOrderConflict'
 
+  /v1/orders/{id}/return/escalate:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: escalateReturn
+      summary: Ask Nexa to decide a declined return (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5 Part B). Only while `physical.can.escalateReturn` (the seller declined). A
+        return the seller doesn't answer in 48 hours escalates by itself. Nexa decides in the
+        admin panel: release the money to the seller or refund the buyer in full. The money stays
+        held until then.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProblemNote'
+      responses:
+        '200':
+          description: The return, now escalated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReturnInfo'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
+  /v1/orders/{id}/problem:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [PhysicalOrders]
+      operationId: reportPhysicalProblem
+      summary: Report a problem with a physical order (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R5 Part B). Only while `physical.can.reportProblem`: the order was sent or says
+        delivered but never came, or it came damaged after the return window closed. Pauses the
+        automatic confirm, keeps the money held and puts the order in front of Nexa (admin:
+        needsNexa). Not an F8 dispute (F8's reasons are about digital content); the order
+        timeline carries the notes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhysicalProblemCreate'
+            example:
+              kind: not_received
+              note: The tracker says delivered but nothing came.
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
+
   /v1/me/sales/physical:
     get:
       tags: [PhysicalOrders]
@@ -13908,6 +13976,7 @@ components:
           return_declined,
           return_received,
           returned_to_sender,
+          problem_reported,
         ]
       description: R5 (proposed) added the physical order events from order_accepted on.
 
@@ -15225,10 +15294,11 @@ components:
         Panel sections. The panel shows the ones it knows, in this order, and skips unknown
         ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
         reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
-        admin_users (metrics are on home; `metrics` is reserved). R2: imports.
+        admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
+        physical_orders (orders, couriers, WhatsApp log).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders]
 
     AdminPermission:
       type: string
@@ -15982,6 +16052,24 @@ components:
                 $ref: '#/components/schemas/TrustPoint'
             action:
               type: string
+        physicalTrustSheet:
+          description: |
+            R5 Part B (proposed). "How buying things works": shown before the first physical buy
+            (seen as `sheet:how-physical-buying-works`) and from the checkout's info button. Null
+            while `physicalOrders` is off.
+          oneOf:
+            - type: object
+              required: [title, points, action]
+              properties:
+                title:
+                  type: string
+                points:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TrustPoint'
+                action:
+                  type: string
+            - type: 'null'
         guides:
           type: array
           items:
@@ -16639,7 +16727,7 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user, tip_message, import, subscription]
+         featured_slot, admin_user, tip_message, import, subscription, order]
 
     AuditEntry:
       type: object
@@ -21758,7 +21846,7 @@ components:
         R5 (proposed). The physical part of an order. Every amount comes from the server
         (`subtotal + deliveryFee = total` is the server's sum, never the app's).
       required:
-        [lines, subtotal, deliveryFee, total, delivery, address, reservation, stage, statusLine, fulfilment, release, can, buyerProtection, whatsappUpdates, sellerWhatsapp, returnWindowEndsAt, return]
+        [lines, subtotal, deliveryFee, total, delivery, address, reservation, stage, statusLine, fulfilment, release, can, buyerProtection, whatsappUpdates, sellerWhatsapp, returnWindowEndsAt, return, problem, problemKinds]
       properties:
         lines:
           type: array
@@ -21821,10 +21909,13 @@ components:
               example: Held until you confirm you got your order.
         can:
           type: object
-          required: [confirmReceived, requestReturn, reportProblem, pay]
+          required: [confirmReceived, requestReturn, reportProblem, escalateReturn, pay]
           properties:
             confirmReceived:
               type: boolean
+            escalateReturn:
+              type: boolean
+              description: The buyer can ask Nexa to decide the return (Part B).
             requestReturn:
               type: boolean
             reportProblem:
@@ -21847,6 +21938,16 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ReturnInfo'
             - type: 'null'
+        problem:
+          description: The problem report, if any (Part B). Nexa decides it.
+          oneOf:
+            - $ref: '#/components/schemas/PhysicalProblem'
+            - type: 'null'
+        problemKinds:
+          type: array
+          description: The problem kinds the buyer may report now (the server's; empty = none).
+          items:
+            $ref: '#/components/schemas/PhysicalProblemKind'
 
     SellerOrderTab:
       type: string
@@ -21944,6 +22045,43 @@ components:
           type: [string, 'null']
           maxLength: 280
           description: decline only (shown to the buyer).
+
+    ProblemNote:
+      type: object
+      properties:
+        note:
+          type: [string, 'null']
+          maxLength: 500
+
+    PhysicalProblemKind:
+      type: string
+      enum: [not_received, damaged_late, other]
+      description: not_received = it never came; damaged_late = damaged, and the return window closed.
+
+    PhysicalProblemCreate:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/PhysicalProblemKind'
+        note:
+          type: [string, 'null']
+          maxLength: 500
+
+    PhysicalProblem:
+      type: object
+      required: [kind, note, status, createdAt]
+      properties:
+        kind:
+          $ref: '#/components/schemas/PhysicalProblemKind'
+        note:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [open, resolved]
+        createdAt:
+          type: string
+          format: date-time
 
     ReturnInfo:
       type: object
@@ -22138,7 +22276,7 @@ components:
 
     AdminPhysicalOrder:
       type: object
-      required: [id, version, number, status, stage, buyer, seller, total, delivery, fulfilment, timeline, return, needsNexa]
+      required: [id, version, number, status, stage, buyer, seller, total, delivery, fulfilment, timeline, return, problem, release, can, needsNexa]
       properties:
         id:
           type: string
@@ -22180,6 +22318,28 @@ components:
           oneOf:
             - $ref: '#/components/schemas/ReturnInfo'
             - type: 'null'
+        problem:
+          oneOf:
+            - $ref: '#/components/schemas/PhysicalProblem'
+            - type: 'null'
+        release:
+          type: object
+          required: [state, label]
+          properties:
+            state:
+              type: string
+              enum: [not_paid, held, released, refunded, reversed]
+            label:
+              type: string
+        can:
+          type: object
+          description: What this admin may do now (the server's; role and state).
+          required: [forceConfirm, refund]
+          properties:
+            forceConfirm:
+              type: boolean
+            refund:
+              type: boolean
         needsNexa:
           type: boolean
 
@@ -23193,6 +23353,10 @@ components:
               value: { code: INVALID_PICKUP_CODE, message: That code isn’t right. Ask the buyer to check it in their app. }
             returnWindowClosed:
               value: { code: RETURN_WINDOW_CLOSED, message: Returns closed 7 days after delivery. You can still report a problem. }
+            returnNotOpen:
+              value: { code: RETURN_NOT_ALLOWED, message: This return can’t be changed now. }
+            problemNotAllowed:
+              value: { code: PROBLEM_NOT_ALLOWED, message: You can’t report a problem with this order now. }
             courierBookingFailed:
               value:
                 code: COURIER_BOOKING_FAILED

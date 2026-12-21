@@ -1,5 +1,6 @@
 import {
   PRODUCT_MIN_PRICE_KOBO,
+  RETURN_WINDOW_DAYS,
   R1_MIN_AMOUNT_KOBO,
   type Announcement,
   type Explainers,
@@ -207,6 +208,35 @@ export function explainers(flagOn: (flag: string) => boolean = () => false): Exp
       ],
       action: 'Got it, continue',
     },
+    // R5 Part B: "How buying things works", before the first physical buy (null while off).
+    physicalTrustSheet: flagOn('physicalOrders')
+      ? {
+          title: 'How buying things works',
+          points: [
+            {
+              id: 'held',
+              title: 'Your money is held',
+              body: 'The seller is paid only after you confirm you got your order, or a few days after it’s delivered.',
+            },
+            {
+              id: 'track',
+              title: 'Follow your order',
+              body: 'See when it’s accepted, packed and on its way. The seller has 24 hours to accept, or you’re refunded in full.',
+            },
+            {
+              id: 'return',
+              title: `${RETURN_WINDOW_DAYS} days to return it`,
+              body: 'Wrong item, damaged or not as described? Ask for a return with photos. The seller pays to get it back.',
+            },
+            {
+              id: 'help',
+              title: 'Nexa steps in',
+              body: 'If it never arrives, or you and the seller don’t agree, report a problem and Nexa decides.',
+            },
+          ],
+          action: 'Got it, continue',
+        }
+      : null,
     guides: [
       {
         id: 'sell_first_product',

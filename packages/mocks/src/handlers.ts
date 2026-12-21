@@ -484,6 +484,51 @@ const routes = [
     ({ physicalOrders: p, authorization, params }) =>
       p ? p.confirmReceived(authorization, params.id ?? '') : noPhysicalOrders(),
   ),
+  // R5 Part B: returns, problems, WhatsApp, courier booking (proposed).
+  route('GET', '/v1/orders/{id}/return', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.getReturn(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/orders/{id}/return', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.requestReturn(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/orders/{id}/return/escalate',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.escalateReturn(authorization, params.id ?? '', body ?? {}) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/orders/{id}/problem', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.reportProblem(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/order-updates', ({ physicalOrders: p, authorization }) =>
+    p ? p.getOrderUpdates(authorization) : noPhysicalOrders(),
+  ),
+  route('PUT', '/v1/me/order-updates', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.setOrderUpdates(authorization, body) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/store/whatsapp', ({ physicalOrders: p, authorization }) =>
+    p ? p.getStoreWhatsapp(authorization) : noPhysicalOrders(),
+  ),
+  route('PUT', '/v1/me/store/whatsapp', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.startStoreWhatsapp(authorization, body) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/me/store/whatsapp/verify', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.verifyStoreWhatsapp(authorization, body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/courier-quotes',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.quoteCourierForSale(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/return/{action}',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p
+        ? p.actOnReturn(authorization, params.id ?? '', params.action ?? '', body ?? {})
+        : noPhysicalOrders(),
+  ),
   route('GET', '/v1/me/sales/physical', ({ physicalOrders: p, authorization, query }) =>
     p ? p.listSales(authorization, query) : noPhysicalOrders(),
   ),
@@ -1627,6 +1672,27 @@ const routes = [
   ),
   route('GET', '/admin/v1/subscriptions/{id}', ({ admin, authorization, params }) =>
     admin ? admin.getSubscription(authorization, params.id ?? '') : noAdmin(),
+  ),
+  // R5 Part B: physical orders, couriers, WhatsApp log (proposed).
+  route('GET', '/admin/v1/physical-orders', ({ admin, authorization, query }) =>
+    admin ? admin.physical.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/physical-orders/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.physical.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/physical-orders/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.physical.act(authorization, params.id ?? '', params.action ?? '', body as never)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/couriers', ({ admin, authorization }) =>
+    admin ? admin.physical.couriers(authorization) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/whatsapp-messages', ({ admin, authorization, query }) =>
+    admin ? admin.physical.whatsapp(authorization, query) : noAdmin(),
   ),
   route('POST', '/admin/v1/subscriptions/{id}/cancel', ({ admin, authorization, params, body }) =>
     admin ? admin.cancelSubscription(authorization, params.id ?? '', body as never) : noAdmin(),

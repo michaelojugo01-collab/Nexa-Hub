@@ -7,6 +7,11 @@ import {
   CART_LINE_MAX_QUANTITY,
   DELIVERY_QUOTE_TTL_MS,
   PICKUP_CODE_ATTEMPTS,
+  PROBLEM_WINDOW_DAYS,
+  RETURN_ESCALATE_DAYS,
+  RETURN_PHOTOS_MAX,
+  RETURN_RESPOND_MS,
+  RETURN_WINDOW_DAYS,
   type Address,
   type AddressInput,
   type Cart,
@@ -23,7 +28,11 @@ import {
   type OrderStatus,
   type PhysicalOrderInfo,
   type PhysicalOrderLine,
+  type PhysicalProblem,
+  type PhysicalProblemKind,
   type PhysicalStage,
+  type ReturnInfo,
+  type ReturnReason,
   type SellerOrder,
   type SellerOrderPage,
   type SellerOrderTab,
@@ -32,6 +41,7 @@ import {
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
+import type { MockDisputeServer } from '../disputes/server';
 import type { MockEarningsServer } from '../earnings/server';
 import { findProductType } from '../fixtures';
 import { coverVariants } from '../fixtures/image-variants';
@@ -42,6 +52,7 @@ import type { MockPersistence } from '../persistence';
 import { availability, DELIVERY_AREAS, variantLabel } from '../products/physical';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
+import { CourierAdapter, hours, MockExpressCourier } from './courier';
 import type { MockPhysicalServer } from './server';
 
 /**
@@ -54,7 +65,11 @@ import type { MockPhysicalServer } from './server';
  *   confirmed. Declined or not accepted in 24 h → refunded. Money is released in the F7
  *   earnings mock only at `confirmed` (buyer or automatic).
  * - The clock is the earnings mock's, so Dev "Advance time" moves the accept window and
- *   auto-confirm too. Couriers, returns and WhatsApp come with Part B.
+ *   auto-confirm too.
+ * - Part B (docs/decisions.md 2026-12-21, R5 Part B): courier quotes, booking and tracking
+ *   through `CourierAdapter`; returns (requested → approved/declined → received → refunded, or
+ *   Nexa decides); "report a problem" (pauses auto-confirm, Nexa decides); WhatsApp order
+ *   updates (opt-in, template log) and the store's OTP-verified number; the admin views.
  */
 
 const DAY = 86_400_000;
@@ -134,6 +149,51 @@ type QuoteRecord = {
   available: boolean;
   unavailableCode: string | null;
   unavailableReason: string | null;
+  /** Part B: courier quotes only. */
+  courier?: { name: string; service: string } | null;
+  /** Part B: a seller's re-quote at dispatch is tied to the order. */
+  orderId?: string | null;
+};
+
+type ReturnRecord = {
+  id: string;
+  status: ReturnInfo['status'];
+  reason: ReturnReason;
+  note: string | null;
+  photoIds: string[];
+  instructions: string | null;
+  declineReason: string | null;
+  refundKobo: number | null;
+  createdAt: number;
+  /** The seller answers by then, or it goes to Nexa (auto_escalated). */
+  respondBy: number;
+  declinedAt: number | null;
+};
+
+type ProblemRecord = {
+  kind: PhysicalProblemKind;
+  note: string | null;
+  status: PhysicalProblem['status'];
+  createdAt: number;
+};
+
+type WhatsappRecord = {
+  id: string;
+  template: 'order_confirmation' | 'payment_receipt' | 'dispatch';
+  to: string;
+  orderId: string;
+  sentAt: number;
+  deliveredAt: number | null;
+  status: 'sent' | 'delivered' | 'failed';
+  error: string | null;
+};
+
+type StoreWhatsappRecord = {
+  phone: string | null;
+  pendingPhone: string | null;
+  verified: boolean;
+  challengeId: string | null;
+  tries: number;
 };
 
 type PhysicalState =
@@ -181,9 +241,29 @@ type OrderRecordR5 = {
   timeline: TimelineEvent[];
   release: 'not_paid' | 'held' | 'released' | 'refunded' | 'reversed';
   /** Who caused a refund (R5-5: the delivery fee is refunded when the seller is at fault). */
-  refundedBecause: 'declined' | 'accept_window' | 'sold_out' | null;
+  refundedBecause:
+    'declined' | 'accept_window' | 'sold_out' | 'returned' | 'nexa' | 'returned_to_sender' | null;
   whatsappUpdates: boolean;
   createdAt: number;
+  // Part B (optional: orders saved before Part B lack them).
+  /** The service the buyer paid for (courier orders). */
+  courierService?: string | null;
+  courier?: {
+    providerKey: string;
+    name: string;
+    service: string;
+    label: string;
+    trackingNumber: string;
+    bookedAt: number;
+    /** Tracking steps already applied. */
+    step: number;
+  } | null;
+  /** A booking failed: the seller may deliver it with their own rider. */
+  courierFailed?: boolean;
+  returnRec?: ReturnRecord | null;
+  /** Where the order was when the return opened (delivered or confirmed). */
+  stateBeforeReturn?: 'delivered' | 'confirmed' | null;
+  problem?: ProblemRecord | null;
 };
 
 type Db = {
@@ -195,6 +275,14 @@ type Db = {
   keys: Record<string, { orderId: string; fingerprint: string }>;
   seq: number;
   numberSeq: number;
+  /** Part B: the buyer's WhatsApp order updates setting (user id → setting). */
+  orderUpdates: Record<string, { whatsapp: boolean; phone: string | null }>;
+  /** Part B: the store's WhatsApp number (store slug → record). */
+  storeWhatsapp: Record<string, StoreWhatsappRecord>;
+  /** Part B: every template message the provider was asked to send (newest last). */
+  whatsappLog: WhatsappRecord[];
+  /** Dev: the WhatsApp provider is down (messages fail). */
+  whatsappDown: boolean;
 };
 
 const freshDb = (): Db => ({
@@ -205,7 +293,29 @@ const freshDb = (): Db => ({
   keys: {},
   seq: 1,
   numberSeq: 4820,
+  orderUpdates: {},
+  storeWhatsapp: {},
+  whatsappLog: [],
+  whatsappDown: false,
 });
+
+/** The mock's one-time code for the store's WhatsApp number (like the auth mock's 123456). */
+const WHATSAPP_MOCK_CODE = '123456';
+const WHATSAPP_CODE_TRIES = 5;
+
+const RETURN_WORDS: Record<ReturnReason, string> = {
+  wrong_item: 'Wrong item',
+  damaged: 'Damaged',
+  not_as_described: 'Not as described',
+};
+
+const PROBLEM_WORDS: Record<PhysicalProblemKind, string> = {
+  not_received: 'Never arrived',
+  damaged_late: 'Damaged (after the return window)',
+  other: 'Something else',
+};
+
+const maskPhone = (e164: string) => `•••• ${e164.slice(-4)}`;
 
 export type MockPhysicalOrderServerOptions = {
   auth: MockAuthServer;
@@ -215,6 +325,8 @@ export type MockPhysicalOrderServerOptions = {
   orders: MockOrderServer;
   earnings: MockEarningsServer;
   persistence: MockPersistence;
+  /** Part B: return photos reuse F8's evidence uploads. */
+  disputes?: MockDisputeServer;
   flagOn?: (flag: string) => boolean;
   /** Pickup codes (tests make them predictable). */
   random?: () => number;
@@ -258,10 +370,13 @@ export class MockPhysicalOrderServer {
   private loaded: Promise<void> | null = null;
   private notify: Notify = async () => {};
   private readonly random: () => number;
+  /** Part B: the courier adapter (one mock provider). */
+  readonly couriers = new CourierAdapter([new MockExpressCourier()]);
 
   constructor(private readonly options: MockPhysicalOrderServerOptions) {
     this.random = options.random ?? Math.random;
     options.auth.onReset(() => this.reset());
+    options.products.setWhatsappLookup((slug) => this.storeWhatsappOf(slug));
     options.orders.setPhysicalPolicy({
       stillPayable: (id) => this.stillPayable(id),
       onPaid: (id) => this.onPaid(id),
@@ -314,6 +429,7 @@ export class MockPhysicalOrderServer {
 
   async reset() {
     this.db = freshDb();
+    this.couriers.reset();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
   }
@@ -723,7 +839,7 @@ export class MockPhysicalOrderServer {
       label: q.label,
       fee: q.feeKobo === null ? null : money(q.feeKobo),
       etaLabel: q.etaLabel,
-      courier: null,
+      courier: q.courier ? { ...q.courier } : null,
       pickup: q.pickup,
       expiresAt: this.iso(q.expiresAt),
       available: q.available,
@@ -785,6 +901,15 @@ export class MockPhysicalOrderServer {
           : `The seller doesn’t deliver to ${areaName(address.state)}. Choose pickup or another address.`,
       });
     }
+    // Part B: courier quotes from the adapter for any delivery address (courierDelivery).
+    if (address && this.options.flagOn?.('courierDelivery')) {
+      quotes.push(
+        ...this.courierQuotes(options, address.state).map((c) => ({
+          ...base,
+          ...c,
+        })),
+      );
+    }
     // Local delivery is cheaper than nationwide where both serve the address: offer the
     // cheapest working option of each method first (the server's order).
     quotes.sort((a, b) =>
@@ -792,6 +917,33 @@ export class MockPhysicalOrderServer {
     );
     for (const q of quotes) this.db.quotes[q.id] = q;
     return quotes;
+  }
+
+  /** The store's state for courier prices: its pickup area, else Lagos (mock). */
+  private fromState(options: DeliveryOption[]) {
+    return options.find((o) => o.kind === 'pickup')?.areas[0] ?? 'lagos';
+  }
+
+  /** Courier services as quote fields (no ids or times); empty when the provider is down. */
+  private courierQuotes(options: DeliveryOption[], toState: string) {
+    const provider = this.couriers.active;
+    try {
+      return provider.quote({ fromState: this.fromState(options), toState }).map((c) => ({
+        id: this.id('dq'),
+        method: 'courier' as const,
+        label: c.label,
+        feeKobo: c.feeKobo,
+        etaLabel: c.etaLabel,
+        pickup: null,
+        available: true,
+        unavailableCode: null,
+        unavailableReason: null,
+        courier: { name: provider.name, service: c.service },
+      }));
+    } catch (e) {
+      this.couriers.record(provider, 'quote', e, this.now());
+      return [];
+    }
   }
 
   /** POST /v1/cart/delivery-quotes */
@@ -963,8 +1115,11 @@ export class MockPhysicalOrderServer {
         store: { slug: store.slug, name: store.name },
       },
       priceKobo: totalKobo,
-      // The one fee rule, on the items only: the delivery fee goes to whoever delivers.
-      feeKobo: platformFeeKobo(subtotalKobo),
+      // The one fee rule, on the items only: the delivery fee goes to whoever delivers. A
+      // courier's fee is collected by Nexa and paid to the courier, so it stays out of the
+      // seller's net (Part B; shown inside the fee line for now, an open money question).
+      feeKobo:
+        platformFeeKobo(subtotalKobo) + (quote.method === 'courier' ? (quote.feeKobo ?? 0) : 0),
       key,
       fingerprint,
     });
@@ -974,6 +1129,17 @@ export class MockPhysicalOrderServer {
     }
     const orderId = created.order.id;
     this.db.keys[`${user.id}:${key}`] = { orderId, fingerprint };
+    // Part B: WhatsApp updates only when the buyer ticked the box (R5-7: off by default). The
+    // choice (and number) is kept for next time.
+    const wa = (body.whatsappUpdates ?? null) as { whatsapp?: unknown; phone?: unknown } | null;
+    const waPhone =
+      wa?.phone === undefined || wa.phone === null
+        ? (this.db.orderUpdates[user.id]?.phone ?? user.phone ?? null)
+        : nigerianE164(wa.phone);
+    const whatsappUpdates = this.whatsappOn() && wa?.whatsapp === true && waPhone !== null;
+    if (this.whatsappOn() && typeof wa?.whatsapp === 'boolean') {
+      this.db.orderUpdates[user.id] = { whatsapp: whatsappUpdates, phone: waPhone };
+    }
     this.db.orders[orderId] = {
       orderId,
       number: `NXH-P-${++this.db.numberSeq}`,
@@ -1008,8 +1174,14 @@ export class MockPhysicalOrderServer {
       timeline: [],
       release: 'not_paid',
       refundedBecause: null,
-      whatsappUpdates: false,
+      whatsappUpdates,
       createdAt: this.now(),
+      courierService: quote.courier?.service ?? null,
+      courier: null,
+      courierFailed: false,
+      returnRec: null,
+      stateBeforeReturn: null,
+      problem: null,
     };
     await this.persist();
     return ok((await this.options.orders.orderView(orderId))!, 201);
@@ -1080,6 +1252,8 @@ export class MockPhysicalOrderServer {
         buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
       });
     }
+    await this.sendWhatsapp(o, 'order_confirmation');
+    await this.sendWhatsapp(o, 'payment_receipt');
   }
 
   // ── The clock ─────────────────────────────────────────────────────────────
@@ -1121,11 +1295,76 @@ export class MockPhysicalOrderServer {
         }
       }
       if (o.state === 'delivered' && o.autoConfirmAt !== null && now >= o.autoConfirmAt) {
-        await this.confirm(o, 'system', o.autoConfirmAt);
+        await this.confirm(o, 'auto', o.autoConfirmAt);
         changed = true;
+      }
+      if (o.state === 'dispatched' && o.dispatchMethod === 'courier' && o.courier) {
+        if (await this.applyTracking(o, now)) changed = true;
+      }
+      const r = o.returnRec;
+      if (o.state === 'returned' && r) {
+        if (r.status === 'requested' && now >= r.respondBy) {
+          r.status = 'escalated';
+          this.event(
+            o,
+            'auto_escalated',
+            'system',
+            'The seller didn’t answer in 48 hours.',
+            r.respondBy,
+          );
+          await this.tellBuyer(
+            o,
+            `${o.storeName} didn’t answer your return in time, so Nexa will decide.`,
+          );
+          changed = true;
+        }
+        const closeAt = r.declinedAt === null ? null : r.declinedAt + RETURN_ESCALATE_DAYS * DAY;
+        if (r.status === 'declined' && closeAt !== null && now >= closeAt) {
+          r.status = 'closed';
+          this.event(o, 'closed', 'system', 'The buyer didn’t ask Nexa to decide.', closeAt);
+          await this.settleForSeller(o, 'auto', closeAt);
+          changed = true;
+        }
       }
     }
     if (changed) await this.persist();
+  }
+
+  /** Courier tracking: applies every step that is due (the real server polls or gets webhooks). */
+  private async applyTracking(o: OrderRecordR5, now: number) {
+    const c = o.courier!;
+    const provider = this.couriers.providers.find((p) => p.key === c.providerKey);
+    if (!provider) return false;
+    let steps;
+    try {
+      steps = provider.tracking(c.trackingNumber);
+    } catch (e) {
+      this.couriers.record(provider, 'track', e, now);
+      return false;
+    }
+    let changed = false;
+    while (c.step < steps.length && now >= c.bookedAt + hours(steps[c.step]!.afterHours)) {
+      const step = steps[c.step]!;
+      const at = c.bookedAt + hours(step.afterHours);
+      c.step++;
+      changed = true;
+      if (step.type === 'delivered') {
+        await this.markDelivered(o, 'system', 'courier', at);
+        break;
+      }
+      o.shipment.push({
+        id: this.id('se'),
+        type: step.type,
+        at: this.iso(at),
+        label: step.label,
+        note: null,
+        source: 'courier',
+      });
+      this.event(o, 'tracking_update', 'system', step.label, at);
+      if (step.type === 'out_for_delivery')
+        await this.tellBuyer(o, 'Your order is out for delivery.');
+    }
+    return changed;
   }
 
   // ── State changes ─────────────────────────────────────────────────────────
@@ -1196,13 +1435,17 @@ export class MockPhysicalOrderServer {
     );
   }
 
-  /** Delivered → confirmed (buyer or automatic): the only place money is released. */
-  private async confirm(o: OrderRecordR5, actor: 'buyer' | 'system', at = this.now()) {
+  /**
+   * → confirmed (the buyer, automatic, or Nexa siding with the seller): the only place money
+   * is released.
+   */
+  private async confirm(o: OrderRecordR5, how: 'buyer' | 'auto' | 'admin', at = this.now()) {
     o.state = 'confirmed';
     o.confirmedAt = at;
     o.release = 'released';
     o.autoConfirmAt = null;
-    this.event(o, actor === 'buyer' ? 'confirmed_received' : 'auto_confirmed', actor, null, at);
+    if (how === 'buyer') this.event(o, 'confirmed_received', 'buyer', null, at);
+    if (how === 'auto') this.event(o, 'auto_confirmed', 'system', null, at);
     this.event(o, 'funds_released', 'system', null, at);
     await this.options.earnings.releasePhysical(o.orderId);
     await this.options.orders.setPhysicalStatus(o.orderId, 'confirmed');
@@ -1220,21 +1463,26 @@ export class MockPhysicalOrderServer {
     }
   }
 
-  private async markDelivered(o: OrderRecordR5, actor: TimelineEvent['actor']) {
+  private async markDelivered(
+    o: OrderRecordR5,
+    actor: TimelineEvent['actor'],
+    source: 'seller' | 'courier' | 'system' = actor === 'seller' ? 'seller' : 'system',
+    at = this.now(),
+  ) {
     const days =
       o.dispatchMethod === 'courier' ? AUTO_CONFIRM_COURIER_DAYS : AUTO_CONFIRM_SELF_DAYS;
     o.state = 'delivered';
-    o.deliveredAt = this.now();
+    o.deliveredAt = at;
     o.autoConfirmAt = o.deliveredAt + days * DAY;
     o.shipment.push({
       id: this.id('se'),
       type: 'delivered',
-      at: this.iso(),
+      at: this.iso(at),
       label: 'Delivered',
       note: null,
-      source: actor === 'seller' ? 'seller' : 'system',
+      source,
     });
-    this.event(o, 'delivered', actor, null);
+    this.event(o, 'delivered', actor, null, at);
     await this.options.earnings.setReleaseLabel(
       o.orderId,
       `Releases when the buyer confirms, or automatically on ${dayWords(o.autoConfirmAt)}.`,
@@ -1243,8 +1491,75 @@ export class MockPhysicalOrderServer {
     await this.persist();
     await this.tellBuyer(
       o,
-      `${o.storeName} says your order was delivered. Tap “I’ve received it” if all is well.`,
+      source === 'courier'
+        ? 'The courier delivered your order. Tap “I’ve received it” if all is well.'
+        : `${o.storeName} says your order was delivered. Tap “I’ve received it” if all is well.`,
     );
+  }
+
+  /**
+   * Full refund after the order left the seller (return received, returned to sender, or Nexa
+   * decided): the buyer gets the whole total back (no partial refunds, R5-11). Before release
+   * the held sale settles with its refund; after release the refund comes off the seller's
+   * earnings (`reversed`). Stock comes back only when the item did.
+   */
+  private async refundInFull(
+    o: OrderRecordR5,
+    because: 'returned' | 'nexa' | 'returned_to_sender',
+    actor: TimelineEvent['actor'],
+    restock: boolean,
+    at = this.now(),
+  ) {
+    if (restock) {
+      for (const h of o.holds) {
+        await this.options.physical.returnStock(h.productId, h.itemId, h.quantity);
+      }
+    }
+    const wasReleased = o.release === 'released';
+    o.state = 'refunded';
+    o.release = wasReleased ? 'reversed' : 'refunded';
+    o.refundedBecause = because;
+    o.acceptBy = null;
+    o.autoConfirmAt = null;
+    if (o.returnRec && o.returnRec.status !== 'closed') {
+      o.returnRec.status = 'refunded';
+      o.returnRec.refundKobo = o.totalKobo;
+    }
+    if (o.problem?.status === 'open') o.problem.status = 'resolved';
+    this.event(o, 'refunded', 'system', null, at);
+    if (wasReleased) await this.options.earnings.recordRefund(o.orderId, 'refund');
+    else await this.options.earnings.refundPhysical(o.orderId);
+    await this.options.orders.setPhysicalStatus(o.orderId, 'refunded');
+    await this.persist();
+    await this.tellBuyer(
+      o,
+      because === 'returned_to_sender'
+        ? `The courier couldn’t deliver your order and took it back to ${o.storeName}. We’re refunding ${naira(o.totalKobo)} in full.`
+        : because === 'returned'
+          ? `${o.storeName} got your return. We’re refunding ${naira(o.totalKobo)} in full.`
+          : `Nexa decided to refund you. We’re refunding ${naira(o.totalKobo)} in full.`,
+    );
+    void actor;
+  }
+
+  /**
+   * Nexa (or the clock) sided with the seller: the return or problem closes and the money is
+   * released if it was still held; an order already released just goes back to confirmed.
+   */
+  private async settleForSeller(o: OrderRecordR5, how: 'auto' | 'admin', at = this.now()) {
+    if (o.problem?.status === 'open') o.problem.status = 'resolved';
+    if (o.returnRec && !['refunded', 'closed'].includes(o.returnRec.status)) {
+      o.returnRec.status = 'closed';
+    }
+    o.stateBeforeReturn = null;
+    if (o.release === 'held') {
+      if (o.deliveredAt === null) o.deliveredAt = at;
+      await this.confirm(o, how, at);
+      return;
+    }
+    o.state = 'confirmed';
+    await this.options.orders.setPhysicalStatus(o.orderId, 'confirmed');
+    await this.persist();
   }
 
   // ── Buyer ─────────────────────────────────────────────────────────────────
@@ -1260,6 +1575,262 @@ export class MockPhysicalOrderServer {
       return err(409, 'ORDER_NOT_ACCEPTABLE', 'You can confirm once the order has been delivered.');
     }
     await this.confirm(o, 'buyer');
+    return ok((await this.options.orders.orderView(orderId))!);
+  }
+
+  // ── Returns and problems (Part B) ─────────────────────────────────────────
+
+  private returnWindowEnd(o: OrderRecordR5) {
+    return o.deliveredAt === null ? null : o.deliveredAt + RETURN_WINDOW_DAYS * DAY;
+  }
+
+  private canRequestReturn(o: OrderRecordR5) {
+    const end = this.returnWindowEnd(o);
+    return (
+      (o.state === 'delivered' || o.state === 'confirmed') &&
+      end !== null &&
+      this.now() < end &&
+      !o.returnRec &&
+      o.problem?.status !== 'open'
+    );
+  }
+
+  /** The problem kinds the buyer may report now (empty = none). */
+  private problemKinds(o: OrderRecordR5): PhysicalProblemKind[] {
+    if (o.problem || (o.returnRec && o.returnRec.status !== 'closed')) return [];
+    const now = this.now();
+    if (o.state === 'dispatched' && o.dispatchMethod !== 'pickup') {
+      return now < (o.dispatchedAt ?? now) + PROBLEM_WINDOW_DAYS * DAY
+        ? ['not_received', 'other']
+        : [];
+    }
+    if (o.state === 'delivered') return ['not_received', 'other'];
+    const end = this.returnWindowEnd(o);
+    if (o.state === 'confirmed' && end !== null && o.deliveredAt !== null) {
+      if (now >= end && now < o.deliveredAt + PROBLEM_WINDOW_DAYS * DAY) {
+        return ['damaged_late', 'other'];
+      }
+    }
+    return [];
+  }
+
+  private async returnView(o: OrderRecordR5): Promise<ReturnInfo | null> {
+    const r = o.returnRec;
+    if (!r) return null;
+    const types: TimelineEvent['type'][] = [
+      'return_requested',
+      'return_approved',
+      'return_declined',
+      'return_received',
+      'escalated',
+      'auto_escalated',
+      'admin_decided_refund',
+      'admin_decided_no_refund',
+    ];
+    const from = this.iso(r.createdAt);
+    return {
+      id: r.id,
+      status: r.status,
+      reason: r.reason,
+      note: r.note,
+      photos: (await this.options.disputes?.evidenceOf(r.photoIds)) ?? [],
+      instructions: r.instructions,
+      declineReason: r.declineReason,
+      refund: r.refundKobo === null ? null : money(r.refundKobo),
+      createdAt: from,
+      timeline: o.timeline
+        .filter((e) => types.includes(e.type) && e.at >= from)
+        .map((e) => ({ ...e })),
+    };
+  }
+
+  private problemView(o: OrderRecordR5): PhysicalProblem | null {
+    const p = o.problem;
+    return p
+      ? { kind: p.kind, note: p.note, status: p.status, createdAt: this.iso(p.createdAt) }
+      : null;
+  }
+
+  private async buyerOrder(authorization: string | undefined, orderId: string) {
+    const { user, error } = await this.user(authorization);
+    if (error) return { error };
+    const o = this.db.orders[orderId];
+    if (!o || o.userId !== user.id) return { error: notFound() };
+    return { user, o };
+  }
+
+  private async tellSeller(o: OrderRecordR5, detail: string) {
+    const store = await this.storeOf(o.storeSlug);
+    if (!store) return;
+    await this.notify({
+      event: 'physical_order_update',
+      userId: store.ownerId,
+      target: { type: 'physical_sale', id: o.orderId },
+      productTitle: this.titleOf(o),
+      detail,
+    });
+  }
+
+  /** GET /v1/orders/{id}/return */
+  async getReturn(authorization: string | undefined, orderId: string) {
+    const { o, error } = await this.buyerOrder(authorization, orderId);
+    if (error) return error;
+    const view = await this.returnView(o);
+    return view ? ok(view) : err(404, 'NOT_FOUND', 'There’s no return for this order.');
+  }
+
+  /** POST /v1/orders/{id}/return */
+  async requestReturn(
+    authorization: string | undefined,
+    orderId: string,
+    body: Record<string, unknown>,
+  ) {
+    const { user, o, error } = await this.buyerOrder(authorization, orderId);
+    if (error) return error;
+    const reason = body.reason as ReturnReason;
+    if (!(reason in RETURN_WORDS)) {
+      return err(400, 'VALIDATION_ERROR', 'Choose what’s wrong with it.');
+    }
+    const note = typeof body.note === 'string' ? body.note.trim() : '';
+    if (note.length > 500) {
+      return err(400, 'VALIDATION_ERROR', 'Keep the note under 500 characters.');
+    }
+    if (o.returnRec) return ok((await this.returnView(o))!);
+    if (!this.canRequestReturn(o)) {
+      const end = this.returnWindowEnd(o);
+      if (
+        (o.state === 'delivered' || o.state === 'confirmed') &&
+        end !== null &&
+        this.now() >= end
+      ) {
+        return err(
+          409,
+          'RETURN_WINDOW_CLOSED',
+          'Returns closed 7 days after delivery. You can still report a problem.',
+        );
+      }
+      return err(
+        409,
+        'RETURN_NOT_ALLOWED',
+        'You can ask for a return once the order is delivered.',
+      );
+    }
+    const id = this.id('ret');
+    const photos = this.options.disputes
+      ? await this.options.disputes.claimEvidenceFor(user.id, body.photoUploadIds, id, {
+          min: 1,
+          max: RETURN_PHOTOS_MAX,
+        })
+      : [];
+    if (!Array.isArray(photos)) return photos;
+    const now = this.now();
+    o.stateBeforeReturn = o.state as 'delivered' | 'confirmed';
+    o.state = 'returned';
+    o.autoConfirmAt = null;
+    o.returnRec = {
+      id,
+      status: 'requested',
+      reason,
+      note: note || null,
+      photoIds: photos,
+      instructions: null,
+      declineReason: null,
+      refundKobo: null,
+      createdAt: now,
+      respondBy: now + RETURN_RESPOND_MS,
+      declinedAt: null,
+    };
+    this.event(
+      o,
+      'return_requested',
+      'buyer',
+      note ? `${RETURN_WORDS[reason]}: ${note}` : RETURN_WORDS[reason],
+    );
+    await this.options.earnings.setReleaseLabel(
+      o.orderId,
+      'On hold: the buyer asked to return it.',
+    );
+    await this.options.orders.setPhysicalStatus(o.orderId, 'returned');
+    await this.persist();
+    const store = await this.storeOf(o.storeSlug);
+    const buyerUser = await this.options.auth.findUserById(o.userId);
+    if (store) {
+      await this.notify({
+        event: 'return_requested',
+        userId: store.ownerId,
+        target: { type: 'physical_sale', id: o.orderId },
+        productTitle: this.titleOf(o),
+        buyerFirstName: buyerUser?.displayName?.split(' ')[0] ?? null,
+      });
+    }
+    return ok((await this.returnView(o))!, 201);
+  }
+
+  /** POST /v1/orders/{id}/return/escalate */
+  async escalateReturn(
+    authorization: string | undefined,
+    orderId: string,
+    body: Record<string, unknown>,
+  ) {
+    const { o, error } = await this.buyerOrder(authorization, orderId);
+    if (error) return error;
+    const note = typeof body?.note === 'string' ? body.note.trim() : '';
+    if (note.length > 500) {
+      return err(400, 'VALIDATION_ERROR', 'Keep the note under 500 characters.');
+    }
+    const r = o.returnRec;
+    if (r?.status === 'escalated') return ok((await this.returnView(o))!);
+    if (!r || r.status !== 'declined' || o.state !== 'returned') {
+      return err(409, 'RETURN_NOT_ALLOWED', 'This return can’t be changed now.');
+    }
+    r.status = 'escalated';
+    this.event(o, 'escalated', 'buyer', note || 'The buyer asked Nexa to decide.');
+    await this.persist();
+    await this.tellSeller(o, 'The buyer asked Nexa to decide the return. The money stays held.');
+    return ok((await this.returnView(o))!);
+  }
+
+  /** POST /v1/orders/{id}/problem */
+  async reportProblem(
+    authorization: string | undefined,
+    orderId: string,
+    body: Record<string, unknown>,
+  ) {
+    const { o, error } = await this.buyerOrder(authorization, orderId);
+    if (error) return error;
+    const kind = body.kind as PhysicalProblemKind;
+    if (!(kind in PROBLEM_WORDS)) return err(400, 'VALIDATION_ERROR', 'Choose what happened.');
+    const note = typeof body.note === 'string' ? body.note.trim() : '';
+    if (note.length > 500) {
+      return err(400, 'VALIDATION_ERROR', 'Keep the note under 500 characters.');
+    }
+    if (o.problem) return ok((await this.options.orders.orderView(orderId))!);
+    if (!this.problemKinds(o).includes(kind)) {
+      return err(
+        409,
+        'PROBLEM_NOT_ALLOWED',
+        o.state === 'delivered' || o.state === 'confirmed'
+          ? 'Ask for a return instead: it’s still within 7 days of delivery.'
+          : 'You can’t report a problem with this order now.',
+      );
+    }
+    o.problem = { kind, note: note || null, status: 'open', createdAt: this.now() };
+    o.autoConfirmAt = null;
+    this.event(
+      o,
+      'problem_reported',
+      'buyer',
+      note ? `${PROBLEM_WORDS[kind]}: ${note}` : PROBLEM_WORDS[kind],
+    );
+    await this.options.earnings.setReleaseLabel(
+      o.orderId,
+      'On hold: the buyer reported a problem. Nexa is looking at it.',
+    );
+    await this.persist();
+    await this.tellSeller(
+      o,
+      'The buyer reported a problem. Nexa is looking at it; the money stays held.',
+    );
     return ok((await this.options.orders.orderView(orderId))!);
   }
 
@@ -1303,11 +1874,28 @@ export class MockPhysicalOrderServer {
       case 'done':
         return 'Completed. Thanks for buying on Nexa Hub.';
       case 'returns':
-        return 'Return in progress.';
+        return this.buyerReturnLine(o);
       case 'cancelled':
         return o.state === 'refunded'
           ? `Cancelled. ${naira(o.totalKobo)} is being refunded to you in full.`
           : 'The hold on your items ended before payment. Nothing was charged.';
+    }
+  }
+
+  private buyerReturnLine(o: OrderRecordR5) {
+    const r = o.returnRec;
+    const s = o.storeName;
+    switch (r?.status) {
+      case 'requested':
+        return `You asked to return it. ${s} has until ${dayWords(r.respondBy)} ${this.time(r.respondBy)} to answer.`;
+      case 'approved':
+        return `${s} approved your return. Send it back as shown below.`;
+      case 'declined':
+        return `${s} declined your return. You can ask Nexa to decide.`;
+      case 'escalated':
+        return 'Nexa is looking at your return. We’ll tell you what we decide.';
+      default:
+        return 'Return in progress.';
     }
   }
 
@@ -1322,8 +1910,8 @@ export class MockPhysicalOrderServer {
       autoConfirmAt: o.autoConfirmAt ? this.iso(o.autoConfirmAt) : null,
       // R5-10: the rider's phone is shown to the buyer (and the seller, who entered it).
       rider: o.rider ? { ...o.rider } : null,
-      courier: null,
-      trackingNumber: null,
+      courier: o.courier ? { name: o.courier.name, service: o.courier.label } : null,
+      trackingNumber: o.courier?.trackingNumber ?? null,
       trackingUrl: null,
       etaLabel: o.state === 'dispatched' ? o.delivery.etaLabel : null,
       // R5-6: only the buyer ever sees the pickup code.
@@ -1342,15 +1930,21 @@ export class MockPhysicalOrderServer {
           ? viewer === 'buyer'
             ? 'Paid to the seller.'
             : 'Released to your earnings.'
-          : o.release === 'refunded'
-            ? 'Refunded to the buyer in full.'
+          : o.release === 'refunded' || (o.release === 'reversed' && viewer === 'buyer')
+            ? viewer === 'buyer'
+              ? 'Refunded to you in full.'
+              : 'Refunded to the buyer in full.'
             : o.release === 'reversed'
-              ? 'Taken back from your earnings.'
-              : viewer === 'buyer'
-                ? 'Held until you confirm you got your order.'
-                : o.autoConfirmAt
-                  ? `Releases when the buyer confirms, or automatically on ${dayWords(o.autoConfirmAt)}.`
-                  : 'Held until the buyer confirms they got it.';
+              ? 'Taken back from your earnings: the buyer was refunded.'
+              : o.problem?.status === 'open' || o.state === 'returned'
+                ? viewer === 'buyer'
+                  ? 'Held while this is sorted out.'
+                  : 'On hold while the return or problem is sorted out.'
+                : viewer === 'buyer'
+                  ? 'Held until you confirm you got your order.'
+                  : o.autoConfirmAt
+                    ? `Releases when the buyer confirms, or automatically on ${dayWords(o.autoConfirmAt)}.`
+                    : 'Held until the buyer confirms they got it.';
     return { state: o.release, label };
   }
 
@@ -1371,23 +1965,34 @@ export class MockPhysicalOrderServer {
           ? { expiresAt: this.iso(o.holdExpiresAt), released: o.holdReleased }
           : null,
       stage: this.stage(o),
-      statusLine: this.buyerStatusLine(o),
+      statusLine:
+        o.problem?.status === 'open'
+          ? 'You reported a problem. Nexa is looking at it, and your money stays held.'
+          : this.buyerStatusLine(o),
       fulfilment: this.fulfilment(o, 'buyer'),
       release: this.releaseFor(o, 'buyer'),
       can: {
-        confirmReceived: o.state === 'delivered',
-        requestReturn: false, // Part B
-        reportProblem: false, // Part B
+        confirmReceived: o.state === 'delivered' && o.problem?.status !== 'open',
+        requestReturn: this.canRequestReturn(o),
+        reportProblem: this.problemKinds(o).length > 0,
+        escalateReturn: o.state === 'returned' && o.returnRec?.status === 'declined',
         pay: o.state === 'pending' && !o.holdReleased && o.holdExpiresAt > this.now(),
       },
       buyerProtection:
         o.release === 'released'
           ? 'You confirmed your order, so the seller has been paid.'
-          : 'Your money is held until you confirm you got your order.',
+          : o.release === 'refunded' || o.release === 'reversed'
+            ? 'You were refunded in full.'
+            : 'Your money is held until you confirm you got your order.',
       whatsappUpdates: o.whatsappUpdates,
-      sellerWhatsapp: null, // Part B
-      returnWindowEndsAt: null, // Part B
-      return: null,
+      sellerWhatsapp: o.state === 'pending' ? null : this.storeWhatsappOf(o.storeSlug),
+      returnWindowEndsAt:
+        ['delivered', 'confirmed', 'returned'].includes(o.state) && o.deliveredAt !== null
+          ? this.iso(this.returnWindowEnd(o)!)
+          : null,
+      return: await this.returnView(o),
+      problem: this.problemView(o),
+      problemKinds: this.problemKinds(o),
     };
   }
 
@@ -1437,13 +2042,29 @@ export class MockPhysicalOrderServer {
       case 'done':
         return 'Completed. The money is in your earnings.';
       case 'returns':
-        return 'Return in progress.';
+        return this.sellerReturnLine(o, buyerFirst);
       default:
         return o.refundedBecause === 'declined'
           ? 'You declined this order. The buyer was refunded in full.'
           : o.refundedBecause === 'accept_window'
             ? 'Not accepted in time. The buyer was refunded in full.'
             : 'Cancelled. The buyer was refunded in full.';
+    }
+  }
+
+  private sellerReturnLine(o: OrderRecordR5, buyerFirst: string) {
+    const r = o.returnRec;
+    switch (r?.status) {
+      case 'requested':
+        return `${buyerFirst} wants to return it (${RETURN_WORDS[r.reason].toLowerCase()}). Answer by ${dayWords(r.respondBy)} ${this.time(r.respondBy)} or Nexa decides.`;
+      case 'approved':
+        return `Waiting for the item to come back. When you have it, tap “I got it back” and ${buyerFirst} is refunded in full.`;
+      case 'declined':
+        return `You declined the return. ${buyerFirst} can ask Nexa to decide.`;
+      case 'escalated':
+        return 'Nexa is deciding this return. The money stays held until then.';
+      default:
+        return 'Return in progress.';
     }
   }
 
@@ -1481,23 +2102,21 @@ export class MockPhysicalOrderServer {
       delivery: { method: o.delivery.method, label: o.delivery.label },
       fulfilment: this.fulfilment(o, 'seller'),
       release: this.releaseFor(o, 'seller'),
-      statusLine: this.sellerStatusLine(o, first),
+      statusLine:
+        o.problem?.status === 'open'
+          ? `${first} reported a problem (${PROBLEM_WORDS[o.problem.kind].toLowerCase()}). Nexa is looking at it; the money stays held.`
+          : this.sellerStatusLine(o, first),
       can: {
         accept: o.state === 'paid',
         decline: o.state === 'paid',
         pack: o.state === 'accepted' && !packed,
-        dispatch:
-          o.state === 'accepted' && packed
-            ? pickup
-              ? ['pickup']
-              : this.options.flagOn?.('courierDelivery')
-                ? ['self', 'courier']
-                : ['self']
-            : [],
+        dispatch: o.state === 'accepted' && packed ? this.dispatchMethods(o) : [],
         addTrackingUpdate: o.state === 'dispatched' && o.dispatchMethod === 'self',
         markDelivered: o.state === 'dispatched' && o.dispatchMethod === 'self',
         confirmPickup: o.state === 'dispatched' && o.dispatchMethod === 'pickup',
-        handleReturn: false, // Part B
+        handleReturn:
+          o.state === 'returned' &&
+          (o.returnRec?.status === 'requested' || o.returnRec?.status === 'approved'),
       },
       timeline: [
         {
@@ -1510,10 +2129,23 @@ export class MockPhysicalOrderServer {
         },
         ...o.timeline.map((e) => ({ ...e })),
       ],
-      return: null,
+      return: await this.returnView(o),
       createdAt: this.iso(o.createdAt),
       paidAt: o.paidAt ? this.iso(o.paidAt) : null,
     };
+  }
+
+  /**
+   * How the seller may send it. Courier orders (the buyer paid for a courier) book one; after a
+   * failed booking (or the provider being down) the seller may use their own rider instead.
+   */
+  private dispatchMethods(o: OrderRecordR5): ('self' | 'pickup' | 'courier')[] {
+    if (o.delivery.method === 'pickup') return ['pickup'];
+    if (o.delivery.method === 'courier') {
+      if (!this.options.flagOn?.('courierDelivery')) return ['self'];
+      return o.courierFailed ? ['courier', 'self'] : ['courier'];
+    }
+    return ['self'];
   }
 
   /** GET /v1/me/sales/physical?tab= */
@@ -1626,13 +2258,19 @@ export class MockPhysicalOrderServer {
     if (o.state !== 'accepted' || !o.packedAt) return this.notNow('Pack the order first.');
     const method = body.method;
     const pickup = o.delivery.method === 'pickup';
-    if (method === 'courier') {
-      return err(
-        409,
-        'COURIER_BOOKING_FAILED',
-        'Courier booking isn’t available yet. Deliver it yourself and add the rider.',
-      );
+    const allowed = this.dispatchMethods(o);
+    if (method === 'courier' || method === 'self') {
+      if (!allowed.includes(method)) {
+        return err(
+          400,
+          'VALIDATION_ERROR',
+          method === 'courier'
+            ? 'The buyer didn’t choose a courier for this order.'
+            : 'Book the courier the buyer paid for.',
+        );
+      }
     }
+    if (method === 'courier') return this.bookCourier(o, body.quoteId);
     if (method === 'pickup') {
       if (!pickup) return err(400, 'VALIDATION_ERROR', 'The buyer chose delivery, not pickup.');
       o.pickupCode = String(Math.floor(this.random() * 900_000) + 100_000);
@@ -1667,7 +2305,432 @@ export class MockPhysicalOrderServer {
     await this.options.orders.setPhysicalStatus(o.orderId, 'dispatched');
     await this.persist();
     await this.tellBuyer(o, `${o.storeName} sent your order. ${name} is bringing it.`);
+    await this.sendWhatsapp(o, 'dispatch');
     return ok(await this.sellerView(o));
+  }
+
+  /** POST …/courier-quotes: fresh courier prices for this order (the buyer's service first). */
+  async quoteCourierForSale(authorization: string | undefined, id: string) {
+    const ctx = await this.seller(authorization);
+    if (ctx.error) return ctx.error;
+    const o = this.db.orders[id];
+    if (!o || !ctx.slugs.has(o.storeSlug) || this.tabOf(o) === null) return notFound();
+    if (o.state !== 'accepted' || !o.packedAt) return this.notNow('Pack the order first.');
+    if (!this.dispatchMethods(o).includes('courier') || !o.address) {
+      return err(400, 'VALIDATION_ERROR', 'The buyer didn’t choose a courier for this order.');
+    }
+    const product = await this.options.products.record(o.lines[0]!.productId);
+    const options = product?.physical?.delivery.options ?? [];
+    const provider = this.couriers.active;
+    let services;
+    try {
+      services = provider.quote({ fromState: this.fromState(options), toState: o.address.state });
+    } catch (e) {
+      this.couriers.record(provider, 'quote', e, this.now());
+      o.courierFailed = true;
+      this.event(o, 'courier_booking_failed', 'system', `${provider.name} didn’t answer.`);
+      await this.persist();
+      return err(
+        503,
+        'COURIER_UNAVAILABLE',
+        `${provider.name} isn’t answering. Try again, or deliver it with your own rider.`,
+      );
+    }
+    const expiresAt = this.now() + DELIVERY_QUOTE_TTL_MS;
+    services.sort((a, b) =>
+      a.service === o.courierService ? -1 : b.service === o.courierService ? 1 : 0,
+    );
+    const quotes: QuoteRecord[] = services.map((c) => ({
+      id: this.id('dq'),
+      userId: ctx.user.id,
+      cartVersion: 0,
+      addressId: null,
+      method: 'courier',
+      label: c.label,
+      feeKobo: c.feeKobo,
+      etaLabel: c.etaLabel,
+      pickup: null,
+      expiresAt,
+      available: true,
+      unavailableCode: null,
+      unavailableReason: null,
+      courier: { name: provider.name, service: c.service },
+      orderId: o.orderId,
+    }));
+    for (const q of quotes) this.db.quotes[q.id] = q;
+    await this.persist();
+    const set: DeliveryQuoteSet = {
+      data: quotes.map((q) => this.quoteView(q)),
+      nextCursor: null,
+      cartVersion: 0,
+      address: null,
+    };
+    return ok(set);
+  }
+
+  /** Books the courier; a failure is recorded and lets the seller deliver it themselves. */
+  private async bookCourier(o: OrderRecordR5, quoteId: unknown) {
+    const q = typeof quoteId === 'string' ? this.db.quotes[quoteId] : undefined;
+    if (!q || q.orderId !== o.orderId || !q.courier) {
+      return err(400, 'VALIDATION_ERROR', 'Get courier prices for this order first.');
+    }
+    if (q.expiresAt <= this.now()) {
+      return err(409, 'QUOTE_EXPIRED', 'The courier price expired. Get a new one.');
+    }
+    const provider = this.couriers.active;
+    let booking;
+    try {
+      booking = provider.book({
+        orderId: o.orderId,
+        service: q.courier.service,
+        toState: o.address?.state ?? 'lagos',
+      });
+    } catch (e) {
+      this.couriers.record(provider, 'book', e, this.now());
+      o.courierFailed = true;
+      this.event(
+        o,
+        'courier_booking_failed',
+        'system',
+        e instanceof Error ? e.message : `${provider.name} couldn’t book it.`,
+      );
+      await this.persist();
+      return err(
+        409,
+        'COURIER_BOOKING_FAILED',
+        'We couldn’t book the courier. Try again, or deliver it with your own rider.',
+      );
+    }
+    o.courier = {
+      providerKey: provider.key,
+      name: provider.name,
+      service: q.courier.service,
+      label: q.label,
+      trackingNumber: booking.trackingNumber,
+      bookedAt: this.now(),
+      step: 0,
+    };
+    o.dispatchMethod = 'courier';
+    o.state = 'dispatched';
+    o.dispatchedAt = this.now();
+    o.delivery.etaLabel = q.etaLabel;
+    this.event(
+      o,
+      'courier_booked',
+      'seller',
+      `${q.label}. Tracking number ${booking.trackingNumber}.`,
+    );
+    await this.options.orders.setPhysicalStatus(o.orderId, 'dispatched');
+    await this.persist();
+    await this.tellBuyer(o, `${o.storeName} sent your order with ${provider.name}.`);
+    await this.sendWhatsapp(o, 'dispatch');
+    return ok(await this.sellerView(o));
+  }
+
+  /** POST …/return/{approve|decline|received} */
+  async actOnReturn(
+    authorization: string | undefined,
+    id: string,
+    action: string,
+    body: Record<string, unknown>,
+  ) {
+    const { o, error } = await this.ownSale(authorization, id);
+    if (error) return error;
+    const r = o.returnRec;
+    const notNow = () => err(409, 'RETURN_NOT_ALLOWED', 'This return can’t be changed now.');
+    if (!r || o.state !== 'returned') {
+      if (r?.status === 'refunded' && action === 'received') return ok(await this.sellerView(o));
+      return notNow();
+    }
+    if (action === 'approve') {
+      if (r.status === 'approved') return ok(await this.sellerView(o));
+      if (r.status !== 'requested') return notNow();
+      r.status = 'approved';
+      // R5-4: the seller pays the return delivery.
+      r.instructions =
+        `Send it back to ${o.storeName} as you got it, with everything that came with it. ` +
+        `${o.storeName} pays for the return delivery and will arrange it with you. ` +
+        `You’ll get ${naira(o.totalKobo)} back in full once they have it.`;
+      this.event(o, 'return_approved', 'seller', null);
+      await this.persist();
+      await this.tellBuyer(o, `${o.storeName} approved your return. See how to send it back.`);
+      return ok(await this.sellerView(o));
+    }
+    if (action === 'decline') {
+      const reason = typeof body?.reason === 'string' ? body.reason.trim() : '';
+      if (reason.length < 5 || reason.length > 280) {
+        return err(400, 'VALIDATION_ERROR', 'Tell the buyer why (5 to 280 characters).', {
+          fields: { reason: 'Tell the buyer why (5 to 280 characters).' },
+        });
+      }
+      if (r.status !== 'requested') return notNow();
+      r.status = 'declined';
+      r.declineReason = reason;
+      r.declinedAt = this.now();
+      this.event(o, 'return_declined', 'seller', reason);
+      await this.persist();
+      await this.tellBuyer(o, `${o.storeName} declined your return. You can ask Nexa to decide.`);
+      return ok(await this.sellerView(o));
+    }
+    if (action === 'received') {
+      if (r.status !== 'approved') return notNow();
+      r.status = 'received';
+      this.event(o, 'return_received', 'seller', null);
+      // The item came back, but the seller restocks it themselves if it can be sold again.
+      await this.refundInFull(o, 'returned', 'seller', false);
+      return ok(await this.sellerView(o));
+    }
+    return err(400, 'VALIDATION_ERROR', 'Unknown action.');
+  }
+
+  // ── WhatsApp (Part B; R5-7: opt-in, off by default; the app never sends) ──
+
+  private whatsappOn() {
+    return this.options.flagOn?.('whatsappOrderMessages') ?? false;
+  }
+
+  private whatsappOff() {
+    return err(403, 'WHATSAPP_UNAVAILABLE', 'WhatsApp updates aren’t available yet.');
+  }
+
+  /** The store's verified number (E.164) for the wa.me link, or null. */
+  storeWhatsappOf(slug: string): string | null {
+    if (!this.whatsappOn()) return null;
+    const rec = this.db.storeWhatsapp[slug];
+    return rec?.verified && rec.phone ? rec.phone : null;
+  }
+
+  /** Asks the provider to send a template (mock: logged, delivered at once unless "down"). */
+  private async sendWhatsapp(o: OrderRecordR5, template: WhatsappRecord['template']) {
+    if (!this.whatsappOn() || !o.whatsappUpdates) return;
+    const buyer = await this.options.auth.findUserById(o.userId);
+    const to = this.db.orderUpdates[o.userId]?.phone ?? buyer?.phone ?? null;
+    if (!to) return;
+    const now = this.now();
+    const down = this.db.whatsappDown;
+    this.db.whatsappLog.push({
+      id: this.id('wam'),
+      template,
+      to,
+      orderId: o.orderId,
+      sentAt: now,
+      deliveredAt: down ? null : now,
+      status: down ? 'failed' : 'delivered',
+      error: down ? 'The WhatsApp provider didn’t answer (mock).' : null,
+    });
+    this.db.whatsappLog.splice(0, Math.max(0, this.db.whatsappLog.length - 500));
+    await this.persist();
+  }
+
+  /** GET /v1/me/order-updates */
+  async getOrderUpdates(authorization: string | undefined) {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    if (!this.whatsappOn()) return this.whatsappOff();
+    const s = this.db.orderUpdates[user.id];
+    return ok({ whatsapp: s?.whatsapp ?? false, phone: s?.phone ?? user.phone ?? null });
+  }
+
+  /** PUT /v1/me/order-updates */
+  async setOrderUpdates(authorization: string | undefined, body: Record<string, unknown>) {
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    if (!this.whatsappOn()) return this.whatsappOff();
+    if (typeof body.whatsapp !== 'boolean') {
+      return err(400, 'VALIDATION_ERROR', 'Say whether you want WhatsApp updates.');
+    }
+    const raw = body.phone ?? this.db.orderUpdates[user.id]?.phone ?? user.phone;
+    const phone = raw === null || raw === undefined ? null : nigerianE164(raw);
+    if (body.whatsapp && !phone) {
+      return err(400, 'VALIDATION_ERROR', 'Enter a Nigerian mobile number.', {
+        fields: { phone: 'Enter a Nigerian mobile number.' },
+      });
+    }
+    this.db.orderUpdates[user.id] = { whatsapp: body.whatsapp, phone };
+    await this.persist();
+    return ok({ whatsapp: body.whatsapp, phone });
+  }
+
+  private storeWhatsappView(rec: StoreWhatsappRecord | undefined) {
+    if (!rec) return { phone: null, verified: false, challengeId: null };
+    return {
+      phone:
+        rec.challengeId && rec.pendingPhone
+          ? maskPhone(rec.pendingPhone)
+          : rec.verified
+            ? rec.phone
+            : null,
+      verified: rec.verified,
+      challengeId: rec.challengeId,
+    };
+  }
+
+  /** GET /v1/me/store/whatsapp */
+  async getStoreWhatsapp(authorization: string | undefined) {
+    const ctx = await this.seller(authorization);
+    if (ctx.error) return ctx.error;
+    if (!this.whatsappOn()) return this.whatsappOff();
+    return ok(this.storeWhatsappView(this.db.storeWhatsapp[[...ctx.slugs][0]!]));
+  }
+
+  /** PUT /v1/me/store/whatsapp: sends a code to the new number (or removes it with null). */
+  async startStoreWhatsapp(authorization: string | undefined, body: Record<string, unknown>) {
+    const ctx = await this.seller(authorization);
+    if (ctx.error) return ctx.error;
+    if (!this.whatsappOn()) return this.whatsappOff();
+    const slugs = [...ctx.slugs];
+    if (body.phone === null) {
+      for (const slug of slugs) delete this.db.storeWhatsapp[slug];
+      await this.persist();
+      return ok(this.storeWhatsappView(undefined));
+    }
+    const phone = nigerianE164(body.phone);
+    if (!phone) {
+      return err(400, 'VALIDATION_ERROR', 'Enter a Nigerian mobile number.', {
+        fields: { phone: 'Enter a Nigerian mobile number.' },
+      });
+    }
+    const challengeId = this.id('wac');
+    for (const slug of slugs) {
+      this.db.storeWhatsapp[slug] = {
+        phone: null,
+        pendingPhone: phone,
+        verified: false,
+        challengeId,
+        tries: 0,
+      };
+    }
+    logger.sensitive(`Mock WhatsApp code for ${phone}: ${WHATSAPP_MOCK_CODE}`);
+    await this.persist();
+    return ok(this.storeWhatsappView(this.db.storeWhatsapp[slugs[0]!]));
+  }
+
+  /** POST /v1/me/store/whatsapp/verify */
+  async verifyStoreWhatsapp(authorization: string | undefined, body: Record<string, unknown>) {
+    const ctx = await this.seller(authorization);
+    if (ctx.error) return ctx.error;
+    if (!this.whatsappOn()) return this.whatsappOff();
+    const slugs = [...ctx.slugs];
+    const rec = this.db.storeWhatsapp[slugs[0]!];
+    if (!rec?.challengeId || rec.challengeId !== body.challengeId) {
+      return err(409, 'CHALLENGE_EXPIRED', 'That code has expired. Send a new one.');
+    }
+    if (rec.tries >= WHATSAPP_CODE_TRIES) {
+      return err(429, 'RATE_LIMITED', 'Too many wrong codes. Send a new one.');
+    }
+    if (body.code !== WHATSAPP_MOCK_CODE) {
+      for (const slug of slugs) {
+        const r = this.db.storeWhatsapp[slug];
+        if (r) r.tries++;
+      }
+      await this.persist();
+      return err(400, 'INVALID_CODE', 'That code isn’t right. Check the message and try again.', {
+        fields: { code: 'That code isn’t right.' },
+      });
+    }
+    for (const slug of slugs) {
+      this.db.storeWhatsapp[slug] = {
+        phone: rec.pendingPhone,
+        pendingPhone: null,
+        verified: true,
+        challengeId: null,
+        tries: 0,
+      };
+    }
+    await this.persist();
+    return ok(this.storeWhatsappView(this.db.storeWhatsapp[slugs[0]!]));
+  }
+
+  // ── Admin (Part B; the admin mock checks roles, reasons, versions and audits) ──
+
+  /** The admin's view of one order (no pickup code, no address or phone). */
+  async adminView(orderId: string) {
+    await this.ensureLoaded();
+    await this.tick();
+    const o = this.db.orders[orderId];
+    if (!o || o.state === 'pending') return null;
+    const m = (await this.options.orders.physicalMoney(o.orderId))!;
+    const buyer = await this.options.auth.findUserById(o.userId);
+    const store = await this.storeOf(o.storeSlug);
+    const open = ['dispatched', 'delivered', 'returned'].includes(o.state);
+    const problemOpen = o.problem?.status === 'open';
+    return {
+      id: o.orderId,
+      version: o.timeline.length + 1,
+      number: o.number,
+      status: m.status,
+      stage: this.stage(o),
+      buyer: { userId: o.userId, firstName: buyer?.displayName?.split(' ')[0] ?? null },
+      sellerId: store?.ownerId ?? null,
+      total: money(o.totalKobo),
+      delivery: { method: o.delivery.method, label: o.delivery.label },
+      fulfilment: this.fulfilment(o, 'seller'),
+      timeline: o.timeline.map((e) => ({ ...e })),
+      return: await this.returnView(o),
+      problem: this.problemView(o),
+      release: this.releaseFor(o, 'seller'),
+      canForceConfirm:
+        (open && o.release === 'held') ||
+        (problemOpen && o.state === 'confirmed') ||
+        (o.state === 'returned' && o.release === 'released'),
+      canRefund: !['pending', 'refunded'].includes(o.state),
+      needsNexa: problemOpen || o.returnRec?.status === 'escalated',
+      createdAt: o.createdAt,
+    };
+  }
+
+  /** The admin list: newest first, filtered by order status and "needs Nexa". */
+  async adminList(filter: { status?: string | null; needsNexa?: boolean | null }) {
+    await this.ensureLoaded();
+    await this.tick();
+    const all = await Promise.all(
+      Object.values(this.db.orders)
+        .filter((o) => o.state !== 'pending')
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .map((o) => this.adminView(o.orderId)),
+    );
+    return all.filter(
+      (v): v is NonNullable<typeof v> =>
+        v !== null &&
+        (!filter.status || v.status === filter.status) &&
+        (filter.needsNexa === null ||
+          filter.needsNexa === undefined ||
+          v.needsNexa === filter.needsNexa),
+    );
+  }
+
+  /** Admin: Nexa sides with the seller (release the money, close the return or problem). */
+  async adminForceConfirm(orderId: string, note: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    if (!o) return false;
+    this.event(o, 'admin_decided_no_refund', 'admin', note);
+    await this.settleForSeller(o, 'admin');
+    await this.tellBuyer(o, 'Nexa looked at your order and released the money to the seller.');
+    await this.tellSeller(
+      o,
+      'Nexa decided in your favour. The money is released to your earnings.',
+    );
+    return true;
+  }
+
+  /** Admin: Nexa refunds the buyer in full (stock back only if it never left the seller). */
+  async adminRefund(orderId: string, note: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    if (!o) return false;
+    this.event(o, 'admin_decided_refund', 'admin', note);
+    if (o.returnRec && o.returnRec.status !== 'closed') o.returnRec.status = 'refunded';
+    const restock = o.state === 'paid' || o.state === 'accepted';
+    await this.refundInFull(o, 'nexa', 'admin', restock);
+    await this.tellSeller(o, 'Nexa refunded the buyer in full for this order.');
+    return true;
+  }
+
+  /** Admin: the WhatsApp template log, newest first (the admin mock masks the number). */
+  async whatsappLog() {
+    await this.ensureLoaded();
+    return [...this.db.whatsappLog].reverse().map((m) => ({ ...m, to: maskPhone(m.to) }));
   }
 
   /** POST …/tracking-updates (self-delivery) */
@@ -1767,6 +2830,75 @@ export class MockPhysicalOrderServer {
         title: this.titleOf(o),
         storeSlug: o.storeSlug,
       }));
+  }
+
+  /** Dev: apply the next courier tracking step now. */
+  async devCourierNext(orderId: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    const c = o?.courier;
+    if (!o || !c || o.state !== 'dispatched') return false;
+    const provider = this.couriers.providers.find((p) => p.key === c.providerKey);
+    const steps = (() => {
+      try {
+        return provider?.tracking(c.trackingNumber) ?? [];
+      } catch {
+        return [];
+      }
+    })();
+    const next = steps[c.step];
+    if (!next) return false;
+    c.bookedAt = this.now() - hours(next.afterHours);
+    await this.tick();
+    return true;
+  }
+
+  /** Dev: the courier brings it back to the seller (dispatched courier orders): full refund. */
+  async devReturnToSender(orderId: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    if (!o || o.state !== 'dispatched' || o.dispatchMethod !== 'courier') return false;
+    o.shipment.push({
+      id: this.id('se'),
+      type: 'returned_to_sender',
+      at: this.iso(),
+      label: 'Returned to the seller',
+      note: null,
+      source: 'courier',
+    });
+    this.event(o, 'returned_to_sender', 'system', null);
+    await this.refundInFull(o, 'returned_to_sender', 'system', true);
+    return true;
+  }
+
+  /** Dev: the courier provider's API is down (or back). */
+  devSetCourierDown(down: boolean) {
+    for (const p of this.couriers.providers) {
+      if (p instanceof MockExpressCourier) p.down = down;
+    }
+  }
+
+  /** Dev and tests: the next courier booking fails once. */
+  devFailNextBooking() {
+    for (const p of this.couriers.providers) {
+      if (p instanceof MockExpressCourier) p.failNextBooking = true;
+    }
+  }
+
+  courierDown() {
+    return this.couriers.status().providers.some((p) => !p.up);
+  }
+
+  /** Dev: the WhatsApp provider is down (messages fail) or back. */
+  async devSetWhatsappDown(down: boolean) {
+    await this.ensureLoaded();
+    this.db.whatsappDown = down;
+    await this.persist();
+  }
+
+  async whatsappDown() {
+    await this.ensureLoaded();
+    return this.db.whatsappDown;
   }
 
   /** Tests: the stored state of one order. */

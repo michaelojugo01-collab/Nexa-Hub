@@ -100,6 +100,14 @@ export const RETURN_WINDOW_DAYS = 7;
 export const DELIVERY_QUOTE_TTL_MS = 15 * 60_000;
 /** R5-6: wrong pickup codes allowed before a short lock (RATE_LIMITED). */
 export const PICKUP_CODE_ATTEMPTS = 5;
+/** R5 Part B: the seller answers a return within 48 hours, or it goes to Nexa by itself. */
+export const RETURN_RESPOND_MS = 48 * 3_600_000;
+/** R5 Part B: after a declined return the buyer has 3 days to ask Nexa, then the order confirms. */
+export const RETURN_ESCALATE_DAYS = 3;
+/** R5 Part B: photos on a return request. */
+export const RETURN_PHOTOS_MAX = 5;
+/** R5 Part B: a problem can be reported up to 30 days after delivery (or dispatch). */
+export const PROBLEM_WINDOW_DAYS = 30;
 
 /** A link buyers get after paying: https only, with a real host. */
 export function isValidProductLink(link: string) {

@@ -21,7 +21,6 @@ const AMAKA = '+2348077770000';
 const TOTE = 'prd_p01'; // ₦8,500, stock 12
 const DRESS = 'prd_p02'; // variants
 const FABRIC = 'prd_p03'; // stock 2
-const DAY = 86_400_000;
 
 function setup(on: string[] = ['physicalProducts', 'physicalOrders']) {
   const flags = new Set(on);
@@ -510,10 +509,12 @@ describe('R5 physical orders: the seller', () => {
     expect(after.pending.amountKobo - before.pending.amountKobo).toBe(o.sellerNet.amountKobo);
     expect(after.nextAvailableAt).toBe(before.nextAvailableAt);
     expect(after.available.amountKobo).toBe(before.available.amountKobo);
-    await t.hours(DAY / 3_600_000 / 24); // a little time passes; nothing is released
-    expect((await adaeze.getEarningsSummary()).available.amountKobo).toBe(
-      before.available.amountKobo,
-    );
+    // A little time passes; this held sale is not released. (Fixture sales may mature
+    // meanwhile, depending on the wall clock, so check this sale, not the whole total.)
+    await t.hours(1);
+    const [sale] = await t.saleEntry(adaeze, o.id);
+    expect(sale!.status).toBe('pending');
+    expect(sale!.availableAt ?? null).toBeNull();
   });
 });
 

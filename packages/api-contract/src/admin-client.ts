@@ -32,6 +32,11 @@ export type AdminMembership = S['AdminMembership'];
 export type AdminUserMemberships = S['AdminUserMemberships'];
 export type AdminSubscriptionDetail = S['AdminSubscriptionDetail'];
 export type AdminSubscriptionCancel = S['AdminSubscriptionCancel'];
+export type AdminPhysicalOrder = S['AdminPhysicalOrder'];
+export type AdminPhysicalOrderPage = S['AdminPhysicalOrderPage'];
+export type AdminCourierStatus = S['AdminCourierStatus'];
+export type AdminWhatsappMessage = S['AdminWhatsappMessage'];
+export type AdminWhatsappMessagePage = S['AdminWhatsappMessagePage'];
 type ImportStatus = S['ImportStatus'];
 type ImportKind = S['ImportKind'];
 export type TipMessageStatus = S['TipMessageStatus'];
@@ -227,6 +232,30 @@ export function createAdminClient(options: AdminClientOptions) {
       request<AdminSubscriptionDetail>('POST', `/admin/v1/subscriptions/${enc(id)}/cancel`, {
         body,
       }),
+
+    // R5 Part B (proposed): physical orders, couriers, WhatsApp log. Contact details masked.
+    listPhysicalOrders: (
+      query: {
+        status?: S['OrderStatus'];
+        needsNexa?: boolean;
+        cursor?: string;
+        limit?: number;
+      } = {},
+      call: Call = {},
+    ) => request<AdminPhysicalOrderPage>('GET', '/admin/v1/physical-orders', { query, ...call }),
+    getPhysicalOrder: (id: string) =>
+      request<AdminPhysicalOrder>('GET', `/admin/v1/physical-orders/${enc(id)}`),
+    actOnPhysicalOrder: (
+      id: string,
+      action: 'force-confirm' | 'refund',
+      body: AdminActionRequest,
+    ) =>
+      request<AdminPhysicalOrder>('POST', `/admin/v1/physical-orders/${enc(id)}/${action}`, {
+        body,
+      }),
+    getCourierStatus: () => request<AdminCourierStatus>('GET', '/admin/v1/couriers'),
+    listWhatsappMessages: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
+      request<AdminWhatsappMessagePage>('GET', '/admin/v1/whatsapp-messages', { query, ...call }),
 
     // R2 (proposed): sellers' CSV imports. Contact details never appear here.
     listImports: (

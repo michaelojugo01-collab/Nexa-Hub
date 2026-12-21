@@ -176,6 +176,7 @@ describe('admin permission matrix (server enforced)', () => {
       'reports',
       'lists',
       'disputes',
+      'physical_orders',
       'payouts',
       'imports',
       'flags',

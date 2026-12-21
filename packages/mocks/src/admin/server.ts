@@ -1,6 +1,7 @@
 import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
 import { AdminPartC } from './part-c';
+import { AdminPhysical } from './physical';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -30,6 +31,7 @@ import {
 import type { MockBundleServer } from '../bundles/server';
 import type { MockImportServer } from '../imports/server';
 import type { MockMembershipServer } from '../memberships/server';
+import type { MockPhysicalOrderServer } from '../physical/orders';
 import type { MockTipServer } from '../tips/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockChatServer } from '../chat/server';
@@ -70,6 +72,8 @@ export type MockAdminServerOptions = {
   /** R2: imports (support and super-admin can cancel a stuck one). */
   imports?: MockImportServer;
   memberships?: MockMembershipServer;
+  /** R5 Part B: physical orders, couriers and the WhatsApp log. */
+  physicalOrders?: MockPhysicalOrderServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -202,6 +206,8 @@ export class MockAdminServer {
   readonly kyc: AdminKyc;
   /** Payouts, ledger, adjustments, featured, metrics, admin accounts (Part C). */
   readonly partC: AdminPartC;
+  /** R5 Part B: physical orders, couriers, WhatsApp log. */
+  readonly physical: AdminPhysical;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -211,6 +217,12 @@ export class MockAdminServer {
     this.partB = new AdminPartB(this);
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
+    this.physical = new AdminPhysical(this);
+  }
+
+  /** Wired after construction (the physical orders mock needs disputes and earnings first). */
+  setPhysicalOrders(physicalOrders: MockPhysicalOrderServer) {
+    this.options.physicalOrders = physicalOrders;
   }
 
   private fresh(): Db {

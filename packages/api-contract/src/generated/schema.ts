@@ -5900,6 +5900,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/orders/{id}/return/escalate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask Nexa to decide a declined return (proposed)
+     * @description PROPOSED (R5 Part B). Only while `physical.can.escalateReturn` (the seller declined). A
+     *     return the seller doesn't answer in 48 hours escalates by itself. Nexa decides in the
+     *     admin panel: release the money to the seller or refund the buyer in full. The money stays
+     *     held until then.
+     */
+    post: operations['escalateReturn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/problem': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a problem with a physical order (proposed)
+     * @description PROPOSED (R5 Part B). Only while `physical.can.reportProblem`: the order was sent or says
+     *     delivered but never came, or it came damaged after the return window closed. Pauses the
+     *     automatic confirm, keeps the money held and puts the order in front of Nexa (admin:
+     *     needsNexa). Not an F8 dispute (F8's reasons are about digital content); the order
+     *     timeline carries the notes.
+     */
+    post: operations['reportPhysicalProblem'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/me/sales/physical': {
     parameters: {
       query?: never;
@@ -8024,7 +8075,8 @@ export interface components {
       | 'return_approved'
       | 'return_declined'
       | 'return_received'
-      | 'returned_to_sender';
+      | 'returned_to_sender'
+      | 'problem_reported';
     Evidence: {
       id: string;
       /**
@@ -8717,7 +8769,8 @@ export interface components {
      * @description Panel sections. The panel shows the ones it knows, in this order, and skips unknown
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
-     *     admin_users (metrics are on home; `metrics` is reserved). R2: imports.
+     *     admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
+     *     physical_orders (orders, couriers, WhatsApp log).
      * @enum {string}
      */
     AdminSection:
@@ -8737,7 +8790,8 @@ export interface components {
       | 'kill_switches'
       | 'audit_log'
       | 'admin_users'
-      | 'imports';
+      | 'imports'
+      | 'physical_orders';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -9166,6 +9220,16 @@ export interface components {
         points: components['schemas']['TrustPoint'][];
         action: string;
       };
+      /**
+       * @description R5 Part B (proposed). "How buying things works": shown before the first physical buy
+       *     (seen as `sheet:how-physical-buying-works`) and from the checkout's info button. Null
+       *     while `physicalOrders` is off.
+       */
+      physicalTrustSheet?: {
+        title: string;
+        points: components['schemas']['TrustPoint'][];
+        action: string;
+      } | null;
       guides: components['schemas']['Guide'][];
       tips: components['schemas']['Tip'][];
     };
@@ -9508,7 +9572,8 @@ export interface components {
       | 'admin_user'
       | 'tip_message'
       | 'import'
-      | 'subscription';
+      | 'subscription'
+      | 'order';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -12114,6 +12179,8 @@ export interface components {
       };
       can: {
         confirmReceived: boolean;
+        /** @description The buyer can ask Nexa to decide the return (Part B). */
+        escalateReturn: boolean;
         requestReturn: boolean;
         reportProblem: boolean;
         pay: boolean;
@@ -12129,6 +12196,10 @@ export interface components {
       /** Format: date-time */
       returnWindowEndsAt: string | null;
       return: components['schemas']['ReturnInfo'] | null;
+      /** @description The problem report, if any (Part B). Nexa decides it. */
+      problem: components['schemas']['PhysicalProblem'] | null;
+      /** @description The problem kinds the buyer may report now (the server's; empty = none). */
+      problemKinds: components['schemas']['PhysicalProblemKind'][];
     };
     /** @enum {string} */
     SellerOrderTab:
@@ -12174,6 +12245,26 @@ export interface components {
     ReturnAction: {
       /** @description decline only (shown to the buyer). */
       reason?: string | null;
+    };
+    ProblemNote: {
+      note?: string | null;
+    };
+    /**
+     * @description not_received = it never came; damaged_late = damaged, and the return window closed.
+     * @enum {string}
+     */
+    PhysicalProblemKind: 'not_received' | 'damaged_late' | 'other';
+    PhysicalProblemCreate: {
+      kind: components['schemas']['PhysicalProblemKind'];
+      note?: string | null;
+    };
+    PhysicalProblem: {
+      kind: components['schemas']['PhysicalProblemKind'];
+      note: string | null;
+      /** @enum {string} */
+      status: 'open' | 'resolved';
+      /** Format: date-time */
+      createdAt: string;
     };
     ReturnInfo: {
       id: string;
@@ -12285,6 +12376,17 @@ export interface components {
       fulfilment: components['schemas']['Fulfilment'];
       timeline: components['schemas']['TimelineEvent'][];
       return: components['schemas']['ReturnInfo'] | null;
+      problem: components['schemas']['PhysicalProblem'] | null;
+      release: {
+        /** @enum {string} */
+        state: 'not_paid' | 'held' | 'released' | 'refunded' | 'reversed';
+        label: string;
+      };
+      /** @description What this admin may do now (the server's; role and state). */
+      can: {
+        forceConfirm: boolean;
+        refund: boolean;
+      };
       needsNexa: boolean;
     };
     AdminPhysicalOrderPage: {
@@ -22827,6 +22929,69 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['ReturnInfo'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  escalateReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ProblemNote'];
+      };
+    };
+    responses: {
+      /** @description The return, now escalated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReturnInfo'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  reportPhysicalProblem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "not_received",
+         *       "note": "The tracker says delivered but nothing came."
+         *     }
+         */
+        'application/json': components['schemas']['PhysicalProblemCreate'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
         };
       };
       400: components['responses']['ValidationError'];

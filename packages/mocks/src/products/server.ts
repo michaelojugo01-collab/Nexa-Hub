@@ -521,7 +521,17 @@ export class MockProductServer {
             ? 'The seller hasn’t set up delivery yet. Message them to buy.'
             : null,
       },
+      ...(this.flagSource('whatsappOrderMessages')
+        ? { sellerWhatsapp: this.whatsappOf(product.storeSlug) }
+        : {}),
     };
+  }
+
+  /** R5 Part B: the store's verified WhatsApp number (the physical orders mock answers). */
+  private whatsappOf: (storeSlug: string) => string | null = () => null;
+
+  setWhatsappLookup(lookup: (storeSlug: string) => string | null) {
+    this.whatsappOf = lookup;
   }
 
   setBundleCheck(check: (productId: string) => Promise<boolean>) {

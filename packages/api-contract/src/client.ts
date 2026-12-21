@@ -303,6 +303,10 @@ export type ReturnReason = Schemas['ReturnReason'];
 export type ReturnStatus = Schemas['ReturnStatus'];
 export type ReturnCreate = Schemas['ReturnCreate'];
 export type ReturnAction = Schemas['ReturnAction'];
+export type ProblemNote = Schemas['ProblemNote'];
+export type PhysicalProblemKind = Schemas['PhysicalProblemKind'];
+export type PhysicalProblemCreate = Schemas['PhysicalProblemCreate'];
+export type PhysicalProblem = Schemas['PhysicalProblem'];
 export type ReturnInfo = Schemas['ReturnInfo'];
 export type OrderUpdatesSetting = Schemas['OrderUpdatesSetting'];
 export type StoreWhatsapp = Schemas['StoreWhatsapp'];
@@ -1238,6 +1242,12 @@ export function createApiClient(options: ApiClientOptions) {
       request<ReturnInfo>('GET', `/v1/orders/${encodeURIComponent(orderId)}/return`),
     requestReturn: (orderId: string, body: ReturnCreate) =>
       request<ReturnInfo>('POST', `/v1/orders/${encodeURIComponent(orderId)}/return`, { body }),
+    escalateReturn: (orderId: string, body: ProblemNote = {}) =>
+      request<ReturnInfo>('POST', `/v1/orders/${encodeURIComponent(orderId)}/return/escalate`, {
+        body,
+      }),
+    reportPhysicalProblem: (orderId: string, body: PhysicalProblemCreate) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/problem`, { body }),
     listPhysicalSales: (query: { tab?: SellerOrderTab; cursor?: string } = {}) =>
       request<SellerOrderPage>('GET', '/v1/me/sales/physical', { query }),
     getPhysicalSale: (id: string) =>

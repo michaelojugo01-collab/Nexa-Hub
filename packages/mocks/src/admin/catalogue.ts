@@ -125,7 +125,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   ],
 };
 
-/** Sections (Parts A, B and C, F13 KYC), in sidebar order, per role. Metrics are on Home. */
+/** Sections (Parts A, B and C, F13 KYC, R5 physical orders), in sidebar order, per role. Metrics are on Home. */
 export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
   support: [
     'home',
@@ -133,6 +133,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'reports',
     'lists',
     'disputes',
+    'physical_orders',
     'payouts',
     'imports',
     'flags',
@@ -155,6 +156,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'home',
     'users',
     'disputes',
+    'physical_orders',
     'kyc',
     'payouts',
     'ledger',
@@ -170,6 +172,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'reports',
     'lists',
     'disputes',
+    'physical_orders',
     'kyc',
     'payouts',
     'ledger',
@@ -327,7 +330,8 @@ export const FLAG_CATALOGUE: {
   {
     key: 'whatsappOrderMessages',
     name: 'WhatsApp order messages',
-    description: 'Buyers opt in; the server sends order confirmation, receipt and dispatch templates.',
+    description:
+      'Buyers opt in; the server sends order confirmation, receipt and dispatch templates.',
     module: 'R5',
   },
 ];

@@ -101,6 +101,64 @@ dispatched/delivered → disputed → confirmed or refunded (Nexa decides).
 - Copy for all of this is proposed (`features/cart/copy.ts`, `physical-checkout/copy.ts`,
   `physical-sales/copy.ts`) for the owner to change.
 
+**Part B, step 1: contract additions and mock (defaults, not final; owner's review owed).**
+
+- Contract additions (proposed): `POST /v1/orders/{id}/return/escalate` (the buyer asks Nexa
+  after a decline), `POST /v1/orders/{id}/problem` (`not_received`, `damaged_late`, `other`),
+  `PhysicalOrderInfo.can.escalateReturn` and `problem`, timeline event `problem_reported`,
+  `Explainers.physicalTrustSheet` ("How buying things works", null while off), admin section
+  `physical_orders`, audit target `order`, and `AdminPhysicalOrder.problem/release/can`. Rule
+  numbers in `rules.ts`: `RETURN_RESPOND_MS` (48 h), `RETURN_ESCALATE_DAYS` (3),
+  `RETURN_PHOTOS_MAX` (5), `PROBLEM_WINDOW_DAYS` (30).
+- **Courier adapter** (`packages/mocks/src/physical/courier.ts`): the orders mock talks only to
+  `CourierProvider` (quote, book, tracking); one mock provider, "Mock Express" (Standard
+  everywhere, ₦3,000 in the same state / ₦6,500 across states; Express same day ₦4,500, same
+  state only). With `courierDelivery` on, courier quotes join pickup and seller delivery for any
+  delivery address (the seller doesn't opt in yet). A provider that is down gives no courier
+  quotes and records the error for the admin page.
+- **Who gets the courier fee (money question).** The buyer pays it with the order; Nexa pays
+  the courier, so it is kept out of the seller's net (`fee` = platform fee on the items +
+  courier fee, so `sellerNet` = items − platform fee). Earnings show it inside the fee line for
+  now; a separate "Courier" line needs a new earnings field. Owner to confirm.
+- **Booking.** Courier orders can only be sent by courier (`can.dispatch: ['courier']`). The
+  seller re-quotes (`courier-quotes`, the buyer's service first) and books with that quote. A
+  failed booking (or the provider down) adds `courier_booking_failed` to the timeline and lets
+  the seller use their own rider (`['courier', 'self']`); the money doesn't change (open
+  question: should the seller get the courier fee then?). Seller-delivery orders stay
+  self-delivery only.
+- **Tracking.** The provider's steps arrive on the clock (picked up 2 h, in transit 6 h, out for
+  delivery 20 h, delivered 26 h after booking; the real server polls or takes webhooks); the
+  courier's "delivered" starts the 3-day auto-confirm (R5-1). Dev: next step, return to sender
+  (full refund, stock back), provider down, next booking fails.
+- **Returns.** Allowed while delivered or confirmed, within 7 days of delivery, once per order,
+  with 1–5 photos (F8 evidence uploads, claimed for the return) and a note up to 500. Opening one
+  pauses auto-confirm and keeps the money held. The seller has 48 hours: approve (the server's
+  instructions; the seller pays the return delivery, R5-4) or decline with a reason (5–280); no
+  answer escalates by itself. "I got it back" refunds the whole total (items + delivery, R5-5,
+  no partial refunds) through F7: before release the sale and refund net to zero; after
+  release the refund comes off earnings (`release: reversed`). No automatic restock (the
+  seller adds stock if it can be sold again). After a decline the buyer has 3 days to ask
+  Nexa; otherwise the return closes and the order confirms.
+- **Report a problem.** F8's dispute reasons are about digital files and F8 only takes
+  paid/fulfilled orders, so physical problems are their own small flow: while sent (not
+  pickup) or delivered ("never arrived", "something else"), or 7–30 days after delivery
+  ("damaged after the return window"). It pauses auto-confirm, keeps the money held, and puts
+  the order in front of Nexa ("needs Nexa"). The order timeline carries the notes.
+- **Nexa decides** in the admin panel (`disputes.view` to see; `disputes.decide` to act,
+  support and super-admin): force-confirm (release, close the return or problem) or refund in
+  full (stock back only if it never left the seller). Reason and `expectedVersion`, audited.
+  The admin view has no address, phone or pickup code.
+- **WhatsApp** (`whatsappOrderMessages`). The buyer's setting (`/v1/me/order-updates`) is off
+  by default (R5-7); ticking it at checkout opts that order in and is kept for next time.
+  Templates (order confirmation and payment receipt on payment, dispatch on sending) are logged
+  for the admin page with the number masked; the mock marks them delivered, or failed when
+  Dev "WhatsApp down" is on. The store's number: `PUT /v1/me/store/whatsapp` sends a code (mock
+  `123456`, 5 tries), masked until verified; once verified it shows on the product
+  (`PublicPhysical.sellerWhatsapp`) and the order for the wa.me link. The app never sends
+  WhatsApp messages.
+- Notifications: the seller gets `return_requested`; other return, problem and courier news uses
+  `physical_order_update` (buyer or seller).
+
 **Couriers.** No real courier API in R5. Candidates for the adapter behind the server:
 Shipbubble, Terminal Africa, Kwikpik (Kwik is out). Part B builds a mock provider only.
 
