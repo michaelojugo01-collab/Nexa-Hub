@@ -57,12 +57,7 @@ import {
   PHYSICAL_KEYS,
   SNAPSHOT_METRICS,
 } from './metrics';
-import {
-  DELIVERY_METHOD_LABELS,
-  durationLabel,
-  percentiles,
-  PhysicalFacts,
-} from './physical';
+import { DELIVERY_METHOD_LABELS, durationLabel, percentiles, PhysicalFacts } from './physical';
 import {
   autoBucket,
   bucketLabel,

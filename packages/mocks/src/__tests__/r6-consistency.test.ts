@@ -295,7 +295,12 @@ describe('R6 live orders join the history', () => {
       range: 'today',
     });
     const v0 = new Map(before.metrics.map((m) => [m.key, m.value]));
-    const tag = { source: 'instagram', medium: 'share', campaign: 'store', linkCode: null } as const;
+    const tag = {
+      source: 'instagram',
+      medium: 'share',
+      campaign: 'store',
+      linkCode: null,
+    } as const;
     const click = await createApiClient({
       baseUrl: 'https://t',
       fetch: s.backend.fetch({ delayMs: 0 }),
