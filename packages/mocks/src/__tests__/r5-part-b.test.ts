@@ -5,6 +5,7 @@ import { ApiError, createAdminClient, createApiClient, type AdminClient } from '
 import { createMockBackend } from '../backend';
 import { MOCK_OTP_CODE } from '../fixtures';
 import { platformFeeKobo } from '../orders/fees';
+import { SAMPLE_PART_B_ORDER_IDS, seedPhysicalOrders } from '../physical/seed';
 
 /**
  * R5 Part B in the mock server (money rules; the owner reviews these): courier quotes, booking,
@@ -559,5 +560,21 @@ describe('R5 Part B: the physical trust sheet', () => {
     const sheet = (await chidi.getExplainers()).physicalTrustSheet;
     expect(sheet?.title).toBe('How buying things works');
     expect(sheet?.points.map((p) => p.id)).toEqual(['held', 'track', 'return', 'help']);
+  });
+});
+
+describe('R5 Part B: sample orders', () => {
+  it('adds a packed courier order and a requested return with a photo, once', async () => {
+    const t = setup();
+    const first = await seedPhysicalOrders(t.backend);
+    expect(first.added).toBe(5 + SAMPLE_PART_B_ORDER_IDS.length);
+    expect((await seedPhysicalOrders(t.backend)).added).toBe(0);
+    const adaeze = await t.as(ADAEZE);
+    const courier = await adaeze.getPhysicalSale('ord_px_courier');
+    expect(courier.can.dispatch).toEqual(['courier']);
+    const ret = await adaeze.getPhysicalSale('ord_px_return');
+    expect(ret.return?.status).toBe('requested');
+    expect(ret.return?.photos).toHaveLength(1);
+    expect(ret.can.handleReturn).toBe(true);
   });
 });

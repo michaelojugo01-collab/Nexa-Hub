@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Badge, Button, Card, Screen, Sheet, Text } from '@/components';
+import { Badge, Button, Card, CopyButton, Input, Screen, Sheet, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
@@ -19,12 +19,18 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { checkoutCopy as words } from './copy';
 import { PhysicalSummary } from './PhysicalSummary';
 import { STAGE } from './stage';
+import { ChoiceRow } from './ChoiceRow';
+import { ReturnCard } from './ReturnCard';
+import { PROBLEM_KIND, whatsappLink } from './returns-ui';
 import { useConfirmReceived } from './use-physical-checkout';
+import { useEscalateReturn, useReportPhysicalProblem } from './use-physical-returns';
 
 /**
  * A physical order for the buyer (R5): the server's stage and sentence, the rider (their
  * phone, R5-10) or the pickup code, delivery updates, the money summary with Buyer
- * Protection, the timeline, and "I've received it" when the server allows it.
+ * Protection, the timeline, and "I've received it" when the server allows it. Part B: the
+ * courier and tracking number, the return and "Ask Nexa", "Report a problem" (the kinds the
+ * server allows), and "Chat on WhatsApp" when the seller has a verified number.
  */
 export function PhysicalOrderView({ order }: { order: Order }) {
   const info = order.physical!;
@@ -36,6 +42,18 @@ export function PhysicalOrderView({ order }: { order: Order }) {
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const f = info.fulfilment;
   const storeSlug = order.item?.store.slug ?? '';
+  const escalate = useEscalateReturn(order.id);
+  const report = useReportPhysicalProblem(order.id);
+  const [sheet, setSheet] = useState<'escalate' | 'problem' | null>(null);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const [kind, setKind] = useState<(typeof info.problemKinds)[number] | null>(null);
+  const openSheet = (which: 'escalate' | 'problem') => {
+    setSheetError(null);
+    setNote('');
+    setKind(info.problemKinds[0] ?? null);
+    setSheet(which);
+  };
 
   const main = info.can.confirmReceived ? (
     <Button
@@ -114,6 +132,33 @@ export function PhysicalOrderView({ order }: { order: Order }) {
           </Card>
         ) : null}
 
+        {f.courier ? (
+          <Card className="gap-2" testID="physical-order-courier">
+            <View className="flex-row items-center gap-3">
+              <Ionicons name="cube-outline" size={22} color={colors.text} accessible={false} />
+              <View className="flex-1">
+                <Text className="font-display text-label uppercase text-text-muted">
+                  {words.courier}
+                </Text>
+                <Text className="text-body text-text">{f.courier.service}</Text>
+              </View>
+            </View>
+            {f.trackingNumber ? (
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="flex-1 text-body-sm text-text" testID="physical-order-tracking">
+                  {words.trackingNumber(f.trackingNumber)}
+                </Text>
+                <CopyButton
+                  value={f.trackingNumber}
+                  label={words.copyTracking}
+                  accessibilityLabel={words.trackingNumber(f.trackingNumber)}
+                  testID="physical-order-tracking-copy"
+                />
+              </View>
+            ) : null}
+          </Card>
+        ) : null}
+
         {f.events.length > 0 ? (
           <View className="gap-2" testID="physical-order-updates">
             <Text accessibilityRole="header" className="font-display text-subheading text-text">
@@ -134,6 +179,70 @@ export function PhysicalOrderView({ order }: { order: Order }) {
           </View>
         ) : null}
 
+        {info.problem ? (
+          <Card className="gap-2" testID="physical-order-problem">
+            <View className="flex-row items-center justify-between gap-3">
+              <Text accessibilityRole="header" className="font-display text-subheading text-text">
+                {words.problemReported}
+              </Text>
+              <Badge
+                label={info.problem.status === 'open' ? words.problemOpen : words.problemResolved}
+                variant={info.problem.status === 'open' ? 'warning' : 'neutral'}
+                icon={info.problem.status === 'open' ? 'people-outline' : 'checkmark-done-outline'}
+                testID="physical-order-problem-status"
+              />
+            </View>
+            <Text className="text-body text-text">{PROBLEM_KIND[info.problem.kind].label}</Text>
+            {info.problem.note ? (
+              <Text className="text-body-sm text-text-muted">{info.problem.note}</Text>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {info.return ? (
+          <ReturnCard info={info.return} testID="physical-order-return">
+            {info.can.escalateReturn ? (
+              <Button
+                label={words.askNexa}
+                variant="secondary"
+                fullWidth
+                onPress={() => openSheet('escalate')}
+                testID="physical-order-ask-nexa"
+              />
+            ) : null}
+          </ReturnCard>
+        ) : null}
+
+        {info.can.requestReturn || info.can.reportProblem ? (
+          <View className="gap-2" testID="physical-order-help">
+            {info.can.requestReturn && info.returnWindowEndsAt ? (
+              <Text className="text-body-sm text-text-muted" testID="physical-order-return-window">
+                {words.returnsOpenUntil(dateTime(info.returnWindowEndsAt))}
+              </Text>
+            ) : null}
+            {info.can.requestReturn ? (
+              <Button
+                label={words.returnIt}
+                variant="secondary"
+                fullWidth
+                onPress={() =>
+                  router.push({ pathname: '/orders/[id]/return', params: { id: order.id } })
+                }
+                testID="physical-order-return-it"
+              />
+            ) : null}
+            {info.can.reportProblem && info.problemKinds.length > 0 ? (
+              <Button
+                label={words.reportProblem}
+                variant="ghost"
+                fullWidth
+                onPress={() => openSheet('problem')}
+                testID="physical-order-report"
+              />
+            ) : null}
+          </View>
+        ) : null}
+
         <PhysicalSummary info={info} testID="physical-order-summary" />
 
         {order.status !== 'pending' ? (
@@ -143,6 +252,15 @@ export function PhysicalOrderView({ order }: { order: Order }) {
             label={chatCopy.start.messageSeller}
             variant="secondary"
             testID="physical-order-message"
+          />
+        ) : null}
+        {info.sellerWhatsapp ? (
+          <Button
+            label={words.chatWhatsapp}
+            variant="secondary"
+            fullWidth
+            onPress={() => void Linking.openURL(whatsappLink(info.sellerWhatsapp!))}
+            testID="physical-order-whatsapp"
           />
         ) : null}
 
@@ -193,6 +311,102 @@ export function PhysicalOrderView({ order }: { order: Order }) {
             fullWidth
             onPress={() => setAsking(false)}
             testID="physical-order-confirm-no"
+          />
+        </View>
+      </Sheet>
+
+      <Sheet
+        visible={sheet === 'escalate'}
+        onClose={() => setSheet(null)}
+        title={words.askNexaTitle}
+        testID="physical-order-escalate">
+        <View className="gap-4">
+          <Text className="text-body text-text">{words.askNexaBody}</Text>
+          <Input
+            label={words.askNexaNote}
+            value={note}
+            onChangeText={setNote}
+            multiline
+            maxLength={500}
+            testID="physical-order-escalate-note"
+          />
+          {sheetError ? (
+            <InlineNotice tone="error" message={sheetError} testID="physical-order-sheet-error" />
+          ) : null}
+          <Button
+            label={words.askNexaYes}
+            fullWidth
+            loading={escalate.isPending}
+            onPress={() =>
+              escalate.mutate(note.trim() || null, {
+                onSuccess: () => {
+                  setSheet(null);
+                  haptics.success();
+                  toast.show(words.askNexaDone, 'success');
+                },
+                onError: (e) => {
+                  haptics.error();
+                  setSheetError(errorMessage(e));
+                },
+              })
+            }
+            testID="physical-order-escalate-yes"
+          />
+        </View>
+      </Sheet>
+
+      <Sheet
+        visible={sheet === 'problem'}
+        onClose={() => setSheet(null)}
+        title={words.problemTitle}
+        testID="physical-order-problem-sheet">
+        <View className="gap-4">
+          <View className="gap-2" accessibilityRole="radiogroup">
+            {info.problemKinds.map((k) => (
+              <ChoiceRow
+                key={k}
+                title={PROBLEM_KIND[k].label}
+                detail={PROBLEM_KIND[k].detail}
+                selected={kind === k}
+                onPress={() => setKind(k)}
+                testID={`physical-order-problem-${k}`}
+              />
+            ))}
+          </View>
+          <Input
+            label={words.problemNote}
+            value={note}
+            onChangeText={setNote}
+            multiline
+            maxLength={500}
+            testID="physical-order-problem-note"
+          />
+          {sheetError ? (
+            <InlineNotice tone="error" message={sheetError} testID="physical-order-sheet-error" />
+          ) : null}
+          <Button
+            label={words.problemSend}
+            fullWidth
+            disabled={!kind}
+            loading={report.isPending}
+            onPress={() =>
+              kind &&
+              report.mutate(
+                { kind, note: note.trim() || null },
+                {
+                  onSuccess: () => {
+                    setSheet(null);
+                    haptics.success();
+                    toast.show(words.problemDone, 'success');
+                  },
+                  onError: (e) => {
+                    haptics.error();
+                    setSheetError(errorMessage(e));
+                  },
+                },
+              )
+            }
+            testID="physical-order-problem-send"
           />
         </View>
       </Sheet>

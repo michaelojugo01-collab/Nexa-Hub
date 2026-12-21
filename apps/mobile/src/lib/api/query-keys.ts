@@ -173,6 +173,9 @@ export const queryKeys = {
   cart: ['cart'] as const,
   deliveryQuotes: (addressId: string | null) => ['cart', 'quotes', addressId] as const,
   addresses: ['addresses'] as const,
+  /** R5 Part B: the buyer's WhatsApp order updates setting and the store's number. */
+  orderUpdates: ['order-updates'] as const,
+  storeWhatsapp: ['store-whatsapp'] as const,
   /** Prefix ['physical-sales'] refreshes the seller's inbox and order screens. */
   physicalSalesAll: ['physical-sales'] as const,
   physicalSales: (tab: string) => ['physical-sales', 'list', tab] as const,

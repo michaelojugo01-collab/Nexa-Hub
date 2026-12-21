@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Availability, Product, PublicVariant } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar, Badge, BottomBar, Button, Chip, PriceText, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
@@ -10,6 +10,8 @@ import { cartCopy } from '@/features/cart/copy';
 import { SwitchSellerSheet } from '@/features/cart/SwitchSellerSheet';
 import { useAddToCart, useCart } from '@/features/cart/use-cart';
 import { StartChatButton } from '@/features/chat/StartChatButton';
+import { checkoutCopy } from '@/features/physical-checkout/copy';
+import { whatsappLink } from '@/features/physical-checkout/returns-ui';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
@@ -248,6 +250,17 @@ export function PhysicalBuyerView({
                   label={cartCopy.messageSeller}
                   variant="ghost"
                   testID={`${testID}-message-inline`}
+                />
+              ) : null}
+              {product.physical?.sellerWhatsapp ? (
+                <Button
+                  label={checkoutCopy.chatWhatsapp}
+                  variant="ghost"
+                  fullWidth
+                  onPress={() =>
+                    void Linking.openURL(whatsappLink(product.physical!.sellerWhatsapp!))
+                  }
+                  testID={`${testID}-whatsapp`}
                 />
               ) : null}
             </View>

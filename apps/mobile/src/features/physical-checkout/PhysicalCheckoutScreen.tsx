@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import {
@@ -10,11 +11,16 @@ import {
   Skeleton,
   StepProgress,
   Text,
+  Toggle,
 } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { useCart } from '@/features/cart/use-cart';
+import { TrustSheet } from '@/features/guidance/TrustSheet';
+import { useExplainers } from '@/features/guidance/use-explainers';
+import { useTrustGate } from '@/features/guidance/use-trust-gate';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { useFeatureFlag } from '@/lib/flags';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useOnline } from '@/lib/use-online';
@@ -24,6 +30,7 @@ import { ChoiceRow } from './ChoiceRow';
 import { checkoutCopy as words } from './copy';
 import { useCheckoutDraft } from './draft-store';
 import { useAddresses, useCreatePhysicalOrder, useDeliveryQuotes } from './use-physical-checkout';
+import { useOrderUpdates } from './use-physical-returns';
 
 /**
  * Checkout, step 1 of 2 (R5): where it goes and how. Addresses are the buyer's; delivery
@@ -36,6 +43,13 @@ export function PhysicalCheckoutScreen() {
   const addresses = useAddresses();
   const draft = useCheckoutDraft();
   const create = useCreatePhysicalOrder();
+  const whatsappOn = useFeatureFlag('whatsappOrderMessages');
+  const orderUpdates = useOrderUpdates();
+  const whatsapp = draft.whatsapp ?? orderUpdates.data?.whatsapp ?? false;
+  // R5 Part B: "How buying things works" before the first physical buy (the server's text).
+  const trust = useTrustGate('physical');
+  const [trustOpen, setTrustOpen] = useState<'info' | 'gate' | null>(null);
+  const hasTrustText = !!useExplainers().data?.physicalTrustSheet;
 
   const saved = addresses.data ?? [];
   const addressId =
@@ -49,9 +63,13 @@ export function PhysicalCheckoutScreen() {
     options.find((q) => q.available) ??
     null;
 
-  function onContinue() {
+  function onContinue(skipGate = false) {
     if (!chosen || !quotes.data) {
       toast.show(words.chooseOption, 'info');
+      return;
+    }
+    if (trust.needed && !skipGate) {
+      setTrustOpen('gate');
       return;
     }
     create.mutate(
@@ -59,6 +77,7 @@ export function PhysicalCheckoutScreen() {
         cartVersion: quotes.data.cartVersion,
         quoteId: chosen.id,
         addressId: chosen.method === 'pickup' ? null : addressId,
+        ...(whatsappOn ? { whatsappUpdates: { whatsapp } } : {}),
       },
       {
         onSuccess: (order) => {
@@ -222,6 +241,32 @@ export function PhysicalCheckoutScreen() {
             </View>
           )}
         </View>
+
+        {whatsappOn ? (
+          <View className="flex-row items-center gap-3" testID="checkout-whatsapp">
+            <View className="flex-1 gap-0.5">
+              <Text className="text-body text-text">{words.whatsappTitle}</Text>
+              <Text className="text-body-sm text-text-muted">{words.whatsappDetail}</Text>
+            </View>
+            <Toggle
+              value={whatsapp}
+              onValueChange={draft.setWhatsapp}
+              accessibilityLabel={words.whatsappTitle}
+              testID="checkout-whatsapp-toggle"
+            />
+          </View>
+        ) : null}
+
+        {hasTrustText ? (
+          <Button
+            label={words.howBuyingWorks}
+            variant="ghost"
+            size="sm"
+            className="self-start"
+            onPress={() => setTrustOpen('info')}
+            testID="checkout-how-it-works"
+          />
+        ) : null}
       </View>
     );
   }
@@ -240,13 +285,25 @@ export function PhysicalCheckoutScreen() {
             fullWidth
             disabled={!ready}
             loading={create.isPending}
-            onPress={onContinue}
+            onPress={() => onContinue()}
             testID="checkout-continue"
           />
         ) : undefined
       }>
       <ItemHeader title={words.title} testID="checkout-header" />
       {body}
+      <TrustSheet
+        kind="physical"
+        visible={trustOpen !== null}
+        onClose={() => setTrustOpen(null)}
+        onContinue={() => {
+          const gate = trustOpen === 'gate';
+          trust.markSeen();
+          setTrustOpen(null);
+          if (gate) onContinue(true);
+        }}
+        testID="checkout-trust-sheet"
+      />
     </Screen>
   );
 }

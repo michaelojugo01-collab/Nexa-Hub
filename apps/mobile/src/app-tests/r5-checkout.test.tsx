@@ -96,6 +96,9 @@ describe('physical checkout (R5)', () => {
     // Quote ids change with each quote, so choose the ₦2,500 row by its words.
     await fireEvent.press(screen.getByText('₦2,500'));
     await fireEvent.press(screen.getByTestId('checkout-continue'));
+    await elapse(700);
+    // Part B: "How buying things works" comes before the first physical buy.
+    await fireEvent.press(await screen.findByTestId('checkout-trust-sheet-continue', {}, T));
     await elapse(300);
 
     expect(await screen.findByTestId('pay-filled', {}, T)).toBeTruthy();

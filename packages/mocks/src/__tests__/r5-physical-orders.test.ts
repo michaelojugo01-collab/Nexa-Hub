@@ -560,7 +560,8 @@ describe('R5 physical orders: buyer lists and samples', () => {
   it('seeds one sample order per stage through the real flow, once', async () => {
     const t = setup();
     const first = await seedPhysicalOrders(t.backend);
-    expect(first.added).toBe(SAMPLE_PHYSICAL_ORDER_IDS.length);
+    // Plus Part B's sample return; its courier sample needs `courierDelivery` (off here).
+    expect(first.added).toBe(SAMPLE_PHYSICAL_ORDER_IDS.length + 1);
     const again = await seedPhysicalOrders(t.backend);
     expect(again.added).toBe(0);
     const adaeze = await t.as(ADAEZE);
@@ -570,6 +571,7 @@ describe('R5 physical orders: buyer lists and samples', () => {
       to_pack: 1,
       in_transit: 1,
       delivered: 1,
+      returns: 1,
       done: 1,
     });
     const chidi = await t.as(CHIDI);

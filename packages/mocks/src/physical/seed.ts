@@ -1,4 +1,5 @@
 import type { MockAuthServer } from '../auth/server';
+import type { MockDisputeServer } from '../disputes/server';
 import { MOCK_OTP_CODE } from '../fixtures';
 import type { MockOrderServer } from '../orders/server';
 import type { MockPhysicalOrderServer } from './orders';
@@ -26,7 +27,12 @@ type Servers = {
   auth: MockAuthServer;
   orders: MockOrderServer;
   physicalOrders: MockPhysicalOrderServer;
+  /** Part B: for the sample return's photo (F8's evidence uploads). */
+  disputes?: MockDisputeServer;
 };
+
+/** R5 Part B samples: a packed courier order (needs `courierDelivery`) and a return. */
+export const SAMPLE_PART_B_ORDER_IDS = ['ord_px_courier', 'ord_px_return'] as const;
 
 async function tokenFor(auth: MockAuthServer, phone: string) {
   const flags = { smsDown: false, rateLimited: false };
@@ -48,9 +54,10 @@ function must<T>(r: { status: number; body: unknown }, what: string): T {
   return r.body as T;
 }
 
-export async function seedPhysicalOrders({ auth, orders, physicalOrders: p }: Servers) {
+export async function seedPhysicalOrders({ auth, orders, physicalOrders: p, disputes }: Servers) {
   const existing = new Set((await p.devOrders()).map((o) => o.id));
-  if (SAMPLE_PHYSICAL_ORDER_IDS.every((id) => existing.has(id))) return { added: 0 };
+  const wanted = [...SAMPLE_PHYSICAL_ORDER_IDS, ...SAMPLE_PART_B_ORDER_IDS];
+  if (wanted.every((id) => existing.has(id))) return { added: 0 };
   const buyer = await tokenFor(auth, CHIDI);
   const seller = await tokenFor(auth, ADAEZE);
 
@@ -77,16 +84,17 @@ export async function seedPhysicalOrders({ auth, orders, physicalOrders: p }: Se
     productId: string,
     variantId: string | null,
     quantity: number,
-    method: 'pickup' | 'seller_delivery',
+    method: 'pickup' | 'seller_delivery' | 'courier',
   ) {
-    if (existing.has(id)) return;
+    if (existing.has(id)) return false;
     await p.clearCart(buyer);
     must(await p.addItem(buyer, { productId, variantId, quantity }), `add ${productId}`);
     const quotes = must<{
       cartVersion: number;
       data: { id: string; method: string; available: boolean }[];
     }>(await p.quote(buyer, { addressId: method === 'pickup' ? null : addressId }), 'quote');
-    const q = quotes.data.find((x) => x.method === method && x.available)!;
+    const q = quotes.data.find((x) => x.method === method && x.available);
+    if (!q) return false; // a courier needs `courierDelivery` on
     must(
       await p.checkout(
         buyer,
@@ -106,6 +114,7 @@ export async function seedPhysicalOrders({ auth, orders, physicalOrders: p }: Se
       `pay ${id}`,
     );
     await orders.simulateCheckout(payment.paymentId, 'card_success');
+    return true;
   }
 
   await buy('ord_px_paid', 'prd_p01', null, 1, 'seller_delivery');
@@ -158,5 +167,46 @@ export async function seedPhysicalOrders({ auth, orders, physicalOrders: p }: Se
     must(await p.markSaleDelivered(seller, 'ord_px_confirmed'), 'delivered');
     must(await p.confirmReceived(buyer, 'ord_px_confirmed'), 'confirm');
   }
-  return { added: SAMPLE_PHYSICAL_ORDER_IDS.filter((id) => !existing.has(id)).length };
+
+  // Part B: a courier order, packed and waiting for the seller to book it.
+  if (await buy('ord_px_courier', 'prd_p01', null, 1, 'courier')) {
+    must(await p.accept(seller, 'ord_px_courier'), 'accept');
+    must(await p.pack(seller, 'ord_px_courier'), 'pack');
+  }
+
+  // Part B: delivered, then Chidi asks for a return with one photo (the seller has 48 hours).
+  if (disputes && (await buy('ord_px_return', 'prd_p02', 'var_p02_m_rust', 1, 'seller_delivery'))) {
+    must(await p.accept(seller, 'ord_px_return'), 'accept');
+    must(await p.pack(seller, 'ord_px_return'), 'pack');
+    must(
+      await p.dispatch(seller, 'ord_px_return', {
+        method: 'self',
+        rider: { name: 'Musa Bello', phone: '0802 555 1234' },
+      }),
+      'dispatch',
+    );
+    must(await p.markSaleDelivered(seller, 'ord_px_return'), 'delivered');
+    const ticket = must<{ uploadId: string }>(
+      await disputes.requestEvidenceUpload(buyer, {
+        contentType: 'image/jpeg',
+        sizeBytes: 180_000,
+      }),
+      'photo upload',
+    );
+    await disputes.receiveEvidence(
+      ticket.uploadId,
+      'https://picsum.photos/seed/nexa-return-1/800/600',
+    );
+    must(
+      await p.requestReturn(buyer, 'ord_px_return', {
+        reason: 'not_as_described',
+        note: 'I ordered medium but this fits like a small.',
+        photoUploadIds: [ticket.uploadId],
+      }),
+      'return',
+    );
+  }
+
+  const now = new Set((await p.devOrders()).map((o) => o.id));
+  return { added: wanted.filter((id) => !existing.has(id) && now.has(id)).length };
 }

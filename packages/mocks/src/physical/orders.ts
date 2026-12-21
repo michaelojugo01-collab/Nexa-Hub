@@ -2083,7 +2083,6 @@ export class MockPhysicalOrderServer {
     // order is open); before, the first name and area only.
     const accepted = ['accepted', 'dispatched', 'delivered'].includes(o.state);
     const area = o.address ? `${o.address.lga}, ${o.address.stateName}` : null;
-    const pickup = o.delivery.method === 'pickup';
     const packed = o.packedAt !== null;
     return {
       id: o.orderId,

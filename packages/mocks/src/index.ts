@@ -142,7 +142,11 @@ export {
   nigerianE164,
   type MockPhysicalOrderServerOptions,
 } from './physical/orders';
-export { seedPhysicalOrders, SAMPLE_PHYSICAL_ORDER_IDS } from './physical/seed';
+export {
+  seedPhysicalOrders,
+  SAMPLE_PART_B_ORDER_IDS,
+  SAMPLE_PHYSICAL_ORDER_IDS,
+} from './physical/seed';
 // R3: memberships (all proposed)
 export {
   MockMembershipServer,

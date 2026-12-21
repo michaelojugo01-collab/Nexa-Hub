@@ -6,6 +6,7 @@ import { Button, Sheet, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { guidanceCopy as copy } from './copy';
+import type { TrustKind } from './use-trust-gate';
 import { useExplainers } from './use-explainers';
 
 const ICONS: Record<string, ComponentProps<typeof Ionicons>['name']> = {
@@ -13,18 +14,24 @@ const ICONS: Record<string, ComponentProps<typeof Ionicons>['name']> = {
   library: 'library-outline',
   refund: 'refresh-outline',
   help: 'chatbubble-ellipses-outline',
+  // R5 Part B: "How buying things works".
+  held: 'shield-checkmark-outline',
+  track: 'navigate-outline',
+  return: 'return-down-back-outline',
 };
 
 /**
  * "How buying works": shown before a person's first buy (then `sheet:how-buying-works` is
  * seen), and from Help any time. Text and the refund window come from the server. One button
- * that goes straight on to the buy sheet.
+ * that goes straight on to the buy sheet. `kind="physical"` shows the server's "How buying things
+ * works" (R5 Part B) instead.
  */
 export function TrustSheet({
   visible,
   onContinue,
   onClose,
   actionLabel,
+  kind = 'buying',
   testID = 'trust-sheet',
 }: {
   visible: boolean;
@@ -32,10 +39,12 @@ export function TrustSheet({
   onClose: () => void;
   /** Help shows "Close" instead of the server's "Got it, continue". */
   actionLabel?: string;
+  kind?: TrustKind;
   testID?: string;
 }) {
   const theme = useTheme();
-  const sheet = useExplainers().data?.trustSheet;
+  const data = useExplainers().data;
+  const sheet = kind === 'physical' ? data?.physicalTrustSheet : data?.trustSheet;
   return (
     <Sheet visible={visible} onClose={onClose} title={sheet?.title} testID={testID}>
       <View className="gap-4 pb-2">
