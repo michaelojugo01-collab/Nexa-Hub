@@ -2,6 +2,92 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-21 — R7: student marketplace and campus services (contract)
+
+Owner's brief (E9 campus services, H13 campus pickup), plan approved 2026-12-21: "Approved go
+with your recommendations". Built dark behind the existing flag **`studentMarketplace`** (the
+brief says `student_marketplace`; every flag key is camelCase and this one already exists in
+the app and the admin flag list). Campus services are listed and browsable now; **booking and
+paying for services is R9** (`servicesTab`): until then the server sends `booking.available:
+false` ("Booking opens soon") and the app offers Follow, never a way to pay outside Nexa. All
+endpoints and shapes are **proposed** (tag `Campus`, contract v0.18.0).
+
+**Proposed endpoints.** `GET /v1/campuses?q&state&type` (public), `GET /v1/campuses/{id}`,
+`GET /v1/campuses/{id}/pickup-points` (approved only), `POST
+/v1/campuses/{id}/pickup-point-suggestions`; `GET/PUT /v1/me/campus` (the campus I browse,
+recent, nearby by state); `GET /v1/me/student-verification`, `POST …/email`, `POST
+…/email/verify`, `POST …/uploads`, `POST …/id`; `GET /v1/student-marketplace?campusId`. Admin:
+`/admin/v1/student-verifications` (list, item, `documents/{documentId}/url`, `approve`,
+`reject`), `/admin/v1/campuses` (list, create, item, edit with domains and pickup points),
+`?list=campus` on `/admin/v1/lists/keywords`.
+
+**Changed shapes.** `StoreSummary.studentBadge` and `ProductSummary.store.studentBadge` (only
+while verified; the server removes it on rejection or expiry); `ProductSummary.campus`,
+`.service` (packages, format) and `.booking`; `ProductKind` gains `service` and `ContentMode`
+gains `SERVICE`; `OwnProduct.campusId` (server-set), `.originalWork`, `.service`;
+`ProductUpdate.service` and `.originalWorkAccepted`; `Category.group` / `.description` and
+`?group=` on categories (group `campus-services`); search `campus`, `campusScope`
+(campus/nearby/everywhere), `verifiedStudents`, `campusDelivery`; Home section
+`student_marketplace`; `DeliveryOptionKind` gains `campus_pickup` (`pickupPointIds`) and
+`hostel_delivery` (`hostels` + fee); `DeliveryQuote.campus`; `PhysicalCheckoutRequest.hostelDelivery`;
+`Fulfilment.campus`; `NoPayoutReason` gains `adult_details_required` with
+`EarningsSummary.payoutGuard`; `ModerationSource` gains `academic_flag` / `academic_block`;
+`ScreeningKeyword.list` (general/campus) and `.action` (flag/block). Error codes (with
+examples): EMAIL_DOMAIN_NOT_RECOGNISED, CODE_INVALID, CODE_EXPIRED, VERIFICATION_PENDING,
+VERIFICATION_REJECTED, CAMPUS_NOT_FOUND, NOT_A_STUDENT, ORIGINAL_WORK_REQUIRED,
+LISTING_BLOCKED_ACADEMIC, PAYOUT_REQUIRES_ADULT, plus STUDENT_MARKETPLACE_UNAVAILABLE (flag off)
+and HOSTEL_REQUIRED (hostel delivery without a hostel).
+
+**Campus delivery reuses R5.** A campus pickup quote is method `pickup` (one quote per
+approved point, the usual 6-digit pickup code); hostel delivery is method `seller_delivery`
+with `hostelDelivery {hostel, room}` instead of an address. So the R5 state machine, timers,
+release and refunds are unchanged (no new money paths). Only verified student sellers can
+offer either (NOT_A_STUDENT).
+
+**Decisions (owner approved the recommendations; defaults, not final):**
+
+- **R7-1 Under-18 sellers.** The server marks a seller under 18 from the verified Tier 1 date of
+  birth when there is one, otherwise from one yes/no question in student verification ("Are
+  you 18 or older?"; no date of birth kept). Browsing and buying are open at any age. Payouts
+  are **blocked until a verified adult (parent or guardian) adds their details** (their identity
+  check and a payout account in their name); earnings keep building up and show as waiting
+  (`noPayoutReason: adult_details_required`, `payoutGuard`, PAYOUT_REQUIRES_ADULT on the payout
+  account). R7 builds the block and the explanation only; **the adult-details flow is owed** and
+  waits for the lawyer's minimum-age answer (F13o).
+- **R7-2 Verification expiry.** 12 months after verification; the re-check opens 30 days
+  before (`renewFrom`); on expiry the badge goes and the status is `expired`; a quick re-check
+  by school email code.
+- **R7-3 Seller-suggested pickup points.** Yes: a public place only (gate, faculty, library,
+  student centre, other public place), reviewed by the admin team, offered to buyers only once
+  approved.
+- **R7-4 Campus keyword list** (whole word or phrase, any case; PLACEHOLDER until the owner
+  confirms the words). Block (refused at publish, recorded in the queue): ghostwriting, project
+  writing, thesis writing, seminar writing, assignment writing, write your project, do your
+  assignment, leaked questions, leaked paper, exam expo, expo questions, expo answers, waec expo,
+  neco expo, jamb runs, post-utme expo, write exam for you, sorting. Flag (held for review):
+  expo, runs, assignment help, project help, thesis help, proposal writing, chapter one, term
+  paper, siwes report writing, it report writing, cbt answers, exam help. Past questions stay
+  allowed. Campus keywords apply to every listing (ghostwriting isn't allowed anywhere); the
+  general list keeps working as before.
+- **R7-5 Service listings before R9.** Student sellers create campus service listings with 1–3
+  packages (name, price in kobo, what's included, delivery days) and a format (in person,
+  online, either) now; they are browsable with "Booking opens soon". Nothing can be bought
+  until `servicesTab` is on, and then R9's flow takes over.
+
+**Other defaults.** Verification by school email domain (a campus's listed domain or a
+subdomain), code 123456 in the mock, valid 10 minutes, resend after 60 seconds; ID upload
+(front, optional admission letter) reviewed in 2 working days, rejected with a reason the
+student sees; ID files open only through audited 5-minute links and are deleted 90 days after
+the decision. Every seed email domain is **unconfirmed** until checked. Campus-first ranking
+(server): same campus, then campuses in the same city, then everyone. Privacy: hostel names
+and rooms go only to that order's buyer and seller (masked for admins, never in notifications
+or public pages); the school email is used only for verification and returned masked to its
+owner. Safety tips for meetups come from the server. Admin: `students.review` (support,
+super-admin) and `campuses.view` / `campuses.manage` (super-admin).
+
+**Not built:** service booking or payment (R9), location tracking or permission, real email
+sending, the ambassador dashboard (R8), the guardian payout flow beyond the block.
+
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
 Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and

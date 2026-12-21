@@ -972,7 +972,10 @@ export interface paths {
      *     declaration is recorded. A listing whose category is on the prohibited list now is
      *     refused (409 PROHIBITED_CATEGORY), even if the draft was saved before. A screening
      *     keyword in the title or description sends it to pending_review (the moderation queue,
-     *     F12) instead of live.
+     *     F12) instead of live. R7 (proposed): a verified student seller must have accepted the
+     *     original-work rule (409 ORIGINAL_WORK_REQUIRED); a blocking campus keyword
+     *     (ghostwriting, leaked exams) refuses it (409 LISTING_BLOCKED_ACADEMIC, recorded in the
+     *     moderation queue) and a flagging one sends it to pending_review.
      */
     post: operations['publishProduct'];
     delete?: never;
@@ -6374,6 +6377,402 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/campuses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Campuses (proposed)
+     * @description PROPOSED (R7). Universities, polytechnics and colleges of education. Search by name or
+     *     short name (`q`, any case; "unilag" and "University of Lagos" both match) or list one
+     *     state's campuses (`state`, for "Campuses near you": no location permission). Public:
+     *     guests browse a campus too. Email domains are listed with `confirmed`; an unconfirmed
+     *     domain still works for verification but the admin team has not checked it yet.
+     */
+    get: operations['listCampuses'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campuses/{campusId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example cmp_unilag */
+        campusId: string;
+      };
+      cookie?: never;
+    };
+    /** One campus (proposed) */
+    get: operations['getCampus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campuses/{campusId}/pickup-points': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        campusId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * A campus's pickup points (proposed)
+     * @description PROPOSED (R7). Approved pickup points only: public places (gates, faculty buildings,
+     *     libraries, student centres). Never hostels or rooms. A bounded list (`nextCursor` null).
+     */
+    get: operations['listPickupPoints'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campuses/{campusId}/pickup-point-suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        campusId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Suggest a pickup point (proposed)
+     * @description PROPOSED (R7, decision R7-3). A seller suggests a public place on a campus. It goes to
+     *     the admin team and appears for buyers only once approved (`status: suggested` until
+     *     then; the seller may already pick it, but it is not offered at checkout before approval).
+     */
+    post: operations['suggestPickupPoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campus': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The campus I browse (proposed)
+     * @description PROPOSED (R7). The campus the Student Marketplace opens on, and the last few picked.
+     *     Anyone can browse any campus ("Not a student? You can still browse a campus"); this is
+     *     not verification. A verified student's campus is used when none was picked.
+     */
+    get: operations['getMyCampus'];
+    /** Choose the campus I browse (proposed) */
+    put: operations['setMyCampus'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/student-verification': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My student verification (proposed)
+     * @description PROPOSED (R7, Part 9 decision #10). The server decides the status; the app only shows it.
+     *     The school email is used only for verification and is returned masked to its owner;
+     *     it never appears anywhere else. Verified status lasts 12 months (`expiresAt`, decision
+     *     R7-2); `renewFrom` opens the quick re-check 30 days before.
+     */
+    get: operations['getStudentVerification'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/student-verification/email': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send a code to my school email (proposed)
+     * @description PROPOSED (R7). The domain picks the campus (an address on a campus's listed domain or a
+     *     subdomain of it). The server sends a 6-digit code to that address (valid 10 minutes;
+     *     resend after 60 seconds by calling this again). No real email in the mock: the code is
+     *     123456. `adult` is the answer to "Are you 18 or older?" (decision R7-1); no date of
+     *     birth is kept.
+     */
+    post: operations['startStudentEmailVerification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/student-verification/email/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Check the school email code (proposed) */
+    post: operations['verifyStudentEmail'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/student-verification/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start a student ID upload (proposed)
+     * @description PROPOSED (R7). A short-lived upload slot for the front of the student ID or an
+     *     admission letter (JPEG, PNG or PDF, up to 10 MB). Files are private: only the admin
+     *     team opens them, through audited 5-minute links, and they are deleted 90 days after
+     *     the decision.
+     */
+    post: operations['startStudentIdUpload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/student-verification/id': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send my student ID for review (proposed)
+     * @description PROPOSED (R7). The fallback when the school email doesn't work. Status becomes
+     *     `pending` with `expectedBy` (2 working days by default); the admin team compares the
+     *     name on the ID with the profile and approves or rejects with a reason the student sees.
+     */
+    post: operations['submitStudentId'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/student-marketplace': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The Student Marketplace for one campus (proposed)
+     * @description PROPOSED (R7). Server-driven sections for one campus (default: my campus): From your
+     *     campus, Nearby campuses (same city), Campus services, Books & gadgets, Notes & guides,
+     *     Thrift. Each section's items are in the server's order and each has a `browse` query
+     *     for "See all" (sent to GET /v1/search). Clients skip section types they don't know.
+     *     Only public, live listings.
+     */
+    get: operations['getStudentMarketplace'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/student-verifications': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Student verification queue (proposed)
+     * @description PROPOSED (R7). Permission `students.review` (support and super-admin). ID uploads waiting for a decision first, oldest first.
+     */
+    get: operations['adminListStudentVerifications'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/student-verifications/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One student verification (proposed) */
+    get: operations['adminGetStudentVerification'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/student-verifications/{id}/documents/{documentId}/url': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open a student ID image (proposed)
+     * @description PROPOSED (R7). A 5-minute signed link; the reason is audited. Never cached or stored by the panel.
+     */
+    post: operations['adminStudentDocumentLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/student-verifications/{id}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve a student ID (proposed) */
+    post: operations['adminApproveStudent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/student-verifications/{id}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject a student ID (proposed)
+     * @description PROPOSED (R7). `studentMessage` is what the student sees; `reason` stays in the audit log.
+     */
+    post: operations['adminRejectStudent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campuses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Campuses (proposed)
+     * @description PROPOSED (R7). Permission `campuses.view`; changes need `campuses.manage` (super-admin).
+     */
+    get: operations['adminListCampuses'];
+    put?: never;
+    /** Add a campus (proposed) */
+    post: operations['adminCreateCampus'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campuses/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One campus with its domains and pickup points (proposed) */
+    get: operations['adminGetCampus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Edit a campus, its email domains or its pickup points (proposed)
+     * @description PROPOSED (R7). Send only what changed. `domains` replaces the list (each with
+     *     `confirmed`); `pickupPoints` adds, edits, approves or rejects points (seller
+     *     suggestions arrive as `suggested`).
+     */
+    patch: operations['adminUpdateCampus'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6831,10 +7230,11 @@ export interface components {
      * @description How buyers get a digital product. STREAM_ONLY: watched or listened to in the app.
      *     DOWNLOAD_LIMITED: files (PDF first) with a download limit. LINK: an external link
      *     revealed only after purchase. PHYSICAL (R4, proposed): a physical item the seller
-     *     delivers; nothing to open in the Library.
+     *     delivers; nothing to open in the Library. SERVICE (R7, proposed): a service with
+     *     packages, booked through R9; nothing to open in the Library.
      * @enum {string}
      */
-    ContentMode: 'STREAM_ONLY' | 'DOWNLOAD_LIMITED' | 'LINK' | 'PHYSICAL';
+    ContentMode: 'STREAM_ONLY' | 'DOWNLOAD_LIMITED' | 'LINK' | 'PHYSICAL' | 'SERVICE';
     /**
      * @description draft → live (or pending_review when flagged) ⇄ unpublished. Unpublished products leave
      *     every public list but are never deleted: past buyers keep access.
@@ -6963,6 +7363,12 @@ export interface components {
     };
     /** @description The seller's own product, any state. Includes owner-only fields. */
     OwnProduct: {
+      /** @description R7. Set by the server from the seller's student verification. */
+      readonly campusId?: string | null;
+      /** @description R7. Present for verified student sellers. */
+      originalWork?: components['schemas']['OriginalWork'];
+      /** @description R7. Service listings only. */
+      service?: components['schemas']['ServiceDetails'];
       /** @description R4 (proposed). Absent means digital. */
       kind?: components['schemas']['ProductKind'];
       /** @description R4 (proposed). Only on physical products. */
@@ -7053,6 +7459,10 @@ export interface components {
       /** @description true records the declaration time on the server. */
       rightsDeclared?: boolean;
       visibility?: components['schemas']['ProductVisibility'];
+      /** @description R7 (proposed). Service listings only (1–3 packages before publish). */
+      service?: components['schemas']['ServiceDetailsInput'];
+      /** @description R7. Student sellers tick the original-work rule; true records the time on the server. */
+      originalWorkAccepted?: boolean;
     };
     PublishRequest: {
       visibility: components['schemas']['ProductVisibility'];
@@ -7100,6 +7510,8 @@ export interface components {
       location: string | null;
       verified: boolean;
       followerCount: number;
+      /** @description R7 (proposed, `studentMarketplace`). Only while the owner is a verified student; null or absent otherwise. */
+      studentBadge?: components['schemas']['StudentBadge'] | null;
     };
     Store: components['schemas']['StoreSummary'] & {
       bio: string | null;
@@ -7227,7 +7639,15 @@ export interface components {
       store: {
         slug: components['schemas']['Slug'];
         name: string;
+        /** @description R7. The seller's student badge, only while verified. */
+        studentBadge?: components['schemas']['StudentBadge'] | null;
       };
+      /** @description R7 (proposed). The campus of a student seller's listing (set by the server from verification). */
+      campus?: components['schemas']['CampusRef'] | null;
+      /** @description R7. Campus service listings (kind `service`) only; packages shaped for R9. */
+      service?: components['schemas']['ServiceDetails'];
+      /** @description R7. Services only. Whether Book is offered (R9) or "Booking opens soon". */
+      booking?: components['schemas']['ServiceBooking'];
       featured: boolean;
       /** @description R1 (proposed). Absent or `fixed` for fixed-price products. */
       pricing?: components['schemas']['ProductPricing'];
@@ -7300,7 +7720,8 @@ export interface components {
       | components['schemas']['HomeProductSection']
       | components['schemas']['HomeStoreSection']
       | components['schemas']['HomeCategorySection']
-      | components['schemas']['HomePostSection'];
+      | components['schemas']['HomePostSection']
+      | components['schemas']['HomeStudentSection'];
     /**
      * @description PROPOSED (R3, `memberships`). from_creators_you_support: the newest posts from creators
      *     the signed-in fan is a member of (access right now), as this viewer sees them (locked
@@ -7580,6 +8001,10 @@ export interface components {
       id: string;
       slug: string;
       name: string;
+      /** @description R7 (proposed). The parent group's slug (e.g. campus-services) for sub-categories. */
+      group?: string | null;
+      /** @description R7. One line for category screens. */
+      description?: string | null;
     };
     CategoryPage: {
       data: components['schemas']['Category'][];
@@ -8547,7 +8972,8 @@ export interface components {
       | 'tier_limit'
       | 'frozen'
       | 'payouts_disabled'
-      | 'account_change_hold';
+      | 'account_change_hold'
+      | 'adult_details_required';
     /**
      * @description Part 5. Failures retry, then the payout is frozen for the admin queue.
      * @enum {string}
@@ -8595,6 +9021,8 @@ export interface components {
       } | null;
       /** @example 5% + ₦10 */
       feeLabel: string;
+      /** @description R7 (proposed). Set with noPayoutReason adult_details_required (under-18 sellers, decision R7-1). */
+      payoutGuard?: components['schemas']['PayoutGuard'] | null;
       /** @description F8. Held while a chargeback is open, or null when nothing is held. */
       onHold: components['schemas']['Money'] | null;
     };
@@ -10009,10 +10437,12 @@ export interface components {
     ModerationStatus: 'pending' | 'approved' | 'rejected';
     /**
      * @description keyword = a screening keyword matched at publish; report = a report was sent here;
-     *     category_change = its category was added to the prohibited list.
+     *     category_change = its category was added to the prohibited list. R7 (proposed):
+     *     academic_flag = a flagging campus keyword held it for review; academic_block = a
+     *     blocking campus keyword refused it at publish (kept as a draft; approving publishes it).
      * @enum {string}
      */
-    ModerationSource: 'keyword' | 'report' | 'category_change';
+    ModerationSource: 'keyword' | 'report' | 'category_change' | 'academic_flag' | 'academic_block';
     ModerationItem: {
       id: string;
       status: components['schemas']['ModerationStatus'];
@@ -10196,6 +10626,16 @@ export interface components {
       id: string;
       /** @description Whole word or phrase, matched case-insensitively. */
       term: string;
+      /**
+       * @description R7 (proposed). Absent = general. Campus keywords cover ghostwriting and leaked exams.
+       * @enum {string}
+       */
+      list?: 'general' | 'campus';
+      /**
+       * @description R7. flag = hold for review (the only action before R7); block = refuse at publish.
+       * @enum {string}
+       */
+      action?: 'flag' | 'block';
       status: components['schemas']['ListEntryStatus'];
       needsOwnerApproval: boolean;
       addedBy: components['schemas']['AdminActor'] | null;
@@ -10209,6 +10649,10 @@ export interface components {
     ScreeningKeywordCreate: {
       term: string;
       reason: string;
+      /** @enum {string} */
+      list?: 'general' | 'campus';
+      /** @enum {string} */
+      action?: 'flag' | 'block';
     };
     ReservedName: {
       name: string;
@@ -11621,10 +12065,10 @@ export interface components {
       when: 'period_end' | 'now';
     };
     /**
-     * @description R4 (proposed). Absent means digital. Physical products have contentMode PHYSICAL.
+     * @description R4 (proposed). Absent means digital. Physical products have contentMode PHYSICAL. R7 (proposed) service = a campus service listing (contentMode SERVICE), booked through R9.
      * @enum {string}
      */
-    ProductKind: 'digital' | 'physical';
+    ProductKind: 'digital' | 'physical' | 'service';
     PhysicalCategory: {
       slug: string;
       /** @example Hair & wigs */
@@ -11662,8 +12106,12 @@ export interface components {
      * @enum {string}
      */
     SizeClass: 'small' | 'medium' | 'large' | 'bulky';
-    /** @enum {string} */
-    DeliveryOptionKind: 'pickup' | 'local_delivery' | 'nationwide';
+    /**
+     * @description R7 (proposed) campus_pickup (approved pickup points on the seller's campus) and hostel_delivery (the seller's own delivery to listed hostels) are for verified student sellers only (NOT_A_STUDENT otherwise).
+     * @enum {string}
+     */
+    DeliveryOptionKind:
+      'pickup' | 'local_delivery' | 'nationwide' | 'campus_pickup' | 'hostel_delivery';
     DeliveryOption: {
       kind: components['schemas']['DeliveryOptionKind'];
       /** @description Area slugs from GET /v1/delivery-areas. Empty for nationwide. */
@@ -11676,6 +12124,10 @@ export interface components {
       } | null;
       /** @example Pickup at Yaba market, weekdays after 4pm. */
       note: string | null;
+      /** @description R7. campus_pickup only. Pickup points from GET /v1/campuses/{id}/pickup-points (approved or the seller's own suggestions; buyers see approved ones only). */
+      pickupPointIds?: string[];
+      /** @description R7. hostel_delivery only. The fee is `fee`. */
+      hostels?: components['schemas']['CampusDeliveryHostels'];
       /** @description The server's one line for buyers (e.g. "Delivery in Lagos · ₦2,500 · 1–2 days"). */
       readonly label?: string;
     };
@@ -12023,6 +12475,18 @@ export interface components {
         hours: string;
       } | null;
       /**
+       * @description R7. Campus options only. campus_pickup quotes are method `pickup` (one quote per
+       *     approved point, with a pickup code like any pickup); hostel_delivery quotes are
+       *     method `seller_delivery` and need `hostelDelivery` at checkout instead of an address.
+       */
+      campus?: {
+        /** @enum {string} */
+        kind: 'campus_pickup' | 'hostel_delivery';
+        pickupPoint: components['schemas']['PickupPoint'] | null;
+        hostels: string[];
+        safetyTips: string[];
+      } | null;
+      /**
        * Format: date-time
        * @description Courier quotes expire (15 minutes by default); the server re-quotes.
        */
@@ -12044,6 +12508,8 @@ export interface components {
       /** @description Required unless the option is pickup. */
       addressId?: string | null;
       quoteId: string;
+      /** @description R7. Required for a hostel_delivery quote (HOSTEL_REQUIRED otherwise); the hostel must be one the seller lists. */
+      hostelDelivery?: components['schemas']['HostelDeliveryDetails'];
       whatsappUpdates?: components['schemas']['OrderUpdatesSetting'];
     };
     PhysicalOrderLine: {
@@ -12132,6 +12598,17 @@ export interface components {
       pickup: {
         location: string;
         hours: string;
+      } | null;
+      /**
+       * @description R7. Campus orders only. `hostelDelivery` is sent only to the buyer and that order's
+       *     seller (masked for admins, never in notifications or public pages).
+       */
+      campus?: {
+        /** @enum {string} */
+        kind: 'campus_pickup' | 'hostel_delivery';
+        pickupPoint: components['schemas']['PickupPoint'] | null;
+        hostelDelivery: components['schemas']['HostelDeliveryDetails'] | null;
+        safetyTips: string[];
       } | null;
       /**
        * Format: uri
@@ -12427,6 +12904,407 @@ export interface components {
     AdminWhatsappMessagePage: {
       data: components['schemas']['AdminWhatsappMessage'][];
       nextCursor: string | null;
+    };
+    /** @enum {string} */
+    CampusType: 'university' | 'polytechnic' | 'college_of_education';
+    CampusEmailDomain: {
+      /** @example live.unilag.edu.ng */
+      domain: string;
+      /** @description false until the admin team has checked that students really get addresses on it (student and staff emails often differ). */
+      confirmed: boolean;
+    };
+    Campus: {
+      /** @example cmp_unilag */
+      id: string;
+      /** @example University of Lagos */
+      name: string;
+      /** @example UNILAG */
+      shortName: string;
+      /** @example Akoka, Lagos */
+      city: string;
+      /**
+       * @description A state slug from GET /v1/delivery-areas.
+       * @example lagos
+       */
+      state: string;
+      /** @example Lagos */
+      stateName: string;
+      type: components['schemas']['CampusType'];
+      /**
+       * Format: uri
+       * @description A placeholder until each school's logo is cleared for use; the app draws the short name when null.
+       */
+      logoUrl: string | null;
+      /** @description Only on GET /v1/campuses/{id} and the verification screen. */
+      emailDomains?: components['schemas']['CampusEmailDomain'][];
+    };
+    CampusPage: {
+      data: components['schemas']['Campus'][];
+      nextCursor: string | null;
+    };
+    CampusRef: {
+      id: string;
+      /** @example UNILAG */
+      shortName: string;
+    };
+    /**
+     * @description Pickup points are public places only. Never a hostel or a room.
+     * @enum {string}
+     */
+    PickupPointKind: 'gate' | 'faculty' | 'library' | 'student_centre' | 'other_public';
+    PickupPoint: {
+      /** @example pp_unilag_main_gate */
+      id: string;
+      campusId: string;
+      /** @example Main gate (by the bus stop) */
+      name: string;
+      kind: components['schemas']['PickupPointKind'];
+      /** @example Daytime, 8am–6pm */
+      hours: string | null;
+      /**
+       * @description Buyers only ever see approved points.
+       * @enum {string}
+       */
+      status: 'approved' | 'suggested' | 'rejected';
+    };
+    PickupPointPage: {
+      data: components['schemas']['PickupPoint'][];
+      nextCursor: string | null;
+    };
+    PickupPointSuggestion: {
+      name: string;
+      kind: components['schemas']['PickupPointKind'];
+      note?: string | null;
+    };
+    MyCampus: {
+      /** @description The campus the marketplace opens on; null until one is picked (or a verified student's campus). */
+      campus: components['schemas']['Campus'] | null;
+      recent: components['schemas']['Campus'][];
+      /** @description Campuses in the user's state (from the profile or a saved address). No location permission. */
+      nearby: components['schemas']['Campus'][];
+    };
+    MyCampusUpdate: {
+      campusId: string;
+    };
+    /** @enum {string} */
+    StudentVerificationStatus: 'not_started' | 'pending' | 'verified' | 'rejected' | 'expired';
+    /**
+     * @description PROPOSED (R7). Sent only while the store owner's student verification is `verified`
+     *     (the server removes it on rejection or expiry). The app never decides it.
+     */
+    StudentBadge: {
+      campusId: string;
+      /** @example UNILAG */
+      campusShortName: string;
+      /** @example UNILAG student */
+      label: string;
+    };
+    StudentVerification: {
+      status: components['schemas']['StudentVerificationStatus'];
+      /** @enum {string|null} */
+      method: 'email' | 'id_upload' | null;
+      campus: components['schemas']['Campus'] | null;
+      /**
+       * @description Owner only, masked (c•••@live.unilag.edu.ng). Never shown anywhere else.
+       * @example c•••@live.unilag.edu.ng
+       */
+      maskedEmail: string | null;
+      /** Format: date-time */
+      submittedAt: string | null;
+      /**
+       * Format: date-time
+       * @description Pending ID reviews (2 working days by default).
+       */
+      expectedBy: string | null;
+      /** Format: date-time */
+      verifiedAt: string | null;
+      /**
+       * Format: date-time
+       * @description 12 months after verification (decision R7-2).
+       */
+      expiresAt: string | null;
+      /**
+       * Format: date-time
+       * @description The re-check opens 30 days before expiry.
+       */
+      renewFrom: string | null;
+      rejection: {
+        /** @example The name on the ID doesn't match your profile. Upload an ID with your name, or update your name first. */
+        message: string;
+      } | null;
+      badge: components['schemas']['StudentBadge'] | null;
+      can: {
+        startEmail: boolean;
+        uploadId: boolean;
+        renew: boolean;
+      };
+      /** @example We use your school email only to check you're a student. We never show it. ID photos are seen only by our team and deleted 90 days after the check. */
+      privacyNote: string;
+    };
+    StudentEmailStart: {
+      /** Format: email */
+      email: string;
+      /** @description "Are you 18 or older?" (decision R7-1). No date of birth is asked or kept. */
+      adult: boolean;
+    };
+    StudentEmailChallenge: {
+      maskedEmail: string;
+      campus: components['schemas']['Campus'];
+      /** Format: date-time */
+      expiresAt: string;
+      /** Format: date-time */
+      resendAt: string;
+    };
+    StudentEmailVerify: {
+      code: string;
+    };
+    StudentIdUploadStart: {
+      /** @enum {string} */
+      kind: 'student_id_front' | 'admission_letter';
+      /** @enum {string} */
+      contentType: 'image/jpeg' | 'image/png' | 'application/pdf';
+      sizeBytes: number;
+    };
+    StudentIdUpload: {
+      id: string;
+      /**
+       * Format: uri
+       * @description PUT the file here (expires in 15 minutes). Never logged or stored by the app.
+       */
+      uploadUrl: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    StudentIdSubmit: {
+      campusId: string;
+      frontUploadId: string;
+      admissionLetterUploadId?: string | null;
+      adult: boolean;
+    };
+    /** @enum {string} */
+    StudentMarketplaceSectionType:
+      | 'from_your_campus'
+      | 'nearby_campuses'
+      | 'campus_services'
+      | 'books_gadgets'
+      | 'notes_guides'
+      | 'thrift';
+    StudentMarketplaceSection: {
+      id: string;
+      type: components['schemas']['StudentMarketplaceSectionType'];
+      /** @example From UNILAG */
+      title: string;
+      /** @example Akoka and Yaba */
+      subtitle?: string | null;
+      items: components['schemas']['ProductSummary'][];
+      /** @description The GET /v1/search filters for "See all". */
+      browse: {
+        category?: string;
+        campus?: string;
+        campusScope?: components['schemas']['CampusScope'];
+      };
+    };
+    StudentMarketplace: {
+      campus: components['schemas']['Campus'];
+      sections: components['schemas']['StudentMarketplaceSection'][];
+      /**
+       * @description Short meetup tips for campus pickup, from the server.
+       * @example [
+       *       "Meet in a busy public place in daylight.",
+       *       "Check the item before you share your pickup code."
+       *     ]
+       */
+      safetyTips: string[];
+    };
+    /**
+     * @description campus = this campus only; nearby = campuses in the same city; everywhere = campus-first order over all listings.
+     * @enum {string}
+     */
+    CampusScope: 'campus' | 'nearby' | 'everywhere';
+    /**
+     * @description PROPOSED (R7, `studentMarketplace`). Listings from the viewer's campus first (or a
+     *     campus-first mix when none is picked), on Home and Discover. Clients without R7 skip it.
+     */
+    HomeStudentSection: {
+      id: string;
+      /** @enum {string} */
+      type: 'student_marketplace';
+      /** @example Student marketplace · UNILAG */
+      title: string;
+      campus: components['schemas']['CampusRef'] | null;
+      items: components['schemas']['ProductSummary'][];
+    };
+    /** @enum {string} */
+    ServiceFormat: 'in_person' | 'online' | 'either';
+    /** @description R7, shaped for R9's tiered packages. The price is the seller's, in kobo; nothing is worked out by the app. */
+    ServicePackage: {
+      id: string;
+      /** @example Basic */
+      name: string;
+      price: components['schemas']['Money'];
+      /**
+       * @example [
+       *       "One-page CV",
+       *       "One round of changes"
+       *     ]
+       */
+      includes: string[];
+      /** @description 0 = same day. */
+      deliveryDays: number;
+    };
+    ServicePackageInput: {
+      /** @description Keep to update an existing package. */
+      id?: string;
+      name: string;
+      price: components['schemas']['Money'];
+      includes: string[];
+      deliveryDays: number;
+    };
+    ServiceDetails: {
+      packages: components['schemas']['ServicePackage'][];
+      format: components['schemas']['ServiceFormat'];
+    };
+    ServiceDetailsInput: {
+      packages?: components['schemas']['ServicePackageInput'][];
+      format?: components['schemas']['ServiceFormat'];
+    };
+    /**
+     * @description PROPOSED (R7 → R9). The server says whether the service can be booked now. Until R9
+     *     (`servicesTab`) is on, `available` is false with "Booking opens soon"; the app then
+     *     offers Follow and never a way to pay outside Nexa.
+     */
+    ServiceBooking: {
+      available: boolean;
+      /** @example Booking opens soon. Follow the seller to hear when it does. */
+      message: string | null;
+    };
+    /** @description R7. Student sellers accept the original-work rule before publishing. */
+    OriginalWork: {
+      required: boolean;
+      /** Format: date-time */
+      acceptedAt: string | null;
+      /** @example I made this myself, or I have the right to sell it. It isn't someone else's coursework or an exam paper. */
+      rule: string;
+    };
+    CampusDeliveryHostels: {
+      campusId: string;
+      /** @description Hostel names the seller delivers to (on the seller's own campus). No rooms here. */
+      hostels: string[];
+      fee: components['schemas']['Money'] | null;
+    };
+    /**
+     * @description R7. The buyer's hostel and room for one order. Only the buyer and that order's seller
+     *     ever see it (never public, never in notifications, masked for admins).
+     */
+    HostelDeliveryDetails: {
+      /** @example Jaja Hall */
+      hostel: string;
+      /** @example B204 */
+      room: string;
+    };
+    /**
+     * @description PROPOSED (R7, decision R7-1). Why payouts are paused for this seller and what is
+     *     needed. Under-18 sellers keep earning; payouts wait until a verified adult's details
+     *     are added (the adult-details flow waits for the lawyer's minimum-age answer, F13o).
+     */
+    PayoutGuard: {
+      /** @enum {string} */
+      code: 'PAYOUT_REQUIRES_ADULT';
+      /** @example Payouts need an adult's details */
+      title: string;
+      /** @example You can keep selling and your earnings are safe. Because you're under 18, we can only pay out once a parent or guardian adds their details. */
+      message: string;
+      /**
+       * @example [
+       *       "A parent or guardian verifies their identity",
+       *       "Their bank account receives your payouts"
+       *     ]
+       */
+      steps: string[];
+    };
+    AdminStudentVerification: {
+      id: string;
+      status: components['schemas']['StudentVerificationStatus'];
+      /** @enum {string} */
+      method: 'email' | 'id_upload';
+      user: {
+        id: string;
+        name: string;
+        username: string | null;
+      };
+      campus: components['schemas']['Campus'];
+      nameOnProfile: string;
+      maskedEmail?: string | null;
+      /** @description The student's answer to "Are you 18 or older?". */
+      adult: boolean;
+      documents: {
+        id: string;
+        /** @enum {string} */
+        kind: 'student_id_front' | 'admission_letter';
+      }[];
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      decidedAt: string | null;
+      decidedBy: components['schemas']['AdminActor'] | null;
+      rejectionMessage: string | null;
+      /** Format: date-time */
+      expiresAt?: string | null;
+      version: number;
+      can: {
+        approve: boolean;
+        reject: boolean;
+      };
+    };
+    AdminStudentVerificationPage: {
+      data: components['schemas']['AdminStudentVerification'][];
+      nextCursor: string | null;
+    };
+    AdminStudentRejectRequest: {
+      reason: string;
+      expectedVersion: number;
+      studentMessage: string;
+    };
+    AdminCampus: components['schemas']['Campus'] & {
+      pickupPoints: (components['schemas']['PickupPoint'] & {
+        /** @description The store that suggested it. */
+        suggestedBy?: string | null;
+      })[];
+      verifiedStudents: number;
+      version: number;
+      can: {
+        edit: boolean;
+      };
+    };
+    AdminCampusPage: {
+      data: components['schemas']['AdminCampus'][];
+      nextCursor: string | null;
+    };
+    AdminCampusCreate: {
+      reason: string;
+      name: string;
+      shortName: string;
+      city: string;
+      state: string;
+      type: components['schemas']['CampusType'];
+      emailDomains: components['schemas']['CampusEmailDomain'][];
+    };
+    AdminCampusUpdate: {
+      reason: string;
+      expectedVersion: number;
+      name?: string;
+      shortName?: string;
+      city?: string;
+      emailDomains?: components['schemas']['CampusEmailDomain'][];
+      /** @description Points to add (no id) or change (with id). */
+      pickupPoints?: {
+        id?: string;
+        name?: string;
+        kind?: components['schemas']['PickupPointKind'];
+        hours?: string | null;
+        /** @enum {string} */
+        status?: 'approved' | 'rejected';
+      }[];
     };
   };
   responses: {
@@ -12892,6 +13770,54 @@ export interface components {
     };
     /** @description The order isn't in a state that allows this (R5, proposed) */
     PhysicalOrderConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The student marketplace is not switched on (R7, proposed, `studentMarketplace` off) */
+    StudentMarketplaceOff: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "STUDENT_MARKETPLACE_UNAVAILABLE",
+         *       "message": "The student marketplace isn’t available yet."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description No such campus (R7, proposed) */
+    CampusNotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "CAMPUS_NOT_FOUND",
+         *       "message": "We couldn’t find that campus. Search again."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The verification step was refused (R7, proposed) */
+    StudentVerificationProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The verification can't change from its current status (R7, proposed) */
+    StudentVerificationConflict: {
       headers: {
         [name: string]: unknown;
       };
@@ -14242,6 +15168,8 @@ export interface operations {
   listCategories: {
     parameters: {
       query?: {
+        /** @description R7 (proposed). Only the sub-categories of this group (e.g. campus-services). Without it, top-level categories only. */
+        group?: string;
         cursor?: string;
         limit?: number;
       };
@@ -14359,6 +15287,17 @@ export interface operations {
         inStock?: boolean;
         /** @description R4. An area slug from GET /v1/delivery-areas; physical products that deliver there or offer pickup there. */
         deliveryArea?: string;
+        /**
+         * @description R7 (proposed, `studentMarketplace`). A campus id; with `campusScope` it limits or orders results by campus.
+         * @example cmp_unilag
+         */
+        campus?: string;
+        /** @description R7. campus (this campus only), nearby (same city, not this campus) or everywhere (campus-first ranking - same campus, then same city, then everyone - decided by the server). Default everywhere when `campus` is set. */
+        campusScope?: components['schemas']['CampusScope'];
+        /** @description R7. true = only listings from verified student sellers. */
+        verifiedStudents?: boolean;
+        /** @description R7. Physical listings that offer campus pickup points or hostel delivery. */
+        campusDelivery?: 'campus_pickup' | 'hostel_delivery';
         /** @description The `nextCursor` from the previous page. Omit for the first page. */
         cursor?: components['parameters']['Cursor'];
         limit?: components['parameters']['SearchLimit'];
@@ -17617,18 +18556,12 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
-      /** @description A fresh OTP is needed */
+      /** @description A fresh OTP is needed, or (R7, proposed) the seller is under 18 and payouts need an adult's details */
       403: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          /**
-           * @example {
-           *       "code": "STEP_UP_REQUIRED",
-           *       "message": "Confirm it’s you with the code we send to your phone."
-           *     }
-           */
           'application/json': components['schemas']['Error'];
         };
       };
@@ -18601,7 +19534,10 @@ export interface operations {
   };
   adminListKeywords: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description R7. general or campus; both when absent. */
+        list?: 'general' | 'campus';
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -23576,6 +24512,608 @@ export interface operations {
         };
       };
       403: components['responses']['AdminForbidden'];
+    };
+  };
+  listCampuses: {
+    parameters: {
+      query?: {
+        /** @example unilag */
+        q?: string;
+        /**
+         * @description A state slug from GET /v1/delivery-areas.
+         * @example lagos
+         */
+        state?: string;
+        type?: components['schemas']['CampusType'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of campuses, best match first */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampusPage'];
+        };
+      };
+      404: components['responses']['StudentMarketplaceOff'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  getCampus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example cmp_unilag */
+        campusId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The campus */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Campus'];
+        };
+      };
+      404: components['responses']['CampusNotFound'];
+    };
+  };
+  listPickupPoints: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        campusId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The campus's approved pickup points */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PickupPointPage'];
+        };
+      };
+      404: components['responses']['CampusNotFound'];
+    };
+  };
+  suggestPickupPoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        campusId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Faculty of Arts car park",
+         *       "kind": "faculty",
+         *       "note": "By the main entrance."
+         *     }
+         */
+        'application/json': components['schemas']['PickupPointSuggestion'];
+      };
+    };
+    responses: {
+      /** @description Sent for review */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PickupPoint'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['CampusNotFound'];
+    };
+  };
+  getMyCampus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My campus */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampus'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['StudentMarketplaceOff'];
+    };
+  };
+  setMyCampus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "campusId": "cmp_unilag"
+         *     }
+         */
+        'application/json': components['schemas']['MyCampusUpdate'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampus'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['CampusNotFound'];
+    };
+  };
+  getStudentVerification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My status */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentVerification'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['StudentMarketplaceOff'];
+    };
+  };
+  startStudentEmailVerification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "email": "chidi.okafor@live.unilag.edu.ng",
+         *       "adult": true
+         *     }
+         */
+        'application/json': components['schemas']['StudentEmailStart'];
+      };
+    };
+    responses: {
+      /** @description Code sent */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentEmailChallenge'];
+        };
+      };
+      400: components['responses']['StudentVerificationProblem'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['StudentVerificationConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  verifyStudentEmail: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "code": "123456"
+         *     }
+         */
+        'application/json': components['schemas']['StudentEmailVerify'];
+      };
+    };
+    responses: {
+      /** @description Verified */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentVerification'];
+        };
+      };
+      400: components['responses']['StudentVerificationProblem'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['StudentVerificationConflict'];
+    };
+  };
+  startStudentIdUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "student_id_front",
+         *       "contentType": "image/jpeg",
+         *       "sizeBytes": 840000
+         *     }
+         */
+        'application/json': components['schemas']['StudentIdUploadStart'];
+      };
+    };
+    responses: {
+      /** @description Upload slot */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentIdUpload'];
+        };
+      };
+      400: components['responses']['StudentVerificationProblem'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  submitStudentId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "campusId": "cmp_unilag",
+         *       "frontUploadId": "sup_1",
+         *       "admissionLetterUploadId": null,
+         *       "adult": true
+         *     }
+         */
+        'application/json': components['schemas']['StudentIdSubmit'];
+      };
+    };
+    responses: {
+      /** @description Pending review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentVerification'];
+        };
+      };
+      400: components['responses']['StudentVerificationProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['CampusNotFound'];
+      409: components['responses']['StudentVerificationConflict'];
+    };
+  };
+  getStudentMarketplace: {
+    parameters: {
+      query?: {
+        campusId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The sections */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StudentMarketplace'];
+        };
+      };
+      404: components['responses']['CampusNotFound'];
+    };
+  };
+  adminListStudentVerifications: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['StudentVerificationStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStudentVerificationPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetStudentVerification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The case */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStudentVerification'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminStudentDocumentLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        documentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonOnly'];
+      };
+    };
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['KycDocumentLink'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminApproveStudent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Verified (12 months) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStudentVerification'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRejectStudent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminStudentRejectRequest'];
+      };
+    };
+    responses: {
+      /** @description Rejected */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminStudentVerification'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListCampuses: {
+    parameters: {
+      query?: {
+        q?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampusPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateCampus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampusCreate'];
+      };
+    };
+    responses: {
+      /** @description Added */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampus'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminGetCampus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The campus */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampus'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminUpdateCampus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampusUpdate'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampus'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
     };
   };
 }

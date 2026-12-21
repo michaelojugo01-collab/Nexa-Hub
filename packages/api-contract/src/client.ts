@@ -543,6 +543,50 @@ export type AuthHandlers = {
   onSessionEnded: () => void;
 };
 
+// R7: student marketplace and campus services (proposed).
+export type Campus = Schemas['Campus'];
+export type CampusType = Schemas['CampusType'];
+export type CampusPage = Schemas['CampusPage'];
+export type CampusRef = Schemas['CampusRef'];
+export type CampusEmailDomain = Schemas['CampusEmailDomain'];
+export type CampusScope = Schemas['CampusScope'];
+export type PickupPoint = Schemas['PickupPoint'];
+export type PickupPointKind = Schemas['PickupPointKind'];
+export type PickupPointPage = Schemas['PickupPointPage'];
+export type PickupPointSuggestion = Schemas['PickupPointSuggestion'];
+export type MyCampus = Schemas['MyCampus'];
+export type MyCampusUpdate = Schemas['MyCampusUpdate'];
+export type StudentVerification = Schemas['StudentVerification'];
+export type StudentVerificationStatus = Schemas['StudentVerificationStatus'];
+export type StudentBadge = Schemas['StudentBadge'];
+export type StudentEmailStart = Schemas['StudentEmailStart'];
+export type StudentEmailChallenge = Schemas['StudentEmailChallenge'];
+export type StudentEmailVerify = Schemas['StudentEmailVerify'];
+export type StudentIdUploadStart = Schemas['StudentIdUploadStart'];
+export type StudentIdUpload = Schemas['StudentIdUpload'];
+export type StudentIdSubmit = Schemas['StudentIdSubmit'];
+export type StudentMarketplace = Schemas['StudentMarketplace'];
+export type StudentMarketplaceSection = Schemas['StudentMarketplaceSection'];
+export type StudentMarketplaceSectionType = Schemas['StudentMarketplaceSectionType'];
+export type HomeStudentSection = Schemas['HomeStudentSection'];
+export type ServiceFormat = Schemas['ServiceFormat'];
+export type ServicePackage = Schemas['ServicePackage'];
+export type ServicePackageInput = Schemas['ServicePackageInput'];
+export type ServiceDetails = Schemas['ServiceDetails'];
+export type ServiceDetailsInput = Schemas['ServiceDetailsInput'];
+export type ServiceBooking = Schemas['ServiceBooking'];
+export type OriginalWork = Schemas['OriginalWork'];
+export type CampusDeliveryHostels = Schemas['CampusDeliveryHostels'];
+export type HostelDeliveryDetails = Schemas['HostelDeliveryDetails'];
+export type PayoutGuard = Schemas['PayoutGuard'];
+export type AdminStudentVerification = Schemas['AdminStudentVerification'];
+export type AdminStudentVerificationPage = Schemas['AdminStudentVerificationPage'];
+export type AdminStudentRejectRequest = Schemas['AdminStudentRejectRequest'];
+export type AdminCampus = Schemas['AdminCampus'];
+export type AdminCampusPage = Schemas['AdminCampusPage'];
+export type AdminCampusCreate = Schemas['AdminCampusCreate'];
+export type AdminCampusUpdate = Schemas['AdminCampusUpdate'];
+
 export type ApiClientOptions = {
   /** e.g. https://api.nexahub.ng — no trailing slash */
   baseUrl: string;

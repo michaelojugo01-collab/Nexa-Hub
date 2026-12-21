@@ -89,6 +89,9 @@ export const copy = {
       pickup: 'Pickup',
       local_delivery: 'Delivery in my area',
       nationwide: 'Nationwide',
+      // R7 (verified student sellers).
+      campus_pickup: 'Campus pickup point',
+      hostel_delivery: 'Hostel delivery',
     } satisfies Record<DeliveryOptionKind, string>,
     areas: 'Where',
     chooseAreas: 'Choose states',

@@ -34,6 +34,8 @@ export const SOURCE_LABEL: Record<ModerationSource, string> = {
   keyword: 'Screening words',
   report: 'Sent from a report',
   category_change: 'Category now prohibited',
+  academic_flag: 'Campus words (review)',
+  academic_block: 'Campus words (blocked)',
 };
 
 const h = createColumnHelper<typeof tableKitFeatures, ModerationItem>();
