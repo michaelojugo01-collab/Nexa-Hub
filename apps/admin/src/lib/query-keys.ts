@@ -26,6 +26,11 @@ export const queryKeys = {
   /** R2 imports (support, super-admin). */
   imports: (query: object) => ['admin', 'imports', 'list', query] as const,
   importOne: (id: string) => ['admin', 'imports', 'detail', id] as const,
+  /** R5 Part B physical orders (support, finance, super-admin). */
+  physicalOrders: (query: object) => ['admin', 'physical-orders', 'list', query] as const,
+  physicalOrder: (id: string) => ['admin', 'physical-orders', 'detail', id] as const,
+  couriers: ['admin', 'physical-orders', 'couriers'] as const,
+  whatsappMessages: ['admin', 'physical-orders', 'whatsapp'] as const,
   /** R3 memberships (support, finance, super-admin). */
   userMemberships: (userId: string) => ['admin', 'memberships', 'user', userId] as const,
   subscription: (id: string) => ['admin', 'memberships', 'subscription', id] as const,
