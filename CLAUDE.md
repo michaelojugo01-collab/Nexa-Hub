@@ -81,7 +81,8 @@ for Part B); `docs/decisions.md` 2026-12-21 (R5), screenshots `docs/screenshots/
 returns with photos, report a problem, Nexa decides in the admin panel, WhatsApp updates and the
 store's verified number, physical trust sheet) built dark** behind `courierDelivery` and
 `whatsappOrderMessages` (`docs/decisions.md` 2026-12-21, "Part B", screenshots 35–56 in
-`docs/screenshots/r5/`). **Awaiting the owner's review of Parts A and B (money review)**; open:
+`docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
+(2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
