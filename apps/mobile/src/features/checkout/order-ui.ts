@@ -17,8 +17,20 @@ export const PAYMENT_METHODS: PaymentMethod[] = ['card', 'bank_transfer', 'ussd'
 
 export const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 
+/** Paid, by the server's status (R5 physical orders move on after payment). */
+const PAID_STATUSES: Order['status'][] = [
+  'paid',
+  'fulfilled',
+  'completed',
+  'accepted',
+  'dispatched',
+  'delivered',
+  'confirmed',
+  'returned',
+];
+
 export function isPaid(order: Pick<Order, 'status'>) {
-  return order.status === 'paid' || order.status === 'fulfilled' || order.status === 'completed';
+  return PAID_STATUSES.includes(order.status);
 }
 
 /** What the order screen should show for the server's answer. */
@@ -144,6 +156,8 @@ export function orderLine(
  */
 export function isReady(order: Pick<Order, 'type' | 'status' | 'entitlementId'>): boolean {
   if (order.type === 'product') return !!order.entitlementId;
+  // R5: a physical order is never "fulfilled"; the server's paid status is the whole answer.
+  if (order.type === 'physical') return isPaid(order);
   return order.status === 'fulfilled' || order.status === 'completed';
 }
 

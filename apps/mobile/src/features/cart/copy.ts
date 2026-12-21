@@ -1,0 +1,32 @@
+/** R5 cart and product-page buying words (proposed copy for the owner). */
+export const cartCopy = {
+  title: 'Cart',
+  open: 'Open cart',
+  openWithCount: (n: number) => `Open cart, ${n} ${n === 1 ? 'item' : 'items'}`,
+  from: (store: string) => `From ${store}`,
+  subtotal: 'Items',
+  deliveryLater: 'Delivery is worked out at checkout.',
+  checkout: 'Check out',
+  clear: 'Empty cart',
+  remove: 'Remove',
+  removeLabel: (title: string) => `Remove ${title}`,
+  less: (title: string) => `One less ${title}`,
+  more: (title: string) => `One more ${title}`,
+  quantity: (n: number) => `Quantity ${n}`,
+  each: 'each',
+  emptyTitle: 'Your cart is empty',
+  emptyBody: 'Physical items you add show up here. You can buy from one store at a time.',
+  browse: 'Discover',
+  error: 'We couldn’t load your cart.',
+  // Product page
+  addToCart: 'Add to cart',
+  buyNow: 'Buy now',
+  added: 'Added to your cart. Tap to see it.',
+  chooseFirst: (names: string[]) => `Choose ${names.join(' and ').toLowerCase()} first.`,
+  messageSeller: 'Message the seller',
+  // Switching seller
+  switchTitle: 'Start a new cart?',
+  switchKeep: 'Keep my cart',
+  switchYes: 'Start a new cart',
+  switchNote: 'The items in your cart now will be removed.',
+};

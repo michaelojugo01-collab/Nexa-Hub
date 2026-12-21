@@ -6,9 +6,13 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar, Badge, BottomBar, Button, Chip, PriceText, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { cartCopy } from '@/features/cart/copy';
+import { SwitchSellerSheet } from '@/features/cart/SwitchSellerSheet';
+import { useAddToCart, useCart } from '@/features/cart/use-cart';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
-import { errorMessage } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
+import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -45,7 +49,8 @@ export function AvailabilityBadge({
 
 /**
  * A physical product for buyers (R4): photos, the server's availability and prices per variant,
- * delivery lines and "Notify me when back". No Buy yet (R5): the action is Message the seller.
+ * delivery lines and "Notify me when back". R5 (`physicalOrders`): Buy now and Add to cart when
+ * the server's `purchase.available` says so; otherwise the action is Message the seller.
  */
 export function PhysicalBuyerView({
   product,
@@ -79,6 +84,54 @@ export function PhysicalBuyerView({
   const price = variant?.price ?? product.price;
   const showFrom = !variant && !!product.priceFrom;
   const soldOut = availability.state === 'sold_out';
+
+  // R5: buying, only where the server says it can happen.
+  const ordersOn = useFeatureFlag('physicalOrders');
+  const purchase = ordersOn ? (physical.purchase ?? null) : null;
+  const canBuy = !!purchase?.available && !own && !soldOut;
+  const add = useAddToCart();
+  const cart = useCart();
+  const [switching, setSwitching] = useState<{ message: string; then: 'stay' | 'buy' } | null>(
+    null,
+  );
+
+  /** Puts one in the cart (or uses the line already there), then stays or goes to checkout. */
+  function addToCart(then: 'stay' | 'buy', replace = false) {
+    if (!signedIn) {
+      promptSignUp('buy', path);
+      return;
+    }
+    const missing = physical.options.filter((o) => !chosen[o.name]).map((o) => o.name);
+    if (missing.length) {
+      toast.show(cartCopy.chooseFirst(missing), 'info');
+      return;
+    }
+    const variantId = variant?.id ?? null;
+    const inCart = cart.data?.lines.some(
+      (l) => l.productId === product.id && l.variantId === variantId,
+    );
+    if (then === 'buy' && inCart && !replace) {
+      router.push('/checkout/physical');
+      return;
+    }
+    add.mutate(
+      { productId: product.id, variantId, quantity: 1, replace },
+      {
+        onSuccess: () => {
+          setSwitching(null);
+          if (then === 'buy') router.push('/checkout/physical');
+          else toast.show(cartCopy.added, 'success', () => router.push('/cart'));
+        },
+        onError: (e) => {
+          if (errorCode(e) === 'CART_DIFFERENT_SELLER') {
+            setSwitching({ message: errorMessage(e), then });
+          } else {
+            toast.show(errorMessage(e), 'error');
+          }
+        },
+      },
+    );
+  }
 
   /** The server's state for the variant this choice would pick (given the other choices). */
   function choiceSoldOut(optionName: string, value: string) {
@@ -178,6 +231,30 @@ export function PhysicalBuyerView({
             )
           ) : null}
 
+          {canBuy ? (
+            <View className="gap-3" testID={`${testID}-buy-actions`}>
+              <Button
+                label={cartCopy.addToCart}
+                variant="secondary"
+                fullWidth
+                loading={add.isPending && switching === null}
+                onPress={() => addToCart('stay')}
+                testID={`${testID}-add-to-cart`}
+              />
+              {signedIn ? (
+                <StartChatButton
+                  to={{ storeSlug: product.storeInfo.slug }}
+                  context={{ productId: product.id }}
+                  label={cartCopy.messageSeller}
+                  variant="ghost"
+                  testID={`${testID}-message-inline`}
+                />
+              ) : null}
+            </View>
+          ) : purchase && !purchase.available && !soldOut && !own && purchase.reason ? (
+            <InlineNotice tone="info" message={purchase.reason} testID={`${testID}-cannot-buy`} />
+          ) : null}
+
           {product.description ? (
             <Text className="text-body-lg text-text">{product.description}</Text>
           ) : null}
@@ -198,7 +275,7 @@ export function PhysicalBuyerView({
             )}
           </View>
 
-          {!own ? (
+          {!own && !ordersOn ? (
             <InlineNotice tone="info" message={words.orderLater} testID={`${testID}-order-later`} />
           ) : null}
 
@@ -233,6 +310,16 @@ export function PhysicalBuyerView({
           ) : null}
         </View>
       </ScrollView>
+      {canBuy ? (
+        <SwitchSellerSheet
+          visible={switching !== null}
+          message={switching?.message ?? ''}
+          busy={add.isPending}
+          onKeep={() => setSwitching(null)}
+          onReplace={() => addToCart(switching?.then ?? 'stay', true)}
+          testID={`${testID}-switch`}
+        />
+      ) : null}
       {signedIn && !own ? (
         <ReportListingSheet
           visible={reporting}
@@ -260,6 +347,14 @@ export function PhysicalBuyerView({
               testID={`${testID}-own`}>
               This is your product
             </Text>
+          ) : canBuy ? (
+            <Button
+              label={cartCopy.buyNow}
+              fullWidth
+              loading={add.isPending && switching === null}
+              onPress={() => addToCart('buy')}
+              testID={`${testID}-buy-now`}
+            />
           ) : signedIn ? (
             <StartChatButton
               to={{ storeSlug: product.storeInfo.slug }}

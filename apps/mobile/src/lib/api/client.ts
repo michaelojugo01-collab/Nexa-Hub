@@ -102,6 +102,8 @@ export const mockImports = backend?.imports ?? null;
 export const mockOnboarding = backend?.onboarding ?? null;
 /** R3 memberships mock (Dev settings renewal tools, tests). */
 export const mockMemberships = backend?.memberships ?? null;
+/** R5 physical orders (cart, delivery, holds, the order state machine). */
+export const mockPhysicalOrders = backend?.physicalOrders ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

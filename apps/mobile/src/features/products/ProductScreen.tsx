@@ -18,6 +18,7 @@ import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 
 import { PhysicalBuyerView } from '@/features/physical/PhysicalBuyerView';
+import { CartButton } from '@/features/cart/CartButton';
 
 import { ProductBuyerView } from './ProductBuyerView';
 
@@ -204,7 +205,9 @@ export function ProductScreen() {
   }
 
   return (
-    <LinkScreenFrame testID="product-screen">
+    <LinkScreenFrame
+      testID="product-screen"
+      right={query.data?.kind === 'physical' ? <CartButton testID="product-cart" /> : undefined}>
       {body}
       {query.data && signedIn ? (
         <TrustSheet

@@ -14,6 +14,7 @@ import { SectionHeader } from '@/features/discover/SectionHeader';
 import { StoreRail } from '@/features/discover/StoreRail';
 import { LibraryShortcut } from '@/features/library/LibraryShortcut';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { CartButton } from '@/features/cart/CartButton';
 import { startAuth } from '@/features/auth/start-auth';
 import { guestCopy } from '@/features/guest/copy';
 import { isSeller } from '@/features/profile/is-seller';
@@ -45,7 +46,10 @@ function Header() {
         <Text className="text-sm text-text-muted">Discover Nigerian creators and sellers</Text>
       </View>
       {signedIn ? (
-        <NotificationBell />
+        <View className="flex-row items-center gap-1">
+          <CartButton testID="home-cart" />
+          <NotificationBell />
+        </View>
       ) : (
         <Button
           label={guestCopy.home.signIn}

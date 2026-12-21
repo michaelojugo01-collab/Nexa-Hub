@@ -174,6 +174,8 @@ export function OrderStatusScreen() {
         <TipThanks order={order} />
       ) : order.type === 'subscription' ? (
         <MembershipWelcome order={order} />
+      ) : order.type === 'physical' ? (
+        <PhysicalPlaced order={order} />
       ) : (
         <Success order={order} />
       );
@@ -325,6 +327,48 @@ function Success({ order }: { order: Order }) {
 }
 
 /**
+ * R5: a physical order is paid. The purchase moment, then the server's sentence (waiting for
+ * the seller to accept), Buyer Protection, and the way to track it.
+ */
+function PhysicalPlaced({ order }: { order: Order }) {
+  const info = order.physical;
+  return (
+    <View className="flex-1 justify-between pb-4">
+      <View className="gap-3 px-6 pt-6" testID="physical-success">
+        <Celebration
+          place="purchase-success"
+          headline="Order placed!"
+          testID="physical-success-moment"
+        />
+        {info ? (
+          <>
+            <Text className="text-center text-body-lg text-text" testID="physical-success-line">
+              {info.statusLine}
+            </Text>
+            <Text className="text-center text-body-sm text-text-muted">{info.buyerProtection}</Text>
+          </>
+        ) : null}
+      </View>
+      <View className="gap-3 px-5">
+        <Button
+          label="Track your order"
+          fullWidth
+          onPress={() => router.replace({ pathname: '/orders/[id]', params: { id: order.id } })}
+          testID="physical-success-track"
+        />
+        <Button
+          label="Keep shopping"
+          variant="secondary"
+          fullWidth
+          onPress={() => router.replace('/')}
+          testID="physical-success-home"
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
  * R1: a tip went through. A warm thank-you (the purchase moment: check, confetti, one buzz)
  * with the creator's own note, as the server sent it.
  */
@@ -413,7 +457,9 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
         <View className="mx-5 flex-row gap-3 rounded-md bg-surface-muted p-3">
           <Ionicons name="library-outline" size={20} color={colors.text} />
           <Text className="flex-1 text-sm text-text" testID="order-pending-promise">
-            We’ll add it to your library as soon as it’s confirmed, and let you know.
+            {order.type === 'physical'
+              ? 'We’ll tell the seller as soon as it’s confirmed, and let you know.'
+              : 'We’ll add it to your library as soon as it’s confirmed, and let you know.'}
           </Text>
         </View>
         {offline ? (

@@ -169,6 +169,14 @@ export const queryKeys = {
   deliveryDefaults: ['physical', 'delivery-defaults'] as const,
   inventory: (filter: string) => ['physical', 'inventory', filter] as const,
   stockMovements: (itemId: string) => ['physical', 'movements', itemId] as const,
+  /** R5 physical orders. Prefix ['cart'] refreshes the cart and its quotes. */
+  cart: ['cart'] as const,
+  deliveryQuotes: (addressId: string | null) => ['cart', 'quotes', addressId] as const,
+  addresses: ['addresses'] as const,
+  /** Prefix ['physical-sales'] refreshes the seller's inbox and order screens. */
+  physicalSalesAll: ['physical-sales'] as const,
+  physicalSales: (tab: string) => ['physical-sales', 'list', tab] as const,
+  physicalSale: (id: string) => ['physical-sales', 'one', id] as const,
   /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
   bundles: ['bundles'] as const,
   storeBundles: (slug: string) => ['bundles', 'store', slug] as const,

@@ -499,7 +499,7 @@ export class MockProductServer {
   publicPhysicalOf(product: ProductRecord, restockAlert?: boolean) {
     if (!product.physical) return undefined;
     const pricing = this.pricingOf(product);
-    return publicDetails(
+    const details = publicDetails(
       product.id,
       pricing.priceKobo,
       product.physical,
@@ -507,6 +507,21 @@ export class MockProductServer {
       this.reservedOf,
       restockAlert,
     );
+    if (!this.flagSource('physicalOrders')) return details;
+    // R5: the server says whether Add to cart and Buy now show, and why not.
+    const soldOut = details.availability.state === 'sold_out';
+    const noDelivery = details.delivery.length === 0;
+    return {
+      ...details,
+      purchase: {
+        available: !soldOut && !noDelivery,
+        reason: soldOut
+          ? 'Sold out.'
+          : noDelivery
+            ? 'The seller hasn’t set up delivery yet. Message them to buy.'
+            : null,
+      },
+    };
   }
 
   setBundleCheck(check: (productId: string) => Promise<boolean>) {

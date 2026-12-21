@@ -12,6 +12,7 @@ import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import { PhysicalOrderView } from '@/features/physical-checkout/PhysicalOrderView';
 
 import { chipFor, dateTime, isReady, methodWords, openPath, orderLine, phaseOf } from './order-ui';
 import { shareReceiptPdf } from './receipt-pdf';
@@ -44,6 +45,8 @@ export function OrderDetailScreen() {
   }
 
   const o = order.data;
+  // R5: physical orders have their own tracker.
+  if (o.type === 'physical' && o.physical) return <PhysicalOrderView order={o} />;
   const phase = phaseOf(o);
   const chip = chipFor[phase];
   const p = o.payment;
