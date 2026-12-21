@@ -572,6 +572,13 @@ export class MockNotificationServer {
         };
       case 'review':
         return { title: 'New review', body: `${buyer} reviewed ${product}.` };
+      // R11: neutral words only; never a rating ask or anything in return.
+      case 'review_request':
+        return { title: 'How was it?', body: `Tell others what you thought of ${product}.` };
+      case 'review_reply':
+        return { title: 'The seller replied', body: `${product} replied to your review.` };
+      case 'badge_update':
+        return { title: 'Your badges', body: e.detail ?? 'Your badges changed.' };
       case 'level_up':
         return { title: 'You levelled up', body: 'You reached a new Earner level.' };
       // Onboarding nudges (proposed): day 1 and day 3 for a waiting draft, day 2 with no store.
@@ -1047,9 +1054,21 @@ export class MockNotificationServer {
         preview: 'Live session: printing on cotton',
       },
       review: {
-        target: { type: 'store', id: 'adaezeprints' },
+        target: { type: 'review', id: 'rvw_fx_adire_1' },
         productTitle: 'Adire Textile Mockups',
         buyerFirstName: 'Ngozi',
+      },
+      review_request: {
+        target: { type: 'review_order', id: 'ord_fx_c_used' },
+        productTitle: 'Lagos street food guide',
+      },
+      review_reply: {
+        target: { type: 'my_review', id: 'rvw_fx_chidi_1' },
+        productTitle: 'Adaeze Prints',
+      },
+      badge_update: {
+        target: { type: 'badges', id: null },
+        detail: 'You earned the Verified seller badge.',
       },
       level_up: { target: { type: 'inbox', id: null } },
       message_received: {

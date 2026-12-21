@@ -284,7 +284,18 @@ export const FLAG_CATALOGUE: {
     description: 'Referral earning notifications.',
     module: 'R8',
   },
-  { key: 'reviews', name: 'Reviews', description: 'Review notifications.', module: 'R11' },
+  {
+    key: 'reviews',
+    name: 'Reviews',
+    description: 'Reviews from verified purchasers, rating summaries, seller replies.',
+    module: 'R11',
+  },
+  {
+    key: 'sellerBadges',
+    name: 'Seller badges',
+    description: 'Verified seller (admin approval) and 100+ sold badges; Verified replaces Tier 1.',
+    module: 'R11',
+  },
   {
     key: 'earnerLevels',
     name: 'Earner levels',

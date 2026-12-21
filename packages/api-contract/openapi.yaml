@@ -72,6 +72,10 @@ tags:
     description: R3. One-way creator channels, read only for fans; all proposed, behind `broadcast` (needs `memberships`).
   - name: Physical
     description: R4. Physical listings, variants and stock (no ordering or delivery yet, that is R5); all proposed, behind `physicalProducts`.
+  - name: Reviews
+    description: R11. Reviews from verified purchasers only, one per completed order; all proposed, behind `reviews`.
+  - name: Badges
+    description: R11. Server-awarded seller badges (Verified needs an admin's approval); all proposed, behind `sellerBadges`.
   - name: PhysicalOrders
     description: R5. Cart (one seller), addresses, delivery quotes, physical orders from acceptance to delivery, returns and WhatsApp order updates; all proposed, behind `physicalOrders` (courier parts behind `courierDelivery`, WhatsApp messages behind `whatsappOrderMessages`).
   - name: Webhooks
@@ -1433,6 +1437,14 @@ paths:
           description: R4. An area slug from GET /v1/delivery-areas; physical products that deliver there or offer pickup there.
           schema:
             type: string
+        - name: minRating
+          in: query
+          required: false
+          description: R11 (`reviews`). Only products whose cached average is at least this (4 = "4★ & up").
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 5
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/SearchLimit'
       responses:
@@ -10806,6 +10818,687 @@ paths:
         '403':
           $ref: '#/components/responses/AdminForbidden'
 
+  # ── R11: reviews and badges (all proposed; `reviews` and `sellerBadges` flags) ──────────
+
+  /v1/orders/{id}/review-eligibility:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Reviews]
+      operationId: getReviewEligibility
+      summary: Can the buyer review this order? (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). The server decides: only the buyer of a completed order (digital: the
+        content was opened or the hold period ended; physical: confirmed), one review per order,
+        not refunded, within the review window (60 days from completion, not final). The app
+        shows `allowed`/`message` and never works this out. The prompt text is the server's and
+        always neutral ("How was it?"). Nothing is ever offered in return for a review.
+      responses:
+        '200':
+          description: The answer (allowed or not, with the reason)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewEligibility'
+              examples:
+                allowed:
+                  value:
+                    allowed: true
+                    code: null
+                    message: null
+                    orderId: ord_fx_c_used
+                    product: { id: prd_013, slug: lagos-street-food-guide, title: Lagos street food guide, imageUrl: null }
+                    storeName: Adaeze Prints
+                    variantLabel: null
+                    prompt: How was it?
+                    nameLine: Your first name and initial will show with your review.
+                    textMin: 10
+                    textMax: 1000
+                    photosAllowed: false
+                    maxPhotos: 0
+                    windowEndsAt: '2027-02-18T10:00:00Z'
+                    existingReviewId: null
+                refunded:
+                  value:
+                    allowed: false
+                    code: ORDER_REFUNDED
+                    message: This order was refunded, so it can’t be reviewed.
+                    orderId: ord_fx_c_refunded
+                    product: { id: prd_030, slug: canva-templates, title: Canva templates, imageUrl: null }
+                    storeName: Adaeze Prints
+                    variantLabel: null
+                    prompt: How was it?
+                    nameLine: Your first name and initial will show with your review.
+                    textMin: 10
+                    textMax: 1000
+                    photosAllowed: false
+                    maxPhotos: 0
+                    windowEndsAt: null
+                    existingReviewId: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/reviews:
+    post:
+      tags: [Reviews]
+      operationId: createReview
+      summary: Review a completed order (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). 1–5 stars; text optional (10–1000 characters when present, screened
+        against the admin screening words: TEXT_NOT_ALLOWED); up to 3 photos for physical orders
+        only (uploaded first through the uploader, `kind: evidence`). Rate limit: 10 reviews per
+        buyer per day (RATE_LIMITED). A seller can never review their own store, including from
+        a linked account (same phone, device or payout bank account: CANNOT_REVIEW_OWN). The
+        averages update within a minute (they are recalculated and cached on the server).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+            example: { orderId: ord_fx_c_used, rating: 4, text: Clear and practical. The maps helped a lot., photoUploadIds: [] }
+      responses:
+        '201':
+          description: The review (published, or held for review when a screening word matched)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnReview'
+        '400':
+          $ref: '#/components/responses/ReviewValidation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReviewForbidden'
+        '409':
+          $ref: '#/components/responses/ReviewConflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/reviews/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    patch:
+      tags: [Reviews]
+      operationId: updateReview
+      summary: Edit your review once, within 7 days (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). The author only, once, within 7 days of posting (EDIT_WINDOW_CLOSED).
+        Screened again. Sellers can never edit or delete a buyer's review.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewUpdate'
+      responses:
+        '200':
+          description: The edited review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnReview'
+        '400':
+          $ref: '#/components/responses/ReviewValidation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ReviewConflict'
+    delete:
+      tags: [Reviews]
+      operationId: deleteReview
+      summary: Delete your review (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). The author only, any time. The order can't be reviewed again.
+      responses:
+        '204':
+          description: Deleted
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/reviews:
+    get:
+      tags: [Reviews]
+      operationId: listMyReviews
+      summary: Reviews you wrote, and orders waiting for one (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Your reviews, newest first, with their status (a review on a refunded
+        order is hidden from the public and its average: "Hidden because the order was
+        refunded"). `waiting` lists completed orders you can still review (neutral prompt).
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReviewPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/products/{id}/reviews:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Reviews]
+      operationId: listProductReviews
+      summary: A product's public reviews (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Published reviews only, in the server's order. Reviewer: first name and
+        initial, always "Verified purchase". The summary (average, count, distribution) is the
+        server's cached aggregate; the app never calculates it.
+      parameters:
+        - $ref: '#/components/parameters/ReviewSort'
+        - $ref: '#/components/parameters/ReviewStars'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: One page and the summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/stores/{slug}/reviews:
+    parameters:
+      - $ref: '#/components/parameters/StoreSlug'
+    get:
+      tags: [Reviews]
+      operationId: listStoreReviews
+      summary: Every public review of a store's products (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). As the product list, with the product on each review.
+      parameters:
+        - $ref: '#/components/parameters/ReviewSort'
+        - $ref: '#/components/parameters/ReviewStars'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: One page and the store summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPage'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/reviews/{id}/reply:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    put:
+      tags: [Reviews]
+      operationId: replyToReview
+      summary: The seller's one reply (create or edit) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). The store owner only; one reply per review, editable. 1–1000
+        characters, screened (TEXT_NOT_ALLOWED). The buyer is told (`review_reply`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReplyUpsert'
+            example: { text: Thank you, Chidi. Glad the maps helped! }
+      responses:
+        '200':
+          description: The review with the reply
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReview'
+        '400':
+          $ref: '#/components/responses/ReviewValidation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReviewForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/reviews/{id}/reports:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    post:
+      tags: [Reviews]
+      operationId: reportReview
+      summary: Report a review (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Anyone signed in, once per review; 5 reports per user per day
+        (RATE_LIMITED). Reports go to the admin queue; the review stays up until a moderator
+        decides. Sellers report, they never delete or edit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewReportCreate'
+            example: { reason: conflict_of_interest, detail: This looks like a competitor. }
+      responses:
+        '201':
+          description: Received
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewReportReceipt'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/ReviewConflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/seller/reviews:
+    get:
+      tags: [Reviews]
+      operationId: listSellerReviews
+      summary: Reviews of your store, unreplied first (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). The store owner's view: every review on their products (hidden ones
+        say so), unreplied first by default, with the store summary and the reply guidance.
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [all, unreplied, low]
+            default: all
+        - $ref: '#/components/parameters/ReviewStars'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReviewPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReviewForbidden'
+
+  /v1/seller/reviews/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    get:
+      tags: [Reviews]
+      operationId: getSellerReview
+      summary: One review of your store (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). With `canReply`/`canEditReply` and the reply guidance.
+      responses:
+        '200':
+          description: The review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerReview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/stores/{slug}/badges:
+    parameters:
+      - $ref: '#/components/parameters/StoreSlug'
+    get:
+      tags: [Badges]
+      operationId: getStoreBadges
+      summary: A store's badges, each with its explainer (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11, `sellerBadges`). Awarded by the server (a nightly job checks the
+        criteria; Verified also needs an admin's approval; 100+ sold is automatic). In priority
+        order. Identity tiers are never a public badge on their own.
+      responses:
+        '200':
+          description: The badges
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreBadges'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/badges:
+    get:
+      tags: [Badges]
+      operationId: getMyBadges
+      summary: Your badges and the progress towards each (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11, `sellerBadges`). Every criterion with the server's met/not-met and its
+        progress words ("12 of 20 sales"). The app never works any of these out.
+      responses:
+        '200':
+          description: Badges and progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyBadges'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReviewForbidden'
+
+  /v1/analytics/reviews:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsReviews
+      summary: Rating trend and review counts (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Record metrics (not money): the store's rating per week and reviews per
+        week for the range, with the server's summary sentence.
+      parameters:
+        - name: range
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: ['7d', '30d', '90d', '12m']
+            default: '90d'
+      responses:
+        '200':
+          description: The trend
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewAnalytics'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /admin/v1/reviews:
+    get:
+      tags: [Admin]
+      operationId: adminListReviews
+      security:
+        - adminBearer: []
+      summary: Review moderation queue (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Permission `reviews.view`. Reported reviews and reviews held by a
+        screening word, oldest first; `status` filters (open, hidden, removed, kept).
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [open, kept, hidden, removed, all]
+            default: open
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewPage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/reviews/{id}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [keep, hide, remove, restore]
+    post:
+      tags: [Admin]
+      operationId: adminActOnReview
+      security:
+        - adminBearer: []
+      summary: Keep, hide, remove or restore a review (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Permission `reviews.moderate`. A reason (10–500) and `expectedVersion`;
+        audited. Hidden and removed reviews leave the average (recalculated within a minute).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReview'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/review-alerts:
+    get:
+      tags: [Admin]
+      operationId: adminListReviewAlerts
+      security:
+        - adminBearer: []
+      summary: Possible review bombing (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Permission `reviews.view`. Raised when 5 or more one-star reviews reach
+        one product within an hour from accounts younger than 14 days (not final).
+      parameters:
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewAlertPage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/review-alerts/{id}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [hide-all, dismiss]
+    post:
+      tags: [Admin]
+      operationId: adminActOnReviewAlert
+      security:
+        - adminBearer: []
+      summary: Hide every review in the alert, or dismiss it (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). Permission `reviews.moderate`. A reason and `expectedVersion`; audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The alert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReviewAlert'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/badges:
+    get:
+      tags: [Admin]
+      operationId: adminListBadgeCandidates
+      security:
+        - adminBearer: []
+      summary: Verified approval queue and awarded badges (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R11). Permission `badges.view`. `pending` = sellers the nightly job found
+        meeting the Verified criteria, waiting for an admin; `awarded`, `rejected`, `revoked`.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, awarded, rejected, revoked, all]
+            default: pending
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBadgeCandidatePage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/badges/{id}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [approve, reject, revoke]
+    post:
+      tags: [Admin]
+      operationId: adminDecideBadge
+      security:
+        - adminBearer: []
+      summary: Approve, reject or revoke a Verified badge (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). Permission `badges.decide`. A reason (10–500) and `expectedVersion`; audited. The seller sees the server's notice, never the admin's reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The candidate
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminBadgeCandidate'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/badges/run:
+    post:
+      tags: [Admin]
+      operationId: adminRunBadgeJob
+      security:
+        - adminBearer: []
+      summary: Run the nightly badge job now (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). Permission `badges.decide`. The same job the server runs nightly; audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: What the job did
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgeJobResult'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/badge-criteria:
+    get:
+      tags: [Admin]
+      operationId: adminGetBadgeCriteria
+      security:
+        - adminBearer: []
+      summary: The badge criteria (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). Permission `badges.view`.
+      responses:
+        '200':
+          description: The criteria
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgeCriteria'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    put:
+      tags: [Admin]
+      operationId: adminUpdateBadgeCriteria
+      security:
+        - adminBearer: []
+      summary: Change the badge criteria (proposed)
+      x-status: proposed
+      description: PROPOSED (R11). Super-admin only (`badges.criteria`). A reason and `expectedVersion`; audited. Applies from the next job run.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BadgeCriteriaUpdate'
+      responses:
+        '200':
+          description: The new criteria
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BadgeCriteria'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
 components:
   securitySchemes:
     adminBearer:
@@ -12188,6 +12881,17 @@ components:
         followerCount:
           type: integer
           minimum: 0
+        rating:
+          description: R11 (proposed, `reviews`). The store's cached aggregate; absent while the flag is off.
+          $ref: '#/components/schemas/RatingCompact'
+        badges:
+          type: array
+          description: |
+            R11 (proposed, `sellerBadges`). At most two, picked by the server in priority order
+            (cards). The store page asks GET /v1/stores/{slug}/badges for all of them. With
+            `sellerBadges` on, `verified` means the R11 Verified seller badge (not the identity tier).
+          items:
+            $ref: '#/components/schemas/PublicBadge'
 
     Store:
       allOf:
@@ -12248,6 +12952,9 @@ components:
               oneOf:
                 - $ref: '#/components/schemas/Slug'
                 - type: 'null'
+            ratingSummary:
+              description: R11 (proposed, `reviews`). Every live product's reviews together; absent while the flag is off.
+              $ref: '#/components/schemas/RatingSummary'
 
     OwnStore:
       description: The seller's own store, with owner-only fields.
@@ -12477,6 +13184,9 @@ components:
         availability:
           description: R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left").
           $ref: '#/components/schemas/Availability'
+        rating:
+          description: R11 (proposed, `reviews`). The cached aggregate; absent while the flag is off.
+          $ref: '#/components/schemas/RatingCompact'
 
     Product:
       description: |
@@ -12528,6 +13238,9 @@ components:
             physical:
               description: R4 (proposed). Physical products only.
               $ref: '#/components/schemas/PublicPhysical'
+            ratingSummary:
+              description: R11 (proposed, `reviews`). The summary with the distribution; absent while the flag is off.
+              $ref: '#/components/schemas/RatingSummary'
             publishedAt:
               type: string
               format: date-time
@@ -12712,8 +13425,10 @@ components:
       description: |
         PROPOSED (F10; the spec lists filters only). relevance is the server's ranking;
         newest = most recently published; price_asc / price_desc by the current price.
+        rating_desc (R11, `reviews`) = highest rated first, by the server's cached average
+        (products below the minimum number of reviews come last).
         Stores support relevance and newest only.
-      enum: [relevance, newest, price_asc, price_desc]
+      enum: [relevance, newest, price_asc, price_desc, rating_desc]
       default: relevance
 
     StoreResult:
@@ -14361,6 +15076,9 @@ components:
         - physical_funds_released
         - physical_order_update
         - return_requested
+        - review_request
+        - review_reply
+        - badge_update
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -14382,6 +15100,9 @@ components:
         security_bank_account_changed: { category: security, channels: [push, in_app, email, sms], locked: [in_app, sms], module: F7 }
         drop: { category: updates, channels: [push, in_app, email], locked: [], module: R3, flag: memberships }
         review: { category: updates, channels: [push, in_app, email], locked: [], module: R11, flag: reviews }
+        review_request: { category: updates, channels: [push, in_app], locked: [], module: R11, flag: reviews }
+        review_reply: { category: updates, channels: [push, in_app], locked: [], module: R11, flag: reviews }
+        badge_update: { category: updates, channels: [push, in_app, email], locked: [in_app], module: R11, flag: sellerBadges }
         level_up: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: earnerLevels }
         message_received: { category: messages, channels: [push], locked: [], module: CHAT }
         draft_waiting: { category: updates, channels: [push, in_app], locked: [], module: ONBOARDING }
@@ -14410,7 +15131,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, review, my_review, review_order, badges]
         id:
           type: [string, 'null']
           description: |
@@ -14422,6 +15143,9 @@ components:
             path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
             order id for the seller (new order, reminder, release, return); buyers' physical order
             updates use `order`.
+            R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
+            buyer's review id (the seller replied); `review_order` = the order id to review (the
+            neutral "How was it?"); `badges` = null (the seller's Badges screen).
 
     Notification:
       type: object
@@ -15295,10 +16019,12 @@ components:
         ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
         reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
         admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
-        physical_orders (orders, couriers, WhatsApp log).
+        physical_orders (orders, couriers, WhatsApp log). R11: reviews (queue, bombing alerts),
+        badges (Verified approval, criteria).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders,
+         reviews, badges]
 
     AdminPermission:
       type: string
@@ -15349,6 +16075,11 @@ components:
         - imports.cancel
         - memberships.view
         - memberships.cancel
+        - reviews.view
+        - reviews.moderate
+        - badges.view
+        - badges.decide
+        - badges.criteria
 
     AdminActor:
       type: object
@@ -15943,12 +16674,14 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, reviews, verified_badge]
       description: |
         `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
         while their release flag is on; their worked examples use the server's fee.
         `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
         `memberships` is on; the grace days and retry days are the server's.
+        `reviews` ("How reviews work") only while `reviews` is on and `verified_badge` ("How to
+        get the Verified badge") only while `sellerBadges` is on (R11, proposed).
 
     Explainer:
       type: object
@@ -22425,6 +23158,732 @@ components:
         nextCursor:
           type: [string, 'null']
 
+    # ── R11: reviews and badges (proposed) ────────────────────────────────────
+
+    RatingCompact:
+      type: object
+      description: |
+        R11 (proposed, `reviews`). The cached aggregate for cards and search results. `average`
+        is null until the minimum number of reviews (3, not final); `label` is the server's
+        words ("4.6 (15)" or "New"). The app never calculates any of it.
+      required: [average, count, label]
+      properties:
+        average:
+          type: [number, 'null']
+          description: One decimal, from the server's cache.
+          minimum: 1
+          maximum: 5
+        count:
+          type: integer
+          minimum: 0
+        label:
+          type: string
+          example: 4.6 (15)
+
+    RatingSummary:
+      type: object
+      description: |
+        R11 (proposed). The cached aggregate with the distribution, for the summary on product and
+        store pages. Recalculated within a minute of any change (new, edited, hidden, refunded).
+      required: [average, count, distribution, minimumReached, headline, updatedAt]
+      properties:
+        average:
+          type: [number, 'null']
+          minimum: 1
+          maximum: 5
+        count:
+          type: integer
+          minimum: 0
+        distribution:
+          type: array
+          description: Five rows, 5 stars first. `share` is the server's 0–100 bar width.
+          items:
+            type: object
+            required: [stars, count, share]
+            properties:
+              stars:
+                type: integer
+                minimum: 1
+                maximum: 5
+              count:
+                type: integer
+                minimum: 0
+              share:
+                type: integer
+                minimum: 0
+                maximum: 100
+        minimumReached:
+          type: boolean
+          description: false below the minimum; the app then shows `headline` ("Not enough reviews yet").
+        headline:
+          type: string
+          example: 4.6 out of 5 · 15 reviews
+        updatedAt:
+          type: string
+          format: date-time
+
+    BadgeCode:
+      type: string
+      description: |
+        R11 (proposed). Priority on small cards (at most two, the server picks): verified,
+        student (R7), sold_100, affiliate (R8), earner_level (R12). Unknown codes: skip.
+      enum: [verified, student, sold_100, affiliate, earner_level]
+
+    PublicBadge:
+      type: object
+      required: [code, label, explainer]
+      properties:
+        code:
+          $ref: '#/components/schemas/BadgeCode'
+        label:
+          type: string
+          example: Verified seller
+        explainer:
+          type: string
+          description: The server's one-paragraph meaning (the tap explainer).
+
+    StoreBadges:
+      type: object
+      required: [badges]
+      properties:
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicBadge'
+
+    BadgeCriterion:
+      type: object
+      required: [code, label, met, progress]
+      properties:
+        code:
+          type: string
+          description: identity, tenure, sales, dispute_rate, no_strikes, completed_sales.
+        label:
+          type: string
+          example: At least 20 completed sales
+        met:
+          type: boolean
+        progress:
+          type: string
+          example: 12 of 20 sales
+
+    BadgeStatus:
+      type: string
+      description: earned; pending_approval (criteria met, an admin checks); in_progress; removed.
+      enum: [earned, pending_approval, in_progress, removed]
+
+    MyBadge:
+      type: object
+      required: [code, label, status, explainer, criteria, notice]
+      properties:
+        code:
+          $ref: '#/components/schemas/BadgeCode'
+        label:
+          type: string
+        status:
+          $ref: '#/components/schemas/BadgeStatus'
+        explainer:
+          type: string
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/BadgeCriterion'
+        notice:
+          type: [string, 'null']
+          description: The server's words for the seller (never the admin's reason).
+
+    MyBadges:
+      type: object
+      required: [badges, nextCheckAt]
+      properties:
+        badges:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyBadge'
+        nextCheckAt:
+          type: string
+          format: date-time
+          description: When the nightly job runs next.
+
+    ReviewProductRef:
+      type: object
+      required: [id, slug, title, imageUrl]
+      properties:
+        id:
+          type: string
+        slug:
+          $ref: '#/components/schemas/ProductSlug'
+        title:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        storeSlug:
+          $ref: '#/components/schemas/Slug'
+
+    ReviewReply:
+      type: object
+      required: [text, createdAt, editedAt, storeName]
+      properties:
+        text:
+          type: string
+        storeName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        editedAt:
+          type: [string, 'null']
+          format: date-time
+
+    Review:
+      type: object
+      description: |
+        R11 (proposed). A public review. The reviewer is a first name and an initial only;
+        every review is from a verified purchase (the only kind there is).
+      required:
+        [id, rating, text, photos, reviewerName, verifiedPurchase, variantLabel, product,
+         createdAt, editedAt, reply, viewer]
+      properties:
+        id:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: [string, 'null']
+        photos:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+            format: uri
+        reviewerName:
+          type: string
+          example: Chidi O.
+        verifiedPurchase:
+          type: boolean
+          const: true
+        variantLabel:
+          type: [string, 'null']
+          description: The size/colour or package bought (physical, services).
+          example: Size M · Black
+        product:
+          $ref: '#/components/schemas/ReviewProductRef'
+        createdAt:
+          type: string
+          format: date-time
+        editedAt:
+          type: [string, 'null']
+          format: date-time
+        reply:
+          oneOf:
+            - $ref: '#/components/schemas/ReviewReply'
+            - type: 'null'
+        viewer:
+          type: object
+          description: For the signed-in viewer (all false when signed out).
+          required: [isMine, canReport, reported]
+          properties:
+            isMine:
+              type: boolean
+            canReport:
+              type: boolean
+            reported:
+              type: boolean
+
+    ReviewSort:
+      type: string
+      enum: [recent, highest, lowest]
+      default: recent
+
+    ReviewPage:
+      type: object
+      required: [data, nextCursor, summary]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+        nextCursor:
+          type: [string, 'null']
+        summary:
+          $ref: '#/components/schemas/RatingSummary'
+
+    ReviewEligibilityCode:
+      type: string
+      enum:
+        [NOT_A_VERIFIED_PURCHASE, ORDER_NOT_COMPLETED, ORDER_REFUNDED, ALREADY_REVIEWED,
+         REVIEW_WINDOW_CLOSED, CANNOT_REVIEW_OWN, NOT_REVIEWABLE]
+
+    ReviewEligibility:
+      type: object
+      required:
+        [allowed, code, message, orderId, product, storeName, variantLabel, prompt, nameLine,
+         textMin, textMax, photosAllowed, maxPhotos, windowEndsAt, existingReviewId]
+      properties:
+        allowed:
+          type: boolean
+        code:
+          oneOf:
+            - $ref: '#/components/schemas/ReviewEligibilityCode'
+            - type: 'null'
+        message:
+          type: [string, 'null']
+        orderId:
+          type: string
+        product:
+          $ref: '#/components/schemas/ReviewProductRef'
+        storeName:
+          type: string
+        variantLabel:
+          type: [string, 'null']
+        prompt:
+          type: string
+          description: Neutral, from the server ("How was it?"). Never asks for a rating.
+        nameLine:
+          type: string
+        textMin:
+          type: integer
+        textMax:
+          type: integer
+        photosAllowed:
+          type: boolean
+        maxPhotos:
+          type: integer
+        windowEndsAt:
+          type: [string, 'null']
+          format: date-time
+        existingReviewId:
+          type: [string, 'null']
+
+    ReviewCreate:
+      type: object
+      required: [orderId, rating]
+      properties:
+        orderId:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: [string, 'null']
+          maxLength: 1000
+        photoUploadIds:
+          type: array
+          maxItems: 3
+          items:
+            type: string
+
+    ReviewUpdate:
+      type: object
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        text:
+          type: [string, 'null']
+          maxLength: 1000
+
+    OwnReviewStatus:
+      type: string
+      description: |
+        published; held (a screening word matched, waiting for a moderator); hidden_refunded
+        (the order was refunded after the review); hidden (a moderator hid it).
+      enum: [published, held, hidden_refunded, hidden]
+
+    OwnReview:
+      allOf:
+        - $ref: '#/components/schemas/Review'
+        - type: object
+          required: [orderId, status, statusMessage, canEdit, canDelete, editUntil]
+          properties:
+            orderId:
+              type: string
+            status:
+              $ref: '#/components/schemas/OwnReviewStatus'
+            statusMessage:
+              type: [string, 'null']
+              example: Hidden because the order was refunded.
+            canEdit:
+              type: boolean
+            canDelete:
+              type: boolean
+            editUntil:
+              type: [string, 'null']
+              format: date-time
+
+    ReviewWaiting:
+      type: object
+      required: [orderId, product, storeName, completedAt, windowEndsAt]
+      properties:
+        orderId:
+          type: string
+        product:
+          $ref: '#/components/schemas/ReviewProductRef'
+        storeName:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        windowEndsAt:
+          type: string
+          format: date-time
+
+    MyReviewPage:
+      type: object
+      required: [data, nextCursor, waiting]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnReview'
+        nextCursor:
+          type: [string, 'null']
+        waiting:
+          type: array
+          description: Completed orders you can still review (first page only).
+          items:
+            $ref: '#/components/schemas/ReviewWaiting'
+
+    ReviewReplyUpsert:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+
+    ReviewReportReason:
+      type: string
+      enum: [fake, offensive, off_topic, personal_information, conflict_of_interest]
+
+    ReviewReportCreate:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          $ref: '#/components/schemas/ReviewReportReason'
+        detail:
+          type: [string, 'null']
+          maxLength: 500
+
+    ReviewReportReceipt:
+      type: object
+      required: [id, message]
+      properties:
+        id:
+          type: string
+        message:
+          type: string
+          example: Thanks. Our team will look at this review.
+
+    SellerReview:
+      allOf:
+        - $ref: '#/components/schemas/Review'
+        - type: object
+          required: [orderRef, status, statusMessage, canReply, canEditReply, replyGuidance]
+          properties:
+            orderRef:
+              type: string
+              description: Masked order reference.
+              example: NX-•••4821
+            status:
+              $ref: '#/components/schemas/OwnReviewStatus'
+            statusMessage:
+              type: [string, 'null']
+            canReply:
+              type: boolean
+            canEditReply:
+              type: boolean
+            replyGuidance:
+              type: array
+              description: The server's short tips for replying (thank, be specific, no personal data).
+              items:
+                type: string
+
+    SellerReviewPage:
+      type: object
+      required: [data, nextCursor, summary, unrepliedCount]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerReview'
+        nextCursor:
+          type: [string, 'null']
+        summary:
+          $ref: '#/components/schemas/RatingSummary'
+        unrepliedCount:
+          type: integer
+          minimum: 0
+
+    ReviewAnalytics:
+      type: object
+      required: [summary, sentence, points]
+      properties:
+        summary:
+          $ref: '#/components/schemas/RatingSummary'
+        sentence:
+          type: string
+          example: Your rating held at 4.6 over the last 90 days, from 15 reviews.
+        points:
+          type: array
+          items:
+            type: object
+            required: [label, date, average, reviews]
+            properties:
+              label:
+                type: string
+                example: 7 Dec
+              date:
+                type: string
+                format: date
+              average:
+                type: [number, 'null']
+                description: The week's rating (null with no reviews that week).
+              reviews:
+                type: integer
+                minimum: 0
+
+    AdminReview:
+      type: object
+      required:
+        [id, rating, text, photos, reviewerName, reviewerMasked, accountAgeDays, product,
+         storeSlug, status, reports, heldBy, createdAt, version, signals]
+      properties:
+        id:
+          type: string
+        rating:
+          type: integer
+        text:
+          type: [string, 'null']
+        photos:
+          type: array
+          items:
+            type: string
+        reviewerName:
+          type: string
+        reviewerMasked:
+          type: string
+          description: Masked account reference (never a phone or an email).
+        accountAgeDays:
+          type: integer
+        product:
+          $ref: '#/components/schemas/ReviewProductRef'
+        storeSlug:
+          type: string
+        status:
+          type: string
+          enum: [open, kept, hidden, removed]
+        published:
+          type: boolean
+        reports:
+          type: array
+          items:
+            type: object
+            required: [reason, detail, at]
+            properties:
+              reason:
+                $ref: '#/components/schemas/ReviewReportReason'
+              detail:
+                type: [string, 'null']
+              at:
+                type: string
+                format: date-time
+        heldBy:
+          type: [string, 'null']
+          description: The screening word that held it, if any.
+        signals:
+          type: array
+          description: Server signals (linked account, new account, burst).
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        decidedNote:
+          type: [string, 'null']
+        version:
+          type: integer
+
+    AdminReviewPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReview'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminReviewAlert:
+      type: object
+      required: [id, product, storeSlug, reviewIds, oneStarCount, windowStart, windowEnd, status, raisedAt, version]
+      properties:
+        id:
+          type: string
+        product:
+          $ref: '#/components/schemas/ReviewProductRef'
+        storeSlug:
+          type: string
+        reviewIds:
+          type: array
+          items:
+            type: string
+        oneStarCount:
+          type: integer
+        windowStart:
+          type: string
+          format: date-time
+        windowEnd:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [open, hidden_all, dismissed]
+        raisedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+
+    AdminReviewAlertPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReviewAlert'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminBadgeCandidate:
+      type: object
+      required: [id, userId, storeSlug, storeName, badge, status, criteria, foundAt, decidedAt, version]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        storeSlug:
+          type: string
+        storeName:
+          type: string
+        badge:
+          $ref: '#/components/schemas/BadgeCode'
+        status:
+          type: string
+          enum: [pending, awarded, rejected, revoked]
+        criteria:
+          type: array
+          items:
+            $ref: '#/components/schemas/BadgeCriterion'
+        foundAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        note:
+          type: [string, 'null']
+          description: Why it was removed automatically (strike, tier drop, dispute rate).
+        version:
+          type: integer
+
+    AdminBadgeCandidatePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminBadgeCandidate'
+        nextCursor:
+          type: [string, 'null']
+
+    BadgeJobResult:
+      type: object
+      required: [ranAt, newCandidates, removed, sold100Awarded, sold100Removed]
+      properties:
+        ranAt:
+          type: string
+          format: date-time
+        newCandidates:
+          type: integer
+        removed:
+          type: integer
+        sold100Awarded:
+          type: integer
+        sold100Removed:
+          type: integer
+
+    BadgeCriteria:
+      type: object
+      required: [verifiedMinTier, verifiedMinDays, verifiedMinSales, verifiedMaxDisputeRatePct, verifiedReviewDisputeRatePct, strikeFreeDays, soldBadgeMinSales, version]
+      properties:
+        verifiedMinTier:
+          type: integer
+        verifiedMinDays:
+          type: integer
+        verifiedMinSales:
+          type: integer
+        verifiedMaxDisputeRatePct:
+          type: number
+          description: Under this dispute rate over 90 days.
+        verifiedReviewDisputeRatePct:
+          type: number
+          description: At or above this, an awarded badge goes to an admin to review.
+        strikeFreeDays:
+          type: integer
+        soldBadgeMinSales:
+          type: integer
+        version:
+          type: integer
+
+    BadgeCriteriaUpdate:
+      type: object
+      required: [criteria, reason, expectedVersion]
+      properties:
+        criteria:
+          type: object
+          properties:
+            verifiedMinTier:
+              type: integer
+              minimum: 0
+              maximum: 2
+            verifiedMinDays:
+              type: integer
+              minimum: 0
+            verifiedMinSales:
+              type: integer
+              minimum: 0
+            verifiedMaxDisputeRatePct:
+              type: number
+              minimum: 0
+              maximum: 100
+            verifiedReviewDisputeRatePct:
+              type: number
+              minimum: 0
+              maximum: 100
+            strikeFreeDays:
+              type: integer
+              minimum: 0
+            soldBadgeMinSales:
+              type: integer
+              minimum: 1
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
   parameters:
     CartLineId:
       name: lineId
@@ -22562,6 +24021,28 @@ components:
       schema:
         type: string
 
+    ReviewId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    ReviewSort:
+      name: sort
+      in: query
+      required: false
+      description: R11. recent (default), highest or lowest.
+      schema:
+        $ref: '#/components/schemas/ReviewSort'
+    ReviewStars:
+      name: stars
+      in: query
+      required: false
+      description: R11. Only reviews with this many stars (tap a bar in the summary).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 5
     StoreSlug:
       name: slug
       in: path
@@ -23336,6 +24817,49 @@ components:
               value:
                 code: RESERVATION_EXPIRED
                 message: We held your items for 15 minutes and the time ran out. Your cart is still here.
+    ReviewValidation:
+      description: Text too short/long, bad rating, photos not allowed, or screened text (R11, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            textNotAllowed:
+              value: { code: TEXT_NOT_ALLOWED, message: Some words in your review aren’t allowed. Please change them and try again. }
+            tooShort:
+              value: { code: VALIDATION_ERROR, message: Write at least 10 characters, or leave the text empty. }
+    ReviewForbidden:
+      description: Not a buyer of this order, or reviewing your own store (R11, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notVerified:
+              value: { code: NOT_A_VERIFIED_PURCHASE, message: Only people who bought this can review it. }
+            own:
+              value: { code: CANNOT_REVIEW_OWN, message: You can’t review your own store. }
+            notOwner:
+              value: { code: FORBIDDEN, message: Only the store owner can reply. }
+    ReviewConflict:
+      description: The order or review isn't in a state that allows this (R11, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notCompleted:
+              value: { code: ORDER_NOT_COMPLETED, message: You can review this once the order is complete. }
+            refunded:
+              value: { code: ORDER_REFUNDED, message: This order was refunded, so it can’t be reviewed. }
+            already:
+              value: { code: ALREADY_REVIEWED, message: You’ve already reviewed this order. }
+            windowClosed:
+              value: { code: REVIEW_WINDOW_CLOSED, message: Reviews close 60 days after an order is complete. }
+            editClosed:
+              value: { code: EDIT_WINDOW_CLOSED, message: Reviews can be edited once, within 7 days of posting. }
+            alreadyReported:
+              value: { code: ALREADY_REPORTED, message: You’ve already reported this review. }
     PhysicalOrderConflict:
       description: The order isn't in a state that allows this (R5, proposed)
       content:

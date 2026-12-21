@@ -225,6 +225,7 @@ export type CatalogueEntry = {
     | 'memberships'
     | 'broadcast'
     | 'reviews'
+    | 'sellerBadges'
     | 'earnerLevels'
     | 'imports'
     | 'physicalProducts'
@@ -272,6 +273,23 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   security_bank_account_changed: alert('security', 'F7'),
   drop: { ...money('updates', 'R3', 'memberships'), locked: [] },
   review: { ...money('updates', 'R11', 'reviews'), locked: [] },
+  // R11 (proposed): the buyer's neutral "How was it?" (at most one reminder) and the seller's
+  // reply; the seller's badge awarded/removed. Never SMS.
+  review_request: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R11',
+    flag: 'reviews',
+  },
+  review_reply: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R11',
+    flag: 'reviews',
+  },
+  badge_update: { ...money('updates', 'R11', 'sellerBadges'), locked: ['in_app'] },
   level_up: {
     category: 'updates',
     channels: ['push', 'in_app'],
