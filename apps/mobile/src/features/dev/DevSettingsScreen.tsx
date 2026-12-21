@@ -36,6 +36,7 @@ export function DevSettingsScreen() {
   const control = useMockControl();
   const user = useAuthStore((s) => s.user);
   const servicesTab = useFeatureFlag('servicesTab');
+  const physicalProducts = useFeatureFlag('physicalProducts');
   const timings = useTimingStore((s) => s.results);
   const [simulateId, setSimulateId] = useState('prd_006');
   const setFlag = useFlagOverrides((s) => s.setOverride);
@@ -219,6 +220,13 @@ export function DevSettingsScreen() {
             value={servicesTab}
             onChange={(v) => setFlag('servicesTab', v)}
             testID="dev-flag-services"
+          />
+          <Toggle
+            title="Flag: Physical items"
+            subtitle="Physical listings, sizes and colours, stock and delivery options (R4, off by default)"
+            value={physicalProducts}
+            onChange={(v) => setFlag('physicalProducts', v)}
+            testID="dev-flag-physical"
           />
         </Card>
 

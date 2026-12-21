@@ -194,6 +194,18 @@ grace and every post locks at once. As a guest or **Amaka**, a locked post offer
 Join. Report a post from its ⋯; admin (moderator `kemi@nexahub.ng`): Reports → Kind "Members'
 posts and broadcasts" → Remove it.
 
+**Physical products (R4) with mocks:** off by default. Dev settings → **Flag: Physical items**.
+As **Adaeze** (`0803 123 4567`): Store → Add product → Physical item (photos, Suggest a title
+from my photo, details, delivery with her usual options, publish); open "Adire wrap dress" →
+Sizes and colours; Store → Inventory (All / Low / Out) → an item → Change stock. As **Chidi**
+(`0805 555 0000`): `/store/adaezeprints` shows From prices and stock badges; the wrap dress
+(choose L · Indigo: sold out), the slippers (sold out: Notify me when back), the fabric (Only 2
+left); search "adire" → Filters → Physical items, In stock only, Delivers to. The web page:
+`USE_MOCKS=true MOCK_FLAGS=physicalProducts pnpm --filter @nexa/web dev` →
+`/adaezeprints/adire-wrap-dress`. Admin (moderator `kemi@nexahub.ng`, with the flag on in
+Feature flags): a Counterfeit report → Remove and strike; the seller's page shows Strikes.
+Screenshots: `docs/screenshots/r4/`; listing time: `docs/r4-listing-timing.md`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller

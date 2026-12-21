@@ -2,6 +2,45 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-21 — R4: physical products (front ends, mock, admin)
+
+Built dark behind `physicalProducts` (app, mock, web, admin; Dev settings → Flag: Physical
+items). Steps 2–8 of the approved plan; screenshots `docs/screenshots/r4/`, listing time
+`docs/r4-listing-timing.md`. Awaiting the owner's review.
+
+- **Listing** (`features/physical`): four steps (Photos → Details → Delivery → Publish) with
+  `StepProgress`, saved on every Next. Photos are shrunk on the phone (R4-8), uploaded through
+  the `Uploader`, reordered with arrows and Make cover (no drag library); the camera asks with
+  our card first. The suggestion card fills nothing until Use this. A publish error from the
+  server sends the seller to the step that needs fixing (`COVER_REQUIRED` → Photos).
+- **Sizes and colours** on their own screen (`/seller/products/[id]/variants`): presets, a row
+  per pairing with stock and an optional price; `STALE_VERSION` shows a notice and Reload.
+- **Inventory** (`/seller/inventory`, Store tab link): the server's filters and counts; one
+  item's history; Change stock sends the expected count and one idempotency key per attempt
+  (`STOCK_CHANGED` shows the server's current count). The `inventory` notification target
+  opens the item.
+- **Buyers**: photo gallery with zoom (gesture-handler and Reanimated, already installed),
+  the server's availability badge, variant chips (sold-out pairings come from the server),
+  "From ₦X", Notify me when back (guests get the new sign-up reason `restock`), delivery
+  options and "Message the seller"; ordering is R5. Cards show From and stock badges. Search
+  filters What kind / In stock only / Delivers to; Home draws `physical_new` and
+  `physical_trending`.
+- **Contract change:** the `product` notification target id is now `storeSlug/productSlug`
+  (the app needs both to open a product; used by `back_in_stock`).
+- **Web**: the product page shows photos, availability, options and delivery, and asks
+  buyers to message the seller in the app; JSON-LD offers say InStock / LimitedAvailability /
+  OutOfStock.
+- **Admin**: reports for `counterfeit` and `copied_photos` offer Remove and strike (moderators;
+  the listing goes back to unpublished with a note, the seller gets a strike, shown on the
+  user page); the report shows the product's stock read only (moderation or reports view;
+  finance cannot).
+- **Owed / open:** the listing time on a real mid-range Android (estimate 45–75 s on the fast
+  path); buyers have **no Report button on a physical product page** yet (the reasons exist on
+  the server and in admin; the app's report sheet is for Library items, which physical items
+  don't have): add "Report this listing" to the product ⋯? What strikes lead to (warning,
+  suspension) is still the server's rule to decide. The mock suggestion is canned (it can
+  suggest "Human hair wig" for a tote bag): the real vision model is server work.
+
 ## 2026-12-20 — R4: physical listings, variants and stock (contract)
 
 Approved plan (owner, 2026-12-20: "Finish R3 Part B first, then R4 as recommended"). Spec R4

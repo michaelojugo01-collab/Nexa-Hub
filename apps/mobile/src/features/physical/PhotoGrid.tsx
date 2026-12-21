@@ -232,46 +232,50 @@ function PhotoRow({
         ) : null}
       </View>
       <View className="flex-1 gap-1">
-        {index === 0 ? (
-          <Badge
-            label={copy.photos.cover}
-            variant="neutral"
-            icon="star-outline"
-            testID={`${testID}-cover`}
+        <View className="flex-row justify-end">
+          <IconButton
+            icon="arrow-up"
+            accessibilityLabel={`${copy.photos.moveLeft}: photo ${n}`}
+            onPress={() => onMove(-1)}
+            disabled={busy || index === 0}
+            testID={`${testID}-up`}
           />
-        ) : (
-          <Button
-            label={copy.photos.makeCover}
-            size="sm"
-            variant="ghost"
-            onPress={onCover}
+          <IconButton
+            icon="arrow-down"
+            accessibilityLabel={`${copy.photos.moveRight}: photo ${n}`}
+            onPress={() => onMove(1)}
+            disabled={busy || index === count - 1}
+            testID={`${testID}-down`}
+          />
+          <IconButton
+            icon="trash-outline"
+            accessibilityLabel={`${copy.photos.remove} ${n}`}
+            onPress={onRemove}
             disabled={busy}
-            accessibilityLabel={`${copy.photos.makeCover}: photo ${n}`}
-            testID={`${testID}-make-cover`}
+            testID={`${testID}-remove`}
           />
-        )}
+        </View>
+        <View className="items-start">
+          {index === 0 ? (
+            <Badge
+              label={copy.photos.cover}
+              variant="neutral"
+              icon="star-outline"
+              testID={`${testID}-cover`}
+            />
+          ) : (
+            <Button
+              label={copy.photos.makeCover}
+              size="sm"
+              variant="ghost"
+              onPress={onCover}
+              disabled={busy}
+              accessibilityLabel={`${copy.photos.makeCover}: photo ${n}`}
+              testID={`${testID}-make-cover`}
+            />
+          )}
+        </View>
       </View>
-      <IconButton
-        icon="arrow-up"
-        accessibilityLabel={`${copy.photos.moveLeft}: photo ${n}`}
-        onPress={() => onMove(-1)}
-        disabled={busy || index === 0}
-        testID={`${testID}-up`}
-      />
-      <IconButton
-        icon="arrow-down"
-        accessibilityLabel={`${copy.photos.moveRight}: photo ${n}`}
-        onPress={() => onMove(1)}
-        disabled={busy || index === count - 1}
-        testID={`${testID}-down`}
-      />
-      <IconButton
-        icon="trash-outline"
-        accessibilityLabel={`${copy.photos.remove} ${n}`}
-        onPress={onRemove}
-        disabled={busy}
-        testID={`${testID}-remove`}
-      />
     </View>
   );
 }
