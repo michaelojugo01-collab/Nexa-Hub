@@ -334,6 +334,13 @@ export const FLAG_CATALOGUE: {
       'Buyers opt in; the server sends order confirmation, receipt and dispatch templates.',
     module: 'R5',
   },
+  {
+    key: 'vendorAnalytics',
+    name: 'Vendor analytics',
+    description:
+      'Physical sections in seller analytics, tagged share links, tracking links and order source attribution.',
+    module: 'R6',
+  },
 ];
 
 export const KILL_SWITCH_CATALOGUE: {

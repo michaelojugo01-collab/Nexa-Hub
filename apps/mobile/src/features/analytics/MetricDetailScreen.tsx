@@ -41,6 +41,15 @@ const DIMENSION_LABELS: Record<AnalyticsDimension, string> = {
   payment_method: 'Payment method',
   payment_status: 'Payment status',
   web_platform: 'Web platform',
+  // R6 (physical)
+  variant: 'Variant',
+  delivery_method: 'Delivery method',
+  courier: 'Courier',
+  attributed_source: 'Source',
+  tracking_link: 'Tracking link',
+  state: 'State',
+  return_reason: 'Reason',
+  buyer_type: 'New or repeat',
 };
 
 function Chip({

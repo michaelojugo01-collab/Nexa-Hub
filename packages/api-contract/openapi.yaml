@@ -4472,8 +4472,18 @@ paths:
           required: false
           schema:
             type: string
-            enum: [gross, net, sales, views, conversion, refunds, refund_rate, title]
+            enum:
+              [gross, net, sales, views, conversion, refunds, refund_rate, title, units,
+               item_sales, stock, days_left, return_rate]
             default: gross
+        - name: scope
+          in: query
+          required: false
+          description: R6. `physical` = physical products only, with `physical` stats and variants.
+          schema:
+            type: string
+            enum: [all, physical]
+            default: all
         - name: order
           in: query
           required: false
@@ -4555,6 +4565,14 @@ paths:
         Data Protection Act): never a phone number, email address or full name. Spend excludes
         refunds.
       parameters:
+        - name: scope
+          in: query
+          required: false
+          description: R6. `physical` = physical orders only.
+          schema:
+            type: string
+            enum: [all, physical]
+            default: all
         - $ref: '#/components/parameters/AnalyticsRangeParam'
         - $ref: '#/components/parameters/AnalyticsFrom'
         - $ref: '#/components/parameters/AnalyticsTo'
@@ -4583,8 +4601,16 @@ paths:
       description: |
         PROPOSED (F11). Estimated (paid comes from real payments). Each step has its count,
         the rate from the previous step, its percentage of the first step, and the step with
-        the biggest drop-off is named. Optional `productId`.
+        the biggest drop-off is named. Optional `productId`. R6: `funnel=cart` is views → add
+        to cart → checkouts → paid for physical products.
       parameters:
+        - name: funnel
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [buy, cart]
+            default: buy
         - name: productId
           in: query
           required: false
@@ -4680,8 +4706,15 @@ paths:
       operationId: listAnalyticsInsights
       summary: Up to 3 short tips written by the server (proposed)
       x-status: proposed
-      description: PROPOSED (F11). Rule-based on the server; dismissed tips don't come back.
+      description: |
+        PROPOSED (F11). Rule-based on the server; dismissed tips don't come back. R6: `section`
+        asks for the tips of one section (plain words for vendors new to analytics).
       parameters:
+        - name: section
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AnalyticsSection'
         - $ref: '#/components/parameters/AnalyticsRangeParam'
         - $ref: '#/components/parameters/AnalyticsFrom'
         - $ref: '#/components/parameters/AnalyticsTo'
@@ -4795,6 +4828,255 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+
+  /v1/analytics/restock:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsRestock
+      summary: Physical items to restock soon (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R6, `vendorAnalytics`). Sold-out and low items, fewest days of stock left
+        first. Days left are the server's (stock ÷ the last 28 days' daily sales).
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsRestock'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/areas:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsAreas
+      summary: Where buyers of physical orders are, by state or LGA (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R6). From delivery addresses on paid orders, counted per state (or per LGA
+        inside `state`). Never a street, landmark, phone or name.
+      parameters:
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: Areas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsAreas'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/analytics/delivery:
+    get:
+      tags: [Analytics]
+      operationId: getAnalyticsDelivery
+      summary: Delivery performance (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R6). Time per stage (median and slowest 10%), on-time rate against the quoted
+        date, failed attempts, buyer vs automatic confirmation, by delivery method and courier,
+        and up to 3 tips written by the server.
+      parameters:
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: Delivery performance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsDelivery'
+        '400':
+          $ref: '#/components/responses/AnalyticsBadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '409':
+          $ref: '#/components/responses/DataNotReady'
+
+  /v1/tracking-links:
+    get:
+      tags: [Analytics]
+      operationId: listTrackingLinks
+      summary: The seller's tracking links with stats for a range (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R6, `vendorAnalytics`). Newest first; archived links only with
+        `archived=true`. Clicks are estimated; orders, units and revenue are exact (from the
+        attribution stored on orders).
+      parameters:
+        - name: archived
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of links
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingLinkPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+    post:
+      tags: [Analytics]
+      operationId: createTrackingLink
+      summary: Make a named tracking link for the store or a product (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R6). The server makes the code and the tagged URL. At most 50 active links
+        (TRACKING_LINK_LIMIT); names are unique among active links (TRACKING_LINK_NAME_TAKEN).
+        Only the seller's own live products.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackingLinkCreate'
+            example: { name: Instagram bio, productId: null }
+      responses:
+        '201':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingLink'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: TRACKING_LINK_NAME_TAKEN or TRACKING_LINK_LIMIT
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /v1/tracking-links/{id}:
+    get:
+      tags: [Analytics]
+      operationId: getTrackingLink
+      summary: One tracking link with stats and orders over time (proposed)
+      x-status: proposed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AnalyticsRangeParam'
+        - $ref: '#/components/parameters/AnalyticsFrom'
+        - $ref: '#/components/parameters/AnalyticsTo'
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingLinkDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/tracking-links/{id}/archive:
+    post:
+      tags: [Analytics]
+      operationId: archiveTrackingLink
+      summary: Archive a tracking link (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R6). The link keeps working for buyers (people may still have it) and its
+        orders keep counting; it leaves the active list and its name can be used again.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The archived link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackingLink'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/links/clicks:
+    post:
+      tags: [Analytics]
+      operationId: recordLinkClick
+      summary: A tagged link was opened (proposed)
+      x-status: proposed
+      security: []
+      description: |
+        PROPOSED (R6). Public, rate-limited. The web page or the app posts it when a link with
+        utm tags (and `nxl` for tracking links) opens. The server records the time and returns
+        a clickId the app keeps and sends at checkout (AttributionInput). Clicks are estimated
+        (bots and repeats filtered). No personal data.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkClickRequest'
+            example:
+              path: /kemithreads/ankara-wrap-dress
+              tag: { source: whatsapp, medium: share, campaign: product, linkCode: null }
+              platform: android
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkClickResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
 
   /v1/banks:
     get:
@@ -10924,7 +11206,8 @@ components:
       type: string
       enum:
         [store_view, product_view, buy_tapped, checkout_started, payment_succeeded,
-         content_opened, share_tapped, follow, unfollow, open_in_app, search]
+         content_opened, share_tapped, follow, unfollow, open_in_app, search, add_to_cart,
+         cart_viewed]
 
     EventSource:
       type: string
@@ -11024,7 +11307,8 @@ components:
 
     MetricUnit:
       type: string
-      enum: [kobo, count, percent, seconds]
+      description: decimal (R6) = a plain number with up to 1 decimal (items per order).
+      enum: [kobo, count, percent, seconds, decimal]
 
     MetricKind:
       type: string
@@ -11037,11 +11321,19 @@ components:
       type: string
       enum:
         [revenue, sales, customers, traffic, products, content, timing, subscriptions, tips,
-         referrals, physical, services]
+         referrals, physical, services, physical_sales, stock, areas, sources_links, returns,
+         delivery, cart]
+      description: |
+        R6 (proposed) added the physical sections (physical_sales … cart), listed only for
+        stores with physical products while `vendorAnalytics` is on. `physical` is retired
+        (its stock-outs moved to `stock`).
 
     AnalyticsDimension:
       type: string
-      enum: [product, source, content_type, payment_method, payment_status, web_platform]
+      enum:
+        [product, source, content_type, payment_method, payment_status, web_platform, variant,
+         delivery_method, courier, attributed_source, tracking_link, state, return_reason,
+         buyer_type]
 
     AnalyticsBucket:
       type: string
@@ -11130,6 +11422,9 @@ components:
           maxItems: 31
           items:
             type: number
+        label:
+          type: [string, 'null']
+          description: R6. Words to show with the value (the top product's name), from the server.
 
     MetricError:
       type: object
@@ -11305,6 +11600,11 @@ components:
         reason:
           type: [string, 'null']
           description: Why it needs attention, written by the server.
+        physical:
+          description: R6 (scope=physical). Units, stock, days left, returns, variants.
+          oneOf:
+            - $ref: '#/components/schemas/PhysicalProductStats'
+            - type: 'null'
 
     AnalyticsProductPage:
       type: object
@@ -11428,7 +11728,7 @@ components:
       properties:
         key:
           type: string
-          enum: [views, buy_taps, checkouts, paid]
+          enum: [views, buy_taps, add_to_cart, checkouts, paid]
         label:
           type: string
         value:
@@ -11499,6 +11799,13 @@ components:
               type: integer
             openedAppRate:
               type: [number, 'null']
+        attributed:
+          description: |
+            R6 (`vendorAnalytics`, stores with physical products). Physical orders by the source
+            stored on each order (exact), with clicks (estimated).
+          type: [array, 'null']
+          items:
+            $ref: '#/components/schemas/AttributedSourceRow'
 
     HeatmapCell:
       type: object
@@ -11622,6 +11929,444 @@ components:
         format:
           type: string
           enum: [csv]
+
+    # ── R6 vendor analytics and attribution (all proposed; docs/decisions.md 2026-12-21, R6) ──
+
+    LinkTagSource:
+      type: string
+      description: |
+        R6 (proposed). The `utm_source` a shared link carries. The share sheet picks it from the
+        target (copying uses copy_link); tracking links use `link`. Never personal data.
+      enum: [whatsapp, instagram, tiktok, x, qr, copy_link, bio, other, link]
+
+    LinkTag:
+      type: object
+      required: [source, medium, campaign, linkCode]
+      description: R6 (proposed). The tag read from a link's query string (utm_* and nxl).
+      properties:
+        source:
+          $ref: '#/components/schemas/LinkTagSource'
+        medium:
+          type: string
+          enum: [share, qr, tracking_link]
+        campaign:
+          type: string
+          enum: [store, product]
+        linkCode:
+          type: [string, 'null']
+          description: A tracking link's code (`nxl`), 6 characters.
+          pattern: '^[A-Z0-9]{6}$'
+
+    AttributionEntry:
+      type: string
+      description: R6 (proposed). The in-app screen the buyer came from (used when no tag counts).
+      enum: [search, home, discover, store_page, product_page, other]
+
+    AttributionInput:
+      type: object
+      required: [clickId, tag, taggedAt, entry]
+      description: |
+        R6 (proposed). What the app knows: the last tagged click it kept (the server's clickId,
+        with the tag and time as a fallback when the click could not be posted) and the screen
+        the buyer came from. The server applies the attribution rule and stores the result on
+        the order; the app never decides the source.
+      properties:
+        clickId:
+          type: [string, 'null']
+        tag:
+          oneOf:
+            - $ref: '#/components/schemas/LinkTag'
+            - type: 'null'
+        taggedAt:
+          type: [string, 'null']
+          format: date-time
+        entry:
+          $ref: '#/components/schemas/AttributionEntry'
+
+    AttributedSource:
+      type: string
+      description: |
+        R6 (proposed). An order's source after the rule: a tagged source, a direct/in-app entry
+        (direct_*), or untracked (orders from before R6).
+      enum:
+        [whatsapp, instagram, tiktok, x, qr, copy_link, bio, other, link, direct_search,
+         direct_home, direct_discover, direct_store_page, direct_product_page, direct_other,
+         untracked]
+
+    OrderAttribution:
+      type: object
+      required: [source, label, kind, trackingLinkId, trackingLinkName]
+      description: R6 (proposed). Stored on the order by the server at checkout.
+      properties:
+        source:
+          $ref: '#/components/schemas/AttributedSource'
+        label:
+          type: string
+          example: WhatsApp
+        kind:
+          type: string
+          enum: [tagged, direct, untracked]
+        trackingLinkId:
+          type: [string, 'null']
+        trackingLinkName:
+          type: [string, 'null']
+
+    LinkClickRequest:
+      type: object
+      required: [path, tag, platform]
+      description: R6 (proposed). A tagged link was opened (web page or app). No personal data.
+      properties:
+        path:
+          type: string
+          maxLength: 200
+          example: /kemithreads/ankara-wrap-dress
+        tag:
+          $ref: '#/components/schemas/LinkTag'
+        platform:
+          type: string
+          enum: [ios, android, web]
+        anonymousId:
+          type: [string, 'null']
+          maxLength: 64
+          description: The same random per-install id as the events (never a user id).
+
+    LinkClickResult:
+      type: object
+      required: [clickId, expiresAt]
+      properties:
+        clickId:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          description: When the click stops counting for attribution (7 days by default).
+
+    TrackingLinkStats:
+      type: object
+      required: [clicks, orders, units, revenue]
+      description: Clicks are estimated; orders, units and revenue come from the orders (exact).
+      properties:
+        clicks:
+          type: integer
+        orders:
+          type: integer
+        units:
+          type: integer
+        revenue:
+          $ref: '#/components/schemas/Money'
+
+    TrackingLink:
+      type: object
+      required: [id, name, code, target, url, qrUrl, createdAt, archivedAt, stats]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          example: Instagram bio
+        code:
+          type: string
+          example: K7Q2M9
+        target:
+          type: object
+          required: [kind, productId, title]
+          properties:
+            kind:
+              type: string
+              enum: [store, product]
+            productId:
+              type: [string, 'null']
+            title:
+              type: string
+        url:
+          type: string
+          format: uri
+          description: The link to share (the server builds it, tags included).
+        qrUrl:
+          type: string
+          format: uri
+          description: The link a QR code should hold (utm_medium=qr).
+        createdAt:
+          type: string
+          format: date-time
+        archivedAt:
+          type: [string, 'null']
+          format: date-time
+        stats:
+          $ref: '#/components/schemas/TrackingLinkStats'
+
+    TrackingLinkCreate:
+      type: object
+      required: [name, productId]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 40
+        productId:
+          type: [string, 'null']
+          description: Null for the store.
+
+    TrackingLinkPage:
+      type: object
+      required: [range, data, nextCursor]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrackingLink'
+        nextCursor:
+          type: [string, 'null']
+
+    TrackingLinkDetail:
+      type: object
+      required: [range, link, series]
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        link:
+          $ref: '#/components/schemas/TrackingLink'
+        series:
+          type: array
+          description: Orders per bucket (exact), chosen by the server.
+          items:
+            $ref: '#/components/schemas/SeriesPoint'
+
+    AttributedSourceRow:
+      type: object
+      required: [source, label, kind, orders, units, revenue, clicks, conversionRate]
+      description: R6. Orders, units and revenue from order attribution (exact); clicks and conversion estimated.
+      properties:
+        source:
+          $ref: '#/components/schemas/AttributedSource'
+        label:
+          type: string
+        kind:
+          type: string
+          enum: [tagged, direct, untracked]
+        orders:
+          type: integer
+        units:
+          type: integer
+        revenue:
+          $ref: '#/components/schemas/Money'
+        clicks:
+          type: [integer, 'null']
+          description: Estimated; null for direct and untracked rows.
+        conversionRate:
+          type: [number, 'null']
+          description: Estimated, percent.
+
+    PhysicalVariantStats:
+      type: object
+      required: [variantId, label, units, itemSales, stock, daysLeft, daysLeftLabel, returnRate]
+      properties:
+        variantId:
+          type: string
+        label:
+          type: string
+          example: M · Rust
+        units:
+          type: integer
+        itemSales:
+          $ref: '#/components/schemas/Money'
+        stock:
+          type: integer
+        daysLeft:
+          type: [number, 'null']
+          description: At the last 28 days' sales rate; null when nothing sold.
+        daysLeftLabel:
+          type: string
+          example: About 4 days
+        returnRate:
+          type: number
+
+    PhysicalProductStats:
+      type: object
+      required: [units, itemSales, stock, daysLeft, daysLeftLabel, returnRate, sellThrough, variants]
+      description: R6 (proposed). Exact, from orders, returns and stock movements.
+      properties:
+        units:
+          type: integer
+        itemSales:
+          $ref: '#/components/schemas/Money'
+        stock:
+          type: integer
+        daysLeft:
+          type: [number, 'null']
+        daysLeftLabel:
+          type: string
+        returnRate:
+          type: number
+        sellThrough:
+          type: [number, 'null']
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhysicalVariantStats'
+
+    RestockItem:
+      type: object
+      required: [productId, variantId, title, variantLabel, imageUrl, stock, daysLeft, label, tone]
+      properties:
+        productId:
+          type: string
+        variantId:
+          type: [string, 'null']
+        title:
+          type: string
+        variantLabel:
+          type: [string, 'null']
+        imageUrl:
+          type: [string, 'null']
+        stock:
+          type: integer
+        daysLeft:
+          type: [number, 'null']
+        label:
+          type: string
+          example: Sold out · was selling 2 a day
+        tone:
+          type: string
+          enum: [critical, warning]
+
+    AnalyticsRestock:
+      type: object
+      required: [data, nextCursor, note]
+      properties:
+        data:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/RestockItem'
+        nextCursor:
+          type: 'null'
+        note:
+          type: string
+          example: Based on your sales in the last 28 days.
+
+    AreaRow:
+      type: object
+      required: [key, label, buyers, orders, share]
+      properties:
+        key:
+          type: string
+          example: lagos
+        label:
+          type: string
+          example: Lagos
+        buyers:
+          type: integer
+        orders:
+          type: integer
+        share:
+          type: number
+          description: Percent of orders (1 decimal), from the server.
+
+    AnalyticsAreas:
+      type: object
+      required: [range, state, stateName, rows, pickupOrders, note]
+      description: R6 (proposed). States, or one state's LGAs. Never finer than an LGA.
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        state:
+          type: [string, 'null']
+        stateName:
+          type: [string, 'null']
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/AreaRow'
+        pickupOrders:
+          type: integer
+          description: Pickup orders have no delivery area.
+        note:
+          type: string
+
+    DeliveryStage:
+      type: object
+      required: [key, label, count, medianSec, p90Sec, medianLabel, p90Label]
+      properties:
+        key:
+          type: string
+          enum: [accept, dispatch, deliver]
+        label:
+          type: string
+        count:
+          type: integer
+        medianSec:
+          type: [integer, 'null']
+        p90Sec:
+          type: [integer, 'null']
+        medianLabel:
+          type: string
+          example: 3 h
+        p90Label:
+          type: string
+          example: 1 day 4 h
+
+    DeliveryGroupRow:
+      type: object
+      required: [key, label, delivered, medianDeliverLabel, onTimeRate, failedAttempts]
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        delivered:
+          type: integer
+        medianDeliverLabel:
+          type: string
+        onTimeRate:
+          type: [number, 'null']
+        failedAttempts:
+          type: integer
+
+    AnalyticsDelivery:
+      type: object
+      required: [range, stages, onTimeRate, onTimeLabel, failedAttempts, confirmed, autoConfirmed, byMethod, byCourier, tips]
+      description: R6 (proposed). Exact, from order times and shipment events.
+      properties:
+        range:
+          $ref: '#/components/schemas/AnalyticsRange'
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryStage'
+        onTimeRate:
+          type: [number, 'null']
+        onTimeLabel:
+          type: string
+          example: 41 of 48 deliveries arrived by the date you quoted
+        failedAttempts:
+          type: integer
+        confirmed:
+          type: integer
+          description: Confirmed by the buyer.
+        autoConfirmed:
+          type: integer
+        byMethod:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryGroupRow'
+        byCourier:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryGroupRow'
+        tips:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            required: [id, text]
+            properties:
+              id:
+                type: string
+              text:
+                type: string
 
     Money:
       type: object
@@ -13608,6 +14353,11 @@ components:
       properties:
         type:
           $ref: '#/components/schemas/OrderType'
+        attribution:
+          description: R6 (proposed). The last tagged click the app kept and the screen the buyer came from.
+          oneOf:
+            - $ref: '#/components/schemas/AttributionInput'
+            - type: 'null'
         productId:
           type: string
         bundleId:
@@ -21520,6 +22270,11 @@ components:
         replace:
           type: boolean
           description: Empty a cart from another seller first (after the buyer said yes).
+        attribution:
+          description: R6 (proposed). The last tagged click the app kept and the screen the buyer came from.
+          oneOf:
+            - $ref: '#/components/schemas/AttributionInput'
+            - type: 'null'
 
     CartItemUpdate:
       type: object
@@ -21706,6 +22461,11 @@ components:
           type: string
         whatsappUpdates:
           $ref: '#/components/schemas/OrderUpdatesSetting'
+        attribution:
+          description: R6 (proposed). The last tagged click the app kept and the screen the buyer came from.
+          oneOf:
+            - $ref: '#/components/schemas/AttributionInput'
+            - type: 'null'
 
     PhysicalOrderLine:
       type: object
@@ -22124,6 +22884,11 @@ components:
       required:
         [id, number, status, stage, buyerFirstName, buyerArea, address, buyerPhone, lines, subtotal, deliveryFee, total, sellerNet, delivery, fulfilment, release, statusLine, can, timeline, return, createdAt, paidAt]
       properties:
+        attribution:
+          description: R6 (proposed). Where the order came from, decided by the server at checkout.
+          oneOf:
+            - $ref: '#/components/schemas/OrderAttribution'
+            - type: 'null'
         id:
           type: string
         number:

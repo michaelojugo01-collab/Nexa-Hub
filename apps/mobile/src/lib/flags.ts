@@ -47,6 +47,11 @@ export const defaultFlags = {
   courierDelivery: false,
   /** WhatsApp order messages (R5 Part B): the opt-in and the server's template sends. */
   whatsappOrderMessages: false,
+  /**
+   * Vendor analytics (R6): the physical sections in seller analytics (sales, stock, areas,
+   * sources and links, returns, delivery, cart), tracking links and the share sheet's targets.
+   */
+  vendorAnalytics: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;

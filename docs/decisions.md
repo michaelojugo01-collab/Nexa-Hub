@@ -2,6 +2,95 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-21 — R6: vendor analytics and order source attribution (contract)
+
+Owner's brief (R6 "Vendor analytics"), plan approved 2026-12-21 with every recommended answer
+("Approved, and yes you may": Expo cloud Android simulator for the screenshots). Built dark
+behind **`vendorAnalytics`** (the app's camelCase key for the brief's `vendor_analytics`), off by
+default. **Not a second dashboard:** new sections, metrics and widgets in the F11 catalogue,
+range picker, compare toggle, charts and states. All endpoints are **proposed**.
+
+**Who sees it.** The server lists the physical sections (`physical_sales`, `stock`, `areas`,
+`sources_links`, `returns`, `delivery`, `cart`) only for stores with physical products, and
+the app drops flagged metrics while `vendorAnalytics` is off (F11's mechanism). The old
+`physical` section (R4's stock-outs) is retired; `stock_outs` became `px_stock_outs`.
+
+**Money definitions (owner approved).** Physical orders are dated by payment time (Lagos).
+- *Gross sales (physical)* `px_gross_sales` = what buyers paid, **items + delivery**: the F7
+  sale entries' gross (R5 records the total), so it equals Earnings to the kobo.
+- *Item sales* `px_item_sales` = items only. **AOV `px_aov` = item sales ÷ orders** (delivery
+  excluded). Delivery fees are their own metric, split into "kept by you" (own delivery) and
+  "paid to courier" (the open R5 question of who keeps the courier fee stands).
+- Net sales / net earnings / refunded: the F7 entries of physical orders (net = after the
+  fee; earnings = net minus refunds and reversals).
+- Estimated metrics (clicks, conversion per source, add-to-cart, cart and checkout
+  abandonment, the cart funnel, lost sales from stock-outs) carry the Estimated badge and are
+  never added to exact totals.
+
+**Link tags (owner approved).** `?ref=` stays the referral code (D3, R8). Shared links carry
+`utm_source` (whatsapp, instagram, tiktok, x, qr, copy_link, bio, other; `link` for tracking
+links), `utm_medium` (share, qr, tracking_link) and `utm_campaign` (store, product), plus
+`nxl=<6-character code>` for tracking links. No user, seller or buyer ids, phone numbers or
+names in any link (the store and product slugs are already public).
+
+**Share sheet (owner approved).** The OS share sheet can't tell which app was picked before
+sharing, so the sheet has its own targets, each with its tag: WhatsApp (opens WhatsApp with
+the tagged link), Instagram and TikTok (copy the tagged link for a bio or story; those apps
+take no link from another app), X (opens X's post page), Copy link (copy_link), QR (qr),
+More apps (OS sheet, other) and "Make a tracking link". Tagged links are the default.
+
+**Attribution rule (proposed, logged here).**
+1. A tagged link opening (web page or app) posts `POST /v1/links/clicks`; the server records
+   the time and returns a `clickId` (expires after 7 days).
+2. The app keeps the last `{clickId, tag, taggedAt}` in secure storage (survives a restart;
+   a newer tagged click replaces it) and sends `attribution {clickId, tag, taggedAt, entry}`
+   with cart adds, physical checkout and `POST /v1/orders`. `entry` = the in-app screen the
+   buyer came from (search, home, discover, store_page, product_page, other).
+3. The server decides at checkout: **the last tagged click within 7 days before the order**
+   wins (the server's click time; `taggedAt` is used only when no click could be posted, and
+   only if not in the future); otherwise **Direct / in-app**, split by `entry`. Orders from
+   before R6 are "Not tracked". The result (`OrderAttribution`) is stored on the order and
+   never changes. A click on a tracking link of another store does not count.
+4. The app never chooses a source; it only sends what it kept.
+
+**Proposed endpoints.** `POST /v1/links/clicks` (public); `GET/POST /v1/tracking-links`,
+`GET /v1/tracking-links/{id}`, `POST /v1/tracking-links/{id}/archive` (50 active links, names
+unique among active links; archived links keep working and counting);
+`GET /v1/analytics/restock`, `GET /v1/analytics/areas?state=`, `GET /v1/analytics/delivery`;
+`scope=physical` on `/v1/analytics/products` (rows gain `physical`: units, item sales, stock,
+days left, return rate, sell-through, variants) and `/v1/analytics/customers`; `funnel=cart` on
+`/v1/analytics/funnel`; `section` on `/v1/analytics/insights`; `/v1/analytics/sources` gains
+`attributed` rows; new dimensions `variant`, `delivery_method`, `courier`,
+`attributed_source`, `tracking_link`, `state`, `return_reason`, `buyer_type`; new unit
+`decimal`; `MetricValue.label` (the top product's name); `attribution` on `CartItemAdd`,
+`PhysicalCheckoutRequest`, `OrderCreate`; `SellerOrder.attribution`; events `add_to_cart`,
+`cart_viewed`.
+
+**Other definitions (defaults, not final).**
+- Repeat buyer = bought a physical order from this store before the period started; repeat
+  rate = repeat buyers ÷ buyers in the period.
+- Return rate = returns requested in the period ÷ orders delivered in the period.
+- Sell-through = units sold ÷ (stock at the period start + units added in the period), from
+  R4 stock movements. Days of stock left = stock ÷ average daily units over the last 28 days.
+- Delivery stages: accept = paid → accepted; dispatch = accepted → dispatched; deliver =
+  dispatched → delivered; median and slowest 10% (90th percentile). On time = delivered by
+  the end (Lagos) of the quoted ETA's last day (pickup excluded; R5 orders now keep `etaBy`).
+- Buyer areas: state and LGA of the delivery address only; pickup orders counted apart.
+- Lost sales (estimated) = days sold out in the period × the item's average daily units in
+  the 28 days before it sold out × its price.
+
+**Mock.** A new busy physical seller, **Kemi Threads** (Kemi, `0809 888 0000`), with about 12
+months of deterministic history generated straight into the same R5 order records, F6 orders,
+F7 entries and R4 stock movements (rebuilt from the seed, not saved), so her R5 seller orders
+and F7 Earnings show the same orders. Adaeze is unchanged: before "Add sample orders" she is
+the empty state (physical products, no physical orders). A consistency test recomputes every
+exact metric from the raw records for every range.
+
+**Out of scope.** A separate dashboard, a map or any new library, real rollups or a backend,
+a short-link domain, multi-touch or cross-device attribution, ad pixels, editing tracking
+links, automatic restocking, admin views of attribution, physical sections for digital-only
+sellers (their orders still get attribution stored).
+
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
 Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and

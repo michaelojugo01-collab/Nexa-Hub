@@ -365,6 +365,31 @@ export type AnalyticsInsightPage = Schemas['AnalyticsInsightPage'];
 export type AnalyticsDashboard = Schemas['AnalyticsDashboard'];
 export type AnalyticsDashboardUpdate = Schemas['AnalyticsDashboardUpdate'];
 export type AnalyticsExportRequest = Schemas['AnalyticsExportRequest'];
+// R6 vendor analytics and attribution (proposed)
+export type LinkTagSource = Schemas['LinkTagSource'];
+export type LinkTag = Schemas['LinkTag'];
+export type AttributionEntry = Schemas['AttributionEntry'];
+export type AttributionInput = Schemas['AttributionInput'];
+export type AttributedSource = Schemas['AttributedSource'];
+export type OrderAttribution = Schemas['OrderAttribution'];
+export type LinkClickRequest = Schemas['LinkClickRequest'];
+export type LinkClickResult = Schemas['LinkClickResult'];
+export type TrackingLinkStats = Schemas['TrackingLinkStats'];
+export type TrackingLink = Schemas['TrackingLink'];
+export type TrackingLinkCreate = Schemas['TrackingLinkCreate'];
+export type TrackingLinkPage = Schemas['TrackingLinkPage'];
+export type TrackingLinkDetail = Schemas['TrackingLinkDetail'];
+export type AttributedSourceRow = Schemas['AttributedSourceRow'];
+export type PhysicalVariantStats = Schemas['PhysicalVariantStats'];
+export type PhysicalProductStats = Schemas['PhysicalProductStats'];
+export type RestockItem = Schemas['RestockItem'];
+export type AnalyticsRestock = Schemas['AnalyticsRestock'];
+export type AreaRow = Schemas['AreaRow'];
+export type AnalyticsAreas = Schemas['AnalyticsAreas'];
+export type DeliveryStage = Schemas['DeliveryStage'];
+export type DeliveryGroupRow = Schemas['DeliveryGroupRow'];
+export type AnalyticsDelivery = Schemas['AnalyticsDelivery'];
+export type AnalyticsScope = 'all' | 'physical';
 /** The range every analytics read takes (custom needs from/to, Africa/Lagos dates). */
 export type AnalyticsRangeQuery = {
   range: AnalyticsRangeKey;
@@ -909,10 +934,12 @@ export function createApiClient(options: ApiClientOptions) {
         query: range,
         ...call,
       }),
-    getAnalyticsCustomers: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
-      request<AnalyticsCustomers>('GET', '/v1/analytics/customers', { query: range, ...call }),
+    getAnalyticsCustomers: (
+      range: AnalyticsRangeQuery & { scope?: AnalyticsScope },
+      call: CallOptions = {},
+    ) => request<AnalyticsCustomers>('GET', '/v1/analytics/customers', { query: range, ...call }),
     getAnalyticsFunnel: (
-      range: AnalyticsRangeQuery & { productId?: string },
+      range: AnalyticsRangeQuery & { productId?: string; funnel?: 'buy' | 'cart' },
       call: CallOptions = {},
     ) => request<AnalyticsFunnel>('GET', '/v1/analytics/funnel', { query: range, ...call }),
     getAnalyticsSources: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
@@ -921,8 +948,40 @@ export function createApiClient(options: ApiClientOptions) {
       range: AnalyticsRangeQuery & { metric?: 'orders' | 'gross_sales' },
       call: CallOptions = {},
     ) => request<AnalyticsHeatmap>('GET', '/v1/analytics/heatmap', { query: range, ...call }),
-    listAnalyticsInsights: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+    listAnalyticsInsights: (
+      range: AnalyticsRangeQuery & { section?: AnalyticsSection },
+      call: CallOptions = {},
+    ) =>
       request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
+    // R6 vendor analytics and attribution (proposed)
+    /** Public (use `publicApi`): a tagged link opened; the clickId goes with the cart/order. */
+    recordLinkClick: (body: LinkClickRequest) =>
+      request<LinkClickResult>('POST', '/v1/links/clicks', { body }),
+    getAnalyticsRestock: (call: CallOptions = {}) =>
+      request<AnalyticsRestock>('GET', '/v1/analytics/restock', call),
+    getAnalyticsAreas: (
+      query: Omit<AnalyticsRangeQuery, 'compare'> & { state?: string },
+      call: CallOptions = {},
+    ) => request<AnalyticsAreas>('GET', '/v1/analytics/areas', { query, ...call }),
+    getAnalyticsDelivery: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+      request<AnalyticsDelivery>('GET', '/v1/analytics/delivery', { query: range, ...call }),
+    listTrackingLinks: (
+      query: Omit<AnalyticsRangeQuery, 'compare'> & { archived?: boolean; cursor?: string },
+      call: CallOptions = {},
+    ) => request<TrackingLinkPage>('GET', '/v1/tracking-links', { query, ...call }),
+    createTrackingLink: (body: TrackingLinkCreate) =>
+      request<TrackingLink>('POST', '/v1/tracking-links', { body }),
+    getTrackingLink: (
+      id: string,
+      range: Omit<AnalyticsRangeQuery, 'compare'>,
+      call: CallOptions = {},
+    ) =>
+      request<TrackingLinkDetail>('GET', `/v1/tracking-links/${encodeURIComponent(id)}`, {
+        query: range,
+        ...call,
+      }),
+    archiveTrackingLink: (id: string) =>
+      request<TrackingLink>('POST', `/v1/tracking-links/${encodeURIComponent(id)}/archive`),
     dismissAnalyticsInsight: (id: string) =>
       request<void>('POST', `/v1/analytics/insights/${encodeURIComponent(id)}/dismiss`),
     getAnalyticsDashboard: () => request<AnalyticsDashboard>('GET', '/v1/analytics/dashboard'),
