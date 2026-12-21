@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { Badge, Button, Card, Screen, Sheet, Text } from '@/components';
+import { InlineNotice } from '@/features/auth/InlineNotice';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { dateTime } from '@/features/checkout/order-ui';
@@ -31,6 +32,8 @@ export function PhysicalOrderView({ order }: { order: Order }) {
   const stage = STAGE[info.stage];
   const confirm = useConfirmReceived(order.id);
   const [asking, setAsking] = useState(false);
+  // The sheet covers toasts, so a refusal is shown inside it.
+  const [confirmError, setConfirmError] = useState<string | null>(null);
   const f = info.fulfilment;
   const storeSlug = order.item?.store.slug ?? '';
 
@@ -38,7 +41,10 @@ export function PhysicalOrderView({ order }: { order: Order }) {
     <Button
       label={words.received}
       fullWidth
-      onPress={() => setAsking(true)}
+      onPress={() => {
+        setConfirmError(null);
+        setAsking(true);
+      }}
       testID="physical-order-received"
     />
   ) : info.can.pay ? (
@@ -155,6 +161,13 @@ export function PhysicalOrderView({ order }: { order: Order }) {
         testID="physical-order-confirm">
         <View className="gap-4">
           <Text className="text-body text-text">{words.receivedConfirmBody}</Text>
+          {confirmError ? (
+            <InlineNotice
+              tone="error"
+              message={confirmError}
+              testID="physical-order-confirm-error"
+            />
+          ) : null}
           <Button
             label={words.receivedConfirmYes}
             fullWidth
@@ -166,7 +179,10 @@ export function PhysicalOrderView({ order }: { order: Order }) {
                   haptics.success();
                   toast.show(words.receivedDone, 'success');
                 },
-                onError: (e) => toast.show(errorMessage(e), 'error'),
+                onError: (e) => {
+                  haptics.error();
+                  setConfirmError(errorMessage(e));
+                },
               })
             }
             testID="physical-order-confirm-yes"

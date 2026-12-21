@@ -22,6 +22,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
+import { InlineNotice } from '@/features/auth/InlineNotice';
 import { dateTime } from '@/features/checkout/order-ui';
 import { newIdempotencyKey } from '@/features/checkout/keys';
 import { Timeline } from '@/features/disputes/Timeline';
@@ -101,6 +102,13 @@ function SaleView({ sale }: { sale: SellerOrder }) {
   const action = useSaleAction(sale.id);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [fields, setFields] = useState<Fields>({});
+  // A sheet covers the toasts, so a refusal while a sheet is open is shown inside it.
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const open = (k: SheetKind) => {
+    setSheetError(null);
+    setFields({});
+    setSheet(k);
+  };
   // One key per accept or dispatch attempt (a retry after a network error reuses it).
   const keys = useRef<Record<string, string>>({});
   const keyFor = (k: string) => (keys.current[k] ??= newIdempotencyKey(`sale-${k}`));
@@ -113,6 +121,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
       onSuccess: () => {
         setSheet(null);
         setFields({});
+        setSheetError(null);
         delete keys.current[a.type];
         haptics.success();
         toast.show(done, 'success');
@@ -124,7 +133,8 @@ function SaleView({ sale }: { sale: SellerOrder }) {
         setFields(fieldErrors);
         if (!Object.keys(fieldErrors).length) {
           haptics.error();
-          toast.show(errorMessage(e), 'error');
+          if (sheet) setSheetError(errorMessage(e));
+          else toast.show(errorMessage(e), 'error');
         }
       },
     });
@@ -146,19 +156,19 @@ function SaleView({ sale }: { sale: SellerOrder }) {
       testID="sale-pack"
     />
   ) : can.dispatch.length > 0 ? (
-    <Button label={words.send} fullWidth onPress={() => setSheet('send')} testID="sale-send" />
+    <Button label={words.send} fullWidth onPress={() => open('send')} testID="sale-send" />
   ) : can.confirmPickup ? (
     <Button
       label={words.enterCode}
       fullWidth
-      onPress={() => setSheet('pickup')}
+      onPress={() => open('pickup')}
       testID="sale-enter-code"
     />
   ) : can.markDelivered ? (
     <Button
       label={words.markDelivered}
       fullWidth
-      onPress={() => setSheet('delivered')}
+      onPress={() => open('delivered')}
       testID="sale-delivered"
     />
   ) : undefined;
@@ -183,7 +193,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
             <Button
               label={words.decline}
               variant="ghost"
-              onPress={() => setSheet('decline')}
+              onPress={() => open('decline')}
               testID="sale-decline"
             />
           ) : null}
@@ -191,7 +201,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
             <Button
               label={words.addUpdate}
               variant="secondary"
-              onPress={() => setSheet('update')}
+              onPress={() => open('update')}
               testID="sale-add-update"
             />
           ) : null}
@@ -297,6 +307,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
       </View>
 
       <DeclineSheet
+        error={sheetError}
         visible={sheet === 'decline'}
         busy={action.isPending}
         onClose={() => setSheet(null)}
@@ -305,14 +316,12 @@ function SaleView({ sale }: { sale: SellerOrder }) {
         }
       />
       <SendSheet
+        error={sheetError}
         visible={sheet === 'send'}
         methods={can.dispatch}
         busy={action.isPending}
         fields={fields}
-        onClose={() => {
-          setSheet(null);
-          setFields({});
-        }}
+        onClose={() => setSheet(null)}
         onSend={(body) =>
           act(
             { type: 'dispatch', body, key: keyFor('dispatch') },
@@ -321,6 +330,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
         }
       />
       <UpdateSheet
+        error={sheetError}
         visible={sheet === 'update'}
         busy={action.isPending}
         onClose={() => setSheet(null)}
@@ -335,6 +345,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
         testID="sale-delivered-sheet">
         <View className="gap-4">
           <Text className="text-body text-text">{words.deliveredBody}</Text>
+          <SheetError message={sheetError} />
           <Button
             label={words.deliveredYes}
             fullWidth
@@ -352,6 +363,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
         </View>
       </Sheet>
       <PickupSheet
+        error={sheetError}
         visible={sheet === 'pickup'}
         busy={action.isPending}
         onClose={() => setSheet(null)}
@@ -359,6 +371,10 @@ function SaleView({ sale }: { sale: SellerOrder }) {
       />
     </Screen>
   );
+}
+
+function SheetError({ message }: { message: string | null }) {
+  return message ? <InlineNotice tone="error" message={message} testID="sale-sheet-error" /> : null;
 }
 
 function Section({
@@ -390,11 +406,13 @@ function Row({ label, children, testID }: { label: string; children: ReactNode; 
 }
 
 function DeclineSheet({
+  error,
   visible,
   busy,
   onClose,
   onDecline,
 }: {
+  error: string | null;
   visible: boolean;
   busy: boolean;
   onClose: () => void;
@@ -426,6 +444,7 @@ function DeclineSheet({
           maxLength={300}
           testID="sale-decline-note"
         />
+        <SheetError message={error} />
         <Button
           label={words.declineYes}
           variant="destructive"
@@ -448,6 +467,7 @@ function DeclineSheet({
 }
 
 function SendSheet({
+  error,
   visible,
   methods,
   busy,
@@ -455,6 +475,7 @@ function SendSheet({
   onClose,
   onSend,
 }: {
+  error: string | null;
   visible: boolean;
   methods: SellerOrder['can']['dispatch'];
   busy: boolean;
@@ -508,6 +529,7 @@ function SendSheet({
             />
           </>
         ) : null}
+        <SheetError message={error} />
         <Button
           label={method === 'pickup' ? words.pickupYes : words.sendYes}
           fullWidth
@@ -528,11 +550,13 @@ function SendSheet({
 }
 
 function UpdateSheet({
+  error,
   visible,
   busy,
   onClose,
   onAdd,
 }: {
+  error: string | null;
   visible: boolean;
   busy: boolean;
   onClose: () => void;
@@ -559,6 +583,7 @@ function UpdateSheet({
           maxLength={200}
           testID="sale-update-note"
         />
+        <SheetError message={error} />
         <Button
           label={words.updateYes}
           fullWidth
@@ -573,11 +598,13 @@ function UpdateSheet({
 }
 
 function PickupSheet({
+  error,
   visible,
   busy,
   onClose,
   onConfirm,
 }: {
+  error: string | null;
   visible: boolean;
   busy: boolean;
   onClose: () => void;
@@ -594,6 +621,7 @@ function PickupSheet({
           value={code}
           onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
           maxLength={6}
+          error={error ?? undefined}
           testID="sale-pickup-code"
         />
         <Button

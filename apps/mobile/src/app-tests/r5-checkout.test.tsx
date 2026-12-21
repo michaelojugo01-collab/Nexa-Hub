@@ -1,10 +1,12 @@
 import { router as appRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
+import type { Cart } from '@nexa/api-contract';
 import { seedPhysicalOrders } from '@nexa/mocks';
 
 import { api, mockOrders, mockPhysicalOrders, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
+import { queryKeys } from '@/lib/api/query-keys';
 import { useFlagOverrides } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { resetAppState, signInAs } from '@/test/session-helpers';
@@ -115,6 +117,11 @@ describe('physical checkout (R5)', () => {
     expect(await screen.findByTestId('physical-order-stage', {}, T)).toHaveTextContent(/Waiting/i);
     const cart = await api.getCart();
     expect(cart.lines).toHaveLength(0);
+    // The app asks again too: its cached cart (the Home bag) is empty, not the old lines.
+    await waitFor(
+      () => expect(queryClient.getQueryData<Cart>(queryKeys.cart)?.lines).toHaveLength(0),
+      T,
+    );
   });
 
   it('a delivered order: the buyer confirms they got it and the money is released', async () => {

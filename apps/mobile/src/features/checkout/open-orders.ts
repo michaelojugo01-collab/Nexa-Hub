@@ -74,6 +74,10 @@ export function refreshAfterPaid(order: Order) {
   if (order.type === 'subscription') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberships });
   }
+  // R5: the server empties the cart once the order is paid; ask for it again.
+  if (order.type === 'physical') {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+  }
 }
 
 /**

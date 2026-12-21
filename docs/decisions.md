@@ -81,6 +81,26 @@ dispatched/delivered → disputed → confirmed or refunded (Nexa decides).
 - Part A gives `COURIER_BOOKING_FAILED` for a courier dispatch; return, WhatsApp and admin
   endpoints come with Part B.
 
+**App (steps 3–5, Part A).** Defaults, not final:
+
+- Product page with the flag on: "Add to cart" in the content, "Buy now" in the thumb zone
+  (adds, or reuses the line, then checkout). A product the server says can't be bought shows
+  its `purchase.reason`. A cart from another store opens "Start a new cart?" (replace).
+- Checkout is two steps (`StepProgress`): delivery (saved addresses or a new one, the server's
+  quotes; an unavailable option stays visible with the server's reason), then pay with the
+  hold countdown ("Items held for you: m:ss", from the server's `holdExpiresAt`). When it runs
+  out the screen says nothing was charged and offers the cart. Paying is F6 (`payAndOpenCheckout`,
+  the status screen); a paid physical order counts as ready (it is never `fulfilled`), and the
+  app asks for the cart again.
+- The buyer's tracker and the seller's order show the server's `stage` with words and an icon
+  (`physical-checkout/stage.ts`); every action button comes from `can`.
+- Seller: Store tab → Orders (`/seller/orders`, tabs with the server's counts) →
+  the order (`/seller/orders/[id]`). Accept and dispatch send one idempotency key per attempt.
+  Sheets show the server's refusal inside the sheet (a sheet covers the toasts).
+- Earnings rows and the sale detail show the server's `releaseLabel` for held sales.
+- Copy for all of this is proposed (`features/cart/copy.ts`, `physical-checkout/copy.ts`,
+  `physical-sales/copy.ts`) for the owner to change.
+
 **Couriers.** No real courier API in R5. Candidates for the adapter behind the server:
 Shipbubble, Terminal Africa, Kwikpik (Kwik is out). Part B builds a mock provider only.
 

@@ -73,7 +73,12 @@ strike) built dark** behind `physicalProducts` (`docs/decisions.md` 2026-12-20 a
 screenshots `docs/screenshots/r4/`, listing time `docs/r4-listing-timing.md`); **awaiting the
 owner's review**; owed: timing on a real mid-range Android. **R3 (Parts A and B) and R4
 merged to the default branch on the owner's word (2026-12-21)**, still dark behind their flags;
-the money review of R3 Part A and the open R3/R4 questions in `docs/decisions.md` stand. R5 (orders, WhatsApp, delivery) gets its own `physicalOrders` flag.
+the money review of R3 Part A and the open R3/R4 questions in `docs/decisions.md` stand. **R5 Part A (physical orders: cart, checkout with delivery quotes and a 15-minute hold,
+F6 pay, tracker, "I've received it", seller inbox and actions, money held until the buyer
+confirms) built dark** behind `physicalOrders` (`courierDelivery` and `whatsappOrderMessages`
+for Part B); `docs/decisions.md` 2026-12-21 (R5), screenshots `docs/screenshots/r5/`.
+**Awaiting the owner's review (money review)**; Part B (courier adapter, tracking events,
+returns, disputes, WhatsApp, admin, physical trust sheet) waits for it.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

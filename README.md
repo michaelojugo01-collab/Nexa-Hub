@@ -206,6 +206,19 @@ left), and "Report this listing" under the store card; search "adire" → Filter
 Feature flags): a Counterfeit report → Remove and strike; the seller's page shows Strikes.
 Screenshots: `docs/screenshots/r4/`; listing time: `docs/r4-listing-timing.md`.
 
+**Physical orders (R5 Part A) with mocks:** off by default. Dev settings → Physical orders
+(R5) → **Flag: physicalOrders** (with Flag: Physical items). As **Chidi** (`0805 555 0000`):
+`/product/adaezeprints/ankara-tote-bag` → Add to cart or Buy now → the bag (Home or product)
+→ Check out → add an address (a Rivers address shows Lagos delivery as Not available) →
+Continue → "Items held for you" → Pay (mock card success) → Order placed → Track your order.
+Dev settings → **Add sample orders** makes one order per stage (Chidi buys from Adaeze);
+`/orders/ord_px_delivered` → I've received it. Dev settings → **Expire hold** on an unpaid
+order shows the hold-ended screen. As **Adaeze** (`0803 123 4567`): Store → Orders → To accept
+→ Accept → Mark as packed → Send it (your rider, or pickup) → add updates → Mark as delivered;
+a pickup order takes the buyer's 6-digit code. Earnings shows held sales with the release line;
+Earnings → Advance time moves the accept window and auto-confirm. Screenshots:
+`docs/screenshots/r5/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller

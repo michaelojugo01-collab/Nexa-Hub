@@ -20,6 +20,7 @@ export function PhysicalOrderDevTools() {
     queryKey: ['dev', 'physical-orders'],
     queryFn: () => mockPhysicalOrders!.devOrders(),
     enabled: !!mockPhysicalOrders,
+    staleTime: 0,
   });
   if (!mockPhysicalOrders || !mockOrders || !mockServer) return null;
 
