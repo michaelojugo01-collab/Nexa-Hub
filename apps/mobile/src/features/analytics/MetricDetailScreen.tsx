@@ -94,6 +94,7 @@ export function MetricInfoSheet({
         <Badge
           label={KIND_LABEL[def.kind]}
           variant={def.kind === 'estimated' ? 'warning' : 'neutral'}
+          className="self-start"
         />
         <Text className="text-base text-text">{def.description}</Text>
         {isEstimated(def) ? (
@@ -180,7 +181,9 @@ export function MetricDetailScreen() {
       <ScrollView contentContainerClassName="gap-4 px-5 pt-4 pb-10">
         <View className="gap-1" testID="metric-value">
           <View className="flex-row items-center gap-2">
-            <Text className="text-sm text-text-muted">{summary.data?.range.label ?? ''}</Text>
+            <Text className="text-sm text-text-muted">
+              {stockNow ? 'Right now' : (summary.data?.range.label ?? '')}
+            </Text>
             {isEstimated(def) ? (
               <>
                 <GuideTarget name="analytics-estimated">
@@ -220,7 +223,7 @@ export function MetricDetailScreen() {
               ) : null}
             </>
           ) : summary.isPending ? (
-            <Skeleton className="h-9 w-40" />
+            <Skeleton className="h-10 w-40" />
           ) : summary.data?.errors[0] ? (
             <Text className="text-sm text-error">{summary.data.errors[0].message}</Text>
           ) : null}

@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
+import { lightColors } from '@nexa/ui';
 import { router } from 'expo-router';
 import { Linking, Platform, Pressable, Share, View } from 'react-native';
 import { shareTag, tagLink, type LinkTagSource } from '@nexa/api-contract';
@@ -190,7 +191,7 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
                 accessibilityLabel={`Share on ${t.label}`}
                 testID={`share-target-${t.source}`}
                 className="min-h-12 w-1/4 items-center gap-1 rounded-md py-2 active:bg-surface-muted">
-                <View className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-muted">
+                <View className="h-12 w-12 items-center justify-center rounded-full border border-border bg-surface-muted">
                   <Ionicons name={t.icon} size={20} color={colors.text} accessible={false} />
                 </View>
                 <Text className="text-xs text-text" numberOfLines={1}>
@@ -236,8 +237,9 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
                   : `${plainUrl}?src=qr`
               }
               size={QR_SIZE}
-              color={colors.text}
-              backgroundColor={colors.surface}
+              // Dark on light in both themes: many scanners can't read an inverted code.
+              color={lightColors.text}
+              backgroundColor={lightColors.surface}
               quietZone={12}
               ecl="M"
               getRef={(ref: SvgRef | null) => {

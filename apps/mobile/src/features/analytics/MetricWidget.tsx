@@ -63,7 +63,7 @@ export function MetricWidget({
           <Badge label="Estimated" className="self-start" testID={`${testID}-estimated`} />
         ) : null}
         {loading && !value ? (
-          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-8 w-24" />
         ) : error ? (
           <Text className="text-xs text-error" testID={`${testID}-error`}>
             {error.message}
@@ -167,7 +167,7 @@ export function WidgetSkeleton({ testID }: { testID?: string }) {
   return (
     <View className="h-40 gap-2 rounded-lg border border-border bg-surface p-3" testID={testID}>
       <Skeleton className="h-3 w-20" />
-      <Skeleton className="h-7 w-24" />
+      <Skeleton className="h-8 w-24" />
       <Skeleton className="h-3 w-28" />
     </View>
   );

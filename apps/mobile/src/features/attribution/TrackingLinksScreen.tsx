@@ -87,6 +87,7 @@ function LinkRow({ link, hidden }: { link: TrackingLink; hidden: boolean }) {
           label={copy.archivedOn(longDate(link.archivedAt))}
           variant="neutral"
           icon="archive-outline"
+          className="self-start"
         />
       ) : null}
     </Pressable>
@@ -127,7 +128,7 @@ export function TrackingLinksScreen() {
       {on ? (
         <>
           <Text className="px-5 text-body text-text-muted">{copy.intro}</Text>
-          <RangeBar testID="tracking-links-range" />
+          <RangeBar comparable={false} testID="tracking-links-range" />
           <View className="px-5">
             <SegmentedControl
               options={[

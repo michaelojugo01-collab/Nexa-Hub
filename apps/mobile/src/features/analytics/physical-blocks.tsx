@@ -60,7 +60,7 @@ function RestockRow({ item }: { item: RestockItem }) {
         router.push({ pathname: '/seller/inventory/[id]', params: { id: item.productId } })
       }
       accessibilityRole="button"
-      accessibilityLabel={`${name}: ${item.label}. ${item.stock} in stock`}
+      accessibilityLabel={`${name}: ${item.label}`}
       accessibilityHint="Opens its stock"
       testID={`restock-${item.variantId ?? item.productId}`}
       className="min-h-12 flex-row items-center gap-3 border-b border-border py-3 active:opacity-80">
@@ -79,7 +79,6 @@ function RestockRow({ item }: { item: RestockItem }) {
           className="self-start"
         />
       </View>
-      <Text className="text-body-sm text-text-muted">{formatValue(item.stock, 'count')} left</Text>
       <Ionicons name="chevron-forward" size={18} color={colors.textMuted} accessible={false} />
     </Pressable>
   );
@@ -405,7 +404,7 @@ function DeliveryDetails({ data }: { data: AnalyticsDelivery }) {
   return (
     <>
       {data.tips.length ? (
-        <Block title="Tips for faster delivery" testID="delivery-tips">
+        <Block title="Delivery tips" testID="delivery-tips">
           {data.tips.map((t) => (
             <View
               key={t.id}

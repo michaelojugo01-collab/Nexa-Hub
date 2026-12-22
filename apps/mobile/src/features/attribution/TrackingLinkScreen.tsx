@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { lightColors } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Share, View } from 'react-native';
@@ -117,7 +118,7 @@ export function TrackingLinkScreen() {
         ) : undefined
       }>
       {header}
-      <RangeBar testID="tracking-link-range" />
+      <RangeBar comparable={false} testID="tracking-link-range" />
       {query.isPending ? (
         <View className="gap-3 px-5 pt-4" testID="tracking-link-loading">
           <Skeleton className="h-14 w-full" />
@@ -137,9 +138,12 @@ export function TrackingLinkScreen() {
             <Text className="text-body-sm text-text-muted">
               {link.target.kind === 'store' ? copy.forStore : link.target.title}
             </Text>
+            <Text className="text-body-sm text-text" selectable testID="tracking-link-url">
+              {link.url}
+            </Text>
             <CopyButton
               value={link.url}
-              variant="inline"
+              label={words.copy}
               accessibilityLabel={words.copy}
               onCopied={() => toast.show(words.copied, 'success')}
               testID="tracking-link-copy"
@@ -195,8 +199,9 @@ export function TrackingLinkScreen() {
               <QRCode
                 value={link.qrUrl}
                 size={QR_SIZE}
-                color={colors.text}
-                backgroundColor={colors.surface}
+                // Dark on light in both themes: many scanners can't read an inverted code.
+                color={lightColors.text}
+                backgroundColor={lightColors.surface}
                 quietZone={12}
                 ecl="M"
               />

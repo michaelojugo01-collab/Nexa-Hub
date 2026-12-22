@@ -181,7 +181,7 @@ function SectionMetrics({ defs, hidden }: { defs: MetricDef[]; hidden: boolean }
   return (
     <View className="flex-row flex-wrap gap-2 px-5 pt-4" testID="section-metrics">
       {defs.map((def) => (
-        <View key={def.key} className="flex-1 basis-40">
+        <View key={def.key} className="flex-1 basis-1/3">
           <MetricWidget
             def={def}
             value={values.get(def.key)}

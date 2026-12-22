@@ -103,7 +103,7 @@ describe('tracking links (R6)', () => {
     await fireEvent.changeText(await find('tracking-link-name'), 'Market flyer');
     await fireEvent.press(screen.getByTestId('tracking-link-submit'));
     expect(await find('tracking-link-qr')).toBeOnTheScreen();
-    expect(screen.getByTestId('tracking-link-copy')).toHaveTextContent(/nxl=/);
+    expect(screen.getByTestId('tracking-link-url')).toHaveTextContent(/nxl=/);
     const created = (await api.listTrackingLinks({ range: '30d' })).data.find(
       (l) => l.name === 'Market flyer',
     );
