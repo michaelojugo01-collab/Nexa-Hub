@@ -18,7 +18,7 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 | ----- | ------------------------------------------------------- | --------------------------------------- |
 | 0     | Baseline (`baseline.md`, screenshots)                   | Done, 2026-12-22                        |
 | 1     | Audit (`audit-report.md`)                               | Done, 2026-12-22: waiting for the owner |
-| 2     | Fix P0 and P1, with regression tests                    | Not started: needs approval             |
+| 2     | Fix P0 and P1, with regression tests                    | In progress, approved 2026-12-22        |
 | 3     | Approved clean-up and merges                            | Not started: needs approval             |
 | 4     | UI/UX pass, navigation, copy, flows timed again         | Not started: needs approval             |
 | 5     | Approved additions                                      | Not started: needs approval             |
@@ -30,8 +30,30 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 - Admin: production build against `pnpm mock:server`. Web: `next build` and `next start`.
 - Full mobile tests take about 25 minutes here: run `npx jest --shard=n/8 --maxWorkers=2`.
 
+## Approved by the owner (2026-12-22)
+
+"Approved, go with all your recommendations and start Stage 2": the plan, the removal list (Stage 3), and additions
+1 (crash screen), 2 (offline rule), 3 (maintenance and forced update), 4 (crash reporting hooks) and 8 (CI).
+
+- **Payment keys (M-02):** an idempotency key is required on every action that moves money or stock.
+- **"Module is off" (C-02):** one answer, 404 `FEATURE_OFF`.
+- **Tap targets:** the first-purchase trust sheet stays. Two taps to pay after the first purchase; report form open in 3.
+- **Navigation:** one Rankings page and the grouped Store tab (audit section 7), in Stages 3 and 4.
+- **Proposed endpoints:** taken as the backend's starting contract.
+
+## Stage 2 list
+
+- [ ] B-01, B-02 offline screens and taps
+- [ ] S-01, S-02, S-03 app lock
+- [ ] S-04 what stays after signing out
+- [ ] M-01 one payment key per attempt
+- [ ] B-03, B-04 screens stuck when a module is off, or for guests
+- [ ] B-05, B-06 links and reserved names
+- [ ] B-07 crash screen and "page not found"
+- [ ] S-05 update safety
+- [ ] M-02 idempotency keys in the contract, mock and app
+
 ## Waiting for the owner
 
-- **Approval of `audit-report.md`:** the plan, the removal list, the additions and the 6 new decisions.
-  Nothing in Stages 2 to 6 starts before that. After approval: Stage 2, starting with B-01 and B-02 (offline).
-- An Android emulator or phone (cold start, install size, scrolling, Android text rendering).
+- **Support contact:** an email address, a WhatsApp number, or both, to replace "coming soon" (Stage 4).
+- An Android emulator or phone (cold start, install size, scrolling, restart mid-flow, the lock over open sheets).
