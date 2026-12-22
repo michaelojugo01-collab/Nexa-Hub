@@ -102,6 +102,18 @@ export adds physical columns (estimated ones say so) while the flag is on.
 R5 records, F7 entries and stored attribution for today, yesterday, 7d, 30d, 90d, 12m, all and
 two custom ranges, checks revenue by source adds up to gross, and checks a live order.
 
+**App and web tags (step 4).** The app keeps the last tagged link (utm_* / `nxl`) in secure
+storage (`features/attribution/attribution-store.ts`, survives a restart; a newer tag replaces
+it), posts its click once with the public site path (`/store/x` → `/x`), and sends
+`attribution` (click id, tag, time, entry screen) with cart adds, physical checkout and
+POST /v1/orders. The public pages post the click themselves (platform `web`, only on tagged
+store and product pages) and "Open in app" carries the tag and the web's click id (`nxc`), so
+the app keeps it without counting the click twice. The web has no flag logic (the server
+decides); with `vendorAnalytics` off the app ignores tags. The share sheet tags every target
+(WhatsApp, Instagram, TikTok, X, copy, QR, Share link) and shows "Make a tracking link" only to
+the store's owner. Tracking links: `/seller/links` (list, Archived tab, create sheet) and
+`/seller/links/[id]` (copy, QR, server's numbers and chart summary, archive).
+
 **Out of scope.** A separate dashboard, a map or any new library, real rollups or a backend,
 a short-link domain, multi-touch or cross-device attribution, ad pixels, editing tracking
 links, automatic restocking, admin views of attribution, physical sections for digital-only

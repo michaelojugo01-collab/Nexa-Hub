@@ -40,7 +40,7 @@ let send: Sender = (event, props) => {
 const pending: TrackedEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-function anonymousId() {
+export function anonymousId() {
   try {
     const saved = window.localStorage.getItem('nexa.anon');
     if (saved) return saved;

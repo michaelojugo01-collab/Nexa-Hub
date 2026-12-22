@@ -22,6 +22,7 @@ const KEYS = {
   firstSaleSeen: 'nexa.earnings.firstSaleSeen',
   pushDeviceId: 'nexa.notifications.deviceId',
   pushAsk: 'nexa.notifications.ask',
+  linkTag: 'nexa.attribution.lastTag',
 } as const;
 
 export type LockMode = 'off' | 'biometric' | 'pin';
@@ -129,6 +130,16 @@ export const secureStorage = {
     );
   },
   /** When we last showed our own "turn on notifications" card (per install, JSON). */
+  /** R6: the last tagged link click (clickId, tag, time). Survives restarts, not sign-out. */
+  async getLinkTag() {
+    return get(KEYS.linkTag);
+  },
+  async setLinkTag(json: string | null) {
+    await (json ? keychain.set(KEYS.linkTag, json) : keychain.remove(KEYS.linkTag)).catch(
+      () => undefined,
+    );
+  },
+
   async getPushAsk() {
     return get(KEYS.pushAsk);
   },

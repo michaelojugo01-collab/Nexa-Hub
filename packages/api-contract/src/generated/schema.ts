@@ -7138,6 +7138,8 @@ export interface components {
       link: components['schemas']['TrackingLink'];
       /** @description Orders per bucket (exact), chosen by the server. */
       series: components['schemas']['SeriesPoint'][];
+      /** @description What the chart shows, in words (for screen readers and the table). */
+      summary: string;
     };
     /** @description R6. Orders, units and revenue from order attribution (exact); clicks and conversion estimated. */
     AttributedSourceRow: {

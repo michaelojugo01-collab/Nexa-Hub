@@ -33,6 +33,7 @@ import { useAppFonts } from '@/theme/use-app-fonts';
 import { config } from '@/lib/config';
 import { exposeWebNavigation } from '@/mocks/web-navigate';
 import { startEventQueue } from '@/lib/events/queue';
+import { hydrateAttribution } from '@/features/attribution/attribution-store';
 
 wireQueryManagers();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -52,6 +53,8 @@ export default function RootLayout() {
 
   // F11: behaviour events go out in batches (and wait on the phone while offline).
   useEffect(() => startEventQueue(), []);
+  // R6: the last tagged link click, kept across restarts.
+  useEffect(() => void hydrateAttribution(), []);
   useEffect(() => exposeWebNavigation(), []);
 
   useEffect(() => {

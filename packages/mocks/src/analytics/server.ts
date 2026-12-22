@@ -352,7 +352,12 @@ export class MockAnalyticsServer {
         label: bucketLabel(b.start, bucket),
         value: orders.filter((o) => o.paidAt! >= b.start && o.paidAt! < b.end).length,
       }));
-    return ok({ range: r.range, link: await this.linkView(link, r.window), series });
+    const total = series.reduce((a, p) => a + p.value, 0);
+    const best = series.reduce((a, p) => (p.value > a.value ? p : a), series[0]!);
+    const summary = total
+      ? `${total} ${total === 1 ? 'order' : 'orders'} from this link, ${r.range.label.toLowerCase()}, by ${bucket}: most on ${best.label}.`
+      : `No orders from this link, ${r.range.label.toLowerCase()}.`;
+    return ok({ range: r.range, link: await this.linkView(link, r.window), series, summary });
   }
 
   async createTrackingLink(authorization: string | undefined, body: Record<string, unknown>) {

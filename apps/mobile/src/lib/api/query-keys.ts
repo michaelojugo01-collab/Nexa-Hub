@@ -43,6 +43,15 @@ export const queryKeys = {
   analyticsCustomers: (range: AnalyticsRangeQuery) => ['analytics', 'customers', range] as const,
   analyticsInsights: (range: AnalyticsRangeQuery) => ['analytics', 'insights', range] as const,
   analyticsDashboard: ['analytics', 'dashboard'] as const,
+  /** R6 (proposed): tracking links refresh with the rest of analytics. */
+  trackingLinks: (archived: boolean, range: AnalyticsRangeQuery) =>
+    ['analytics', 'tracking-links', archived, range] as const,
+  trackingLink: (id: string, range: AnalyticsRangeQuery) =>
+    ['analytics', 'tracking-link', id, range] as const,
+  analyticsRestock: ['analytics', 'restock'] as const,
+  analyticsAreas: (range: AnalyticsRangeQuery, state: string | null) =>
+    ['analytics', 'areas', range, state] as const,
+  analyticsDelivery: (range: AnalyticsRangeQuery) => ['analytics', 'delivery', range] as const,
   analyticsProducts: (query: Omit<AnalyticsProductsQuery, 'cursor' | 'limit'>) =>
     ['analytics', 'products', query] as const,
   analyticsProduct: (id: string, range: AnalyticsRangeQuery) =>
