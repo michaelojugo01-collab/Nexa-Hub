@@ -1,5 +1,7 @@
 import { MockAdminServer } from './admin/server';
+import { kemiHistory } from './fixtures/kemi';
 import { MockAnalyticsServer } from './analytics/server';
+import { MockAttributionServer } from './attribution/server';
 import { MockAuthServer } from './auth/server';
 import { MockChatServer } from './chat/server';
 import { MockComplianceServer } from './compliance/server';
@@ -137,6 +139,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     earnings,
     orders,
     persistence: persist('nexa-mock-analytics-v1.json'),
+    flagOn: (flag) => flagOn(flag),
   });
   search.attachSales({ orders, earnings });
   const compliance = new MockComplianceServer({
@@ -295,6 +298,20 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     });
   }
   admin.setEarnerGrowth({ leaderboards, challenges, airdrops });
+
+  // R6: link clicks, tracking links and the attribution rule (stored on orders at creation).
+  const attribution = new MockAttributionServer({
+    auth,
+    stores,
+    products,
+    persistence: persist('nexa-mock-attribution-v1.json'),
+    now: () => earnings.now(),
+    flagOn,
+  });
+  orders.setAttribution((input, storeSlug) => attribution.decide(input, storeSlug, earnings.now()));
+  attribution.setHistory(() => kemiHistory(earnings.now()));
+  analytics.setAttribution(attribution);
+  analytics.setPhysicalOrders((slug) => physicalOrders.analyticsRecords(slug));
   // R11 reviews and badges (proposed): cached aggregates, the nightly badge job, admin queues.
   const reviews = new MockReviewServer({
     auth,
@@ -370,6 +387,8 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     auth,
     /** R4: inventory, reservations and restock alerts (also reachable as `products.physical`). */
     physical,
+    /** R6: clicks, tracking links and the attribution rule (also `analytics.attribution`). */
+    attribution,
     /** A fetch that answers from these servers (delay, failures and flags as options). */
     fetch: (fetchOptions: Omit<MockFetchOptions, keyof typeof servers> = {}) =>
       createMockFetch({ ...fetchOptions, ...servers }),

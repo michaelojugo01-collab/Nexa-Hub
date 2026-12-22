@@ -84,6 +84,13 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 `docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
+**R6 (vendor analytics: seven physical sections inside F11 analytics, exact revenue by source
+from tags stored on orders, tagged share sheet, tracking links with QR) built dark** behind
+`vendorAnalytics` (`docs/decisions.md` 2026-12-21, "R6"; screenshots `docs/screenshots/r6/`;
+`r6-consistency.test.ts` proves every exact figure against the R5 records and F7 entries);
+**merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flag;
+the money review (the attribution rule and money figures) stands; owed: a check on a real Android
+or iOS device. Demo seller: Kemi `0809 888 0000`.
 **R11 (reviews and verification badges: app, web, admin, mock) built dark** behind `reviews` and
 `sellerBadges` (`docs/decisions.md` 2026-12-21, R11; Verified seller replaces the public Tier 1
 badge); **awaiting the owner's review**; owed: the app's screenshots on Expo's cloud simulators
@@ -123,7 +130,7 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
 `README.md`; screenshots in `docs/screenshots/` (F11: `f11/`, F13: `f13/`, F12 Part C: `f12c/`). Mock logins (OTP `123456`): Adaeze
 `0803 123 4567` (busy seller), Chidi `0805 555 0000` (buyer with orders, refunds, chats), Amaka
 `0807 777 0000` (seller, no sales), Tunde `0806 666 0000` (seller, one sale), Ngozi
-`0804 444 0000` (buyer over the refund limit).
+`0804 444 0000` (buyer over the refund limit), Kemi `0809 888 0000` (busy physical seller).
 
 ## Engineering rules
 

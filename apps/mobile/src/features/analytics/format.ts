@@ -19,6 +19,7 @@ export function formatValue(value: number, unit: MetricUnit, hidden = false): st
       return `${value.toLocaleString('en-NG')}%`;
     case 'seconds':
       return formatDuration(value);
+    case 'decimal': // R6: one decimal, already rounded by the server
     default:
       return count(value);
   }

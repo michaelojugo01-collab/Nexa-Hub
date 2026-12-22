@@ -1,5 +1,6 @@
 import type { EventSource, PaymentMethod, WebPlatform } from '@nexa/api-contract';
 
+import type { PhysicalFacts } from './physical';
 import { DAY, HOUR, lagosDayStart, lagosHour, type Window } from './range';
 
 /**
@@ -135,6 +136,8 @@ export type MemberFact = { priceKobo: number; spans: [number, number | null][] }
 export class SellerFacts {
   /** R3 memberships (set by the analytics server when the memberships mock is wired). */
   members: MemberFact[] = [];
+  /** R6: physical-commerce facts (only for stores with physical products). */
+  physical: PhysicalFacts | null = null;
   readonly sales: SaleFact[];
   readonly attempts: AttemptFact[];
   readonly firstActivity: number;

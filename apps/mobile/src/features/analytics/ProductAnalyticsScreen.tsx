@@ -1,12 +1,13 @@
 import type { ContentEngagement } from '@nexa/api-contract';
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
-import { Badge, ErrorState, Screen, Skeleton, Text } from '@/components';
+import { Badge, Button, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { isApiError } from '@nexa/api-contract';
+import { useFeatureFlag } from '@/lib/flags';
 import { useOnline } from '@/lib/use-online';
 
 import { HideAmountsButton } from './AnalyticsScreen';
@@ -15,6 +16,7 @@ import { DropOffChart } from './charts/DropOffChart';
 import { FunnelChart } from './charts/FunnelChart';
 import { formatValue } from './format';
 import { MetricWidget } from './MetricWidget';
+import { VariantRows } from './physical-blocks';
 import { ProductTags } from './ProductsTableScreen';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
@@ -96,6 +98,7 @@ export function ProductAnalyticsScreen() {
   const catalogue = useMetricCatalogue();
   const query = useAnalyticsProduct(id, range);
   const data = query.data;
+  const vendor = useFeatureFlag('vendorAnalytics');
 
   let body: React.ReactNode;
   if (isProcessing(query.error)) {
@@ -121,6 +124,8 @@ export function ProductAnalyticsScreen() {
     );
   } else {
     const p = data.product;
+    // R6: a physical product shows its stock and variants instead of how content is used.
+    const stats = vendor ? (p.physical ?? null) : null;
     body = (
       <ScrollView contentContainerClassName="pb-10" testID="product-analytics">
         <View className="flex-row items-center gap-3 px-5 pt-4">
@@ -172,15 +177,33 @@ export function ProductAnalyticsScreen() {
             </Text>
           )}
         </Block>
-        <Block title="How buyers use it" testID="product-engagement-block">
-          {data.engagement ? (
-            <Engagement e={data.engagement} />
-          ) : (
-            <Text className="text-sm text-text-muted" testID="product-engagement-empty">
-              Nobody has bought this yet, so there’s nothing to show.
+        {stats ? (
+          <Block title="Stock and variants" testID="product-stock-block">
+            <Text className="text-body-sm text-text" testID="product-stock">
+              {formatValue(stats.stock, 'count')} in stock · {stats.daysLeftLabel}
             </Text>
-          )}
-        </Block>
+            <VariantRows stats={stats} hidden={hidden} testID="product-variants" />
+            <Button
+              label="Open its stock"
+              variant="secondary"
+              onPress={() =>
+                router.push({ pathname: '/seller/inventory/[id]', params: { id: p.productId } })
+              }
+              fullWidth
+              testID="product-open-stock"
+            />
+          </Block>
+        ) : (
+          <Block title="How buyers use it" testID="product-engagement-block">
+            {data.engagement ? (
+              <Engagement e={data.engagement} />
+            ) : (
+              <Text className="text-sm text-text-muted" testID="product-engagement-empty">
+                Nobody has bought this yet, so there’s nothing to show.
+              </Text>
+            )}
+          </Block>
+        )}
       </ScrollView>
     );
   }

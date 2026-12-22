@@ -7,6 +7,7 @@ import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useFeatureFlag } from '@/lib/flags';
+import { withAttribution } from '@/features/attribution/attribution-store';
 
 /**
  * R5 checkout and delivery (proposed endpoints). One hook per endpoint. Quotes, fees, totals
@@ -60,7 +61,7 @@ export function useCreatePhysicalOrder() {
       if (!last.current || last.current.fingerprint !== fingerprint) {
         last.current = { fingerprint, key: newIdempotencyKey('phys') };
       }
-      return api.createPhysicalOrder(body, last.current.key);
+      return api.createPhysicalOrder(withAttribution(body), last.current.key);
     },
     onSuccess: (order: Order) => {
       queryClient.setQueryData(queryKeys.order(order.id), order);

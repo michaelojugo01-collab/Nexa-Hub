@@ -1,3 +1,4 @@
+import { rememberLinkTag } from '@/features/attribution/attribution-store';
 import { rememberReferral } from '@/features/onboarding/referral-store';
 import { mapIncomingLink } from '@/lib/incoming-link';
 import { logger } from '@/lib/logger';
@@ -7,6 +8,8 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   try {
     const mapped = mapIncomingLink(path);
     rememberReferral(mapped);
+    // R6: a tagged link (utm_* / nxl) is kept and its click posted (behind vendorAnalytics).
+    rememberLinkTag(mapped);
     return mapped;
   } catch (error) {
     logger.warn('Could not map incoming link', error);

@@ -401,6 +401,16 @@ const routes = [
   route('GET', '/v1/analytics/sources', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.sources(authorization, query, flags) : noAnalytics(),
   ),
+  // R6 (proposed): restock list, buyer areas and delivery performance.
+  route('GET', '/v1/analytics/restock', ({ analytics, authorization, flags }) =>
+    analytics ? analytics.restock(authorization, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/areas', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.areas(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/delivery', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.delivery(authorization, query, flags) : noAnalytics(),
+  ),
   route('GET', '/v1/analytics/heatmap', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.heatmap(authorization, query, flags) : noAnalytics(),
   ),
@@ -418,6 +428,22 @@ const routes = [
   ),
   route('POST', '/v1/analytics/exports', ({ analytics, authorization, body, flags }) =>
     analytics ? analytics.createExport(authorization, body, flags) : noAnalytics(),
+  ),
+  // R6: tracking links and link clicks (proposed). Literal paths before /{id}.
+  route('POST', '/v1/links/clicks', ({ analytics, body }) =>
+    analytics?.attribution ? analytics.attribution.recordClick(body) : noAnalytics(),
+  ),
+  route('GET', '/v1/tracking-links', ({ analytics, authorization, query }) =>
+    analytics ? analytics.listTrackingLinks(authorization, query) : noAnalytics(),
+  ),
+  route('POST', '/v1/tracking-links', ({ analytics, authorization, body }) =>
+    analytics ? analytics.createTrackingLink(authorization, body) : noAnalytics(),
+  ),
+  route('POST', '/v1/tracking-links/{id}/archive', ({ analytics, authorization, params }) =>
+    analytics ? analytics.archiveTrackingLink(authorization, params.id ?? '') : noAnalytics(),
+  ),
+  route('GET', '/v1/tracking-links/{id}', ({ analytics, authorization, query, params }) =>
+    analytics ? analytics.getTrackingLink(authorization, params.id ?? '', query) : noAnalytics(),
   ),
   route('GET', '/v1/search/suggestions', ({ scenario, search, query, flags }) => {
     if (!search) return noSearch();

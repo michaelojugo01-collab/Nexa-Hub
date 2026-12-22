@@ -2391,7 +2391,8 @@ export interface paths {
      * Views → buy taps → checkouts → paid (proposed)
      * @description PROPOSED (F11). Estimated (paid comes from real payments). Each step has its count,
      *     the rate from the previous step, its percentage of the first step, and the step with
-     *     the biggest drop-off is named. Optional `productId`.
+     *     the biggest drop-off is named. Optional `productId`. R6: `funnel=cart` is views → add
+     *     to cart → checkouts → paid for physical products.
      */
     get: operations['getAnalyticsFunnel'];
     put?: never;
@@ -2453,7 +2454,8 @@ export interface paths {
     };
     /**
      * Up to 3 short tips written by the server (proposed)
-     * @description PROPOSED (F11). Rule-based on the server; dismissed tips don't come back.
+     * @description PROPOSED (F11). Rule-based on the server; dismissed tips don't come back. R6: `section`
+     *     asks for the tips of one section (plain words for vendors new to analytics).
      */
     get: operations['listAnalyticsInsights'];
     put?: never;
@@ -2522,6 +2524,159 @@ export interface paths {
      *     are never in it.
      */
     post: operations['createAnalyticsExport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/restock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Physical items to restock soon (proposed)
+     * @description PROPOSED (R6, `vendorAnalytics`). Sold-out and low items, fewest days of stock left
+     *     first. Days left are the server's (stock ÷ the last 28 days' daily sales).
+     */
+    get: operations['getAnalyticsRestock'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/areas': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where buyers of physical orders are, by state or LGA (proposed)
+     * @description PROPOSED (R6). From delivery addresses on paid orders, counted per state (or per LGA
+     *     inside `state`). Never a street, landmark, phone or name.
+     */
+    get: operations['getAnalyticsAreas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/delivery': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Delivery performance (proposed)
+     * @description PROPOSED (R6). Time per stage (median and slowest 10%), on-time rate against the quoted
+     *     date, failed attempts, buyer vs automatic confirmation, by delivery method and courier,
+     *     and up to 3 tips written by the server.
+     */
+    get: operations['getAnalyticsDelivery'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tracking-links': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's tracking links with stats for a range (proposed)
+     * @description PROPOSED (R6, `vendorAnalytics`). Newest first; archived links only with
+     *     `archived=true`. Clicks are estimated; orders, units and revenue are exact (from the
+     *     attribution stored on orders).
+     */
+    get: operations['listTrackingLinks'];
+    put?: never;
+    /**
+     * Make a named tracking link for the store or a product (proposed)
+     * @description PROPOSED (R6). The server makes the code and the tagged URL. At most 50 active links
+     *     (TRACKING_LINK_LIMIT); names are unique among active links (TRACKING_LINK_NAME_TAKEN).
+     *     Only the seller's own live products.
+     */
+    post: operations['createTrackingLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tracking-links/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One tracking link with stats and orders over time (proposed) */
+    get: operations['getTrackingLink'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tracking-links/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a tracking link (proposed)
+     * @description PROPOSED (R6). The link keeps working for buyers (people may still have it) and its
+     *     orders keep counting; it leaves the active list and its name can be used again.
+     */
+    post: operations['archiveTrackingLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/links/clicks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A tagged link was opened (proposed)
+     * @description PROPOSED (R6). Public, rate-limited. The web page or the app posts it when a link with
+     *     utm tags (and `nxl` for tracking links) opens. The server records the time and returns
+     *     a clickId the app keeps and sends at checkout (AttributionInput). Clicks are estimated
+     *     (bots and repeats filtered). No personal data.
+     */
+    post: operations['recordLinkClick'];
     delete?: never;
     options?: never;
     head?: never;
@@ -7570,7 +7725,9 @@ export interface components {
       | 'follow'
       | 'unfollow'
       | 'open_in_app'
-      | 'search';
+      | 'search'
+      | 'add_to_cart'
+      | 'cart_viewed';
     /** @enum {string} */
     EventSource:
       | 'search'
@@ -7629,15 +7786,23 @@ export interface components {
       /** @example Africa/Lagos */
       timezone: string;
     };
-    /** @enum {string} */
-    MetricUnit: 'kobo' | 'count' | 'percent' | 'seconds';
+    /**
+     * @description decimal (R6) = a plain number with up to 1 decimal (items per order).
+     * @enum {string}
+     */
+    MetricUnit: 'kobo' | 'count' | 'percent' | 'seconds' | 'decimal';
     /**
      * @description money = from the earnings entries, matches F7 to the kobo; record = counted from
      *     orders, follows or payments (exact); estimated = from behaviour events.
      * @enum {string}
      */
     MetricKind: 'money' | 'record' | 'estimated';
-    /** @enum {string} */
+    /**
+     * @description R6 (proposed) added the physical sections (physical_sales … cart), listed only for
+     *     stores with physical products while `vendorAnalytics` is on. `physical` is retired
+     *     (its stock-outs moved to `stock`).
+     * @enum {string}
+     */
     AnalyticsSection:
       | 'revenue'
       | 'sales'
@@ -7650,10 +7815,30 @@ export interface components {
       | 'tips'
       | 'referrals'
       | 'physical'
-      | 'services';
+      | 'services'
+      | 'physical_sales'
+      | 'stock'
+      | 'areas'
+      | 'sources_links'
+      | 'returns'
+      | 'delivery'
+      | 'cart';
     /** @enum {string} */
     AnalyticsDimension:
-      'product' | 'source' | 'content_type' | 'payment_method' | 'payment_status' | 'web_platform';
+      | 'product'
+      | 'source'
+      | 'content_type'
+      | 'payment_method'
+      | 'payment_status'
+      | 'web_platform'
+      | 'variant'
+      | 'delivery_method'
+      | 'courier'
+      | 'attributed_source'
+      | 'tracking_link'
+      | 'state'
+      | 'return_reason'
+      | 'buyer_type';
     /** @enum {string} */
     AnalyticsBucket: 'hour' | 'day' | 'week' | 'month';
     MetricDef: {
@@ -7696,6 +7881,8 @@ export interface components {
       previousValue: number | null;
       change: components['schemas']['MetricChange'] | null;
       sparkline: number[];
+      /** @description R6. Words to show with the value (the top product's name), from the server. */
+      label?: string | null;
     };
     MetricError: {
       key: string;
@@ -7777,6 +7964,8 @@ export interface components {
       tags: components['schemas']['AnalyticsProductTag'][];
       /** @description Why it needs attention, written by the server. */
       reason?: string | null;
+      /** @description R6 (scope=physical). Units, stock, days left, returns, variants. */
+      physical?: components['schemas']['PhysicalProductStats'] | null;
     };
     AnalyticsProductPage: {
       range: components['schemas']['AnalyticsRange'];
@@ -7835,7 +8024,7 @@ export interface components {
     };
     FunnelStep: {
       /** @enum {string} */
-      key: 'views' | 'buy_taps' | 'checkouts' | 'paid';
+      key: 'views' | 'buy_taps' | 'add_to_cart' | 'checkouts' | 'paid';
       label: string;
       value: number;
       rateFromPrevious: number | null;
@@ -7868,6 +8057,11 @@ export interface components {
         droppedOff: number;
         openedAppRate: number | null;
       };
+      /**
+       * @description R6 (`vendorAnalytics`, stores with physical products). Physical orders by the source
+       *     stored on each order (exact), with clicks (estimated).
+       */
+      attributed?: components['schemas']['AttributedSourceRow'][] | null;
     };
     HeatmapCell: {
       /** @description 0 = Monday. */
@@ -7921,6 +8115,259 @@ export interface components {
       to?: string;
       /** @enum {string} */
       format: 'csv';
+    };
+    /**
+     * @description R6 (proposed). The `utm_source` a shared link carries. The share sheet picks it from the
+     *     target (copying uses copy_link); tracking links use `link`. Never personal data.
+     * @enum {string}
+     */
+    LinkTagSource:
+      'whatsapp' | 'instagram' | 'tiktok' | 'x' | 'qr' | 'copy_link' | 'bio' | 'other' | 'link';
+    /** @description R6 (proposed). The tag read from a link's query string (utm_* and nxl). */
+    LinkTag: {
+      source: components['schemas']['LinkTagSource'];
+      /** @enum {string} */
+      medium: 'share' | 'qr' | 'tracking_link';
+      /** @enum {string} */
+      campaign: 'store' | 'product';
+      /** @description A tracking link's code (`nxl`), 6 characters. */
+      linkCode: string | null;
+    };
+    /**
+     * @description R6 (proposed). The in-app screen the buyer came from (used when no tag counts).
+     * @enum {string}
+     */
+    AttributionEntry: 'search' | 'home' | 'discover' | 'store_page' | 'product_page' | 'other';
+    /**
+     * @description R6 (proposed). What the app knows: the last tagged click it kept (the server's clickId,
+     *     with the tag and time as a fallback when the click could not be posted) and the screen
+     *     the buyer came from. The server applies the attribution rule and stores the result on
+     *     the order; the app never decides the source.
+     */
+    AttributionInput: {
+      clickId: string | null;
+      tag: components['schemas']['LinkTag'] | null;
+      /** Format: date-time */
+      taggedAt: string | null;
+      entry: components['schemas']['AttributionEntry'];
+    };
+    /**
+     * @description R6 (proposed). An order's source after the rule: a tagged source, a direct/in-app entry
+     *     (direct_*), or untracked (orders from before R6).
+     * @enum {string}
+     */
+    AttributedSource:
+      | 'whatsapp'
+      | 'instagram'
+      | 'tiktok'
+      | 'x'
+      | 'qr'
+      | 'copy_link'
+      | 'bio'
+      | 'other'
+      | 'link'
+      | 'direct_search'
+      | 'direct_home'
+      | 'direct_discover'
+      | 'direct_store_page'
+      | 'direct_product_page'
+      | 'direct_other'
+      | 'untracked';
+    /** @description R6 (proposed). Stored on the order by the server at checkout. */
+    OrderAttribution: {
+      source: components['schemas']['AttributedSource'];
+      /** @example WhatsApp */
+      label: string;
+      /** @enum {string} */
+      kind: 'tagged' | 'direct' | 'untracked';
+      trackingLinkId: string | null;
+      trackingLinkName: string | null;
+    };
+    /** @description R6 (proposed). A tagged link was opened (web page or app). No personal data. */
+    LinkClickRequest: {
+      /** @example /kemithreads/ankara-wrap-dress */
+      path: string;
+      tag: components['schemas']['LinkTag'];
+      /** @enum {string} */
+      platform: 'ios' | 'android' | 'web';
+      /** @description The same random per-install id as the events (never a user id). */
+      anonymousId?: string | null;
+    };
+    LinkClickResult: {
+      clickId: string;
+      /**
+       * Format: date-time
+       * @description When the click stops counting for attribution (7 days by default).
+       */
+      expiresAt: string;
+    };
+    /** @description Clicks are estimated; orders, units and revenue come from the orders (exact). */
+    TrackingLinkStats: {
+      clicks: number;
+      orders: number;
+      units: number;
+      revenue: components['schemas']['Money'];
+    };
+    TrackingLink: {
+      id: string;
+      /** @example Instagram bio */
+      name: string;
+      /** @example K7Q2M9 */
+      code: string;
+      target: {
+        /** @enum {string} */
+        kind: 'store' | 'product';
+        productId: string | null;
+        title: string;
+      };
+      /**
+       * Format: uri
+       * @description The link to share (the server builds it, tags included).
+       */
+      url: string;
+      /**
+       * Format: uri
+       * @description The link a QR code should hold (utm_medium=qr).
+       */
+      qrUrl: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      archivedAt: string | null;
+      stats: components['schemas']['TrackingLinkStats'];
+    };
+    TrackingLinkCreate: {
+      name: string;
+      /** @description Null for the store. */
+      productId: string | null;
+    };
+    TrackingLinkPage: {
+      range: components['schemas']['AnalyticsRange'];
+      data: components['schemas']['TrackingLink'][];
+      nextCursor: string | null;
+    };
+    TrackingLinkDetail: {
+      range: components['schemas']['AnalyticsRange'];
+      link: components['schemas']['TrackingLink'];
+      /** @description Orders per bucket (exact), chosen by the server. */
+      series: components['schemas']['SeriesPoint'][];
+      /** @description What the chart shows, in words (for screen readers and the table). */
+      summary: string;
+    };
+    /** @description R6. Orders, units and revenue from order attribution (exact); clicks and conversion estimated. */
+    AttributedSourceRow: {
+      source: components['schemas']['AttributedSource'];
+      label: string;
+      /** @enum {string} */
+      kind: 'tagged' | 'direct' | 'untracked';
+      orders: number;
+      units: number;
+      revenue: components['schemas']['Money'];
+      /** @description Estimated; null for direct and untracked rows. */
+      clicks: number | null;
+      /** @description Estimated, percent. */
+      conversionRate: number | null;
+    };
+    PhysicalVariantStats: {
+      variantId: string;
+      /** @example M · Rust */
+      label: string;
+      units: number;
+      itemSales: components['schemas']['Money'];
+      stock: number;
+      /** @description At the last 28 days' sales rate; null when nothing sold. */
+      daysLeft: number | null;
+      /** @example About 4 days */
+      daysLeftLabel: string;
+      returnRate: number;
+    };
+    /** @description R6 (proposed). Exact, from orders, returns and stock movements. */
+    PhysicalProductStats: {
+      units: number;
+      itemSales: components['schemas']['Money'];
+      stock: number;
+      daysLeft: number | null;
+      daysLeftLabel: string;
+      returnRate: number;
+      sellThrough: number | null;
+      variants: components['schemas']['PhysicalVariantStats'][];
+    };
+    RestockItem: {
+      productId: string;
+      variantId: string | null;
+      title: string;
+      variantLabel: string | null;
+      imageUrl: string | null;
+      stock: number;
+      daysLeft: number | null;
+      /** @example Sold out · was selling 2 a day */
+      label: string;
+      /** @enum {string} */
+      tone: 'critical' | 'warning';
+    };
+    AnalyticsRestock: {
+      data: components['schemas']['RestockItem'][];
+      nextCursor: null;
+      /** @example Based on your sales in the last 28 days. */
+      note: string;
+    };
+    AreaRow: {
+      /** @example lagos */
+      key: string;
+      /** @example Lagos */
+      label: string;
+      buyers: number;
+      orders: number;
+      /** @description Percent of orders (1 decimal), from the server. */
+      share: number;
+    };
+    /** @description R6 (proposed). States, or one state's LGAs. Never finer than an LGA. */
+    AnalyticsAreas: {
+      range: components['schemas']['AnalyticsRange'];
+      state: string | null;
+      stateName: string | null;
+      rows: components['schemas']['AreaRow'][];
+      /** @description Pickup orders have no delivery area. */
+      pickupOrders: number;
+      note: string;
+    };
+    DeliveryStage: {
+      /** @enum {string} */
+      key: 'accept' | 'dispatch' | 'deliver';
+      label: string;
+      count: number;
+      medianSec: number | null;
+      p90Sec: number | null;
+      /** @example 3 h */
+      medianLabel: string;
+      /** @example 1 day 4 h */
+      p90Label: string;
+    };
+    DeliveryGroupRow: {
+      key: string;
+      label: string;
+      delivered: number;
+      medianDeliverLabel: string;
+      onTimeRate: number | null;
+      failedAttempts: number;
+    };
+    /** @description R6 (proposed). Exact, from order times and shipment events. */
+    AnalyticsDelivery: {
+      range: components['schemas']['AnalyticsRange'];
+      stages: components['schemas']['DeliveryStage'][];
+      onTimeRate: number | null;
+      /** @example 41 of 48 deliveries arrived by the date you quoted */
+      onTimeLabel: string;
+      failedAttempts: number;
+      /** @description Confirmed by the buyer. */
+      confirmed: number;
+      autoConfirmed: number;
+      byMethod: components['schemas']['DeliveryGroupRow'][];
+      byCourier: components['schemas']['DeliveryGroupRow'][];
+      tips: {
+        id: string;
+        text: string;
+      }[];
     };
     /** @description An amount of Nigerian naira as integer kobo (₦1 = 100 kobo). */
     Money: {
@@ -8990,6 +9437,8 @@ export interface components {
      */
     OrderCreate: {
       type?: components['schemas']['OrderType'];
+      /** @description R6 (proposed). The last tagged click the app kept and the screen the buyer came from. */
+      attribution?: components['schemas']['AttributionInput'] | null;
       productId?: string;
       bundleId?: string;
       expectedPrice?: components['schemas']['Money'];
@@ -13147,6 +13596,8 @@ export interface components {
       quantity: number;
       /** @description Empty a cart from another seller first (after the buyer said yes). */
       replace?: boolean;
+      /** @description R6 (proposed). The last tagged click the app kept and the screen the buyer came from. */
+      attribution?: components['schemas']['AttributionInput'] | null;
     };
     CartItemUpdate: {
       quantity?: number;
@@ -13238,6 +13689,8 @@ export interface components {
       addressId?: string | null;
       quoteId: string;
       whatsappUpdates?: components['schemas']['OrderUpdatesSetting'];
+      /** @description R6 (proposed). The last tagged click the app kept and the screen the buyer came from. */
+      attribution?: components['schemas']['AttributionInput'] | null;
     };
     PhysicalOrderLine: {
       productId: string;
@@ -13478,6 +13931,8 @@ export interface components {
      *     always; the full address and phone only after accepting. `can` is the server's.
      */
     SellerOrder: {
+      /** @description R6 (proposed). Where the order came from, decided by the server at checkout. */
+      attribution?: components['schemas']['OrderAttribution'] | null;
       id: string;
       /** @example NXH-P-4821 */
       number: string;
@@ -19267,7 +19722,21 @@ export interface operations {
     parameters: {
       query: {
         sort?:
-          'gross' | 'net' | 'sales' | 'views' | 'conversion' | 'refunds' | 'refund_rate' | 'title';
+          | 'gross'
+          | 'net'
+          | 'sales'
+          | 'views'
+          | 'conversion'
+          | 'refunds'
+          | 'refund_rate'
+          | 'title'
+          | 'units'
+          | 'item_sales'
+          | 'stock'
+          | 'days_left'
+          | 'return_rate';
+        /** @description R6. `physical` = physical products only, with `physical` stats and variants. */
+        scope?: 'all' | 'physical';
         order?: 'asc' | 'desc';
         q?: string;
         /** @description Africa/Lagos calendar days. custom needs from and to. */
@@ -19339,6 +19808,8 @@ export interface operations {
   getAnalyticsCustomers: {
     parameters: {
       query: {
+        /** @description R6. `physical` = physical orders only. */
+        scope?: 'all' | 'physical';
         /** @description Africa/Lagos calendar days. custom needs from and to. */
         range: components['parameters']['AnalyticsRangeParam'];
         /** @description range=custom only (inclusive, YYYY-MM-DD). */
@@ -19370,6 +19841,7 @@ export interface operations {
   getAnalyticsFunnel: {
     parameters: {
       query: {
+        funnel?: 'buy' | 'cart';
         productId?: string;
         /** @description Africa/Lagos calendar days. custom needs from and to. */
         range: components['parameters']['AnalyticsRangeParam'];
@@ -19465,6 +19937,7 @@ export interface operations {
   listAnalyticsInsights: {
     parameters: {
       query: {
+        section?: components['schemas']['AnalyticsSection'];
         /** @description Africa/Lagos calendar days. custom needs from and to. */
         range: components['parameters']['AnalyticsRangeParam'];
         /** @description range=custom only (inclusive, YYYY-MM-DD). */
@@ -19594,6 +20067,262 @@ export interface operations {
       400: components['responses']['AnalyticsBadRequest'];
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+    };
+  };
+  getAnalyticsRestock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsRestock'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsAreas: {
+    parameters: {
+      query: {
+        state?: string;
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Areas */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsAreas'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsDelivery: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delivery performance */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsDelivery'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  listTrackingLinks: {
+    parameters: {
+      query: {
+        archived?: boolean;
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of links */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLinkPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createTrackingLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Instagram bio",
+         *       "productId": null
+         *     }
+         */
+        'application/json': components['schemas']['TrackingLinkCreate'];
+      };
+    };
+    responses: {
+      /** @description The link */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLink'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      /** @description TRACKING_LINK_NAME_TAKEN or TRACKING_LINK_LIMIT */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getTrackingLink: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLinkDetail'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  archiveTrackingLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The archived link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLink'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  recordLinkClick: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "path": "/kemithreads/ankara-wrap-dress",
+         *       "tag": {
+         *         "source": "whatsapp",
+         *         "medium": "share",
+         *         "campaign": "product",
+         *         "linkCode": null
+         *       },
+         *       "platform": "android"
+         *     }
+         */
+        'application/json': components['schemas']['LinkClickRequest'];
+      };
+    };
+    responses: {
+      /** @description Recorded */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinkClickResult'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      429: components['responses']['RateLimited'];
     };
   };
   listBanks: {

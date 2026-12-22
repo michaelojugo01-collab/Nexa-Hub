@@ -7,6 +7,7 @@ import { AlsoInBundles } from '@/features/bundles/BundleLists';
 import { BuySheet } from '@/features/checkout/BuySheet';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
+import { setAttributionEntry } from '@/features/attribution/attribution-store';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
@@ -52,6 +53,8 @@ export function ProductScreen() {
   useEffect(() => {
     if (!loaded || viewed.current === loaded.id) return;
     viewed.current = loaded.id;
+    // R6: where the buyer came from, sent with a cart add or order (the server decides).
+    setAttributionEntry(params.src ? parseSource(params.src) : 'product_page');
     track('product_view', {
       productId: loaded.id,
       storeId: loaded.storeInfo.id,

@@ -40,15 +40,29 @@ export const queryKeys = {
   ) => ['analytics', 'timeseries', metric, range, bucket, breakdown] as const,
   analyticsBreakdown: (metric: string, by: AnalyticsDimension, range: AnalyticsRangeQuery) =>
     ['analytics', 'breakdown', metric, by, range] as const,
-  analyticsCustomers: (range: AnalyticsRangeQuery) => ['analytics', 'customers', range] as const,
-  analyticsInsights: (range: AnalyticsRangeQuery) => ['analytics', 'insights', range] as const,
+  analyticsCustomers: (range: AnalyticsRangeQuery, scope: 'all' | 'physical' = 'all') =>
+    ['analytics', 'customers', range, scope] as const,
+  analyticsInsights: (range: AnalyticsRangeQuery, section: string | null = null) =>
+    ['analytics', 'insights', range, section] as const,
   analyticsDashboard: ['analytics', 'dashboard'] as const,
+  /** R6 (proposed): tracking links refresh with the rest of analytics. */
+  trackingLinks: (archived: boolean, range: AnalyticsRangeQuery) =>
+    ['analytics', 'tracking-links', archived, range] as const,
+  trackingLink: (id: string, range: AnalyticsRangeQuery) =>
+    ['analytics', 'tracking-link', id, range] as const,
+  analyticsRestock: ['analytics', 'restock'] as const,
+  analyticsAreas: (range: AnalyticsRangeQuery, state: string | null) =>
+    ['analytics', 'areas', range, state] as const,
+  analyticsDelivery: (range: AnalyticsRangeQuery) => ['analytics', 'delivery', range] as const,
   analyticsProducts: (query: Omit<AnalyticsProductsQuery, 'cursor' | 'limit'>) =>
     ['analytics', 'products', query] as const,
   analyticsProduct: (id: string, range: AnalyticsRangeQuery) =>
     ['analytics', 'product', id, range] as const,
-  analyticsFunnel: (range: AnalyticsRangeQuery, productId: string | null) =>
-    ['analytics', 'funnel', range, productId] as const,
+  analyticsFunnel: (
+    range: AnalyticsRangeQuery,
+    productId: string | null,
+    funnel: 'buy' | 'cart' = 'buy',
+  ) => ['analytics', 'funnel', range, productId, funnel] as const,
   analyticsSources: (range: AnalyticsRangeQuery) => ['analytics', 'sources', range] as const,
   analyticsHeatmap: (range: AnalyticsRangeQuery, metric: string) =>
     ['analytics', 'heatmap', range, metric] as const,

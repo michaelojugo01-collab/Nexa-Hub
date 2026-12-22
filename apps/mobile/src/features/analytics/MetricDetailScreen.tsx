@@ -41,6 +41,15 @@ const DIMENSION_LABELS: Record<AnalyticsDimension, string> = {
   payment_method: 'Payment method',
   payment_status: 'Payment status',
   web_platform: 'Web platform',
+  // R6 (physical)
+  variant: 'Variant',
+  delivery_method: 'Delivery method',
+  courier: 'Courier',
+  attributed_source: 'Source',
+  tracking_link: 'Tracking link',
+  state: 'State',
+  return_reason: 'Reason',
+  buyer_type: 'New or repeat',
 };
 
 function Chip({
@@ -85,6 +94,7 @@ export function MetricInfoSheet({
         <Badge
           label={KIND_LABEL[def.kind]}
           variant={def.kind === 'estimated' ? 'warning' : 'neutral'}
+          className="self-start"
         />
         <Text className="text-base text-text">{def.description}</Text>
         {isEstimated(def) ? (
@@ -118,8 +128,10 @@ export function MetricDetailScreen() {
   const [breakdown, setBreakdown] = useState<AnalyticsDimension | null>(null);
   const [info, setInfo] = useState(false);
   const summary = useAnalyticsSummary(def ? [key] : [], range, !!def);
+  // R6: stock is counted now, so it has no history either.
+  const stockNow = def?.key === 'px_low_stock';
   const snapshot =
-    def && ['pending_earnings', 'available_earnings', 'next_payout'].includes(def.key);
+    def && !stockNow && ['pending_earnings', 'available_earnings', 'next_payout'].includes(def.key);
   const series = useAnalyticsTimeseries(key, range, bucket, breakdown);
   const value = summary.data?.metrics[0];
 
@@ -169,7 +181,9 @@ export function MetricDetailScreen() {
       <ScrollView contentContainerClassName="gap-4 px-5 pt-4 pb-10">
         <View className="gap-1" testID="metric-value">
           <View className="flex-row items-center gap-2">
-            <Text className="text-sm text-text-muted">{summary.data?.range.label ?? ''}</Text>
+            <Text className="text-sm text-text-muted">
+              {stockNow ? 'Right now' : (summary.data?.range.label ?? '')}
+            </Text>
             {isEstimated(def) ? (
               <>
                 <GuideTarget name="analytics-estimated">
@@ -188,6 +202,11 @@ export function MetricDetailScreen() {
               <Text className="text-3xl font-display text-text" testID="metric-value-text">
                 {formatValue(value.value, def.unit, hidden)}
               </Text>
+              {value.label ? (
+                <Text className="text-body text-text" testID="metric-value-label">
+                  {value.label}
+                </Text>
+              ) : null}
               {value.change ? (
                 <Text
                   className={cn(
@@ -204,13 +223,26 @@ export function MetricDetailScreen() {
               ) : null}
             </>
           ) : summary.isPending ? (
-            <Skeleton className="h-9 w-40" />
+            <Skeleton className="h-10 w-40" />
           ) : summary.data?.errors[0] ? (
             <Text className="text-sm text-error">{summary.data.errors[0].message}</Text>
           ) : null}
         </View>
 
-        {snapshot ? (
+        {stockNow ? (
+          <View className="gap-3 rounded-md bg-surface-muted p-3" testID="metric-stock-now">
+            <Text className="text-body-sm text-text">
+              This is your stock right now. It doesn’t change with the range.
+            </Text>
+            <Button
+              label="Open inventory"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push('/seller/inventory')}
+              testID="metric-open-inventory"
+            />
+          </View>
+        ) : snapshot ? (
           <View className="gap-3 rounded-md bg-surface-muted p-3" testID="metric-snapshot">
             <Text className="text-sm text-text">
               This is today’s figure from your Earnings screen. It doesn’t change with the range.

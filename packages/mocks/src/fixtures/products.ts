@@ -9,6 +9,7 @@ import type {
 } from '@nexa/api-contract';
 
 import type { PhysicalRecord } from '../products/physical';
+import { kemiProductRecords } from './kemi-records';
 import { physicalRecordsFresh } from './physical';
 
 import { coverVariants } from './image-variants';
@@ -705,7 +706,8 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 /** Fresh copies each call, so the mock server can change its own. */
 export function productRecordsFresh(): ProductRecord[] {
   // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
-  return [...seeds.map(toRecord), ...physicalRecordsFresh()];
+  // R6: Kemi Threads' six physical products with a year of stock movements.
+  return [...seeds.map(toRecord), ...physicalRecordsFresh(), ...kemiProductRecords()];
 }
 
 /** The fixture records as first loaded (read-only use: tests and static data). */

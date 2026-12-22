@@ -245,6 +245,13 @@ shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approv
 sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
 the seller or Refund the buyer in full (the shared mock server needs the flags on).
 
+**Vendor analytics (R6) with mocks:** off by default. Dev settings → Seller analytics → **Flag:
+vendorAnalytics**, with physicalProducts, physicalOrders and courierDelivery on. As **Kemi**
+(`0809 888 0000`): Store → Analytics → the seven "Physical orders" sections; Sources & links →
+Tracking links → New tracking link. Share your store → each app's button copies or opens a tagged
+link. Dev settings → **Forget the saved link** clears the link a buyer came from. Screenshots:
+`docs/screenshots/r6/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller
