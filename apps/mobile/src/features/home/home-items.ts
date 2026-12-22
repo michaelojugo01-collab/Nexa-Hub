@@ -1,6 +1,7 @@
 import type {
   DiscoverHome,
   HomeCategorySection,
+  HomeCollectionSection,
   HomePostSection,
   HomeProductSection,
   HomeSection,
@@ -24,6 +25,8 @@ export const KNOWN_SECTION_TYPES = [
   // R4: physical items (only while physicalProducts is on; the server decides).
   'physical_trending',
   'physical_new',
+  // R10: featured collections (only while featuredCollections is on; the server decides).
+  'featured_collections',
 ] as const;
 
 export type HomeRow =
@@ -31,7 +34,8 @@ export type HomeRow =
   | { kind: 'products'; key: string; section: HomeProductSection }
   | { kind: 'stores'; key: string; section: HomeStoreSection }
   | { kind: 'categories'; key: string; section: HomeCategorySection }
-  | { kind: 'posts'; key: string; section: HomePostSection };
+  | { kind: 'posts'; key: string; section: HomePostSection }
+  | { kind: 'collections'; key: string; section: HomeCollectionSection };
 
 const isKnown = (type: unknown): type is (typeof KNOWN_SECTION_TYPES)[number] =>
   (KNOWN_SECTION_TYPES as readonly unknown[]).includes(type);
@@ -47,9 +51,11 @@ export function isHomeEmpty(home: DiscoverHome) {
   return knownSections(home).length === 0;
 }
 
-export function toHomeRows(home: DiscoverHome): HomeRow[] {
+/** `collections: false` hides the R10 collections section (its flag is off in the app). */
+export function toHomeRows(home: DiscoverHome, opts: { collections?: boolean } = {}): HomeRow[] {
   const rows: HomeRow[] = [];
   for (const section of knownSections(home)) {
+    if (section.type === 'featured_collections' && opts.collections === false) continue;
     rows.push({ kind: 'heading', key: `h-${section.id}`, section });
     switch (section.type) {
       case 'stores':
@@ -60,6 +66,9 @@ export function toHomeRows(home: DiscoverHome): HomeRow[] {
         break;
       case 'from_creators_you_support':
         rows.push({ kind: 'posts', key: section.id, section });
+        break;
+      case 'featured_collections':
+        rows.push({ kind: 'collections', key: section.id, section });
         break;
       default:
         rows.push({ kind: 'products', key: section.id, section });

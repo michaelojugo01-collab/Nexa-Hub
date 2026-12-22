@@ -73,7 +73,14 @@ describe('guidance rules', () => {
     for (const kind of ['tooltip', 'spotlight', 'inline'] as const) {
       expect(whyNot(tip({ kind }), ctx({ blockedFlow: true }))).toBe('blocked');
     }
-    for (const path of ['/phone', '/verify', '/intent', '/checkout/return', '/orders/o1/status', '/seller/verification/tier1']) {
+    for (const path of [
+      '/phone',
+      '/verify',
+      '/intent',
+      '/checkout/return',
+      '/orders/o1/status',
+      '/seller/verification/tier1',
+    ]) {
       expect(isBlockedPath(path)).toBe(true);
     }
     for (const path of ['/', '/store', '/seller/earnings', '/orders/o1', '/search']) {
@@ -87,16 +94,26 @@ describe('guidance rules', () => {
   });
 
   it('audience and flags', () => {
-    expect(audienceMatches(tip({ audience: ['seller', 'new'] }), { seller: true, isNew: true })).toBe(true);
-    expect(audienceMatches(tip({ audience: ['seller', 'new'] }), { seller: true, isNew: false })).toBe(false);
-    expect(audienceMatches(tip({ audience: ['buyer'] }), { seller: true, isNew: true })).toBe(false);
+    expect(
+      audienceMatches(tip({ audience: ['seller', 'new'] }), { seller: true, isNew: true }),
+    ).toBe(true);
+    expect(
+      audienceMatches(tip({ audience: ['seller', 'new'] }), { seller: true, isNew: false }),
+    ).toBe(false);
+    expect(audienceMatches(tip({ audience: ['buyer'] }), { seller: true, isNew: true })).toBe(
+      false,
+    );
     expect(whyNot(tip({ flag: 'tips' }), ctx())).toBe('flag_off');
     expect(whyNot(tip({ flag: 'tips' }), ctx({ flagOn: () => true }))).toBeNull();
   });
 
   it('dots are passive: no budget, never blocked by a sheet', () => {
-    expect(whyNot(tip({ kind: 'dot' }), ctx({ sessionShown: 9, covered: true, shownThisVisit: true }))).toBeNull();
-    expect(whyNot(tip({ kind: 'dot' }), ctx({ dismissed: new Set(['tip:search-filters']) }))).toBe('dismissed');
+    expect(
+      whyNot(tip({ kind: 'dot' }), ctx({ sessionShown: 9, covered: true, shownThisVisit: true })),
+    ).toBeNull();
+    expect(whyNot(tip({ kind: 'dot' }), ctx({ dismissed: new Set(['tip:search-filters']) }))).toBe(
+      'dismissed',
+    );
   });
 
   it('picks spotlight first, then the server’s order, and never a dot', () => {

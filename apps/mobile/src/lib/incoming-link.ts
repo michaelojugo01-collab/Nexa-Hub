@@ -6,6 +6,7 @@ import { site } from '@nexa/config/site';
  *   https://nexahub.app/{store}            → /store/{store}
  *   https://nexahub.app/{store}/{product}  → /product/{store}/{product}
  *   https://nexahub.app/@{username}        → /user/{username}
+ *   https://nexahub.app/c/{collection}     → /collections/{collection} (R10)
  * The same paths work with the app scheme (nexahub://adaezeprints). App routes such as
  * nexahub://store/{slug} pass through. Anything else opens Home. Development-client and
  * Expo Go URLs are left alone. The query string (e.g. ?ref=CODE) is kept.
@@ -41,6 +42,8 @@ const APP_ROUTES = new Set([
   // R1: /bundle/{store}/{bundle} is the same path on the web and in the app
   'bundle',
   'supporters',
+  // R10
+  'collections',
   // R12
   'leaderboards',
 ]);
@@ -97,6 +100,12 @@ export function mapIncomingLink(url: string): string {
   // Developer screens are never opened from a link in a release build.
   if (first === 'dev' && !__DEV__) return HOME;
   if (APP_ROUTES.has(first)) return `${pathname}${query}`;
+
+  // R10: a featured collection's web link (store slugs are 3+ characters, so "c" is free).
+  if (first === 'c' && segments.length === 2 && second && PRODUCT_SLUG.test(second.toLowerCase())) {
+    const tagged = splitUrl(url).scheme === null ? query : withSource(query);
+    return `/collections/${second.toLowerCase()}${tagged}`;
+  }
 
   if (first.startsWith('@') && segments.length === 1) {
     const username = first.slice(1).toLowerCase();

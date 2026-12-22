@@ -45,7 +45,7 @@ export function MembersScreen() {
   if (summary.isPending || list.isPending) {
     body = (
       <View className="gap-4" testID="members-loading">
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
         <Skeleton className="h-12 w-full rounded-lg" />
         <Skeleton className="h-16 w-full rounded-lg" />
         <Skeleton className="h-16 w-full rounded-lg" />

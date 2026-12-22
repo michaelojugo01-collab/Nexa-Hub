@@ -29,6 +29,8 @@ export type ThemeColors = {
   border: string;
   /** Input outlines, secondary buttons (3:1) */
   borderStrong: string;
+  /** The round knob of a switch that is off, on borderStrong (3:1; light in both themes) */
+  switchKnob: string;
   /** Main action: the strongest contrast on the surface (white on dark, black on light) */
   primary: string;
   primaryPressed: string;
@@ -62,6 +64,7 @@ export const darkColors: ThemeColors = {
   textInverse: palette.graphite[975],
   border: palette.graphite[850],
   borderStrong: palette.graphite[550],
+  switchKnob: palette.graphite[50],
   primary: palette.graphite[50],
   primaryPressed: palette.graphite[200],
   accent: palette.chrome[400],
@@ -90,6 +93,7 @@ export const lightColors: ThemeColors = {
   textInverse: palette.white,
   border: palette.graphite[150],
   borderStrong: palette.graphite[500],
+  switchKnob: palette.white,
   primary: palette.graphite[975],
   primaryPressed: palette.graphite[800],
   accent: palette.chrome[600],

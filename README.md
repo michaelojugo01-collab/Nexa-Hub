@@ -264,6 +264,16 @@ grace. **Campus**: flag `studentMarketplace` with `services` off, then on:
 `/product/adaezeprints/braids-on-campus`. **Library → Services**. **Admin**: Service orders and
 Disputes (support), on a shared mock server with the flags on.
 
+**For You, leaderboards and collections (R10) with mocks:** off by default. Turn on
+`forYouFeed`, `leaderboards` and `featuredCollections` in Dev settings, or start the app with
+`EXPO_PUBLIC_MOCK_FLAGS=forYouFeed,leaderboards,featuredCollections`. As **Chidi**: scroll Home to
+"Popular and new"; ⋯ on an item hides it or says why it is there. Profile → Your data choices →
+Personalised recommendations changes the feed to "For You". Discover → Top and trending and
+Featured collections. As **Adaeze**: Top and trending shows your rank and the opt-out switch. Dev
+settings can make the feed slow or unavailable. Web: `/c/back-to-school`
+(`MOCK_FLAGS=featuredCollections`). Admin panel → Discovery, and Featured → Placement: For You
+feed. Screenshots: `docs/screenshots/r10/`.
+
 **Vendor analytics (R6) with mocks:** off by default. Dev settings → Seller analytics → **Flag:
 vendorAnalytics**, with physicalProducts, physicalOrders and courierDelivery on. As **Kemi**
 (`0809 888 0000`): Store → Analytics → the seven "Physical orders" sections; Sources & links →

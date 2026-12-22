@@ -40,7 +40,7 @@ export function ServiceSaleScreen() {
         />
       ) : sale.isPending ? (
         <View className="gap-4 px-5 py-4" testID="service-sale-loading">
-          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-32 w-full" />
           <Skeleton className="h-40 w-full" />
         </View>
       ) : (

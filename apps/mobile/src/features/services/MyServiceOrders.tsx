@@ -50,8 +50,8 @@ export function MyServiceOrders({ testID = 'library-services' }: { testID?: stri
       </View>
       {orders.isPending ? (
         <View className="gap-3 px-5" testID={`${testID}-loading`} accessibilityLabel="Loading">
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-32 w-full" />
+          <Skeleton className="h-32 w-full" />
         </View>
       ) : orders.isError && !rows.length ? (
         <ErrorState

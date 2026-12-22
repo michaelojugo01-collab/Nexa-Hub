@@ -362,7 +362,7 @@ function AreaSheet({
           clearable
           testID={`${testID}-search`}
         />
-        <ScrollView className="max-h-80" keyboardShouldPersistTaps="handled">
+        <ScrollView className="max-h-sheet-search" keyboardShouldPersistTaps="handled">
           <View className="flex-row flex-wrap gap-2">
             {shown.map((a) => {
               const on = selected.includes(a.slug);

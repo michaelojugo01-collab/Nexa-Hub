@@ -263,7 +263,7 @@ export function RewardScreen() {
     body = (
       <View className="gap-5 py-5" testID="reward-loading">
         <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-48 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-lg" />
       </View>
     );
   }

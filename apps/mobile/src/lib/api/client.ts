@@ -112,6 +112,8 @@ export const mockMemberships = backend?.memberships ?? null;
 export const mockPhysicalOrders = backend?.physicalOrders ?? null;
 /** R9 services (service orders, escrow timers, order files). */
 export const mockServices = backend?.services ?? null;
+/** R10 discovery (For You, leaderboards, collections): feed mode and latency for Dev settings. */
+export const mockDiscovery = backend?.discovery ?? null;
 /** R11 reviews and badges (cached aggregates, the nightly badge job, bombing alerts). */
 export const mockReviews = backend?.reviews ?? null;
 

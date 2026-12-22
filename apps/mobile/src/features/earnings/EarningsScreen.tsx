@@ -103,7 +103,7 @@ export function EarningsScreen() {
         <Header hidden={hidden} onToggle={toggleHidden} />
         {summary.isPending ? (
           <View className="gap-3 px-5 py-4" testID="earnings-loading">
-            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-32 w-full" />
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-14 w-full" />
           </View>

@@ -90,7 +90,7 @@ export function ServiceSalesScreen() {
       ) : sales.isPending ? (
         <View className="gap-3" testID="service-sales-loading">
           {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-28 w-full" />
+            <Skeleton key={i} className="h-32 w-full" />
           ))}
         </View>
       ) : sales.error && rows.length === 0 ? (

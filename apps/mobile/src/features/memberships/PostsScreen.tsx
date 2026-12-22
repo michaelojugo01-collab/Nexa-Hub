@@ -52,9 +52,9 @@ export function PostsScreen() {
   if (posts.isPending) {
     body = (
       <View className="gap-4" testID="posts-loading">
-        <Skeleton className="h-28 w-full rounded-lg" />
-        <Skeleton className="h-28 w-full rounded-lg" />
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
       </View>
     );
   } else if (!posts.data) {

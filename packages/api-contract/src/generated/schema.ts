@@ -4327,7 +4327,7 @@ export interface paths {
      * Featured slots on Home (F12 Part C)
      * @description Spec endpoint (`/admin/v1/featured`; R10 "Admin can schedule and remove featured
      *     items"). `featured.view` (moderator, super-admin). Live first, then scheduled, then
-     *     ended and removed.
+     *     ended and removed. R10 (proposed): `placement` filters Home row or feed slots.
      */
     get: operations['adminListFeatured'];
     put?: never;
@@ -7454,6 +7454,357 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/feed': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The For You feed (R10, proposed)
+     * @description PROPOSED (R10, `forYouFeed`). Mixed cards (products, stores, collections; `service` is
+     *     reserved for R9) in the server's order. The server scores every item with simple rules
+     *     (recency, sales velocity, rating, seller trust and category match; no machine
+     *     learning), keeps at most 2 items per seller on a page, and merges featured items in at
+     *     fixed positions (3, 12 and 24 by default), always labelled. Every item carries the
+     *     server's reason ("Popular in Lagos", "Because you like Design"). The app never scores,
+     *     re-ranks, filters or removes duplicates: it caches the last page 1, shows it at once and
+     *     refreshes.
+     *
+     *     Personalisation uses F11 events and onboarding interests only while the user's
+     *     `personalisation` consent is on (F13); otherwise, and for guests, the feed is
+     *     non-personalised (trending and new) and `personalised` is false. Only public, live,
+     *     allowed content: never private stores, unlisted, unpublished, blocked or flagged items,
+     *     sold-out physical items or sellers under a moderation strike or suspension.
+     *
+     *     Pages are a fixed size chosen by the server (20). When scoring is unavailable the
+     *     server answers 200 with `fallback: trending` and a quiet `note`; if even that fails it
+     *     answers 503 FEED_UNAVAILABLE and the app shows GET /v1/discover/trending. Target: 400 ms
+     *     p95 on the server (docs/launch-readiness.md).
+     */
+    get: operations['getFeed'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/feed/feedback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Not interested / show fewer (R10, proposed)
+     * @description PROPOSED (R10). `not_interested` hides the item for good; `fewer_from_seller` and
+     *     `fewer_like_this` (the item's category) lower the score for 30 days. The server works out
+     *     the seller and category from the item and returns the toast text; undo with DELETE.
+     *     Only the actions in the item's `actions` are accepted.
+     */
+    post: operations['sendFeedFeedback'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/feed/feedback/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Undo feed feedback (R10, proposed)
+     * @description PROPOSED (R10). Removes the effect completely; the item can come back.
+     */
+    delete: operations['undoFeedFeedback'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/leaderboards/creators': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Top creators leaderboard (R10, proposed)
+     * @description PROPOSED (R10, `leaderboards`). Ranked by the server from completed sales in the period
+     *     (at least 3 to qualify). Shows ranks, the change since the last period and a neutral
+     *     badge ("Top 1%", "Top 5%", "Top 10%"), never earnings or sale counts. Leaves out sellers
+     *     who opted out, sellers Nexa excluded (with a reason), private stores, strikes and
+     *     suspensions. `campus` is accepted for R7 and ignored until then. `me` is the signed-in
+     *     seller's own place.
+     */
+    get: operations['listTopCreators'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/leaderboards/products': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Trending products leaderboard (R10, proposed)
+     * @description PROPOSED (R10, `leaderboards`). Like top creators, for products (same exclusions).
+     */
+    get: operations['listTrendingProductsLeaderboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/leaderboard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Opt out of leaderboards (R10, proposed)
+     * @description PROPOSED (R10). A seller's choice to stay off public leaderboards (R8 will reuse this
+     *     setting). Takes effect at once.
+     */
+    patch: operations['updateLeaderboardSettings'];
+    trace?: never;
+  };
+  '/v1/collections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Featured collections (R10, proposed)
+     * @description PROPOSED (R10, `featuredCollections`). Live collections hand-picked by the Nexa team,
+     *     in the team's order. Public.
+     */
+    get: operations['listCollections'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/collections/{slug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A featured collection (R10, proposed)
+     * @description PROPOSED (R10). Title, cover, description, curator note, schedule and the items in the
+     *     curator's order (up to 48, not paginated: a documented exception like Home). Items that
+     *     are no longer public and live are left out. Public (the web page uses it too).
+     *     COLLECTION_NOT_FOUND for an unknown or unpublished collection, COLLECTION_EXPIRED (410)
+     *     after it ended.
+     */
+    get: operations['getCollection'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/collections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Featured collections (R10, proposed)
+     * @description `featured.view`. Every collection: draft, scheduled, live, ended, unpublished.
+     */
+    get: operations['adminListCollections'];
+    put?: never;
+    /**
+     * Create a collection as a draft (R10, proposed)
+     * @description `collections.edit`. Reason required; audited.
+     */
+    post: operations['adminCreateCollection'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/collections/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One collection (R10, proposed) */
+    get: operations['adminGetCollection'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Edit, reorder items or reschedule (R10, proposed)
+     * @description `collections.edit`. `productIds` is the full list in display order (public, live
+     *     products only; up to 48). Reason and `expectedVersion`; audited.
+     */
+    patch: operations['adminUpdateCollection'];
+    trace?: never;
+  };
+  '/admin/v1/collections/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish or unpublish a collection (R10, proposed)
+     * @description `collections.edit`. `publish` needs a title, a cover, at least 4 items and a schedule; it
+     *     goes live at `startsAt` and ends by itself at `endsAt`. `unpublish` takes it down at
+     *     once. Reason and `expectedVersion`; audited.
+     */
+    post: operations['adminPublishCollection'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/feed/weights': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The feed's score weights (R10, proposed)
+     * @description `feed.view`. The one config the scoring reads.
+     */
+    get: operations['adminGetFeedWeights'];
+    /**
+     * Change the feed's score weights (R10, proposed)
+     * @description `feed.weights` (super-admin). Each weight 0–1 and together exactly 1. Reason and
+     *     `expectedVersion`; audited with the before and after values.
+     */
+    put: operations['adminUpdateFeedWeights'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/feed/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Preview the feed as a user, with the score breakdown (R10, proposed)
+     * @description `feed.view`. Page 1 of the feed as that user would see it now (their consent applies
+     *     unless `personalised=false`), with each item's score parts. Debug only: never sent to
+     *     the app. Reading it is audited.
+     */
+    get: operations['adminPreviewFeed'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/leaderboards/exclusions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Stores kept off leaderboards (R10, proposed)
+     * @description `featured.view`.
+     */
+    get: operations['adminListDiscoveryExclusions'];
+    put?: never;
+    /**
+     * Keep a store off leaderboards (R10, proposed)
+     * @description `leaderboards.exclude`. Reason required; audited.
+     */
+    post: operations['adminCreateDiscoveryExclusion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/leaderboards/exclusions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Let a store back on leaderboards (R10, proposed)
+     * @description `leaderboards.exclude`. Reason and `expectedVersion`; audited.
+     */
+    delete: operations['adminRemoveDiscoveryExclusion'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/orders/{id}/review-eligibility': {
     parameters: {
       query?: never;
@@ -8643,7 +8994,12 @@ export interface components {
         cancelableAt?: string;
       };
     };
-    /** @enum {string} */
+    /**
+     * @description R10 (proposed): feed_impression (a feed card was at least half on screen for 1 s),
+     *     feed_click and item_dwell (time on an item, as a band in `props.dwell`: under_5s,
+     *     5_30s, over_30s). `props` holds the feed item id and position, never personal data.
+     * @enum {string}
+     */
     EventType:
       | 'store_view'
       | 'product_view'
@@ -8657,7 +9013,10 @@ export interface components {
       | 'open_in_app'
       | 'search'
       | 'add_to_cart'
-      | 'cart_viewed';
+      | 'cart_viewed'
+      | 'feed_impression'
+      | 'feed_click'
+      | 'item_dwell';
     /** @enum {string} */
     EventSource:
       | 'search'
@@ -8670,7 +9029,10 @@ export interface components {
       | 'qr'
       | 'notification'
       | 'ref_code'
-      | 'other';
+      | 'other'
+      | 'feed'
+      | 'leaderboard'
+      | 'collection';
     /** @enum {string} */
     WebPlatform: 'whatsapp' | 'instagram' | 'tiktok' | 'x' | 'facebook' | 'other';
     TrackedEvent: {
@@ -9815,7 +10177,8 @@ export interface components {
       | components['schemas']['HomeProductSection']
       | components['schemas']['HomeStoreSection']
       | components['schemas']['HomeCategorySection']
-      | components['schemas']['HomePostSection'];
+      | components['schemas']['HomePostSection']
+      | components['schemas']['HomeCollectionSection'];
     /**
      * @description PROPOSED (R3, `memberships`). from_creators_you_support: the newest posts from creators
      *     the signed-in fan is a member of (access right now), as this viewer sees them (locked
@@ -11377,7 +11740,8 @@ export interface components {
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
      *     admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
      *     physical_orders (orders, couriers, WhatsApp log). R9: service_orders. R11: reviews (queue, bombing alerts),
-     *     badges (Verified approval, criteria). R8: referrals, ambassadors.
+     *     badges (Verified approval, criteria). R8: referrals, ambassadors. R10: discovery (collections,
+     *     feed weights and preview, stores kept off the discovery leaderboards).
      * @enum {string}
      */
     AdminSection:
@@ -11408,7 +11772,8 @@ export interface components {
       | 'reviews'
       | 'badges'
       | 'referrals'
-      | 'ambassadors';
+      | 'ambassadors'
+      | 'discovery';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -11475,6 +11840,9 @@ export interface components {
       | 'badges.view'
       | 'badges.decide'
       | 'badges.criteria'
+      | 'collections.edit'
+      | 'feed.view'
+      | 'feed.weights'
       | 'referrals.view'
       | 'referrals.decide'
       | 'ambassadors.view'
@@ -12174,6 +12542,7 @@ export interface components {
      *     line, and the hours and days are the server's.
      *     `reviews` ("How reviews work") only while `reviews` is on and `verified_badge` ("How to
      *     get the Verified badge") only while `sellerBadges` is on (R11, proposed).
+     *     `feed` (R10, proposed) "How your feed works" only while `forYouFeed` is on.
      * @enum {string}
      */
     ExplainerId:
@@ -12199,7 +12568,8 @@ export interface components {
       | 'challenges'
       | 'airdrops'
       | 'reviews'
-      | 'verified_badge';
+      | 'verified_badge'
+      | 'feed';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -12618,7 +12988,10 @@ export interface components {
       | 'badge_criteria'
       | 'referral_review'
       | 'ambassador'
-      | 'ambassador_month';
+      | 'ambassador_month'
+      | 'collection'
+      | 'feed_weights'
+      | 'leaderboard_exclusion';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -12906,7 +13279,15 @@ export interface components {
     FeaturedSlotStatus: 'scheduled' | 'live' | 'ended' | 'removed';
     FeaturedSlot: {
       id: string;
+      placement: components['schemas']['FeaturedPlacement'];
+      /**
+       * @description R10. A feed slot can hold a collection; `product` then describes it.
+       * @enum {string}
+       */
+      itemKind: 'product' | 'collection';
+      /** @description Home row 1–`positions`; feed one of `feedPositions`. */
       position: number;
+      /** @description The featured item (a product, or a collection when itemKind is collection). */
       product: {
         id: string;
         title: string;
@@ -12942,12 +13323,24 @@ export interface components {
        * @example 6
        */
       positions: number;
+      /**
+       * @description R10. The fixed For You positions featured items go to (server's setting).
+       * @example [
+       *       3,
+       *       12,
+       *       24
+       *     ]
+       */
+      feedPositions: number[];
       /** @example 30 */
       maxDays: number;
     };
+    /** @description One of productId or collectionId (collections only in the feed placement). */
     FeaturedSlotCreate: {
+      placement?: components['schemas']['FeaturedPlacement'];
       position: number;
-      productId: string;
+      productId?: string;
+      collectionId?: string;
       /** Format: date-time */
       startsAt: string;
       /** Format: date-time */
@@ -15965,6 +16358,338 @@ export interface components {
       contentType: string;
     };
     /**
+     * @description `service` is reserved for R9 (not sent yet). Clients skip kinds they don't know.
+     * @enum {string}
+     */
+    FeedItemKind: 'product' | 'store' | 'collection' | 'service';
+    /**
+     * @description Why the server put the item here. The app shows `text` and never builds a reason of its
+     *     own; `code` only picks an icon. `trending_on_campus` is reserved for R7.
+     * @enum {string}
+     */
+    FeedReasonCode:
+      | 'popular_near_you'
+      | 'because_you_like'
+      | 'new_from_followed'
+      | 'trending_on_campus'
+      | 'trending'
+      | 'new_arrival'
+      | 'featured'
+      | 'collection';
+    FeedReason: {
+      code: components['schemas']['FeedReasonCode'];
+      /** @example Because you like Design */
+      text: string;
+    };
+    /**
+     * @description A featured placement. `editorial` = picked by the Nexa team, labelled "Featured".
+     *     `sponsored` is reserved (paid promotion is an open decision, not built) and would always
+     *     be labelled "Sponsored".
+     */
+    FeedFeatured: {
+      /** @enum {string} */
+      kind: 'editorial' | 'sponsored';
+      /** @example Featured */
+      label: string;
+    };
+    /** @enum {string} */
+    FeedFeedbackAction: 'not_interested' | 'fewer_from_seller' | 'fewer_like_this';
+    CollectionSummary: {
+      id: string;
+      /** @example back-to-school */
+      slug: string;
+      /** @example Back to school */
+      title: string;
+      description: string;
+      /** Format: uri */
+      coverUrl: string | null;
+      itemCount: number;
+    };
+    /** @description Exactly one of `product`, `store` or `collection` is set, matching `kind`. */
+    FeedItem: {
+      /** @description The feed item's id (stable for this item; used for feedback and events). */
+      id: string;
+      kind: components['schemas']['FeedItemKind'];
+      product: components['schemas']['ProductSummary'] | null;
+      store: components['schemas']['StoreSummary'] | null;
+      collection: components['schemas']['CollectionSummary'] | null;
+      reason: components['schemas']['FeedReason'];
+      featured: components['schemas']['FeedFeatured'] | null;
+      /** @description The feedback this item accepts (none for featured items and guests). */
+      actions: components['schemas']['FeedFeedbackAction'][];
+    };
+    FeedPage: {
+      data: components['schemas']['FeedItem'][];
+      /** @description null = "You're all caught up". */
+      nextCursor: string | null;
+      /** @description false for guests and when the personalisation consent is off. */
+      personalised: boolean;
+      /**
+       * @description trending = scoring was unavailable, so this is the trending list.
+       * @enum {string|null}
+       */
+      fallback: 'trending' | null;
+      /** @description A quiet line to show above the feed (e.g. with a fallback). */
+      note: string | null;
+    };
+    FeedFeedbackCreate: {
+      itemId: string;
+      action: components['schemas']['FeedFeedbackAction'];
+    };
+    FeedFeedback: {
+      id: string;
+      action: components['schemas']['FeedFeedbackAction'];
+      /** @description The toast text (the server names the seller or category). */
+      message: string;
+    };
+    FeedFeedbackUndo: {
+      id: string;
+      undone: boolean;
+    };
+    /** @enum {string} */
+    LeaderboardPeriod: 'week' | 'month';
+    LeaderboardChange: {
+      /** @enum {string} */
+      direction: 'up' | 'down' | 'same' | 'new';
+      /**
+       * @description Words for the change ("Up 3", "Down 1", "No change", "New").
+       * @example Up 3
+       */
+      label: string;
+    };
+    /** @description A neutral standing for the period; never earnings or sale counts. */
+    LeaderboardBadge: {
+      /** @enum {string} */
+      code: 'top_1' | 'top_5' | 'top_10';
+      /** @example Top 1% */
+      label: string;
+    };
+    CreatorLeaderboardRow: {
+      rank: number;
+      change: components['schemas']['LeaderboardChange'];
+      badge: components['schemas']['LeaderboardBadge'] | null;
+      store: components['schemas']['StoreSummary'];
+    };
+    ProductLeaderboardRow: {
+      rank: number;
+      change: components['schemas']['LeaderboardChange'];
+      badge: components['schemas']['LeaderboardBadge'] | null;
+      product: components['schemas']['ProductSummary'];
+    };
+    /** @description The signed-in seller's own place (null for buyers and guests). */
+    LeaderboardMe: {
+      rank: number | null;
+      change: components['schemas']['LeaderboardChange'] | null;
+      badge: components['schemas']['LeaderboardBadge'] | null;
+      optedOut: boolean;
+      /** @example You’re number 4 this week. */
+      message: string;
+    };
+    LeaderboardMeta: {
+      period: components['schemas']['LeaderboardPeriod'];
+      /** @example This week */
+      periodLabel: string;
+      /** Format: date-time */
+      updatedAt: string;
+      me: components['schemas']['LeaderboardMe'] | null;
+    };
+    CreatorLeaderboardPage: components['schemas']['LeaderboardMeta'] & {
+      data: components['schemas']['CreatorLeaderboardRow'][];
+      nextCursor: string | null;
+    };
+    ProductLeaderboardPage: components['schemas']['LeaderboardMeta'] & {
+      data: components['schemas']['ProductLeaderboardRow'][];
+      nextCursor: string | null;
+    };
+    LeaderboardSettings: {
+      optOut: boolean;
+    };
+    LeaderboardSettingsResult: {
+      optOut: boolean;
+      /** @example Your store won’t show on leaderboards. */
+      message: string;
+    };
+    CollectionPage: {
+      data: components['schemas']['CollectionSummary'][];
+      nextCursor: string | null;
+    };
+    Collection: components['schemas']['CollectionSummary'] & {
+      curatorNote: string | null;
+      /** @example The Nexa team */
+      curator: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      /** @example Until 31 Dec */
+      scheduleLabel: string;
+      /**
+       * Format: uri
+       * @description The public web page (F3), tagged with src=collection.
+       */
+      shareUrl: string;
+      items: components['schemas']['ProductSummary'][];
+    };
+    /** @description PROPOSED (R10, `featuredCollections`): live featured collections. */
+    HomeCollectionSection: {
+      id: string;
+      /** @enum {string} */
+      type: 'featured_collections';
+      /** @example Featured collections */
+      title: string;
+      items: components['schemas']['CollectionSummary'][];
+    };
+    /**
+     * @description home_row = Home's Featured row (F12 Part C); feed = a fixed position in For You (R10).
+     * @enum {string}
+     */
+    FeaturedPlacement: 'home_row' | 'feed';
+    /** @enum {string} */
+    AdminCollectionStatus: 'draft' | 'scheduled' | 'live' | 'ended' | 'unpublished';
+    AdminCollectionItem: {
+      id: string;
+      title: string;
+      storeName: string;
+      imageUrl: string | null;
+      /** @description Why the item isn't shown now (unpublished, sold out, seller suspended). */
+      hiddenReason: string | null;
+    };
+    AdminCollection: {
+      id: string;
+      slug: string;
+      title: string;
+      description: string;
+      coverUrl: string | null;
+      curatorNote: string | null;
+      items: components['schemas']['AdminCollectionItem'][];
+      /** Format: date-time */
+      startsAt: string | null;
+      /** Format: date-time */
+      endsAt: string | null;
+      status: components['schemas']['AdminCollectionStatus'];
+      createdBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      updatedAt: string;
+      version: number;
+      can: {
+        edit: boolean;
+        publish: boolean;
+        unpublish: boolean;
+      };
+    };
+    AdminCollectionPage: {
+      data: components['schemas']['AdminCollection'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    AdminCollectionCreate: {
+      title: string;
+      description?: string;
+      reason: string;
+    };
+    AdminCollectionUpdate: {
+      title?: string;
+      description?: string;
+      coverUrl?: string | null;
+      curatorNote?: string | null;
+      productIds?: string[];
+      /** Format: date-time */
+      startsAt?: string | null;
+      /** Format: date-time */
+      endsAt?: string | null;
+      reason: string;
+      expectedVersion: number;
+    };
+    /** @description Each 0–1; together exactly 1. */
+    FeedWeightValues: {
+      recency: number;
+      velocity: number;
+      rating: number;
+      trust: number;
+      match: number;
+    };
+    FeedWeights: {
+      weights: components['schemas']['FeedWeightValues'];
+      /** @example 14 */
+      halfLifeDays: number;
+      /**
+       * @example [
+       *       3,
+       *       12,
+       *       24
+       *     ]
+       */
+      featuredPositions: number[];
+      /** @example 20 */
+      pageSize: number;
+      /** @example 2 */
+      maxPerSeller: number;
+      version: number;
+      updatedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      updatedAt: string | null;
+      can: {
+        edit: boolean;
+      };
+    };
+    FeedWeightsUpdate: {
+      weights: components['schemas']['FeedWeightValues'];
+      reason: string;
+      expectedVersion: number;
+    };
+    /** @description Each part before weighting (0–1), the feedback multiplier and the final score. */
+    FeedScoreBreakdown: {
+      recency: number;
+      velocity: number;
+      rating: number;
+      trust: number;
+      match: number;
+      multiplier: number;
+      score: number;
+    };
+    FeedPreviewItem: {
+      position: number;
+      kind: components['schemas']['FeedItemKind'];
+      title: string;
+      storeName: string | null;
+      reason: components['schemas']['FeedReason'];
+      featured: components['schemas']['FeedFeatured'] | null;
+      breakdown: components['schemas']['FeedScoreBreakdown'] | null;
+    };
+    FeedPreview: {
+      /** @description First name and masked reference, or "Guest". */
+      userLabel: string;
+      personalised: boolean;
+      items: components['schemas']['FeedPreviewItem'][];
+    };
+    DiscoveryExclusion: {
+      id: string;
+      store: {
+        id: string;
+        slug: string;
+        name: string;
+      };
+      reason: string;
+      createdBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      removedAt: string | null;
+      version: number;
+      can: {
+        remove: boolean;
+      };
+    };
+    DiscoveryExclusionPage: {
+      data: components['schemas']['DiscoveryExclusion'][];
+      nextCursor: string | null;
+      total: number;
+    };
+    DiscoveryExclusionCreate: {
+      storeSlug: string;
+      reason: string;
+    };
+    /**
      * @description R11 (proposed, `reviews`). The cached aggregate for cards and search results. `average`
      *     is null until the minimum number of reviews (3, not final); `label` is the server's
      *     words ("4.6 (15)" or "New"). The app never calculates any of it.
@@ -16834,6 +17559,66 @@ export interface components {
     };
   };
   responses: {
+    /** @description This part of discovery isn't switched on (R10, proposed; its flag is off) */
+    DiscoveryOff: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "FEATURE_OFF",
+         *       "message": "This isn’t available yet."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The feed can't be built right now (R10, proposed); show trending instead */
+    FeedUnavailable: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "FEED_UNAVAILABLE",
+         *       "message": "Your feed isn’t available right now. Here’s what’s trending."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description No such collection, or it isn't published (R10, proposed) */
+    CollectionNotFound: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "COLLECTION_NOT_FOUND",
+         *       "message": "We couldn’t find that collection."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The collection has ended (R10, proposed) */
+    CollectionExpired: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "COLLECTION_EXPIRED",
+         *       "message": "This collection has ended. Take a look at what’s new instead."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description An import the server refused (R2, proposed) */
     ImportProblem: {
       headers: {
@@ -17383,6 +18168,11 @@ export interface components {
     };
   };
   parameters: {
+    LeaderboardPeriod: components['schemas']['LeaderboardPeriod'];
+    /** @description A category slug from GET /v1/discover/categories. */
+    LeaderboardCategory: string;
+    /** @description Reserved for R7 (student marketplace); ignored until then. */
+    LeaderboardCampus: string;
     CartLineId: string;
     AddressId: string;
     ImportId: string;
@@ -24835,6 +25625,7 @@ export interface operations {
   adminListFeatured: {
     parameters: {
       query?: {
+        placement?: components['schemas']['FeaturedPlacement'];
         status?: components['schemas']['FeaturedSlotStatus'];
         cursor?: components['parameters']['AdminCursor'];
         limit?: components['parameters']['AdminLimit'];
@@ -29662,6 +30453,524 @@ export interface operations {
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['ServiceOrderConflict'];
+    };
+  };
+  getFeed: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of the feed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      404: components['responses']['DiscoveryOff'];
+      503: components['responses']['FeedUnavailable'];
+    };
+  };
+  sendFeedFeedback: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedFeedbackCreate'];
+      };
+    };
+    responses: {
+      /** @description Recorded */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "id": "ffb_001",
+           *       "action": "fewer_from_seller",
+           *       "message": "We’ll show fewer from Ada’s Kitchen."
+           *     }
+           */
+          'application/json': components['schemas']['FeedFeedback'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  undoFeedFeedback: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Undone */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedFeedbackUndo'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listTopCreators: {
+    parameters: {
+      query?: {
+        period?: components['parameters']['LeaderboardPeriod'];
+        /** @description A category slug from GET /v1/discover/categories. */
+        category?: components['parameters']['LeaderboardCategory'];
+        /** @description Reserved for R7 (student marketplace); ignored until then. */
+        campus?: components['parameters']['LeaderboardCampus'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of creators */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CreatorLeaderboardPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      404: components['responses']['DiscoveryOff'];
+    };
+  };
+  listTrendingProductsLeaderboard: {
+    parameters: {
+      query?: {
+        period?: components['parameters']['LeaderboardPeriod'];
+        /** @description A category slug from GET /v1/discover/categories. */
+        category?: components['parameters']['LeaderboardCategory'];
+        /** @description Reserved for R7 (student marketplace); ignored until then. */
+        campus?: components['parameters']['LeaderboardCampus'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of products */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ProductLeaderboardPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      404: components['responses']['DiscoveryOff'];
+    };
+  };
+  updateLeaderboardSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeaderboardSettings'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardSettingsResult'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listCollections: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of collections */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CollectionPage'];
+        };
+      };
+      404: components['responses']['DiscoveryOff'];
+    };
+  };
+  getCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example back-to-school */
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The collection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Collection'];
+        };
+      };
+      404: components['responses']['CollectionNotFound'];
+      410: components['responses']['CollectionExpired'];
+    };
+  };
+  adminListCollections: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Collections */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCollectionPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCollectionCreate'];
+      };
+    };
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCollection'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminGetCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The collection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCollection'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminUpdateCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCollectionUpdate'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCollection'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminPublishCollection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'publish' | 'unpublish';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Done */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCollection'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminGetFeedWeights: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Weights */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedWeights'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminUpdateFeedWeights: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FeedWeightsUpdate'];
+      };
+    };
+    responses: {
+      /** @description Saved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedWeights'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminPreviewFeed: {
+    parameters: {
+      query?: {
+        /** @description Omit for a guest. */
+        userId?: string;
+        personalised?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FeedPreview'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListDiscoveryExclusions: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Exclusions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryExclusionPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateDiscoveryExclusion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DiscoveryExclusionCreate'];
+      };
+    };
+    responses: {
+      /** @description Excluded */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryExclusion'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRemoveDiscoveryExclusion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description Removed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryExclusion'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
     };
   };
   getReviewEligibility: {

@@ -43,6 +43,7 @@ hairline (no requirement): anything that must be seen uses `borderStrong`.
 | info `#83AEEA` | bg `#08090A` | info text | 4.5:1 | 8.74:1 | ✅ |
 | accent `#B1B8C1` | bg `#08090A` | chrome indicator, icon, focus ring | 3:1 | 9.96:1 | ✅ |
 | accent `#B1B8C1` | surface `#141618` | chrome indicator, icon, focus ring | 3:1 | 9.07:1 | ✅ |
+| switchKnob `#F5F6F7` | borderStrong `#6A7079` | switch that is off | 3:1 | 4.61:1 | ✅ |
 | borderStrong `#6A7079` | bg `#08090A` | input outline, secondary button | 3:1 | 3.99:1 | ✅ |
 | borderStrong `#6A7079` | surface `#141618` | input outline, secondary button | 3:1 | 3.63:1 | ✅ |
 
@@ -84,5 +85,6 @@ hairline (no requirement): anything that must be seen uses `borderStrong`.
 | info `#2558A8` | bg `#F5F6F7` | info text | 4.5:1 | 6.38:1 | ✅ |
 | accent `#79818B` | bg `#F5F6F7` | chrome indicator, icon, focus ring | 3:1 | 3.64:1 | ✅ |
 | accent `#79818B` | surface `#FFFFFF` | chrome indicator, icon, focus ring | 3:1 | 3.94:1 | ✅ |
+| switchKnob `#FFFFFF` | borderStrong `#7A8089` | switch that is off | 3:1 | 3.98:1 | ✅ |
 | borderStrong `#7A8089` | bg `#F5F6F7` | input outline, secondary button | 3:1 | 3.68:1 | ✅ |
 | borderStrong `#7A8089` | surface `#FFFFFF` | input outline, secondary button | 3:1 | 3.98:1 | ✅ |

@@ -86,7 +86,7 @@ function InviteBody({ id }: { id: string }) {
     body = (
       <View className="gap-3" testID="import-invite-loading">
         <Skeleton className="h-6 w-1/2" />
-        <Skeleton className="h-64 w-full rounded-lg" />
+        <Skeleton className="aspect-4/3 w-full rounded-lg" />
       </View>
     );
   } else if (!inv) {

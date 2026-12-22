@@ -20,7 +20,7 @@ export function TopSupportersCard({ storeSlug }: { storeSlug: string }) {
   if (top.isPending) {
     return (
       <View className="px-5 pt-4" testID="top-supporters-loading">
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
       </View>
     );
   }

@@ -86,7 +86,7 @@ function ReviewSheetBody({
       <View className="gap-3 pb-2" testID={`${testID}-loading`}>
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-14 w-full" />
-        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-32 w-full" />
       </View>
     );
   } else if (eligibility.isError) {

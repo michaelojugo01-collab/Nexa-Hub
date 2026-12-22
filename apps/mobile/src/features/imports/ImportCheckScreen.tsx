@@ -61,7 +61,7 @@ function CheckBody({ id }: { id: string }) {
   if (preview.isPending) {
     body = (
       <View className="gap-3" testID="import-check-loading">
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
         <Skeleton className="h-16 w-full rounded-lg" />
         <Skeleton className="h-16 w-full rounded-lg" />
       </View>

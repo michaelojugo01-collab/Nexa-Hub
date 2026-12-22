@@ -32,6 +32,13 @@ describe('mapIncomingLink', () => {
       'https://nexahub.app/bundle/adaezeprints/fashion-business-kit',
       '/bundle/adaezeprints/fashion-business-kit',
     ],
+    // R10: a collection's web link (shared with src=collection, kept)
+    [
+      'https://nexahub.app/c/back-to-school?src=collection',
+      '/collections/back-to-school?src=collection',
+    ],
+    ['https://nexahub.app/c/back-to-school', '/collections/back-to-school?src=web_link'],
+    ['https://nexahub.app/c/x', '/'],
     // Plain paths (already inside the app)
     ['/kolacreates', '/store/kolacreates'],
     ['/', '/'],
