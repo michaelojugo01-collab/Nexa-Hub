@@ -22,6 +22,7 @@ import { useMyStore } from '@/features/stores/use-my-store';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
+import { useAnyFlag } from '@/lib/flags';
 import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 import { InfoButton } from '@/features/guidance/InfoButton';
@@ -41,6 +42,8 @@ const FIRST_SALE_CARD_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
+/** R8: referral commission and ambassador pay, while either module is on. */
+const R8_FILTERS: TxFilter[] = [...FILTERS, 'referral'];
 
 /** Where each "no payout" reason sends the seller (the reason itself comes from the server). */
 const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
@@ -58,6 +61,7 @@ export function EarningsScreen() {
   const [filter, setFilter] = useState<TxFilter>('all');
   const [refreshing, setRefreshing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const r8 = useAnyFlag(['referrals', 'ambassadors']);
   const summary = useEarningsSummary();
   const txs = useEarningsTransactions(filter);
   const store = useMyStore();
@@ -162,7 +166,7 @@ export function EarningsScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerClassName="gap-2"
                 accessibilityRole="tablist">
-                {FILTERS.map((f) => (
+                {(r8 ? R8_FILTERS : FILTERS).map((f) => (
                   <Pressable
                     key={f}
                     onPress={() => setFilter(f)}

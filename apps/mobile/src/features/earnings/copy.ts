@@ -35,7 +35,13 @@ export const copy = {
       bank: 'Bank account',
       analytics: 'Analytics',
     },
-    filters: { all: 'All', sale: 'Sales', refund: 'Refunds', payout: 'Payouts' },
+    filters: {
+      all: 'All',
+      sale: 'Sales',
+      refund: 'Refunds',
+      payout: 'Payouts',
+      referral: 'Referrals',
+    },
     emptyTitle: 'No sales yet',
     emptyBody:
       'Share your store so buyers can find you. Your sales show up here the moment they happen.',

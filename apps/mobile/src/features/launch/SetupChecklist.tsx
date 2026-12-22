@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Button, Card, IconButton, SelectionMark, Text } from '@/components';
+import { Badge, Button, Card, IconButton, SelectionMark, Text } from '@/components';
 import { useMotion } from '@/lib/motion/use-motion';
 import { askForSaleAlerts } from '@/features/notifications/push-permission';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
@@ -28,6 +28,7 @@ const ROUTES: Partial<Record<ChecklistItemId, Href>> = {
   product: '/store',
   bank: '/seller/bank-account',
   verify: '/seller/verification',
+  invite: '/account/refer',
 };
 
 function whyOf(item: SellerChecklist['items'][number]) {
@@ -149,7 +150,10 @@ export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string
                     <SelectionMark kind="checkbox" selected={item.done} />
                   </View>
                   <View className="flex-1 gap-1">
-                    <Text className="text-base text-text">{words.title}</Text>
+                    <View className="flex-row flex-wrap items-center gap-2">
+                      <Text className="text-base text-text">{words.title}</Text>
+                      {item.optional ? <Badge label={copy.optional} variant="neutral" /> : null}
+                    </View>
                     <Text className="text-sm text-text-muted">
                       {item.done ? copy.done : whyOf(item)}
                     </Text>

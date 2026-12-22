@@ -68,7 +68,13 @@ export const launchCopy = {
         why: 'Share again: it’s the fastest way.',
         action: 'Share',
       },
+      invite: {
+        title: 'Invite a seller',
+        why: 'Earn a share of Nexa’s fee when they sell.',
+        action: 'Refer and earn',
+      },
     },
+    optional: 'Optional',
   },
   share: {
     title: 'Share it',

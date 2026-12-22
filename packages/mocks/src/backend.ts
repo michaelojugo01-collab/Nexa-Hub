@@ -136,6 +136,10 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     seedInbox: options.seedInbox,
   });
 
+  const anyFlagOn = (flag: string) =>
+    options.flagOn
+      ? options.flagOn(flag as NonNullable<CatalogueEntry['flag']>)
+      : admin.flagOn(flag);
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -143,6 +147,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     earnings,
     notifications,
     compliance,
+    flagOn: anyFlagOn,
     persistence: persist('nexa-mock-onboarding-v1.json'),
   });
 
@@ -156,10 +161,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     notifications,
     persistence: persist('nexa-mock-referrals-v1.json'),
     // The app passes its own flag reader (Dev settings overrides); otherwise the admin flags.
-    flagOn: (flag) =>
-      options.flagOn
-        ? options.flagOn(flag as NonNullable<CatalogueEntry['flag']>)
-        : admin.flagOn(flag),
+    flagOn: anyFlagOn,
     seed: options.seedReferrals,
   });
   onboarding.setReferrals(referrals);

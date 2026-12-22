@@ -7163,6 +7163,7 @@ export interface components {
       student?: boolean;
       /** @description 4–20 letters and digits. Null clears it. */
       referralCode?: string | null;
+      referralSource?: components['schemas']['ReferralSource'];
       answers?: {
         firstProductType?: string | null;
         category?: string | null;
@@ -7172,9 +7173,20 @@ export interface components {
       /** @description Ids to take off the dismissed or seen lists (e.g. `card:checklist`, `sheet:how-buying-works`). */
       restore?: string[];
     };
-    /** @enum {string} */
+    /**
+     * @description `invite` ("Invite a seller", R8) is optional and only sent while `referrals` is on.
+     * @enum {string}
+     */
     ChecklistItemId:
-      'account' | 'store' | 'product' | 'share' | 'bank' | 'alerts' | 'verify' | 'first_sale';
+      | 'account'
+      | 'store'
+      | 'product'
+      | 'share'
+      | 'bank'
+      | 'alerts'
+      | 'verify'
+      | 'first_sale'
+      | 'invite';
     SellerChecklist: {
       show: boolean;
       /** @description Every item is done (the card shrinks until the first payout). */
@@ -7191,6 +7203,8 @@ export interface components {
       items: {
         id: components['schemas']['ChecklistItemId'];
         done: boolean;
+        /** @description Not counted in the progress, the steps left or `complete` (R8, proposed). */
+        optional: boolean;
         /** @description For `verify`, the payout limit verifying raises (server's number). */
         limit: null | components['schemas']['Money'];
       }[];

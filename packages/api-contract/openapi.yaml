@@ -13193,6 +13193,8 @@ components:
         referralCode:
           type: [string, 'null']
           description: 4–20 letters and digits. Null clears it.
+        referralSource:
+          $ref: '#/components/schemas/ReferralSource'
         answers:
           type: object
           properties:
@@ -13222,7 +13224,9 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, invite]
+      description: >-
+        `invite` ("Invite a seller", R8) is optional and only sent while `referrals` is on.
 
     SellerChecklist:
       type: object
@@ -13251,12 +13255,15 @@ components:
           type: array
           items:
             type: object
-            required: [id, done, limit]
+            required: [id, done, limit, optional]
             properties:
               id:
                 $ref: '#/components/schemas/ChecklistItemId'
               done:
                 type: boolean
+              optional:
+                type: boolean
+                description: Not counted in the progress, the steps left or `complete` (R8, proposed).
               limit:
                 description: For `verify`, the payout limit verifying raises (server's number).
                 oneOf:

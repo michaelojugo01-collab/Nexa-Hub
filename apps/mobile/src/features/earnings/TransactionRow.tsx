@@ -1,7 +1,9 @@
 import type { EarningsTransaction } from '@nexa/api-contract';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, View } from 'react-native';
 
 import { Badge, Text } from '@/components';
+import { useTheme } from '@/theme/ThemeProvider';
 
 import { Amount } from './Amount';
 import { copy } from './copy';
@@ -13,6 +15,7 @@ import { shortDate } from './earnings-ui';
  * adjustments (F12 Part C) show the server's note to the seller.
  */
 export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPress: () => void }) {
+  const { colors } = useTheme();
   const isPayout = tx.type === 'payout';
   const title = isPayout
     ? copy.entryTypes.payout
@@ -23,7 +26,8 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
         ? copy.row.payoutTo(tx.note)
         : null
       : // F12 Part C: an adjustment shows the line the team wrote for the seller.
-        tx.type === 'adjustment'
+        // R8: referral and ambassador entries say whose sale or which month.
+        tx.type === 'adjustment' || tx.type === 'referral' || tx.type === 'ambassador'
         ? tx.note
         : copy.entryTypes[tx.type],
     tx.buyerFirstName ? copy.row.from(tx.buyerFirstName) : null,
@@ -40,9 +44,20 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
       className="gap-1 border-b border-border px-5 py-3">
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
-          <Text className="text-sm font-display text-text" numberOfLines={1}>
-            {title}
-          </Text>
+          <View className="flex-row items-center gap-2">
+            {tx.type === 'referral' || tx.type === 'ambassador' ? (
+              <Ionicons
+                name={tx.type === 'referral' ? 'people-outline' : 'school-outline'}
+                size={16}
+                color={colors.text}
+                accessible={false}
+                testID={`tx-row-${tx.id}-icon`}
+              />
+            ) : null}
+            <Text className="flex-1 text-sm font-display text-text" numberOfLines={1}>
+              {title}
+            </Text>
+          </View>
           <Text className="text-xs text-text-muted" numberOfLines={1}>
             {sub}
           </Text>

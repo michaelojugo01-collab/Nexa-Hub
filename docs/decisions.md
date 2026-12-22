@@ -2,6 +2,58 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R8: referrals, ambassadors and the leaderboard
+
+Built, **awaiting the owner's review (it touches money)**. Flags `referrals`, `ambassadors` and
+`affiliateLeaderboard`, all off by default; with all three off nothing shows. All endpoints are
+**proposed**. The numbers below are defaults the owner approved, **not final**; they live only in
+the mock server (`packages/mocks/src/referrals/rules.ts`).
+
+1. **Commission**: 25% of the 5% part of the fee, never of the ₦10. Paid out of Nexa's fee.
+2. **When**: pending with the sale, available when the sale completes (digital: the 3-day hold),
+   then in the weekly payout.
+3. **Refunds**: a reversal entry. After a payout, it is taken from later referral earnings only,
+   never a debt and never from sales money.
+4. **Ambassador pay**: ₦15,000 base only with 10 or more verified sign-ups in the month, plus ₦500
+   for each. Ambassadors also earn the 25%.
+5. No buyer-to-buyer rewards. Anyone can refer a seller.
+6. The commission has no end date. Review 24 months after launch.
+7. A code can be added within 7 days of joining. One referrer, never changed.
+8. Custom codes: 4–20 letters and numbers, one change every 30 days, the old code works 90 days.
+   Reserved names are refused. The web's `?ref=` rule now matches (it allowed 2–32 with - and _).
+9. The first code is the username in capitals. A store's link name works too.
+10. An ambassador's sign-up is verified once the person lists a product or completes a purchase,
+    and counts in the month that happens.
+11. **Leaderboard**: approved referred sellers this month; counts only, never amounts. "Top
+    referrer" = top 10 of the last finished month. Opting out hides the name and the badge.
+12. **Reviews**: the first 100 referrals of the programme, then only risky ones (5+ sign-ups in
+    24 h from one code, several accounts on one device, buying from your own referred seller, the
+    same bank across referred sellers). Commission is held meanwhile. The same phone, device or
+    bank as the referrer is blocked, with a neutral message that never says which one matched.
+13. **Approving ambassador pay**: one finance admin; two different admins when one ambassador is
+    over ₦100,000 or the month over ₦1,000,000.
+14. **18+**: R8 money needs Tier 1 with a date of birth showing 18 or over, else it waits. Sales
+    money is not affected.
+15. Campuses are a placeholder list of 10 until R7.
+16. Share pictures are drawn with react-native-svg (no new library), always dark on light so the
+    QR code scans.
+17. Notifications: in-app and push, never SMS.
+18. **A refused code never blocks joining**: "Continue without a code". A bad code from a link while
+    the flag is off is dropped quietly.
+19. **"Invite a seller"** in the setup guide is `optional`: not counted in the progress or steps left.
+
+Known gaps, for the owner to decide:
+
+- **Buyers who refer can't be paid yet.** Tier 1 is for sellers only, so a buyer's referral money
+  waits until they start selling and verify. Their totals show in Refer and earn.
+- If the flags are switched off later, entries already earned stay in Earnings (it is the person's
+  money); only the filter goes.
+- The programme terms are DRAFT until the lawyer delivers them.
+- Exporting the share picture and opening WhatsApp have not been tried on a real phone.
+
+Older bugs fixed on the way: disabled buttons never looked disabled; QR codes were inverted in dark
+mode; some loading placeholders had no height.
+
 ## 2026-12-11 — Onboarding Phase 4: buyer trust, tips and help
 
 Built (awaiting the owner's review). All endpoints are **proposed** (`x-status: proposed`):

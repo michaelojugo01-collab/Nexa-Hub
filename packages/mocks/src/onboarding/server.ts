@@ -44,6 +44,8 @@ const CHECKLIST_ITEMS: ChecklistItemId[] = [
   'verify',
   'first_sale',
 ];
+/** R8: extra, never counted, only while `referrals` is on. */
+const OPTIONAL_ITEMS: ChecklistItemId[] = ['invite'];
 const REFERRAL_CODE = /^[A-Za-z0-9]{4,20}$/;
 const ID = /^[a-z]+:[a-z0-9-]{1,72}$/;
 
@@ -71,6 +73,7 @@ export type MockOnboardingServerOptions = {
   earnings: MockEarningsServer;
   notifications: MockNotificationServer;
   compliance: MockComplianceServer;
+  flagOn: (flag: string) => boolean;
   persistence: MockPersistence;
 };
 
@@ -208,15 +211,20 @@ export class MockOnboardingServer {
       alerts: (await o.notifications.devicesOf(userId)).length > 0,
       verify: tier >= 1,
       first_sale: facts.sales > 0,
+      invite: !!(await this.referrals?.hasReferred(userId)),
     };
     const limit = payoutLimitFor(tier);
     const items = CHECKLIST_ITEMS.map((id) => ({
       id,
       done: done[id],
+      optional: false,
       limit:
         id === 'verify' && limit ? { amountKobo: limit.limitKobo, currency: 'NGN' as const } : null,
     }));
     const count = items.filter((i) => i.done).length;
+    const extra = o.flagOn('referrals')
+      ? OPTIONAL_ITEMS.map((id) => ({ id, done: done[id], optional: true, limit: null }))
+      : [];
     return {
       show: !s.dismissed.includes('card:checklist'),
       complete: count === items.length,
@@ -226,7 +234,7 @@ export class MockOnboardingServer {
         count === items.length
           ? null
           : `${items.length - count} ${items.length - count === 1 ? 'step' : 'steps'} left`,
-      items,
+      items: [...items, ...extra],
     };
   }
 
@@ -249,7 +257,7 @@ export class MockOnboardingServer {
 
   /** GET /v1/explainers (public): the teaching text with the server's numbers. */
   explainers(): MockResult<Explainers> {
-    return ok(explainers());
+    return ok(explainers({ referrals: this.options.flagOn('referrals') }));
   }
 
   /** GET /v1/announcements (cursor-paginated). The app shows one only while its flag is on. */
@@ -323,7 +331,7 @@ export class MockOnboardingServer {
 
   async update(
     authorization: string | undefined,
-    body: OnboardingUpdate & Record<string, unknown>,
+    body: OnboardingUpdate,
   ): Promise<MockResult<Onboarding>> {
     await this.ensureLoaded();
     const { user, error } = await this.options.auth.resolveUser(authorization);
@@ -357,7 +365,7 @@ export class MockOnboardingServer {
         if (this.referrals && this.stateOf(user.id).referralCode !== referral) {
           const attached = await this.referrals.attachFor(user.id, {
             code: referral,
-            source: typeof b.referralSource === 'string' ? b.referralSource : 'code_field',
+            source: b.referralSource ?? 'code_field',
             deviceId: this.options.auth.deviceOf(authorization),
           });
           const code409 = (attached.body as { code?: string } | null)?.code;

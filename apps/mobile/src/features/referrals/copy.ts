@@ -40,8 +40,6 @@ export const copy = {
     payHold: 'Pay on hold',
     verify: 'Verify your identity',
     inReview: 'In review',
-    attachOpen: (date: string) =>
-      `Were you invited by someone? You can add their code until ${date}.`,
   },
   kit: {
     title: 'Share kit',
@@ -82,6 +80,12 @@ export const copy = {
     emptyBody: 'When someone you referred makes a sale, your share shows here.',
     availableOn: (date: string) => `Ready on ${date}`,
     inF7: 'Referral earnings are paid with your weekly payout.',
+  },
+  attach: {
+    title: 'Did someone invite you?',
+    body: (date: string) => `You can add their code until ${date}. It can’t be changed later.`,
+    label: 'Their code',
+    add: 'Add their code',
   },
   ambassador: {
     title: 'Campus ambassador',

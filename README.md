@@ -210,6 +210,20 @@ In **Expo Go** the scheme is Expo Go's own, so use the URL the dev server prints
 `adb shell am start -W -a android.intent.action.VIEW -d "nexahub://store/jollofacademy"` (Android).
 `https://nexahub.app/{slug}` links (universal / app links) are set up with the web pages in F3.
 
+### Trying referrals and ambassadors (R8)
+
+Dev settings → switch on `referrals`, `ambassadors` and `affiliateLeaderboard`.
+
+- Adaeze (`0803 123 4567`): Profile → Refer and earn, with commission, reversals and held entries.
+- Tolu (`0802 222 0000`): Profile → Campus ambassador (UNILAG). Halima (`0808 888 0000`): the same,
+  with pay waiting for identity.
+- A new number: add Adaeze's code `ADAEZE` at sign-up or in Refer and earn.
+- Dev settings also approves every waiting referral and moves time on 30 days.
+- Admin: `pnpm mock:server`, then the panel as `femi@nexahub.ng` → Referral reviews, Ambassadors.
+  November needs a second approval from `ifeoma@nexahub.ng`.
+
+Screenshots: `docs/screenshots/r8/`.
+
 ## Scripts (run from the repo root)
 
 | Command             | What it does                                                   |

@@ -5,16 +5,16 @@ import { createApiClient, type ApiClient } from '@nexa/api-contract';
 import { createMockBackend } from '../backend';
 import { MOCK_OTP_CODE } from '../fixtures';
 
-function setup() {
-  const backend = createMockBackend();
+function setup(options: Parameters<typeof createMockBackend>[0] = {}) {
+  const backend = createMockBackend(options);
   const fetch = backend.fetch({ delayMs: 0 });
   const anon = createApiClient({ baseUrl: 'https://t', fetch });
-  async function user(phone: string): Promise<ApiClient> {
+  async function user(phone: string, deviceId = 'phone-1'): Promise<ApiClient> {
     const { challengeId } = await anon.requestOtp({ phone, channel: 'sms' });
     const s = await anon.verifyOtp({
       challengeId,
       code: MOCK_OTP_CODE,
-      deviceId: 'phone-1',
+      deviceId,
       acceptances: [
         { documentId: 'terms', version: 1 },
         { documentId: 'privacy', version: 1 },
@@ -129,5 +129,29 @@ describe('product ideas and pricing (proposed)', () => {
       minPrice: { amountKobo: 10_000, currency: 'NGN' },
       feeLabel: '5% + ₦10 per sale',
     });
+  });
+
+  it('adds "Invite a seller" while referrals are on: optional, never counted', async () => {
+    const { user } = setup({ flagOn: (flag) => flag === 'referrals' });
+    const me = await user('+2348077770000'); // Amaka, a seller
+    const before = (await me.getOnboarding()).checklist!;
+    expect(before.progressLabel).toMatch(/of 8 done/);
+    expect(before.items.at(-1)).toEqual({ id: 'invite', done: false, optional: true, limit: null });
+
+    const friend = await user(NEW, 'phone-2');
+    await friend.updateOnboarding({
+      intent: 'sell',
+      referralCode: (await me.getMyReferrals()).code,
+      referralSource: 'link',
+    });
+    const after = (await me.getOnboarding()).checklist!;
+    expect(after.items.at(-1)).toMatchObject({ id: 'invite', done: true });
+    expect(after.progressLabel).toBe(before.progressLabel);
+    expect(after.progressPercent).toBe(before.progressPercent);
+
+    // The refusal message points to this guide, so it must exist (and only while on).
+    expect((await me.getExplainers()).guides.map((g) => g.id)).toContain('refer_and_earn');
+    const off = await setup({ flagOn: () => false }).anon.getExplainers();
+    expect(off.guides.map((g) => g.id)).not.toContain('refer_and_earn');
   });
 });

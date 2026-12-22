@@ -17,13 +17,14 @@ import {
   Text,
 } from '@/components';
 import { Amount } from '@/features/earnings/Amount';
-import { longDate, shortDate } from '@/features/earnings/earnings-ui';
+import { shortDate } from '@/features/earnings/earnings-ui';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { isSeller } from '@/features/profile/is-seller';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
+import { AttachCard } from './AttachCard';
 import { CodeSheet } from './CodeSheet';
 import { copy, referredChip } from './copy';
 import { useIsAmbassador, useReferralProgramme, useReferredPeople } from './use-referrals';
@@ -262,11 +263,7 @@ export function ReferScreen() {
             ) : null}
           </Card>
 
-          {p.attach.open && p.attach.closesAt ? (
-            <Text className="text-caption text-text-muted" testID="refer-attach-open">
-              {copy.refer.attachOpen(longDate(p.attach.closesAt))}
-            </Text>
-          ) : null}
+          {p.attach.open && p.attach.closesAt ? <AttachCard closesAt={p.attach.closesAt} /> : null}
 
           <CodeSheet visible={codeSheet} onClose={() => setCodeSheet(false)} programme={p} />
         </View>

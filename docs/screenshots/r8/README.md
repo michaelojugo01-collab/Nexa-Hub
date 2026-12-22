@@ -1,7 +1,8 @@
 # R8: referrals, ambassadors and leaderboard
 
-Taken from the Expo web build in Chromium (360 × 800, mock data), light and dark. Every image
-exists as `-light.png` and `-dark.png`.
+Taken from the Expo web build in Chromium (360 × 800, mock data), light and dark: every app
+image exists as `-light.png` and `-dark.png`. The admin panel (1280 × 800) is light only: it has
+no dark theme.
 
 ## Refer and earn (flag `referrals`)
 
@@ -45,3 +46,32 @@ exists as `-light.png` and `-dark.png`.
 | `26-leaderboard-hidden`    | The list after opting out                                  |
 | `27-store-badge`           | The badge on a store page                                  |
 | `28-store-badge-explainer` | What the badge means                                       |
+
+## Joining, announcements and earnings (flag `referrals`)
+
+| Image                          | What it shows                                                    |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `29-signup-referred-by`        | Sign-up: a code names who referred you                           |
+| `30-signup-code-refused`       | A code the server doesn't accept: fix it or continue without one |
+| `31-add-their-code`            | Refer and earn: add a code in the first 7 days                   |
+| `32-announcement`              | The "new" card on Profile                                        |
+| `33-checklist-invite`          | Setup guide: "Invite a seller", optional and not counted         |
+| `34-earnings-referrals-filter` | Earnings: referral entries with their own icon and filter        |
+| `35-help-guide`                | Help: the Refer and earn guide                                   |
+
+## Admin panel
+
+| Image                                 | What it shows                                                 |
+| ------------------------------------- | ------------------------------------------------------------- |
+| `36-admin-reviews`                    | Referral reviews: the first 100 and anything risky            |
+| `37-admin-review-side-by-side`        | Both people side by side, the signals and the held commission |
+| `38-admin-review-reject`              | Rejecting needs a reason (audited)                            |
+| `39-admin-ambassadors`                | Ambassadors and their current month                           |
+| `40-admin-ambassador-campus`          | Making someone an ambassador: campus and reason               |
+| `41-admin-ambassador-pay`             | A finished month waiting for two approvals                    |
+| `42-admin-ambassador-approve`         | Approving: a reason and typing the month                      |
+| `43-admin-reviews-loading`            | Referral reviews loading                                      |
+| `44-admin-reviews-error`              | Referral reviews couldn't load                                |
+| `45-admin-reviews-empty`              | Nothing waiting                                               |
+| `46-admin-ambassador-second-approval` | First approval given: a different admin must give the second  |
+| `47-admin-ledger-referral-payable`    | The ledger, with the referral payable account                 |

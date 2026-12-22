@@ -22,6 +22,7 @@ const guideIcons: Record<string, React.ComponentProps<typeof ListItem>['icon']> 
   payouts: 'cash-outline',
   refunds: 'return-down-back-outline',
   verify: 'shield-checkmark-outline',
+  refer_and_earn: 'people-outline',
 };
 
 /** Profile → Help and tips: the server's guides, replay tips, the setup guide, support. */

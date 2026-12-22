@@ -912,6 +912,12 @@ export class MockReferralServer {
     });
   }
 
+  /** For the setup checklist's "Invite a seller": someone joined with this person's code. */
+  async hasReferred(userId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.referrals).some((r) => r.referrerId === userId && !r.blocked);
+  }
+
   /** GET /v1/referrals/codes/{code} (public): whose code it is ("Referred by …"). */
   async lookup(raw: string): Promise<MockResult<ReferralCodeLookup>> {
     await this.ensureLoaded();

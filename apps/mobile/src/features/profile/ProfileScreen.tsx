@@ -33,6 +33,7 @@ import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-on
 import { launchCopy } from '@/features/launch/copy';
 import { guidanceCopy } from '@/features/guidance/copy';
 import { copy as referralCopy } from '@/features/referrals/copy';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { useIsAmbassador } from '@/features/referrals/use-referrals';
 import { useFeatureFlag } from '@/lib/flags';
 
@@ -124,6 +125,8 @@ export function ProfileScreen() {
             : 'Couldn’t refresh your profile.'}
         </Text>
       ) : null}
+
+      <AnnouncementCard screen="profile" className="mb-4" />
 
       {needsEmail ? (
         <Card

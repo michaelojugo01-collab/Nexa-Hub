@@ -4,7 +4,9 @@ import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
+import { secureStorage } from '@/lib/auth/secure-storage';
 import { useAnyFlag, useFeatureFlag } from '@/lib/flags';
+import { useDebouncedValue } from '@/lib/use-debounced-value';
 
 /**
  * R8 (proposed). One hook per endpoint. Every figure, status, label and sentence comes from
@@ -76,6 +78,33 @@ export function useUpdateReferralSettings() {
         queryKey: queryKeys.referralLeaderboard(null).slice(0, 2),
       });
     },
+  });
+}
+
+/** The shape worth asking the server about; the server checks the code itself. */
+const CODE = /^[A-Z0-9]{4,20}$/;
+
+/** GET /v1/referrals/codes/{code}: "Referred by …" while a code is typed. */
+export function useReferralLookup(raw: string) {
+  const code = useDebouncedValue(raw.trim().toUpperCase(), 400);
+  return useQuery({
+    queryKey: queryKeys.referralCode(code),
+    queryFn: () => api.lookupReferralCode(code),
+    enabled: CODE.test(code),
+    retry: false,
+  });
+}
+
+/** POST /v1/referrals/attach: add a code after sign-up (the server's window and rules). */
+export function useAttachReferral() {
+  return useMutation({
+    mutationFn: async (code: string) =>
+      api.attachReferral({
+        code,
+        source: 'code_field',
+        deviceId: await secureStorage.getDeviceId(),
+      }),
+    onSuccess: () => refreshReferrals(),
   });
 }
 
