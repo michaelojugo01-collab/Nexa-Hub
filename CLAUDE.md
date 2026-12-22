@@ -112,8 +112,8 @@ accessibility scans ("Design rules" below). Owed by the owner: the purchase/firs
 on real phones.
 **R8 referrals, ambassadors and leaderboard done** (`docs/decisions.md` 2026-12-22,
 `docs/screenshots/r8/`); **merged to the default branch on the owner's word (2026-12-22)**, still
-dark behind its flags; the money review stands (commission is on product and bundle sales only:
-not tips, memberships or physical orders until the owner decides). Extra mock
+dark behind its flags; the money review stands (commission is on
+product, bundle, membership and physical sales, never tips or delivery). Extra mock
 logins: Tolu `0802 222 0000` (ambassador, UNILAG), Halima `0808 888 0000` (ambassador, buyer).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with
