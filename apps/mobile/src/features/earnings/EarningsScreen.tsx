@@ -46,8 +46,6 @@ const FIRST_SALE_CARD_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
-/** A buyer paid for referrals (R8) has no sales to filter. */
-const PAYEE_FILTERS: TxFilter[] = ['all', 'referral', 'payout'];
 /** R1: the Tips filter only while the tips flag is on. */
 const FILTERS_WITH_TIPS: TxFilter[] = ['all', 'sale', 'tip', 'refund', 'payout'];
 
@@ -72,8 +70,14 @@ export function EarningsScreen() {
   const seller = isSeller(useAuthStore((s) => s.user));
   const saleFilters = useFeatureFlag('tips') ? FILTERS_WITH_TIPS : FILTERS;
   // R8: referral commission and ambassador pay, while either module is on.
-  const r8Filters: TxFilter[] = r8 ? [...saleFilters, 'referral'] : saleFilters;
-  const filters = seller ? r8Filters : PAYEE_FILTERS;
+  const campaigns = useFeatureFlag('campaigns');
+  // R14: campaign pay, while campaigns are on.
+  const extra: TxFilter[] = [
+    ...(r8 ? (['referral'] as const) : []),
+    ...(campaigns ? (['campaign'] as const) : []),
+  ];
+  // Someone paid only for referrals or campaigns has no sales to filter.
+  const filters: TxFilter[] = seller ? [...saleFilters, ...extra] : ['all', ...extra, 'payout'];
   const summary = useEarningsSummary();
   const txs = useEarningsTransactions(filter);
   const store = useMyStore();

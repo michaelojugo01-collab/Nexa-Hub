@@ -47,6 +47,21 @@ export type Airdrop = S['Airdrop'];
 export type AirdropBudget = S['AirdropBudget'];
 export type AirdropCreate = S['AirdropCreate'];
 export type AirdropPage = S['AirdropPage'];
+export type AdminCampaign = S['AdminCampaign'];
+export type AdminCampaignPage = S['AdminCampaignPage'];
+export type AdminCampaignAction = S['AdminCampaignAction'];
+export type AdminCampaignCreate = S['AdminCampaignCreate'];
+export type AdminCampaignEscrow = S['AdminCampaignEscrow'];
+export type AdminCampaignQueues = S['AdminCampaignQueues'];
+export type AdminSocialAccount = S['AdminSocialAccount'];
+export type AdminSocialAccountPage = S['AdminSocialAccountPage'];
+export type AdminSocialAccountDecision = S['AdminSocialAccountDecision'];
+export type AdminClipper = S['AdminClipper'];
+export type AdminCampaignPost = S['AdminCampaignPost'];
+export type AdminCampaignPostPage = S['AdminCampaignPostPage'];
+export type AdminCampaignPostAction = S['AdminCampaignPostAction'];
+export type AdminBrand = S['AdminBrand'];
+export type AdminBrandPage = S['AdminBrandPage'];
 export type AirdropStatus = S['AirdropStatus'];
 export type LeaderboardExclusion = S['LeaderboardExclusion'];
 export type LeaderboardExclusionPage = S['LeaderboardExclusionPage'];
@@ -435,6 +450,62 @@ export function createAdminClient(options: AdminClientOptions) {
     getRewardStock: () => request<AdminRewardStock>('GET', '/admin/v1/reward-stock'),
     updateRewardStock: (body: AdminRewardStockUpdate) =>
       request<AdminRewardStock>('PUT', '/admin/v1/reward-stock', { body }),
+    // Campaigns (R14 Part B, proposed).
+    listCampaigns: (
+      query: {
+        state?: S['CampaignState'];
+        owner?: 'seller' | 'brand' | 'nexa';
+        q?: string;
+        cursor?: string;
+        limit?: number;
+      } = {},
+      call: Call = {},
+    ) => request<AdminCampaignPage>('GET', '/admin/v1/campaigns', { query, ...call }),
+    getCampaign: (id: string) => request<AdminCampaign>('GET', `/admin/v1/campaigns/${enc(id)}`),
+    proposeCampaign: (body: AdminCampaignCreate) =>
+      request<AdminCampaign>('POST', '/admin/v1/campaigns', { body }),
+    actOnCampaign: (
+      id: string,
+      action: 'approve' | 'changes' | 'reject' | 'pause' | 'resume' | 'end',
+      body: AdminCampaignAction,
+    ) => request<AdminCampaign>('POST', `/admin/v1/campaigns/${enc(id)}/${action}`, { body }),
+    listSocialAccounts: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
+      request<AdminSocialAccountPage>('GET', '/admin/v1/campaign-accounts', { query, ...call }),
+    decideSocialAccount: (
+      id: string,
+      decision: 'verify' | 'fail',
+      body: AdminSocialAccountDecision,
+    ) =>
+      request<AdminSocialAccount>('POST', `/admin/v1/campaign-accounts/${enc(id)}/${decision}`, {
+        body,
+      }),
+    listCampaignPosts: (
+      query: {
+        queue?: 'decide' | 'views' | 'hold';
+        campaignId?: string;
+        cursor?: string;
+        limit?: number;
+      } = {},
+      call: Call = {},
+    ) => request<AdminCampaignPostPage>('GET', '/admin/v1/campaign-posts', { query, ...call }),
+    getCampaignPost: (id: string) =>
+      request<AdminCampaignPost>('GET', `/admin/v1/campaign-posts/${enc(id)}`),
+    actOnCampaignPost: (
+      id: string,
+      action: 'approve' | 'reject' | 'check' | 'void',
+      body: AdminCampaignPostAction,
+    ) =>
+      request<AdminCampaignPost>('POST', `/admin/v1/campaign-posts/${enc(id)}/${action}`, { body }),
+    blockClipper: (userId: string, action: 'block' | 'unblock', reason: string) =>
+      request<AdminClipper>('POST', `/admin/v1/campaign-people/${enc(userId)}/${action}`, {
+        body: { reason },
+      }),
+    listBrands: (
+      query: { state?: S['BrandState']; cursor?: string; limit?: number } = {},
+      call: Call = {},
+    ) => request<AdminBrandPage>('GET', '/admin/v1/campaign-brands', { query, ...call }),
+    decideBrand: (id: string, decision: 'approve' | 'reject', body: AdminCampaignAction) =>
+      request<AdminBrand>('POST', `/admin/v1/campaign-brands/${enc(id)}/${decision}`, { body }),
     listAirdrops: (
       query: { status?: AirdropStatus; cursor?: string; limit?: number } = {},
       call: Call = {},

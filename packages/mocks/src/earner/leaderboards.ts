@@ -142,7 +142,15 @@ export class MockLeaderboardServer extends GrowthServer<Db> {
   async hub(): Promise<MockResult<LeaderboardHub>> {
     const now = this.now();
     return ok({
-      tabs: this.on() ? [{ key: 'earners', label: 'Top earners' }] : [],
+      tabs: this.on()
+        ? [
+            { key: 'earners' as const, label: 'Top earners' },
+            // R14 (D18): the campaigns mock serves it.
+            ...(this.options.flagOn('campaigns')
+              ? [{ key: 'clippers' as const, label: 'Top clippers' }]
+              : []),
+          ]
+        : [],
       months: recentMonths(now, LEADERBOARD_MONTHS).map((m) => monthView(m, now)),
       categories,
     });

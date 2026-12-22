@@ -280,6 +280,7 @@ const ENTRY_LABEL: Record<AdminPayout['entries'][number]['type'], string> = {
   referral: 'Referral earning',
   ambassador: 'Ambassador pay',
   airdrop: 'Airdrop',
+  campaign: 'Campaign pay',
 };
 
 const HISTORY_LABEL: Record<string, string> = {

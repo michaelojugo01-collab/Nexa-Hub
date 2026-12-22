@@ -36,6 +36,7 @@ const TYPES: NotificationTarget['type'][] = [
   'campaign_queue',
   'submission',
   'social_accounts',
+  'brand',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -126,6 +127,9 @@ export function hrefFor(target: unknown): Href {
       return id ? (`/campaigns/posts/${id}` as Href) : ('/campaigns/posts' as Href);
     case 'social_accounts':
       return '/campaigns/accounts' as Href;
+    case 'brand':
+      // R14: Nexa's answer on a brand account.
+      return '/campaigns/brand' as Href;
     default:
       return '/notifications';
   }

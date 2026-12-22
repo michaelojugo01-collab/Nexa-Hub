@@ -42,13 +42,14 @@ export const copy = {
       refund: 'Refunds',
       payout: 'Payouts',
       referral: 'Referrals',
+      campaign: 'Campaigns',
     },
     emptyTitle: 'No sales yet',
     emptyBody:
       'Share your store so buyers can find you. Your sales show up here the moment they happen.',
     emptyAction: 'Share your store',
     payeeEmptyTitle: 'No earnings yet',
-    payeeEmptyBody: 'Your referral and ambassador pay shows up here.',
+    payeeEmptyBody: 'What you’re paid through Nexa shows up here.',
     emptyFilter: 'Nothing here yet',
     error: 'We couldn’t load your earnings.',
     offline: 'You’re offline. Connect to see your latest earnings.',
@@ -68,7 +69,7 @@ export const copy = {
     payouts_disabled: 'Payouts paused for now',
     account_change_hold: 'New bank account: short safety wait',
     identity_required: 'Verify your identity to get paid',
-    age_required: 'Referral pay starts at 18',
+    age_required: 'Payouts start at 18',
   } satisfies Record<NoPayoutReason, string>,
   tier: {
     /** The tier is the server's; the app only picks the words for it. */
@@ -106,6 +107,7 @@ export const copy = {
     referral: 'Referral earning',
     ambassador: 'Ambassador pay',
     airdrop: 'Airdrop',
+    campaign: 'Campaign',
   } satisfies Record<EarningsEntryType, string>,
   entryStatus: {
     pending: 'Pending',
@@ -137,7 +139,7 @@ export const copy = {
   dashboard: {
     title: 'Earnings',
     body: 'Sales, fees, payouts and statements',
-    payeeBody: 'Referral pay, payouts and bank account',
+    payeeBody: 'Your pay, payouts and bank account',
   },
   home: {
     title: 'Today',

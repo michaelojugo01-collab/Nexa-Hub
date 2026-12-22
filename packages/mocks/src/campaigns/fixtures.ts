@@ -1,13 +1,23 @@
 import type { CampaignInput, CampaignPlatform, CampaignType } from '@nexa/api-contract';
 
 import { iso, money } from '../earner/shared';
-import { campaignFeeKobo, DAY, HOUR, payOf, readPostUrl, TYPES } from './rules';
-import type { CampaignRecord, SocialRecord, SubmissionRecord } from './server';
+import {
+  campaignFeeKobo,
+  DAY,
+  feeShareKobo,
+  HOUR,
+  payForViews,
+  payOf,
+  readPostUrl,
+  TYPES,
+} from './rules';
+import type { BrandRecord, CampaignRecord, SocialRecord, SubmissionRecord } from './server';
 
 /**
  * R14 fixtures, dated from the moment they are made. Owners of all three kinds, live campaigns of
- * every type and platform, every campaign state, and posts in every Part A state. Sign in as
- * Adaeze (owner, a queue to decide) or Chidi (clipper with posts and accounts).
+ * every type and platform, every campaign state, and posts in every state but `paid` (that needs
+ * a payout). Sign in as Adaeze (owner), Chidi (clipper) or Ngozi (the brand Sabi Sounds, once
+ * `brandAccounts` is on).
  */
 type NewRecord = (id: string, ownerId: string, input: CampaignInput) => CampaignRecord;
 const N = (naira: number) => money(naira * 100);
@@ -225,7 +235,7 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
   );
   add(
     'cmp_fx_brand_x',
-    'brd_sabi',
+    'usr_ngozi',
     'clipping',
     2,
     14,
@@ -316,6 +326,96 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
     { state: 'ended' },
   );
 
+  add(
+    'cmp_fx_kola_ended',
+    'usr_kola',
+    'ugc_views',
+    20,
+    -1,
+    {
+      title: 'Show your logo before and after',
+      description: 'Film how your page looked before and after a new logo. Honest reactions only.',
+      brief: {
+        dos: ['Show both logos on screen'],
+        donts: [],
+        caption: null,
+        hashtag: '#KolaLogos',
+        mention: null,
+      },
+      platforms: ['tiktok', 'youtube'],
+      ratePerThousand: N(600),
+      budget: N(120_000),
+      maxPerSubmission: N(15_000),
+    },
+    { state: 'ended' },
+  );
+  add(
+    'cmp_fx_adaeze_settled',
+    'usr_adaeze',
+    'clipping',
+    40,
+    -18,
+    {
+      title: 'Clip my logo lessons',
+      description: 'Short clips from my three logo lessons, for people starting out.',
+      brief: {
+        dos: ['Show the finished logo'],
+        donts: [],
+        caption: null,
+        hashtag: '#AdaezeTeaches',
+        mention: null,
+      },
+      platforms: ['tiktok', 'youtube'],
+      ratePerThousand: N(500),
+      budget: N(80_000),
+      maxPerSubmission: N(20_000),
+    },
+    {
+      state: 'settled',
+      assets: [
+        {
+          id: 'ast_fx_5',
+          kind: 'link',
+          title: 'Logo lesson 1',
+          url: 'https://youtube.com/watch?v=logolesson1',
+          sizeBytes: null,
+        },
+      ],
+    },
+  );
+  // Two Nexa campaigns: one waiting for a second admin, and the live one above.
+  add(
+    'cmp_fx_nexa_new',
+    'nexa',
+    'ugc_views',
+    null,
+    30,
+    {
+      title: 'Your week on Nexa Hub',
+      description: 'Show one thing you sold, learned or bought on Nexa Hub this week.',
+      categorySlug: 'business',
+      brief: {
+        dos: ['Show your screen or the product'],
+        donts: [],
+        caption: null,
+        hashtag: '#MyNexaWeek',
+        mention: null,
+      },
+      platforms: ['tiktok', 'instagram'],
+      ratePerThousand: N(700),
+      budget: N(200_000),
+      maxPerSubmission: N(20_000),
+    },
+    {
+      ownerKind: 'nexa',
+      ownerName: 'Nexa Hub',
+      state: 'in_review',
+      proposedBy: { id: 'adm_femi', name: 'Femi Ojo', role: 'finance' },
+      proposalKey: 'fixture-nexa-week',
+      createdAt: now - 5 * HOUR,
+    },
+  );
+
   // ── Social accounts ───────────────────────────────────────────────────────
   const account = (
     id: string,
@@ -384,10 +484,34 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
     const link = readPostUrl(url)!;
     const submittedAt = now - hoursAgo * HOUR;
     const postedAt = submittedAt - HOUR;
-    const approved = state === 'approved_tracking';
-    const events = [{ at: submittedAt, label: 'Submitted', detail: `From @${a.handle}` }];
-    if (approved)
+    const approved = ['approved_tracking', 'views_locked', 'earnings_pending', 'not_qualified'];
+    const wasApproved = approved.includes(state) || state === 'voided';
+    const locksAt = wasApproved ? postedAt + 7 * DAY : null;
+    const reserving = state === 'approved_tracking' || state === 'views_locked';
+    const events: SubmissionRecord['events'] = [
+      { at: submittedAt, label: 'Submitted', detail: `From @${a.handle}` },
+    ];
+    if (wasApproved)
       events.push({ at: submittedAt + 5 * HOUR, label: 'Approved', detail: 'Views are counting' });
+    if (locksAt && state !== 'approved_tracking' && state !== 'voided')
+      events.push({ at: locksAt, label: 'Views locked', detail: 'Nexa checks them next' });
+    // Checked posts: the views are given, the pay comes from the same rule as the server's.
+    const checked: Partial<SubmissionRecord> = {};
+    if (state === 'earnings_pending' || state === 'not_qualified') {
+      const result = payForViews(c.input, more.finalViews ?? null, payOf(c.input).perPost);
+      const checkedAt = more.checkedAt!;
+      checked.payKobo = result.payKobo;
+      checked.payNote = result.note;
+      if (result.payKobo) checked.heldUntil = checkedAt + 3 * DAY;
+      c.spentKobo += result.payKobo;
+      events.push({ at: checkedAt, label: 'Views checked', detail: result.note });
+    }
+    if (state === 'voided')
+      events.push({
+        at: submittedAt + 30 * HOUR,
+        label: 'Cancelled by Nexa',
+        detail: more.rejection?.message ?? '',
+      });
     if (state === 'rejected')
       events.push({
         at: submittedAt + 9 * HOUR,
@@ -418,12 +542,14 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
       decideBy: submittedAt + 48 * HOUR,
       reminded: hoursAgo >= 36,
       state,
-      reservedKobo: approved ? payOf(c.input).perPost : 0,
-      locksAt: approved ? postedAt + 7 * DAY : null,
+      reservedKobo: reserving ? payOf(c.input).perPost : 0,
+      locksAt,
       rejection: null,
+      disputeBy: more.rejection?.by === 'owner' ? submittedAt + 9 * HOUR + 3 * DAY : null,
       events,
       key: null,
       version: 1,
+      ...checked,
       ...more,
     };
     (joined[campaignId] ??= {})[a.userId] = submittedAt - DAY;
@@ -462,5 +588,70 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
   post('sub_fx_funmi_full', 'cmp_fx_tobi_full', 'soc_fx_funmi', 90, 'approved_tracking');
   post('sub_fx_emeka_full', 'cmp_fx_tobi_full', 'soc_fx_emeka', 100, 'approved_tracking');
 
-  return { campaigns, accounts, submissions, joined };
+  // Part B: locked views, a hold, a rejection to dispute, and a campaign that closed.
+  post('sub_fx_chidi_locked', 'cmp_fx_kola_ended', 'soc_fx_chidi_tt', 8 * 24, 'views_locked');
+  post('sub_fx_emeka_hold', 'cmp_fx_kola_ended', 'soc_fx_emeka', 9 * 24, 'earnings_pending', {
+    finalViews: 18_250,
+    checkedAt: now - DAY,
+  });
+  post('sub_fx_funmi_locked', 'cmp_fx_zainab_ended', 'soc_fx_funmi', 9 * 24, 'views_locked');
+  post('sub_fx_chidi_dispute', 'cmp_fx_kola_paused', 'soc_fx_chidi_tt', 20, 'rejected', {
+    rejection: {
+      reason: 'low_quality',
+      message: 'The sound is too low to use.',
+      by: 'owner',
+    },
+  });
+  post('sub_fx_tobi_nexa', 'cmp_fx_nexa_fixed', 'soc_fx_tobi', 10, 'pending_owner');
+  const old = 'cmp_fx_adaeze_settled';
+  post('sub_fx_chidi_done', old, 'soc_fx_chidi_tt', 36 * 24, 'earnings_pending', {
+    finalViews: 23_400,
+    checkedAt: now - 27 * DAY,
+  });
+  post('sub_fx_tobi_done', old, 'soc_fx_tobi', 34 * 24, 'earnings_pending', {
+    finalViews: 41_800,
+    checkedAt: now - 26 * DAY,
+  });
+  post('sub_fx_funmi_low', old, 'soc_fx_funmi', 33 * 24, 'not_qualified', {
+    finalViews: 720,
+    checkedAt: now - 25 * DAY,
+  });
+  post('sub_fx_emeka_void', old, 'soc_fx_emeka', 32 * 24, 'voided', {
+    rejection: {
+      reason: null,
+      message: 'The post was taken down before the views locked.',
+      by: 'nexa',
+    },
+  });
+  const closed = campaigns[old]!;
+  closed.settledAt = now - 18 * DAY;
+  closed.refundBudgetKobo = closed.budgetKobo - closed.spentKobo;
+  closed.refundFeeKobo = feeShareKobo(closed.feeKobo, closed.refundBudgetKobo, closed.budgetKobo);
+
+  const brands: Record<string, BrandRecord> = {};
+  const brand = (userId: string, b: Omit<BrandRecord, 'userId' | 'note' | 'version'>) => {
+    brands[userId] = { userId, note: null, version: 1, ...b };
+  };
+  brand('usr_ngozi', {
+    state: 'approved',
+    name: 'Sabi Sounds',
+    website: 'https://sabisounds.example',
+    about: 'A Lagos studio that films live sessions with new artists.',
+    contactName: 'Ngozi Eze',
+    contactRole: 'Marketing lead',
+    cacNumber: 'RC1482233',
+    appliedAt: now - 20 * DAY,
+  });
+  brand('usr_fx_brand2', {
+    state: 'pending',
+    name: 'Fresh Pot Foods',
+    website: null,
+    about: 'Ready-to-cook soup kits sold in shops around Ibadan.',
+    contactName: 'Sade Cole',
+    contactRole: 'Founder',
+    cacNumber: 'BN3301922',
+    appliedAt: now - 7 * HOUR,
+  });
+
+  return { campaigns, accounts, submissions, joined, brands };
 }

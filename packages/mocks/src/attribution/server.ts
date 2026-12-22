@@ -434,6 +434,17 @@ export class MockAttributionServer {
     return tagLink(`${SITE_ORIGIN}/${storeSlug}`, { ...tag, medium: 'tracking_link' });
   }
 
+  /** R14 (D17): what a campaign's link brought, for the owner. Null when the link is gone. */
+  async campaignResults(storeSlug: string, url: string) {
+    await this.ensureLoaded();
+    const code = new URL(url).searchParams;
+    const link = this.allLinks().find(
+      (l) => l.storeSlug === storeSlug && [...code.values()].includes(l.code),
+    );
+    if (!link) return null;
+    return { linkId: link.id, clicks: (await this.clickCounts(storeSlug, null)).get(link.id) ?? 0 };
+  }
+
   async archive(
     authorization: string | undefined,
     id: string,

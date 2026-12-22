@@ -350,7 +350,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     () => reviews.reviewsOn(),
   );
 
-  // R14 Part A campaigns: budgets are F6 orders; approvals reserve from the campaign escrow.
+  // R14 campaigns: budgets are F6 orders; approvals reserve from the campaign escrow.
   const campaigns = new MockCampaignServer({
     auth,
     stores,
@@ -362,7 +362,9 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     flagOn,
     prohibitedCategory: (slug) => admin!.partB.prohibitedCategoryName(slug),
     trackingLink: (storeSlug, name) => attribution.campaignLink(storeSlug, name),
+    trackingResults: (storeSlug, url) => analytics.campaignLinkResults(storeSlug, url),
   });
+  admin.campaigns.attach(campaigns);
   campaigns.setNotifier(async (e) => {
     await notifications.publish(e);
   });

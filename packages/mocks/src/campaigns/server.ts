@@ -1,5 +1,8 @@
 import {
   EARNER_LEVELS,
+  type AdminActor,
+  type BrandAccount,
+  type BrandState,
   type Campaign,
   type CampaignAsset,
   type CampaignAssetCreated,
@@ -10,10 +13,16 @@ import {
   type CampaignOptions,
   type CampaignOwner,
   type CampaignPlatform,
+  type CampaignRefund,
   type CampaignState,
+  type CampaignStatement,
   type CampaignSubmission,
   type CampaignSummary,
+  type CampaignTracking,
   type CampaignType,
+  type ClipperBoard,
+  type ClipperEntry,
+  type ClipperRank,
   type EarnerLevelKey,
   type LegalDocumentId,
   type LegalDocumentSummary,
@@ -24,6 +33,7 @@ import {
   type SocialAccountList,
   type SocialAccountStatus,
   type SubmissionCheck,
+  type SubmissionInsightsCreated,
   type SubmissionRejectReason,
   type SubmissionState,
 } from '@nexa/api-contract';
@@ -40,6 +50,7 @@ import type { MockOrderServer } from '../orders/server';
 import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
 import { MOCK_UPLOAD_ORIGIN, type MockStoreServer } from '../stores/server';
+import { monthKey, monthView, recentMonths } from '../earner/months';
 import { campaignFixtures } from './fixtures';
 import {
   blockedTopicIn,
@@ -49,10 +60,12 @@ import {
   cleanHandle,
   DAY,
   estimateInput,
+  feeShareKobo,
   HOUR,
   IMPERSONATION_TOPIC,
   moneyProblems,
   newCode,
+  payForViews,
   payOf,
   PLATFORMS,
   pretendViews,
@@ -69,16 +82,18 @@ import {
 } from './rules';
 
 /**
- * R14 Part A (all PROPOSED): campaigns from draft to live, social accounts, posts and the
- * owner's decisions. State diagrams, timers and rules: docs/r14-spec.md.
+ * R14 (all PROPOSED): campaigns from draft to settled, social accounts, posts, the owner's
+ * decisions, checked views, pay, disputes, refunds and brand accounts. State diagrams, timers and rules: docs/r14-spec.md.
  *
  * Money rules kept here and nowhere else:
  * - a campaign goes live only from a payment the orders mock VERIFIED (never the redirect);
  * - the budget goes to the campaign escrow, the fee (on top) to Nexa;
  * - approving a post reserves the most it can earn, and never more than is left, so a campaign
  *   can't promise more than it holds; a post is only taken while there is room for it.
- * Nothing is paid out in Part A. Nexa's side (`nexa*` methods) is Dev settings until Part B's
- * admin panel. The server reads links' shape only: it never opens or scrapes a platform.
+ * - a post is paid once, for the views a person at Nexa checked, never above its reservation;
+ * - a campaign settles once, when no post can change any more: what is left goes back.
+ * Nexa's side (`nexa*` methods) is called by the admin panel (`admin/campaigns.ts`, which checks
+ * the role and audits) and by Dev settings. The server reads links' shape only: it never opens or scrapes a platform.
  */
 
 export type AssetRecord = {
@@ -116,6 +131,15 @@ export type CampaignRecord = {
   lowTold: boolean;
   exhaustedTold: boolean;
   trackingUrl: string | null;
+  // Part B (optional: records saved before it).
+  endedBy?: 'owner' | 'nexa' | null;
+  settledAt?: number | null;
+  /** What went back when it settled. */
+  refundBudgetKobo?: number;
+  refundFeeKobo?: number;
+  /** Nexa's own campaigns: who proposed it (someone else approves), and the request's key. */
+  proposedBy?: AdminActor | null;
+  proposalKey?: string | null;
 };
 
 export type SubmissionRecord = {
@@ -146,6 +170,32 @@ export type SubmissionRecord = {
   events: { at: number; label: string; detail: string | null }[];
   key: string | null;
   version: number;
+  // Part B (optional: records saved before it).
+  /** The count a person at Nexa checked. */
+  finalViews?: number | null;
+  payKobo?: number;
+  checkedAt?: number | null;
+  heldUntil?: number | null;
+  entryId?: string | null;
+  payNote?: string | null;
+  insights?: { id: string; url: string | null; at: number | null } | null;
+  /** The owner's rejection can be disputed until then. */
+  disputeBy?: number | null;
+  disputeMessage?: string | null;
+};
+
+export type BrandRecord = {
+  userId: string;
+  state: Exclude<BrandState, 'none'>;
+  name: string;
+  website: string | null;
+  about: string;
+  contactName: string;
+  contactRole: string;
+  cacNumber: string | null;
+  note: string | null;
+  appliedAt: number;
+  version: number;
 };
 
 export type SocialRecord = {
@@ -160,6 +210,7 @@ export type SocialRecord = {
   followers: number | null;
   verifiedAt: number | null;
   createdAt: number;
+  version?: number;
 };
 
 export type CampaignDb = {
@@ -168,6 +219,12 @@ export type CampaignDb = {
   accounts: Record<string, SocialRecord>;
   /** campaignId → userId → joined at. */
   joined: Record<string, Record<string, number>>;
+  /** By user id. */
+  brands: Record<string, BrandRecord>;
+  /** Clippers Nexa stopped from joining. */
+  blocked: Record<string, { at: number }>;
+  /** Clippers who left the Top clippers board. */
+  hidden: string[];
   seeded: boolean;
   seq: number;
 };
@@ -199,6 +256,17 @@ type Options = {
   prohibitedCategory: (slug: string) => string | null;
   /** R6: a tracking link to the owner's store, or null when R6 is off. */
   trackingLink: (storeSlug: string, name: string) => Promise<string | null>;
+  /** R6: visits, orders and sales of that link (D17: the campaign's total only). */
+  trackingResults: (
+    storeSlug: string,
+    url: string,
+  ) => Promise<{ visits: number; orders: number; salesKobo: number } | null>;
+  /**
+   * R7 SEAM. When the student marketplace is merged, its campus and under-18 (guardian) rule goes
+   * here: return a block to stop someone joining and posting. Until then nobody is blocked, and
+   * the 18+ check happens before any payout (D1).
+   */
+  studentRule?: (userId: string) => Promise<CampaignBlock | null>;
   verifier?: ViewVerifier;
 };
 
@@ -268,6 +336,13 @@ export class MockCampaignServer {
       await options.persistence.clear();
     });
     options.compliance.setCampaignsOn(() => this.on());
+    options.earnings.setCampaignPayeeLookup(async (userId) => {
+      if (!this.on()) return false;
+      await this.tick();
+      return Object.values(this.db.submissions).some(
+        (s) => s.userId === userId && RESERVING.includes(s.state),
+      );
+    });
     options.orders.setCampaignPolicy({
       stillPayable: async (campaignId, orderId) => {
         await this.tick();
@@ -283,7 +358,17 @@ export class MockCampaignServer {
   }
 
   private fresh(): CampaignDb {
-    return { campaigns: {}, submissions: {}, accounts: {}, joined: {}, seeded: false, seq: 1 };
+    return {
+      campaigns: {},
+      submissions: {},
+      accounts: {},
+      joined: {},
+      brands: {},
+      blocked: {},
+      hidden: [],
+      seeded: false,
+      seq: 1,
+    };
   }
 
   setNotifier(notify: (e: PublishedEvent) => Promise<void>) {
@@ -334,14 +419,14 @@ export class MockCampaignServer {
       .reduce((t, s) => t + s.reservedKobo, 0);
   }
   private remaining(c: CampaignRecord) {
-    return c.budgetKobo - c.spentKobo - this.committed(c);
+    return c.budgetKobo - c.spentKobo - this.committed(c) - (c.refundBudgetKobo ?? 0);
   }
-  /** What this creator has reserved here, and what their waiting posts could add. */
+  /** What this creator has reserved or earned here, and what their waiting posts could add. */
   private creatorTotals(c: CampaignRecord, userId: string) {
     const mine = this.postsOf(c.id).filter((s) => s.userId === userId);
     const reserved = mine
-      .filter((s) => RESERVING.includes(s.state))
-      .reduce((t, s) => t + s.reservedKobo, 0);
+      .filter((s) => RESERVING.includes(s.state) || s.state === 'paid')
+      .reduce((t, s) => t + s.reservedKobo + (s.payKobo ?? 0), 0);
     return { reserved, waiting: mine.filter((s) => WAITING.includes(s.state)).length };
   }
   /** The most one post by this creator can cost now (their own cap can make it smaller). */
@@ -352,8 +437,24 @@ export class MockCampaignServer {
   /** Room for one more post if every waiting post is approved at the full payout. */
   private hasRoom(c: CampaignRecord) {
     const { perPost } = payOf(c.input);
-    const waiting = this.postsOf(c.id).filter((s) => WAITING.includes(s.state)).length;
+    // A rejection Nexa could still overturn keeps its place too.
+    const waiting = this.postsOf(c.id).filter(
+      (s) => WAITING.includes(s.state) || this.canDispute(s),
+    ).length;
     return this.remaining(c) - waiting * perPost >= perPost;
+  }
+  private canDispute(s: SubmissionRecord) {
+    return (
+      s.state === 'rejected' &&
+      s.rejection?.by === 'owner' &&
+      !s.disputeMessage &&
+      (s.disputeBy ?? 0) > this.now()
+    );
+  }
+  /** Nothing about this post's money can change any more. */
+  private isFinal(s: SubmissionRecord) {
+    if (s.state === 'earnings_pending') return (s.heldUntil ?? 0) <= this.now();
+    return !WAITING.includes(s.state) && !RESERVING.includes(s.state) && !this.canDispute(s);
   }
 
   /** live ↔ budget_exhausted, and the low-budget message. Call after the budget changes. */
@@ -379,12 +480,16 @@ export class MockCampaignServer {
   }
 
   private async tellOwner(c: CampaignRecord, e: Omit<PublishedEvent, 'userId'>) {
-    if (c.ownerKind !== 'seller') return;
+    if (c.ownerKind === 'nexa') return;
     await this.notify({ productTitle: c.input.title, ...e, userId: c.ownerId });
   }
-  private async tellClipper(s: SubmissionRecord, detail: string) {
+  private async tellClipper(
+    s: SubmissionRecord,
+    detail: string,
+    event: 'submission_decided' | 'submission_update' = 'submission_decided',
+  ) {
     await this.notify({
-      event: 'submission_decided',
+      event,
       userId: s.userId,
       target: { type: 'submission', id: s.id },
       productTitle: this.db.campaigns[s.campaignId]!.input.title,
@@ -435,8 +540,31 @@ export class MockCampaignServer {
       changed ||= c.version !== before;
     }
     for (const s of Object.values(this.db.submissions)) {
-      if (s.state !== 'pending_owner') continue;
       const c = this.db.campaigns[s.campaignId]!;
+      if (s.state === 'approved_tracking' && s.locksAt !== null && now >= s.locksAt) {
+        s.state = 'views_locked';
+        s.version += 1;
+        s.events.push({ at: s.locksAt, label: 'Views locked', detail: 'Nexa checks them next' });
+        changed = true;
+        await this.tellClipper(
+          s,
+          this.insightsBy(s)
+            ? 'Views are locked. Add your insights screenshot to help Nexa check them.'
+            : 'The counting time is over. Nexa checks your post next.',
+          'submission_update',
+        );
+      }
+      if (s.state === 'earnings_pending' && (s.heldUntil ?? 0) <= now) {
+        const paidAt = (await this.options.earnings.campaignPayState(s.id))?.paidAt;
+        if (paidAt) {
+          s.state = 'paid';
+          s.version += 1;
+          s.events.push({ at: paidAt, label: 'Paid', detail: 'With your weekly payout' });
+          changed = true;
+        }
+      }
+      // Nexa's own posts wait for Nexa: there is nobody to pass them on to.
+      if (s.state !== 'pending_owner' || c.ownerKind === 'nexa') continue;
       if (now >= s.decideBy) {
         s.state = 'escalated';
         s.version += 1;
@@ -464,7 +592,39 @@ export class MockCampaignServer {
         changed = true;
       }
     }
+    for (const c of Object.values(this.db.campaigns)) changed = (await this.settle(c)) || changed;
     if (changed) await this.persist();
+  }
+
+  /**
+   * ended → settled, once, when every post is final. The unused budget goes back with the same
+   * share of the fee, rounded down (D3), to where the money came from.
+   */
+  private async settle(c: CampaignRecord) {
+    if (c.state !== 'ended' || !this.postsOf(c.id).every((s) => this.isFinal(s))) return false;
+    const budget = this.remaining(c);
+    const fee = feeShareKobo(c.feeKobo, budget, c.budgetKobo);
+    // Written before any wait, so it can't run twice.
+    c.state = 'settled';
+    c.settledAt = this.now();
+    c.refundBudgetKobo = budget;
+    c.refundFeeKobo = fee;
+    c.version += 1;
+    if (budget + fee > 0)
+      await this.options.earnings.recordCampaignRefund({
+        campaignId: c.id,
+        budgetKobo: budget,
+        feeKobo: fee,
+      });
+    await this.tellOwner(c, {
+      event: 'campaign_settled',
+      target: { type: 'my_campaign', id: c.id },
+      detail:
+        budget + fee > 0
+          ? 'Every post is finished. What was left is on its way back to you.'
+          : 'Every post is finished and the whole budget was used.',
+    });
+    return true;
   }
 
   private startOf(c: CampaignRecord) {
@@ -555,10 +715,13 @@ export class MockCampaignServer {
         : undefined;
     return {
       kind: c.ownerKind,
-      name: store?.name ?? c.ownerName ?? 'Nexa Hub',
+      name: store?.name ?? this.brandOf(c)?.name ?? c.ownerName ?? 'Nexa Hub',
       avatarUrl: store?.avatarUrl ?? null,
       storeSlug: store?.slug ?? null,
     };
+  }
+  private brandOf(c: CampaignRecord) {
+    return c.ownerKind === 'brand' ? this.db.brands[c.ownerId] : undefined;
   }
   private async coverOf(c: CampaignRecord) {
     if (c.ownerKind !== 'seller') return null;
@@ -568,7 +731,7 @@ export class MockCampaignServer {
   /** The owner's own accounts can't earn here. The answer never says what matched. */
   private async isOwnSide(c: CampaignRecord, userId: string) {
     if (c.ownerId === userId) return true;
-    if (c.ownerKind !== 'seller') return false;
+    if (c.ownerKind === 'nexa') return false;
     return (await this.options.earner.links.signals(c.ownerId, userId)).length > 0;
   }
 
@@ -628,6 +791,7 @@ export class MockCampaignServer {
   }
 
   private giveCode(a: SocialRecord) {
+    a.version = (a.version ?? 1) + 1;
     a.status = 'code_pending';
     a.code = newCode(this.db.seq++);
     a.codeExpiresAt = this.now() + RULES.codeMinutes * 60_000;
@@ -698,6 +862,7 @@ export class MockCampaignServer {
       return err(409, 'CODE_EXPIRED', 'That code has expired. Get a new one.');
     if (a.status !== 'code_pending' || !a.code) return invalid();
     a.status = this.verifier.checkAccount({ ...a, code: a.code });
+    a.version = (a.version ?? 1) + 1;
     await this.persist();
     return ok(this.accountView(a));
   }
@@ -762,6 +927,7 @@ export class MockCampaignServer {
       })),
       canCreate,
       createBlock: canCreate ? null : block('NOT_ALLOWED', 'Create a store to run a campaign.'),
+      canApplyAsBrand: this.brandsOn() && !!user && !(await this.hasStore(user.id)),
     });
   }
 
@@ -889,6 +1055,14 @@ export class MockCampaignServer {
     if (!userId) return null;
     if (await this.isOwnSide(c, userId))
       return block('SELF_CAMPAIGN_NOT_ALLOWED', 'You can’t earn from this campaign.');
+    // Neutral words: never why.
+    if (this.db.blocked[userId])
+      return block(
+        'NOT_ALLOWED',
+        'You can’t join campaigns right now. Contact us to talk about it.',
+      );
+    const student = await this.options.studentRule?.(userId);
+    if (student) return student;
     const unmet = this.eligibility(c, userId).find((r) => r.met === false);
     return unmet ? block('NOT_ELIGIBLE', `This campaign needs: ${unmet.label}.`) : null;
   }
@@ -899,8 +1073,7 @@ export class MockCampaignServer {
     if (first) return first;
     if (!userId || !this.db.joined[c.id]?.[userId])
       return block('NOT_JOINED', 'Join the campaign first.');
-    if (docs > 0)
-      return block('TERMS_REQUIRED', 'Read and accept the campaign documents first.');
+    if (docs > 0) return block('TERMS_REQUIRED', 'Read and accept the campaign documents first.');
     const { perPost, perCreator } = payOf(c.input);
     const mine = this.creatorTotals(c, userId);
     if (mine.reserved + mine.waiting * perPost >= perCreator)
@@ -1188,8 +1361,9 @@ export class MockCampaignServer {
   }
 
   private viewsOf(s: SubmissionRecord): CampaignSubmission['views'] {
-    if (!RESERVING.includes(s.state)) return null;
+    if (!RESERVING.includes(s.state) && typeof s.finalViews !== 'number') return null;
     const until = Math.min(this.now(), s.locksAt ?? Number.POSITIVE_INFINITY);
+    if (typeof s.finalViews === 'number') return this.checkedViews(s.finalViews, s.checkedAt!);
     const n = pretendViews(s.id, s.postedAt, until);
     return {
       count: n,
@@ -1197,6 +1371,19 @@ export class MockCampaignServer {
       estimated: true,
       updatedAt: iso(until),
     };
+  }
+  private checkedViews(n: number, at: number) {
+    return {
+      count: n,
+      label: `${n.toLocaleString('en-NG')} checked view${n === 1 ? '' : 's'}`,
+      estimated: false,
+      updatedAt: iso(at),
+    };
+  }
+  /** Until when a per-view post can get an insights screenshot; null when it needs none. */
+  private insightsBy(s: SubmissionRecord) {
+    if (s.locksAt === null || payOf(this.db.campaigns[s.campaignId]!.input).fixed) return null;
+    return s.locksAt + RULES.insightsHours * HOUR;
   }
   private rejectionView(s: SubmissionRecord): CampaignSubmission['rejection'] {
     if (!s.rejection) return null;
@@ -1214,17 +1401,39 @@ export class MockCampaignServer {
   }
 
   private stateLineOf(s: SubmissionRecord) {
+    const nexaOwned = this.db.campaigns[s.campaignId]!.ownerKind === 'nexa';
+    const by = this.insightsBy(s);
     switch (s.state) {
       case 'pending_owner':
-        return `The owner decides by ${when(s.decideBy)}. If they don’t, Nexa will.`;
+        return nexaOwned
+          ? `Nexa decides by ${when(s.decideBy)}.`
+          : `The owner decides by ${when(s.decideBy)}. If they don’t, Nexa will.`;
       case 'approved_tracking':
-        return this.now() < (s.locksAt ?? 0)
-          ? `Views lock ${when(s.locksAt!)}. The count is an estimate until then.`
-          : 'The counting time is over. Nexa checks the final count next.';
+        return `Views lock ${when(s.locksAt!)}. The count is an estimate until then.`;
+      case 'views_locked':
+        if (by === null) return 'Someone at Nexa is checking that the post is still up.';
+        if (s.insights?.at) return 'Someone at Nexa is checking your views and your screenshot.';
+        return this.now() < by
+          ? `Add a screenshot of the post’s insights by ${when(by)}. It helps Nexa check your views.`
+          : 'Someone at Nexa is checking your views.';
+      case 'earnings_pending':
+        return (s.heldUntil ?? 0) > this.now()
+          ? `Checked. On hold until ${when(s.heldUntil!)}, then it’s ready for your next payout.`
+          : 'Ready. It goes out with your next weekly payout.';
+      case 'paid':
+        return 'Paid to your bank account.';
+      case 'not_qualified':
+        return s.payNote ?? 'This post didn’t reach the minimum, so it earns nothing.';
+      case 'voided':
+        return 'Nexa cancelled this post, so it earns nothing.';
       case 'rejected':
-        return s.rejection?.by === 'nexa'
-          ? 'Nexa looked at it and agreed with the owner.'
-          : 'The owner didn’t approve this post.';
+        if (s.rejection?.by === 'nexa')
+          return nexaOwned
+            ? 'Nexa didn’t approve this post.'
+            : 'Nexa looked at it and didn’t approve it. That’s final.';
+        if (this.canDispute(s))
+          return `The owner didn’t approve this post. You can ask Nexa to look by ${when(s.disputeBy!)}.`;
+        return 'The owner didn’t approve this post.';
       case 'escalated':
         return 'Someone at Nexa is deciding. We’ll tell you.';
       case 'withdrawn':
@@ -1236,7 +1445,10 @@ export class MockCampaignServer {
 
   private async submissionView(s: SubmissionRecord): Promise<CampaignSubmission> {
     const c = this.db.campaigns[s.campaignId]!;
-    const tracking = RESERVING.includes(s.state);
+    const counting = s.state === 'approved_tracking' || s.state === 'views_locked';
+    const checked = typeof s.payKobo === 'number' && s.state !== 'voided';
+    const by = this.insightsBy(s);
+    const canAdd = s.state === 'views_locked' && by !== null && this.now() < by && !s.insights?.at;
     return {
       id: s.id,
       campaign: {
@@ -1251,23 +1463,40 @@ export class MockCampaignServer {
       url: s.url,
       caption: s.caption,
       state: s.state,
-      stateLabel: SUBMISSION_STATE_LABEL[s.state],
+      stateLabel:
+        s.state === 'earnings_pending' && (s.heldUntil ?? 0) <= this.now()
+          ? 'Ready for payout'
+          : SUBMISSION_STATE_LABEL[s.state],
       stateLine: this.stateLineOf(s),
       postedAt: iso(s.postedAt),
       submittedAt: iso(s.submittedAt),
       decideBy: s.state === 'pending_owner' ? iso(s.decideBy) : null,
       locksAt: s.locksAt === null ? null : iso(s.locksAt),
       views: this.viewsOf(s),
-      earnings: null,
-      maxEarnings: money(tracking ? s.reservedKobo : this.reserveFor(c, s.userId)),
+      earnings: checked ? money(s.payKobo!) : null,
+      maxEarnings: money(
+        counting ? s.reservedKobo : checked ? s.payKobo! : this.reserveFor(c, s.userId),
+      ),
       rejection: this.rejectionView(s),
+      disputeBy: this.canDispute(s) ? iso(s.disputeBy!) : null,
+      insightsBy: canAdd ? iso(by) : null,
+      insightsSentAt: s.insights?.at ? iso(s.insights.at) : null,
+      heldUntil:
+        s.state === 'earnings_pending' && (s.heldUntil ?? 0) > this.now()
+          ? iso(s.heldUntil!)
+          : null,
+      transactionId: s.entryId ?? null,
+      payNote: s.payNote ?? null,
       keepUpNote:
-        tracking || WAITING.includes(s.state)
-          ? 'Keep the post up until views lock. A deleted post earns nothing.'
+        counting || WAITING.includes(s.state)
+          ? 'Keep the post up until Nexa has checked it. A deleted post earns nothing.'
           : null,
       events: s.events.map((e) => ({ at: iso(e.at), label: e.label, detail: e.detail })),
-      // Disputes and the insights screenshot are Part B.
-      can: { withdraw: s.state === 'pending_owner', dispute: false, addInsights: false },
+      can: {
+        withdraw: s.state === 'pending_owner',
+        dispute: this.canDispute(s),
+        addInsights: canAdd,
+      },
     };
   }
 
@@ -1311,17 +1540,278 @@ export class MockCampaignServer {
     return ok(await this.submissionView(s));
   }
 
+  /** The insights screenshot: a signed upload, once, while the 72 hours run. */
+  async addInsights(
+    authorization: string | undefined,
+    id: string,
+    body: Record<string, unknown>,
+  ): Promise<MockResult<SubmissionInsightsCreated>> {
+    const { s, error } = await this.mySubmission(authorization, id);
+    if (error) return error;
+    const by = this.insightsBy(s);
+    if (s.state !== 'views_locked' || by === null || this.now() >= by || s.insights?.at)
+      return invalid('A screenshot can’t be added to this post now.');
+    const contentType = String(body.contentType ?? '');
+    const sizeBytes = count(body.sizeBytes);
+    if (!['image/jpeg', 'image/png'].includes(contentType)) return bad('Add a JPG or PNG picture.');
+    if (!sizeBytes || sizeBytes > RULES.maximumImageBytes)
+      return bad('The picture can be up to 10 MB.');
+    s.insights = { id: this.id('ins'), url: null, at: null };
+    await this.persist();
+    return ok(
+      {
+        submission: await this.submissionView(s),
+        upload: {
+          uploadId: s.insights.id,
+          uploadUrl: `${MOCK_UPLOAD_ORIGIN}/campaigns/${s.insights.id}?signature=mock`,
+          method: 'PUT' as const,
+          headers: { 'Content-Type': contentType },
+          expiresAt: iso(this.now() + 15 * 60_000),
+          maxBytes: RULES.maximumImageBytes,
+        },
+      },
+      201,
+    );
+  }
+
+  /** One look by Nexa at the owner's rejection. What Nexa decides is final. */
+  async dispute(
+    authorization: string | undefined,
+    id: string,
+    body: Record<string, unknown>,
+  ): Promise<MockResult<CampaignSubmission>> {
+    const { s, error } = await this.mySubmission(authorization, id);
+    if (error) return error;
+    if (!this.canDispute(s)) return invalid('This decision can’t be looked at again.');
+    const message = text(body.message, 500);
+    if ((message?.length ?? 0) < 10)
+      return bad('Say why it meets the brief (10 characters or more).');
+    s.disputeMessage = message;
+    s.state = 'escalated';
+    s.version += 1;
+    s.events.push({
+      at: this.now(),
+      label: 'Sent to Nexa',
+      detail: 'You asked Nexa to look at the owner’s decision.',
+    });
+    await this.persist();
+    return ok(await this.submissionView(s));
+  }
+
+  // ── Brand accounts (D15) ──────────────────────────────────────────────────
+
+  private brandsOn() {
+    return this.on() && this.options.flagOn('brandAccounts');
+  }
+  private async hasStore(userId: string) {
+    return !!(await this.options.stores.findStoreRecordByOwner(userId));
+  }
+
+  private async brandView(userId: string): Promise<BrandAccount> {
+    const b = this.db.brands[userId];
+    const store = await this.hasStore(userId);
+    const state = b?.state ?? 'none';
+    const label = {
+      none: 'Not set up',
+      pending: 'Checking',
+      approved: 'Approved',
+      rejected: 'Not approved',
+    }[state];
+    const line = {
+      none: store
+        ? 'Your store can already run campaigns.'
+        : 'For companies that want clips and videos but don’t sell on Nexa.',
+      pending: 'Someone at Nexa is checking your details. You can write a campaign meanwhile.',
+      approved: 'You can run campaigns.',
+      rejected: 'Change your details and send them again.',
+    }[state];
+    return {
+      state,
+      stateLabel: label,
+      stateLine: line,
+      name: b?.name ?? '',
+      website: b?.website ?? null,
+      about: b?.about ?? '',
+      contactName: b?.contactName ?? '',
+      contactRole: b?.contactRole ?? '',
+      cacNumber: b?.cacNumber ?? null,
+      identityVerified: (await this.options.compliance.tierOf(userId)) >= 1,
+      note: b?.note ?? null,
+      can: {
+        apply: !store && (state === 'none' || state === 'rejected'),
+        createCampaigns: !store && (state === 'pending' || state === 'approved'),
+      },
+    };
+  }
+
+  async getBrand(authorization: string | undefined): Promise<MockResult<BrandAccount>> {
+    if (!this.brandsOn()) return off();
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    return ok(await this.brandView(user.id));
+  }
+
+  async applyBrand(
+    authorization: string | undefined,
+    body: Record<string, unknown>,
+  ): Promise<MockResult<BrandAccount>> {
+    if (!this.brandsOn()) return off();
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    if (!(await this.brandView(user.id)).can.apply)
+      return invalid('Your details can’t be changed now. Contact us if something is wrong.');
+    const name = text(body.name, 80);
+    const about = text(body.about, 300);
+    const contactName = text(body.contactName, 80);
+    const contactRole = text(body.contactRole, 60);
+    const cac = text(body.cacNumber, 20)?.toUpperCase().replace(/[\s-]/g, '') ?? null;
+    if (!name || name.length < 2) return bad('Type your brand’s name.');
+    if (!about || about.length < 20) return bad('Say what the brand does (20 characters or more).');
+    if (!contactName || contactName.length < 3) return bad('Type the contact’s full name.');
+    if (!contactRole || contactRole.length < 2) return bad('Say what the contact does there.');
+    if (body.website && !httpsUrl(body.website))
+      return bad('Paste the full website address, starting with https://');
+    if (cac && !/^(RC|BN|IT)?\d{5,8}$/.test(cac))
+      return bad('A CAC number looks like RC1234567 or BN1234567.');
+    if (!cac && (await this.options.compliance.tierOf(user.id)) < 1)
+      return bad('Add your CAC number, or verify your identity first.');
+    this.db.brands[user.id] = {
+      userId: user.id,
+      state: 'pending',
+      name,
+      website: httpsUrl(body.website),
+      about,
+      contactName,
+      contactRole,
+      cacNumber: cac,
+      note: null,
+      appliedAt: this.now(),
+      version: (this.db.brands[user.id]?.version ?? 0) + 1,
+    };
+    await this.persist();
+    return ok(await this.brandView(user.id));
+  }
+
+  // ── Top clippers (D18) ────────────────────────────────────────────────────
+
+  private clipperBoardOn() {
+    return this.on() && this.options.flagOn('earnerLeaderboards');
+  }
+
+  private async clipperRows(month: string) {
+    const totals = new Map<string, number>();
+    for (const s of Object.values(this.db.submissions)) {
+      if (!s.finalViews || !s.checkedAt || monthKey(s.checkedAt) !== month) continue;
+      if (s.state !== 'earnings_pending' && s.state !== 'paid') continue;
+      if (this.db.blocked[s.userId]) continue;
+      totals.set(s.userId, (totals.get(s.userId) ?? 0) + s.finalViews);
+    }
+    return [...totals].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
+
+  /** Ranked by checked views. No amount is sent, and a hidden person leaves no gap. */
+  async topClippers(
+    authorization: string | undefined,
+    query: Map<string, string>,
+  ): Promise<
+    MockResult<{ head: Omit<ClipperBoard, 'data' | 'nextCursor'>; entries: ClipperEntry[] }>
+  > {
+    if (!this.clipperBoardOn()) return off();
+    const { user, error } = await this.viewer(authorization);
+    if (error) return error;
+    const now = this.now();
+    const month = query.get('month') ?? monthKey(now);
+    if (!recentMonths(now, 4).includes(month)) return bad('Choose a month from the list.');
+    const rows = await this.clipperRows(month);
+    const entries: ClipperEntry[] = [];
+    for (const [userId, views] of rows) {
+      if (this.db.hidden.includes(userId)) continue;
+      const who = await this.options.auth.publicPerson(userId);
+      if (!who) continue;
+      entries.push({
+        rank: entries.length + 1,
+        ...who,
+        viewsLabel: `${views.toLocaleString('en-NG')} views`,
+        isMe: userId === user?.id,
+      });
+    }
+    const view = monthView(month, now);
+    return ok({
+      head: {
+        month: view,
+        final: !view.current,
+        note: 'Ranked by the views Nexa checked. Earnings are never shown.',
+        me: user ? this.clipperRank(user.id, entries, rows) : null,
+      },
+      entries,
+    });
+  }
+
+  private clipperRank(
+    userId: string,
+    entries: ClipperEntry[],
+    rows: [string, number][],
+  ): ClipperRank {
+    const views = rows.find(([id]) => id === userId)?.[1];
+    const viewsLabel = views ? `${views.toLocaleString('en-NG')} views` : null;
+    if (this.db.hidden.includes(userId))
+      return {
+        state: 'hidden',
+        rank: null,
+        label: 'You’re hidden from Top clippers',
+        viewsLabel,
+        hidden: true,
+      };
+    const mine = entries.find((e) => e.isMe);
+    return mine
+      ? {
+          state: 'ranked',
+          rank: mine.rank,
+          label: `You’re number ${mine.rank}`,
+          viewsLabel,
+          hidden: false,
+        }
+      : {
+          state: 'unranked',
+          rank: null,
+          label: 'No checked views in this month yet',
+          viewsLabel: null,
+          hidden: false,
+        };
+  }
+
+  async setClipperPrivacy(
+    authorization: string | undefined,
+    body: Record<string, unknown>,
+  ): Promise<MockResult<ClipperRank>> {
+    if (!this.clipperBoardOn()) return off();
+    const { user, error } = await this.user(authorization);
+    if (error) return error;
+    if (typeof body.hidden !== 'boolean') return bad('hidden must be on or off.');
+    this.db.hidden = this.db.hidden.filter((id) => id !== user.id);
+    if (body.hidden) this.db.hidden.push(user.id);
+    await this.persist();
+    const board = await this.topClippers(authorization, new Map());
+    return ok((board.body as { head: { me: ClipperRank } }).head.me);
+  }
+
   // ── Campaigns (the owner) ─────────────────────────────────────────────────
 
   private async canOwn(userId: string, roles: string[]) {
-    return roles.includes('seller') && !!(await this.options.stores.findStoreRecordByOwner(userId));
+    if (roles.includes('seller') && (await this.hasStore(userId))) return true;
+    return this.canOwnAsBrand(userId);
+  }
+  /** A brand may write a campaign while it is being checked; sending it needs the approval. */
+  private canOwnAsBrand(userId: string) {
+    const b = this.db.brands[userId];
+    return this.brandsOn() && !!b && b.state !== 'rejected';
   }
 
   private async mine(authorization: string | undefined, id: string) {
     const { user, error } = await this.user(authorization);
     if (error) return { error };
     const c = this.db.campaigns[id];
-    if (!c || c.ownerKind !== 'seller' || c.ownerId !== user.id) return { error: missing() };
+    if (!c || c.ownerKind === 'nexa' || c.ownerId !== user.id) return { error: missing() };
     return { c, user };
   }
 
@@ -1346,9 +1836,11 @@ export class MockCampaignServer {
       case 'budget_exhausted':
         return 'What’s left can’t cover one more full payout, so new posts aren’t taken.';
       case 'ended':
-        return 'No new posts. Posts already sent are still decided and tracked.';
+        return 'No new posts. It closes when every post already sent is finished.';
       case 'settled':
-        return 'Everything is paid and closed.';
+        return (c.refundBudgetKobo ?? 0) > 0
+          ? 'Every post is finished. What was left went back to you.'
+          : 'Every post is finished and the whole budget was used.';
     }
   }
 
@@ -1358,6 +1850,8 @@ export class MockCampaignServer {
     const now = this.now();
     const out: CampaignFieldProblem[] = [];
     const add = (field: string, message: string) => out.push({ field, message });
+    if (c.ownerKind === 'brand' && this.db.brands[c.ownerId]?.state !== 'approved')
+      add('brand', 'Nexa needs to approve your brand account first.');
     if (i.title.length < 5) add('title', 'Give it a title of at least 5 characters.');
     if (i.description.length < 20)
       add('description', 'Say what it’s about (20 characters or more).');
@@ -1377,6 +1871,42 @@ export class MockCampaignServer {
     else if (end > start + RULES.maximumDays * DAY)
       add('endsAt', `A campaign can run for up to ${RULES.maximumDays} days.`);
     return out;
+  }
+
+  /** What went back, or what would go back as things stand. */
+  private async refundOf(c: CampaignRecord): Promise<CampaignRefund | null> {
+    if (c.fundedAt === null) return null;
+    const settled = c.state === 'settled';
+    const budget = settled ? (c.refundBudgetKobo ?? 0) : this.remaining(c);
+    const fee = settled ? (c.refundFeeKobo ?? 0) : feeShareKobo(c.feeKobo, budget, c.budgetKobo);
+    const methodLabel =
+      (c.orderId ? await this.options.orders.paidMethodLabel(c.orderId) : null) ??
+      'the way you paid';
+    return {
+      budget: money(budget),
+      fee: money(fee),
+      total: money(budget + fee),
+      methodLabel,
+      note: settled
+        ? `Sent back to ${methodLabel}. Banks can take a few days.`
+        : 'An estimate. Posts already sent can still use some of it.',
+      sentAt: settled && c.settledAt ? iso(c.settledAt) : null,
+    };
+  }
+
+  private async trackingOf(c: CampaignRecord): Promise<CampaignTracking | null> {
+    const store = c.trackingUrl
+      ? await this.options.stores.findStoreRecordByOwner(c.ownerId)
+      : undefined;
+    const r = store ? await this.options.trackingResults(store.slug, c.trackingUrl!) : null;
+    return (
+      r && {
+        visits: r.visits,
+        orders: r.orders,
+        sales: money(r.salesKobo),
+        note: 'From the campaign’s link, for every clipper together. Visits are an estimate.',
+      }
+    );
   }
 
   private async view(c: CampaignRecord): Promise<MyCampaign> {
@@ -1423,6 +1953,8 @@ export class MockCampaignServer {
       fundBy: c.fundBy === null ? null : iso(c.fundBy),
       orderId: c.orderId,
       trackingUrl: c.trackingUrl,
+      tracking: await this.trackingOf(c),
+      refund: await this.refundOf(c),
       nextDecisionBy: pending.length ? iso(Math.min(...pending.map((s) => s.decideBy))) : null,
       can: {
         edit: draft,
@@ -1430,8 +1962,7 @@ export class MockCampaignServer {
         fund: c.state === 'awaiting_funding',
         pause: c.state === 'live' || c.state === 'budget_exhausted',
         resume: c.state === 'paused' && c.pausedBy === 'owner',
-        // Ending early comes with settlement and the refund (Part B).
-        end: false,
+        end: this.canEnd(c),
         review: pending.length > 0,
         delete: draft,
       },
@@ -1443,7 +1974,7 @@ export class MockCampaignServer {
     const { user, error } = await this.user(authorization);
     if (error) return error;
     const rows = Object.values(this.db.campaigns)
-      .filter((c) => c.ownerKind === 'seller' && c.ownerId === user.id)
+      .filter((c) => c.ownerKind !== 'nexa' && c.ownerId === user.id)
       .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id));
     return ok(await Promise.all(rows.map((c) => this.view(c))));
   }
@@ -1464,6 +1995,10 @@ export class MockCampaignServer {
     const type = body.type as CampaignType;
     if (!(type in TYPES)) return bad('Choose what kind of campaign it is.');
     const c = this.newRecord(this.id('cmp'), user.id, emptyInput(type));
+    if (!(await this.hasStore(user.id))) {
+      c.ownerKind = 'brand';
+      c.ownerName = this.db.brands[user.id]!.name;
+    }
     this.db.campaigns[c.id] = c;
     await this.persist();
     return ok(await this.view(c), 201);
@@ -1661,6 +2196,14 @@ export class MockCampaignServer {
       await this.persist();
       return true;
     }
+    const s = Object.values(this.db.submissions).find((x) => x.insights?.id === assetId);
+    if (s?.state === 'views_locked' && !s.insights!.at) {
+      s.insights = { id: assetId, url: uri, at: this.now() };
+      s.version += 1;
+      s.events.push({ at: this.now(), label: 'Insights added', detail: null });
+      await this.persist();
+      return true;
+    }
     return false;
   }
 
@@ -1756,6 +2299,115 @@ export class MockCampaignServer {
     return ok(await this.view(c));
   }
 
+  private canEnd(c: CampaignRecord) {
+    return ['scheduled', 'live', 'paused', 'budget_exhausted'].includes(c.state);
+  }
+  private async endNow(c: CampaignRecord, by: 'owner' | 'nexa') {
+    c.state = 'ended';
+    c.endedBy = by;
+    c.pausedBy = null;
+    c.version += 1;
+    await this.settle(c);
+    await this.persist();
+  }
+
+  /** The owner ends it early. It settles at once when no post is still open. */
+  async end(authorization: string | undefined, id: string, body: Record<string, unknown>) {
+    const { c, error } = await this.mine(authorization, id);
+    if (error) return error;
+    if (body.expectedVersion !== c.version) return stale();
+    if (!this.canEnd(c)) return invalid();
+    await this.endNow(c, 'owner');
+    return ok(await this.view(c));
+  }
+
+  /** Every line from the earnings records (and so the ledger): money in, out, and still held. */
+  async statement(
+    authorization: string | undefined,
+    id: string,
+  ): Promise<MockResult<CampaignStatement>> {
+    const { c, error } = await this.mine(authorization, id);
+    if (error) return error;
+    const m = await this.options.earnings.campaignMoney(c.id);
+    if (!m.funding) return err(404, 'NOT_FOUND', 'The statement starts when the campaign is paid.');
+    const f = m.funding;
+    const back = m.refund;
+    const refunded = (back?.budgetKobo ?? 0) + (back?.feeKobo ?? 0);
+    const lines: CampaignStatement['lines'] = [
+      {
+        id: 'funded',
+        kind: 'funded',
+        label: 'You paid',
+        detail: null,
+        amount: money(f.budgetKobo + f.feeKobo),
+        direction: 'in',
+        at: iso(f.at),
+      },
+      {
+        id: 'fee',
+        kind: 'fee',
+        label: 'Nexa’s fee',
+        detail: `${RULES.feePercent}% of the budget`,
+        amount: money(f.feeKobo),
+        direction: 'out',
+        at: iso(f.at),
+      },
+      ...m.pay.map((p) => {
+        const s = this.db.submissions[p.submissionId];
+        const cancelled = p.amountKobo < 0;
+        return {
+          id: p.id,
+          kind: 'post' as const,
+          label: s ? `@${s.handle}` : 'A creator',
+          detail: cancelled
+            ? 'Post cancelled, money back in the budget'
+            : typeof s?.finalViews === 'number'
+              ? `${s.finalViews.toLocaleString('en-NG')} checked views`
+              : 'Approved video',
+          amount: money(Math.abs(p.amountKobo)),
+          direction: cancelled ? ('in' as const) : ('out' as const),
+          at: iso(p.at),
+        };
+      }),
+    ];
+    if (back?.feeKobo)
+      lines.push({
+        id: 'fee_refund',
+        kind: 'fee_refund',
+        label: 'Part of Nexa’s fee, returned',
+        detail: 'The share for the budget you didn’t use',
+        amount: money(back.feeKobo),
+        direction: 'in',
+        at: iso(back.at),
+      });
+    if (refunded)
+      lines.push({
+        id: 'refund',
+        kind: 'refund',
+        label: 'Sent back to you',
+        detail: null,
+        amount: money(refunded),
+        direction: 'out',
+        at: iso(back!.at),
+      });
+    const settled = c.state === 'settled';
+    return ok({
+      campaignId: c.id,
+      title: c.input.title,
+      stateLabel: CAMPAIGN_STATE_LABEL[c.state],
+      final: settled,
+      note: settled
+        ? 'Final. Every post is finished.'
+        : 'So far. It’s final when every post is finished.',
+      paidIn: money(f.budgetKobo + f.feeKobo),
+      paidToCreators: money(m.paidKobo),
+      nexaFee: money(f.feeKobo - (back?.feeKobo ?? 0)),
+      refunded: money(refunded),
+      held: money(f.budgetKobo - m.paidKobo - (back?.budgetKobo ?? 0)),
+      lines,
+    });
+  }
+
   // ── Posts (the owner) ─────────────────────────────────────────────────────
 
   private checksOf(c: CampaignRecord, s: SubmissionRecord): SubmissionCheck[] {
@@ -1794,7 +2446,12 @@ export class MockCampaignServer {
 
   private ownerPost(c: CampaignRecord, s: SubmissionRecord): OwnerSubmission {
     const pending = s.state === 'pending_owner';
-    const reserve = RESERVING.includes(s.state) ? s.reservedKobo : this.reserveFor(c, s.userId);
+    const reserve =
+      typeof s.payKobo === 'number'
+        ? s.payKobo
+        : RESERVING.includes(s.state)
+          ? s.reservedKobo
+          : this.reserveFor(c, s.userId);
     const short = pending && (reserve === 0 || reserve > this.remaining(c));
     return {
       id: s.id,
@@ -1862,6 +2519,8 @@ export class MockCampaignServer {
 
   /** Reserves the most the post can earn. Checks and writes without waiting in between. */
   private reserve(c: CampaignRecord, s: SubmissionRecord): MockResult<never> | null {
+    // Two decisions at the same moment: only the first one counts.
+    if (!WAITING.includes(s.state)) return invalid('There’s already a decision on this post.');
     const amount = this.reserveFor(c, s.userId);
     if (amount <= 0)
       return err(409, 'PER_CREATOR_CAP', 'This creator already reached the most they can earn.');
@@ -1906,6 +2565,7 @@ export class MockCampaignServer {
     if (!(reason in REJECT_REASONS)) return bad('Choose a reason. The clipper sees it.');
     if (reason === 'other' && (message?.length ?? 0) < 10)
       return bad('Write a few words so the clipper knows why (10 characters or more).');
+    if (s.state !== 'pending_owner') return invalid('There’s already a decision on this post.');
     await this.turnDown(s, { reason, message, by: 'owner' });
     return ok(this.ownerPost(c, s));
   }
@@ -1914,6 +2574,7 @@ export class MockCampaignServer {
     s.state = 'rejected';
     s.version += 1;
     s.rejection = rejection;
+    s.disputeBy = rejection?.by === 'owner' ? this.now() + RULES.disputeDays * DAY : null;
     const view = this.rejectionView(s)!;
     s.events.push({
       at: this.now(),
@@ -1921,7 +2582,12 @@ export class MockCampaignServer {
       detail: view.message ?? view.label,
     });
     await this.persist();
-    await this.tellClipper(s, 'Your post wasn’t approved. Tap to see why.');
+    await this.tellClipper(
+      s,
+      rejection?.by === 'owner'
+        ? 'Your post wasn’t approved. Tap to see why, or ask Nexa to look at it.'
+        : 'Nexa didn’t approve your post. Tap to see why.',
+    );
   }
 
   async escalate(
@@ -1935,6 +2601,7 @@ export class MockCampaignServer {
     const message = text(body.message, 300);
     if ((message?.length ?? 0) < 10)
       return bad('Say why Nexa should decide (10 characters or more).');
+    if (s.state !== 'pending_owner') return invalid('There’s already a decision on this post.');
     s.state = 'escalated';
     s.version += 1;
     s.events.push({
@@ -1946,7 +2613,7 @@ export class MockCampaignServer {
     return ok(this.ownerPost(c, s));
   }
 
-  // ── Nexa's side: Dev settings now, the admin panel in Part B ──────────────
+  // ── Nexa's side: the admin panel (role, reason, audit there) and Dev settings ──
 
   async nexaOverview() {
     await this.tick();
@@ -1972,10 +2639,17 @@ export class MockCampaignServer {
     };
   }
 
+  /** Campaign ids, records and people as they are (server side only). */
+  async nexaData() {
+    await this.tick();
+    return this.db;
+  }
+
   async nexaReview(id: string, outcome: 'approve' | 'changes' | 'reject', note: string | null) {
     await this.tick();
     const c = this.db.campaigns[id];
     if (!c || c.state !== 'in_review') return false;
+    if (c.ownerKind === 'nexa') return this.reviewNexaCampaign(c, outcome, note);
     c.version += 1;
     c.reviewNote = outcome === 'approve' ? null : (note ?? 'Please make the brief clearer.');
     if (outcome === 'approve') {
@@ -2012,6 +2686,7 @@ export class MockCampaignServer {
         x.status === 'verified',
     );
     const good = found && !taken;
+    a.version = (a.version ?? 1) + 1;
     a.status = good ? 'verified' : 'failed';
     a.code = null;
     a.codeExpiresAt = null;
@@ -2030,20 +2705,348 @@ export class MockCampaignServer {
     return true;
   }
 
-  async nexaDecide(id: string, approve: boolean, message: string | null = null) {
-    await this.tick();
-    const s = this.db.submissions[id];
-    if (!s || s.state !== 'escalated') return false;
-    const c = this.db.campaigns[s.campaignId]!;
-    if (!approve) {
-      await this.turnDown(s, { reason: null, message, by: 'nexa' });
+  /** Nexa's own campaign, approved by a second admin: paid from the marketing budget, no fee. */
+  private async reviewNexaCampaign(
+    c: CampaignRecord,
+    outcome: 'approve' | 'changes' | 'reject',
+    note: string | null,
+  ) {
+    if (outcome === 'changes') return false;
+    if (outcome === 'reject') {
+      c.state = 'rejected';
+      c.reviewNote = note;
+      c.version += 1;
+      await this.persist();
       return true;
     }
-    if (this.reserve(c, s)) return false;
+    const budget = payOf(c.input).budget;
+    if (budget > this.marketingLeft()) return false;
+    const now = this.now();
+    c.budgetKobo = budget;
+    c.feeKobo = 0;
+    c.fundedAt = now;
+    c.liveAt = now;
+    c.state = 'live';
+    c.version += 1;
+    await this.options.earnings.recordCampaignFunding({
+      campaignId: c.id,
+      ownerId: c.ownerId,
+      orderId: null,
+      title: c.input.title,
+      budgetKobo: budget,
+      feeKobo: 0,
+      fromMarketing: true,
+    });
+    await this.persist();
+    return true;
+  }
+
+  /** What Nexa's own campaigns may still use this month. */
+  marketingLeft() {
+    const month = monthKey(this.now());
+    const used = Object.values(this.db.campaigns)
+      .filter(
+        (c) => c.ownerKind === 'nexa' && c.fundedAt !== null && monthKey(c.fundedAt) === month,
+      )
+      .reduce((t, c) => t + c.budgetKobo - (c.refundBudgetKobo ?? 0), 0);
+    return Math.max(0, RULES.nexaMonthlyKobo - used);
+  }
+
+  /** One admin writes it; another approves it (`nexaReview`). Same key = same proposal. */
+  async nexaPropose(
+    body: Record<string, unknown>,
+    by: AdminActor,
+  ): Promise<{ error: MockResult<never> } | { campaign: CampaignRecord }> {
+    await this.tick();
+    const key = text(body.idempotencyKey, 100);
+    if (!key) return { error: bad('Send an idempotencyKey.') };
+    const before = Object.values(this.db.campaigns).find((c) => c.proposalKey === key);
+    if (before) return { campaign: before };
+    const type = body.type as CampaignType;
+    if (!(type in TYPES)) return { error: bad('Choose what kind of campaign it is.') };
+    const amount = (v: unknown) => (typeof v === 'number' ? { amountKobo: v } : null);
+    const days = count(body.days);
+    if (!days || days > RULES.maximumDays)
+      return { error: bad(`It can run for 1 to ${RULES.maximumDays} days.`) };
+    const fixed = TYPES[type].pay === 'fixed';
+    const input = this.merge(emptyInput(type), {
+      title: body.title,
+      description: body.description,
+      categorySlug: body.categorySlug,
+      brief: { dos: body.dos, hashtag: body.hashtag },
+      platforms: body.platforms,
+      budget: amount(body.budgetKobo),
+      ...(fixed
+        ? { fixedFee: amount(body.rateKobo) }
+        : {
+            ratePerThousand: amount(body.rateKobo),
+            maxPerSubmission: amount(body.maxPerSubmissionKobo),
+          }),
+      endsAt: iso(this.now() + days * DAY),
+    });
+    const c: CampaignRecord = {
+      ...this.newRecord(this.id('cmp'), 'nexa', input),
+      ownerKind: 'nexa',
+      ownerName: 'Nexa Hub',
+      state: 'in_review',
+      proposedBy: by,
+      proposalKey: key,
+    };
+    const link = httpsUrl(body.assetUrl);
+    if (link)
+      c.assets.push({
+        id: this.id('ast'),
+        kind: 'link',
+        title: 'Video to clip',
+        url: link,
+        sizeBytes: null,
+      });
+    const topic = blockedTopicIn([input.title, input.description, ...input.brief.dos].join(' '));
+    if (topic)
+      return { error: err(409, 'CAMPAIGN_TOPIC_BLOCKED', `Campaigns can’t promote ${topic}.`) };
+    const problems = this.missingOf(c);
+    if (problems.length)
+      return {
+        error: withDetails(400, 'VALIDATION_ERROR', problems[0]!.message, { fields: problems }),
+      };
+    this.db.campaigns[c.id] = c;
+    await this.persist();
+    return { campaign: c };
+  }
+
+  async nexaDecide(id: string, approve: boolean, message: string | null = null) {
+    return !(await this.decidePost(id, approve, message));
+  }
+
+  /** Posts sent to Nexa, and posts on Nexa's own campaigns. Null = done. */
+  async decidePost(
+    id: string,
+    approve: boolean,
+    message: string | null = null,
+  ): Promise<MockResult<never> | null> {
+    await this.tick();
+    const s = this.db.submissions[id];
+    if (!s) return noPost();
+    const c = this.db.campaigns[s.campaignId]!;
+    if (!this.nexaDecides(s)) return invalid('There’s already a decision on this post.');
+    if (!approve) {
+      await this.turnDown(s, { reason: null, message, by: 'nexa' });
+      return null;
+    }
+    const no = this.reserve(c, s);
+    if (no) return no;
     await this.settleBudget(c);
     await this.persist();
-    await this.tellClipper(s, 'Nexa approved your post. Keep it up until views lock.');
+    await this.tellClipper(s, 'Nexa approved your post. Keep it up until it’s checked.');
+    return null;
+  }
+
+  nexaDecides(s: SubmissionRecord) {
+    const nexaOwned = this.db.campaigns[s.campaignId]!.ownerKind === 'nexa';
+    return s.state === 'escalated' || (nexaOwned && s.state === 'pending_owner');
+  }
+
+  /**
+   * The one place a post becomes money. A person at Nexa enters the final views (or that the
+   * video is still up); the pay is worked out here, never above what was reserved, and what the
+   * post didn't use goes back to the budget. Null = done.
+   */
+  async checkPost(
+    id: string,
+    b: { stillUp: boolean; views: number | null; message: string | null },
+  ): Promise<MockResult<never> | null> {
+    await this.tick();
+    const s = this.db.submissions[id];
+    if (!s) return noPost();
+    if (s.state !== 'views_locked') return invalid('This post isn’t waiting for a check.');
+    if (!b.stillUp)
+      return this.voidPost(id, b.message ?? 'The post was taken down before Nexa checked it.');
+    const c = this.db.campaigns[s.campaignId]!;
+    const p = payOf(c.input);
+    const views = p.fixed ? null : count(b.views);
+    if (!p.fixed && views === null) return bad('Type the final number of views.');
+    const now = this.now();
+    const result = payForViews(c.input, views, s.reservedKobo);
+    s.finalViews = views;
+    s.checkedAt = now;
+    s.payKobo = result.payKobo;
+    s.payNote = result.note;
+    s.reservedKobo = 0;
+    s.version += 1;
+    if (result.payKobo === 0) {
+      s.state = 'not_qualified';
+      s.events.push({ at: now, label: 'Views checked', detail: result.note });
+    } else {
+      s.state = 'earnings_pending';
+      s.heldUntil = now + RULES.holdDays * DAY;
+      c.spentKobo += result.payKobo;
+      s.events.push({
+        at: now,
+        label: p.fixed ? 'Post checked' : 'Views checked',
+        detail: `You earned ${naira(result.payKobo)}`,
+      });
+      s.entryId = await this.options.earnings.addCampaignPay({
+        userId: s.userId,
+        campaignId: c.id,
+        submissionId: s.id,
+        ownerId: c.ownerId,
+        amountKobo: result.payKobo,
+        title: c.input.title,
+        availableAt: s.heldUntil,
+      });
+    }
+    await this.settleBudget(c);
+    await this.settle(c);
+    await this.persist();
+    await this.tellClipper(
+      s,
+      result.payKobo
+        ? 'Nexa checked your post. Your pay is on a short hold, then ready for payout.'
+        : 'Nexa checked your post. It didn’t reach the minimum to earn.',
+      'submission_update',
+    );
+    return null;
+  }
+
+  canVoid(s: SubmissionRecord) {
+    return (
+      s.state === 'approved_tracking' ||
+      s.state === 'views_locked' ||
+      (s.state === 'earnings_pending' && (s.heldUntil ?? 0) > this.now())
+    );
+  }
+
+  /** Fraud or a deleted post: nothing is paid and the money is back in the budget. Null = done. */
+  async voidPost(id: string, message: string): Promise<MockResult<never> | null> {
+    await this.tick();
+    const s = this.db.submissions[id];
+    if (!s) return noPost();
+    if (!this.canVoid(s))
+      return invalid('Its hold is over. Use a ledger adjustment to correct the money.');
+    const c = this.db.campaigns[s.campaignId]!;
+    if (s.state === 'earnings_pending') {
+      if (!(await this.options.earnings.voidCampaignPay(s.id))) return invalid();
+      c.spentKobo -= s.payKobo ?? 0;
+      s.payKobo = 0;
+      s.payNote = null;
+    }
+    s.state = 'voided';
+    s.reservedKobo = 0;
+    s.heldUntil = null;
+    s.rejection = { reason: null, message, by: 'nexa' };
+    s.version += 1;
+    s.events.push({ at: this.now(), label: 'Cancelled by Nexa', detail: message });
+    await this.settleBudget(c);
+    await this.settle(c);
+    await this.persist();
+    await this.tellClipper(s, 'Nexa cancelled your post. Tap to see why.', 'submission_update');
+    return null;
+  }
+
+  async nexaEnd(id: string) {
+    await this.tick();
+    const c = this.db.campaigns[id];
+    if (!c || !this.canEnd(c)) return false;
+    await this.endNow(c, 'nexa');
+    await this.tellOwner(c, {
+      event: 'campaign_ended',
+      target: { type: 'my_campaign', id: c.id },
+      detail: 'Nexa ended it. What isn’t used goes back to you.',
+    });
     return true;
+  }
+
+  async nexaBlock(userId: string, on: boolean) {
+    await this.tick();
+    if (!!this.db.blocked[userId] === on) return false;
+    if (on) this.db.blocked[userId] = { at: this.now() };
+    else delete this.db.blocked[userId];
+    await this.persist();
+    return true;
+  }
+
+  async nexaBrand(userId: string, approve: boolean, note: string | null) {
+    await this.tick();
+    const b = this.db.brands[userId];
+    if (!b || b.state !== 'pending') return false;
+    b.state = approve ? 'approved' : 'rejected';
+    b.note = approve ? null : (note ?? 'We couldn’t confirm these details.');
+    b.version += 1;
+    await this.persist();
+    await this.notify({
+      event: 'brand_reviewed',
+      userId,
+      target: { type: 'brand', id: null },
+      productTitle: b.name,
+      detail: approve
+        ? 'Approved. You can send campaigns for review.'
+        : 'Not approved yet. Tap to see why.',
+    });
+    return true;
+  }
+
+  /**
+   * Plain-words hints for the person at Nexa. None of them decides anything, and neither the
+   * clipper nor the owner ever sees them.
+   */
+  async signalsOf(s: SubmissionRecord): Promise<string[]> {
+    const c = this.db.campaigns[s.campaignId]!;
+    const out: string[] = [];
+    if (c.ownerKind !== 'nexa' && (await this.isOwnSide(c, s.userId)))
+      out.push('Shares a device or bank account with the campaign’s owner.');
+    const others = [...new Set(this.postsOf(c.id).map((x) => x.userId))].filter(
+      (id) => id !== s.userId,
+    );
+    for (const other of others) {
+      if ((await this.options.earner.links.signals(s.userId, other)).length) {
+        out.push('Shares a device or bank account with another clipper on this campaign.');
+        break;
+      }
+    }
+    const voided = Object.values(this.db.submissions).filter(
+      (x) => x.userId === s.userId && x.state === 'voided' && x.id !== s.id,
+    ).length;
+    if (voided)
+      out.push(`${voided} earlier ${voided === 1 ? 'post was' : 'posts were'} cancelled.`);
+    if (/^https:\/\/(vm|vt)\./i.test(s.url))
+      out.push('A short link: check that the full link wasn’t submitted before.');
+    const account = this.db.accounts[s.accountId];
+    if (account?.verifiedAt && s.submittedAt - account.verifiedAt < DAY)
+      out.push('The account was verified less than a day before this post.');
+    return out;
+  }
+  /** What the admin panel shows of a post, from the same places the app reads. */
+  adminPost(s: SubmissionRecord) {
+    const c = this.db.campaigns[s.campaignId]!;
+    const by = this.insightsBy(s);
+    return {
+      checks: this.checksOf(c, s),
+      views: this.viewsOf(s),
+      rejection: this.rejectionView(s),
+      account: this.accountRef(s),
+      reserve: RESERVING.includes(s.state) ? s.reservedKobo : this.reserveFor(c, s.userId),
+      needsViews: !payOf(c.input).fixed,
+      payLabel: this.payView(c.input).label,
+      insightsNote:
+        s.state !== 'views_locked' || by === null
+          ? null
+          : s.insights?.at
+            ? `Added ${when(s.insights.at)}.`
+            : this.now() < by
+              ? `Not added yet. They have until ${when(by)}.`
+              : 'Not added in time.',
+    };
+  }
+  /** Same for a campaign (any owner). */
+  async adminCampaign(c: CampaignRecord) {
+    const view = await this.view(c);
+    return {
+      view,
+      owner: await this.ownerOf(c),
+      quote: quoteOf(c.input, c.ownerKind === 'nexa'),
+      pay: this.payView(c.input),
+      canEnd: this.canEnd(c),
+    };
   }
 
   async nexaPause(id: string, pause: boolean) {
@@ -2072,6 +3075,7 @@ export class MockCampaignServer {
     Object.assign(this.db.accounts, seed.accounts);
     Object.assign(this.db.submissions, seed.submissions);
     Object.assign(this.db.joined, seed.joined);
+    Object.assign(this.db.brands, seed.brands);
     for (const c of Object.values(seed.campaigns)) {
       if (c.fundedAt === null) continue;
       await this.options.earnings.recordCampaignFunding({
@@ -2083,6 +3087,29 @@ export class MockCampaignServer {
         feeKobo: c.feeKobo,
         at: c.fundedAt,
         fromMarketing: c.ownerKind === 'nexa',
+      });
+    }
+    for (const s of Object.values(seed.submissions)) {
+      if (!s.payKobo || s.state !== 'earnings_pending') continue;
+      const c = this.db.campaigns[s.campaignId]!;
+      s.entryId = await this.options.earnings.addCampaignPay({
+        userId: s.userId,
+        campaignId: c.id,
+        submissionId: s.id,
+        ownerId: c.ownerId,
+        amountKobo: s.payKobo,
+        title: c.input.title,
+        availableAt: s.heldUntil!,
+        at: s.checkedAt!,
+      });
+    }
+    for (const c of Object.values(seed.campaigns)) {
+      if (c.state !== 'settled') continue;
+      await this.options.earnings.recordCampaignRefund({
+        campaignId: c.id,
+        budgetKobo: c.refundBudgetKobo!,
+        feeKobo: c.refundFeeKobo!,
+        at: c.settledAt!,
       });
     }
     await this.persist();

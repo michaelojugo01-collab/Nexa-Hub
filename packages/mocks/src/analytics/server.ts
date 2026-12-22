@@ -302,6 +302,14 @@ export class MockAnalyticsServer {
     );
   }
 
+  /** R14 (D17): the campaign link's all-time figures, the same as on the tracking links page. */
+  async campaignLinkResults(storeSlug: string, url: string) {
+    const link = await this.attribution?.campaignResults(storeSlug, url);
+    if (!link) return null;
+    const x = (await this.linkStats(storeSlug, null)).get(link.linkId);
+    return { visits: link.clicks, orders: x?.orders ?? 0, salesKobo: x?.revenueKobo ?? 0 };
+  }
+
   async listTrackingLinks(authorization: string | undefined, query: Map<string, string>) {
     if (!this.attribution) return err(404, 'NOT_FOUND', 'No tracking links here.');
     const who = await this.attribution.sellerLinks(authorization);

@@ -334,6 +334,9 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   campaign_budget_low: campaign(false),
   campaign_budget_exhausted: campaign(),
   campaign_ended: campaign(),
+  submission_update: campaign(),
+  campaign_settled: campaign(),
+  brand_reviewed: campaign(),
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.

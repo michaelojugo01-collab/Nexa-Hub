@@ -560,6 +560,15 @@ export class MockOrderServer {
     return `NXH-${part()}-${part()}`;
   }
 
+  /** R14: how a paid order was paid, in words ("your card"), for the refund line. */
+  async paidMethodLabel(orderId: string): Promise<string | null> {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    if (!o?.paidAt || !o.paymentIds.length) return null;
+    const method = this.db.payments[o.paymentIds.at(-1)!]?.method;
+    return method === 'card' ? 'your card' : method ? 'your bank account' : null;
+  }
+
   // ── F11 hook (analytics) ──────────────────────────────────────────────────
 
   /** A store's orders with their latest payment method and status (no buyer details). */

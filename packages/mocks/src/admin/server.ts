@@ -5,6 +5,7 @@ import { AdminPartR8 } from './part-r8';
 import type { MockReferralServer } from '../referrals/server';
 import { AdminPhysical } from './physical';
 import { AdminEarnerPart } from './earner';
+import { AdminCampaigns } from './campaigns';
 import { AdminEarnerGrowthPart, type GrowthServers } from './earner-growth';
 import type { MockEarnerServer } from '../earner/server';
 import { AdminReviews } from './reviews';
@@ -227,6 +228,8 @@ export class MockAdminServer {
   readonly earner: AdminEarnerPart;
   /** R12 Part B. */
   readonly growth: AdminEarnerGrowthPart;
+  /** R14: campaigns, posts, views, brands. */
+  readonly campaigns: AdminCampaigns;
   /** R11: review moderation, bombing alerts, Verified approvals, badge criteria. */
   readonly reviews: AdminReviews;
 
@@ -242,6 +245,7 @@ export class MockAdminServer {
     this.physical = new AdminPhysical(this);
     this.earner = new AdminEarnerPart(this);
     this.growth = new AdminEarnerGrowthPart(this);
+    this.campaigns = new AdminCampaigns(this);
     this.reviews = new AdminReviews(this);
   }
 

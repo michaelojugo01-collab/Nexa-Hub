@@ -996,7 +996,7 @@ const routes = [
   route('PUT', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization, body }) =>
     leaderboards ? leaderboards.setPrivacy(authorization, body) : noEarner(),
   ),
-  // ── Campaigns (R14 Part A, proposed) ──────────────────────────────────────
+  // ── Campaigns (R14, proposed) ──────────────────────────────────────
   route('GET', '/v1/campaigns/options', ({ campaigns, authorization }) =>
     campaigns ? campaigns.optionsView(authorization) : noCampaigns(),
   ),
@@ -1095,6 +1095,34 @@ const routes = [
   ),
   route('POST', '/v1/me/campaigns/{id}/resume', ({ campaigns, authorization, params, body }) =>
     campaigns ? campaigns.setPaused(authorization, params.id ?? '', false, body) : noCampaigns(),
+  ),
+  route('POST', '/v1/me/campaigns/{id}/end', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.end(authorization, params.id ?? '', body) : noCampaigns(),
+  ),
+  route('GET', '/v1/me/campaigns/{id}/statement', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.statement(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('POST', '/v1/me/submissions/{id}/insights', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.addInsights(authorization, params.id ?? '', body) : noCampaigns(),
+  ),
+  route('POST', '/v1/me/submissions/{id}/dispute', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.dispute(authorization, params.id ?? '', body) : noCampaigns(),
+  ),
+  route('GET', '/v1/me/brand', ({ campaigns, authorization }) =>
+    campaigns ? campaigns.getBrand(authorization) : noCampaigns(),
+  ),
+  route('PUT', '/v1/me/brand', ({ campaigns, authorization, body }) =>
+    campaigns ? campaigns.applyBrand(authorization, body) : noCampaigns(),
+  ),
+  route('GET', '/v1/leaderboards/clippers', async ({ campaigns, authorization, query }) => {
+    if (!campaigns) return noCampaigns();
+    const board = await campaigns.topClippers(authorization, query);
+    if (!board.body || !('entries' in board.body)) return board as MockResponse;
+    const page = paginate(board.body.entries, query, 20);
+    return page.status === 200 ? ok({ ...board.body.head, ...(page.body as object) }) : page;
+  }),
+  route('PUT', '/v1/leaderboards/clippers/me', ({ campaigns, authorization, body }) =>
+    campaigns ? campaigns.setClipperPrivacy(authorization, body) : noCampaigns(),
   ),
   route(
     'GET',
@@ -1219,6 +1247,64 @@ const routes = [
   ),
   route('PUT', '/admin/v1/reward-stock', ({ admin, authorization, body }) =>
     admin ? admin.growth.setStock(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campaigns', ({ admin, authorization, query }) =>
+    admin ? admin.campaigns.list(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/campaigns', ({ admin, authorization, body }) =>
+    admin ? admin.campaigns.propose(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campaigns/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.campaigns.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/campaigns/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.campaigns.act(authorization, params.id ?? '', params.action ?? '', body)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campaign-accounts', ({ admin, authorization, query }) =>
+    admin ? admin.campaigns.listAccounts(authorization, query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/campaign-accounts/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.campaigns.decideAccount(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campaign-posts', ({ admin, authorization, query }) =>
+    admin ? admin.campaigns.listPosts(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campaign-posts/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.campaigns.getPost(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/campaign-posts/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.campaigns.actOnPost(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/campaign-people/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.campaigns.block(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campaign-brands', ({ admin, authorization, query }) =>
+    admin ? admin.campaigns.listBrands(authorization, query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/campaign-brands/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.campaigns.decideBrand(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
   ),
   route('GET', '/admin/v1/airdrops', ({ admin, authorization, query }) =>
     admin ? admin.growth.listAirdrops(authorization, query) : noAdmin(),

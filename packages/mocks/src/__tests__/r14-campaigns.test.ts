@@ -238,8 +238,9 @@ describe('funding', () => {
     await expect(t.anon.getCampaign(c.id)).rejects.toEqual(code('NOT_FOUND'));
     await t.later(3 * DAY + HOUR);
     expect((await t.anon.getCampaign(c.id)).state).toBe('live');
+    // Nobody posted, so it closes at once (Part B).
     await t.later(30 * DAY);
-    expect((await api.getMyCampaign(c.id)).state).toBe('ended');
+    expect((await api.getMyCampaign(c.id)).state).toBe('settled');
   });
 });
 
@@ -300,7 +301,8 @@ describe('the budget can’t be over-promised', () => {
     const t = setup();
     const owner = await t.as(ADAEZE);
     const c = await live(t, owner, {
-      budget: N(170_000),
+      // Rejections that can still be disputed keep their place, so leave room for them.
+      budget: N(900_000),
       maxPerSubmission: N(25_000),
       maxPerCreator: N(60_000),
     });
@@ -333,7 +335,7 @@ describe('the budget can’t be over-promised', () => {
       }
       const m = (await owner.getMyCampaign(c.id)).money!;
       expect(m.remaining.amountKobo).toBeGreaterThanOrEqual(0);
-      expect(m.spent.amountKobo + m.committed.amountKobo + m.remaining.amountKobo).toBe(17_000_000);
+      expect(m.spent.amountKobo + m.committed.amountKobo + m.remaining.amountKobo).toBe(90_000_000);
     }
     const approvedPosts = (
       await owner.listCampaignSubmissions(c.id, { group: 'approved', limit: 50 })

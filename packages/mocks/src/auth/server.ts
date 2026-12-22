@@ -18,6 +18,7 @@ import {
   MOCK_OTP_CODE,
   reservedUsernames,
   takenUsernames,
+  profileFixtures,
 } from '../fixtures';
 import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
@@ -236,6 +237,13 @@ export class MockAuthServer {
       (u) => u.username === username && !u.deactivatedAt,
     );
     return user ? publicUser(user) : undefined;
+  }
+
+  /** Public name of an active account, or of a fixture person (leaderboards of people). */
+  async publicPerson(id: string) {
+    const u = (await this.findUserById(id)) ?? profileFixtures.find((p) => p.id === id);
+    if (!u?.username || !u.displayName) return null;
+    return { name: u.displayName, username: u.username, avatarUrl: u.avatarUrl ?? null };
   }
 
   /** Admin (F12): every account, including the personal data (masked by the admin server). */

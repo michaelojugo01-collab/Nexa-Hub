@@ -25,8 +25,14 @@ export const CAMPAIGN_RULES = {
   feePercent: 10,
   /** D4 */
   viewWindowDays: 7,
-  /** D4 (Part B) */
+  /** D4 */
   holdDays: 3,
+  /** Part B: an insights screenshot after the views lock; an owner's rejection disputed. */
+  insightsHours: 72,
+  disputeDays: 3,
+  maximumImageBytes: 10 * 1024 * 1024,
+  /** Nexa's own campaigns, from the marketing budget, per Lagos month. */
+  nexaMonthlyKobo: 100_000_000,
   /** D5 */
   approvalHours: 48,
   reminderHours: 36,
@@ -216,6 +222,33 @@ export function payOf(i: PayInput) {
   const perCreator = i.maxPerCreator?.amountKobo ?? budget;
   return { fixed, budget, rate, perPost, perCreator };
 }
+
+/**
+ * What a checked post earns: rate × views / 1,000 rounded down, never above its reservation
+ * (the most per post, or less when the creator is near their own cap). Below the minimum: ₦0.
+ */
+export function payForViews(i: CampaignInput, views: number | null, reservedKobo: number) {
+  const p = payOf(i);
+  if (p.fixed) return { payKobo: reservedKobo, note: 'The fee for one approved video.' };
+  const n = views ?? 0;
+  const seen = `${n.toLocaleString('en-NG')} checked view${n === 1 ? '' : 's'}`;
+  if (n < (i.minimumViews ?? 0))
+    return {
+      payKobo: 0,
+      note: `${seen}. This campaign pays from ${i.minimumViews!.toLocaleString('en-NG')} views.`,
+    };
+  const earned = Number((BigInt(p.rate) * BigInt(n)) / 1_000n);
+  const at = `${seen} at ${naira(p.rate)} per 1,000 views`;
+  return earned > reservedKobo
+    ? { payKobo: reservedKobo, note: `${at}, up to the most this post could earn.` }
+    : { payKobo: earned, note: earned ? `${at}.` : `${seen}, too few to earn.` };
+}
+
+/** The fee that goes back with an unused budget: the same share, rounded down (D3). */
+export const feeShareKobo = (feeKobo: number, unusedKobo: number, budgetKobo: number) =>
+  budgetKobo > 0
+    ? Number((BigInt(feeKobo) * BigInt(Math.max(0, unusedKobo))) / BigInt(budgetKobo))
+    : 0;
 
 const compact = (n: number) =>
   n >= 1_000_000

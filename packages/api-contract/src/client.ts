@@ -63,6 +63,19 @@ export type OwnerSubmissionPage = Schemas['OwnerSubmissionPage'];
 export type SubmissionRejectRequest = Schemas['SubmissionRejectRequest'];
 export type SubmissionEscalateRequest = Schemas['SubmissionEscalateRequest'];
 export type OrderCampaign = Schemas['OrderCampaign'];
+export type CampaignRefund = Schemas['CampaignRefund'];
+export type CampaignTracking = Schemas['CampaignTracking'];
+export type CampaignStatement = Schemas['CampaignStatement'];
+export type CampaignStatementLine = Schemas['CampaignStatementLine'];
+export type SubmissionInsightsCreate = Schemas['SubmissionInsightsCreate'];
+export type SubmissionInsightsCreated = Schemas['SubmissionInsightsCreated'];
+export type SubmissionDisputeRequest = Schemas['SubmissionDisputeRequest'];
+export type BrandState = Schemas['BrandState'];
+export type BrandAccount = Schemas['BrandAccount'];
+export type BrandApplication = Schemas['BrandApplication'];
+export type ClipperBoard = Schemas['ClipperBoard'];
+export type ClipperEntry = Schemas['ClipperEntry'];
+export type ClipperRank = Schemas['ClipperRank'];
 export type ListCampaignsQuery = NonNullable<operations['listCampaigns']['parameters']['query']>;
 export type Challenge = Schemas['Challenge'];
 export type ChallengeSummary = Schemas['ChallengeSummary'];
@@ -1036,7 +1049,7 @@ export function createApiClient(options: ApiClientOptions) {
     getEarningsSummary: () => request<EarningsSummary>('GET', '/v1/earnings/summary'),
     listEarningsTransactions: (
       query: {
-        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral';
+        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral' | 'campaign';
         cursor?: string;
         limit?: number;
       } = {},
@@ -1654,10 +1667,28 @@ export function createApiClient(options: ApiClientOptions) {
         body: { expectedTotal },
         headers: { 'Idempotency-Key': idempotencyKey },
       }),
-    actOnCampaign: (id: string, action: 'pause' | 'resume', expectedVersion: number) =>
+    actOnCampaign: (id: string, action: 'pause' | 'resume' | 'end', expectedVersion: number) =>
       request<MyCampaign>('POST', `/v1/me/campaigns/${encodeURIComponent(id)}/${action}`, {
         body: { expectedVersion },
       }),
+    getCampaignStatement: (id: string) =>
+      request<CampaignStatement>('GET', `/v1/me/campaigns/${encodeURIComponent(id)}/statement`),
+    addSubmissionInsights: (id: string, body: SubmissionInsightsCreate) =>
+      request<SubmissionInsightsCreated>(
+        'POST',
+        `/v1/me/submissions/${encodeURIComponent(id)}/insights`,
+        { body },
+      ),
+    disputeSubmission: (id: string, body: SubmissionDisputeRequest) =>
+      request<CampaignSubmission>('POST', `/v1/me/submissions/${encodeURIComponent(id)}/dispute`, {
+        body,
+      }),
+    getBrand: () => request<BrandAccount>('GET', '/v1/me/brand'),
+    applyBrand: (body: BrandApplication) => request<BrandAccount>('PUT', '/v1/me/brand', { body }),
+    listTopClippers: (query: { month?: string; cursor?: string; limit?: number } = {}) =>
+      request<ClipperBoard>('GET', '/v1/leaderboards/clippers', { query }),
+    setClipperPrivacy: (hidden: boolean) =>
+      request<ClipperRank>('PUT', '/v1/leaderboards/clippers/me', { body: { hidden } }),
     listCampaignSubmissions: (
       id: string,
       query: {

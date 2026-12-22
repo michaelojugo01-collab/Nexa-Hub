@@ -826,7 +826,7 @@ export class MockComplianceServer {
       tierName: TIER_TEXT[v.tier].name,
       allows:
         buyer && v.tier === 0
-          ? 'Verify your identity to receive referral and ambassador pay. You need to be 18 or older.'
+          ? `Verify your identity to receive ${this.campaignsOn() ? 'referral, ambassador and campaign' : 'referral and ambassador'} pay. You need to be 18 or older.`
           : TIER_TEXT[v.tier].allows,
       limit,
       nextTier,

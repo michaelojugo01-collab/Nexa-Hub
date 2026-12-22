@@ -58,6 +58,10 @@ const LEDGER_KINDS: LedgerPostingKind[] = [
   'adjustment',
   'referral',
   'ambassador',
+  'airdrop',
+  'campaign_funding',
+  'campaign',
+  'campaign_refund',
 ];
 /** Accounts an admin may adjust by hand (seller pending, escrow and payouts clearing: never). */
 const PLATFORM_ADJUSTABLE: LedgerAccountKey[] = [

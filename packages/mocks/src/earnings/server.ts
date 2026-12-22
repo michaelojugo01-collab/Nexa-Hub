@@ -104,6 +104,10 @@ export type R8EntryKind = 'commission' | 'reversal' | 'recovered' | 'void' | 'am
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
+const CAMPAIGN_IDENTITY_NOTE =
+  'Verify your identity to receive campaign pay. You need to be 18 or older.';
+const CAMPAIGN_AGE_NOTE =
+  'Campaign pay can be received from age 18. We’ll keep your campaign earnings until then.';
 
 export type Entry = {
   id: string;
@@ -117,7 +121,8 @@ export type Entry = {
     | 'adjustment'
     | 'airdrop'
     | 'referral'
-    | 'ambassador';
+    | 'ambassador'
+    | 'campaign';
   /** R1: tip entries (and their refund/reversal) keep the tip's visibility. */
   tip?: { orderId: string; visibility: 'public' | 'private' } | null;
   grossKobo: number;
@@ -147,7 +152,12 @@ export type Entry = {
   counterAccount?: LedgerAccountKey;
   /** R8 (proposed): a referral commission (or its reversal) or ambassador pay. */
   r8?: { kind: R8EntryKind; referralId: string | null; commissionId: string | null };
+  /** R14: a clipper's pay for one post (or its reversal), out of `ownerId`'s campaign escrow. */
+  campaign?: { campaignId: string; submissionId: string; ownerId: string; reversal: boolean };
 };
+
+/** Money paid only to verified adults (F13 Tier 1, 18+): R8 pay and R14 campaign pay. */
+const needsIdentity = (e: Entry) => !!e.r8 || !!e.campaign;
 
 /** R12: one paid order as the Earner mock sees it (server side only; amounts in kobo). */
 export type VolumeFact = {
@@ -262,6 +272,8 @@ type Db = {
   platformAdjustments: PlatformAdjustment[];
   /** R14: paid campaign budgets (payments clearing → campaign escrow + Nexa's fee). */
   campaignFunding: CampaignFunding[];
+  /** R14 Part B: what a settled campaign gave back (once per campaign). */
+  campaignRefunds: CampaignRefundRecord[];
 };
 
 /** R14: one paid campaign. `ownerId` is the campaign's owner; the fee is on top of the budget. */
@@ -275,6 +287,14 @@ export type CampaignFunding = {
   at: number;
   /** Nexa's own campaigns are funded from the marketing budget, not by a payment. */
   fromMarketing?: boolean;
+};
+
+/** R14 Part B: the unused budget and the same share of the fee, back to where they came from. */
+export type CampaignRefundRecord = {
+  campaignId: string;
+  budgetKobo: number;
+  feeKobo: number;
+  at: number;
 };
 
 export type MockEarningsServerOptions = {
@@ -565,6 +585,7 @@ export class MockEarningsServer {
       seq: 1,
       platformAdjustments: [],
       campaignFunding: [],
+      campaignRefunds: [],
     };
     const start = this.realNow();
     const add = (e: Omit<Entry, 'id'>) => {
@@ -833,9 +854,23 @@ export class MockEarningsServer {
     await this.ensureLoaded();
     return (
       user.roles.includes('seller') ||
-      this.entriesOf(user.id).some((e) => e.r8) ||
-      (await this.r8Payee(user.id))
+      this.entriesOf(user.id).some(needsIdentity) ||
+      (await this.r8Payee(user.id)) ||
+      (await this.isCampaignPayee(user.id))
     );
+  }
+
+  /** R14: a clipper with an approved post can add a bank account before the first pay. */
+  private campaignPayee: (userId: string) => Promise<boolean> = async () => false;
+  private readonly campaignPayees = new Set<string>();
+  setCampaignPayeeLookup(lookup: (userId: string) => Promise<boolean>) {
+    this.campaignPayee = lookup;
+  }
+  private async isCampaignPayee(userId: string) {
+    const yes = await this.campaignPayee(userId);
+    if (yes) this.campaignPayees.add(userId);
+    else this.campaignPayees.delete(userId);
+    return yes;
   }
 
   /** R8: someone who will earn (an ambassador) before their first entry exists. */
@@ -885,8 +920,17 @@ export class MockEarningsServer {
       this.entriesOf(sellerId)
         .filter((e) => !e.payoutId && !e.onHold && e.availableAt <= this.now())
         // R8: referral and ambassador money waits for verified adult identity (never other money).
-        .filter((e) => !e.r8 || r8Allowed)
+        // R14 campaign pay follows the same rule (D1).
+        .filter((e) => !needsIdentity(e) || r8Allowed)
+        // A voided post's pay and its reversal cancel out: neither goes into a payout.
+        .filter((e) => !e.campaign || !this.isVoidedPost(e.campaign.submissionId))
         .sort((a, b) => a.createdAt - b.createdAt)
+    );
+  }
+
+  private isVoidedPost(submissionId: string) {
+    return Object.values(this.db.entries).some(
+      (e) => e.campaign?.submissionId === submissionId && e.campaign.reversal,
     );
   }
 
@@ -961,11 +1005,15 @@ export class MockEarningsServer {
     }
     // R8: when referral or ambassador pay is all there is, say what it is waiting for.
     if (!this.r8PayAllowed(sellerId) && this.due(sellerId).length === 0) {
-      const waiting = this.entriesOf(sellerId).filter((e) => e.r8 && !e.payoutId);
+      const waiting = this.entriesOf(sellerId).filter((e) => needsIdentity(e) && !e.payoutId);
       if (buyer || this.sum(waiting) > 0) {
+        // Words for what they actually earn: campaigns only, or referrals (with or without them).
+        const campaigns = waiting.length
+          ? waiting.every((e) => e.campaign)
+          : this.campaignPayees.has(sellerId);
         return this.tierOf(sellerId) >= 1
-          ? none('age_required', R8_AGE_NOTE)
-          : none('identity_required', R8_IDENTITY_NOTE);
+          ? none('age_required', campaigns ? CAMPAIGN_AGE_NOTE : R8_AGE_NOTE)
+          : none('identity_required', campaigns ? CAMPAIGN_IDENTITY_NOTE : R8_IDENTITY_NOTE);
       }
     }
     const account = this.db.accounts[sellerId];
@@ -1210,8 +1258,12 @@ export class MockEarningsServer {
   ): Promise<MockResult<EarningsTransaction[]>> {
     const { user, error } = await this.payee(authorization);
     if (error) return error;
-    if (type && !['sale', 'tip', 'refund', 'payout', 'referral'].includes(type)) {
-      return err(400, 'VALIDATION_ERROR', 'type must be sale, tip, refund, payout or referral.');
+    if (type && !['sale', 'tip', 'refund', 'payout', 'referral', 'campaign'].includes(type)) {
+      return err(
+        400,
+        'VALIDATION_ERROR',
+        'type must be sale, tip, refund, payout, referral or campaign.',
+      );
     }
     const rows = [
       ...this.entriesOf(user.id).map((e) => this.txView(e)),
@@ -1224,6 +1276,7 @@ export class MockEarningsServer {
           (type === 'tip' && t.type === 'tip') ||
           (type === 'refund' && (t.type === 'refund' || t.type === 'reversal')) ||
           (type === 'payout' && t.type === 'payout') ||
+          (type === 'campaign' && t.type === 'campaign') ||
           // R8: referral commission and ambassador pay share one filter.
           (type === 'referral' && (t.type === 'referral' || t.type === 'ambassador')),
       )
@@ -1483,11 +1536,13 @@ export class MockEarningsServer {
   /** Every entry of a seller (copies). Analytics builds its money figures from exactly these. */
   async analyticsEntries(sellerId: string) {
     await this.ensureLoaded();
-    // Seller analytics are about the seller's own sales: R8 money is not in them.
+    // Seller analytics are about the seller's own sales: R8 and campaign money is not in them.
     return this.entriesOf(sellerId)
       .filter(
-        (e): e is Entry & { type: Exclude<Entry['type'], 'referral' | 'ambassador'> } =>
-          e.type !== 'referral' && e.type !== 'ambassador',
+        (
+          e,
+        ): e is Entry & { type: Exclude<Entry['type'], 'referral' | 'ambassador' | 'campaign'> } =>
+          e.type !== 'referral' && e.type !== 'ambassador' && e.type !== 'campaign',
       )
       .map((e) => ({ ...e, order: e.order ? { ...e.order } : null }));
   }
@@ -1979,6 +2034,26 @@ export class MockEarningsServer {
         refs: { orderId: f.orderId, payoutId: null, adjustmentId: null, earningsEntryId: null },
       });
     }
+    for (const r of this.db.campaignRefunds) {
+      const f = this.db.campaignFunding.find((x) => x.campaignId === r.campaignId)!;
+      j.post({
+        at: r.at,
+        kind: 'campaign_refund',
+        key: `campaign_refund:${r.campaignId}`,
+        description: `Campaign settled, unused budget returned: ${f.title}`,
+        lines: [
+          { account: 'campaign_escrow', sellerId: f.ownerId, debit: r.budgetKobo, credit: 0 },
+          { account: 'platform_revenue', sellerId: null, debit: r.feeKobo, credit: 0 },
+          {
+            account: f.fromMarketing ? 'marketing_budget' : 'payments_clearing',
+            sellerId: null,
+            debit: 0,
+            credit: r.budgetKobo + r.feeKobo,
+          },
+        ],
+        refs: { orderId: f.orderId, payoutId: null, adjustmentId: null, earningsEntryId: null },
+      });
+    }
     const signed = (
       account: LedgerAccountKey,
       sellerId: string | null,
@@ -2017,17 +2092,23 @@ export class MockEarningsServer {
                 signed(e.counterAccount ?? 'marketing_budget', null, e.netKobo, 'debit'),
                 signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
               ]
-            : e.type === 'referral'
-              ? // The commission is paid out of Nexa's fee (R8 decision 1).
+            : e.type === 'campaign'
+              ? // The clipper is paid out of the owner's escrow (R14); a reversal puts it back.
                 [
-                  signed('platform_revenue', null, e.netKobo, 'debit'),
-                  signed(accountOf(e, first), e.sellerId, e.netKobo, 'credit'),
-                ]
-              : [
-                  signed('payments_clearing', null, e.grossKobo, 'debit'),
-                  signed('platform_revenue', null, e.feeKobo, 'credit'),
+                  signed('campaign_escrow', e.campaign!.ownerId, e.netKobo, 'debit'),
                   signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
-                ];
+                ]
+              : e.type === 'referral'
+                ? // The commission is paid out of Nexa's fee (R8 decision 1).
+                  [
+                    signed('platform_revenue', null, e.netKobo, 'debit'),
+                    signed(accountOf(e, first), e.sellerId, e.netKobo, 'credit'),
+                  ]
+                : [
+                    signed('payments_clearing', null, e.grossKobo, 'debit'),
+                    signed('platform_revenue', null, e.feeKobo, 'credit'),
+                    signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
+                  ];
         j.post({
           at: e.createdAt,
           kind: e.type,
@@ -2053,7 +2134,9 @@ export class MockEarningsServer {
                           ? `Ambassador pay: ${e.note ?? ''}`.trim()
                           : e.type === 'airdrop'
                             ? (e.note ?? 'Nexa airdrop')
-                            : `Adjustment: ${e.note ?? ''}`.trim(),
+                            : e.type === 'campaign'
+                              ? `${e.note ?? 'Campaign'}${e.netKobo < 0 ? ' (cancelled)' : ''}`
+                              : `Adjustment: ${e.note ?? ''}`.trim(),
           lines,
           refs,
         });
@@ -2177,6 +2260,148 @@ export class MockEarningsServer {
     this.db.campaignFunding.push({ ...f, at: f.at ?? this.now() });
     await this.persist();
     return true;
+  }
+
+  /**
+   * R14: a checked post's pay, once per post. Pending until the hold ends, then paid with the
+   * weekly payout. Not a sale: no order, no buyer, no fee, no Earner credit (D10).
+   */
+  async addCampaignPay(p: {
+    userId: string;
+    campaignId: string;
+    submissionId: string;
+    ownerId: string;
+    amountKobo: number;
+    title: string;
+    availableAt: number;
+    /** Fixtures only: a time in the past. */
+    at?: number;
+  }) {
+    await this.ensureLoaded();
+    const before = this.payOfPost(p.submissionId);
+    if (before) return before.id;
+    if (!Number.isSafeInteger(p.amountKobo) || p.amountKobo <= 0)
+      throw new Error(`Bad campaign pay: ${p.submissionId}`);
+    return this.campaignEntry(p, p.amountKobo, false);
+  }
+
+  /** The reversal of a voided post's pay, back into the escrow. Only while it is on hold. */
+  async voidCampaignPay(submissionId: string) {
+    await this.ensureLoaded();
+    const e = this.payOfPost(submissionId);
+    if (!e || e.payoutId || e.availableAt <= this.now() || this.isVoidedPost(submissionId))
+      return false;
+    const { campaignId, ownerId } = e.campaign!;
+    await this.campaignEntry(
+      {
+        userId: e.sellerId,
+        campaignId,
+        submissionId,
+        ownerId,
+        title: (e.note ?? '').replace(/^Campaign: /, ''),
+        availableAt: e.availableAt,
+      },
+      -e.netKobo,
+      true,
+    );
+    return true;
+  }
+
+  private payOfPost(submissionId: string) {
+    return Object.values(this.db.entries).find(
+      (e) => e.campaign?.submissionId === submissionId && !e.campaign.reversal,
+    );
+  }
+
+  private async campaignEntry(
+    p: {
+      userId: string;
+      campaignId: string;
+      submissionId: string;
+      ownerId: string;
+      title: string;
+      availableAt: number;
+      at?: number;
+    },
+    amountKobo: number,
+    reversal: boolean,
+  ) {
+    const id = this.id('txn');
+    const at = p.at ?? this.now();
+    this.db.entries[id] = {
+      id,
+      sellerId: p.userId,
+      type: 'campaign',
+      grossKobo: amountKobo,
+      feeKobo: 0,
+      netKobo: amountKobo,
+      createdAt: at,
+      availableAt: Math.max(at, p.availableAt),
+      payoutId: null,
+      order: null,
+      buyerFirstName: null,
+      note: `Campaign: ${p.title}`,
+      campaign: {
+        campaignId: p.campaignId,
+        submissionId: p.submissionId,
+        ownerId: p.ownerId,
+        reversal,
+      },
+    };
+    await this.persist();
+    return id;
+  }
+
+  /** A post's pay: F7's status, and whether it reached the bank. */
+  async campaignPayState(submissionId: string) {
+    await this.ensureLoaded();
+    const e = this.payOfPost(submissionId);
+    if (!e) return null;
+    await this.advancePayouts(e.sellerId);
+    const payout = e.payoutId ? this.db.payouts[e.payoutId] : undefined;
+    return {
+      entryId: e.id,
+      amountKobo: e.netKobo,
+      availableAt: e.availableAt,
+      paidAt: payout?.status === 'paid' ? (payout.paidAt ?? null) : null,
+    };
+  }
+
+  /** The unused budget and fee share go back, once, when a campaign settles. */
+  async recordCampaignRefund(r: Omit<CampaignRefundRecord, 'at'> & { at?: number }) {
+    await this.ensureLoaded();
+    const f = this.db.campaignFunding.find((x) => x.campaignId === r.campaignId);
+    if (!f || this.db.campaignRefunds.some((x) => x.campaignId === r.campaignId)) return false;
+    const { paidKobo } = this.campaignMoneyNow(r.campaignId);
+    const whole = [r.budgetKobo, r.feeKobo].every((k) => Number.isSafeInteger(k) && k >= 0);
+    // Never more than what is left: the last guard before money leaves the escrow.
+    if (!whole || r.budgetKobo > f.budgetKobo - paidKobo || r.feeKobo > f.feeKobo)
+      throw new Error(`Bad campaign refund: ${r.campaignId}`);
+    this.db.campaignRefunds.push({ ...r, at: r.at ?? this.now() });
+    await this.persist();
+    return true;
+  }
+
+  private campaignMoneyNow(campaignId: string) {
+    const entries = Object.values(this.db.entries)
+      .filter((e) => e.campaign?.campaignId === campaignId)
+      .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
+    return {
+      funding: this.db.campaignFunding.find((f) => f.campaignId === campaignId) ?? null,
+      refund: this.db.campaignRefunds.find((r) => r.campaignId === campaignId) ?? null,
+      pay: entries.map((e) => ({
+        id: e.id,
+        submissionId: e.campaign!.submissionId,
+        amountKobo: e.netKobo,
+        at: e.createdAt,
+      })),
+      paidKobo: this.sum(entries),
+    };
+  }
+  /** One campaign's money as recorded here: what its statement is made from. */
+  async campaignMoney(campaignId: string) {
+    await this.ensureLoaded();
+    return this.campaignMoneyNow(campaignId);
   }
 
   /** Every seller that has entries or payouts (the explorer's seller filter). */

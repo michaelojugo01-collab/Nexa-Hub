@@ -6,7 +6,7 @@ import { queryKeys } from '@/lib/api/query-keys';
 import { isSeller } from '@/features/profile/is-seller';
 import { useAuthStore } from '@/stores/auth-store';
 
-export type TxFilter = 'all' | 'sale' | 'tip' | 'refund' | 'payout' | 'referral';
+export type TxFilter = 'all' | 'sale' | 'tip' | 'refund' | 'payout' | 'referral' | 'campaign';
 
 /** GET /v1/earnings/summary */
 export function useEarningsSummary(enabled = true) {

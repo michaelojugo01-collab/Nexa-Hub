@@ -623,6 +623,12 @@ export class MockNotificationServer {
         };
       case 'campaign_ended':
         return { title: `${product} has ended`, body: e.detail ?? 'Tap to see how it went.' };
+      case 'submission_update':
+        return { title: product, body: e.detail ?? 'There’s news about your post.' };
+      case 'campaign_settled':
+        return { title: `${product} is closed`, body: e.detail ?? 'Tap to see the statement.' };
+      case 'brand_reviewed':
+        return { title: 'Your brand account', body: e.detail ?? 'We checked your details.' };
       case 'airdrop_received':
         return {
           title: 'Nexa sent you money',
@@ -1189,6 +1195,15 @@ export class MockNotificationServer {
         target: { type: 'my_campaign', id: 'cmp_fx_adaeze_clip' },
         productTitle: 'Clip my design course',
       },
+      submission_update: {
+        target: { type: 'submission', id: 'sub_fx_chidi_live' },
+        productTitle: 'Clip my design course',
+      },
+      campaign_settled: {
+        target: { type: 'my_campaign', id: 'cmp_fx_adaeze_settled' },
+        productTitle: 'Clip my logo lessons',
+      },
+      brand_reviewed: { target: { type: 'brand', id: null }, productTitle: 'Sabi Sounds' },
       airdrop_received: {
         target: { type: 'earnings', id: null },
         amountKobo: 1_500_000,
