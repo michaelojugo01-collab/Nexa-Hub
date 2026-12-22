@@ -21,6 +21,8 @@ import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
 import { PhysicalOrderDetailPage, PhysicalOrdersPage } from '@/pages/PhysicalOrdersPage';
 import { TipMessagesPage } from '@/pages/TipMessagesPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
+import { ReviewsPage } from '@/pages/ReviewsPage';
+import { BadgesPage } from '@/pages/BadgesPage';
 import { ReportDetailPage, ReportsPage } from '@/pages/ReportsPage';
 import { SignInPage } from '@/pages/SignInPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
@@ -57,6 +59,8 @@ export const routes: RouteObject[] = [
         path: 'physical-orders/:id',
         element: section('physical_orders', <PhysicalOrderDetailPage />),
       },
+      { path: 'reviews', element: section('reviews', <ReviewsPage />) },
+      { path: 'badges', element: section('badges', <BadgesPage />) },
       { path: 'kyc', element: section('kyc', <KycPage />) },
       { path: 'kyc/:id', element: section('kyc', <KycCasePage />) },
       { path: 'payouts', element: section('payouts', <PayoutsPage />) },

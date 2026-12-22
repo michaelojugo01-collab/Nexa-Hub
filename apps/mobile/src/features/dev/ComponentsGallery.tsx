@@ -36,6 +36,7 @@ import {
 import { Illustration, type IllustrationKind } from '@/components/internal/Illustration';
 import { OtpInput } from '@/features/auth/OtpInput';
 import { DesignTab } from '@/features/dev/design/DesignTab';
+import { config } from '@/lib/config';
 import { haptics, useHapticsPreference } from '@/lib/haptics';
 import { useMotionPreview, type MotionPreview } from '@/lib/motion/motion-preview';
 import { useReducedMotionSetting } from '@/lib/motion/use-motion';
@@ -90,7 +91,7 @@ export function ComponentsGallery() {
   // Leaving the gallery puts motion back to the phone's setting.
   useEffect(() => () => setMotion('system'), [setMotion]);
 
-  if (!__DEV__) return <Redirect href="/" />;
+  if (!config.devTools) return <Redirect href="/" />;
 
   return (
     <ThemeProvider name={preview}>

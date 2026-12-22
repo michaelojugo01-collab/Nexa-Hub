@@ -1,9 +1,11 @@
 import type { LibraryItem } from '@nexa/api-contract';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 
 import { ListItem, Sheet, Text } from '@/components';
 import { copy as disputeCopy } from '@/features/disputes/copy';
+import { copy as reviewCopy } from '@/features/reviews/copy';
+import { useFeatureFlag } from '@/lib/flags';
 
 import { DownloadControls } from './DownloadControls';
 import { kindAction, reportStatusWords } from './library-ui';
@@ -23,6 +25,7 @@ export function LibraryItemSheet({
   onOpen: (item: LibraryItem) => void;
   onReport: (item: LibraryItem) => void;
 }) {
+  const reviewsOn = useFeatureFlag('reviews');
   return (
     <Sheet
       visible={!!item}
@@ -62,6 +65,18 @@ export function LibraryItemSheet({
                 />
               ) : null}
             </>
+          ) : null}
+          {item.orderId && reviewsOn ? (
+            <ListItem
+              icon="star-outline"
+              title={reviewCopy.prompt.action}
+              onPress={() => {
+                const orderId = item.orderId!;
+                onClose();
+                router.push(`/account/reviews?write=${encodeURIComponent(orderId)}` as Href);
+              }}
+              testID="library-item-sheet-review"
+            />
           ) : null}
           {item.orderId ? (
             <ListItem

@@ -88,8 +88,14 @@ who keeps the courier fee.
 from tags stored on orders, tagged share sheet, tracking links with QR) built dark** behind
 `vendorAnalytics` (`docs/decisions.md` 2026-12-21, "R6"; screenshots `docs/screenshots/r6/`;
 `r6-consistency.test.ts` proves every exact figure against the R5 records and F7 entries);
-**awaiting the owner's review** (the attribution rule and money figures). Demo seller: Kemi
-`0809 888 0000`.
+**merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flag;
+the money review (the attribution rule and money figures) stands; owed: a check on a real Android
+or iOS device. Demo seller: Kemi `0809 888 0000`.
+**R11 (reviews and verification badges: app, web, admin, mock) built dark** behind `reviews` and
+`sellerBadges` (`docs/decisions.md` 2026-12-21, R11; Verified seller replaces the public Tier 1
+badge); **awaiting the owner's review**; owed: the app's screenshots on Expo's cloud simulators
+(the owner must link the GitHub repository to the Expo project first; EAS profiles `screenshots`
+and `screenshots-simulator`), `docs/screenshots/r11/` has the web and admin ones.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

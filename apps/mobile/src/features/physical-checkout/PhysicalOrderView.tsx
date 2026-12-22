@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { Badge, Button, Card, CopyButton, Input, Screen, Sheet, Text } from '@/components';
+import { ReviewPromptCard } from '@/features/reviews/ReviewPromptCard';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
@@ -78,6 +79,7 @@ export function PhysicalOrderView({ order }: { order: Order }) {
     <Screen padded={false} edges={['top', 'bottom']} scroll footer={main} testID="physical-order">
       <ItemHeader title={words.trackerTitle} testID="physical-order-header" />
       <View className="gap-5 px-5 pb-6">
+        <ReviewPromptCard orderId={order.id} testID="physical-order-review" />
         <Card className="gap-3" testID="physical-order-status">
           <View className="flex-row">
             <Badge

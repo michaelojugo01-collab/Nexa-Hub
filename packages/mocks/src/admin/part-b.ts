@@ -224,6 +224,11 @@ export class AdminPartB {
     return null;
   }
 
+  /** R11: reviews and replies are screened with the same words. */
+  keywordHitsOf(text: string) {
+    return this.keywordHits(text);
+  }
+
   private keywordHits(text: string) {
     const hits: string[] = [];
     for (const k of this.state.keywords.values()) {

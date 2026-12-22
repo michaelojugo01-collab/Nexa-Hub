@@ -100,6 +100,36 @@ export type Payment = Schemas['Payment'];
 export type OrderItem = Schemas['OrderItem'];
 export type Receipt = Schemas['Receipt'];
 export type Order = Schemas['Order'];
+// R11: reviews and badges (all proposed)
+export type RatingCompact = Schemas['RatingCompact'];
+export type RatingSummary = Schemas['RatingSummary'];
+export type BadgeCode = Schemas['BadgeCode'];
+export type PublicBadge = Schemas['PublicBadge'];
+export type StoreBadges = Schemas['StoreBadges'];
+export type BadgeCriterion = Schemas['BadgeCriterion'];
+export type BadgeStatus = Schemas['BadgeStatus'];
+export type MyBadge = Schemas['MyBadge'];
+export type MyBadges = Schemas['MyBadges'];
+export type Review = Schemas['Review'];
+export type ReviewReply = Schemas['ReviewReply'];
+export type ReviewProductRef = Schemas['ReviewProductRef'];
+export type ReviewSort = Schemas['ReviewSort'];
+export type ReviewPage = Schemas['ReviewPage'];
+export type ReviewEligibility = Schemas['ReviewEligibility'];
+export type ReviewEligibilityCode = Schemas['ReviewEligibilityCode'];
+export type ReviewCreate = Schemas['ReviewCreate'];
+export type ReviewUpdate = Schemas['ReviewUpdate'];
+export type OwnReview = Schemas['OwnReview'];
+export type OwnReviewStatus = Schemas['OwnReviewStatus'];
+export type ReviewWaiting = Schemas['ReviewWaiting'];
+export type MyReviewPage = Schemas['MyReviewPage'];
+export type ReviewReplyUpsert = Schemas['ReviewReplyUpsert'];
+export type ReviewReportReason = Schemas['ReviewReportReason'];
+export type ReviewReportCreate = Schemas['ReviewReportCreate'];
+export type ReviewReportReceipt = Schemas['ReviewReportReceipt'];
+export type SellerReview = Schemas['SellerReview'];
+export type SellerReviewPage = Schemas['SellerReviewPage'];
+export type ReviewAnalytics = Schemas['ReviewAnalytics'];
 // R1: tips, pay what you want, bundles (all proposed)
 export type OrderType = Schemas['OrderType'];
 export type OrderTip = Schemas['OrderTip'];
@@ -1019,6 +1049,51 @@ export function createApiClient(options: ApiClientOptions) {
       request<OrderPage>('GET', '/v1/orders', { query }),
     resendReceiptEmail: (id: string) =>
       request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
+
+    // R11 reviews and badges (proposed). Every average, count and badge is the server's.
+    getReviewEligibility: (orderId: string) =>
+      request<ReviewEligibility>(
+        'GET',
+        `/v1/orders/${encodeURIComponent(orderId)}/review-eligibility`,
+      ),
+    createReview: (body: ReviewCreate) => request<OwnReview>('POST', '/v1/reviews', { body }),
+    updateReview: (id: string, body: ReviewUpdate) =>
+      request<OwnReview>('PATCH', `/v1/reviews/${encodeURIComponent(id)}`, { body }),
+    deleteReview: (id: string) => request<void>('DELETE', `/v1/reviews/${encodeURIComponent(id)}`),
+    listMyReviews: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyReviewPage>('GET', '/v1/me/reviews', { query }),
+    listProductReviews: (
+      productId: string,
+      query: { sort?: ReviewSort; stars?: number; cursor?: string; limit?: number } = {},
+    ) =>
+      request<ReviewPage>('GET', `/v1/products/${encodeURIComponent(productId)}/reviews`, {
+        query,
+      }),
+    listStoreReviews: (
+      slug: string,
+      query: { sort?: ReviewSort; stars?: number; cursor?: string; limit?: number } = {},
+    ) => request<ReviewPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/reviews`, { query }),
+    replyToReview: (id: string, body: ReviewReplyUpsert) =>
+      request<SellerReview>('PUT', `/v1/reviews/${encodeURIComponent(id)}/reply`, { body }),
+    reportReview: (id: string, body: ReviewReportCreate) =>
+      request<ReviewReportReceipt>('POST', `/v1/reviews/${encodeURIComponent(id)}/reports`, {
+        body,
+      }),
+    listSellerReviews: (
+      query: {
+        filter?: 'all' | 'unreplied' | 'low';
+        stars?: number;
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => request<SellerReviewPage>('GET', '/v1/seller/reviews', { query }),
+    getSellerReview: (id: string) =>
+      request<SellerReview>('GET', `/v1/seller/reviews/${encodeURIComponent(id)}`),
+    getStoreBadges: (slug: string) =>
+      request<StoreBadges>('GET', `/v1/stores/${encodeURIComponent(slug)}/badges`),
+    getMyBadges: () => request<MyBadges>('GET', '/v1/me/badges'),
+    getReviewAnalytics: (query: { range?: '7d' | '30d' | '90d' | '12m' } = {}) =>
+      request<ReviewAnalytics>('GET', '/v1/analytics/reviews', { query }),
 
     // R1 tips (proposed). A tip is an order: createOrder({ type: 'tip', … }), then payOrder.
     getStoreTipSettings: (slug: string) =>

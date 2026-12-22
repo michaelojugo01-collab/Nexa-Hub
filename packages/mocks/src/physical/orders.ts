@@ -2706,6 +2706,20 @@ export class MockPhysicalOrderServer {
   // ── Admin (Part B; the admin mock checks roles, reasons, versions and audits) ──
 
   /** The admin's view of one order (no pickup code, no address or phone). */
+  /** R11: what the reviews mock needs to decide eligibility (the first line is the product). */
+  async reviewFacts(orderId: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    if (!o) return null;
+    const line = o.lines[0];
+    return {
+      state: o.state,
+      confirmedAt: o.confirmedAt,
+      productId: line?.productId ?? null,
+      variantLabel: line?.variantLabel ?? null,
+    };
+  }
+
   async adminView(orderId: string) {
     await this.ensureLoaded();
     await this.tick();

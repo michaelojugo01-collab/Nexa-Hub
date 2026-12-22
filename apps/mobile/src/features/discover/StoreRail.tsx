@@ -3,6 +3,7 @@ import type { StoreSummary } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { View } from 'react-native';
 
+import { StoreBadges } from '@/features/reviews/StoreBadges';
 import { Avatar, Badge, Card, Text } from '@/components';
 
 type Props = {
@@ -27,7 +28,7 @@ export function StoreRail({ stores, onPress, testID }: Props) {
             className="w-40"
             testID={`store-card-${item.slug}`}
             onPress={() => onPress(item, index)}
-            accessibilityLabel={`${item.name}${item.location ? `, ${item.location}` : ''}${item.verified ? ', verified' : ''}`}>
+            accessibilityLabel={`${item.name}${item.location ? `, ${item.location}` : ''}${item.badges ? item.badges.map((b) => `, ${b.label}`).join('') : item.verified ? ', verified' : ''}`}>
             <View className="items-start gap-2">
               <Avatar name={item.name} uri={item.avatarUrl} size="md" ring={item.verified} />
               <Text className="text-sm font-display text-text" numberOfLines={1}>
@@ -38,7 +39,11 @@ export function StoreRail({ stores, onPress, testID }: Props) {
                   {item.location}
                 </Text>
               ) : null}
-              {item.verified ? <Badge label="Verified" variant="chrome" /> : null}
+              {item.badges ? (
+                <StoreBadges badges={item.badges} interactive={false} />
+              ) : item.verified ? (
+                <Badge label="Verified" variant="chrome" />
+              ) : null}
             </View>
           </Card>
         </View>

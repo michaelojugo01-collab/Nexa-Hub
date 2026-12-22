@@ -37,6 +37,15 @@ export type AdminPhysicalOrderPage = S['AdminPhysicalOrderPage'];
 export type AdminCourierStatus = S['AdminCourierStatus'];
 export type AdminWhatsappMessage = S['AdminWhatsappMessage'];
 export type AdminWhatsappMessagePage = S['AdminWhatsappMessagePage'];
+export type AdminReview = S['AdminReview'];
+export type AdminReviewPage = S['AdminReviewPage'];
+export type AdminReviewAlert = S['AdminReviewAlert'];
+export type AdminReviewAlertPage = S['AdminReviewAlertPage'];
+export type AdminBadgeCandidate = S['AdminBadgeCandidate'];
+export type AdminBadgeCandidatePage = S['AdminBadgeCandidatePage'];
+export type BadgeJobResult = S['BadgeJobResult'];
+export type BadgeCriteria = S['BadgeCriteria'];
+export type BadgeCriteriaUpdate = S['BadgeCriteriaUpdate'];
 type ImportStatus = S['ImportStatus'];
 type ImportKind = S['ImportKind'];
 export type TipMessageStatus = S['TipMessageStatus'];
@@ -256,6 +265,35 @@ export function createAdminClient(options: AdminClientOptions) {
     getCourierStatus: () => request<AdminCourierStatus>('GET', '/admin/v1/couriers'),
     listWhatsappMessages: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
       request<AdminWhatsappMessagePage>('GET', '/admin/v1/whatsapp-messages', { query, ...call }),
+
+    // R11 (proposed): review moderation, bombing alerts, Verified approvals, badge criteria.
+    listReviews: (
+      query: { status?: 'open' | 'kept' | 'hidden' | 'removed' | 'all'; cursor?: string } = {},
+      call: Call = {},
+    ) => request<AdminReviewPage>('GET', '/admin/v1/reviews', { query, ...call }),
+    actOnReview: (
+      id: string,
+      action: 'keep' | 'hide' | 'remove' | 'restore',
+      body: AdminActionRequest,
+    ) => request<AdminReview>('POST', `/admin/v1/reviews/${enc(id)}/${action}`, { body }),
+    listReviewAlerts: (query: { cursor?: string } = {}, call: Call = {}) =>
+      request<AdminReviewAlertPage>('GET', '/admin/v1/review-alerts', { query, ...call }),
+    actOnReviewAlert: (id: string, action: 'hide-all' | 'dismiss', body: AdminActionRequest) =>
+      request<AdminReviewAlert>('POST', `/admin/v1/review-alerts/${enc(id)}/${action}`, { body }),
+    listBadgeCandidates: (
+      query: {
+        status?: 'pending' | 'awarded' | 'rejected' | 'revoked' | 'all';
+        cursor?: string;
+      } = {},
+      call: Call = {},
+    ) => request<AdminBadgeCandidatePage>('GET', '/admin/v1/badges', { query, ...call }),
+    decideBadge: (id: string, action: 'approve' | 'reject' | 'revoke', body: AdminActionRequest) =>
+      request<AdminBadgeCandidate>('POST', `/admin/v1/badges/${enc(id)}/${action}`, { body }),
+    runBadgeJob: (body: AdminActionRequest) =>
+      request<BadgeJobResult>('POST', '/admin/v1/badges/run', { body }),
+    getBadgeCriteria: () => request<BadgeCriteria>('GET', '/admin/v1/badge-criteria'),
+    updateBadgeCriteria: (body: BadgeCriteriaUpdate) =>
+      request<BadgeCriteria>('PUT', '/admin/v1/badge-criteria', { body }),
 
     // R2 (proposed): sellers' CSV imports. Contact details never appear here.
     listImports: (

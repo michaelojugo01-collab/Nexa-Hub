@@ -104,6 +104,8 @@ export const mockOnboarding = backend?.onboarding ?? null;
 export const mockMemberships = backend?.memberships ?? null;
 /** R5 physical orders (cart, delivery, holds, the order state machine). */
 export const mockPhysicalOrders = backend?.physicalOrders ?? null;
+/** R11 reviews and badges (cached aggregates, the nightly badge job, bombing alerts). */
+export const mockReviews = backend?.reviews ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({
