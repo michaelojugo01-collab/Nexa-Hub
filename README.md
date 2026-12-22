@@ -232,7 +232,7 @@ shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approv
 sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
 the seller or Refund the buyer in full (the shared mock server needs the flags on).
 
-**Services and escrow (R9 Part A) with mocks:** off by default. Dev settings → Services and escrow
+**Services and escrow (R9) with mocks:** off by default. Dev settings → Services and escrow
 (R9) → **Flag: services**, then **Add sample orders** (Chidi buys from Adaeze, one order per stage).
 As **Chidi** (`0805 555 0000`): `/product/adaezeprints/custom-logo-design` → Compare packages →
 Order → Pay (mock card success) → Send your brief (or save and finish later) → the order.
@@ -241,6 +241,15 @@ Order → Pay (mock card success) → Send your brief (or save and finish later)
 opens the listing editor; Earnings shows "In escrow". Dev settings: buyer approves, stays silent for
 72 hours, uses all changes; Earnings → Advance time moves the clock. Screenshots:
 `docs/screenshots/r9/`.
+Part B: **problems**, as Chidi `/orders/ord_sv_delivered` → Report a problem, then as Adaeze answer
+it, and decide it in Dev settings → Refunds and disputes. **Late**: Dev settings → Make it late,
+then `/orders/ord_sv_working` → Cancel for a refund. **Decline / no brief**: as Adaeze
+`/seller/services/ord_sv_brief` (Dev settings → 7 days with no brief). **Retainers** (flags
+`services`, `memberships` and `retainers`): `/product/adaezeprints/one-hour-business-coaching-call` →
+Monthly coaching → Start monthly, then Dev settings → Memberships: Renew now, a failed card, End
+grace. **Campus**: flag `studentMarketplace` with `services` off, then on:
+`/product/adaezeprints/braids-on-campus`. **Library → Services**. **Admin**: Service orders and
+Disputes (support), on a shared mock server with the flags on.
 
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after

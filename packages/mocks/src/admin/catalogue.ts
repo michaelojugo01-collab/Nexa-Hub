@@ -134,6 +134,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'lists',
     'disputes',
     'physical_orders',
+    'service_orders',
     'payouts',
     'imports',
     'flags',
@@ -157,6 +158,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'users',
     'disputes',
     'physical_orders',
+    'service_orders',
     'kyc',
     'payouts',
     'ledger',
@@ -173,6 +175,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'lists',
     'disputes',
     'physical_orders',
+    'service_orders',
     'kyc',
     'payouts',
     'ledger',
@@ -224,7 +227,8 @@ export const FLAG_CATALOGUE: {
   {
     key: 'services',
     name: 'Services and escrow',
-    description: 'Service listings, service orders held in escrow, Services tabs on stores and in the library.',
+    description:
+      'Service listings, service orders held in escrow, Services tabs on stores and in the library.',
     module: 'R9',
   },
   {

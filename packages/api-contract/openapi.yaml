@@ -10819,6 +10819,143 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  /admin/v1/service-orders:
+    get:
+      tags: [Admin]
+      operationId: adminListServiceOrders
+      security:
+        - adminBearer: []
+      summary: Service orders (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9 Part B). Permission `disputes.view`. Paid orders, newest first. Rows never
+        carry the brief or the deliveries.
+      parameters:
+        - name: stage
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ServiceStage'
+        - name: late
+          in: query
+          required: false
+          description: Only orders past their due date and not delivered.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceOrderPage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/service-orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetServiceOrder
+      security:
+        - adminBearer: []
+      summary: One service order with its brief, deliveries, timers and escrow (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceOrderDetail'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/service-orders/{id}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [force-release, force-refund]
+    post:
+      tags: [Admin]
+      operationId: adminActOnServiceOrder
+      security:
+        - adminBearer: []
+      summary: Release the escrow to the seller, or refund the buyer in full (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9 Part B). Permission `disputes.decide`. A reason (10–500) and
+        `expectedVersion`; audited. Only while the money is in escrow (paid, delivered or
+        disputed), never after release. An open problem report is decided the same way in the
+        same step (F8). Not while a bank dispute is open or a refund is on its way.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceOrderDetail'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/service-orders/{id}/files/{fileId}/access:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Admin]
+      operationId: adminOpenServiceFile
+      security:
+        - adminBearer: []
+      summary: A short-lived link to a brief or delivery file (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9 Part B). Permission `disputes.view`. Needs a reason (10–500) and is
+        audited. The signed link lasts 10 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceFileAccess'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /admin/v1/couriers:
     get:
       tags: [Admin]
@@ -15949,10 +16086,11 @@ components:
         ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
         reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
         admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
-        physical_orders (orders, couriers, WhatsApp log).
+        physical_orders (orders, couriers, WhatsApp log). R9: service_orders.
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders,
+         service_orders]
 
     AdminPermission:
       type: string
@@ -18853,6 +18991,11 @@ components:
               description: Admins only. Oldest first.
               items:
                 $ref: '#/components/schemas/AdminDisputeNote'
+            service:
+              description: R9. The brief and the deliveries, when the order is a service.
+              oneOf:
+                - $ref: '#/components/schemas/AdminServiceOrderDetail'
+                - type: 'null'
             can:
               type: object
               required: [note, decide]
@@ -23056,6 +23199,130 @@ components:
               type: boolean
         needsNexa:
           type: boolean
+
+    AdminServiceOrder:
+      type: object
+      description: R9 (proposed). A row in the panel. Buyer by first name only.
+      required:
+        [id, version, status, stage, title, packageName, buyer, seller, total, money, late, dueAt, autoReleaseAt, paidAt, disputeId, retainerPeriod]
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        stage:
+          $ref: '#/components/schemas/ServiceStage'
+        title:
+          type: string
+        packageName:
+          type: string
+        buyer:
+          type: object
+          required: [userId, firstName]
+          properties:
+            userId:
+              type: string
+            firstName:
+              type: string
+        seller:
+          $ref: '#/components/schemas/AdminSellerRef'
+        total:
+          $ref: '#/components/schemas/Money'
+        money:
+          type: object
+          required: [state, label]
+          properties:
+            state:
+              type: string
+              enum: [not_paid, in_escrow, released, refunded]
+            label:
+              type: string
+              example: In escrow until the buyer approves
+        late:
+          type: boolean
+        dueAt:
+          type: [string, 'null']
+          format: date-time
+        autoReleaseAt:
+          type: [string, 'null']
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        disputeId:
+          type: [string, 'null']
+        retainerPeriod:
+          type: [string, 'null']
+          description: The month, when the order is one month of a retainer.
+
+    AdminServiceOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminServiceOrder'
+        - type: object
+          required:
+            [fee, sellerReceives, brief, deliveries, revisions, cancelableAt, declineClosesAt, timeline, sellerDeclines, can]
+          properties:
+            fee:
+              $ref: '#/components/schemas/Money'
+            sellerReceives:
+              $ref: '#/components/schemas/Money'
+            brief:
+              $ref: '#/components/schemas/ServiceRequirements'
+            deliveries:
+              type: array
+              items:
+                $ref: '#/components/schemas/ServiceDelivery'
+            revisions:
+              type: object
+              required: [allowed, used]
+              properties:
+                allowed:
+                  type: integer
+                used:
+                  type: integer
+            cancelableAt:
+              type: [string, 'null']
+              format: date-time
+              description: When the buyer may cancel because the seller is late.
+            declineClosesAt:
+              type: [string, 'null']
+              format: date-time
+            timeline:
+              type: array
+              items:
+                $ref: '#/components/schemas/ServiceTimelineEvent'
+            sellerDeclines:
+              type: object
+              description: How many paid service orders this seller has declined, of how many.
+              required: [declined, orders]
+              properties:
+                declined:
+                  type: integer
+                orders:
+                  type: integer
+            can:
+              type: object
+              required: [forceRelease, forceRefund, openFiles]
+              properties:
+                forceRelease:
+                  type: boolean
+                forceRefund:
+                  type: boolean
+                openFiles:
+                  type: boolean
+
+    AdminServiceOrderPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminServiceOrder'
+        nextCursor:
+          type: [string, 'null']
 
     AdminPhysicalOrderPage:
       type: object

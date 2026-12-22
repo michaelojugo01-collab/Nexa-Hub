@@ -1400,6 +1400,17 @@ export class MockDisputeServer {
     return rows;
   }
 
+  /** R9 admin: the open case on an order, and whether Nexa may settle it now. */
+  async openCaseOf(orderId: string) {
+    await this.advance();
+    const d = Object.values(this.db.disputes)
+      .filter((x) => x.orderId === orderId && !FINAL_DISPUTE_STATUSES.includes(x.status))
+      .at(-1);
+    if (!d) return null;
+    const settling = ['seller_approved', 'decided_refund', 'refunding', 'refund_failed'];
+    return { id: d.id, decidable: d.kind === 'request' && !settling.includes(d.status) };
+  }
+
   /** Admin: a note on the timeline buyer and seller see. */
   async adminTimelineNote(id: string, note: string) {
     await this.advance();

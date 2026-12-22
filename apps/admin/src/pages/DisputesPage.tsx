@@ -13,6 +13,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { DataTable, tableKitFeatures } from '@/components/DataTable';
 import { ReasonDialog } from '@/components/ReasonDialog';
+import { ServiceWork } from '@/components/ServiceWork';
 import { ErrorState, LoadingRows, PageHeader } from '@/components/states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -390,6 +391,14 @@ export function DisputeDetailPage() {
             ))}
           </ol>
         </Card>
+        {d.service ? (
+          <div className="col-span-2 flex flex-col gap-2">
+            <ServiceWork order={d.service} />
+            <p className="text-sm text-text-muted" data-testid="dispute-escrow">
+              {d.service.money.label}
+            </p>
+          </div>
+        ) : null}
         <Card className="col-span-2">
           <h2 className="mb-2 font-medium text-text">Admin notes</h2>
           {d.internalNotes.length ? (
@@ -416,9 +425,13 @@ export function DisputeDetailPage() {
           onOpenChange={(o) => !o && setOutcome(null)}
           title={outcome === 'refund' ? 'Refund the buyer' : 'Decide: no refund'}
           description={
-            outcome === 'refund'
-              ? 'The server refunds the full price, removes the buyer’s access and adjusts the seller’s earnings.'
-              : 'The order goes back to normal. Buyer and seller see your decision note.'
+            d.service
+              ? outcome === 'refund'
+                ? 'The buyer gets everything they paid back from escrow, and the order ends.'
+                : 'The money in escrow is released to the seller and the order is complete. Buyer and seller see your decision note.'
+              : outcome === 'refund'
+                ? 'The server refunds the full price, removes the buyer’s access and adjusts the seller’s earnings.'
+                : 'The order goes back to normal. Buyer and seller see your decision note.'
           }
           confirmLabel={outcome === 'refund' ? 'Refund' : 'No refund'}
           destructive={outcome === 'refund'}

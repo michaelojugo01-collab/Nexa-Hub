@@ -18,6 +18,7 @@ import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
 import { ListsPage } from '@/pages/ListsPage';
 import { SubscriptionDetailPage } from '@/pages/MembershipsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
+import { ServiceOrderDetailPage, ServiceOrdersPage } from '@/pages/ServiceOrdersPage';
 import { PhysicalOrderDetailPage, PhysicalOrdersPage } from '@/pages/PhysicalOrdersPage';
 import { TipMessagesPage } from '@/pages/TipMessagesPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
@@ -56,6 +57,11 @@ export const routes: RouteObject[] = [
       {
         path: 'physical-orders/:id',
         element: section('physical_orders', <PhysicalOrderDetailPage />),
+      },
+      { path: 'service-orders', element: section('service_orders', <ServiceOrdersPage />) },
+      {
+        path: 'service-orders/:id',
+        element: section('service_orders', <ServiceOrderDetailPage />),
       },
       { path: 'kyc', element: section('kyc', <KycPage />) },
       { path: 'kyc/:id', element: section('kyc', <KycCasePage />) },

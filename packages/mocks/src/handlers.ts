@@ -1776,6 +1776,34 @@ const routes = [
         ? admin.physical.act(authorization, params.id ?? '', params.action ?? '', body as never)
         : noAdmin(),
   ),
+  // R9 Part B: service orders and their escrow (proposed).
+  route('GET', '/admin/v1/service-orders', ({ admin, authorization, query }) =>
+    admin ? admin.services.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/service-orders/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.services.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/service-orders/{id}/files/{fileId}/access',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.services.openFile(
+            authorization,
+            params.id ?? '',
+            params.fileId ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/service-orders/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.services.act(authorization, params.id ?? '', params.action ?? '', body as never)
+        : noAdmin(),
+  ),
   route('GET', '/admin/v1/couriers', ({ admin, authorization }) =>
     admin ? admin.physical.couriers(authorization) : noAdmin(),
   ),

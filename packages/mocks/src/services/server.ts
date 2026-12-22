@@ -7,6 +7,8 @@ import {
   SERVICE_FILE_MAX_BYTES,
   SERVICE_NOTE_MAX,
   SERVICE_REVISION_NOTE_MIN,
+  type AdminServiceOrder,
+  type AdminServiceOrderDetail,
   type DisputeKind,
   type NotificationEvent,
   type NotificationTarget,
@@ -163,6 +165,15 @@ export type RetainerCycleInput = {
 export type RetainerEngine = {
   tick: () => Promise<void>;
   stillPayable: (invoiceId: string) => Promise<MockResult<never> | null>;
+};
+
+/** What the admin panel needs about an order (the panel adds the seller and what a role may do). */
+export type ServiceAdminRaw = {
+  row: Omit<AdminServiceOrder, 'seller'>;
+  detail: Omit<AdminServiceOrderDetail, keyof AdminServiceOrder | 'can'>;
+  sellerId: string;
+  /** Money is in escrow and nothing else is settling it. */
+  canForce: boolean;
 };
 
 type Db = {
@@ -784,7 +795,7 @@ export class MockServiceServer {
   private async refund(
     rec: ServiceOrderRecord,
     actor: Actor,
-    type: 'declined' | 'cancelled_late' | 'cancelled_no_brief',
+    type: 'declined' | 'cancelled_late' | 'cancelled_no_brief' | null,
     title: string,
     text: string | null,
     tellBuyer: string | null,
@@ -795,7 +806,7 @@ export class MockServiceServer {
     rec.money = 'refunded';
     rec.moneyAt = this.now();
     rec.autoReleaseAt = null;
-    this.event(rec, actor, type, title, text);
+    if (type) this.event(rec, actor, type, title, text);
     this.event(
       rec,
       'nexa',
@@ -1685,15 +1696,17 @@ export class MockServiceServer {
     const allowed =
       (isBuyer && (delivered || (f.purpose === 'requirement' && f.uploaderId === ctx.user.id))) ||
       (isSeller && (inBrief || (f.purpose === 'delivery' && f.uploaderId === ctx.user.id)));
-    if (!allowed) return notFound();
+    return allowed ? ok(this.signed(f)) : notFound();
+  }
+
+  private signed(f: FileRecord): ServiceFileAccess {
     const expiresAt = this.now() + FILE_LINK_TTL_MS;
-    const body: ServiceFileAccess = {
-      url: `${MOCK_UPLOAD_ORIGIN}/service-files/${fileId}?expires=${expiresAt}&signature=mock`,
+    return {
+      url: `${MOCK_UPLOAD_ORIGIN}/service-files/${f.id}?expires=${expiresAt}&signature=mock`,
       expiresAt: new Date(expiresAt).toISOString(),
       fileName: f.fileName,
       contentType: f.contentType,
     };
-    return ok(body);
   }
 
   /**
@@ -1928,6 +1941,129 @@ export class MockServiceServer {
     );
     await this.persist();
     return ok(await this.sellerView(rec));
+  }
+
+  // ── Admin (the panel checks the role, the reason and the version) ─────────
+
+  private async adminRaw(rec: ServiceOrderRecord): Promise<ServiceAdminRaw> {
+    const now = this.now();
+    const info = await this.info(rec, 'seller');
+    const order = await this.options.orders.viewOf(rec.orderId);
+    const settled = rec.moneyAt === null ? '' : ` on ${dayLabel(rec.moneyAt)}`;
+    const label =
+      rec.money === 'released'
+        ? `Released to the seller${settled}`
+        : rec.money === 'refunded'
+          ? `Refunded to the buyer${settled}`
+          : rec.stage === 'disputed'
+            ? 'In escrow, on hold until the problem is settled'
+            : rec.autoReleaseAt !== null
+              ? `In escrow until the buyer approves, or ${whenLabel(rec.autoReleaseAt)}`
+              : 'In escrow until the buyer approves';
+    const sold = Object.values(this.db.orders).filter(
+      (o) => o.sellerId === rec.sellerId && o.paidAt !== null,
+    );
+    const open = await this.options.disputes?.openCaseOf(rec.orderId);
+    return {
+      row: {
+        id: rec.orderId,
+        version: rec.timeline.length,
+        status: order!.status,
+        stage: rec.stage,
+        title: rec.title,
+        packageName: rec.pkg.name,
+        buyer: { userId: rec.buyerId, firstName: rec.buyerFirstName },
+        total: money(rec.priceKobo),
+        money: { state: rec.money, label },
+        late: this.isLate(rec, now),
+        dueAt: info.dueAt,
+        autoReleaseAt: info.autoReleaseAt,
+        paidAt: this.iso(rec.paidAt),
+        disputeId: info.disputeId,
+        retainerPeriod: info.retainer?.periodLabel ?? null,
+      },
+      detail: {
+        fee: money(rec.feeKobo),
+        sellerReceives: money(rec.netKobo),
+        brief: info.requirements,
+        deliveries: info.deliveries,
+        revisions: { allowed: rec.pkg.revisions, used: rec.revisionsUsed },
+        cancelableAt: info.cancelableAt,
+        declineClosesAt: info.declineClosesAt,
+        timeline: info.timeline,
+        sellerDeclines: {
+          declined: sold.filter((o) => o.timeline.some((e) => e.type === 'declined')).length,
+          orders: sold.length,
+        },
+      },
+      sellerId: rec.sellerId,
+      canForce: rec.money === 'in_escrow' && (rec.stage !== 'disputed' || !!open?.decidable),
+    };
+  }
+
+  /** Paid orders, newest first. */
+  async adminList() {
+    await this.ensureLoaded();
+    await this.tick();
+    return Promise.all(
+      Object.values(this.db.orders)
+        .filter((o) => o.paidAt !== null)
+        .sort((a, b) => b.paidAt! - a.paidAt!)
+        .map((o) => this.adminRaw(o)),
+    );
+  }
+
+  async adminView(orderId: string) {
+    await this.ensureLoaded();
+    await this.tick();
+    const rec = this.db.orders[orderId];
+    return rec?.paidAt ? this.adminRaw(rec) : null;
+  }
+
+  /** Any file that is part of the order (in the brief or a delivery), never a half-sent one. */
+  async adminFile(orderId: string, fileId: string) {
+    await this.ensureLoaded();
+    const rec = this.db.orders[orderId];
+    const f = this.db.files[fileId];
+    if (!rec || !f?.uri || f.orderId !== orderId) return null;
+    const used =
+      rec.answers.some((a) => a.fileIds?.includes(fileId)) ||
+      rec.deliveries.some((d) => d.fileIds.includes(fileId));
+    return used ? this.signed(f) : null;
+  }
+
+  /**
+   * Nexa settles the escrow by hand. With a problem open, F8 decides it the same way, so the
+   * case and the money can never disagree. Never after release or a refund.
+   */
+  async adminForce(orderId: string, action: 'force-release' | 'force-refund') {
+    const raw = await this.adminView(orderId);
+    const rec = this.db.orders[orderId];
+    if (!raw?.canForce || !rec) return false;
+    if (rec.stage === 'disputed') {
+      const open = await this.options.disputes!.openCaseOf(orderId);
+      return this.options.disputes!.adminDecide(
+        open!.id,
+        action === 'force-refund' ? 'refund' : 'no_refund',
+        action === 'force-refund'
+          ? 'Nexa reviewed this order and refunded the buyer in full.'
+          : 'Nexa reviewed this order and released the money to the seller.',
+      );
+    }
+    if (action === 'force-refund') {
+      const text = `Nexa refunded ${rec.title} in full.`;
+      await this.refund(rec, 'nexa', null, '', null, text, text);
+      await this.persist();
+    } else {
+      await this.disputeReleased(orderId, 'forced');
+      await this.tell(
+        rec,
+        'buyer',
+        'service_released',
+        `Nexa reviewed ${rec.title} and released the money to the seller.`,
+      );
+    }
+    return true;
   }
 
   // ── Dev tools (Dev settings → Services) ───────────────────────────────────

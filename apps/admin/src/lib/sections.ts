@@ -1,5 +1,6 @@
 import type { AdminPermission, AdminSection } from '@nexa/api-contract';
 import {
+  Briefcase,
   BadgeCheck,
   Banknote,
   BookOpen,
@@ -32,6 +33,7 @@ export const SECTIONS: { key: AdminSection; label: string; path: string; icon: L
   { key: 'lists', label: 'Lists', path: '/lists', icon: ListChecks },
   { key: 'disputes', label: 'Disputes', path: '/disputes', icon: Gavel },
   { key: 'physical_orders', label: 'Physical orders', path: '/physical-orders', icon: Package },
+  { key: 'service_orders', label: 'Service orders', path: '/service-orders', icon: Briefcase },
   { key: 'kyc', label: 'Identity checks', path: '/kyc', icon: BadgeCheck },
   { key: 'payouts', label: 'Payouts', path: '/payouts', icon: Banknote },
   { key: 'ledger', label: 'Ledger', path: '/ledger', icon: BookOpen },

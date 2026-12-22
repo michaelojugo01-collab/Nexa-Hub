@@ -6365,6 +6365,96 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/v1/service-orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Service orders (proposed)
+     * @description PROPOSED (R9 Part B). Permission `disputes.view`. Paid orders, newest first. Rows never
+     *     carry the brief or the deliveries.
+     */
+    get: operations['adminListServiceOrders'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/service-orders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One service order with its brief, deliveries, timers and escrow (proposed) */
+    get: operations['adminGetServiceOrder'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/service-orders/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'force-release' | 'force-refund';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Release the escrow to the seller, or refund the buyer in full (proposed)
+     * @description PROPOSED (R9 Part B). Permission `disputes.decide`. A reason (10–500) and
+     *     `expectedVersion`; audited. Only while the money is in escrow (paid, delivered or
+     *     disputed), never after release. An open problem report is decided the same way in the
+     *     same step (F8). Not while a bank dispute is open or a refund is on its way.
+     */
+    post: operations['adminActOnServiceOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/service-orders/{id}/files/{fileId}/access': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        fileId: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A short-lived link to a brief or delivery file (proposed)
+     * @description PROPOSED (R9 Part B). Permission `disputes.view`. Needs a reason (10–500) and is
+     *     audited. The signed link lasts 10 minutes.
+     */
+    post: operations['adminOpenServiceFile'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/v1/couriers': {
     parameters: {
       query?: never;
@@ -9222,7 +9312,7 @@ export interface components {
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
      *     admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
-     *     physical_orders (orders, couriers, WhatsApp log).
+     *     physical_orders (orders, couriers, WhatsApp log). R9: service_orders.
      * @enum {string}
      */
     AdminSection:
@@ -9243,7 +9333,8 @@ export interface components {
       | 'audit_log'
       | 'admin_users'
       | 'imports'
-      | 'physical_orders';
+      | 'physical_orders'
+      | 'service_orders';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -10790,6 +10881,8 @@ export interface components {
       timeline: components['schemas']['TimelineEvent'][];
       /** @description Admins only. Oldest first. */
       internalNotes: components['schemas']['AdminDisputeNote'][];
+      /** @description R9. The brief and the deliveries, when the order is a service. */
+      service?: components['schemas']['AdminServiceOrderDetail'] | null;
       can: {
         note: boolean;
         decide: boolean;
@@ -12878,6 +12971,69 @@ export interface components {
         refund: boolean;
       };
       needsNexa: boolean;
+    };
+    /** @description R9 (proposed). A row in the panel. Buyer by first name only. */
+    AdminServiceOrder: {
+      id: string;
+      version: number;
+      status: components['schemas']['OrderStatus'];
+      stage: components['schemas']['ServiceStage'];
+      title: string;
+      packageName: string;
+      buyer: {
+        userId: string;
+        firstName: string;
+      };
+      seller: components['schemas']['AdminSellerRef'];
+      total: components['schemas']['Money'];
+      money: {
+        /** @enum {string} */
+        state: 'not_paid' | 'in_escrow' | 'released' | 'refunded';
+        /** @example In escrow until the buyer approves */
+        label: string;
+      };
+      late: boolean;
+      /** Format: date-time */
+      dueAt: string | null;
+      /** Format: date-time */
+      autoReleaseAt: string | null;
+      /** Format: date-time */
+      paidAt: string | null;
+      disputeId: string | null;
+      /** @description The month, when the order is one month of a retainer. */
+      retainerPeriod: string | null;
+    };
+    AdminServiceOrderDetail: components['schemas']['AdminServiceOrder'] & {
+      fee: components['schemas']['Money'];
+      sellerReceives: components['schemas']['Money'];
+      brief: components['schemas']['ServiceRequirements'];
+      deliveries: components['schemas']['ServiceDelivery'][];
+      revisions: {
+        allowed: number;
+        used: number;
+      };
+      /**
+       * Format: date-time
+       * @description When the buyer may cancel because the seller is late.
+       */
+      cancelableAt: string | null;
+      /** Format: date-time */
+      declineClosesAt: string | null;
+      timeline: components['schemas']['ServiceTimelineEvent'][];
+      /** @description How many paid service orders this seller has declined, of how many. */
+      sellerDeclines: {
+        declined: number;
+        orders: number;
+      };
+      can: {
+        forceRelease: boolean;
+        forceRefund: boolean;
+        openFiles: boolean;
+      };
+    };
+    AdminServiceOrderPage: {
+      data: components['schemas']['AdminServiceOrder'][];
+      nextCursor: string | null;
     };
     AdminPhysicalOrderPage: {
       data: components['schemas']['AdminPhysicalOrder'][];
@@ -24465,6 +24621,117 @@ export interface operations {
       };
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListServiceOrders: {
+    parameters: {
+      query?: {
+        stage?: components['schemas']['ServiceStage'];
+        /** @description Only orders past their due date and not delivered. */
+        late?: boolean;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminServiceOrderPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetServiceOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminServiceOrderDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminActOnServiceOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'force-release' | 'force-refund';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminServiceOrderDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminOpenServiceFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        fileId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          reason: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ServiceFileAccess'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
     };
   };
   adminCourierStatus: {

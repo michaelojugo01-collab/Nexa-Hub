@@ -2,6 +2,66 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R9 Part B: problems, cancelling, retainers, campus, Library, analytics, admin
+
+The owner approved Part A's money path on 2026-12-22. Part B is built dark behind `services`
+(retainers also need `memberships` and `retainers`). **It changes when money moves: the owner's
+review before merging.** Screenshots 42–72 in `docs/screenshots/r9/`.
+
+**To confirm: 7 days, not 3.** The plan's diagram said a buyer has 3 days to take a declined
+problem to Nexa. F8's rule everywhere else is 7 days, and the brief says to reuse F8, so services
+keep 7 (not final).
+
+**Problems are F8 disputes** (no new path). Only after a delivery and inside its 72 hours, once
+per delivery. While one is open the order is `disputed`, the money stays in `escrow_hold`, and
+every timer stops; approving, asking for changes and notes wait (notes go on the case). It ends
+one of three ways: a full refund from escrow; "no refund", which confirms and releases; or the
+buyer cancels the report and the timer carries on with exactly the time that was left. A seller's
+refusal nobody takes to Nexa releases the money after the 7 days. A bank dispute pauses the order
+the same way.
+
+**Giving work back** (full refund from escrow, including the fee): the buyer cancels from 24 hours
+after the due date until a delivery (D4); the seller declines within 24 hours of payment and before
+delivering (D5); the seller cancels when no brief came in 7 days (D9). New notification
+`service_cancelled` tells the other side.
+
+**Retainers.** One monthly package per service, joined with the package's id through R3's
+`POST /v1/tiers/{id}/subscribe`: no new join, renewal or cancel path. Each paid month is its own
+service order with its own brief, delivery, 72 hours and escrow
+(`GET /v1/me/subscriptions/{id}/cycles`, proposed). A failed renewal follows R3 (retries, 5-day
+grace, lapse) and adds no month until it is paid. A retainer keeps the price, package and questions
+it was joined with; it gives no members-only access and isn't counted as a member; the seller gets
+the service-order notification, not "new member". Refunding the latest month ends it (R3-8). With
+any of the three flags off nothing renews and the package is hidden. "From ₦" on a listing is the
+cheapest one-off package.
+
+**Campus.** With `studentMarketplace` on and `services` off, campus services can be opened but not
+ordered (`booking.open` false, "Booking opens soon"); other services stay hidden. With `services`
+on the button says Book. In-person services show the server's safety tips (`safetyTips`; words to
+confirm). No student badge: R7 isn't built. No calendar.
+
+**Library → Services** uses `GET /v1/orders?type=service&state=active|past` (new optional
+filters): stage, what happens next, and the latest delivery's files.
+
+**Analytics (F11).** Service income (the F7 entries, so it equals Earnings; includes escrow),
+Bookings, Completed, Delivered on time (first deliveries).
+
+**Admin.** Section `service_orders` for support, finance and super-admin. `GET
+/admin/v1/service-orders` and `/{id}`; `POST /{id}/force-release` and `/force-refund`
+(`disputes.decide`, reason, `expectedVersion`, typed order id, audited; only while the money is in
+escrow); `POST /{id}/files/{fileId}/access` (reason, audited, 10-minute link). With a problem open,
+forcing also decides the case the same way, so the two can't disagree. Not while a bank dispute is
+open or a refund is on its way. Both sides see "Nexa released/refunded it", never the admin's
+reason. Disputes shows the brief and the deliveries side by side. The detail shows how many orders
+the seller has declined.
+
+**R8 hook.** `release()` in the services mock marks where a referral commission would be worked
+out. Nothing posts.
+
+**New words to confirm.** `features/services/copy.ts` (Book, Booking opens soon, Meet safely, the
+Library tab, decline and cancel sheets, retainer lines), `features/memberships/copy.ts` (`retainer`),
+`SAFETY_TIPS` in `packages/mocks/src/services/listing.ts`.
+
 ## 2026-12-22 — R9 Part A: the app (services and escrow)
 
 Steps 3–9 of Part A, still dark behind `services`. Screens live in `apps/mobile/src/features/services/`

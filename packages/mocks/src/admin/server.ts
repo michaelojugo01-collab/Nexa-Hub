@@ -2,6 +2,7 @@ import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
 import { AdminPartC } from './part-c';
 import { AdminPhysical } from './physical';
+import { AdminServices } from './services';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -32,6 +33,7 @@ import type { MockBundleServer } from '../bundles/server';
 import type { MockImportServer } from '../imports/server';
 import type { MockMembershipServer } from '../memberships/server';
 import type { MockPhysicalOrderServer } from '../physical/orders';
+import type { MockServiceServer } from '../services/server';
 import type { MockTipServer } from '../tips/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockChatServer } from '../chat/server';
@@ -74,6 +76,8 @@ export type MockAdminServerOptions = {
   memberships?: MockMembershipServer;
   /** R5 Part B: physical orders, couriers and the WhatsApp log. */
   physicalOrders?: MockPhysicalOrderServer;
+  /** R9 Part B: service orders and their escrow. */
+  services?: MockServiceServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -208,6 +212,8 @@ export class MockAdminServer {
   readonly partC: AdminPartC;
   /** R5 Part B: physical orders, couriers, WhatsApp log. */
   readonly physical: AdminPhysical;
+  /** R9 Part B: service orders. */
+  readonly services: AdminServices;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -218,11 +224,16 @@ export class MockAdminServer {
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
     this.physical = new AdminPhysical(this);
+    this.services = new AdminServices(this);
   }
 
   /** Wired after construction (the physical orders mock needs disputes and earnings first). */
   setPhysicalOrders(physicalOrders: MockPhysicalOrderServer) {
     this.options.physicalOrders = physicalOrders;
+  }
+
+  setServices(services: MockServiceServer) {
+    this.options.services = services;
   }
 
   private fresh(): Db {
