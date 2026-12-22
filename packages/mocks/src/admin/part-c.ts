@@ -25,6 +25,7 @@ import {
   FEATURED_MAX_DAYS,
   FEATURED_POSITIONS,
 } from './catalogue';
+import { FEED_FEATURED_POSITIONS } from '../discovery/config';
 import { directoryUsers } from './directory';
 import type { Account, AccountRecord, MockAdminServer } from './server';
 
@@ -92,6 +93,10 @@ type AdjustmentRecord = {
 
 type SlotRecord = {
   id: string;
+  /** R10: Home's Featured row (default) or a fixed For You position. */
+  placement?: 'home_row' | 'feed';
+  /** R10: a feed slot can hold a collection (then productId is the collection id). */
+  itemKind?: 'product' | 'collection';
   position: number;
   productId: string;
   startsAt: number;
@@ -743,6 +748,8 @@ export class AdminPartC {
     const status = this.slotStatus(s);
     return {
       id: s.id,
+      placement: s.placement ?? 'home_row',
+      itemKind: s.itemKind ?? 'product',
       position: s.position,
       product: {
         id: s.productId,
@@ -787,6 +794,7 @@ export class AdminPartC {
       ...page,
       data: page.data.map((s) => this.slotView(s, info.get(s.productId), auth.account)),
       positions: FEATURED_POSITIONS,
+      feedPositions: [...FEED_FEATURED_POSITIONS],
       maxDays: FEATURED_MAX_DAYS,
     });
   }

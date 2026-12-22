@@ -116,6 +116,22 @@ export type FeaturedSlotStatus = S['FeaturedSlotStatus'];
 export type FeaturedSlot = S['FeaturedSlot'];
 export type FeaturedSlotPage = S['FeaturedSlotPage'];
 export type FeaturedSlotCreate = S['FeaturedSlotCreate'];
+export type FeaturedPlacement = S['FeaturedPlacement'];
+export type AdminCollectionStatus = S['AdminCollectionStatus'];
+export type AdminCollectionItem = S['AdminCollectionItem'];
+export type AdminCollection = S['AdminCollection'];
+export type AdminCollectionPage = S['AdminCollectionPage'];
+export type AdminCollectionCreate = S['AdminCollectionCreate'];
+export type AdminCollectionUpdate = S['AdminCollectionUpdate'];
+export type FeedWeightValues = S['FeedWeightValues'];
+export type FeedWeights = S['FeedWeights'];
+export type FeedWeightsUpdate = S['FeedWeightsUpdate'];
+export type FeedScoreBreakdown = S['FeedScoreBreakdown'];
+export type FeedPreviewItem = S['FeedPreviewItem'];
+export type FeedPreview = S['FeedPreview'];
+export type LeaderboardExclusion = S['LeaderboardExclusion'];
+export type LeaderboardExclusionPage = S['LeaderboardExclusionPage'];
+export type LeaderboardExclusionCreate = S['LeaderboardExclusionCreate'];
 export type PlatformMetric = S['PlatformMetric'];
 export type PlatformMetrics = S['PlatformMetrics'];
 export type AdminAccount = S['AdminAccount'];
@@ -134,6 +150,9 @@ export type LedgerEntriesQuery = Q<'adminLedgerEntries'>;
 export type AdjustmentsQuery = Q<'adminListAdjustments'>;
 export type FeaturedQuery = Q<'adminListFeatured'>;
 export type MetricsQuery = Q<'adminMetrics'>;
+export type AdminCollectionsQuery = Q<'adminListCollections'>;
+export type FeedPreviewQuery = Q<'adminPreviewFeed'>;
+export type LeaderboardExclusionsQuery = Q<'adminListLeaderboardExclusions'>;
 export type AdminAccountsQuery = Q<'adminListAdminUsers'>;
 export type AdminAccountAction = 'disable' | 'enable' | 'reset-two-step';
 export type AdminUsersQuery = NonNullable<operations['adminListUsers']['parameters']['query']>;
@@ -352,6 +371,35 @@ export function createAdminClient(options: AdminClientOptions) {
       request<FeaturedSlot>('POST', '/admin/v1/featured', { body }),
     removeFeatured: (id: string, body: AdminActionRequest) =>
       request<FeaturedSlot>('DELETE', `/admin/v1/featured/${enc(id)}`, { body }),
+
+    // R10 (proposed): collections, feed weights and preview, leaderboard exclusions.
+    listCollections: (query: AdminCollectionsQuery = {}, call: Call = {}) =>
+      request<AdminCollectionPage>('GET', '/admin/v1/collections', { query, ...call }),
+    getCollection: (id: string) =>
+      request<AdminCollection>('GET', `/admin/v1/collections/${enc(id)}`),
+    createCollection: (body: AdminCollectionCreate) =>
+      request<AdminCollection>('POST', '/admin/v1/collections', { body }),
+    updateCollection: (id: string, body: AdminCollectionUpdate) =>
+      request<AdminCollection>('PATCH', `/admin/v1/collections/${enc(id)}`, { body }),
+    collectionAction: (id: string, action: 'publish' | 'unpublish', body: AdminActionRequest) =>
+      request<AdminCollection>('POST', `/admin/v1/collections/${enc(id)}/${action}`, { body }),
+    getFeedWeights: (call: Call = {}) =>
+      request<FeedWeights>('GET', '/admin/v1/feed/weights', call),
+    updateFeedWeights: (body: FeedWeightsUpdate) =>
+      request<FeedWeights>('PUT', '/admin/v1/feed/weights', { body }),
+    previewFeed: (query: FeedPreviewQuery = {}, call: Call = {}) =>
+      request<FeedPreview>('GET', '/admin/v1/feed/preview', { query, ...call }),
+    listLeaderboardExclusions: (query: LeaderboardExclusionsQuery = {}, call: Call = {}) =>
+      request<LeaderboardExclusionPage>('GET', '/admin/v1/leaderboards/exclusions', {
+        query,
+        ...call,
+      }),
+    createLeaderboardExclusion: (body: LeaderboardExclusionCreate) =>
+      request<LeaderboardExclusion>('POST', '/admin/v1/leaderboards/exclusions', { body }),
+    removeLeaderboardExclusion: (id: string, body: AdminActionRequest) =>
+      request<LeaderboardExclusion>('DELETE', `/admin/v1/leaderboards/exclusions/${enc(id)}`, {
+        body,
+      }),
 
     metrics: (query: MetricsQuery, call: Call = {}) =>
       request<PlatformMetrics>('GET', '/admin/v1/metrics', { query, ...call }),

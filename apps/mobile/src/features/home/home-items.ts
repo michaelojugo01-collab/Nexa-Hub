@@ -61,6 +61,10 @@ export function toHomeRows(home: DiscoverHome): HomeRow[] {
       case 'from_creators_you_support':
         rows.push({ kind: 'posts', key: section.id, section });
         break;
+      case 'featured_collections':
+        // R10: not drawn yet (skipped by knownSections).
+        rows.pop();
+        break;
       default:
         rows.push({ kind: 'products', key: section.id, section });
     }

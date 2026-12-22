@@ -94,6 +94,9 @@ const SOURCE_LABELS: Record<EventSource, string> = {
   notification: 'Notifications',
   ref_code: 'Referral codes',
   other: 'Other',
+  feed: 'For you',
+  leaderboard: 'Leaderboards',
+  collection: 'Collections',
 };
 const PLATFORM_LABELS: Record<WebPlatform, string> = {
   whatsapp: 'WhatsApp',
