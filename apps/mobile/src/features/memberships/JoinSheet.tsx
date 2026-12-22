@@ -29,12 +29,15 @@ export function JoinSheet({
   visible,
   tier,
   storeName,
+  service,
   onClose,
   testID = 'join-sheet',
 }: {
   visible: boolean;
-  tier: MembershipTier;
+  tier: Pick<MembershipTier, 'id' | 'name' | 'price'>;
   storeName: string;
+  /** R9: the service, when this is its monthly retainer (same call, its own words). */
+  service?: string;
   onClose: () => void;
   testID?: string;
 }) {
@@ -42,6 +45,7 @@ export function JoinSheet({
   const [expected, setExpected] = useState(tier.price.amountKobo);
   const [method, setMethod] = useState<PaymentMethod>('card');
   const payKey = useRef<string | null>(null);
+  const words = service ? copy.retainer : null;
 
   useEffect(() => {
     void secureStorage.getLastPaymentMethod().then((m) => {
@@ -74,13 +78,19 @@ export function JoinSheet({
   }
 
   return (
-    <Sheet visible={visible} onClose={close} title={copy.join.title} testID={testID}>
+    <Sheet
+      visible={visible}
+      onClose={close}
+      title={words?.title ?? copy.join.title}
+      testID={testID}>
       <View className="gap-4 pb-2">
         <View className="gap-1">
           <Text className="font-display text-subheading text-text" testID={`${testID}-tier`}>
-            {tier.name}
+            {service ?? tier.name}
           </Text>
-          <Text className="text-body-sm text-text-muted">{storeName}</Text>
+          <Text className="text-body-sm text-text-muted">
+            {service ? `${tier.name} · ${storeName}` : storeName}
+          </Text>
         </View>
         {join.error ? (
           <JoinError
@@ -91,12 +101,13 @@ export function JoinSheet({
               join.reset();
             }}
             onClose={close}
+            alreadyTitle={words?.already ?? copy.join.alreadyMember}
             testID={`${testID}-error`}
           />
         ) : !online ? (
           <ErrorState
             variant="offline"
-            message={copy.join.offline}
+            message={words?.offline ?? copy.join.offline}
             onRetry={() => undefined}
             testID={`${testID}-offline`}
           />
@@ -106,7 +117,9 @@ export function JoinSheet({
               <Text className="text-body-sm text-text-muted">{copy.fan.perMonth}</Text>
               <PriceText amountKobo={expected} size="xl" testID={`${testID}-price`} />
             </View>
-            <Text className="text-caption text-text-muted">{copy.join.renews}</Text>
+            <Text className="text-caption text-text-muted">
+              {words?.joinRenews ?? copy.join.renews}
+            </Text>
             <MethodChoice
               value={method}
               onChange={setMethod}
@@ -114,7 +127,7 @@ export function JoinSheet({
               testID={testID}
             />
             <Button
-              label={copy.join.pay(formatKobo(expected))}
+              label={(words?.joinPay ?? copy.join.pay)(formatKobo(expected))}
               onPress={() => !join.isPending && join.mutate()}
               loading={join.isPending}
               disabled={join.isPending}
@@ -134,12 +147,14 @@ function JoinError({
   onRetry,
   onAcceptPrice,
   onClose,
+  alreadyTitle,
   testID,
 }: {
   error: unknown;
   onRetry: () => void;
   onAcceptPrice: (kobo: number) => void;
   onClose: () => void;
+  alreadyTitle: string;
   testID: string;
 }) {
   const code = isApiError(error) ? error.code : null;
@@ -166,7 +181,7 @@ function JoinError({
     const id = details.subscriptionId;
     return (
       <View className="gap-3" testID={`${testID}-already`}>
-        <Text className="font-display text-label text-text">{copy.join.alreadyMember}</Text>
+        <Text className="font-display text-label text-text">{alreadyTitle}</Text>
         <Text className="text-body-sm text-text-muted">{errorMessage(error)}</Text>
         <Button
           label={copy.join.openManage}

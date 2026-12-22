@@ -60,6 +60,7 @@ import {
   servicePatchProblem,
   servicePublishProblem,
   serviceView,
+  type ServiceRecord,
 } from '../services/listing';
 import { coverVariants } from '../fixtures/image-variants';
 import { effectivePricing, ownPricingView, pricingView, type EffectivePricing } from './pricing';
@@ -590,10 +591,33 @@ export class MockProductServer {
     };
   }
 
+  /** R9-D12: monthly packages exist for buyers only while retainers are on. */
+  retainersOn() {
+    return this.servicesOn() && this.flagSource('memberships') && this.flagSource('retainers');
+  }
+
+  private offered(service: ServiceRecord): ServiceRecord {
+    return this.retainersOn()
+      ? service
+      : { ...service, packages: service.packages.filter((p) => !p.retainer) };
+  }
+
+  /** The live service that offers this monthly package (POST /v1/tiers/{id}/subscribe). */
+  retainerOf(packageId: string) {
+    if (!this.retainersOn()) return null;
+    for (const product of Object.values(this.db.products)) {
+      const pkg = this.isService(product)
+        ? product.service!.packages.find((p) => p.id === packageId && p.retainer)
+        : undefined;
+      if (pkg) return { product, pkg };
+    }
+    return null;
+  }
+
   /** R9: kind and the lowest package price ("From ₦X" when packages differ). */
   private serviceSummary(product: ProductRecord, priceKobo: number) {
     if (!this.isService(product)) return {};
-    const span = lowestPackage(product.service!);
+    const span = lowestPackage(this.offered(product.service!));
     return {
       kind: 'service' as const,
       price: { amountKobo: span?.lowestKobo ?? priceKobo, currency: 'NGN' as const },
@@ -1072,7 +1096,7 @@ export class MockProductServer {
         return err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
       }
       const problem = servicePatchProblem(body.service, {
-        retainersOn: this.flagSource('retainers'),
+        retainersOn: this.retainersOn(),
         galleryReady: (assetId) => {
           const a = product.assets.find((x) => x.id === assetId && x.kind === 'cover');
           return !!a && this.assetStatus(a) === 'ready';
@@ -1849,7 +1873,7 @@ export class MockProductServer {
             : [],
       ...(physicalView ? { physical: physicalView } : {}),
       ...(this.isService(product)
-        ? { service: serviceView(product.service!, product.categorySlug, false) }
+        ? { service: serviceView(this.offered(product.service!), product.categorySlug, false) }
         : {}),
       storeInfo: this.options.stores.storeSummary(store),
       publishedAt: product.publishedAt ?? product.createdAt,

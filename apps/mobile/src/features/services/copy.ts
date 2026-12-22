@@ -72,6 +72,9 @@ export const copy = {
     includesTooMany: (max: number) => `Up to ${max} lines`,
     includesTooLong: (max: number) => `Keep each line to ${max} characters`,
     includesPlaceholder: '1 logo idea\nPNG and JPG files',
+    retainer: 'Monthly retainer',
+    retainerBody:
+      'The buyer pays this price every month. Each month is a new order with its own brief, held in escrow until they approve it.',
     receive: 'You receive',
     priceError: 'Enter a price in naira, like 15000 or 15,000',
     priceLow: (min: string) => `The minimum price is ${min}`,
@@ -132,6 +135,8 @@ export const copy = {
     asks: 'What the seller will ask you',
     asksHint: 'You answer after you pay. The delivery time starts when you send your answers.',
     order: 'Order',
+    startMonthly: 'Start monthly',
+    perMonth: 'a month',
     pick: (name: string) => `Choose ${name}`,
     own: 'This is your service',
     protection: 'Buyer Protection',
@@ -202,6 +207,8 @@ export const copy = {
     help: 'Get help with this order',
     report: 'Report a problem',
     seeProblem: 'See the problem',
+    month: (n: number, dates: string) => `Month ${n} · ${dates}`,
+    manageRetainer: 'Manage your retainer',
     cancelLate: 'Cancel for a full refund',
   },
   cancelLate: {

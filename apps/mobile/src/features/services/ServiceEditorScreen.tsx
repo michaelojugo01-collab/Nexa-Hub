@@ -73,6 +73,7 @@ export function ServiceEditor({
   inLaunch: boolean;
 }) {
   const online = useOnline();
+  const retainers = useRetainers();
   const minKobo = useProductPricing().data?.minPrice.amountKobo ?? PRODUCT_MIN_PRICE_KOBO;
   const draft = useServiceDraft(product, online, minKobo);
   const { values, update } = draft;
@@ -254,6 +255,7 @@ export function ServiceEditor({
             packages={values.packages}
             saved={product.service?.packages ?? []}
             minKobo={minKobo}
+            retainers={retainers}
             onChange={(packages) => update({ packages })}
           />
         ) : null}
@@ -300,6 +302,13 @@ export function ServiceEditor({
 
 // ── The service ─────────────────────────────────────────────────────────────
 
+/** Retainers run on the memberships engine, so both flags are needed (the server checks too). */
+function useRetainers() {
+  const retainers = useFeatureFlag('retainers');
+  const memberships = useFeatureFlag('memberships');
+  return retainers && memberships;
+}
+
 function BasicsStep({
   values,
   update,
@@ -308,7 +317,7 @@ function BasicsStep({
   update: (patch: Partial<ServiceDraftValues>) => void;
 }) {
   const categories = useServiceCategories();
-  const retainers = useFeatureFlag('retainers');
+  const retainers = useRetainers();
   const title = values.title.trim().length;
   const description = values.description.trim().length;
   const area = values.area.trim().length;

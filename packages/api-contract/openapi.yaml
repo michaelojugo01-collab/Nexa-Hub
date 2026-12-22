@@ -8562,7 +8562,10 @@ paths:
         /v1/orders/{id}/pay, the status screen). The subscription becomes `active` only when the
         server marks the order paid. A card is kept by the provider as a token for renewals
         (never by the app); transfer and USSD members get a reminder and a pay-to-renew link.
-        One membership per creator (ALREADY_SUBSCRIBED: change tier instead). Requires an
+        One membership per creator (ALREADY_SUBSCRIBED: change tier instead).
+        R9 (`retainers`): a service's monthly package is joined with the same call, with the
+        package id as `id`. The order is then of type `service` (its money goes to escrow), and
+        each paid renewal adds a new one. One retainer per service at a time. Requires an
         `Idempotency-Key`; `expectedPrice` is the price the fan saw (PRICE_CHANGED otherwise).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -8863,6 +8866,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InvoicePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/subscriptions/{id}/cycles:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Services]
+      operationId: listRetainerCycles
+      summary: A retainer's months, newest first (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9, `retainers`). Every paid month of a retainer is a normal service order with
+        its own brief, delivery, approval and escrow. A month appears once it is paid (a failed
+        renewal adds nothing until the buyer pays). Empty for an ordinary membership.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of months
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetainerCyclePage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -20588,6 +20617,14 @@ components:
           $ref: '#/components/schemas/SubscriptionStoreRef'
         tier:
           $ref: '#/components/schemas/SubscriptionTierRef'
+        service:
+          description: |
+            R9 retainers only: the service this monthly retainer is for (`tier` is then the
+            package). Null or absent for a membership. A retainer never gives access to a
+            creator's members-only posts.
+          oneOf:
+            - $ref: '#/components/schemas/SubscriptionService'
+            - type: 'null'
         price:
           description: What this member pays each month (may differ from the tier's price now).
           allOf:
@@ -20683,6 +20720,9 @@ components:
           type: string
         tierName:
           type: string
+        retainer:
+          type: boolean
+          description: R9. About a service's monthly retainer, not a membership.
         title:
           type: string
         message:
@@ -20764,6 +20804,50 @@ components:
           format: date-time
         attempts:
           type: integer
+
+    SubscriptionService:
+      type: object
+      description: PROPOSED (R9, `retainers`). The service a retainer is for.
+      required: [productId, productSlug, title, coverUrl]
+      properties:
+        productId:
+          type: string
+        productSlug:
+          type: string
+        title:
+          type: string
+        coverUrl:
+          type: [string, 'null']
+
+    RetainerCycle:
+      type: object
+      description: PROPOSED (R9, `retainers`). One paid month of a retainer (a service order).
+      required: [orderId, cycle, periodLabel, stage, statusLine]
+      properties:
+        orderId:
+          type: string
+        cycle:
+          type: integer
+          minimum: 1
+        periodLabel:
+          type: string
+          example: 22 Dec to 22 Jan
+        stage:
+          $ref: '#/components/schemas/ServiceStage'
+        statusLine:
+          type: string
+          description: The server's words for where this month is.
+
+    RetainerCyclePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetainerCycle'
+        nextCursor:
+          type: [string, 'null']
 
     InvoicePage:
       type: object
@@ -23622,7 +23706,7 @@ components:
                   minimum: 1
                 periodLabel:
                   type: string
-                  example: January 2027
+                  example: 22 Dec to 22 Jan
             - type: 'null'
         can:
           $ref: '#/components/schemas/ServiceCan'

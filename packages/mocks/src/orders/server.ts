@@ -1686,7 +1686,8 @@ export class MockOrderServer {
   async chargeSavedCard(orderId: string, outcome: SavedCardOutcome): Promise<PaymentStatus> {
     await this.ensureLoaded();
     const order = this.db.orders[orderId];
-    if (!order || order.status !== 'pending') return 'failed';
+    // R9: a retainer's monthly order starts as `pending_payment`.
+    if (!order || !['pending', 'pending_payment'].includes(order.status)) return 'failed';
     const payment: PaymentRecord = {
       id: this.id('pay'),
       orderId: order.id,

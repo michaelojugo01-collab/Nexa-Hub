@@ -4797,7 +4797,10 @@ export interface paths {
      *     /v1/orders/{id}/pay, the status screen). The subscription becomes `active` only when the
      *     server marks the order paid. A card is kept by the provider as a token for renewals
      *     (never by the app); transfer and USSD members get a reminder and a pay-to-renew link.
-     *     One membership per creator (ALREADY_SUBSCRIBED: change tier instead). Requires an
+     *     One membership per creator (ALREADY_SUBSCRIBED: change tier instead).
+     *     R9 (`retainers`): a service's monthly package is joined with the same call, with the
+     *     package id as `id`. The order is then of type `service` (its money goes to escrow), and
+     *     each paid renewal adds a new one. One retainer per service at a time. Requires an
      *     `Idempotency-Key`; `expectedPrice` is the price the fan saw (PRICE_CHANGED otherwise).
      */
     post: operations['subscribeToTier'];
@@ -5016,6 +5019,31 @@ export interface paths {
     };
     /** Invoice history, newest first (proposed) */
     get: operations['listSubscriptionInvoices'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/cycles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A retainer's months, newest first (proposed)
+     * @description PROPOSED (R9, `retainers`). Every paid month of a retainer is a normal service order with
+     *     its own brief, delivery, approval and escrow. A month appears once it is paid (a failed
+     *     renewal adds nothing until the buyer pays). Empty for an ordinary membership.
+     */
+    get: operations['listRetainerCycles'];
     put?: never;
     post?: never;
     delete?: never;
@@ -11620,6 +11648,12 @@ export interface components {
       status: components['schemas']['SubscriptionStatus'];
       store: components['schemas']['SubscriptionStoreRef'];
       tier: components['schemas']['SubscriptionTierRef'];
+      /**
+       * @description R9 retainers only: the service this monthly retainer is for (`tier` is then the
+       *     package). Null or absent for a membership. A retainer never gives access to a
+       *     creator's members-only posts.
+       */
+      service?: components['schemas']['SubscriptionService'] | null;
       /** @description What this member pays each month (may differ from the tier's price now). */
       price: components['schemas']['Money'];
       pendingChange: components['schemas']['SubscriptionPendingChange'] | null;
@@ -11673,6 +11707,8 @@ export interface components {
       storeSlug: components['schemas']['Slug'];
       storeName: string;
       tierName: string;
+      /** @description R9. About a service's monthly retainer, not a membership. */
+      retainer?: boolean;
       title: string;
       message: string;
       /** Format: date-time */
@@ -11724,6 +11760,27 @@ export interface components {
       /** Format: date-time */
       nextRetryAt: string | null;
       attempts: number;
+    };
+    /** @description PROPOSED (R9, `retainers`). The service a retainer is for. */
+    SubscriptionService: {
+      productId: string;
+      productSlug: string;
+      title: string;
+      coverUrl: string | null;
+    };
+    /** @description PROPOSED (R9, `retainers`). One paid month of a retainer (a service order). */
+    RetainerCycle: {
+      orderId: string;
+      cycle: number;
+      /** @example 22 Dec to 22 Jan */
+      periodLabel: string;
+      stage: components['schemas']['ServiceStage'];
+      /** @description The server's words for where this month is. */
+      statusLine: string;
+    };
+    RetainerCyclePage: {
+      data: components['schemas']['RetainerCycle'][];
+      nextCursor: string | null;
     };
     InvoicePage: {
       data: components['schemas']['SubscriptionInvoice'][];
@@ -13171,7 +13228,7 @@ export interface components {
       retainer: {
         subscriptionId: string;
         cycle: number;
-        /** @example January 2027 */
+        /** @example 22 Dec to 22 Jan */
         periodLabel: string;
       } | null;
       can: components['schemas']['ServiceCan'];
@@ -22301,6 +22358,34 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['InvoicePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listRetainerCycles: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of months */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RetainerCyclePage'];
         };
       };
       401: components['responses']['Unauthenticated'];

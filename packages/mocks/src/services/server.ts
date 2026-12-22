@@ -12,6 +12,7 @@ import {
   type NotificationTarget,
   type Order,
   type RequirementQuestion,
+  type RetainerCycle,
   type SellerServiceOrder,
   type SellerServiceOrderPage,
   type ServiceAnswer,
@@ -58,6 +59,8 @@ import {
   serviceFileTypeAllowed,
   whenLabel,
 } from './rules';
+import type { RetainerService } from '../memberships/fixtures';
+import { shortDay } from '../memberships/rules';
 
 /**
  * R9 services and escrow (proposed; docs/decisions.md 2026-12-21, R9).
@@ -135,8 +138,30 @@ export type ServiceOrderRecord = {
   /** F8: the latest case on this order, and the delivery it was about (one per delivery). */
   disputeId?: string | null;
   disputedDelivery?: string | null;
+  /** R9-D12: the month of a retainer this order is for. */
+  retainer?: { subscriptionId: string; invoiceId: string; cycle: number; period: Period } | null;
   /** While a case is open: the stage to go back to and when the timers stopped. */
   paused?: { stage: ServiceStage; at: number } | null;
+};
+
+type Period = { start: number; end: number };
+
+export type RetainerCycleInput = {
+  userId: string;
+  buyerFirstName: string;
+  storeSlug: string;
+  service: RetainerService;
+  priceKobo: number;
+  subscriptionId: string;
+  invoiceId: string;
+  cycle: number;
+  period: Period;
+};
+
+/** The memberships engine, which owns when a retainer renews and what is still payable. */
+export type RetainerEngine = {
+  tick: () => Promise<void>;
+  stillPayable: (invoiceId: string) => Promise<MockResult<never> | null>;
 };
 
 type Db = {
@@ -196,6 +221,7 @@ const TAB_STAGES: Record<ServiceSalesTab, ServiceStage[]> = {
   completed: ['completed', 'refunded'],
   disputed: ['disputed'],
 };
+const periodLabel = (p: Period) => `${shortDay(p.start)} to ${shortDay(p.end)}`;
 const TABS = Object.keys(TAB_STAGES) as ServiceSalesTab[];
 
 const DECLINE_WORDS = {
@@ -210,6 +236,7 @@ export class MockServiceServer {
   private loaded: Promise<void> | null = null;
   private notify: Notify = async () => {};
   private readonly random: () => number;
+  private retainers: RetainerEngine | null = null;
 
   constructor(private readonly options: MockServiceServerOptions) {
     this.random = options.random ?? Math.random;
@@ -237,6 +264,10 @@ export class MockServiceServer {
 
   setNotifier(notify: Notify) {
     this.notify = notify;
+  }
+
+  setRetainers(engine: RetainerEngine) {
+    this.retainers = engine;
   }
 
   private on() {
@@ -287,6 +318,8 @@ export class MockServiceServer {
     const { user, error } = await this.options.auth.resolveUser(authorization);
     if (error) return { error };
     if (!this.on()) return { error: off() };
+    // Renewals first: a paid one is a new order.
+    await this.retainers?.tick();
     await this.tick();
     return { user };
   }
@@ -390,7 +423,7 @@ export class MockServiceServer {
     }
     const pkg = product.service.packages.find((p) => p.id === packageId);
     if (!pkg || pkg.retainer) {
-      // R9-D12: retainers are Part B (`retainers`), bought through the memberships engine.
+      // R9-D12: retainers are joined through the memberships engine.
       return err(
         409,
         'PACKAGE_UNAVAILABLE',
@@ -431,8 +464,7 @@ export class MockServiceServer {
     }
     const orderId = created.order.id;
     if (created.created || !this.db.orders[orderId]) {
-      const now = this.now();
-      const rec: ServiceOrderRecord = {
+      this.newRecord({
         orderId,
         buyerId: user.id,
         buyerFirstName: user.displayName?.split(' ')[0] || 'A buyer',
@@ -442,41 +474,137 @@ export class MockServiceServer {
         productSlug: product.slug,
         title: product.title,
         coverUrl: product.coverUrl,
-        pkg: { ...pkg, includes: [...pkg.includes] },
+        pkg,
         format: product.service.format,
-        questions: product.service.requirements.map((q) => ({ ...q, options: [...q.options] })),
-        answers: [],
+        questions: product.service.requirements,
         priceKobo: pkg.priceKobo,
-        feeKobo,
-        netKobo: pkg.priceKobo - feeKobo,
-        createdAt: now,
-        paidAt: null,
-        savedAt: null,
-        submittedAt: null,
-        stage: 'awaiting_payment',
-        dueAt: null,
-        lateFor: null,
-        revisionsUsed: 0,
-        deliveries: [],
-        autoReleaseAt: null,
-        noticeFor: null,
-        briefReminded: false,
-        money: 'not_paid',
-        moneyAt: null,
-        timeline: [],
-      };
-      this.db.orders[orderId] = rec;
-      this.event(
-        rec,
-        'buyer',
-        'ordered',
-        'Order placed',
-        `${pkg.name} package, ${naira(pkg.priceKobo)}`,
-      );
+      });
       await this.persist();
     }
     const order = (await this.options.orders.viewOf(orderId))!;
     return ok(order, created.created ? 201 : 200);
+  }
+
+  private newRecord(
+    from: Pick<
+      ServiceOrderRecord,
+      | 'orderId'
+      | 'buyerId'
+      | 'buyerFirstName'
+      | 'sellerId'
+      | 'storeSlug'
+      | 'productId'
+      | 'productSlug'
+      | 'title'
+      | 'coverUrl'
+      | 'pkg'
+      | 'format'
+      | 'questions'
+      | 'priceKobo'
+      | 'retainer'
+    >,
+  ) {
+    const feeKobo = platformFeeKobo(from.priceKobo);
+    const rec: ServiceOrderRecord = {
+      ...from,
+      pkg: { ...from.pkg, includes: [...from.pkg.includes] },
+      questions: from.questions.map((q) => ({ ...q, options: [...q.options] })),
+      answers: [],
+      feeKobo,
+      netKobo: from.priceKobo - feeKobo,
+      createdAt: this.now(),
+      paidAt: null,
+      savedAt: null,
+      submittedAt: null,
+      stage: 'awaiting_payment',
+      dueAt: null,
+      lateFor: null,
+      revisionsUsed: 0,
+      deliveries: [],
+      autoReleaseAt: null,
+      noticeFor: null,
+      briefReminded: false,
+      money: 'not_paid',
+      moneyAt: null,
+      timeline: [],
+    };
+    this.db.orders[rec.orderId] = rec;
+    this.event(
+      rec,
+      from.retainer && from.retainer.cycle > 1 ? 'system' : 'buyer',
+      'ordered',
+      from.retainer ? `Month ${from.retainer.cycle} of the retainer` : 'Order placed',
+      `${rec.pkg.name} package, ${naira(rec.priceKobo)}`,
+    );
+    return rec;
+  }
+
+  // ── Retainers (R9-D12): the memberships engine decides when; each month is an order ───────
+
+  /** One month's order, waiting for its payment (idempotent per invoice). */
+  async createCycle(input: RetainerCycleInput): Promise<string> {
+    await this.ensureLoaded();
+    const store = (await this.storeOf(input.storeSlug))!;
+    const { service } = input;
+    const created = await this.options.orders.createServiceOrder({
+      userId: input.userId,
+      storeSlug: store.slug,
+      item: {
+        productId: service.productId,
+        slug: service.productSlug,
+        title: `${service.title} (${service.offer.pkg.name})`,
+        typeName: 'Monthly retainer',
+        imageUrl: service.coverUrl,
+        contentMode: 'SERVICE',
+        store: { slug: store.slug, name: store.name },
+      },
+      priceKobo: input.priceKobo,
+      feeKobo: platformFeeKobo(input.priceKobo),
+      key: `invoice:${input.invoiceId}`,
+      fingerprint: `invoice:${input.invoiceId}`,
+    });
+    if ('conflict' in created) throw new Error('One invoice, one order');
+    const orderId = created.order.id;
+    if (!this.db.orders[orderId]) {
+      this.newRecord({
+        orderId,
+        buyerId: input.userId,
+        buyerFirstName: input.buyerFirstName,
+        sellerId: store.ownerId,
+        storeSlug: store.slug,
+        productId: service.productId,
+        productSlug: service.productSlug,
+        title: service.title,
+        coverUrl: service.coverUrl,
+        ...service.offer,
+        priceKobo: input.priceKobo,
+        retainer: {
+          subscriptionId: input.subscriptionId,
+          invoiceId: input.invoiceId,
+          cycle: input.cycle,
+          period: input.period,
+        },
+      });
+      await this.persist();
+    }
+    return orderId;
+  }
+
+  /** The paid months of a retainer, newest first. */
+  async cyclesOf(subscriptionId: string): Promise<RetainerCycle[]> {
+    await this.ensureLoaded();
+    await this.tick();
+    const now = this.now();
+    return Object.values(this.db.orders)
+      .filter((r) => r.retainer?.subscriptionId === subscriptionId && r.paidAt !== null)
+      .sort((a, b) => b.retainer!.cycle - a.retainer!.cycle)
+      .map((r) => ({
+        orderId: r.orderId,
+        cycle: r.retainer!.cycle,
+        periodLabel: periodLabel(r.retainer!.period),
+        stage: r.stage,
+        statusLine: this.statusLine(r, 'buyer', now),
+      }));
   }
 
   /** Pay (again): is the package still on sale at the order's price? */
@@ -485,6 +613,12 @@ export class MockServiceServer {
     if (!this.on()) return off();
     const rec = this.db.orders[orderId];
     if (!rec) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
+    // A retainer keeps the package and price it was joined at (R3-3).
+    if (rec.retainer) {
+      return this.retainers
+        ? this.retainers.stillPayable(rec.retainer.invoiceId)
+        : err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
+    }
     const product = this.options.products.serviceRecordOf(rec.productId);
     const pkg = product?.service?.packages.find((p) => p.id === rec.pkg.id);
     if (!product || product.state !== 'live' || !pkg) {
@@ -1096,7 +1230,13 @@ export class MockServiceServer {
         avatarUrl: store?.avatar?.small ?? null,
       },
       whatsappUrl: phone ? `https://wa.me/${phone.replace(/\D/g, '')}` : null,
-      retainer: null,
+      retainer: rec.retainer
+        ? {
+            subscriptionId: rec.retainer.subscriptionId,
+            cycle: rec.retainer.cycle,
+            periodLabel: periodLabel(rec.retainer.period),
+          }
+        : null,
       disputeId: rec.disputeId ?? null,
       can: this.can(rec, as, now),
     };

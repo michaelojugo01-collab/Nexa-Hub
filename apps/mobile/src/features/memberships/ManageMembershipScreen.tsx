@@ -26,6 +26,7 @@ import { ChangeTierSheet } from './ChangeTierSheet';
 import { copy } from './copy';
 import { longDate, statusBadge } from './membership-ui';
 import { PayNowSheet } from './PayNowSheet';
+import { RetainerMonths } from './RetainerMonths';
 import {
   refreshMemberships,
   useCancelSubscription,
@@ -90,6 +91,31 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
   const resume = useResumeSubscription();
   const card = useUpdateCard();
   const action = sub.notice?.action ?? null;
+  // R9: a retainer is the same engine for a service, with its own words and its months.
+  const { service } = sub;
+  const words = {
+    actions: { ...copy.manage.actions, ...(service ? copy.retainer.actions : {}) },
+    title: service ? copy.retainer.title : copy.manage.title,
+    tier: service ? copy.retainer.package : copy.manage.tier,
+    until: service ? copy.retainer.until : copy.manage.accessUntil,
+    since: service ? copy.retainer.since : copy.manage.memberSince,
+    rejoined: service ? copy.retainer.rejoined : copy.manage.rejoined,
+    cancel: service ? copy.retainer.cancel : copy.manage.cancel,
+    cancelTitle: service ? copy.retainer.cancelTitle : copy.manage.cancelTitle,
+    cancelBody: service ? copy.retainer.cancelBody : copy.manage.cancelBody,
+    cancelConfirm: service ? copy.retainer.cancel : copy.manage.cancelConfirm,
+    cancelled: service ? copy.retainer.cancelled : copy.manage.cancelled,
+    resumed: service ? copy.retainer.resumed : copy.manage.resumed,
+  };
+
+  function openSource() {
+    if (service)
+      router.push({
+        pathname: '/product/[store]/[product]',
+        params: { store: sub.store.slug, product: service.productSlug },
+      });
+    else router.push({ pathname: '/store/[slug]', params: { slug: sub.store.slug } });
+  }
 
   function failed(error: unknown) {
     toast.show(isOfflineError(error) ? copy.manage.offline : errorMessage(error), 'error');
@@ -114,10 +140,10 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
     else if (a === 'update_card') updateCard();
     else if (a === 'resume')
       resume.mutate(sub.id, {
-        onSuccess: () => toast.show(copy.manage.resumed, 'success'),
+        onSuccess: () => toast.show(words.resumed, 'success'),
         onError: failed,
       });
-    else router.push({ pathname: '/store/[slug]', params: { slug: sub.store.slug } });
+    else openSource();
   }
 
   const facts: { label: string; value: string; testID: string }[] = [];
@@ -129,7 +155,7 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
     });
   if (sub.status === 'cancelled_active' && sub.accessEndsAt)
     facts.push({
-      label: copy.manage.accessUntil,
+      label: words.until,
       value: longDate(sub.accessEndsAt),
       testID: 'manage-access-until',
     });
@@ -143,13 +169,13 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
     facts.push({ label: copy.manage.method, value: sub.methodLabel, testID: 'manage-method' });
   if (sub.startedAt)
     facts.push({
-      label: copy.manage.memberSince,
+      label: words.since,
       value: longDate(sub.startedAt),
       testID: 'manage-since',
     });
   if (sub.reactivatedAt)
     facts.push({
-      label: copy.manage.rejoined,
+      label: words.rejoined,
       value: longDate(sub.reactivatedAt),
       testID: 'manage-rejoined',
     });
@@ -163,7 +189,7 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
       footer={
         action ? (
           <Button
-            label={copy.manage.actions[action]}
+            label={words.actions[action]}
             onPress={() => run(action)}
             loading={
               (action === 'update_card' && card.isPending) ||
@@ -175,7 +201,7 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
         ) : undefined
       }>
       <ItemHeader
-        title={copy.manage.title}
+        title={words.title}
         right={<InfoButton explainer="membership_renewals" testID="manage-renewals-info" />}
         testID="manage-header"
       />
@@ -184,8 +210,11 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
           <Avatar uri={sub.store.avatarUrl} name={sub.store.name} size="lg" />
           <View className="flex-1 gap-1">
             <Text accessibilityRole="header" className="font-display text-title text-text">
-              {sub.store.name}
+              {service?.title ?? sub.store.name}
             </Text>
+            {service ? (
+              <Text className="text-body-sm text-text-muted">{sub.store.name}</Text>
+            ) : null}
             <Badge {...statusBadge(sub.status)} testID="manage-status" />
           </View>
         </View>
@@ -205,7 +234,7 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
         ) : null}
 
         <Card className="gap-3" testID="manage-facts">
-          <Row label={copy.manage.tier} testID="manage-tier">
+          <Row label={words.tier} testID="manage-tier">
             <Text className="text-body text-text">{sub.tier.name}</Text>
           </Row>
           <Row label={copy.manage.price} testID="manage-price">
@@ -228,6 +257,8 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
             </Text>
           ) : null}
         </Card>
+
+        {service ? <RetainerMonths id={sub.id} /> : null}
 
         <View className="gap-2">
           {sub.can.changeTier ? (
@@ -260,7 +291,7 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
           ) : null}
           {sub.can.resume && action !== 'resume' ? (
             <Button
-              label={copy.manage.actions.resume}
+              label={words.actions.resume}
               variant="secondary"
               onPress={() => run('resume')}
               fullWidth
@@ -268,17 +299,15 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
             />
           ) : null}
           <Button
-            label={copy.manage.viewStore}
+            label={service ? copy.retainer.viewService : copy.manage.viewStore}
             variant="ghost"
-            onPress={() =>
-              router.push({ pathname: '/store/[slug]', params: { slug: sub.store.slug } })
-            }
+            onPress={openSource}
             fullWidth
             testID="manage-view-store"
           />
           {sub.can.cancel ? (
             <Button
-              label={copy.manage.cancel}
+              label={words.cancel}
               variant="ghost"
               onPress={() => setCancelling(true)}
               fullWidth
@@ -287,26 +316,31 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
           ) : null}
         </View>
 
-        <Invoices id={sub.id} refreshing={refreshing} />
+        <Invoices id={sub.id} retainer={!!service} refreshing={refreshing} />
       </View>
 
-      <PayNowSheet visible={paying} subscription={sub} onClose={() => setPaying(false)} />
+      <PayNowSheet
+        visible={paying}
+        subscription={sub}
+        retainer={!!service}
+        onClose={() => setPaying(false)}
+      />
       <ChangeTierSheet visible={changing} subscription={sub} onClose={() => setChanging(false)} />
       <Sheet
         visible={cancelling}
         onClose={() => setCancelling(false)}
-        title={copy.manage.cancelTitle}
+        title={words.cancelTitle}
         testID="manage-cancel-sheet">
         <View className="gap-3 pb-2">
-          <Text className="text-body text-text">{copy.manage.cancelBody}</Text>
+          <Text className="text-body text-text">{words.cancelBody}</Text>
           <Button
-            label={copy.manage.cancelConfirm}
+            label={words.cancelConfirm}
             variant="destructive"
             onPress={() =>
               cancel.mutate(sub.id, {
                 onSuccess: () => {
                   setCancelling(false);
-                  toast.show(copy.manage.cancelled, 'success');
+                  toast.show(words.cancelled, 'success');
                 },
                 onError: (e) => {
                   setCancelling(false);
@@ -350,7 +384,15 @@ function Row({
 }
 
 /** Payments for this membership (the server's invoices, newest first). */
-function Invoices({ id, refreshing }: { id: string; refreshing: boolean }) {
+function Invoices({
+  id,
+  retainer,
+  refreshing,
+}: {
+  id: string;
+  retainer: boolean;
+  refreshing: boolean;
+}) {
   const invoices = useSubscriptionInvoices(id);
   const items = useMemo(() => invoices.data?.pages.flatMap((p) => p.data) ?? [], [invoices.data]);
   return (
@@ -369,7 +411,7 @@ function Invoices({ id, refreshing }: { id: string; refreshing: boolean }) {
       ) : !items.length ? (
         <Text className="text-body-sm text-text-muted">{copy.manage.noInvoices}</Text>
       ) : (
-        items.map((inv) => <InvoiceRow key={inv.id} inv={inv} />)
+        items.map((inv) => <InvoiceRow key={inv.id} inv={inv} retainer={retainer} />)
       )}
       {invoices.hasNextPage ? (
         <Button
@@ -392,13 +434,16 @@ const invoiceVariant = {
   void: 'neutral',
 } as const;
 
-function InvoiceRow({ inv }: { inv: SubscriptionInvoice }) {
+function InvoiceRow({ inv, retainer }: { inv: SubscriptionInvoice; retainer: boolean }) {
   return (
     <Card className="gap-2" testID={`invoice-${inv.id}`}>
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-1 gap-1">
           <Text className="text-body text-text">
-            {copy.manage.invoiceKinds[inv.kind]} · {longDate(inv.periodStart)}
+            {retainer && inv.kind === 'first'
+              ? copy.retainer.invoiceFirst
+              : copy.manage.invoiceKinds[inv.kind]}{' '}
+            · {longDate(inv.periodStart)}
           </Text>
           <Badge
             className="self-start"

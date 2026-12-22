@@ -127,6 +127,28 @@ export function ServiceOrderView({ order }: { order: Order }) {
           ) : null}
         </Card>
 
+        {info.retainer ? (
+          <View
+            className="-my-2 flex-row flex-wrap items-center gap-x-2"
+            testID="service-order-month">
+            <Text className="text-body-sm text-text">
+              {words.month(info.retainer.cycle, info.retainer.periodLabel)}
+            </Text>
+            <Button
+              label={words.manageRetainer}
+              variant="ghost"
+              size="sm"
+              onPress={() =>
+                router.push({
+                  pathname: '/memberships/[id]',
+                  params: { id: info.retainer!.subscriptionId },
+                })
+              }
+              testID="service-order-manage-retainer"
+            />
+          </View>
+        ) : null}
+
         {info.can.cancelLate ? (
           <Button
             label={words.cancelLate}

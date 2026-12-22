@@ -8,6 +8,7 @@ import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { CheckoutPanel } from '@/features/checkout/BuySheet';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
+import { JoinSheet } from '@/features/memberships/JoinSheet';
 import { track } from '@/lib/analytics';
 import { queryKeys } from '@/lib/api/query-keys';
 
@@ -60,10 +61,21 @@ export function ServiceProductView({ product, signedIn }: { product: Product; si
           ) : undefined
         }
       />
+      {ordering?.retainer ? (
+        // R9-D12: a monthly package is joined like a membership (R3), and paid like any order.
+        <JoinSheet
+          visible
+          tier={ordering}
+          storeName={product.storeInfo.name}
+          service={product.title}
+          onClose={() => setOrdering(null)}
+          testID="retainer-join"
+        />
+      ) : null}
       <ServiceBuySheet
         key={ordering?.id ?? 'none'}
         product={product}
-        pkg={ordering}
+        pkg={ordering?.retainer ? null : ordering}
         onClose={() => setOrdering(null)}
       />
     </>

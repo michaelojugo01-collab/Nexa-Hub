@@ -120,6 +120,11 @@ function SaleView({ sale }: { sale: SellerServiceOrder }) {
           <Text className="text-body-sm text-text-muted">
             {`${info.package.name} · ${info.package.deliveryLabel} · ${info.package.revisionsLabel}`}
           </Text>
+          {info.retainer ? (
+            <Text className="text-body-sm text-text" testID="service-sale-month">
+              {copy.order.month(info.retainer.cycle, info.retainer.periodLabel)}
+            </Text>
+          ) : null}
           <Text className="text-body-sm text-text">{`${words.buyer}: ${info.buyer.firstName}`}</Text>
         </Card>
 

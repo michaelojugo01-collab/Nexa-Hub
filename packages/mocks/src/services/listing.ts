@@ -156,7 +156,9 @@ export function packageView(p: ServicePackageRecord, owner: boolean): ServicePac
     name: p.name,
     price: { amountKobo: p.priceKobo, currency: 'NGN' },
     deliveryDays: p.deliveryDays,
-    deliveryLabel: deliveryLabel(p.deliveryDays),
+    deliveryLabel: p.retainer
+      ? `${deliveryLabel(p.deliveryDays)}, every month`
+      : deliveryLabel(p.deliveryDays),
     revisions: p.revisions,
     revisionsLabel: revisionsLabel(p.revisions),
     includes: [...p.includes],
@@ -188,7 +190,9 @@ export function serviceView(
 
 /** The lowest package price (cards show "From ₦X" when packages differ). */
 export function lowestPackage(s: ServiceRecord) {
-  const prices = s.packages.map((p) => p.priceKobo);
+  // One-off prices first: a monthly price is only shown when it is all there is.
+  const oneOff = s.packages.filter((p) => !p.retainer);
+  const prices = (oneOff.length ? oneOff : s.packages).map((p) => p.priceKobo);
   if (prices.length === 0) return null;
   const lowest = Math.min(...prices);
   return { lowestKobo: lowest, priceFrom: new Set(prices).size > 1 };

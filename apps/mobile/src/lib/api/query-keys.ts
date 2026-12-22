@@ -145,6 +145,7 @@ export const queryKeys = {
   subscriptionAlerts: ['memberships', 'alerts'] as const,
   subscription: (id: string) => ['memberships', 'subscription', id] as const,
   subscriptionInvoices: (id: string) => ['memberships', 'invoices', id] as const,
+  retainerCycles: (id: string) => ['memberships', 'cycles', id] as const,
   tierChangePreview: (id: string, tierId: string) =>
     ['memberships', 'change-preview', id, tierId] as const,
   subscriberSummary: ['memberships', 'subscribers', 'summary'] as const,

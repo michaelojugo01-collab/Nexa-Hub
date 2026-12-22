@@ -22,7 +22,7 @@ type Seed = {
   format: ServiceRecord['format'];
   meetingNote?: string;
   area?: string;
-  packages: Omit<ServicePackageRecord, 'id' | 'retainer'>[];
+  packages: (Omit<ServicePackageRecord, 'id' | 'retainer'> & { retainer?: boolean })[];
   requirements: Omit<RequirementQuestion, 'id'>[];
   images: number;
   age: number;
@@ -155,6 +155,14 @@ const seeds: Seed[] = [
         revisions: 0,
         includes: ['60-minute video call', 'Written summary with next steps'],
       },
+      {
+        name: 'Monthly coaching',
+        priceKobo: 5_000_000,
+        deliveryDays: 14,
+        revisions: 0,
+        includes: ['Two 60-minute calls each month', 'A written plan for the month'],
+        retainer: true,
+      },
     ],
     requirements: [],
     images: 1,
@@ -227,7 +235,7 @@ function toRecord(seed: Seed): ProductRecord {
   const packages: ServicePackageRecord[] = seed.packages.map((p, i) => ({
     ...p,
     id: `pkg_s${seed.n}_${i + 1}`,
-    retainer: false,
+    retainer: p.retainer ?? false,
   }));
   const service: ServiceRecord = {
     format: seed.format,
@@ -252,7 +260,10 @@ function toRecord(seed: Seed): ProductRecord {
     description: seed.description,
     categorySlug: seed.category,
     tags: [],
-    price: { amountKobo: Math.min(...packages.map((p) => p.priceKobo)), currency: 'NGN' },
+    price: {
+      amountKobo: Math.min(...packages.filter((p) => !p.retainer).map((p) => p.priceKobo)),
+      currency: 'NGN',
+    },
     compareAtPrice: null,
     featured: false,
     coverUrl: images[0]!.storageUri,

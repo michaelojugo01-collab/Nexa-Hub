@@ -4,7 +4,11 @@ import type {
   InvoiceStatus,
   PaymentMethod,
   SubscriptionStatus,
+  RequirementQuestion,
+  ServiceFormat,
 } from '@nexa/api-contract';
+
+import type { ServicePackageRecord } from '../services/listing';
 
 import type { SavedCardOutcome } from '../orders/server';
 import { addMonths, CARD_RETRY_DAYS, DAY_MS, GRACE_DAYS } from './rules';
@@ -28,6 +32,15 @@ export type HistoryEvent = {
   actor: 'fan' | 'creator' | 'system' | 'admin';
 };
 
+export type RetainerService = {
+  productId: string;
+  productSlug: string;
+  title: string;
+  coverUrl: string | null;
+  /** The package, format and questions: every month is made from this. */
+  offer: { pkg: ServicePackageRecord; format: ServiceFormat; questions: RequirementQuestion[] };
+};
+
 export type SubRecord = {
   id: string;
   userId: string;
@@ -36,6 +49,8 @@ export type SubRecord = {
   storeSlug: string;
   tierId: string;
   tierName: string;
+  /** R9 retainers: the service and the package as it was when they joined. */
+  service?: RetainerService | null;
   /** What this member pays each month (R3-3: kept when the tier's price changes). */
   priceKobo: number;
   status: SubscriptionStatus;

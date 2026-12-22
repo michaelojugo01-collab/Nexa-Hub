@@ -58,8 +58,8 @@ export function ServiceBuyerView({
   testID?: string;
 }) {
   const { colors } = useTheme();
-  // Retainers are joined through memberships (Part B); one-off packages are ordered here.
-  const packages = service.packages.filter((p) => !p.retainer);
+  // Monthly packages are here only when the server offers them (R9-D12).
+  const { packages } = service;
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [comparing, setComparing] = useState(false);
   const chosen = packages.find((p) => p.id === chosenId) ?? packages[0];
@@ -200,12 +200,15 @@ export function ServiceBuyerView({
               size="lg"
               testID={`${testID}-bar-price`}
             />
+            {chosen.retainer ? (
+              <Text className="text-caption text-text-muted">{words.perMonth}</Text>
+            ) : null}
           </View>
         ) : null}
         <View className="flex-1">
           {action ?? (
             <Button
-              label={words.order}
+              label={chosen?.retainer ? words.startMonthly : words.order}
               onPress={() => chosen && onOrder?.(chosen)}
               disabled={!chosen || preview}
               fullWidth
@@ -248,7 +251,12 @@ export function PackageCard({ pkg, testID }: { pkg: ServicePackage; testID: stri
         <Text className="flex-1 font-display text-subheading text-text" testID={`${testID}-name`}>
           {pkg.name}
         </Text>
-        <PriceText amountKobo={pkg.price.amountKobo} size="lg" testID={`${testID}-price`} />
+        <View className="items-end">
+          <PriceText amountKobo={pkg.price.amountKobo} size="lg" testID={`${testID}-price`} />
+          {pkg.retainer ? (
+            <Text className="text-caption text-text-muted">{words.perMonth}</Text>
+          ) : null}
+        </View>
       </View>
       <Line icon="time-outline" text={pkg.deliveryLabel} testID={`${testID}-delivery`} />
       <Line icon="refresh-outline" text={pkg.revisionsLabel} testID={`${testID}-revisions`} />
@@ -330,7 +338,12 @@ function ComparePackages({
           ))}
         </View>
         {row(words.price, (p) => (
-          <PriceText amountKobo={p.price.amountKobo} size="base" />
+          <>
+            <PriceText amountKobo={p.price.amountKobo} size="base" />
+            {p.retainer ? (
+              <Text className="text-caption text-text-muted">{words.perMonth}</Text>
+            ) : null}
+          </>
         ))}
         {row(words.delivery, (p) => (
           <Text className="text-body-sm text-text">{p.deliveryLabel}</Text>

@@ -189,6 +189,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     stores,
     orders,
     earnings,
+    products,
     persistence: persist('nexa-mock-memberships-v1.json'),
     flagOn,
   });
@@ -254,6 +255,9 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     flagOn,
     whatsappOf: (slug) => physicalOrders.storeWhatsappOf(slug),
   });
+  // R9 retainers: memberships decide when a month is due and paid; services make its order.
+  memberships.setRetainerOrders(services);
+  services.setRetainers(memberships);
   services.setNotifier(async (e) => {
     await notifications.publish(e);
   });

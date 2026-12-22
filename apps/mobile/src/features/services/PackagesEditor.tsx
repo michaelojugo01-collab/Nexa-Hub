@@ -14,6 +14,7 @@ import { Button, Card, Chip, Input, PriceText, Text } from '@/components';
 import { InfoButton } from '@/features/guidance/InfoButton';
 
 import { copy } from './copy';
+import { SwitchRow } from './QuestionsEditor';
 import { blankPackage, packageErrors, type PackageForm } from './use-service-draft';
 
 const words = copy.packages;
@@ -24,6 +25,7 @@ export function PackagesEditor({
   packages,
   saved,
   minKobo,
+  retainers = false,
   onChange,
   testID = 'packages',
 }: {
@@ -31,6 +33,8 @@ export function PackagesEditor({
   /** The packages as the server has them (for what the seller receives). */
   saved: ServicePackage[];
   minKobo: number;
+  /** R9-D12: one package can be a monthly retainer (its own flag). */
+  retainers?: boolean;
   onChange: (packages: PackageForm[]) => void;
   testID?: string;
 }) {
@@ -156,6 +160,17 @@ export function PackagesEditor({
           helper={words.includesHelper(SERVICE_INCLUDES_MAX)}
           testID={`${testID}-includes`}
         />
+        {p.retainer || (retainers && !packages.some((x) => x.retainer)) ? (
+          <View className="gap-1">
+            <SwitchRow
+              label={words.retainer}
+              value={p.retainer}
+              onChange={(retainer) => set({ retainer })}
+              testID={`${testID}-retainer`}
+            />
+            <Text className="text-body-sm text-text-muted">{words.retainerBody}</Text>
+          </View>
+        ) : null}
         {packages.length > 1 ? (
           <Button
             label={words.remove}

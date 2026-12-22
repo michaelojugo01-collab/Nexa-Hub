@@ -984,6 +984,14 @@ const routes = [
         ? pageOf(memberships.invoices(authorization, params.id ?? ''), query)
         : noMemberships(),
   ),
+  route(
+    'GET',
+    '/v1/me/subscriptions/{id}/cycles',
+    ({ memberships, authorization, params, query }) =>
+      memberships
+        ? pageOf(memberships.cycles(authorization, params.id ?? ''), query)
+        : noMemberships(),
+  ),
   route('GET', '/v1/me/store/subscribers/summary', ({ memberships, authorization }) =>
     memberships ? memberships.subscriberSummary(authorization) : noMemberships(),
   ),

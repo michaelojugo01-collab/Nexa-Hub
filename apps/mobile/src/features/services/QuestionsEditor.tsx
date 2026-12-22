@@ -169,7 +169,7 @@ export function QuestionsEditor({
   );
 }
 
-function SwitchRow({
+export function SwitchRow({
   label,
   value,
   onChange,

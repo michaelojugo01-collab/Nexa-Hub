@@ -203,6 +203,8 @@ export type InvoiceKind = Schemas['InvoiceKind'];
 export type InvoiceFailureCode = Schemas['InvoiceFailureCode'];
 export type SubscriptionInvoice = Schemas['SubscriptionInvoice'];
 export type InvoicePage = Schemas['InvoicePage'];
+export type RetainerCycle = Schemas['RetainerCycle'];
+export type RetainerCyclePage = Schemas['RetainerCyclePage'];
 export type SubscribeRequest = Schemas['SubscribeRequest'];
 export type SubscribeResult = Schemas['SubscribeResult'];
 export type SubscriptionPayResult = Schemas['SubscriptionPayResult'];
@@ -1144,6 +1146,11 @@ export function createApiClient(options: ApiClientOptions) {
       ),
     listSubscriptionInvoices: (id: string, query: { cursor?: string } = {}) =>
       request<InvoicePage>('GET', `/v1/me/subscriptions/${encodeURIComponent(id)}/invoices`, {
+        query,
+      }),
+    /** R9 retainers: each paid month is a service order. */
+    listRetainerCycles: (id: string, query: { cursor?: string } = {}) =>
+      request<RetainerCyclePage>('GET', `/v1/me/subscriptions/${encodeURIComponent(id)}/cycles`, {
         query,
       }),
     listMySubscribers: (

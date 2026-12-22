@@ -22,11 +22,14 @@ import { usePaySubscription } from './use-memberships';
 export function PayNowSheet({
   visible,
   subscription,
+  retainer = false,
   onClose,
   testID = 'pay-now',
 }: {
   visible: boolean;
   subscription: Pick<Subscription, 'id' | 'methodType'>;
+  /** R9: a service's monthly retainer (its own words). */
+  retainer?: boolean;
   onClose: () => void;
   testID?: string;
 }) {
@@ -63,7 +66,9 @@ export function PayNowSheet({
   return (
     <Sheet visible={visible} onClose={close} title={copy.manage.payTitle} testID={testID}>
       <View className="gap-4 pb-2">
-        <Text className="text-body-sm text-text-muted">{copy.manage.payBody}</Text>
+        <Text className="text-body-sm text-text-muted">
+          {retainer ? copy.retainer.payBody : copy.manage.payBody}
+        </Text>
         {error ? (
           <ErrorState
             variant={isOfflineError(error) ? 'offline' : 'error'}
