@@ -192,6 +192,11 @@ export class MockCampusServer {
     return this.flagSource('studentMarketplace');
   }
 
+  /** Admin only: the name on a student's check. */
+  studentName(userId: string) {
+    return this.db.verifications[userId]?.name ?? null;
+  }
+
   // ── Storage ───────────────────────────────────────────────────────────────
 
   ensureLoaded() {

@@ -308,7 +308,7 @@ export class AdminPartB {
 
   private async nameOf(userId: string) {
     const row = await this.core.findRow(userId);
-    return row?.displayName ?? row?.username ?? userId;
+    return row?.displayName ?? row?.username ?? this.core.campus.studentName(userId) ?? userId;
   }
 
   private async storeOwners() {
@@ -1002,6 +1002,8 @@ export class AdminPartB {
     }
     const all = [...this.state.keywords.values()]
       .filter((k) => !list || (k.list ?? 'general') === list)
+      // R7: campus words show only while the student marketplace is on.
+      .filter((k) => k.list !== 'campus' || this.core.campus.on())
       .sort((a, b) =>
         a.status === b.status ? a.term.localeCompare(b.term) : a.status === 'active' ? -1 : 1,
       );

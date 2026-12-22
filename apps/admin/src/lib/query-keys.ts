@@ -1,6 +1,7 @@
 import type {
   AdjustmentsQuery,
   AdminAccountsQuery,
+  AdminCampusesQuery,
   AdminDisputesQuery,
   AdminPayoutsQuery,
   FeaturedQuery,
@@ -13,6 +14,7 @@ import type {
   ModerationQuery,
   NameClaimsQuery,
   ReservedNamesQuery,
+  StudentVerificationsQuery,
 } from '@nexa/api-contract';
 
 /** All admin query keys. Prefix ['admin'] is cleared on sign-out. */
@@ -44,13 +46,19 @@ export const queryKeys = {
   /** R4: a physical listing's stock (read only). */
   productInventory: (id: string) => ['admin', 'products', 'inventory', id] as const,
   prohibitedCategories: ['admin', 'lists', 'categories'] as const,
-  keywords: ['admin', 'lists', 'keywords'] as const,
+  keywords: (list: string) => ['admin', 'lists', 'keywords', list] as const,
   reservedNames: (query: ReservedNamesQuery) => ['admin', 'lists', 'reserved', query] as const,
   nameClaims: (query: NameClaimsQuery) => ['admin', 'lists', 'claims', query] as const,
   disputes: (query: AdminDisputesQuery) => ['admin', 'disputes', 'list', query] as const,
   dispute: (id: string) => ['admin', 'disputes', 'detail', id] as const,
   kyc: (query: KycQuery) => ['admin', 'kyc', 'list', query] as const,
   kycCase: (id: string) => ['admin', 'kyc', 'detail', id] as const,
+  /** R7 student checks and campuses. */
+  students: (query: StudentVerificationsQuery) => ['admin', 'students', 'list', query] as const,
+  student: (id: string) => ['admin', 'students', 'detail', id] as const,
+  campuses: (query: AdminCampusesQuery) => ['admin', 'campuses', 'list', query] as const,
+  campus: (id: string) => ['admin', 'campuses', 'detail', id] as const,
+  states: ['admin', 'states'] as const,
   payouts: (query: AdminPayoutsQuery) => ['admin', 'payouts', 'list', query] as const,
   payout: (id: string) => ['admin', 'payouts', 'detail', id] as const,
   ledgerAccounts: (sellerId: string | undefined) =>

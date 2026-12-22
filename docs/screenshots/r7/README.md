@@ -255,3 +255,63 @@ The cover in 45–50 was set by the mock: uploading one needs a phone's file sys
 **74** Profile: Student verification and Your campus (dark)
 
 <img src="74-profile-campus-dark.png" width="300" alt="Profile: Student verification and Your campus (dark)">
+
+## Step 7: admin panel
+
+The real panel (Playwright, 1280×860) against `pnpm mock:server`.
+
+**80** Feature flags: turning the student marketplace on (reason, audited)
+
+<img src="80-admin-flag-dialog.png" width="700" alt="Feature flags: turning the student marketplace on (reason, audited)">
+
+**81** Student checks (support): IDs waiting for a person, oldest first
+
+<img src="81-admin-student-checks.png" width="700" alt="Student checks (support): IDs waiting for a person, oldest first">
+
+**82** One check: the profile name and school to compare with the ID
+
+<img src="82-admin-student-check.png" width="700" alt="One check: the profile name and school to compare with the ID">
+
+**83** Opening the ID: a reason first; the link lasts 5 minutes and is logged
+
+<img src="83-admin-open-id-dialog.png" width="700" alt="Opening the ID: a reason first; the link lasts 5 minutes and is logged">
+
+**84** Reject: a note the student reads, and a separate reason for the audit log
+
+<img src="84-admin-reject-dialog.png" width="700" alt="Reject: a note the student reads, and a separate reason for the audit log">
+
+**85** After the decision: who, when and the note
+
+<img src="85-admin-student-rejected.png" width="700" alt="After the decision: who, when and the note">
+
+**86** Campuses (super-admin): email domains still to confirm, waiting suggestions, verified students
+
+<img src="86-admin-campuses.png" width="700" alt="Campuses (super-admin): email domains still to confirm, waiting suggestions, verified students">
+
+**87** Adding a campus
+
+<img src="87-admin-add-campus.png" width="700" alt="Adding a campus">
+
+**88** One campus: email domains and details
+
+<img src="88-admin-campus-unilag.png" width="700" alt="One campus: email domains and details">
+
+**89** Lists → Campus words: Hold or Block (placeholder list)
+
+<img src="89-admin-campus-words.png" width="700" alt="Lists → Campus words: Hold or Block (placeholder list)">
+
+**90** Moderation: listings held or refused by campus words
+
+<img src="90-admin-moderation-academic.png" width="700" alt="Moderation: listings held or refused by campus words">
+
+**91** A refused listing: what approving would do
+
+<img src="91-admin-blocked-listing.png" width="700" alt="A refused listing: what approving would do">
+
+**92** Pickup points, with a seller’s suggestion waiting
+
+<img src="92-admin-suggested-point.png" width="700" alt="Pickup points, with a seller’s suggestion waiting">
+
+**93** Offering a suggested point to buyers
+
+<img src="93-admin-offer-point-dialog.png" width="700" alt="Offering a suggested point to buyers">

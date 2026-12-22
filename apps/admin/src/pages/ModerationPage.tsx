@@ -25,6 +25,7 @@ import { errorMessage } from '@/lib/errors';
 import { formatDateTime, ROLE_LABEL } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 import { useUrlState } from '@/lib/url-state';
+import { useFlag } from '@/lib/use-flag';
 import { useExport } from '@/lib/use-export';
 
 const PAGE_SIZE = 25;
@@ -36,6 +37,14 @@ export const SOURCE_LABEL: Record<ModerationSource, string> = {
   category_change: 'Category now prohibited',
   academic_flag: 'Campus words (review)',
   academic_block: 'Campus words (blocked)',
+};
+
+/** R7: what a campus-word item means for the moderator. */
+const SOURCE_HELP: Partial<Record<ModerationSource, string>> = {
+  academic_flag:
+    'Held by a campus word. Teaching and original notes are fine; work done for a student, or leaked exams, are not.',
+  academic_block:
+    'Refused at publish by a campus word, so it isn’t live. Approve it only if the word is used innocently: that publishes the listing.',
 };
 
 const h = createColumnHelper<typeof tableKitFeatures, ModerationItem>();
@@ -69,6 +78,10 @@ export function ModerationPage() {
   const url = useUrlState(FILTERS);
   const navigate = useNavigate();
   const exporter = useExport();
+  const studentsOn = useFlag('studentMarketplace');
+  const sources = (Object.keys(SOURCE_LABEL) as ModerationSource[]).filter(
+    (s) => studentsOn || !s.startsWith('academic_'),
+  );
   const query: ModerationQuery = {
     status: (url.values.status || 'pending') as ModerationQuery['status'],
     source: (url.values.source || undefined) as ModerationQuery['source'],
@@ -160,7 +173,7 @@ export function ModerationPage() {
                 onChange={(e) => url.update({ source: e.target.value || null })}
                 data-testid="moderation-filter-source">
                 <option value="">All</option>
-                {(Object.keys(SOURCE_LABEL) as ModerationSource[]).map((s) => (
+                {sources.map((s) => (
                   <option key={s} value={s}>
                     {SOURCE_LABEL[s]}
                   </option>
@@ -280,6 +293,15 @@ export function ModerationItemPage() {
           ) : null}
         </div>
       </div>
+
+      {SOURCE_HELP[m.source] && m.status === 'pending' ? (
+        <p
+          role="status"
+          className="rounded-md bg-warning-bg p-3 text-sm text-warning"
+          data-testid="moderation-academic">
+          {SOURCE_HELP[m.source]}
+        </p>
+      ) : null}
 
       {p.prohibitedCategory ? (
         <p

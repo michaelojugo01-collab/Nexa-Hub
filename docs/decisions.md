@@ -2,6 +2,27 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7 step 7: student checks, campuses and campus words (admin)
+
+- **Student checks** (`/students`, permission `students.review`: support and super-admin): IDs
+  waiting for a person first. Opening an ID image takes a reason, is audited, and uses a 5-minute
+  link in a new tab. Rejecting takes a note the student reads **and** a separate audit reason.
+  School emails are masked.
+- **Campuses** (`/campuses`, `campuses.view` / `campuses.manage`: super-admin): add and edit
+  campuses, confirm or remove email domains, approve or turn down sellers' pickup points. A new
+  domain always starts as not confirmed. **All the listed domains are still unconfirmed** and need
+  checking with each school before launch.
+- **Lists → Campus words:** apart from the general screening words, each with Hold or Block. The
+  starting list is a placeholder (R7-4), marked "Needs owner approval".
+- **Moderation:** campus-word items explain themselves. Approving a refused listing publishes it.
+- **Flag off:** both sections, the Campus words tab, the campus moderation sources and the campus
+  words in `GET /admin/v1/lists/keywords` are gone; only the flag itself is listed.
+- **Older ledger bug fixed (money review):** the mock read the clock twice when posting an
+  adjustment or a refund. If a millisecond passed in between, the ledger got an extra
+  pending → available posting. Amounts were never wrong. Now one reading, with a test.
+- **Owner's question:** no notification is sent when a student ID is decided (the app shows it on
+  the next visit). Add one to the catalogue?
+
 ## 2026-12-22 — R7 step 6: campus delivery, checkout, under-18 payouts, onboarding (app)
 
 - **Seller setup** (item delivery step): verified students also get "Campus pickup point" and

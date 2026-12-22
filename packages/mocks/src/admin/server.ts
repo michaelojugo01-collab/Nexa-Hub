@@ -370,7 +370,7 @@ export class MockAdminServer {
       role: a.role,
       // R7: the student sections show only while the student marketplace is on.
       sections: ROLE_SECTIONS[a.role].filter(
-        (s) => (s !== 'students' && s !== 'campuses') || this.flagOn('studentMarketplace'),
+        (s) => (s !== 'students' && s !== 'campuses') || this.campus.on(),
       ),
       permissions: [...ROLE_PERMISSIONS[a.role]],
       idleTimeoutSec: ADMIN_IDLE_TIMEOUT_SEC,

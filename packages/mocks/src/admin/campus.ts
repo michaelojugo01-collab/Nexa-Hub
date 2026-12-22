@@ -49,8 +49,18 @@ export class AdminCampusPart {
     this.campus = campus;
   }
 
+  /** Whether the student marketplace is on (sections, campus words). */
+  on() {
+    return this.campus?.on() ?? false;
+  }
+
+  /** A pretend student seller's name (they have no account in the auth mock). */
+  studentName(userId: string) {
+    return this.campus?.studentName(userId) ?? null;
+  }
+
   private async ready(): Promise<MockCampusServer | MockResult<never>> {
-    if (!this.campus || !this.campus.on()) {
+    if (!this.campus || !this.on()) {
       return err(
         404,
         'STUDENT_MARKETPLACE_UNAVAILABLE',
@@ -348,6 +358,7 @@ export class AdminCampusPart {
           hours,
           status,
           suggestedBy: existing?.suggestedBy ?? null,
+          suggestedByUserId: existing?.suggestedByUserId,
           note: existing?.note ?? null,
         });
       }
