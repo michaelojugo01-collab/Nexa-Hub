@@ -46,6 +46,10 @@ export const layout = {
   chatCardWidth: 224,
   /** A post card in Home's sideways rail: w-post-card */
   postCardWidth: 288,
+  /** Tallest a scrolling list in a sheet gets: max-h-sheet-list */
+  sheetListMaxHeight: 384,
+  /** The same with a search box and the keyboard above and below it: max-h-sheet-search */
+  sheetSearchMaxHeight: 320,
 } as const;
 
 /** Buttons and chips are pills; cards lg; sheets xl at the top corners. */

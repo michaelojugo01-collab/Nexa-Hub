@@ -204,7 +204,7 @@ export function MetricDetailScreen() {
               ) : null}
             </>
           ) : summary.isPending ? (
-            <Skeleton className="h-9 w-40" />
+            <Skeleton className="h-10 w-40" />
           ) : summary.data?.errors[0] ? (
             <Text className="text-sm text-error">{summary.data.errors[0].message}</Text>
           ) : null}

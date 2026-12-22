@@ -39,6 +39,7 @@ export const contrastPairs: { fg: Role; bg: Role; min: 3 | 4.5; use: string }[] 
   ]),
   { fg: 'accent', bg: 'bg', min: 3, use: 'chrome indicator, icon, focus ring' },
   { fg: 'accent', bg: 'surface', min: 3, use: 'chrome indicator, icon, focus ring' },
+  { fg: 'switchKnob', bg: 'borderStrong', min: 3, use: 'switch that is off' },
   { fg: 'borderStrong', bg: 'bg', min: 3, use: 'input outline, secondary button' },
   { fg: 'borderStrong', bg: 'surface', min: 3, use: 'input outline, secondary button' },
 ];

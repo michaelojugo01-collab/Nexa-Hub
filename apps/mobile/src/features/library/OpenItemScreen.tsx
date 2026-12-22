@@ -33,7 +33,7 @@ export function OpenItemScreen() {
         <ItemHeader title="Library" testID="open-item-header" />
         {item.isPending ? (
           <View className="gap-3 px-5 py-4" testID="open-item-loading">
-            <Skeleton className="h-64 w-full" />
+            <Skeleton className="aspect-4/3 w-full" />
             <Skeleton className="h-6 w-1/2" />
           </View>
         ) : item.isError ? (

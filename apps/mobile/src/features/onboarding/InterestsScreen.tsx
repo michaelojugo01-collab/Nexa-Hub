@@ -48,7 +48,7 @@ export function InterestsScreen() {
     body = (
       <View className="flex-row flex-wrap gap-2" testID="interests-loading">
         {Array.from({ length: 8 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-28 rounded-full" />
+          <Skeleton key={i} className="h-10 w-32 rounded-full" />
         ))}
       </View>
     );

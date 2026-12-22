@@ -222,7 +222,8 @@ Tokens\*
 - No raw colours (`#…`, `rgb(…)`), no raw sizes in style objects, no arbitrary classes
   (`text-[10px]`, `max-w-[80%]`). Use token classes, `useTheme().colors`, or `spacing` /
   `radius` / `layout` / `typeScale` from `@nexa/ui`. Missing a shape? Add a token to the
-  preset (`aspect-4/3`, `max-w-4/5`, `w-rail`, `w-chat-card`, `w-post-card`). Spacing classes stop at 40 (160 px): `w-56` does nothing. Pixel sizes that are data (image export, Open Graph)
+  preset (`aspect-4/3`, `max-w-4/5`, `w-rail`, `w-chat-card`, `w-post-card`, `max-h-sheet-list`). Spacing classes stop at 40 (160 px): `w-56` does nothing
+  (a test refuses it). Switches only through `Toggle`. Pixel sizes that are data (image export, Open Graph)
   get a one-line `eslint-disable` with the reason.
 
 Layout

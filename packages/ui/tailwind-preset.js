@@ -60,6 +60,11 @@ module.exports = {
         'chat-card': `${layout.chatCardWidth}px`,
         'post-card': `${layout.postCardWidth}px`,
       },
+      // Long lists in a sheet scroll instead of growing past the screen.
+      maxHeight: {
+        'sheet-list': `${layout.sheetListMaxHeight}px`,
+        'sheet-search': `${layout.sheetSearchMaxHeight}px`,
+      },
       // Chat bubbles and notes: at most 4/5 of the row.
       maxWidth: { '1/2': '50%', '4/5': '80%' },
     },

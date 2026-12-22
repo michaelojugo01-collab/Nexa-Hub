@@ -61,7 +61,7 @@ export function BecomeSellerSheet({ visible, onClose, onBecameSeller }: Props) {
             onPress={() => setReading(null)}
             testID="become-seller-reader-back"
           />
-          <ScrollView className="max-h-96">
+          <ScrollView className="max-h-sheet-list">
             <LegalDocumentView id={reading} testID="become-seller-reader" />
           </ScrollView>
         </View>

@@ -60,7 +60,7 @@ function StatusBody({ id, report }: { id: string; report?: (imp: Import) => Reac
   if (imp.isPending) {
     body = (
       <View className="gap-3" testID="import-status-loading">
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
         <Skeleton className="h-16 w-full rounded-lg" />
       </View>
     );

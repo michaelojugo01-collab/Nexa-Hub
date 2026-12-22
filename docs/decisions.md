@@ -2,6 +2,17 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — Design clean-up: missing sizes and dark mode switches
+
+Owner's go-ahead. Tailwind silently drops a size class with no token, and 28 places used one.
+Placeholders and icon circles moved to the nearest step of the scale (or `aspect-4/3`); no
+steps were added. The four lists in sheets (legal text, states and LGAs, product ideas, delivery
+areas) had no height limit at all: new tokens `max-h-sheet-list` (384) and `max-h-sheet-search`
+(320). Switches: new colour `switchKnob`, light in both themes, for a switch that is off (it was
+near-black on dark); "Your data choices" now uses the shared `Toggle`. Tests in
+`design-rules.test.ts` refuse any size class without a token and any switch that isn't `Toggle`;
+the contrast test covers the knob. Screenshots: `docs/screenshots/design-cleanup/`.
+
 ## 2026-12-22 — OPEN: paid ("Sponsored") placement
 
 Not built and not decided. R10 only has **Featured** items, picked by the Nexa team for free.
@@ -45,9 +56,7 @@ count). Rating is a neutral 0.5 for everyone until reviews exist (R11).
 
 **Card widths (owner's go-ahead, 2026-12-22):** the chat photo, product and order cards and the
 post cards on Home used width classes that don't exist (`w-56`, `w-72`). They now use the tokens
-`w-chat-card` (224) and `w-post-card` (288). A test in `design-rules.test.ts` stops new size
-classes without a token; the 28 older ones it found (mostly loading placeholders, and four
-sheets whose `max-h` does nothing) are listed there and not changed.
+`w-chat-card` (224) and `w-post-card` (288).
 
 **Feed unavailable:** the server's note says "Here's what's trending", so the app now shows its
 trending list under the note (it showed nothing before).

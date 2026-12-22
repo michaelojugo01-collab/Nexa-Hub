@@ -46,7 +46,7 @@ export function DataExportScreen() {
 
   let body;
   if (status.isPending) {
-    body = <Skeleton className="h-28 w-full rounded-lg" testID="export-loading" />;
+    body = <Skeleton className="h-32 w-full rounded-lg" testID="export-loading" />;
   } else if (status.isError) {
     body = (
       <ErrorState
