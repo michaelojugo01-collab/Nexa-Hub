@@ -83,7 +83,8 @@ export const queryKeys = {
   ownProduct: (id: string) => ['me', 'products', 'one', id] as const,
   slugAvailability: (slug: string) => ['slugs', slug] as const,
   products: (query: Omit<ListProductsQuery, 'cursor'> = {}) => ['products', query] as const,
-  storeProducts: (slug: string) => ['products', { storeSlug: slug }, 'infinite'] as const,
+  storeProducts: (slug: string, kind?: 'service') =>
+    ['products', { storeSlug: slug, ...(kind ? { kind } : {}) }, 'infinite'] as const,
   /** Prefix for every library list (all tabs and searches). */
   library: ['library'] as const,
   libraryList: (tab: string, q: string) => ['library', 'list', tab, q] as const,
@@ -180,6 +181,11 @@ export const queryKeys = {
   physicalSalesAll: ['physical-sales'] as const,
   physicalSales: (tab: string) => ['physical-sales', 'list', tab] as const,
   physicalSale: (id: string) => ['physical-sales', 'one', id] as const,
+  /** R9 services. Prefix ['service-sales'] refreshes the seller's inbox and order screens. */
+  serviceCategories: ['service-categories'] as const,
+  serviceSalesAll: ['service-sales'] as const,
+  serviceSales: (tab: string) => ['service-sales', 'list', tab] as const,
+  serviceSale: (id: string) => ['service-sales', 'one', id] as const,
   /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
   bundles: ['bundles'] as const,
   storeBundles: (slug: string) => ['bundles', 'store', slug] as const,

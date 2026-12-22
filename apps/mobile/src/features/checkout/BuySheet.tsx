@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   CheckoutErrorCode,
   isApiError,
@@ -6,6 +7,7 @@ import {
   type OrderCreate,
   type PaymentMethod,
   type ProductPricing,
+  type ServiceCheckoutRequest,
 } from '@nexa/api-contract';
 import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
@@ -20,6 +22,7 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { useOnline } from '@/lib/use-online';
 import { useFeatureFlag } from '@/lib/flags';
+import { useTheme } from '@/theme/ThemeProvider';
 
 import { AmountPicker, type AmountChoice } from './AmountPicker';
 import { MethodChoice } from './MethodChoice';
@@ -64,7 +67,10 @@ export function resetBuyAttempts() {
 }
 
 /** What to ask the server for: the order body and the attempt slot (one key per slot). */
-export type OrderRequest = { body: OrderCreate; slot: string };
+export type OrderRequest =
+  | { body: OrderCreate; slot: string }
+  /** R9: one package of a service (POST /v1/checkout/service). */
+  | { service: ServiceCheckoutRequest; slot: string };
 
 /**
  * The buy sheet. Tap 1 (Buy) opened it and creates the order: the price shown is the server's
@@ -219,11 +225,15 @@ export function CheckoutPanel({
   testID: string;
 }) {
   const online = useOnline();
+  const { colors } = useTheme();
   const [method, setMethod] = useState<PaymentMethod>('card');
   const payKey = useRef<string | null>(null);
 
   const create = useMutation({
-    mutationFn: (r: OrderRequest) => api.createOrder(r.body, attemptKey(r.slot)),
+    mutationFn: (r: OrderRequest) =>
+      'service' in r
+        ? api.createServiceOrder(r.service, attemptKey(r.slot))
+        : api.createOrder(r.body, attemptKey(r.slot)),
   });
   const pay = useMutation({
     mutationFn: (order: Order) => {
@@ -319,6 +329,19 @@ export function CheckoutPanel({
           testID={`${testID}-change-amount`}
         />
       ) : null}
+      {order.service ? (
+        <View
+          className="flex-row gap-3 rounded-lg bg-surface-muted p-4"
+          testID={`${testID}-protection`}>
+          <Ionicons
+            name="shield-checkmark-outline"
+            size={20}
+            color={colors.text}
+            accessible={false}
+          />
+          <Text className="flex-1 text-body-sm text-text">{order.service.buyerProtection}</Text>
+        </View>
+      ) : null}
       <MethodChoice value={method} onChange={setMethod} testID={testID} />
       <Button
         label={`Pay ${formatKobo(order.price.amountKobo)}`}
@@ -329,7 +352,7 @@ export function CheckoutPanel({
         testID={`${testID}-pay`}
       />
       <Text className="text-center text-xs text-text-muted">
-        {order.type === 'tip'
+        {order.type === 'tip' || order.type === 'service'
           ? 'You’ll pay securely on our payment partner’s page.'
           : 'You’ll pay securely on our payment partner’s page. You get it as soon as the payment is confirmed.'}
       </Text>
@@ -355,7 +378,8 @@ function BuyError({
   const code = isApiError(error) ? error.code : null;
   const message = errorMessage(error);
   if (
-    code === CheckoutErrorCode.PRICE_CHANGED &&
+    // R9: a package whose price moved says so with PACKAGE_UNAVAILABLE and the new price.
+    (code === CheckoutErrorCode.PRICE_CHANGED || code === 'PACKAGE_UNAVAILABLE') &&
     isApiError(error) &&
     error.details?.currentPrice
   ) {
@@ -412,6 +436,9 @@ function BuyError({
     CANNOT_TIP_SELF: { title: 'This is your store', retry: false },
     ALREADY_OWN_ALL: { title: 'You already own everything in it', retry: false },
     [CheckoutErrorCode.PRODUCT_UNAVAILABLE]: { title: 'No longer on sale', retry: false },
+    PACKAGE_UNAVAILABLE: { title: 'That package is gone', retry: false },
+    CANNOT_BUY_OWN_SERVICE: { title: 'This is your service', retry: false },
+    SERVICES_DISABLED: { title: 'Services aren’t available yet', retry: false },
     [CheckoutErrorCode.OWN_PRODUCT]: { title: 'This is your product', retry: false },
     [CheckoutErrorCode.CHECKOUT_DISABLED]: { title: 'Payments are paused', retry: true },
     [CheckoutErrorCode.RATE_LIMITED]: { title: 'Too many tries', retry: true },

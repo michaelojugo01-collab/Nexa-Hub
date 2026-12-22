@@ -1,4 +1,4 @@
-import { PHYSICAL_PHOTOS_MAX, type OwnProduct, type ProductPhoto } from '@nexa/api-contract';
+import { PHYSICAL_PHOTOS_MAX, type OwnProduct } from '@nexa/api-contract';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState } from 'react';
@@ -27,21 +27,22 @@ import { useArrangePhotos } from './use-physical';
 const ACTIVE = new Set(['uploading', 'retrying', 'paused', 'failed', 'completing']);
 
 /** Photo uploads still on their way for this product (done ones appear in the product). */
-function usePhotoJobs(productId: string): UploadJob[] {
+function usePhotoJobs(productId: string, kind: 'photo' | 'cover'): UploadJob[] {
   const jobs = useUploadJobs((s) => s.jobs);
   return useMemo(
     () =>
       Object.values(jobs)
-        .filter((j) => j.productId === productId && j.kind === 'photo' && ACTIVE.has(j.status))
+        .filter((j) => j.productId === productId && j.kind === kind && ACTIVE.has(j.status))
         .sort((a, b) => a.createdAt - b.createdAt),
-    [jobs, productId],
+    [jobs, productId, kind],
   );
 }
 
-/**
- * R4-8: up to 5 photos, the first is the cover. No drag-to-reorder library (owner's rule):
- * arrows move a photo, "Make cover" sends it to the front. The server keeps the order.
- */
+/** One picture in the list: its id for the server and an address to show it. */
+export type ManagedPhoto = { id: string; uri: string | null };
+type PhotoWords = Pick<typeof copy.photos, 'title' | 'intro' | 'full' | 'cameraPrimer'>;
+
+/** R4-8: a physical item's photos (the server keeps the order; the first is the cover). */
 export function PhotoGrid({
   product,
   testID = 'photo-grid',
@@ -50,15 +51,61 @@ export function PhotoGrid({
   testID?: string;
 }) {
   const photos = useMemo(
-    () => [...(product.physical?.photos ?? [])].sort((a, b) => a.position - b.position),
+    () =>
+      [...(product.physical?.photos ?? [])]
+        .sort((a, b) => a.position - b.position)
+        .map((p) => ({ id: p.id, uri: p.image?.small ?? null })),
     [product.physical?.photos],
   );
-  const jobs = usePhotoJobs(product.id);
   const arrange = useArrangePhotos(product.id);
+  return (
+    <PhotoManager
+      productId={product.id}
+      kind="photo"
+      photos={photos}
+      max={PHYSICAL_PHOTOS_MAX}
+      words={copy.photos}
+      busy={arrange.isPending}
+      onOrder={(order) =>
+        arrange.mutate(order, {
+          onError: (error) => toast.show(errorMessage(error), 'error'),
+        })
+      }
+      testID={testID}
+    />
+  );
+}
+
+/**
+ * Up to `max` photos, the first is the cover. No drag-to-reorder library (owner's rule):
+ * arrows move a photo, "Make cover" sends it to the front. Used by physical items (R4) and a
+ * service's gallery (R9); the parent sends the new order to the server.
+ */
+export function PhotoManager({
+  productId,
+  kind,
+  photos,
+  max,
+  words,
+  busy,
+  onOrder,
+  testID,
+}: {
+  productId: string;
+  kind: 'photo' | 'cover';
+  photos: ManagedPhoto[];
+  max: number;
+  words: PhotoWords;
+  busy: boolean;
+  /** The ids in their new order; a missing one was removed. */
+  onOrder: (order: string[]) => void;
+  testID: string;
+}) {
+  const jobs = usePhotoJobs(productId, kind);
   const { colors } = useTheme();
   const [primer, setPrimer] = useState<Exclude<PermissionStanding, 'granted'> | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const room = PHYSICAL_PHOTOS_MAX - photos.length - jobs.length;
+  const room = max - photos.length - jobs.length;
 
   useEffect(() => {
     void restoreUploads();
@@ -68,11 +115,11 @@ export function PhotoGrid({
   useEffect(
     () =>
       uploader.subscribe((job) => {
-        if (job.productId === product.id && job.kind === 'photo' && job.status === 'done') {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.ownProduct(product.id) });
+        if (job.productId === productId && job.kind === kind && job.status === 'done') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.ownProduct(productId) });
         }
       }),
-    [product.id],
+    [productId, kind],
   );
 
   async function startAll(pick: PhotoPick) {
@@ -80,7 +127,7 @@ export function PhotoGrid({
     setNotice(pick.skippedTooBig > 0 ? copy.photos.tooBig : null);
     for (const photo of pick.photos.slice(0, Math.max(room, 0))) {
       try {
-        await uploadPhoto(product.id, photo);
+        await uploadPhoto(productId, photo, kind);
       } catch (error) {
         toast.show(errorMessage(error, copy.photos.failed), 'error');
       }
@@ -108,18 +155,12 @@ export function PhotoGrid({
     else setPrimer(standing);
   }
 
-  function send(order: string[]) {
-    arrange.mutate(order, {
-      onError: (error) => toast.show(errorMessage(error), 'error'),
-    });
-  }
-
   function move(index: number, by: -1 | 1) {
     const ids = photos.map((p) => p.id);
     const target = index + by;
     if (target < 0 || target >= ids.length) return;
     [ids[index], ids[target]] = [ids[target]!, ids[index]!];
-    send(ids);
+    onOrder(ids);
   }
 
   return (
@@ -128,13 +169,13 @@ export function PhotoGrid({
         <Text
           className="font-display text-subheading uppercase text-text"
           accessibilityRole="header">
-          {copy.photos.title}
+          {words.title}
         </Text>
         <Text className="text-caption text-text-muted" testID={`${testID}-count`}>
-          {copy.photos.count(photos.length, PHYSICAL_PHOTOS_MAX)}
+          {copy.photos.count(photos.length, max)}
         </Text>
       </View>
-      <Text className="text-body-sm text-text-muted">{copy.photos.intro}</Text>
+      <Text className="text-body-sm text-text-muted">{words.intro}</Text>
       {notice ? <InlineNotice tone="error" message={notice} testID={`${testID}-notice`} /> : null}
 
       {photos.map((photo, i) => (
@@ -143,12 +184,12 @@ export function PhotoGrid({
           photo={photo}
           index={i}
           count={photos.length}
-          busy={arrange.isPending}
+          busy={busy}
           onMove={(by) => move(i, by)}
           onCover={() =>
-            send([photo.id, ...photos.filter((p) => p.id !== photo.id).map((p) => p.id)])
+            onOrder([photo.id, ...photos.filter((p) => p.id !== photo.id).map((p) => p.id)])
           }
-          onRemove={() => send(photos.filter((p) => p.id !== photo.id).map((p) => p.id))}
+          onRemove={() => onOrder(photos.filter((p) => p.id !== photo.id).map((p) => p.id))}
           testID={`${testID}-photo-${i}`}
         />
       ))}
@@ -181,13 +222,13 @@ export function PhotoGrid({
         </View>
       ) : (
         <Text className="text-caption text-text-muted" testID={`${testID}-full`}>
-          {copy.photos.full}
+          {words.full}
         </Text>
       )}
 
       <PermissionPrimer
         standing={primer}
-        words={copy.photos.cameraPrimer}
+        words={words.cameraPrimer}
         onContinue={() => void shoot()}
         onInstead={() => void onChoose()}
         onClose={() => setPrimer(null)}
@@ -207,7 +248,7 @@ function PhotoRow({
   onRemove,
   testID,
 }: {
-  photo: ProductPhoto;
+  photo: ManagedPhoto;
   index: number;
   count: number;
   busy: boolean;
@@ -222,9 +263,9 @@ function PhotoRow({
       className="flex-row items-center gap-3 rounded-lg border border-border p-2"
       testID={testID}>
       <View className="h-20 w-20 overflow-hidden rounded-md bg-surface-muted">
-        {photo.image ? (
+        {photo.uri ? (
           <Image
-            source={{ uri: photo.image.small }}
+            source={{ uri: photo.uri }}
             contentFit="cover"
             className="h-full w-full"
             accessible={false}

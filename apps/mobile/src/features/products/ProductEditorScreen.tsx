@@ -57,6 +57,11 @@ import {
   type DraftValues,
 } from './use-product-draft';
 import { useFeePreview } from './use-fee-preview';
+import {
+  SERVICE_STEPS,
+  ServiceEditor,
+  type ServiceStep,
+} from '@/features/services/ServiceEditorScreen';
 import { useOwnProduct } from './use-own-product';
 import { typeOf, useProductPricing, useProductTypes } from './use-product-types';
 import { useTagSuggestions } from './use-tags';
@@ -120,6 +125,16 @@ export function ProductEditorScreen() {
           testID="editor-error-state"
         />
       </Screen>
+    );
+  }
+  if (product.data.kind === 'service') {
+    return (
+      <ServiceEditor
+        key={product.data.id}
+        product={product.data}
+        initialStep={SERVICE_STEPS.includes(step as ServiceStep) ? (step as ServiceStep) : 'basics'}
+        inLaunch={launch === '1'}
+      />
     );
   }
   if (product.data.kind === 'physical') {

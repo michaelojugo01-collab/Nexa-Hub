@@ -9,6 +9,7 @@ import { ChatDevTools } from './ChatDevTools';
 import { ImportDevTools } from './ImportDevTools';
 import { MembershipDevTools } from './MembershipDevTools';
 import { PhysicalOrderDevTools } from './PhysicalOrderDevTools';
+import { ServiceDevTools } from './ServiceDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
@@ -36,7 +37,6 @@ import SmsRetriever from '../../../modules/sms-retriever';
 export function DevSettingsScreen() {
   const control = useMockControl();
   const user = useAuthStore((s) => s.user);
-  const services = useFeatureFlag('services');
   const physicalProducts = useFeatureFlag('physicalProducts');
   const timings = useTimingStore((s) => s.results);
   const [simulateId, setSimulateId] = useState('prd_006');
@@ -166,6 +166,7 @@ export function DevSettingsScreen() {
         {user ? <EarningsDevTools userId={user.id} /> : null}
         {user ? <MembershipDevTools userId={user.id} /> : null}
         <PhysicalOrderDevTools />
+        <ServiceDevTools />
         {user ? <DisputeDevTools /> : null}
         {user ? <LegalDevTools /> : null}
         {user ? <ChatDevTools userId={user.id} /> : null}
@@ -216,13 +217,6 @@ export function DevSettingsScreen() {
         <ImportDevTools />
 
         <Card flush className="px-4">
-          <Toggle
-            title="Flag: Services tab"
-            subtitle="Services tab on store pages and in the library (R9, off by default)"
-            value={services}
-            onChange={(v) => setFlag('services', v)}
-            testID="dev-flag-services"
-          />
           <Toggle
             title="Flag: Physical items"
             subtitle="Physical listings, sizes and colours, stock and delivery options (R4, off by default)"

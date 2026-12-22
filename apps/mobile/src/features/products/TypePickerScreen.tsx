@@ -1,7 +1,7 @@
 import type { ProductTypeDef } from '@nexa/api-contract';
 import { layout, spacing } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SectionList, View } from 'react-native';
 
@@ -17,7 +17,9 @@ import { useProductTypes } from './use-product-types';
 /** Create product, step 1 of 5: pick a type (grouped and searchable, all from the API). */
 export function TypePickerScreen() {
   const types = useProductTypes();
-  const [query, setQuery] = useState('');
+  // `?q=service` opens the list on one kind of thing (R9 "Offer a service").
+  const { q: preset } = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(preset ?? '');
   const create = useMutation({
     mutationFn: (type: ProductTypeDef) => api.createProduct({ typeCode: type.code }),
     onSuccess: (product) => {

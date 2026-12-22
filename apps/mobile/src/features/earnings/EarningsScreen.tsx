@@ -319,6 +319,19 @@ function Balances({ summary: s }: { summary: EarningsSummary }) {
           <Amount value={s.paidToDate} size="lg" testID="earnings-paid" />
         </Card>
       </View>
+      {/* R9: services the buyer hasn't approved yet (the server sends it only when there is some). */}
+      {s.inEscrow ? (
+        <Card className="gap-1" testID="earnings-escrow-card">
+          <View className="-my-3 -mr-3 flex-row items-center justify-between">
+            <Text className="font-display text-overline uppercase text-text-muted">
+              {copy.earnings.inEscrow}
+            </Text>
+            <InfoButton explainer="service_escrow" testID="earnings-escrow-info" />
+          </View>
+          <Amount value={s.inEscrow} size="lg" testID="earnings-escrow" />
+          <Text className="text-xs text-text-muted">{copy.earnings.inEscrowBody}</Text>
+        </Card>
+      ) : null}
     </View>
   );
 }

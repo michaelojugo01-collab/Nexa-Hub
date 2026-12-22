@@ -27,6 +27,9 @@ const PAID_STATUSES: Order['status'][] = [
   'delivered',
   'confirmed',
   'returned',
+  // R9: money held for a service, then released to the seller.
+  'paid_in_escrow',
+  'released',
 ];
 
 export function isPaid(order: Pick<Order, 'status'>) {
@@ -118,7 +121,7 @@ export function orderLine(
       storeName: order.item.store.name,
       storeSlug: order.item.store.slug,
       typeName: order.item.typeName,
-      productSlug: order.type === 'product' ? order.item.slug : null,
+      productSlug: order.type === 'product' || order.type === 'service' ? order.item.slug : null,
       productId: order.type === 'product' ? order.item.productId : null,
       contentMode: order.item.contentMode,
     };
@@ -157,13 +160,16 @@ export function orderLine(
 export function isReady(order: Pick<Order, 'type' | 'status' | 'entitlementId'>): boolean {
   if (order.type === 'product') return !!order.entitlementId;
   // R5: a physical order is never "fulfilled"; the server's paid status is the whole answer.
-  if (order.type === 'physical') return isPaid(order);
+  // R9: a service neither: it is held in escrow until the buyer approves.
+  if (order.type === 'physical' || order.type === 'service') return isPaid(order);
   return order.status === 'fulfilled' || order.status === 'completed';
 }
 
 /** Where "Open" goes after a purchase: the item, or the library for a bundle; none for a tip. */
 export function openPath(order: Pick<Order, 'type' | 'entitlementId'>): string | null {
-  if (order.type === 'tip' || order.type === 'subscription') return null;
+  if (order.type === 'tip' || order.type === 'subscription' || order.type === 'service') {
+    return null;
+  }
   if (order.type === 'bundle') return '/library';
   return order.entitlementId ? `/library/${order.entitlementId}` : null;
 }

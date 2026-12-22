@@ -25,7 +25,7 @@ export const modeWords: Record<ContentMode, { short: string; buyer: string; you:
   },
   // R9 (services): work done to the buyer's brief, held in escrow until approved.
   SERVICE: {
-    short: 'Service',
+    short: 'You do the work',
     buyer: 'You do the work and deliver it in the order.',
     you: 'The seller does the work and delivers it in your order.',
   },

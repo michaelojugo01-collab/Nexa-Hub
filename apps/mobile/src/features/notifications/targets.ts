@@ -22,6 +22,7 @@ const TYPES: NotificationTarget['type'][] = [
   'inventory',
   'product',
   'physical_sale',
+  'service_sale',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -76,6 +77,9 @@ export function hrefFor(target: unknown): Href {
     case 'physical_sale':
       // R5: a new physical order, the accept reminder, money released: the seller's order.
       return id ? (`/seller/orders/${id}` as Href) : ('/seller/orders' as Href);
+    case 'service_sale':
+      // R9: a new service order, the brief, changes, money released: the seller's order.
+      return id ? (`/seller/services/${id}` as Href) : ('/seller/services' as Href);
     default:
       return '/notifications';
   }

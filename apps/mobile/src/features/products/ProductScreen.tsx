@@ -19,6 +19,7 @@ import { StartChatButton } from '@/features/chat/StartChatButton';
 
 import { PhysicalBuyerView } from '@/features/physical/PhysicalBuyerView';
 import { CartButton } from '@/features/cart/CartButton';
+import { ServiceProductView } from '@/features/services/ServiceProductView';
 
 import { ProductBuyerView } from './ProductBuyerView';
 
@@ -69,6 +70,8 @@ export function ProductScreen() {
     params.buy === '1' &&
     signedIn &&
     !!query.data &&
+    // A service is ordered by package, from its own sheet (R9).
+    query.data.kind !== 'service' &&
     !!viewer &&
     !viewer.owned &&
     !viewer.isOwnProduct &&
@@ -146,6 +149,8 @@ export function ProductScreen() {
         signedIn={signedIn}
       />
     );
+  } else if (query.data.kind === 'service' && query.data.service) {
+    body = <ServiceProductView product={query.data} signedIn={signedIn} />;
   } else {
     const p = query.data;
     body = (

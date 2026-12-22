@@ -170,7 +170,12 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
   const [tab, setTab] = useState<Tab>(postsOn && tabParam === 'posts' ? 'posts' : 'products');
   const [sharing, setSharing] = useState(false);
   const follow = useFollowStore(store.slug);
-  const products = useStoreProducts(store.slug, tab === 'products');
+  const products = useStoreProducts(
+    store.slug,
+    tab === 'products' || (servicesEnabled && tab === 'services'),
+    // R9: the Services tab is the same list, only services.
+    tab === 'services' ? 'service' : undefined,
+  );
   const posts = useStorePosts(postsOn && tab === 'posts' ? store.slug : '');
   const owner = store.isOwner && !asBuyer;
   // Guidance: "Follow to see their new products on Home" from the second store opened.
@@ -215,7 +220,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
     { kind: 'header', key: 'header' },
     { kind: 'tabs', key: 'tabs' },
   ];
-  if (tab === 'products') {
+  if (tab === 'products' || tab === 'services') {
     const all = products.data?.pages.flatMap((p) => p.data) ?? [];
     if (products.isPending) items.push({ kind: 'state', key: 'loading', state: 'loading' });
     else if (products.isError && all.length === 0)
@@ -235,8 +240,6 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
       all.forEach((p, index) => items.push({ kind: 'post', key: p.id, post: p, index }));
       if (posts.isFetchingNextPage) items.push({ kind: 'more', key: 'more' });
     }
-  } else if (tab === 'services') {
-    items.push({ kind: 'state', key: 'services', state: 'empty' });
   } else {
     items.push({ kind: 'about', key: 'about' });
   }
@@ -256,7 +259,11 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
           if (tab === 'posts' && posts.hasNextPage && !posts.isFetchingNextPage) {
             void posts.fetchNextPage();
           }
-          if (tab === 'products' && products.hasNextPage && !products.isFetchingNextPage) {
+          if (
+            (tab === 'products' || tab === 'services') &&
+            products.hasNextPage &&
+            !products.isFetchingNextPage
+          ) {
             void products.fetchNextPage();
           }
         }}
@@ -460,10 +467,25 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                   icon="pricetag-outline"
                   title={tab === 'services' ? 'No services yet' : 'No products yet'}
                   description={
-                    owner ? 'Add your first product to start selling.' : 'Check back soon.'
+                    !owner
+                      ? 'Check back soon.'
+                      : tab === 'services'
+                        ? 'Offer your work in packages. You’re paid when the buyer approves it.'
+                        : 'Add your first product to start selling.'
                   }
-                  actionLabel={owner && tab === 'products' ? 'Add product' : undefined}
-                  onAction={owner ? () => router.push('/seller/products/new') : undefined}
+                  actionLabel={
+                    !owner ? undefined : tab === 'services' ? 'Offer a service' : 'Add product'
+                  }
+                  onAction={
+                    owner
+                      ? () =>
+                          router.push(
+                            tab === 'services'
+                              ? '/seller/products/new?q=service'
+                              : '/seller/products/new',
+                          )
+                      : undefined
+                  }
                   testID="store-products-empty"
                 />
               );
