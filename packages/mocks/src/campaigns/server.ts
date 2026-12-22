@@ -226,6 +226,8 @@ export type CampaignDb = {
   blocked: Record<string, { at: number }>;
   /** Clippers who left the Top clippers board. */
   hidden: string[];
+  /** The monthly limit for Nexa's own campaigns. */
+  nexaLimit: { kobo: number; version: number };
   seeded: boolean;
   seq: number;
 };
@@ -364,6 +366,7 @@ export class MockCampaignServer {
       brands: {},
       blocked: {},
       hidden: [],
+      nexaLimit: { kobo: RULES.nexaMonthlyKobo, version: 1 },
       seeded: false,
       seq: 1,
     };
@@ -2803,7 +2806,13 @@ export class MockCampaignServer {
         (c) => c.ownerKind === 'nexa' && c.fundedAt !== null && monthKey(c.fundedAt) === month,
       )
       .reduce((t, c) => t + c.budgetKobo - (c.refundBudgetKobo ?? 0), 0);
-    return Math.max(0, RULES.nexaMonthlyKobo - used);
+    return Math.max(0, this.db.nexaLimit.kobo - used);
+  }
+
+  /** Applies from now: campaigns already funded keep their money. */
+  async setNexaLimit(kobo: number) {
+    this.db.nexaLimit = { kobo, version: this.db.nexaLimit.version + 1 };
+    await this.persist();
   }
 
   /** One admin writes it; another approves it (`nexaReview`). Same key = same proposal. */

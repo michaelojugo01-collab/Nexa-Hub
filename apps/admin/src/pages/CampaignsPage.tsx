@@ -29,7 +29,7 @@ import { hasPermission } from '@/lib/sections';
 import { useUrlState } from '@/lib/url-state';
 import { useMe } from '@/lib/use-me';
 
-import { AccountCheckDialog, BrandDialog } from './CampaignDialogs';
+import { AccountCheckDialog, BrandDialog, CampaignLimitDialog } from './CampaignDialogs';
 import { NexaCampaignForm } from './NexaCampaignForm';
 
 /**
@@ -51,7 +51,7 @@ const TABS: { key: View; label: string; count?: keyof AdminCampaignQueues }[] = 
   { key: 'brands', label: 'Brands', count: 'brands' },
 ];
 
-function Escrow({ escrow: e }: { escrow: AdminCampaignEscrow }) {
+function Escrow({ escrow: e, onLimit }: { escrow: AdminCampaignEscrow; onLimit?: () => void }) {
   const item = (label: string, value: string, id: string) => (
     <div className="flex flex-col gap-1">
       <dt className="text-sm text-text-muted">{label}</dt>
@@ -69,6 +69,16 @@ function Escrow({ escrow: e }: { escrow: AdminCampaignEscrow }) {
         {item('Sent back to owners', money(e.refunded), 'refunded')}
         {item('Nexa’s own, left this month', money(e.marketingLeft), 'marketing')}
       </dl>
+      <div className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4">
+        <p className="text-sm text-text-muted" data-testid="escrow-limit">
+          Nexa’s own campaigns can use up to {money(e.marketingLimit)} a month.
+        </p>
+        {onLimit ? (
+          <Button variant="secondary" size="sm" onClick={onLimit} data-testid="campaign-limit-open">
+            Change limit
+          </Button>
+        ) : null}
+      </div>
     </Card>
   );
 }
@@ -367,6 +377,7 @@ export function CampaignsPage() {
   const url = useUrlState(FILTERS);
   const me = useMe().data;
   const [proposing, setProposing] = useState(false);
+  const [settingLimit, setSettingLimit] = useState(false);
   const view = TABS.find((t) => t.key === url.values.view)?.key ?? 'campaigns';
   // The same first page as the Campaigns tab: queue counts and the money held.
   const overview = useQuery({
@@ -387,7 +398,12 @@ export function CampaignsPage() {
           ) : null
         }
       />
-      {overview.data ? <Escrow escrow={overview.data.escrow} /> : null}
+      {overview.data ? (
+        <Escrow
+          escrow={overview.data.escrow}
+          onLimit={hasPermission(me, 'campaigns.limit') ? () => setSettingLimit(true) : undefined}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Campaigns">
         {TABS.map((t) => (
           <Button
@@ -419,6 +435,9 @@ export function CampaignsPage() {
       ) : (
         <Posts key={view} url={url} queue={view} />
       )}
+      {settingLimit && overview.data ? (
+        <CampaignLimitDialog escrow={overview.data.escrow} onClose={() => setSettingLimit(false)} />
+      ) : null}
       {canPropose && proposing ? (
         <Dialog open onOpenChange={(o) => !o && setProposing(false)}>
           <DialogContent

@@ -529,6 +529,42 @@ describe('Nexa’s side', () => {
     expect(audit).toMatchObject({ action: 'campaigns.post_check', reason: REASON });
   });
 
+  it('a super-admin adjusts the monthly limit: at once, audited, never by finance', async () => {
+    const t = setup();
+    const [ola, femi] = [await t.adminAs('ola'), await t.adminAs('femi')];
+    const { escrow } = await ola.listCampaigns();
+    expect(escrow.marketingLimit).toEqual(N(1_000_000));
+    const used = escrow.marketingLimit.amountKobo - escrow.marketingLeft.amountKobo;
+    const body = {
+      limitKobo: 250_000_000,
+      reason: REASON,
+      expectedVersion: escrow.marketingLimitVersion,
+    };
+    await expect(femi.updateCampaignLimit(body)).rejects.toEqual(code('FORBIDDEN_ROLE'));
+    for (const limitKobo of [-100, 150, NaN, 10_000_000_100])
+      await expect(ola.updateCampaignLimit({ ...body, limitKobo })).rejects.toEqual(
+        code('VALIDATION_ERROR'),
+      );
+    const raised = await ola.updateCampaignLimit(body);
+    expect(raised.marketingLimit).toEqual(N(2_500_000));
+    expect(raised.marketingLeft.amountKobo).toBe(250_000_000 - used);
+    // Two people at once: the second one has to look again.
+    await expect(ola.updateCampaignLimit({ ...body, limitKobo: 0 })).rejects.toEqual(
+      code('STALE_VERSION'),
+    );
+    const none = await ola.updateCampaignLimit({
+      ...body,
+      limitKobo: 0,
+      expectedVersion: raised.marketingLimitVersion,
+    });
+    // Below what was used: nothing left, never negative, and money already set aside stays.
+    expect(none.marketingLeft).toEqual(N(0));
+    expect(none.held).toEqual(escrow.held);
+    expect((await ola.listAuditLog({ limit: 10 })).data).toContainEqual(
+      expect.objectContaining({ action: 'campaigns.limit', reason: REASON }),
+    );
+  });
+
   it('a Nexa campaign needs two people and stays inside the marketing budget', async () => {
     const t = setup();
     const [femi, ola] = [await t.adminAs('femi'), await t.adminAs('ola')];

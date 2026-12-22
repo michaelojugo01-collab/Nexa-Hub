@@ -63,6 +63,7 @@ export type AdminCampaignPage = S['AdminCampaignPage'];
 export type AdminCampaignAction = S['AdminCampaignAction'];
 export type AdminCampaignCreate = S['AdminCampaignCreate'];
 export type AdminCampaignEscrow = S['AdminCampaignEscrow'];
+export type AdminCampaignLimitUpdate = S['AdminCampaignLimitUpdate'];
 export type AdminCampaignQueues = S['AdminCampaignQueues'];
 export type AdminSocialAccount = S['AdminSocialAccount'];
 export type AdminSocialAccountPage = S['AdminSocialAccountPage'];
@@ -534,6 +535,8 @@ export function createAdminClient(options: AdminClientOptions) {
     getCampaign: (id: string) => request<AdminCampaign>('GET', `/admin/v1/campaigns/${enc(id)}`),
     proposeCampaign: (body: AdminCampaignCreate) =>
       request<AdminCampaign>('POST', '/admin/v1/campaigns', { body }),
+    updateCampaignLimit: (body: AdminCampaignLimitUpdate) =>
+      request<AdminCampaignEscrow>('PUT', '/admin/v1/campaign-limit', { body }),
     actOnCampaign: (
       id: string,
       action: 'approve' | 'changes' | 'reject' | 'pause' | 'resume' | 'end',

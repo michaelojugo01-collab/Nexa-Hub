@@ -36,6 +36,21 @@ describe('campaigns (R14)', () => {
     expect(screen.queryByTestId('campaign-post-block')).toBeNull();
   });
 
+  it('only a super-admin changes the monthly limit for Nexa’s own campaigns', async () => {
+    const backend = campaignsOn();
+    const first = await renderPanel('/campaigns', { as: 'finance', backend });
+    expect(await screen.findByTestId('escrow-limit')).toHaveTextContent('₦1,000,000');
+    expect(screen.queryByTestId('campaign-limit-open')).toBeNull();
+    first.unmount();
+    const { user } = await renderPanel('/campaigns', { as: 'super_admin', backend });
+    await user.click(await screen.findByTestId('campaign-limit-open'));
+    await confirm(user, 'campaign-limit');
+    expect(await screen.findByTestId('campaign-limit-error')).toHaveTextContent(/whole naira/);
+    await user.type(screen.getByTestId('campaign-limit-amount'), '2,500,000');
+    await user.click(screen.getByTestId('campaign-limit-confirm'));
+    await waitFor(() => expect(screen.getByTestId('escrow-limit')).toHaveTextContent('₦2,500,000'));
+  });
+
   it('review: changes need words for the owner, and are audited', async () => {
     const backend = campaignsOn();
     await signInAs('moderator');

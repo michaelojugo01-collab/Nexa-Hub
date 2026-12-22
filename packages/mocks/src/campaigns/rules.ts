@@ -31,8 +31,10 @@ export const CAMPAIGN_RULES = {
   insightsHours: 72,
   disputeDays: 3,
   maximumImageBytes: 10 * 1024 * 1024,
-  /** Nexa's own campaigns, from the marketing budget, per Lagos month. */
+  /** Nexa's own campaigns, from the marketing budget, per Lagos month: where it starts. A
+   * super-admin changes it in the admin panel, up to the highest limit (a guard against typos). */
   nexaMonthlyKobo: 100_000_000,
+  nexaMonthlyMaximumKobo: 10_000_000_000,
   /** D5 */
   approvalHours: 48,
   reminderHours: 36,

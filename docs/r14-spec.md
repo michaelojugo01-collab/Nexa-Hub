@@ -7,7 +7,7 @@ content campaigns out on purpose ("What is deliberately left out"). The owner ad
 
 |               |                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------- |
-| **R14**       | Release: not scheduled · Built dark · Two parts, the owner reviews after each           |
+| **R14**       | Release: not scheduled · Built dark · Two parts, merged 2026-12-22, money review owed   |
 | **Covers**    | Clipping (per 1,000 views), UGC (per 1,000 views), UGC (fixed fee per video)            |
 | **Flags**     | `campaigns` (main), `brandAccounts`, `campaignApiVerification` (both need the main one) |
 | **Builds on** | F6, F7, F8, F9, F12, F13, R6, R12; Part B also R7 (under 18) and R8 (linked accounts)   |
@@ -163,7 +163,7 @@ impersonating a person or brand. The server's word check only catches the obviou
 
 - **Don't switch on Part A alone:** it can take an owner's money but not pay clippers or refund.
 - **For the lawyer:** #ad and paid-partnership rules on each platform, and whether each allows pay per
-  view; whether ARCON must approve these ads first; under-18s and the terms and licence; holding
+  view; whether ARCON must approve these ads first; holding
   campaign money (Part 9 #1); proof that owners have the rights to their clips.
 - Card chargebacks after clippers were paid (D8 is only a limit).
 - Manual checks need a person for every account and every locked post. Keep early campaigns few.

@@ -15245,6 +15245,45 @@ paths:
                 INVALID_STATE:
                   value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
 
+  /admin/v1/campaign-limit:
+    put:
+      tags: [Admin]
+      operationId: adminUpdateCampaignLimit
+      security:
+      - adminBearer: []
+      summary: Set the monthly limit for Nexa’s own campaigns (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.limit` (super-admin). Applies from now; campaigns already paid for keep running. Audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminCampaignLimitUpdate'}
+      responses:
+        '200':
+          description: The money held for campaigns, with the new limit
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaignEscrow'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Enter the limit in whole naira.'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '409':
+          description: STALE_VERSION
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'Someone changed this since you opened it.'}
+
   /admin/v1/campaign-brands:
     get:
       tags: [Admin]
@@ -22381,6 +22420,7 @@ components:
         - campaigns.money
         - campaigns.propose
         - campaigns.fund
+        - campaigns.limit
 
     AdminActor:
       type: object
@@ -24479,7 +24519,7 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user, campaign, campaign_post, social_account, brand, tip_message, import, subscription, order, earner, challenge, reward_claim, reward_stock, airdrop,
+         featured_slot, admin_user, campaign, campaign_limit, campaign_post, social_account, brand, tip_message, import, subscription, order, earner, challenge, reward_claim, reward_stock, airdrop,
          review, review_alert, badge, badge_criteria,
          referral_review, ambassador, ambassador_month, collection, feed_weights,
          leaderboard_exclusion, student_verification, campus]
@@ -33827,14 +33867,16 @@ components:
 
     AdminCampaignEscrow:
       type: object
-      description: 'held = the ledger’s campaign escrow; kept = reserved for approved posts; marketingLeft = what the marketing budget may still spend on campaigns this month.'
-      required: [held, kept, spent, refunded, marketingLeft]
+      description: 'held = the ledger’s campaign escrow; kept = reserved for approved posts; marketingLeft = what the marketing budget may still spend on campaigns this month, out of marketingLimit.'
+      required: [held, kept, spent, refunded, marketingLeft, marketingLimit, marketingLimitVersion]
       properties:
         held: {$ref: '#/components/schemas/Money'}
         kept: {$ref: '#/components/schemas/Money'}
         spent: {$ref: '#/components/schemas/Money'}
         refunded: {$ref: '#/components/schemas/Money'}
         marketingLeft: {$ref: '#/components/schemas/Money'}
+        marketingLimit: {$ref: '#/components/schemas/Money'}
+        marketingLimitVersion: {type: integer}
 
     AdminCampaign:
       type: object
@@ -33895,6 +33937,14 @@ components:
         nextCursor: {type: [string, 'null']}
         queues: {$ref: '#/components/schemas/AdminCampaignQueues'}
         escrow: {$ref: '#/components/schemas/AdminCampaignEscrow'}
+
+    AdminCampaignLimitUpdate:
+      type: object
+      required: [limitKobo, reason, expectedVersion]
+      properties:
+        limitKobo: {type: integer, description: 'Whole naira, in kobo. 0 stops new Nexa campaigns.'}
+        reason: {type: string}
+        expectedVersion: {type: integer}
 
     AdminCampaignAction:
       type: object

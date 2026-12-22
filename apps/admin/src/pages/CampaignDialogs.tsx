@@ -1,4 +1,4 @@
-import type { AdminBrand, AdminSocialAccount } from '@nexa/api-contract';
+import type { AdminBrand, AdminCampaignEscrow, AdminSocialAccount } from '@nexa/api-contract';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -8,13 +8,56 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { adminApi } from '@/lib/api';
-import { refreshCampaigns } from '@/lib/campaign-labels';
+import { money, refreshCampaigns } from '@/lib/campaign-labels';
+import { nairaTextToKobo } from '@/lib/naira';
 
 /** Digits only → a whole number, or null when the box is empty. The server checks it. */
 export const wholeNumber = (text: string) => {
   const digits = text.replace(/[,\s]/g, '');
   return /^\d+$/.test(digits) ? Number(digits) : null;
 };
+
+/** What Nexa's own campaigns may use each month (super-admin). The server checks the amount. */
+export function CampaignLimitDialog({
+  escrow: e,
+  onClose,
+}: {
+  escrow: AdminCampaignEscrow;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [limit, setLimit] = useState('');
+  return (
+    <ReasonDialog
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title="Monthly limit for Nexa’s campaigns"
+      description={`It is ${money(e.marketingLimit)} now. The new limit starts today. Campaigns already running keep their money.`}
+      confirmLabel="Save limit"
+      testId="campaign-limit"
+      onConfirm={async (reason) => {
+        await adminApi.updateCampaignLimit({
+          // Not an amount: the server says so in the dialog.
+          limitKobo: nairaTextToKobo(limit) ?? NaN,
+          reason,
+          expectedVersion: e.marketingLimitVersion,
+        });
+        refreshCampaigns(queryClient);
+      }}
+      onStale={() => refreshCampaigns(queryClient)}>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="campaign-limit-amount">New limit a month (₦)</Label>
+        <Input
+          id="campaign-limit-amount"
+          inputMode="numeric"
+          value={limit}
+          onChange={(ev) => setLimit(ev.target.value)}
+          data-testid="campaign-limit-amount"
+        />
+      </div>
+    </ReasonDialog>
+  );
+}
 
 /** Is the code in the bio? Yes also records the followers shown on the profile. */
 export function AccountCheckDialog({

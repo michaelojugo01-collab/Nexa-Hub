@@ -45,8 +45,9 @@ topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
 - **R7's rules, added once R7 was merged (2026-12-22; money review).** Under-18s **can join, post and earn**;
   R7's payout block keeps the money until an adult's details are there or they turn 18. That is the brief
   ("payouts follow R7"), not a ban on joining. They read it before joining (`payNote`), and Earnings says
-  "Campaign pay", never "keep selling". **For the lawyer and the owner:** may an under-18 accept the Campaign
-  terms and the content licence at all? If not, stop them in `joinBlock` (one line).
+  "Campaign pay", never "keep selling". **The owner decided
+  (2026-12-22): under-18s can accept the Campaign terms and the content licence.** The lawyer still reads the
+  texts (DRAFT).
 - **Campus eligibility (D14):** while `studentMarketplace` is on, an owner can limit a campaign to verified
   students of up to 5 campuses, and creators can filter by their campus. If R7 is switched off later, the
   limit stays: a student campaign never opens to everyone by itself.
@@ -57,7 +58,9 @@ topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
   that the money is the clipper's: use a two-person ledger adjustment.
 - **Ending** stops new posts only. The refund goes out once every post is final; with no posts, at once. It
   is the unused budget plus its share of the fee, to the original payment method.
-- **Nexa's own campaigns** come from the marketing budget, at most ₦1,000,000 a month (not final). One admin
+- **Nexa's own campaigns** come from the marketing budget, ₦1,000,000 a month to start (agreed by the owner,
+  2026-12-22, who wants it adjustable: a super-admin changes it in Campaigns, `campaigns.limit`, with a reason,
+  audited, at once; ₦0 stops new ones; at most ₦100,000,000 as a guard against typos). One admin
   proposes, a different one approves; no fee; what is left returns to the budget.
 - **Brands (D15)** can apply without a CAC number, then verify the contact's identity. Nexa can't approve a
   brand until one of the two is there. A brand may draft campaigns while waiting, not send them.

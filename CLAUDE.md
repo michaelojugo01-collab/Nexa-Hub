@@ -116,7 +116,7 @@ behind `campaigns` (`brandAccounts` and `campaignApiVerification` reserved for P
 review (played by Dev settings), budget paid up front through F6 into `campaign_escrow`, discovery, social
 accounts, posts, owner review queue. `docs/decisions.md` 2026-12-22 (R14); server in
 `packages/mocks/src/campaigns/`, app in `features/campaigns/`. **Never switch Part A on alone**: it takes
-money but can't pay out or refund. Not merged; **awaiting the owner's review** (money review included).
+money but can't pay out or refund. **Merged to the default branch on the owner's word (2026-12-22)**, still dark; **the money review stands**.
 **R14 Part B (checked views, hold and pay, disputes, end early, statement and refund, brands, Top clippers,
 admin Campaigns section) built dark** too, and joined with R7: under-18s can
 post and earn but aren't paid out (`payNote`), campaigns can be limited to campuses. Keep `campaigns` off

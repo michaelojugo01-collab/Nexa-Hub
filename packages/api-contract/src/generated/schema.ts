@@ -8911,6 +8911,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/v1/campaign-limit': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set the monthly limit for Nexa’s own campaigns (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.limit` (super-admin). Applies from now; campaigns already paid for keep running. Audited.
+     */
+    put: operations['adminUpdateCampaignLimit'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/v1/campaign-brands': {
     parameters: {
       query?: never;
@@ -12678,7 +12698,8 @@ export interface components {
       | 'campaigns.verify'
       | 'campaigns.money'
       | 'campaigns.propose'
-      | 'campaigns.fund';
+      | 'campaigns.fund'
+      | 'campaigns.limit';
     AdminActor: {
       id: string;
       name: string;
@@ -13822,6 +13843,7 @@ export interface components {
       | 'featured_slot'
       | 'admin_user'
       | 'campaign'
+      | 'campaign_limit'
       | 'campaign_post'
       | 'social_account'
       | 'brand'
@@ -18632,13 +18654,15 @@ export interface components {
       views: number;
       brands: number;
     };
-    /** @description held = the ledger’s campaign escrow; kept = reserved for approved posts; marketingLeft = what the marketing budget may still spend on campaigns this month. */
+    /** @description held = the ledger’s campaign escrow; kept = reserved for approved posts; marketingLeft = what the marketing budget may still spend on campaigns this month, out of marketingLimit. */
     AdminCampaignEscrow: {
       held: components['schemas']['Money'];
       kept: components['schemas']['Money'];
       spent: components['schemas']['Money'];
       refunded: components['schemas']['Money'];
       marketingLeft: components['schemas']['Money'];
+      marketingLimit: components['schemas']['Money'];
+      marketingLimitVersion: number;
     };
     AdminCampaign: {
       /** @description What a creator needs, in words. Empty = everyone. */
@@ -18689,6 +18713,12 @@ export interface components {
       nextCursor: string | null;
       queues: components['schemas']['AdminCampaignQueues'];
       escrow: components['schemas']['AdminCampaignEscrow'];
+    };
+    AdminCampaignLimitUpdate: {
+      /** @description Whole naira, in kobo. 0 stops new Nexa campaigns. */
+      limitKobo: number;
+      reason: string;
+      expectedVersion: number;
     };
     AdminCampaignAction: {
       reason: string;
@@ -34802,6 +34832,50 @@ export interface operations {
         };
       };
       /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminUpdateCampaignLimit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampaignLimitUpdate'];
+      };
+    };
+    responses: {
+      /** @description The money held for campaigns, with the new limit */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaignEscrow'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description STALE_VERSION */
       409: {
         headers: {
           [name: string]: unknown;

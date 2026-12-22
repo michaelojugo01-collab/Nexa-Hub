@@ -1347,6 +1347,9 @@ const routes = [
         ? admin.campaigns.block(authorization, params.id ?? '', params.action ?? '', body)
         : noAdmin(),
   ),
+  route('PUT', '/admin/v1/campaign-limit', ({ admin, authorization, body }) =>
+    admin ? admin.campaigns.setLimit(authorization, body) : noAdmin(),
+  ),
   route('GET', '/admin/v1/campaign-brands', ({ admin, authorization, query }) =>
     admin ? admin.campaigns.listBrands(authorization, query) : noAdmin(),
   ),

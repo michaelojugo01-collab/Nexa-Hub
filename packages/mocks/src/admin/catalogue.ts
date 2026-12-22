@@ -128,6 +128,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'campaigns.money',
     'campaigns.propose',
     'campaigns.fund',
+    'campaigns.limit',
     'leaderboards.view',
     'challenges.view',
     'rewards.view',

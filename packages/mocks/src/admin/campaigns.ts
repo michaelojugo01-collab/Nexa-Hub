@@ -1,6 +1,7 @@
 import type {
   AdminBrand,
   AdminCampaign,
+  AdminCampaignEscrow,
   AdminCampaignPost,
   AdminPermission,
   AdminSocialAccount,
@@ -11,7 +12,7 @@ import type {
 import type { MockResult } from '../auth/server';
 import { categories } from '../fixtures';
 import { err, iso, money, naira, ok } from '../earner/shared';
-import { PLATFORMS, profileUrl, SUBMISSION_STATE_LABEL } from '../campaigns/rules';
+import { CAMPAIGN_RULES, PLATFORMS, profileUrl, SUBMISSION_STATE_LABEL } from '../campaigns/rules';
 import type {
   BrandRecord,
   CampaignRecord,
@@ -150,9 +151,6 @@ export class AdminCampaigns {
     if ('error' in page) return page.error;
     const posts = Object.values(db.submissions);
     const count = (list: unknown[]) => list.length;
-    const total = (pick: (c: CampaignRecord) => number) =>
-      money(all.reduce((t, c) => t + pick(c), 0));
-    const ledger = await this.core.options.earnings?.ledger();
     return ok({
       ...page,
       queues: {
@@ -162,14 +160,54 @@ export class AdminCampaigns {
         views: count(posts.filter((s) => s.state === 'views_locked')),
         brands: count(Object.values(db.brands).filter((b) => b.state === 'pending')),
       },
-      escrow: {
-        held: money(ledger?.balance('campaign_escrow') ?? 0),
-        kept: money(posts.reduce((t, s) => t + s.reservedKobo, 0)),
-        spent: total((c) => c.spentKobo),
-        refunded: total((c) => (c.refundBudgetKobo ?? 0) + (c.refundFeeKobo ?? 0)),
-        marketingLeft: money(this.server.marketingLeft()),
-      },
+      escrow: await this.escrow(),
     });
+  }
+
+  private async escrow(): Promise<AdminCampaignEscrow> {
+    const db = await this.server.nexaData();
+    const total = (pick: (c: CampaignRecord) => number) =>
+      money(Object.values(db.campaigns).reduce((t, c) => t + pick(c), 0));
+    const ledger = await this.core.options.earnings?.ledger();
+    return {
+      held: money(ledger?.balance('campaign_escrow') ?? 0),
+      kept: money(Object.values(db.submissions).reduce((t, s) => t + s.reservedKobo, 0)),
+      spent: total((c) => c.spentKobo),
+      refunded: total((c) => (c.refundBudgetKobo ?? 0) + (c.refundFeeKobo ?? 0)),
+      marketingLeft: money(this.server.marketingLeft()),
+      marketingLimit: money(db.nexaLimit.kobo),
+      marketingLimitVersion: db.nexaLimit.version,
+    };
+  }
+
+  /** The monthly limit for Nexa's own campaigns: super-admin only, audited. */
+  async setLimit(auth: Auth, body: Body): Promise<MockResult<unknown>> {
+    const allowed = this.core.guard(auth, 'campaigns.limit');
+    if ('error' in allowed) return allowed.error;
+    const { kobo, version } = (await this.server.nexaData()).nexaLimit;
+    const who = this.change(auth, 'campaigns.limit', body, version);
+    if ('error' in who) return who.error;
+    const next = body.limitKobo;
+    if (typeof next !== 'number' || !Number.isSafeInteger(next) || next < 0 || next % 100)
+      return err(400, 'VALIDATION_ERROR', 'Enter the limit in whole naira.');
+    if (next > CAMPAIGN_RULES.nexaMonthlyMaximumKobo)
+      return err(
+        400,
+        'VALIDATION_ERROR',
+        `The limit can be up to ${naira(CAMPAIGN_RULES.nexaMonthlyMaximumKobo)} a month.`,
+      );
+    if (next === kobo) return err(400, 'VALIDATION_ERROR', 'That is already the limit.');
+    await this.server.setNexaLimit(next);
+    this.log(
+      who.account,
+      'limit',
+      'campaign_limit',
+      { id: 'campaign_limit', label: 'Monthly limit for Nexa’s campaigns' },
+      { limitKobo: kobo },
+      { limitKobo: next },
+      who.reason,
+    );
+    return ok(await this.escrow());
   }
 
   async get(auth: Auth, id: string): Promise<MockResult<unknown>> {
