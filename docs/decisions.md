@@ -84,6 +84,24 @@ confirmation"), paid in the next weekly payout.
 `service_revision_requested`, `service_auto_approve_soon`, `service_released`; target
 `service_sale` (seller) or `order` (buyer). Disputes use F8's events.
 
+**Mock (step 2, `packages/mocks/src/services/`)**: listings stay on the products mock
+(`ProductRecord.service`; types S1 "Done-for-you service" and S2 "Coaching or consulting", only
+listed while `services` is on; the product's `price` follows the lowest package, the cover the
+first gallery image). `MockServiceServer` owns the order: F6 checkout by package (fixed price
+check, one order per key), `onPaid` from the orders mock, then the brief, deliveries
+(Idempotency-Key), revisions, notes, files (signed 10-minute links) and the timers on the earnings
+clock. Earnings: a service sale is `inEscrow` (status `in_escrow`, bucket `held` → ledger
+`escrow_hold`, its own `inEscrow` total in the summary, never pending or available);
+`releaseService` (only from `delivered`: Approve, or 72 h after the latest delivery) makes it
+available at once; `refundService` (decline, late cancel, no brief: full price and fee) settles
+sale and refund together. Proposed contract additions in this step: `EarningsSummary.inEscrow`,
+`ServiceDetails/ServiceUpdate.galleryAssetIds`, `productKind=service` in search, error codes
+`NOT_DELIVERED`, `REQUIREMENTS_ALREADY_SENT`, `DECLINE_WINDOW_CLOSED`, `NO_BRIEF_NOT_YET`,
+`USE_SERVICE_CHECKOUT` (F6 checkout refuses services). `reportProblem` stays false until Part B
+(F8 for services). Fixtures: four services for Adaeze (logo design, CV rewrite, coaching call,
+campus braids); `seedServiceOrders` makes five sample orders for Chidi through the real flow.
+Dev tools: approve, stay silent (moves the clock to the automatic approval), use every revision.
+
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
 Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and

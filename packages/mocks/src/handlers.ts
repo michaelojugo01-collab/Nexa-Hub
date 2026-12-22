@@ -20,6 +20,7 @@ import type { MockTipServer } from './tips/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockPhysicalOrderServer } from './physical/orders';
+import type { MockServiceServer } from './services/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -73,6 +74,7 @@ type Ctx = {
   onboarding: MockOnboardingServer | undefined;
   memberships: MockMembershipServer | undefined;
   physicalOrders: MockPhysicalOrderServer | undefined;
+  services: MockServiceServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -140,6 +142,7 @@ const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this re
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
 const noPhysicalOrders = () =>
   error(404, { code: 'NOT_FOUND', message: 'No mock physical orders' });
+const noServices = () => error(404, { code: 'NOT_FOUND', message: 'No mock services' });
 const noPhysical = () => error(404, { code: 'NOT_FOUND', message: 'No mock physical products' });
 
 /** A list result from a server, paginated here (`{ data, nextCursor }`). */
@@ -437,6 +440,75 @@ const routes = [
   route('GET', '/v1/fees/preview', ({ products, query }) =>
     products.feePreview(Number(query.get('priceKobo'))),
   ),
+  // R9 services and escrow (proposed): categories, checkout by package, the brief, deliveries,
+  // revisions, notes, files and the seller's inbox.
+  route('GET', '/v1/service-categories', ({ products }) => products.listServiceCategories()),
+  route('POST', '/v1/checkout/service', ({ services: s, authorization, body, headers, flags }) =>
+    s
+      ? s.checkout(authorization, body, headers['idempotency-key'], {
+          checkoutDisabled: flags.checkoutDisabled,
+        })
+      : noServices(),
+  ),
+  route('GET', '/v1/orders/{id}/requirements', ({ services: s, authorization, params }) =>
+    s ? s.getRequirements(authorization, params.id ?? '') : noServices(),
+  ),
+  route('PUT', '/v1/orders/{id}/requirements', ({ services: s, authorization, params, body }) =>
+    s ? s.saveRequirements(authorization, params.id ?? '', body) : noServices(),
+  ),
+  route('POST', '/v1/orders/{id}/notes', ({ services: s, authorization, params, body }) =>
+    s ? s.addBuyerNote(authorization, params.id ?? '', body) : noServices(),
+  ),
+  route('POST', '/v1/orders/{id}/approve', ({ services: s, authorization, params }) =>
+    s ? s.approve(authorization, params.id ?? '') : noServices(),
+  ),
+  route('POST', '/v1/orders/{id}/revision', ({ services: s, authorization, params, body }) =>
+    s ? s.requestRevision(authorization, params.id ?? '', body) : noServices(),
+  ),
+  route('POST', '/v1/orders/{id}/cancel-late', ({ services: s, authorization, params }) =>
+    s ? s.cancelLate(authorization, params.id ?? '') : noServices(),
+  ),
+  route('GET', '/v1/orders/{id}/files/{fileId}/access', ({ services: s, authorization, params }) =>
+    s ? s.fileAccess(authorization, params.id ?? '', params.fileId ?? '') : noServices(),
+  ),
+  route('POST', '/v1/service-files/uploads', ({ services: s, authorization, body }) =>
+    s ? s.requestUpload(authorization, body) : noServices(),
+  ),
+  route('GET', '/v1/me/sales/services', ({ services: s, authorization, query }) =>
+    s
+      ? s.listSales(authorization, query.get('tab') ?? undefined, query.get('cursor') ?? undefined)
+      : noServices(),
+  ),
+  route('GET', '/v1/me/sales/services/{id}', ({ services: s, authorization, params }) =>
+    s ? s.getSale(authorization, params.id ?? '') : noServices(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/services/{id}/deliver',
+    ({ services: s, authorization, params, body, headers }) =>
+      s
+        ? s.deliver(authorization, params.id ?? '', body, headers['idempotency-key'])
+        : noServices(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/services/{id}/notes',
+    ({ services: s, authorization, params, body }) =>
+      s ? s.addSellerNote(authorization, params.id ?? '', body) : noServices(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/services/{id}/decline',
+    ({ services: s, authorization, params, body }) =>
+      s ? s.decline(authorization, params.id ?? '', body) : noServices(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/services/{id}/cancel-no-brief',
+    ({ services: s, authorization, params }) =>
+      s ? s.cancelNoBrief(authorization, params.id ?? '') : noServices(),
+  ),
+
   // R5 physical orders (proposed): cart, addresses, delivery quotes, checkout, seller actions.
   route('GET', '/v1/cart', ({ physicalOrders: p, authorization }) =>
     p ? p.getCart(authorization) : noPhysicalOrders(),
@@ -1750,6 +1822,7 @@ export async function handleMockRequest(
     onboarding?: MockOnboardingServer;
     memberships?: MockMembershipServer;
     physicalOrders?: MockPhysicalOrderServer;
+    services?: MockServiceServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1759,6 +1832,8 @@ export async function handleMockRequest(
   // notifications, earnings and analytics already show what renewals did.
   await options.memberships?.tick();
   await options.physicalOrders?.tick();
+  // R9: the escrow timers (automatic approval 72 h after delivery) run the same way.
+  await options.services?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1791,6 +1866,7 @@ export async function handleMockRequest(
       imports: options.imports,
       onboarding: options.onboarding,
       memberships: options.memberships,
+      services: options.services,
       physicalOrders: options.physicalOrders,
       headers: request.headers ?? {},
     });

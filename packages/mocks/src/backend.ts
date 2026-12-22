@@ -21,6 +21,7 @@ import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
+import { MockServiceServer } from './services/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -241,6 +242,21 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   admin.setPhysicalOrders(physicalOrders);
 
+  // R9 services and escrow (proposed): service orders, the brief, deliveries and the timers.
+  const services = new MockServiceServer({
+    auth,
+    stores,
+    products,
+    orders,
+    earnings,
+    persistence: persist('nexa-mock-services-v1.json'),
+    flagOn,
+    whatsappOf: (slug) => physicalOrders.storeWhatsappOf(slug),
+  });
+  services.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -276,6 +292,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     onboarding,
     memberships,
     physicalOrders,
+    services,
   };
   return {
     ...servers,

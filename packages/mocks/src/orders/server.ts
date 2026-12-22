@@ -9,6 +9,7 @@ import {
   type OrderSubscription,
   type OrderType,
   type PhysicalOrderInfo,
+  type ServiceOrderInfo,
   type PaymentFailureCode,
   type PaymentMethod,
   type PaymentStart,
@@ -234,6 +235,21 @@ export type PhysicalOrderPolicy = {
   visible(): boolean;
 };
 
+/**
+ * R9: the services mock answers for the service part of an order (set by the backend). The
+ * order record here keeps the money and the status; the service state machine lives there.
+ */
+export type ServiceOrderPolicy = {
+  /** Null = the package can still be bought at this price; otherwise the refusal. */
+  stillPayable(orderId: string): Promise<MockResult<never> | null>;
+  /** After the payment is verified (and the sale recorded in escrow): start the order. */
+  onPaid(orderId: string): Promise<void>;
+  /** The buyer's view of the service part (runs the timers first). */
+  info(orderId: string): Promise<ServiceOrderInfo | null>;
+  /** Service orders show in lists only while `services` is on. */
+  visible(): boolean;
+};
+
 export type CheckoutFlags = {
   checkoutDisabled?: boolean;
   rateLimited?: boolean;
@@ -256,7 +272,17 @@ const naira = (kobo: number) =>
 const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 const PAID: OrderStatus[] = ['paid', 'fulfilled', 'completed'];
 /** R5: a physical order after payment, before any refund (the "Paid" filter). */
-const PHYSICAL_PAID: OrderStatus[] = ['accepted', 'dispatched', 'delivered', 'confirmed', 'returned'];
+const PHYSICAL_PAID: OrderStatus[] = [
+  'accepted',
+  'dispatched',
+  'delivered',
+  'confirmed',
+  'returned',
+];
+/** R9: a service order after payment, before any refund (the "Paid" filter). */
+const SERVICE_PAID: OrderStatus[] = ['paid_in_escrow', 'released'];
+/** F6 and R5 start at `pending`; R9 service orders at `pending_payment` (Part 5). */
+const AWAITING_PAYMENT: OrderStatus[] = ['pending', 'pending_payment'];
 
 /** F8 fixture orders (paid and fulfilled), dated relative to now. */
 function refundFixtureOrders(now: number) {
@@ -436,6 +462,12 @@ export class MockOrderServer {
     this.physical = policy;
   }
 
+  private service: ServiceOrderPolicy | null = null;
+
+  setServicePolicy(policy: ServiceOrderPolicy) {
+    this.service = policy;
+  }
+
   setSubscriptionPolicy(policy: SubscriptionPolicy) {
     this.memberships = policy;
   }
@@ -581,6 +613,9 @@ export class MockOrderServer {
       subscription: o.subscription ? { ...o.subscription } : null,
       ...(this.typeOf(o) === 'physical'
         ? { physical: (await this.physical?.info(o.id)) ?? null }
+        : {}),
+      ...(this.typeOf(o) === 'service'
+        ? { service: (await this.service?.info(o.id)) ?? null }
         : {}),
       price: money(o.priceKobo),
       fee: money(o.feeKobo),
@@ -841,6 +876,10 @@ export class MockOrderServer {
         'You can’t order physical items in the app yet. Message the seller to buy it.',
       );
     }
+    if (product.contentMode === 'SERVICE') {
+      // R9: services are bought by package (POST /v1/checkout/service).
+      return err(409, 'USE_SERVICE_CHECKOUT', 'Choose a package to buy this service.');
+    }
     if (await this.isOwnProduct(user.id, product)) {
       return err(409, 'OWN_PRODUCT', 'This is your own product.');
     }
@@ -1030,7 +1069,7 @@ export class MockOrderServer {
       return err(400, 'VALIDATION_ERROR', 'Choose card, bank transfer or USSD.');
     }
     await this.advance();
-    if (order.status !== 'pending') {
+    if (!AWAITING_PAYMENT.includes(order.status)) {
       return err(409, 'ORDER_ALREADY_PAID', 'This order is already paid.');
     }
     if (idempotencyKey) {
@@ -1068,6 +1107,10 @@ export class MockOrderServer {
     if (type === 'physical') {
       if (!this.physical) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
       return this.physical.stillPayable(order.id);
+    }
+    if (type === 'service') {
+      if (!this.service) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
+      return this.service.stillPayable(order.id);
     }
     if (type === 'subscription') {
       if (!order.subscription || !this.memberships) {
@@ -1145,13 +1188,20 @@ export class MockOrderServer {
     const mine = Object.values(this.db.orders)
       .filter((o) => o.userId === user.id && o.paymentIds.length > 0)
       .filter((o) => this.typeOf(o) !== 'physical' || !!this.physical?.visible())
+      .filter((o) => this.typeOf(o) !== 'service' || !!this.service?.visible())
       .filter((o) => !filter || this.filterOf(o) === (filter as OrderFilter))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return ok(await Promise.all(mine.map((o) => this.view(o))));
   }
 
   private filterOf(o: OrderRecord): OrderFilter {
-    if (PAID.includes(o.status) || PHYSICAL_PAID.includes(o.status)) return 'paid';
+    if (
+      PAID.includes(o.status) ||
+      PHYSICAL_PAID.includes(o.status) ||
+      SERVICE_PAID.includes(o.status)
+    ) {
+      return 'paid';
+    }
     if (o.status === 'refunded' || o.status === 'disputed') return o.status;
     const last = this.db.payments[o.paymentIds.at(-1)!]!;
     return ['failed', 'cancelled', 'expired'].includes(last.status) ? 'failed' : 'pending';
@@ -1205,7 +1255,7 @@ export class MockOrderServer {
   }
 
   private async fulfil(order: OrderRecord) {
-    if (order.status !== 'pending') {
+    if (!AWAITING_PAYMENT.includes(order.status)) {
       // Already paid by another attempt: the extra payment would be refunded (backend).
       logger.warn(`[orders] extra successful payment on ${order.id} (refund due)`);
       return;
@@ -1247,7 +1297,9 @@ export class MockOrderServer {
       order.tip.thankYouNote = (await this.tips?.thankYouNote(order.tip.storeSlug)) ?? null;
     }
     // R5: a physical order stays `paid` (the seller accepts next); nothing goes to the library.
-    if (type !== 'physical') {
+    // R9: a service order is `paid_in_escrow` (the seller's share is held until approval).
+    if (type === 'service') order.status = 'paid_in_escrow';
+    else if (type !== 'physical') {
       order.status = 'fulfilled';
       order.fulfilledAt = this.iso();
     }
@@ -1271,6 +1323,7 @@ export class MockOrderServer {
       });
     }
     if (type === 'physical') await this.physical?.onPaid(order.id);
+    if (type === 'service') await this.service?.onPaid(order.id);
   }
 
   /** Mock checkout: the buyer's choice on the provider page. Returns the redirect status. */
@@ -1537,6 +1590,69 @@ export class MockOrderServer {
     if (status === 'refunded') {
       for (const listener of this.refundedListeners) await listener(o.id);
     }
+  }
+
+  /** R9: a service order (pending_payment) for one package, at the server's price. */
+  async createServiceOrder(input: {
+    /** Fixtures: a fixed id (sample orders). */
+    id?: string;
+    userId: string;
+    storeSlug: string;
+    item: NonNullable<Order['item']>;
+    priceKobo: number;
+    feeKobo: number;
+    key: string;
+    fingerprint: string;
+  }): Promise<{ order: Order; created: boolean } | { conflict: true }> {
+    await this.ensureLoaded();
+    const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
+    if (existingId) {
+      const existing = this.db.orders[existingId]!;
+      if (existing.requestFingerprint !== input.fingerprint) return { conflict: true };
+      return { order: await this.view(existing), created: false };
+    }
+    const order: OrderRecord = {
+      id: input.id ?? this.id('ord'),
+      type: 'service',
+      userId: input.userId,
+      productId: input.item.productId,
+      item: input.item,
+      storeSlug: input.storeSlug,
+      ...this.priced(input.priceKobo, input.feeKobo),
+      status: 'pending_payment',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey: input.key,
+      requestFingerprint: input.fingerprint,
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
+    await this.persist();
+    return { order: await this.view(order), created: true };
+  }
+
+  /** R9: the services mock moves the status (its state machine decides). */
+  async setServiceStatus(id: string, status: OrderStatus) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o || this.typeOf(o) !== 'service') return;
+    o.status = status;
+    if (status === 'released' && !o.fulfilledAt) o.fulfilledAt = this.iso();
+    await this.persist();
+    if (status === 'refunded') {
+      for (const listener of this.refundedListeners) await listener(o.id);
+    }
+  }
+
+  /** R9: the order as the buyer sees it (after a service action). */
+  async viewOf(id: string): Promise<Order | null> {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    return o ? this.view(o) : null;
   }
 
   /** R5: the money snapshot of a physical order (seller view, admin). */

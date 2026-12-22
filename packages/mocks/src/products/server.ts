@@ -51,6 +51,16 @@ import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { platformFeeKobo } from '../orders/fees';
 import { FEE_LABEL } from '../earnings/server';
+import {
+  applyServicePatch,
+  freshService,
+  lowestPackage,
+  serviceCategories,
+  serviceCategory,
+  servicePatchProblem,
+  servicePublishProblem,
+  serviceView,
+} from '../services/listing';
 import { coverVariants } from '../fixtures/image-variants';
 import { effectivePricing, ownPricingView, pricingView, type EffectivePricing } from './pricing';
 import {
@@ -211,8 +221,8 @@ export class MockProductServer {
           (p) =>
             p.storeSlug === slug &&
             (isListed(p) ||
-              (p.contentMode === 'PHYSICAL' &&
-                this.physicalOn() &&
+              (((p.contentMode === 'PHYSICAL' && this.physicalOn()) ||
+                (p.contentMode === 'SERVICE' && this.servicesOn())) &&
                 p.state === 'live' &&
                 p.visibility === 'public')),
         ).length,
@@ -416,8 +426,18 @@ export class MockProductServer {
     return product.contentMode === 'PHYSICAL' && !!product.physical;
   }
 
-  /** Physical products are hidden from buyers while the flag is off. */
+  /** R9: service listings and orders exist only while `services` is on. */
+  servicesOn() {
+    return this.flagSource('services');
+  }
+
+  private isService(product: ProductRecord) {
+    return product.contentMode === 'SERVICE' && !!product.service;
+  }
+
+  /** Physical products and services are hidden from buyers while their flag is off. */
   private visibleKind(product: ProductRecord) {
+    if (product.contentMode === 'SERVICE') return this.servicesOn();
     return product.contentMode !== 'PHYSICAL' || this.physicalOn();
   }
 
@@ -566,6 +586,18 @@ export class MockProductServer {
       store: { slug: product.storeSlug, name },
       featured: product.featured,
       ...this.physicalSummary(product, pricing.priceKobo),
+      ...this.serviceSummary(product, pricing.priceKobo),
+    };
+  }
+
+  /** R9: kind and the lowest package price ("From ₦X" when packages differ). */
+  private serviceSummary(product: ProductRecord, priceKobo: number) {
+    if (!this.isService(product)) return {};
+    const span = lowestPackage(product.service!);
+    return {
+      kind: 'service' as const,
+      price: { amountKobo: span?.lowestKobo ?? priceKobo, currency: 'NGN' as const },
+      priceFrom: span?.priceFrom ?? false,
     };
   }
 
@@ -600,6 +632,12 @@ export class MockProductServer {
               this.photoSources(product),
               this.reservedOf,
             ),
+          }
+        : {}),
+      ...(this.isService(product)
+        ? {
+            kind: 'service' as const,
+            service: serviceView(product.service!, product.categorySlug, true),
           }
         : {}),
       id: product.id,
@@ -667,8 +705,11 @@ export class MockProductServer {
 
   listTypes() {
     const physicalOn = this.physicalOn();
+    const servicesOn = this.servicesOn();
     return ok({
-      data: productTypes.filter((t) => t.kind !== 'physical' || physicalOn),
+      data: productTypes.filter(
+        (t) => (t.kind !== 'physical' || physicalOn) && (t.kind !== 'service' || servicesOn),
+      ),
       nextCursor: null,
       // D6: the app shows these, never decides them.
       pricing: {
@@ -754,10 +795,16 @@ export class MockProductServer {
     );
   }
 
-  private categoryError(slug: string | undefined | null, physical = false) {
+  private categoryError(slug: string | undefined | null, physical = false, service = false) {
     if (slug === undefined || slug === null) return null;
     const prohibited = this.prohibitedError(slug, 400);
     if (prohibited) return prohibited;
+    if (service) {
+      // R9: services use their own list (GET /v1/service-categories).
+      return serviceCategory(slug)
+        ? null
+        : err(400, 'CATEGORY_NOT_ALLOWED', 'Choose a service category from the list.');
+    }
     if (physical) {
       // R4-6: the physical allowlist (no food, drugs or adult products).
       return physicalCategoryRefused(slug)
@@ -812,6 +859,7 @@ export class MockProductServer {
       return err(409, 'PRICE_TOO_LOW', 'The minimum price is ₦100.');
     }
     if (this.isPhysical(product)) return this.physicalBlocker(product);
+    if (product.contentMode === 'SERVICE') return this.serviceBlocker(product);
     if (product.contentMode === 'LINK') {
       if (!product.linkUrl || !isValidProductLink(product.linkUrl)) {
         return err(409, 'LINK_INVALID', 'Add the link buyers get after paying.');
@@ -836,6 +884,15 @@ export class MockProductServer {
       return err(409, 'RIGHTS_DECLARATION_REQUIRED', 'Confirm you own the rights to this content.');
     }
     return null;
+  }
+
+  /** R9: a service needs the flag, a service category, a package and a gallery image. */
+  private serviceBlocker(product: ProductRecord) {
+    if (!this.servicesOn() || !product.service) {
+      return err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
+    }
+    const problem = servicePublishProblem(product.service, product.categorySlug);
+    return problem ? err(409, problem.code, problem.message) : null;
   }
 
   /** R4: a physical listing needs a ready photo, a category on the list and a delivery option. */
@@ -895,6 +952,10 @@ export class MockProductServer {
     if (physical && !this.physicalOn()) {
       return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
     }
+    const service = type.kind === 'service';
+    if (service && !this.servicesOn()) {
+      return err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
+    }
     const mode = body.contentMode ?? type.modes[0]!;
     if (!type.modes.includes(mode)) {
       return err(400, 'MODE_NOT_ALLOWED', 'This product type can’t be delivered that way.');
@@ -916,7 +977,8 @@ export class MockProductServer {
       title,
       description: '',
       // R4: a physical item's category is chosen (or suggested from a photo), never assumed.
-      categorySlug: physical ? null : type.defaultCategorySlug,
+      // R9: a service's category is chosen from the service list.
+      categorySlug: physical || service ? null : type.defaultCategorySlug,
       tags: [],
       price: null,
       compareAtPrice: null,
@@ -938,6 +1000,7 @@ export class MockProductServer {
       ...(physical
         ? { physical: freshPhysical(await this.deliveryDefaultsOf(ctx.store.slug)) }
         : {}),
+      ...(service ? { service: freshService() } : {}),
     };
     this.db.products[id] = product;
     await this.persist();
@@ -977,8 +1040,35 @@ export class MockProductServer {
     }
     const pricingError = await this.pricingError(product, body);
     if (pricingError) return pricingError;
-    const categoryError = this.categoryError(body.categorySlug, this.isPhysical(product));
+    const categoryError = this.categoryError(
+      body.categorySlug,
+      this.isPhysical(product),
+      this.isService(product),
+    );
     if (categoryError) return categoryError;
+    if (body.service !== undefined) {
+      if (!this.isService(product)) {
+        return err(400, 'VALIDATION_ERROR', 'Only services have packages.');
+      }
+      if (!this.servicesOn()) {
+        return err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
+      }
+      const problem = servicePatchProblem(body.service, {
+        retainersOn: this.flagSource('retainers'),
+        galleryReady: (assetId) => {
+          const a = product.assets.find((x) => x.id === assetId && x.kind === 'cover');
+          return !!a && this.assetStatus(a) === 'ready';
+        },
+      });
+      if (problem) return err(400, problem.code, problem.message);
+      if (
+        product.state !== 'draft' &&
+        ((body.service.packages !== undefined && body.service.packages.length === 0) ||
+          (body.service.galleryAssetIds !== undefined && body.service.galleryAssetIds.length === 0))
+      ) {
+        return err(400, 'VALIDATION_ERROR', 'A live service needs a package and an image.');
+      }
+    }
     const physicalError = await this.physicalPatchError(product, body);
     if (physicalError) return physicalError;
     if (
@@ -1060,6 +1150,7 @@ export class MockProductServer {
       before = this.stockBefore(product);
       await this.applyPhysicalPatch(product, product.physical, body.physical);
     }
+    if (body.service && product.service) this.applyService(product, body.service);
     if (body.rightsDeclared !== undefined) {
       // The server records when; the app only sends the tick.
       product.rightsDeclaredAt = body.rightsDeclared
@@ -1070,6 +1161,27 @@ export class MockProductServer {
     await this.persist();
     if (before) this.onStockChange(product, before);
     return ok(this.ownView(product));
+  }
+
+  /**
+   * R9: applies a checked `service` PATCH. The product's price follows the lowest package (cards,
+   * search and the price filter), the cover the first gallery image; removed images are dropped.
+   */
+  private applyService(product: ProductRecord, body: NonNullable<ProductUpdate['service']>) {
+    const s = product.service!;
+    const before = new Set(s.galleryAssetIds);
+    applyServicePatch(s, body, (prefix) => this.id(prefix));
+    const span = lowestPackage(s);
+    product.price = span ? { amountKobo: span.lowestKobo, currency: 'NGN' } : null;
+    if (body.galleryAssetIds !== undefined) {
+      const kept = new Set(s.galleryAssetIds);
+      product.assets = product.assets.filter(
+        (a) => a.kind !== 'cover' || kept.has(a.id) || !before.has(a.id),
+      );
+      const first = product.assets.find((a) => a.id === s.galleryAssetIds[0]);
+      product.coverAssetId = first?.id ?? null;
+      product.coverUrl = first?.storageUri ?? null;
+    }
   }
 
   /** R4: checks the physical fields of a PATCH (photos and variants have their own calls). */
@@ -1712,10 +1824,15 @@ export class MockProductServer {
       description: product.description || null,
       images: physicalView
         ? this.readyPhotoUrls(product)
-        : product.coverUrl
-          ? [product.coverUrl]
-          : [],
+        : this.isService(product)
+          ? this.galleryUrls(product)
+          : product.coverUrl
+            ? [product.coverUrl]
+            : [],
       ...(physicalView ? { physical: physicalView } : {}),
+      ...(this.isService(product)
+        ? { service: serviceView(product.service!, product.categorySlug, false) }
+        : {}),
       storeInfo: this.options.stores.storeSummary(store),
       publishedAt: product.publishedAt ?? product.createdAt,
       redirectTo: storeSlug !== store.slug ? store.slug : null,
@@ -1735,6 +1852,28 @@ export class MockProductServer {
       },
     };
     return ok(body);
+  }
+
+  /** R9: the service's ready gallery images, in order. */
+  private galleryUrls(product: ProductRecord) {
+    return (product.service?.galleryAssetIds ?? []).flatMap((id) => {
+      const a = product.assets.find((x) => x.id === id);
+      return a && this.assetStatus(a) === 'ready' ? [a.storageUri] : [];
+    });
+  }
+
+  /** R9: the services mock reads a listing (checkout, order snapshots). */
+  serviceRecordOf(productId: string) {
+    const product = this.db.products[productId];
+    return product?.service && product.contentMode === 'SERVICE' ? product : null;
+  }
+
+  /** GET /v1/service-categories */
+  listServiceCategories() {
+    if (!this.servicesOn()) {
+      return err(503, 'SERVICES_DISABLED', 'Services aren’t available right now.');
+    }
+    return ok({ data: serviceCategories, nextCursor: null });
   }
 
   /** GET /v1/sitemap: public stores, then listed products. Never unlisted, drafts or unpublished. */

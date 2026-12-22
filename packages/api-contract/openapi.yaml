@@ -1420,7 +1420,7 @@ paths:
         - name: productKind
           in: query
           required: false
-          description: R4 (proposed, `physicalProducts`). Only digital or only physical products.
+          description: R4 (proposed, `physicalProducts`). Only digital or only physical products. R9 adds `service` (only services, `services` flag).
           schema:
             $ref: '#/components/schemas/ProductKind'
         - name: inStock
@@ -15547,6 +15547,13 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Money'
             - type: 'null'
+        inEscrow:
+          description: |
+            R9 (proposed). Service sales held in escrow until the buyer approves or the 72-hour
+            timer ends (the server's total), or null/absent when nothing is in escrow.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
 
     EarningsTransaction:
       type: object
@@ -23203,6 +23210,12 @@ components:
         campus:
           type: boolean
           description: The category is in the campus group (the server's).
+        galleryAssetIds:
+          type: array
+          maxItems: 5
+          description: Owner only. The gallery's cover uploads in order (the first is the cover); buyers see `images`.
+          items:
+            type: string
 
     ServiceUpdate:
       type: object
@@ -23226,6 +23239,14 @@ components:
         area:
           type: [string, 'null']
           maxLength: 80
+        galleryAssetIds:
+          type: array
+          maxItems: 5
+          description: |
+            The gallery: ready uploads of kind `cover` (POST /v1/products/{id}/uploads), in order.
+            The first becomes the cover. Leave one out to remove it.
+          items:
+            type: string
 
     ServiceCheckoutRequest:
       type: object
@@ -24666,6 +24687,18 @@ components:
                 details: { currentPrice: { amountKobo: 3000000, currency: NGN } }
             packageGone:
               value: { code: PACKAGE_UNAVAILABLE, message: This package isn’t available any more. Choose another one. }
+            requirementsSent:
+              value: { code: REQUIREMENTS_ALREADY_SENT, message: You’ve already sent the brief. Add a note to the order if something changed. }
+            declineWindowClosed:
+              value: { code: DECLINE_WINDOW_CLOSED, message: You can decline within 24 hours of payment. Deliver the work or talk to the buyer. }
+            noBriefNotYet:
+              value: { code: NO_BRIEF_NOT_YET, message: You can cancel if the brief hasn’t arrived 7 days after payment. }
+            notPaid:
+              value: { code: ORDER_NOT_PAID, message: This order isn’t paid yet. }
+            notDelivered:
+              value: { code: NOT_DELIVERED, message: You can approve or ask for changes once the seller delivers. }
+            useServiceCheckout:
+              value: { code: USE_SERVICE_CHECKOUT, message: Choose a package to buy this service. }
 
     ServicesDisabled:
       description: Services are switched off (R9, `services` flag off)

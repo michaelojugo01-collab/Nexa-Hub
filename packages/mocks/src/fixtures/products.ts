@@ -9,7 +9,9 @@ import type {
 } from '@nexa/api-contract';
 
 import type { PhysicalRecord } from '../products/physical';
+import type { ServiceRecord } from '../services/listing';
 import { physicalRecordsFresh } from './physical';
+import { serviceRecordsFresh } from './services';
 
 import { coverVariants } from './image-variants';
 import { findProductType } from './product-types';
@@ -84,6 +86,8 @@ export type ProductRecord = {
   imported?: ImportedProductInfo | null;
   /** R4 (proposed): photos, stock, variants and delivery of a physical product. */
   physical?: PhysicalRecord | null;
+  /** R9 (proposed): format, packages, requirements and gallery of a service. */
+  service?: ServiceRecord | null;
   /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
   review?: {
     status: 'in_review' | 'not_approved';
@@ -707,7 +711,8 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 /** Fresh copies each call, so the mock server can change its own. */
 export function productRecordsFresh(): ProductRecord[] {
   // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
-  return [...seeds.map(toRecord), ...physicalRecordsFresh()];
+  // R9: service fixtures (hidden unless `services` is on).
+  return [...seeds.map(toRecord), ...physicalRecordsFresh(), ...serviceRecordsFresh()];
 }
 
 /** The fixture records as first loaded (read-only use: tests and static data). */
@@ -732,10 +737,14 @@ export function toProductSummary(record: ProductRecord): ProductSummary {
 }
 
 /** Listed in public: live, public, in a public store. */
-/** Static lists (fixtures, web fallbacks) are digital only; the server lists physical by flag. */
+/**
+ * Static lists (fixtures, web fallbacks) are digital only; the server lists physical (R4) and
+ * services (R9) by flag.
+ */
 export function isListed(record: ProductRecord) {
   return (
     record.contentMode !== 'PHYSICAL' &&
+    record.contentMode !== 'SERVICE' &&
     record.state === 'live' &&
     record.visibility === 'public' &&
     storeOf(record.storeSlug).visibility === 'public'

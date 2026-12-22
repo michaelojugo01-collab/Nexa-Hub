@@ -8996,6 +8996,11 @@ export interface components {
       feeLabel: string;
       /** @description F8. Held while a chargeback is open, or null when nothing is held. */
       onHold: components['schemas']['Money'] | null;
+      /**
+       * @description R9 (proposed). Service sales held in escrow until the buyer approves or the 72-hour
+       *     timer ends (the server's total), or null/absent when nothing is in escrow.
+       */
+      inEscrow?: components['schemas']['Money'] | null;
     };
     /** @description One entry. Refunds and reversals have negative amounts. Every value comes from the server. */
     EarningsTransaction: {
@@ -12914,6 +12919,8 @@ export interface components {
       area: string | null;
       /** @description The category is in the campus group (the server's). */
       campus: boolean;
+      /** @description Owner only. The gallery's cover uploads in order (the first is the cover); buyers see `images`. */
+      galleryAssetIds?: string[];
     };
     /** @description R9 (proposed). Send the whole service part; drafts may be incomplete (publish checks the rest). */
     ServiceUpdate: {
@@ -12922,6 +12929,11 @@ export interface components {
       requirements?: components['schemas']['RequirementQuestionInput'][];
       meetingNote?: string | null;
       area?: string | null;
+      /**
+       * @description The gallery: ready uploads of kind `cover` (POST /v1/products/{id}/uploads), in order.
+       *     The first becomes the cover. Leave one out to remove it.
+       */
+      galleryAssetIds?: string[];
     };
     ServiceCheckoutRequest: {
       productId: string;
@@ -15140,7 +15152,7 @@ export interface operations {
         sort?: components['schemas']['SearchSort'];
         /** @description PROPOSED. true = do not correct typos ("Search instead for …"). */
         exact?: boolean;
-        /** @description R4 (proposed, `physicalProducts`). Only digital or only physical products. */
+        /** @description R4 (proposed, `physicalProducts`). Only digital or only physical products. R9 adds `service` (only services, `services` flag). */
         productKind?: components['schemas']['ProductKind'];
         /** @description R4. true = leave out sold-out physical products (the server decides what is in stock). */
         inStock?: boolean;

@@ -94,7 +94,7 @@ type Params = {
   min: number | null;
   max: number | null;
   /** R4 (proposed, `physicalProducts`). */
-  productKind: 'digital' | 'physical' | null;
+  productKind: 'digital' | 'physical' | 'service' | null;
   inStock: boolean;
   deliveryArea: string | null;
   sort: SearchSort;
@@ -325,8 +325,8 @@ export class MockSearchServer {
       return err(400, 'INVALID_FILTER', 'That category doesn’t exist.');
     }
     const productKind = query.get('productKind') || null;
-    if (productKind && productKind !== 'digital' && productKind !== 'physical') {
-      return err(400, 'INVALID_FILTER', 'Choose digital or physical.');
+    if (productKind && !['digital', 'physical', 'service'].includes(productKind)) {
+      return err(400, 'INVALID_FILTER', 'Choose digital, physical or services.');
     }
     const deliveryArea = query.get('deliveryArea') || null;
     if (deliveryArea && !DELIVERY_AREAS.some((a) => a.slug === deliveryArea)) {
@@ -355,7 +355,8 @@ export class MockSearchServer {
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
       return err(400, 'VALIDATION_ERROR', `limit must be between 1 and ${MAX_LIMIT}.`);
     }
-    const browsing = !!category || !!type || productKind === 'physical';
+    const browsing =
+      !!category || !!type || productKind === 'physical' || productKind === 'service';
     if (normalize(q).replace(/ /g, '').length < 2 && !(browsing && q === '')) {
       return err(400, 'QUERY_TOO_SHORT', 'Type at least 2 letters to search.');
     }
@@ -380,8 +381,10 @@ export class MockSearchServer {
   private physicalOk(doc: ProductDoc, p: Pick<Params, 'productKind' | 'inStock' | 'deliveryArea'>) {
     const r = doc.record;
     const physical = r.contentMode === 'PHYSICAL';
+    const service = r.contentMode === 'SERVICE';
     if (p.productKind === 'physical' && !physical) return false;
-    if (p.productKind === 'digital' && physical) return false;
+    if (p.productKind === 'service' && !service) return false;
+    if (p.productKind === 'digital' && (physical || service)) return false;
     if (!physical || !r.physical) return true;
     if (p.inStock && this.options.products.summaryOf(r).availability?.state === 'sold_out') {
       return false;
