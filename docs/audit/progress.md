@@ -14,15 +14,15 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 
 ## Stages
 
-| Stage | What                                                    | Status                      |
-| ----- | ------------------------------------------------------- | --------------------------- |
-| 0     | Baseline (`baseline.md`, screenshots)                   | Done, 2026-12-22            |
-| 1     | Audit (`audit-report.md`)                               | In progress                 |
-| 2     | Fix P0 and P1, with regression tests                    | Not started: needs approval |
-| 3     | Approved clean-up and merges                            | Not started: needs approval |
-| 4     | UI/UX pass, navigation, copy, flows timed again         | Not started: needs approval |
-| 5     | Approved additions                                      | Not started: needs approval |
-| 6     | Final QA, after screenshots, final report, Phase 0 list | Not started                 |
+| Stage | What                                                    | Status                                  |
+| ----- | ------------------------------------------------------- | --------------------------------------- |
+| 0     | Baseline (`baseline.md`, screenshots)                   | Done, 2026-12-22                        |
+| 1     | Audit (`audit-report.md`)                               | Done, 2026-12-22: waiting for the owner |
+| 2     | Fix P0 and P1, with regression tests                    | Not started: needs approval             |
+| 3     | Approved clean-up and merges                            | Not started: needs approval             |
+| 4     | UI/UX pass, navigation, copy, flows timed again         | Not started: needs approval             |
+| 5     | Approved additions                                      | Not started: needs approval             |
+| 6     | Final QA, after screenshots, final report, Phase 0 list | Not started                             |
 
 ## How the checks were run
 
@@ -32,4 +32,6 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 
 ## Waiting for the owner
 
+- **Approval of `audit-report.md`:** the plan, the removal list, the additions and the 6 new decisions.
+  Nothing in Stages 2 to 6 starts before that. After approval: Stage 2, starting with B-01 and B-02 (offline).
 - An Android emulator or phone (cold start, install size, scrolling, Android text rendering).
