@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
+import { useFeatureFlag } from '@/lib/flags';
 import { useOnline } from '@/lib/use-online';
 
 import { HideAmountsButton } from './AnalyticsScreen';
@@ -16,21 +17,47 @@ import { TrendChart } from './charts/TrendChart';
 import { formatValue } from './format';
 import { MetricWidget } from './MetricWidget';
 import { Block, ContentProductsBlock, FunnelBlock, HeatmapBlock, SourcesBlock } from './blocks';
+import { InsightsStrip } from './InsightsStrip';
+import {
+  AreasBlock,
+  AttributedBlock,
+  CartFunnelBlock,
+  DeliveryBlock,
+  PhysicalProductsLink,
+  RestockBlock,
+  TrackingLinksEntry,
+} from './physical-blocks';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
 import { SECTIONS, sectionTitle } from './sections';
 import { ProductsTableScreen } from './ProductsTableScreen';
-import { ProcessingCard } from './states';
+import { EmptyAnalytics, OfflineNote, ProcessingCard } from './states';
 import {
   isProcessing,
   useAnalyticsBreakdown,
   useAnalyticsCustomers,
+  useAnalyticsInsights,
   useAnalyticsSummary,
   useAnalyticsTimeseries,
+  useDismissInsight,
   useMetricCatalogue,
 } from './use-analytics';
 
-type Extra = 'customers' | 'funnel' | 'sources' | 'heatmap' | 'content-products';
+type Extra =
+  | 'customers'
+  | 'funnel'
+  | 'sources'
+  | 'heatmap'
+  | 'content-products'
+  // R6 (physical)
+  | 'physical-customers'
+  | 'physical-products'
+  | 'restock'
+  | 'areas'
+  | 'attributed'
+  | 'tracking-links'
+  | 'delivery'
+  | 'cart-funnel';
 type Plan = {
   /** The main chart's metric; null for none, undefined for the section's first metric. */
   chart?: string | null;
@@ -71,6 +98,32 @@ const PLAN: Partial<Record<AnalyticsSection, Plan>> = {
     breakdowns: [{ metric: 'content_opens', by: 'product', title: 'Opens by product' }],
     extras: ['content-products'],
   },
+  // R6: only for stores with physical products, while `vendorAnalytics` is on.
+  physical_sales: {
+    chart: 'px_gross_sales',
+    breakdowns: [
+      { metric: 'px_item_sales', by: 'product', title: 'Item sales by product' },
+      { metric: 'px_orders', by: 'delivery_method', title: 'Orders by delivery method' },
+    ],
+    extras: ['physical-products'],
+  },
+  stock: { chart: null, breakdowns: [], extras: ['restock', 'physical-products'] },
+  areas: { chart: 'px_buyers', breakdowns: [], extras: ['areas', 'physical-customers'] },
+  sources_links: {
+    chart: null,
+    breakdowns: [{ metric: 'px_gross_sales', by: 'attributed_source', title: 'Revenue by source' }],
+    extras: ['tracking-links', 'attributed'],
+  },
+  returns: {
+    chart: 'px_returns',
+    breakdowns: [
+      { metric: 'px_returns', by: 'return_reason', title: 'Why buyers return items' },
+      { metric: 'px_returns', by: 'product', title: 'Returns by product' },
+      { metric: 'px_refunded', by: 'product', title: 'Refunded, by product' },
+    ],
+  },
+  delivery: { chart: null, breakdowns: [], extras: ['delivery'] },
+  cart: { chart: 'px_add_to_cart', breakdowns: [], extras: ['cart-funnel'] },
   // Release modules: shown only when their flag is on (the catalogue drops their metrics).
   subscriptions: { breakdowns: [] },
   tips: { breakdowns: [] },
@@ -80,6 +133,7 @@ const PLAN: Partial<Record<AnalyticsSection, Plan>> = {
 };
 
 type Row =
+  | { kind: 'insights'; key: string }
   | { kind: 'chart'; key: string }
   | { kind: 'metrics'; key: string }
   | { kind: 'breakdown'; key: string; metric: string; by: AnalyticsDimension; title: string }
@@ -194,9 +248,25 @@ function Breakdown({
   );
 }
 
-function Customers({ hidden }: { hidden: boolean }) {
+/** The server's tips for one section (R6), dismissible like the overview's. */
+function SectionInsights({ section }: { section: AnalyticsSection }) {
   const range = useRangeQuery();
-  const query = useAnalyticsCustomers(range);
+  const insights = useAnalyticsInsights(range, section);
+  const dismiss = useDismissInsight();
+  return (
+    <InsightsStrip
+      insights={insights.data ?? []}
+      onDismiss={(id) => dismiss.mutate(id)}
+      onOpen={(metric) =>
+        router.push({ pathname: '/seller/analytics/metric/[key]', params: { key: metric } })
+      }
+    />
+  );
+}
+
+function Customers({ hidden, scope }: { hidden: boolean; scope?: 'physical' }) {
+  const range = useRangeQuery();
+  const query = useAnalyticsCustomers(range, scope);
   if (!query.data) {
     return query.isError ? (
       <Text className="px-5 pt-6 text-sm text-error">{query.error?.message}</Text>
@@ -257,8 +327,13 @@ function Customers({ hidden }: { hidden: boolean }) {
 
 /** A section of analytics: its main chart, its figures and its breakdowns. */
 export function SectionScreen() {
-  const { section = '' } = useLocalSearchParams<{ section: string }>();
-  return section === 'products' ? <ProductsTableScreen /> : <MetricSection section={section} />;
+  const { section = '', scope } = useLocalSearchParams<{ section: string; scope?: string }>();
+  const vendor = useFeatureFlag('vendorAnalytics');
+  return section === 'products' ? (
+    <ProductsTableScreen scope={vendor && scope === 'physical' ? 'physical' : 'all'} />
+  ) : (
+    <MetricSection section={section} />
+  );
 }
 
 /** A section built from the metric catalogue (everything except the products table). */
@@ -270,6 +345,14 @@ function MetricSection({ section }: { section: string }) {
   const defs = catalogue.data?.filter((m) => m.section === section) ?? [];
   const chartKey = plan?.chart === undefined ? defs[0]?.key : plan.chart;
   const chartDef = chartKey ? catalogue.byKey(chartKey) : undefined;
+  const online = useOnline();
+  const range = useRangeQuery();
+  // R6 sections: one "being prepared", "new store" or offline note for the whole section.
+  const summary = useAnalyticsSummary(
+    defs.map((d) => d.key),
+    range,
+    !!known?.physical,
+  );
 
   if (!known || !plan || (catalogue.data && !defs.length && !known.standalone)) {
     return (
@@ -284,13 +367,16 @@ function MetricSection({ section }: { section: string }) {
     );
   }
 
+  const breakdowns = plan.breakdowns
+    .filter((b) => catalogue.byKey(b.metric))
+    .map((b) => ({ kind: 'breakdown' as const, key: `${b.metric}-${b.by}`, ...b }));
+  const extras = (plan.extras ?? []).map((kind) => ({ kind, key: kind }));
   const rows: Row[] = [
+    ...(known.physical ? [{ kind: 'insights' as const, key: 'insights' }] : []),
     ...(chartDef ? [{ kind: 'chart' as const, key: 'chart' }] : []),
     ...(defs.length ? [{ kind: 'metrics' as const, key: 'metrics' }] : []),
-    ...(plan.extras ?? []).map((kind) => ({ kind, key: kind })),
-    ...plan.breakdowns
-      .filter((b) => catalogue.byKey(b.metric))
-      .map((b) => ({ kind: 'breakdown' as const, key: `${b.metric}-${b.by}`, ...b })),
+    // R6 sections lead with their split (revenue by source), then the detail.
+    ...(known.physical ? [...breakdowns, ...extras] : [...extras, ...breakdowns]),
   ];
 
   return (
@@ -301,14 +387,26 @@ function MetricSection({ section }: { section: string }) {
         <View className="px-5 py-4">
           <Skeleton className="h-40 w-full" />
         </View>
+      ) : known.physical && isProcessing(summary.error) ? (
+        <ProcessingCard testID="section-processing" />
+      ) : known.physical && summary.data && !summary.data.hasActivity ? (
+        <EmptyAnalytics />
       ) : (
         <FlashList
           data={rows}
+          testID="section-list"
+          ListHeaderComponent={
+            known.physical && !online && summary.data ? (
+              <OfflineNote asOf={summary.data.dataAsOf} />
+            ) : null
+          }
           keyExtractor={(r) => r.key}
           getItemType={(r) => r.kind}
           contentContainerStyle={{ paddingBottom: spacing[10] }}
           renderItem={({ item }) => {
             switch (item.kind) {
+              case 'insights':
+                return <SectionInsights section={known.key} />;
               case 'chart':
                 return <MainChart def={chartDef!} hidden={hidden} />;
               case 'metrics':
@@ -335,6 +433,22 @@ function MetricSection({ section }: { section: string }) {
                 return <HeatmapBlock hidden={hidden} />;
               case 'content-products':
                 return <ContentProductsBlock />;
+              case 'physical-customers':
+                return <Customers hidden={hidden} scope="physical" />;
+              case 'physical-products':
+                return <PhysicalProductsLink />;
+              case 'restock':
+                return <RestockBlock />;
+              case 'areas':
+                return <AreasBlock />;
+              case 'attributed':
+                return <AttributedBlock hidden={hidden} />;
+              case 'tracking-links':
+                return <TrackingLinksEntry />;
+              case 'delivery':
+                return <DeliveryBlock />;
+              case 'cart-funnel':
+                return <CartFunnelBlock />;
             }
           }}
         />

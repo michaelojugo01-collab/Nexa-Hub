@@ -127,8 +127,10 @@ export function MetricDetailScreen() {
   const [breakdown, setBreakdown] = useState<AnalyticsDimension | null>(null);
   const [info, setInfo] = useState(false);
   const summary = useAnalyticsSummary(def ? [key] : [], range, !!def);
+  // R6: stock is counted now, so it has no history either.
+  const stockNow = def?.key === 'px_low_stock';
   const snapshot =
-    def && ['pending_earnings', 'available_earnings', 'next_payout'].includes(def.key);
+    def && !stockNow && ['pending_earnings', 'available_earnings', 'next_payout'].includes(def.key);
   const series = useAnalyticsTimeseries(key, range, bucket, breakdown);
   const value = summary.data?.metrics[0];
 
@@ -197,6 +199,11 @@ export function MetricDetailScreen() {
               <Text className="text-3xl font-display text-text" testID="metric-value-text">
                 {formatValue(value.value, def.unit, hidden)}
               </Text>
+              {value.label ? (
+                <Text className="text-body text-text" testID="metric-value-label">
+                  {value.label}
+                </Text>
+              ) : null}
               {value.change ? (
                 <Text
                   className={cn(
@@ -219,7 +226,20 @@ export function MetricDetailScreen() {
           ) : null}
         </View>
 
-        {snapshot ? (
+        {stockNow ? (
+          <View className="gap-3 rounded-md bg-surface-muted p-3" testID="metric-stock-now">
+            <Text className="text-body-sm text-text">
+              This is your stock right now. It doesn’t change with the range.
+            </Text>
+            <Button
+              label="Open inventory"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push('/seller/inventory')}
+              testID="metric-open-inventory"
+            />
+          </View>
+        ) : snapshot ? (
           <View className="gap-3 rounded-md bg-surface-muted p-3" testID="metric-snapshot">
             <Text className="text-sm text-text">
               This is today’s figure from your Earnings screen. It doesn’t change with the range.

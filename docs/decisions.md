@@ -114,6 +114,15 @@ decides); with `vendorAnalytics` off the app ignores tags. The share sheet tags 
 the store's owner. Tracking links: `/seller/links` (list, Archived tab, create sheet) and
 `/seller/links/[id]` (copy, QR, server's numbers and chart summary, archive).
 
+**Sections (step 5).** The seven sections live in the F11 `SectionScreen` (blocks in
+`features/analytics/physical-blocks.tsx`), listed under "Physical orders" above "Whole store"
+on the overview; stores without physical products keep one "Sections" list. Each has the
+server's tips on top. "All products and variants" is the F11 products table with
+`scope=physical` (stock and days left sort lowest first by default). Areas stop at local
+government level. The 90th percentile is worded "9 in 10 within". Low stock is today's figure,
+so its detail links to inventory instead of drawing a chart. A physical product's analytics
+page shows stock and variants in place of "How buyers use it".
+
 **Out of scope.** A separate dashboard, a map or any new library, real rollups or a backend,
 a short-link domain, multi-touch or cross-device attribution, ad pixels, editing tracking
 links, automatic restocking, admin views of attribution, physical sections for digital-only

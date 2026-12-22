@@ -22,7 +22,7 @@ import { InsightsStrip } from './InsightsStrip';
 import { MetricWidget, WidgetSkeleton } from './MetricWidget';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
-import { visibleSections } from './sections';
+import { sectionGroups } from './sections';
 import { EmptyAnalytics, OfflineNote, ProcessingCard } from './states';
 import {
   isProcessing,
@@ -181,25 +181,30 @@ export function AnalyticsScreen() {
           />
         </>
       ) : (
-        <>
-          <Text accessibilityRole="header" className="text-lg font-display text-text">
-            Sections
-          </Text>
-          {visibleSections(catalogue.data).map((s) => (
-            <Pressable
-              key={s.key}
-              onPress={() =>
-                router.push({ pathname: '/seller/analytics/[section]', params: { section: s.key } })
-              }
-              accessibilityRole="button"
-              accessibilityLabel={s.title}
-              testID={`analytics-section-${s.key}`}
-              className="h-14 flex-row items-center justify-between rounded-lg border border-border bg-surface px-5 active:opacity-80">
-              <Text className="text-base font-display text-text">{s.title}</Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-            </Pressable>
-          ))}
-        </>
+        sectionGroups(catalogue.data).map((group) => (
+          <View key={group.key} className="gap-3" testID={`analytics-group-${group.key}`}>
+            <Text accessibilityRole="header" className="text-lg font-display text-text">
+              {group.title}
+            </Text>
+            {group.sections.map((s) => (
+              <Pressable
+                key={s.key}
+                onPress={() =>
+                  router.push({
+                    pathname: '/seller/analytics/[section]',
+                    params: { section: s.key },
+                  })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={s.title}
+                testID={`analytics-section-${s.key}`}
+                className="h-14 flex-row items-center justify-between rounded-lg border border-border bg-surface px-5 active:opacity-80">
+                <Text className="text-base font-display text-text">{s.title}</Text>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        ))
       )}
     </View>
   );
