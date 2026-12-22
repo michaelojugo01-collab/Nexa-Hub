@@ -46,6 +46,19 @@ const APP_ROUTES = new Set([
   'collections',
   // R12
   'leaderboards',
+  // R3
+  'posts',
+  'memberships',
+  'channels',
+  // R5, R7, R11, R14
+  'cart',
+  'student-marketplace',
+  'reviews',
+  'campaigns',
+  // F13, and the sign-up steps
+  'legal',
+  'accept-terms',
+  'student-campus',
 ]);
 
 const PRODUCT_SLUG = /^(?!.*--)[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;

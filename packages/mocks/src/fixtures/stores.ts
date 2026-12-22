@@ -330,6 +330,24 @@ export const reservedSlugs = [
   // R1 routes (app and web)
   'bundle',
   'supporters',
+  // The rest of the app's routes (a test in the app compares this list with them)
+  'accept-terms',
+  'campaigns',
+  'cart',
+  'channels',
+  'collections',
+  'email-sign-in',
+  'interests',
+  'leaderboards',
+  'memberships',
+  'posts',
+  'reviews',
+  'student-campus',
+  'student-marketplace',
+  'username',
+  // Words the app will likely need (the owner approved these with the audit, 2026-12-22)
+  'earner',
+  'feed',
   // Public web pages and files (F3): nexahub.app/{slug} must never clash with them
   'sitemap',
   'sitemap.xml',
