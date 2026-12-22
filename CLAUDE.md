@@ -86,8 +86,8 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 who keeps the courier fee.
 **R10 (For You feed, leaderboards, featured collections, admin Discovery) built dark** behind
 `forYouFeed`, `leaderboards`, `featuredCollections` (`docs/decisions.md` 2026-12-22); **awaiting
-the owner's review**; owed: phone screenshots (Expo needs the GitHub repository linked), draft
-copy, the open "Sponsored" decision.
+the owner's review** (screenshots `docs/screenshots/r10/`, web build); owed: a look on real
+phones, draft copy, the open "Sponsored" decision.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
@@ -222,7 +222,7 @@ Tokens\*
 - No raw colours (`#…`, `rgb(…)`), no raw sizes in style objects, no arbitrary classes
   (`text-[10px]`, `max-w-[80%]`). Use token classes, `useTheme().colors`, or `spacing` /
   `radius` / `layout` / `typeScale` from `@nexa/ui`. Missing a shape? Add a token to the
-  preset (`aspect-4/3`, `max-w-4/5`, `w-rail`). Spacing classes stop at 40 (160 px): `w-56` does nothing. Pixel sizes that are data (image export, Open Graph)
+  preset (`aspect-4/3`, `max-w-4/5`, `w-rail`, `w-chat-card`, `w-post-card`). Spacing classes stop at 40 (160 px): `w-56` does nothing. Pixel sizes that are data (image export, Open Graph)
   get a one-line `eslint-disable` with the reason.
 
 Layout

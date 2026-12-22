@@ -43,13 +43,20 @@ count). Rating is a neutral 0.5 for everyone until reviews exist (R11).
    `EXPO_PUBLIC_USE_MOCKS=true`); the EAS profile `screenshots` uses it.
 10. New token `w-rail` (224): the spacing scale stops at 160, so larger `w-*` classes do nothing.
 
-**Found, not changed:** `MessageBubble.tsx` (`w-56`, chat) and `PostCard.tsx` (`w-72`, R3) use
-width classes that don't exist, so those cards take their content's width.
+**Card widths (owner's go-ahead, 2026-12-22):** the chat photo, product and order cards and the
+post cards on Home used width classes that don't exist (`w-56`, `w-72`). They now use the tokens
+`w-chat-card` (224) and `w-post-card` (288). A test in `design-rules.test.ts` stops new size
+classes without a token; the 28 older ones it found (mostly loading placeholders, and four
+sheets whose `max-h` does nothing) are listed there and not changed.
 
-**Owed:** phone screenshots (below), the owner's review of the draft copy
+**Feed unavailable:** the server's note says "Here's what's trending", so the app now shows its
+trending list under the note (it showed nothing before).
+
+**Screenshots:** web build, accepted by the owner on 2026-12-22. Expo refused the cloud builds
+("No repository found") until the GitHub repository is linked to the Expo project.
+
+**Owed:** a look on real Android and iOS, and the owner's review of the draft copy
 (`features/{feed,leaderboards,collections}/copy.ts`, the explainer) and of the weights.
-Phone screenshots need the GitHub repository linked to the Expo project: Expo refused both
-builds on 2026-12-22 with "No repository found".
 
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
