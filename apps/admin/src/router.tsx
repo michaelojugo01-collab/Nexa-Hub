@@ -8,6 +8,7 @@ import { AdjustmentDetailPage, AdjustmentsPage } from '@/pages/AdjustmentsPage';
 import { AdminUsersPage } from '@/pages/AdminUsersPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
+import { DiscoveryPage } from '@/pages/DiscoveryPage';
 import { FeaturedPage } from '@/pages/FeaturedPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { HomePage } from '@/pages/HomePage';
@@ -66,6 +67,7 @@ export const routes: RouteObject[] = [
       { path: 'adjustments', element: section('adjustments', <AdjustmentsPage />) },
       { path: 'adjustments/:id', element: section('adjustments', <AdjustmentDetailPage />) },
       { path: 'featured', element: section('featured', <FeaturedPage />) },
+      { path: 'discovery', element: section('discovery', <DiscoveryPage />) },
       { path: 'imports', element: section('imports', <ImportsPage />) },
       { path: 'imports/:id', element: section('imports', <ImportDetailPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
