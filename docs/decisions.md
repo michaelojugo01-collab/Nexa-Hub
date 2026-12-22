@@ -19,6 +19,27 @@ topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
   platform; ARCON approval of ads; under-18s; holding campaign money; rights to clips; the DRAFT
   "Campaign terms" and "UGC content licence".
 
+**Part A as built** (contract, mock server, app; Dev settings plays Nexa)
+
+- Funding is an F6 order of type `campaign`: budget plus fee, one order per approval. The budget goes to
+  `campaign_escrow`; it never reaches Earnings, levels or analytics. A campaign is live only when the
+  server confirms the payment.
+- Approving a post keeps its highest possible pay aside. When a new post no longer fits, the campaign
+  shows as "budget used" by itself, so it can never owe more than was paid.
+- Money warnings, limits, reach, fee, reserves, deadlines and what is allowed are all served
+  (`no-campaign-maths.test.ts` scans for sums).
+- A clipper says when they posted with quick choices (`postedHoursAgo`), not a date picker. It is
+  approximate; a person checks it in Part B.
+- Owners pick a start (when paid, 3, 7 or 14 days) and a length (7 to 90 days): no date picker library.
+- The editor saves the draft at every step. Problems show after a step has been left once.
+- The review queue shows one post at a time with two large buttons, never a swipe.
+- **Known gap:** a short link and the full link of the same post aren't recognised as one post. Short
+  links are marked "Take a look" for the owner, and Part B's check by a person must catch the rest.
+- **Not in the contract yet (Part B):** ending early, statement, insights, disputes, brand accounts and
+  every admin endpoint.
+- **For the owner's money review:** the escrow posting, the reserve on approval, the fee on top, and the
+  card limit (D8).
+
 ## 2026-12-22 — R12: the Earner system (Part B: leaderboards, challenges, rewards, airdrops)
 
 Built dark after Part A, on the owner's word. Four flags, each hiding only its own part:

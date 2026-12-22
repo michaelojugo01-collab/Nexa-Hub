@@ -30,6 +30,12 @@ export default function SellerLayout() {
       <Stack.Screen name="verification/documents" options={{ headerShown: false }} />
       <Stack.Screen name="earner/index" options={{ headerShown: false }} />
       <Stack.Screen name="earner/card" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/index" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/new" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/edit" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/pay" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/review" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/results" options={{ headerShown: false }} />

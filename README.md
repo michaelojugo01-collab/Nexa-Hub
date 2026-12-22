@@ -323,6 +323,14 @@ Nexa's side. Airdrops: "Send me an airdrop", then Store → Earnings. In the adm
 flags on there first): Challenges, Reward claims, Airdrops (propose as Femi, approve as Ifeoma or
 Ola) and Leaderboards.
 
+**Clipping and UGC campaigns (R14 Part A) with mocks:** Dev settings → Campaigns (R14) → turn on
+`campaigns`. As **Chidi**: Discover → Get paid to post → join a campaign, submit a post; Profile has the
+same entry. Accounts: add a handle, then "check" it in Dev settings. As **Adaeze**: Store → Campaigns has
+one live (posts to review), one waiting for payment, one with changes asked, one in review and one
+rejected; New campaign walks the seven steps. Dev settings plays Nexa: approve, ask for changes or
+reject a campaign, decide posts sent to Nexa, check accounts and pause. **Don't switch Part A on for real
+users:** it takes a budget but can't pay clippers or refund yet (Part B).
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

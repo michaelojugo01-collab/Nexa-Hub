@@ -104,6 +104,13 @@ challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLea
 a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
 **Merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flags; the
 money review stands. Needs a new development build (expo-media-library). Owed: the app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
+**R14 (clipping and UGC campaigns, not in the spec PDF; card `docs/r14-spec.md`) Part A built dark**
+behind `campaigns` (`brandAccounts` and `campaignApiVerification` reserved for Part B): creation, Nexa
+review (played by Dev settings), budget paid up front through F6 into `campaign_escrow`, discovery, social
+accounts, posts, owner review queue. `docs/decisions.md` 2026-12-22 (R14); server in
+`packages/mocks/src/campaigns/`, app in `features/campaigns/`. **Never switch Part A on alone**: it takes
+money but can't pay out or refund. Not merged; **awaiting the owner's review** (money review included).
+Owed: the app screenshots on Android (`docs/screenshots/r14/README.md` has the list). Part B needs R7.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
