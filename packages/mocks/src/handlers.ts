@@ -424,8 +424,13 @@ const routes = [
         storeSlug = found.slug;
       }
       // productStore() already allowed this store (public, or the owner's own private one).
+      const kind = query.get('kind');
       const all =
-        scenario === 'empty' ? [] : await products.listed(storeSlug ?? undefined, !!storeSlug);
+        scenario === 'empty'
+          ? []
+          : (await products.listed(storeSlug ?? undefined, !!storeSlug)).filter(
+              (p) => !kind || p.kind === kind,
+            );
       // F10: stable cursors (new products while paging cause no duplicates or gaps).
       if (search) return search.newest(all, query, storeSlug ?? null);
       return paginate(all, query, 20);

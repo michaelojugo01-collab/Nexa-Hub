@@ -40,6 +40,7 @@ import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { formatLabel, type ServicePackageRecord } from './listing';
 import {
   AUTO_RELEASE_MS,
+  HOUR,
   AUTO_RELEASE_NOTICE_MS,
   BRIEF_REMINDER_MS,
   BUYER_PROTECTION,
@@ -730,7 +731,7 @@ export class MockServiceServer {
                 : 'Held by Nexa until you approve the work.'
               : rec.autoReleaseAt
                 ? `In escrow. Released when ${rec.buyerFirstName} approves, or on ${whenLabel(rec.autoReleaseAt)}.`
-                : 'In escrow. Released when the buyer approves the work.',
+                : `In escrow. Released when ${rec.buyerFirstName} approves, or ${AUTO_RELEASE_MS / HOUR} hours after you deliver.`,
           releasesAt: this.iso(rec.autoReleaseAt),
         };
       case 'released':
@@ -1290,6 +1291,18 @@ export class MockServiceServer {
       contentType: f.contentType,
     };
     return ok(body);
+  }
+
+  /**
+   * The mock storage gateway: a signed link gives the file until it expires (the app calls
+   * this instead of downloading in mock mode).
+   */
+  async openSignedUrl(url: string) {
+    await this.ensureLoaded();
+    const u = new URL(url);
+    const f = this.db.files[u.pathname.split('/').pop() ?? ''];
+    if (!f?.uri || Number(u.searchParams.get('expires')) < this.now()) return null;
+    return { uri: f.uri, fileName: f.fileName, contentType: f.contentType };
   }
 
   // ── Seller ────────────────────────────────────────────────────────────────

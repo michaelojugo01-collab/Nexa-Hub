@@ -1883,6 +1883,13 @@ paths:
           description: Only products from this store
           schema:
             $ref: '#/components/schemas/Slug'
+        - name: kind
+          in: query
+          required: false
+          description: R9 (proposed). Only products of this kind (the store page's Services tab).
+          schema:
+            type: string
+            enum: [service]
         - name: owner
           in: query
           required: false
@@ -16451,11 +16458,12 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_service]
       description: |
         `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
         proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
-        done once the creator has a live tier) are optional items the server adds only while
+        done once the creator has a live tier) and `first_service` (R9, proposed: done once the
+        seller has a live service) are optional items the server adds only while
         their release flag is on; they never count towards progress.
 
     SellerChecklist:
@@ -16529,12 +16537,15 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, service_escrow, service_approval, service_revisions]
       description: |
         `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
         while their release flag is on; their worked examples use the server's fee.
         `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
         `memberships` is on; the grace days and retry days are the server's.
+        `service_escrow`, `service_approval` and `service_revisions` (R9, proposed) only while
+        `services` is on; the first paragraph of `service_escrow` is the services Buyer Protection
+        line, and the hours and days are the server's.
 
     Explainer:
       type: object
@@ -23210,12 +23221,16 @@ components:
         campus:
           type: boolean
           description: The category is in the campus group (the server's).
-        galleryAssetIds:
+        gallery:
           type: array
           maxItems: 5
-          description: Owner only. The gallery's cover uploads in order (the first is the cover); buyers see `images`.
+          description: Owner only. The gallery in order (the first is the cover); buyers see `images`.
           items:
-            type: string
+            type: object
+            required: [assetId, url]
+            properties:
+              assetId: { type: string }
+              url: { type: [string, 'null'], format: uri }
 
     ServiceUpdate:
       type: object

@@ -15,6 +15,13 @@ import {
   TIER0_PAYOUT_LIMIT_KOBO,
   TIER1_MONTHLY_LIMIT_KOBO,
 } from '../earnings/server';
+import {
+  AUTO_RELEASE_MS,
+  AUTO_RELEASE_NOTICE_MS,
+  HOUR,
+  LATE_CANCEL_AFTER_MS,
+  REVISION_DAYS,
+} from '../services/rules';
 import { CARD_RETRY_DAYS, GRACE_DAYS, REMINDER_DAYS_BEFORE } from '../memberships/rules';
 
 /**
@@ -58,6 +65,39 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         `Our fee is ${FEE_LABEL} of the bundle price. ${example('For a bundle of', 600_000, platformFeeKobo(600_000))}`,
       ],
     });
+  }
+  if (flagOn('services')) {
+    const approve = `${AUTO_RELEASE_MS / HOUR} hours`;
+    out.push(
+      {
+        id: 'service_escrow',
+        title: 'How escrow works',
+        paragraphs: [
+          'Your money is held until you approve the work.',
+          'When a buyer orders a service, Nexa holds the payment. The seller sees it as “In escrow” in Earnings, and it can’t be paid out yet.',
+          `The money goes to the seller when the buyer approves the delivery, or ${approve} after the delivery if the buyer doesn’t respond.`,
+          `If the seller is more than ${LATE_CANCEL_AFTER_MS / HOUR} hours late and hasn’t delivered, the buyer can cancel for a full refund.`,
+        ],
+      },
+      {
+        id: 'service_approval',
+        title: `${AUTO_RELEASE_MS / HOUR}-hour approval`,
+        paragraphs: [
+          `After each delivery the buyer has ${approve} to check the work, then approve it or ask for changes.`,
+          `If they do nothing, the order approves itself and the seller is paid. We remind the buyer ${AUTO_RELEASE_NOTICE_MS / HOUR} hours before.`,
+          'Asking for changes stops the clock. It starts again with the next delivery.',
+        ],
+      },
+      {
+        id: 'service_revisions',
+        title: 'Rounds of changes',
+        paragraphs: [
+          'Each package says how many times the buyer can ask for changes after a delivery.',
+          `Changes are due in ${days(REVISION_DAYS)}, or sooner if the package’s delivery time is shorter.`,
+          'When none are left, the buyer can still approve the work or add a note.',
+        ],
+      },
+    );
   }
   if (flagOn('memberships')) {
     const retries = CARD_RETRY_DAYS.map((d) => `day ${d}`).join(' and ');
@@ -437,6 +477,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'Updates from creators you support',
     body: 'When you join a creator’s membership, their updates show under Creators. Read them any time; nobody can reply.',
     action: null,
+  },
+  {
+    id: 'ann-services',
+    flag: 'services',
+    screen: 'store_tab',
+    title: 'You can sell services now',
+    body: 'Offer your work in packages. Nexa holds the buyer’s payment until they approve what you deliver.',
+    action: { label: 'Offer a service', href: '/seller/products/new?q=service' },
   },
   {
     id: 'ann-leaderboards',

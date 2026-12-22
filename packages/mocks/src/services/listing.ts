@@ -171,6 +171,8 @@ export function serviceView(
   s: ServiceRecord,
   categorySlug: string | null,
   owner: boolean,
+  /** Owner only: the uploaded images (id and address), in order. */
+  gallery: NonNullable<ServiceDetails['gallery']> = [],
 ): ServiceDetails {
   return {
     format: s.format,
@@ -180,7 +182,7 @@ export function serviceView(
     meetingNote: s.format === 'live_online' ? s.meetingNote : null,
     area: s.format === 'in_person' ? s.area : null,
     campus: serviceCategory(categorySlug)?.group === 'campus',
-    ...(owner ? { galleryAssetIds: [...s.galleryAssetIds] } : {}),
+    ...(owner ? { gallery } : {}),
   };
 }
 

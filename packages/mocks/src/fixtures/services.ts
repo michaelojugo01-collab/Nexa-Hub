@@ -90,7 +90,7 @@ const seeds: Seed[] = [
       },
       {
         kind: 'file',
-        prompt: 'Logos or pictures you like (optional)',
+        prompt: 'Logos or pictures you like',
         required: false,
         options: [],
         multiple: false,

@@ -9500,7 +9500,8 @@ export interface components {
     /**
      * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
      *     proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
-     *     done once the creator has a live tier) are optional items the server adds only while
+     *     done once the creator has a live tier) and `first_service` (R9, proposed: done once the
+     *     seller has a live service) are optional items the server adds only while
      *     their release flag is on; they never count towards progress.
      * @enum {string}
      */
@@ -9517,7 +9518,8 @@ export interface components {
       | 'pay_what_you_want'
       | 'bundles'
       | 'import_products'
-      | 'membership_tier';
+      | 'membership_tier'
+      | 'first_service';
     SellerChecklist: {
       show: boolean;
       /** @description Every item is done (the card shrinks until the first payout). */
@@ -9557,6 +9559,9 @@ export interface components {
      *     while their release flag is on; their worked examples use the server's fee.
      *     `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
      *     `memberships` is on; the grace days and retry days are the server's.
+     *     `service_escrow`, `service_approval` and `service_revisions` (R9, proposed) only while
+     *     `services` is on; the first paragraph of `service_escrow` is the services Buyer Protection
+     *     line, and the hours and days are the server's.
      * @enum {string}
      */
     ExplainerId:
@@ -9573,7 +9578,10 @@ export interface components {
       | 'tips_and_fees'
       | 'membership_renewals'
       | 'grace_period'
-      | 'drip_content';
+      | 'drip_content'
+      | 'service_escrow'
+      | 'service_approval'
+      | 'service_revisions';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -12919,8 +12927,12 @@ export interface components {
       area: string | null;
       /** @description The category is in the campus group (the server's). */
       campus: boolean;
-      /** @description Owner only. The gallery's cover uploads in order (the first is the cover); buyers see `images`. */
-      galleryAssetIds?: string[];
+      /** @description Owner only. The gallery in order (the first is the cover); buyers see `images`. */
+      gallery?: {
+        assetId: string;
+        /** Format: uri */
+        url: string | null;
+      }[];
     };
     /** @description R9 (proposed). Send the whole service part; drafts may be incomplete (publish checks the rest). */
     ServiceUpdate: {
@@ -15578,6 +15590,8 @@ export interface operations {
         limit?: number;
         /** @description Only products from this store */
         storeSlug?: components['schemas']['Slug'];
+        /** @description R9 (proposed). Only products of this kind (the store page's Services tab). */
+        kind?: 'service';
         /** @description `me`: the signed-in seller's own products (needs a token). */
         owner?: 'me';
         /** @description With owner=me. Default live. */

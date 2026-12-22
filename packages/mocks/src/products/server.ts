@@ -637,7 +637,15 @@ export class MockProductServer {
       ...(this.isService(product)
         ? {
             kind: 'service' as const,
-            service: serviceView(product.service!, product.categorySlug, true),
+            service: serviceView(
+              product.service!,
+              product.categorySlug,
+              true,
+              product.service!.galleryAssetIds.map((id) => ({
+                assetId: id,
+                url: product.assets.find((a) => a.id === id)?.storageUri ?? null,
+              })),
+            ),
           }
         : {}),
       id: product.id,
@@ -724,6 +732,16 @@ export class MockProductServer {
   async hasPwywIn(storeSlug: string) {
     return (await this.allRecords()).some(
       (p) => p.storeSlug === storeSlug && p.pricingMode === 'pwyw',
+    );
+  }
+
+  /** R9 checklist: whether a store has a live (or in review) service. */
+  async hasServiceIn(storeSlug: string) {
+    return (await this.allRecords()).some(
+      (p) =>
+        p.storeSlug === storeSlug &&
+        this.isService(p) &&
+        (p.state === 'live' || p.state === 'pending_review'),
     );
   }
 

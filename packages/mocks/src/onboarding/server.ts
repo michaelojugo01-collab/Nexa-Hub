@@ -37,7 +37,7 @@ const WELCOME_ITEMS: WelcomeItemId[] = ['search', 'follow_store', 'open_product'
 const WELCOME_SOURCES = new Set(['home', 'discover']);
 type CoreChecklistItemId = Exclude<
   ChecklistItemId,
-  'tips' | 'pay_what_you_want' | 'bundles' | 'import_products' | 'membership_tier'
+  'tips' | 'pay_what_you_want' | 'bundles' | 'import_products' | 'membership_tier' | 'first_service'
 >;
 const CHECKLIST_ITEMS: CoreChecklistItemId[] = [
   'account',
@@ -274,6 +274,14 @@ export class MockOnboardingServer {
         items.push({
           id: 'membership_tier',
           done: await o.membershipTierDone(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('services')) {
+        items.push({
+          id: 'first_service',
+          done: await o.products.hasServiceIn(store.slug),
           limit: null,
           optional: true,
         });
