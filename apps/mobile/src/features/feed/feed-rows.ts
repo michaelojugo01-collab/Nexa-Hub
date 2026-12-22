@@ -8,6 +8,7 @@ export type FeedRow =
   | { kind: 'feed-note'; key: string; text: string }
   | { kind: 'feed-item'; key: string; item: FeedItem; position: number }
   | { kind: 'feed-more'; key: string; state: 'loading' | 'error' }
+  | { kind: 'feed-trending'; key: string }
   | { kind: 'feed-caught-up'; key: string };
 
 /**
@@ -28,6 +29,11 @@ export function toFeedRows(input: {
     { kind: 'feed-heading', key: 'feed-heading', personalised: input.personalised },
   ];
   if (input.note) rows.push({ kind: 'feed-note', key: 'feed-note', text: input.note });
+  // No feed at all (FEED_UNAVAILABLE): the note promises what's trending, so show that list.
+  if (input.note && !input.items.length) {
+    rows.push({ kind: 'feed-trending', key: 'feed-trending' });
+    return rows;
+  }
   input.items.forEach((item, position) => {
     if (!isKnownFeedItem(item) || input.hidden[item.id]) return;
     rows.push({ kind: 'feed-item', key: `feed-${item.id}`, item, position });

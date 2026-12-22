@@ -153,6 +153,8 @@ describe('For You on Home (R10)', () => {
     await signInAs(CHIDI);
     await openHome();
     expect(await screen.findByTestId('feed-note', {}, T)).toBeOnTheScreen();
+    // The note promises what's trending, so the list has to be there.
+    expect(await screen.findByTestId('feed-unavailable-trending', {}, T)).toBeOnTheScreen();
     expect(screen.getByTestId('home-list')).toBeOnTheScreen();
     expect(screen.queryByTestId('home-error')).toBeNull();
     mockDiscovery!.feedMode = 'normal';

@@ -37,9 +37,21 @@ export function openFeedItem(item: FeedItem, position: number) {
     });
 }
 
-function CaughtUp() {
+/** The server's trending list (F10), in its order. */
+function TrendingRail({ testID }: { testID: string }) {
   const trending = useTrending();
   const products = trending.data?.pages[0]?.data ?? [];
+  if (!products.length) return null;
+  return (
+    <ProductRail
+      products={products.slice(0, 10)}
+      testID={testID}
+      onPress={(p) => openProduct(p, 'feed')}
+    />
+  );
+}
+
+function CaughtUp() {
   return (
     <View className="gap-2 py-4" testID="feed-caught-up">
       <View className="gap-1 px-5">
@@ -50,13 +62,7 @@ function CaughtUp() {
           {copy.caughtUpBody}
         </Text>
       </View>
-      {products.length ? (
-        <ProductRail
-          products={products.slice(0, 10)}
-          testID="feed-caught-up-trending"
-          onPress={(p) => openProduct(p, 'feed')}
-        />
-      ) : null}
+      <TrendingRail testID="feed-caught-up-trending" />
     </View>
   );
 }
@@ -115,6 +121,12 @@ export function FeedRowView({
             onPress={onRetryMore}
             testID="feed-retry-more"
           />
+        </View>
+      );
+    case 'feed-trending':
+      return (
+        <View className="py-4">
+          <TrendingRail testID="feed-unavailable-trending" />
         </View>
       );
     case 'feed-caught-up':
