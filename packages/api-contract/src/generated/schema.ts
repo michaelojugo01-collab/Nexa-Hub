@@ -6522,6 +6522,490 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/leaderboards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The leaderboards hub: enabled tabs, months, categories (proposed)
+     * @description PROPOSED (R12 Part B). `tabs` holds only boards whose flag is on (`earnerLeaderboards`); empty when none is.
+     */
+    get: operations['getLeaderboardHub'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/leaderboards/earners': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Top earners of a month (proposed)
+     * @description PROPOSED (R12 Part B). Ranked by completed sales in the month (R12-2 rules). Privacy is applied before anything leaves the server, to past months too. Sellers who opted out, are suspended or were left out by an admin never appear, and ranks close up.
+     */
+    get: operations['listEarnerLeaderboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/leaderboard-privacy': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My leaderboard privacy (proposed)
+     * @description PROPOSED (R12 Part B). With a preview of what others see.
+     */
+    get: operations['getLeaderboardPrivacy'];
+    /**
+     * Change my leaderboard privacy (proposed)
+     * @description PROPOSED (R12 Part B). Applies at once, to every month.
+     */
+    put: operations['updateLeaderboardPrivacy'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Challenges by status (proposed)
+     * @description PROPOSED (R12 Part B). Sellers only. Drafts are never listed.
+     */
+    get: operations['listChallenges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One challenge, with my progress (proposed)
+     * @description PROPOSED (R12 Part B). The server works out progress, milestones and the result.
+     */
+    get: operations['getChallenge'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges/{id}/join': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join a challenge (proposed)
+     * @description PROPOSED (R12 Part B). Allowed before and during the challenge. Sales count from the start, not from joining.
+     */
+    post: operations['joinChallenge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges/{id}/results': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Winners of an ended challenge (proposed)
+     * @description PROPOSED (R12 Part B). No amounts.
+     */
+    get: operations['listChallengeResults'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/rewards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My rewards to claim and their status (proposed)
+     * @description PROPOSED (R12 Part B). `rewards` flag. Newest first.
+     */
+    get: operations['listMyRewards'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/rewards/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One reward (proposed)
+     * @description PROPOSED (R12 Part B). `rewards` flag.
+     */
+    get: operations['getMyReward'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/rewards/{id}/claim': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Claim a hoodie (proposed)
+     * @description PROPOSED (R12 Part B). One claim per win. The size is taken from stock at once. The address comes from the address book (R5); it is copied, so later edits do not change the claim.
+     */
+    post: operations['claimReward'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/airdrops': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Money Nexa sent me (proposed)
+     * @description PROPOSED (R12 Part B). Newest first. The same amounts are in Earnings as `airdrop` entries.
+     */
+    get: operations['listMyAirdrops'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/airdrops/{id}/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The celebration was shown (proposed)
+     * @description PROPOSED (R12 Part B). Repeating it changes nothing.
+     */
+    post: operations['markAirdropSeen'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/challenges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Challenges, drafts included (proposed)
+     * @description PROPOSED (R12 Part B). `challenges.view`.
+     */
+    get: operations['adminListChallenges'];
+    put?: never;
+    /**
+     * Create a draft (proposed)
+     * @description PROPOSED (R12 Part B). `challenges.edit`. Audited.
+     */
+    post: operations['adminCreateChallenge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/challenges/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One challenge with winners (proposed)
+     * @description PROPOSED (R12 Part B). `challenges.view`.
+     */
+    get: operations['adminGetChallenge'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Edit a draft (proposed)
+     * @description PROPOSED (R12 Part B). Drafts only: a published challenge is a promise.
+     */
+    patch: operations['adminUpdateChallenge'];
+    trace?: never;
+  };
+  '/admin/v1/challenges/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish, or end early (proposed)
+     * @description PROPOSED (R12 Part B). `action`: `publish` or `end`. Ending early settles it now with the sales so far.
+     */
+    post: operations['adminActOnChallenge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reward-claims': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The hoodie queue (proposed)
+     * @description PROPOSED (R12 Part B). `rewards.view`.
+     */
+    get: operations['adminListRewardClaims'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reward-claims/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move a claim on (proposed)
+     * @description PROPOSED (R12 Part B). `action`: `confirm-address`, `ship` (needs `trackingNote`) or `deliver`, in that order. `rewards.act`. Audited.
+     */
+    post: operations['adminActOnRewardClaim'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reward-stock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Hoodies left per size (proposed)
+     * @description PROPOSED (R12 Part B). `rewards.view`.
+     */
+    get: operations['adminGetRewardStock'];
+    /**
+     * Set the stock per size (proposed)
+     * @description PROPOSED (R12 Part B). `rewards.act`. Audited.
+     */
+    put: operations['adminUpdateRewardStock'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/airdrops': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Airdrops and the budget left (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.view`. Newest first.
+     */
+    get: operations['adminListAirdrops'];
+    put?: never;
+    /**
+     * Propose an airdrop (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.propose`. Nothing moves until a different admin approves. Same `idempotencyKey` = the same proposal. Expires after 7 days. The caps are checked here and again on approval.
+     */
+    post: operations['adminProposeAirdrop'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/airdrops/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One airdrop (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.view`.
+     */
+    get: operations['adminGetAirdrop'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/airdrops/{id}/{decision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or reject an airdrop (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.approve`, never by the proposer. Approving posts one balanced entry per seller, marketing budget to seller available (idempotent). Undoing one is a ledger adjustment.
+     */
+    post: operations['adminDecideAirdrop'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/leaderboard-exclusions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sellers left out of leaderboards (proposed)
+     * @description PROPOSED (R12 Part B). `leaderboards.view`.
+     */
+    get: operations['adminListLeaderboardExclusions'];
+    put?: never;
+    /**
+     * Leave a seller out (proposed)
+     * @description PROPOSED (R12 Part B). `leaderboards.exclude`. Audited. Works on every month.
+     */
+    post: operations['adminExcludeFromLeaderboards'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/leaderboard-exclusions/{userId}/remove': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Let a seller back in (proposed)
+     * @description PROPOSED (R12 Part B). `leaderboards.exclude`. Audited.
+     */
+    post: operations['adminIncludeInLeaderboards'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8419,6 +8903,11 @@ export interface components {
       | 'drop'
       | 'review'
       | 'level_up'
+      | 'challenge_started'
+      | 'challenge_progress'
+      | 'challenge_won'
+      | 'reward_shipped'
+      | 'airdrop_received'
       | 'message_received'
       | 'draft_waiting'
       | 'setup_left'
@@ -8460,7 +8949,9 @@ export interface components {
         | 'inventory'
         | 'product'
         | 'physical_sale'
-        | 'earner';
+        | 'earner'
+        | 'challenge'
+        | 'reward';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
@@ -8469,7 +8960,8 @@ export interface components {
        *     (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
        *     path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
        *     order id for the seller (new order, reminder, release, return); buyers' physical order
-       *     updates use `order`. R12 (proposed): `earner` = my Earner screen (id null).
+       *     updates use `order`. R12 (proposed): `earner` = my Earner screen (id null),
+       *     `challenge` = challenge id, `reward` = reward id; airdrops open `earnings`.
        */
       id: string | null;
     };
@@ -8686,11 +9178,11 @@ export interface components {
      */
     EarningsStatus: 'pending' | 'available' | 'paid' | 'on_hold';
     /**
-     * @description R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9
+     * @description R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9
      * @enum {string}
      */
     EarningsEntryType:
-      'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'payout' | 'adjustment';
+      'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'payout' | 'adjustment' | 'airdrop';
     /** @enum {string} */
     NoPayoutReason:
       | 'below_minimum'
@@ -8943,7 +9435,11 @@ export interface components {
       | 'admin_users'
       | 'imports'
       | 'physical_orders'
-      | 'earners';
+      | 'earners'
+      | 'leaderboards'
+      | 'challenges'
+      | 'reward_claims'
+      | 'airdrops';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -8951,6 +9447,15 @@ export interface components {
     AdminPermission:
       | 'earners.view'
       | 'earners.reset'
+      | 'leaderboards.view'
+      | 'leaderboards.exclude'
+      | 'challenges.view'
+      | 'challenges.edit'
+      | 'rewards.view'
+      | 'rewards.act'
+      | 'airdrops.view'
+      | 'airdrops.propose'
+      | 'airdrops.approve'
       | 'users.view'
       | 'users.restrict'
       | 'users.suspend'
@@ -9324,7 +9829,10 @@ export interface components {
       | 'membership_renewals'
       | 'grace_period'
       | 'drip_content'
-      | 'earner_levels';
+      | 'earner_levels'
+      | 'leaderboard_privacy'
+      | 'challenges'
+      | 'airdrops';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -9729,7 +10237,11 @@ export interface components {
       | 'import'
       | 'subscription'
       | 'order'
-      | 'earner';
+      | 'earner'
+      | 'challenge'
+      | 'reward_claim'
+      | 'reward_stock'
+      | 'airdrop';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -9909,7 +10421,8 @@ export interface components {
       | 'reversal'
       | 'payout_sent'
       | 'payout_paid'
-      | 'adjustment';
+      | 'adjustment'
+      | 'airdrop';
     LedgerLine: {
       account: components['schemas']['LedgerAccountKey'];
       seller: components['schemas']['AdminSellerRef'] | null;
@@ -12694,6 +13207,403 @@ export interface components {
       reason: string;
       expectedVersion: number;
       excludeOrderIds: string[];
+    };
+    LeaderboardTab: {
+      /** @enum {string} */
+      key: 'earners';
+      label: string;
+    };
+    LeaderboardMonth: {
+      /** @description YYYY-MM, Lagos time. */
+      key: string;
+      label: string;
+      current: boolean;
+    };
+    /** @description R12 (proposed). Only the tabs whose flags are on. */
+    LeaderboardHub: {
+      tabs: components['schemas']['LeaderboardTab'][];
+      /** @description This month first. */
+      months: components['schemas']['LeaderboardMonth'][];
+      categories: components['schemas']['Category'][];
+    };
+    /** @description Public. Never includes a hidden amount: `amount` is null and nothing else hints at it. */
+    LeaderboardEntry: {
+      rank: number;
+      store: components['schemas']['StoreSummary'];
+      level: components['schemas']['EarnerLevel'] | null;
+      /** @description Completed sales that month; null when the seller hides it (the default). */
+      amount: components['schemas']['Money'] | null;
+      isMe: boolean;
+    };
+    /** @description Only for the signed-in seller. The server says where they stand. */
+    MyRank: {
+      /** @enum {string} */
+      state: 'ranked' | 'unranked' | 'opted_out';
+      rank: number | null;
+      label: string;
+      /** @description My own figure, sent only to me. */
+      amount: components['schemas']['Money'] | null;
+      /** @description Whether others see the figure. */
+      amountPublic: boolean;
+    };
+    LeaderboardPage: {
+      month: components['schemas']['LeaderboardMonth'];
+      /** @description A past month: a snapshot that no longer changes. */
+      final: boolean;
+      note: string;
+      me: components['schemas']['MyRank'] | null;
+      data: components['schemas']['LeaderboardEntry'][];
+      nextCursor: string | null;
+    };
+    LeaderboardPrivacy: {
+      /** @description Default true. */
+      hideEarnings: boolean;
+      /** @description Default false. */
+      hideFromLeaderboards: boolean;
+      /** @description Exactly what other people see now; null when hidden from leaderboards. */
+      preview: components['schemas']['LeaderboardEntry'] | null;
+      previewNote: string;
+    };
+    LeaderboardPrivacyUpdate: {
+      hideEarnings?: boolean;
+      hideFromLeaderboards?: boolean;
+    };
+    /** @enum {string} */
+    ChallengeMetric: 'sales_count' | 'sales_volume';
+    /** @enum {string} */
+    ChallengeStatus: 'upcoming' | 'active' | 'ended';
+    /** @enum {string} */
+    RewardType: 'badge' | 'hoodie' | 'airdrop' | 'featured_slot';
+    ChallengeReward: {
+      type: components['schemas']['RewardType'];
+      title: string;
+      description: string;
+    };
+    ChallengeMilestone: {
+      percent: number;
+      reached: boolean;
+    };
+    /** @description Worked out by the server from completed sales since the challenge started. */
+    ChallengeProgress: {
+      /** @description 0–100, for the bar. */
+      percent: number;
+      /** @description e.g. "7 of 10 sales" (server text). */
+      label: string;
+      /** @description The same line without money, for Hide amounts. */
+      hiddenLabel: string;
+      milestones: components['schemas']['ChallengeMilestone'][];
+      reached: boolean;
+    };
+    /** @description After the challenge ended, for someone who joined. */
+    ChallengeResult: {
+      /** @enum {string} */
+      state: 'settling' | 'won' | 'not_won';
+      title: string;
+      message: string;
+      /** @description Hoodie wins: the reward to claim. */
+      rewardId: string | null;
+    };
+    ChallengeSummary: {
+      id: string;
+      name: string;
+      status: components['schemas']['ChallengeStatus'];
+      /** @description e.g. "Complete 10 sales". */
+      goalLabel: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      reward: components['schemas']['ChallengeReward'];
+      joined: boolean;
+      progress: components['schemas']['ChallengeProgress'] | null;
+      result: components['schemas']['ChallengeResult'] | null;
+    };
+    Challenge: components['schemas']['ChallengeSummary'] &
+      components['schemas']['ChallengeDetailFields'];
+    ChallengeDetailFields: {
+      description: string;
+      rules: string[];
+      /** @description Who can join, in words; empty = every seller. */
+      eligibility: string[];
+      eligible: boolean;
+      notEligibleReason: string | null;
+      canJoin: boolean;
+      hasResults: boolean;
+    };
+    ChallengePage: {
+      data: components['schemas']['ChallengeSummary'][];
+      nextCursor: string | null;
+    };
+    /** @description Public; no amounts. Sellers hidden from leaderboards are left out. */
+    ChallengeWinner: {
+      place: number;
+      store: components['schemas']['StoreSummary'];
+      level: components['schemas']['EarnerLevel'] | null;
+      isMe: boolean;
+    };
+    ChallengeResultsPage: {
+      note: string;
+      data: components['schemas']['ChallengeWinner'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description `claimed` = waiting for Nexa to confirm the address.
+     * @enum {string}
+     */
+    RewardClaimStatus: 'to_claim' | 'claimed' | 'address_confirmed' | 'shipped' | 'delivered';
+    /** @enum {string} */
+    HoodieSize: 'S' | 'M' | 'L' | 'XL' | 'XXL';
+    RewardSize: {
+      size: components['schemas']['HoodieSize'];
+      inStock: boolean;
+    };
+    RewardStep: {
+      key: components['schemas']['RewardClaimStatus'];
+      label: string;
+      /** Format: date-time */
+      at: string | null;
+    };
+    /** @description A hoodie won in a challenge. One claim per win. */
+    MyReward: {
+      id: string;
+      challengeId: string;
+      challengeName: string;
+      title: string;
+      status: components['schemas']['RewardClaimStatus'];
+      statusLine: string;
+      sizes: components['schemas']['RewardSize'][];
+      size: components['schemas']['HoodieSize'] | null;
+      address: components['schemas']['Address'] | null;
+      steps: components['schemas']['RewardStep'][];
+      trackingNote: string | null;
+      /** Format: date-time */
+      wonAt: string;
+    };
+    MyRewardPage: {
+      data: components['schemas']['MyReward'][];
+      nextCursor: string | null;
+    };
+    RewardClaimRequest: {
+      size: components['schemas']['HoodieSize'];
+      /** @description From GET /v1/me/addresses. ADDRESS_REQUIRED without one. */
+      addressId?: string;
+    };
+    /** @description Money from Nexa, already in Earnings. Never sales: it does not count toward a level, a leaderboard or a challenge. */
+    MyAirdrop: {
+      id: string;
+      amount: components['schemas']['Money'];
+      reason: string;
+      message: string;
+      /** Format: date-time */
+      sentAt: string;
+      /** @description The one-time celebration was shown. */
+      seen: boolean;
+    };
+    MyAirdropPage: {
+      data: components['schemas']['MyAirdrop'][];
+      nextCursor: string | null;
+    };
+    /** @description Empty lists mean no limit. */
+    AdminChallengeEligibility: {
+      categorySlugs: string[];
+      /** @description Refused until campuses exist (R7). */
+      campusSlugs: string[];
+      levels: components['schemas']['EarnerLevelKey'][];
+    };
+    /** @enum {string} */
+    AdminChallengeState: 'draft' | 'upcoming' | 'active' | 'ended';
+    AdminChallengeInput: {
+      name: string;
+      description: string;
+      metric: components['schemas']['ChallengeMetric'];
+      /** @description Sales, or kobo for sales_volume. */
+      target: number;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      eligibility: components['schemas']['AdminChallengeEligibility'];
+      rewardType: components['schemas']['RewardType'];
+      rewardTitle: string;
+      rewardDescription: string;
+      /** @description First to reach the target; null = everyone who does. */
+      winnerLimit: number | null;
+      expectedVersion?: number;
+    };
+    AdminChallengeWinner: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      place: number;
+      /** Format: date-time */
+      reachedAt: string;
+      rewardStatus: components['schemas']['RewardClaimStatus'] | null;
+    };
+    AdminChallenge: {
+      id: string;
+      state: components['schemas']['AdminChallengeState'];
+      name: string;
+      description: string;
+      metric: components['schemas']['ChallengeMetric'];
+      target: number;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      eligibility: components['schemas']['AdminChallengeEligibility'];
+      rewardType: components['schemas']['RewardType'];
+      rewardTitle: string;
+      rewardDescription: string;
+      winnerLimit: number | null;
+      goalLabel: string;
+      participants: number;
+      reached: number;
+      winners: components['schemas']['AdminChallengeWinner'][];
+      endedEarly: boolean;
+      can: components['schemas']['AdminChallengeCan'];
+      version: number;
+    };
+    AdminChallengeCan: {
+      edit: boolean;
+      publish: boolean;
+      end: boolean;
+    };
+    AdminChallengePage: {
+      data: components['schemas']['AdminChallenge'][];
+      nextCursor: string | null;
+    };
+    AdminChallengeAction: {
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminRewardClaimCan: {
+      confirmAddress: boolean;
+      ship: boolean;
+      deliver: boolean;
+    };
+    AdminRewardClaim: {
+      id: string;
+      userId: string;
+      name: string;
+      storeName: string | null;
+      challengeName: string;
+      title: string;
+      status: components['schemas']['RewardClaimStatus'];
+      size: components['schemas']['HoodieSize'] | null;
+      /** @description Only once claimed; needed to ship. */
+      address: components['schemas']['Address'] | null;
+      trackingNote: string | null;
+      steps: components['schemas']['RewardStep'][];
+      can: components['schemas']['AdminRewardClaimCan'];
+      version: number;
+    };
+    AdminRewardClaimPage: {
+      data: components['schemas']['AdminRewardClaim'][];
+      nextCursor: string | null;
+    };
+    AdminRewardClaimAction: {
+      reason: string;
+      expectedVersion: number;
+      /** @description Needed for `ship`; the seller sees it. */
+      trackingNote?: string;
+    };
+    AdminRewardStockItem: {
+      size: components['schemas']['HoodieSize'];
+      stock: number;
+    };
+    AdminRewardStock: {
+      items: components['schemas']['AdminRewardStockItem'][];
+      version: number;
+    };
+    AdminRewardStockUpdate: {
+      items: components['schemas']['AdminRewardStockItem'][];
+      reason: string;
+      expectedVersion: number;
+    };
+    /**
+     * @description Approving sends the money at once.
+     * @enum {string}
+     */
+    AirdropStatus: 'pending' | 'sent' | 'rejected' | 'expired';
+    AirdropRecipient: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      /** @description The ledger posting, once sent. */
+      postingId: string | null;
+    };
+    /** @description Set on the server; the month is Lagos time. */
+    AirdropBudget: {
+      /** @description For one seller, once. */
+      perAirdropCap: components['schemas']['Money'];
+      perSellerMonthlyCap: components['schemas']['Money'];
+      monthlyCap: components['schemas']['Money'];
+      sentThisMonth: components['schemas']['Money'];
+      /** @description In proposals not decided yet. */
+      waiting: components['schemas']['Money'];
+      /** @description Left after what was sent and what is waiting. */
+      remaining: components['schemas']['Money'];
+    };
+    AirdropCan: {
+      approve: boolean;
+      reject: boolean;
+    };
+    Airdrop: {
+      id: string;
+      status: components['schemas']['AirdropStatus'];
+      /** @description For each seller. */
+      amount: components['schemas']['Money'];
+      total: components['schemas']['Money'];
+      recipients: components['schemas']['AirdropRecipient'][];
+      /** @description What the seller reads: "Nexa sent you ₦X for …". */
+      sellerReason: string;
+      /** @description Internal. */
+      reason: string;
+      challengeId: string | null;
+      proposedBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      proposedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      decidedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      decidedAt: string | null;
+      decisionReason: string | null;
+      can: components['schemas']['AirdropCan'];
+      version: number;
+    };
+    AirdropPage: {
+      budget: components['schemas']['AirdropBudget'];
+      data: components['schemas']['Airdrop'][];
+      nextCursor: string | null;
+    };
+    AirdropCreate: {
+      /** @description One seller or a list. */
+      sellerIds: string[];
+      /** @description For each seller. */
+      amountKobo: number;
+      sellerReason: string;
+      reason: string;
+      challengeId?: string;
+      idempotencyKey: string;
+    };
+    LeaderboardExclusion: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      reason: string;
+      by: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      at: string;
+      version: number;
+    };
+    LeaderboardExclusionPage: {
+      data: components['schemas']['LeaderboardExclusion'][];
+      nextCursor: string | null;
+    };
+    LeaderboardExclusionCreate: {
+      userId: string;
+      reason: string;
     };
   };
   responses: {
@@ -24151,6 +25061,1180 @@ export interface operations {
       400: components['responses']['ValidationError'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
+    };
+  };
+  getLeaderboardHub: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The hub */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardHub'];
+        };
+      };
+    };
+  };
+  listEarnerLeaderboard: {
+    parameters: {
+      query?: {
+        month?: string;
+        category?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardPage'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getLeaderboardPrivacy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardPrivacy'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  updateLeaderboardPrivacy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeaderboardPrivacyUpdate'];
+      };
+    };
+    responses: {
+      /** @description My settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardPrivacy'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listChallenges: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['ChallengeStatus'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChallengePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Challenge'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  joinChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Challenge'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_ELIGIBLE */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description ALREADY_JOINED, CHALLENGE_ENDED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listChallengeResults: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChallengeResultsPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listMyRewards: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyRewardPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getMyReward: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The reward */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReward'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  claimReward: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RewardClaimRequest'];
+      };
+    };
+    responses: {
+      /** @description The reward */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReward'];
+        };
+      };
+      /** @description ADDRESS_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description REWARD_ALREADY_CLAIMED, REWARD_OUT_OF_STOCK */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listMyAirdrops: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyAirdropPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  markAirdropSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The airdrop */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyAirdrop'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListChallenges: {
+    parameters: {
+      query?: {
+        state?: components['schemas']['AdminChallengeState'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallengePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeInput'];
+      };
+    };
+    responses: {
+      /** @description The draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminUpdateChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeInput'];
+      };
+    };
+    responses: {
+      /** @description The draft */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminActOnChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        action: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeAction'];
+      };
+    };
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListRewardClaims: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['RewardClaimStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardClaimPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminActOnRewardClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        action: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminRewardClaimAction'];
+      };
+    };
+    responses: {
+      /** @description The claim */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardClaim'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminGetRewardStock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Stock */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardStock'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminUpdateRewardStock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminRewardStockUpdate'];
+      };
+    };
+    responses: {
+      /** @description Stock */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardStock'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListAirdrops: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['AirdropStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AirdropPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminProposeAirdrop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AirdropCreate'];
+      };
+    };
+    responses: {
+      /** @description Waiting for a second person */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Airdrop'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description AIRDROP_CAP_EXCEEDED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminGetAirdrop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The airdrop */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Airdrop'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminDecideAirdrop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        decision: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeAction'];
+      };
+    };
+    responses: {
+      /** @description The airdrop */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Airdrop'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      /** @description SELF_APPROVAL_NOT_ALLOWED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description AIRDROP_CAP_EXCEEDED, ALREADY_DECIDED, STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListLeaderboardExclusions: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardExclusionPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminExcludeFromLeaderboards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeaderboardExclusionCreate'];
+      };
+    };
+    responses: {
+      /** @description The exclusion */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardExclusion'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminIncludeInLeaderboards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeAction'];
+      };
+    };
+    responses: {
+      /** @description The exclusion that was removed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardExclusion'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
 }

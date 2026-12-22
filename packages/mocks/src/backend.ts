@@ -21,6 +21,9 @@ import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
+import { MockAirdropServer } from './earner/airdrops';
+import { MockChallengeServer } from './earner/challenges';
+import { MockLeaderboardServer } from './earner/leaderboards';
 import { MockEarnerServer } from './earner/server';
 
 export type MockBackendOptions = {
@@ -260,6 +263,36 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   admin.setEarner(earner);
 
+  // R12 Part B: leaderboards, challenges with rewards, airdrops. All read the same orders.
+  const growth = {
+    auth,
+    stores,
+    earner,
+    flagOn,
+    suspended: (userId: string) => admin!.statusOf(userId) === 'suspended',
+  };
+  const leaderboards = new MockLeaderboardServer({
+    ...growth,
+    persistence: persist('nexa-mock-leaderboards-v1.json'),
+  });
+  const challenges = new MockChallengeServer({
+    ...growth,
+    leaderboards,
+    addressOf: (userId, id) => physicalOrders.addressOf(userId, id),
+    persistence: persist('nexa-mock-challenges-v1.json'),
+  });
+  const airdrops = new MockAirdropServer({
+    ...growth,
+    earnings,
+    persistence: persist('nexa-mock-airdrops-v1.json'),
+  });
+  for (const s of [challenges, airdrops]) {
+    s.setNotifier(async (e) => {
+      await notifications.publish(e);
+    });
+  }
+  admin.setEarnerGrowth({ leaderboards, challenges, airdrops });
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -296,6 +329,9 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     memberships,
     physicalOrders,
     earner,
+    leaderboards,
+    challenges,
+    airdrops,
   };
   return {
     ...servers,

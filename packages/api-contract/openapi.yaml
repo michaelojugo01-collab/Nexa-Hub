@@ -11044,6 +11044,1240 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  /v1/leaderboards:
+    get:
+      tags: [Earner]
+      operationId: getLeaderboardHub
+      security:
+        - {}
+        - bearerAuth: []
+      summary: "The leaderboards hub: enabled tabs, months, categories (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `tabs` holds only boards whose flag is on (`earnerLeaderboards`); empty when none is."
+      responses:
+        '200':
+          description: The hub
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardHub'
+
+  /v1/leaderboards/earners:
+    get:
+      tags: [Earner]
+      operationId: listEarnerLeaderboard
+      security:
+        - {}
+        - bearerAuth: []
+      summary: "Top earners of a month (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). Ranked by completed sales in the month (R12-2 rules). Privacy is applied before anything leaves the server, to past months too. Sellers who opted out, are suspended or were left out by an admin never appear, and ranks close up."
+      parameters:
+        - name: month
+          in: query
+          schema:
+            type: string
+        - name: category
+          in: query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardPage'
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value: { code: VALIDATION_ERROR, message: "Check the highlighted fields." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /v1/me/leaderboard-privacy:
+    get:
+      tags: [Earner]
+      operationId: getLeaderboardPrivacy
+      summary: "My leaderboard privacy (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). With a preview of what others see."
+      responses:
+        '200':
+          description: My settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardPrivacy'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: NOT_SELLER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_SELLER:
+                  value: { code: NOT_SELLER, message: "Leaderboards are for sellers." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+    put:
+      tags: [Earner]
+      operationId: updateLeaderboardPrivacy
+      summary: "Change my leaderboard privacy (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). Applies at once, to every month."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaderboardPrivacyUpdate'
+      responses:
+        '200':
+          description: My settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardPrivacy'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value: { code: VALIDATION_ERROR, message: "Check the highlighted fields." }
+        '403':
+          description: NOT_SELLER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_SELLER:
+                  value: { code: NOT_SELLER, message: "Leaderboards are for sellers." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /v1/challenges:
+    get:
+      tags: [Earner]
+      operationId: listChallenges
+      summary: "Challenges by status (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). Sellers only. Drafts are never listed."
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/ChallengeStatus'
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: NOT_SELLER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_SELLER:
+                  value: { code: NOT_SELLER, message: "Challenges are for sellers." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /v1/challenges/{id}:
+    get:
+      tags: [Earner]
+      operationId: getChallenge
+      summary: "One challenge, with my progress (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). The server works out progress, milestones and the result."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: NOT_SELLER
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_SELLER:
+                  value: { code: NOT_SELLER, message: "Challenges are for sellers." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /v1/challenges/{id}/join:
+    post:
+      tags: [Earner]
+      operationId: joinChallenge
+      summary: "Join a challenge (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). Allowed before and during the challenge. Sales count from the start, not from joining."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: NOT_ELIGIBLE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_ELIGIBLE:
+                  value: { code: NOT_ELIGIBLE, message: "This challenge is for Silver sellers and up." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: ALREADY_JOINED, CHALLENGE_ENDED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ALREADY_JOINED:
+                  value: { code: ALREADY_JOINED, message: "You’re already in this challenge." }
+                CHALLENGE_ENDED:
+                  value: { code: CHALLENGE_ENDED, message: "This challenge has ended." }
+
+  /v1/challenges/{id}/results:
+    get:
+      tags: [Earner]
+      operationId: listChallengeResults
+      summary: "Winners of an ended challenge (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). No amounts."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChallengeResultsPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INVALID_STATE:
+                  value: { code: INVALID_STATE, message: "This can’t be done any more." }
+
+  /v1/me/rewards:
+    get:
+      tags: [Earner]
+      operationId: listMyRewards
+      summary: "My rewards to claim and their status (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `rewards` flag. Newest first."
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyRewardPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /v1/me/rewards/{id}:
+    get:
+      tags: [Earner]
+      operationId: getMyReward
+      summary: "One reward (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `rewards` flag."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The reward
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReward'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /v1/me/rewards/{id}/claim:
+    post:
+      tags: [Earner]
+      operationId: claimReward
+      summary: "Claim a hoodie (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). One claim per win. The size is taken from stock at once. The address comes from the address book (R5); it is copied, so later edits do not change the claim."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RewardClaimRequest'
+      responses:
+        '200':
+          description: The reward
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyReward'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '400':
+          description: ADDRESS_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                ADDRESS_REQUIRED:
+                  value: { code: ADDRESS_REQUIRED, message: "Choose where we should send it." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: REWARD_ALREADY_CLAIMED, REWARD_OUT_OF_STOCK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REWARD_ALREADY_CLAIMED:
+                  value: { code: REWARD_ALREADY_CLAIMED, message: "You’ve already claimed this reward." }
+                REWARD_OUT_OF_STOCK:
+                  value: { code: REWARD_OUT_OF_STOCK, message: "Size M has run out. Choose another size." }
+
+  /v1/me/airdrops:
+    get:
+      tags: [Earner]
+      operationId: listMyAirdrops
+      summary: "Money Nexa sent me (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). Newest first. The same amounts are in Earnings as `airdrop` entries."
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAirdropPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /v1/me/airdrops/{id}/seen:
+    post:
+      tags: [Earner]
+      operationId: markAirdropSeen
+      summary: "The celebration was shown (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). Repeating it changes nothing."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The airdrop
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyAirdrop'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /admin/v1/challenges:
+    get:
+      tags: [Admin]
+      operationId: adminListChallenges
+      security:
+        - adminBearer: []
+      summary: "Challenges, drafts included (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `challenges.view`."
+      parameters:
+        - name: state
+          in: query
+          schema:
+            $ref: '#/components/schemas/AdminChallengeState'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminChallengePage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateChallenge
+      security:
+        - adminBearer: []
+      summary: "Create a draft (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `challenges.edit`. Audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminChallengeInput'
+      responses:
+        '201':
+          description: The draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminChallenge'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value: { code: VALIDATION_ERROR, message: "Check the highlighted fields." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/challenges/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetChallenge
+      security:
+        - adminBearer: []
+      summary: "One challenge with winners (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `challenges.view`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminChallenge'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateChallenge
+      security:
+        - adminBearer: []
+      summary: "Edit a draft (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). Drafts only: a published challenge is a promise."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminChallengeInput'
+      responses:
+        '200':
+          description: The draft
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminChallenge'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value: { code: VALIDATION_ERROR, message: "Check the highlighted fields." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                STALE_VERSION:
+                  value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
+                INVALID_STATE:
+                  value: { code: INVALID_STATE, message: "This can’t be done any more." }
+
+  /admin/v1/challenges/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminActOnChallenge
+      security:
+        - adminBearer: []
+      summary: "Publish, or end early (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `action`: `publish` or `end`. Ending early settles it now with the sales so far."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminChallengeAction'
+      responses:
+        '200':
+          description: The challenge
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminChallenge'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REASON_REQUIRED:
+                  value: { code: REASON_REQUIRED, message: "Write a reason (10–500 characters)." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                STALE_VERSION:
+                  value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
+                INVALID_STATE:
+                  value: { code: INVALID_STATE, message: "This can’t be done any more." }
+
+  /admin/v1/reward-claims:
+    get:
+      tags: [Admin]
+      operationId: adminListRewardClaims
+      security:
+        - adminBearer: []
+      summary: "The hoodie queue (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `rewards.view`."
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/RewardClaimStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRewardClaimPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/reward-claims/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminActOnRewardClaim
+      security:
+        - adminBearer: []
+      summary: "Move a claim on (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `action`: `confirm-address`, `ship` (needs `trackingNote`) or `deliver`, in that order. `rewards.act`. Audited."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRewardClaimAction'
+      responses:
+        '200':
+          description: The claim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRewardClaim'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REASON_REQUIRED:
+                  value: { code: REASON_REQUIRED, message: "Write a reason (10–500 characters)." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                STALE_VERSION:
+                  value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
+                INVALID_STATE:
+                  value: { code: INVALID_STATE, message: "This can’t be done any more." }
+
+  /admin/v1/reward-stock:
+    get:
+      tags: [Admin]
+      operationId: adminGetRewardStock
+      security:
+        - adminBearer: []
+      summary: "Hoodies left per size (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `rewards.view`."
+      responses:
+        '200':
+          description: Stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRewardStock'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    put:
+      tags: [Admin]
+      operationId: adminUpdateRewardStock
+      security:
+        - adminBearer: []
+      summary: "Set the stock per size (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `rewards.act`. Audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminRewardStockUpdate'
+      responses:
+        '200':
+          description: Stock
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminRewardStock'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REASON_REQUIRED:
+                  value: { code: REASON_REQUIRED, message: "Write a reason (10–500 characters)." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          description: STALE_VERSION
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                STALE_VERSION:
+                  value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
+
+  /admin/v1/airdrops:
+    get:
+      tags: [Admin]
+      operationId: adminListAirdrops
+      security:
+        - adminBearer: []
+      summary: "Airdrops and the budget left (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `airdrops.view`. Newest first."
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/AirdropStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AirdropPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminProposeAirdrop
+      security:
+        - adminBearer: []
+      summary: "Propose an airdrop (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `airdrops.propose`. Nothing moves until a different admin approves. Same `idempotencyKey` = the same proposal. Expires after 7 days. The caps are checked here and again on approval."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AirdropCreate'
+      responses:
+        '201':
+          description: Waiting for a second person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Airdrop'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                VALIDATION_ERROR:
+                  value: { code: VALIDATION_ERROR, message: "Check the highlighted fields." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          description: AIRDROP_CAP_EXCEEDED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AIRDROP_CAP_EXCEEDED:
+                  value: { code: AIRDROP_CAP_EXCEEDED, message: "That is over the ₦50,000 limit for one airdrop." }
+
+  /admin/v1/airdrops/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetAirdrop
+      security:
+        - adminBearer: []
+      summary: "One airdrop (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `airdrops.view`."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The airdrop
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Airdrop'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+
+  /admin/v1/airdrops/{id}/{decision}:
+    post:
+      tags: [Admin]
+      operationId: adminDecideAirdrop
+      security:
+        - adminBearer: []
+      summary: "Approve or reject an airdrop (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `airdrops.approve`, never by the proposer. Approving posts one balanced entry per seller, marketing budget to seller available (idempotent). Undoing one is a ledger adjustment."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: decision
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminChallengeAction'
+      responses:
+        '200':
+          description: The airdrop
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Airdrop'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REASON_REQUIRED:
+                  value: { code: REASON_REQUIRED, message: "Write a reason (10–500 characters)." }
+        '403':
+          description: SELF_APPROVAL_NOT_ALLOWED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                SELF_APPROVAL_NOT_ALLOWED:
+                  value: { code: SELF_APPROVAL_NOT_ALLOWED, message: "Someone other than the person who proposed it has to decide this." }
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: AIRDROP_CAP_EXCEEDED, ALREADY_DECIDED, STALE_VERSION
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                AIRDROP_CAP_EXCEEDED:
+                  value: { code: AIRDROP_CAP_EXCEEDED, message: "This would go over the monthly budget." }
+                ALREADY_DECIDED:
+                  value: { code: ALREADY_DECIDED, message: "This was already decided by another admin." }
+                STALE_VERSION:
+                  value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
+
+  /admin/v1/leaderboard-exclusions:
+    get:
+      tags: [Admin]
+      operationId: adminListLeaderboardExclusions
+      security:
+        - adminBearer: []
+      summary: "Sellers left out of leaderboards (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `leaderboards.view`."
+      parameters:
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardExclusionPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminExcludeFromLeaderboards
+      security:
+        - adminBearer: []
+      summary: "Leave a seller out (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `leaderboards.exclude`. Audited. Works on every month."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaderboardExclusionCreate'
+      responses:
+        '201':
+          description: The exclusion
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardExclusion'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REASON_REQUIRED:
+                  value: { code: REASON_REQUIRED, message: "Write a reason (10–500 characters)." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                INVALID_STATE:
+                  value: { code: INVALID_STATE, message: "This can’t be done any more." }
+
+  /admin/v1/leaderboard-exclusions/{userId}/remove:
+    post:
+      tags: [Admin]
+      operationId: adminIncludeInLeaderboards
+      security:
+        - adminBearer: []
+      summary: "Let a seller back in (proposed)"
+      x-status: proposed
+      description: "PROPOSED (R12 Part B). `leaderboards.exclude`. Audited."
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminChallengeAction'
+      responses:
+        '200':
+          description: The exclusion that was removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardExclusion'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                REASON_REQUIRED:
+                  value: { code: REASON_REQUIRED, message: "Write a reason (10–500 characters)." }
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                NOT_FOUND:
+                  value: { code: NOT_FOUND, message: "We couldn’t find that." }
+        '409':
+          description: STALE_VERSION
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                STALE_VERSION:
+                  value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
+
 components:
   securitySchemes:
     adminBearer:
@@ -14585,6 +15819,11 @@ components:
         - drop
         - review
         - level_up
+        - challenge_started
+        - challenge_progress
+        - challenge_won
+        - reward_shipped
+        - airdrop_received
         - message_received
         - draft_waiting
         - setup_left
@@ -14626,6 +15865,11 @@ components:
         drop: { category: updates, channels: [push, in_app, email], locked: [], module: R3, flag: memberships }
         review: { category: updates, channels: [push, in_app, email], locked: [], module: R11, flag: reviews }
         level_up: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: earnerLevels }
+        challenge_started: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: challenges }
+        challenge_progress: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: challenges }
+        challenge_won: { category: updates, channels: [push, in_app], locked: [in_app], module: R12, flag: challenges }
+        reward_shipped: { category: updates, channels: [push, in_app], locked: [in_app], module: R12, flag: rewards }
+        airdrop_received: { category: updates, channels: [push, in_app], locked: [in_app], module: R12, flag: airdrops }
         message_received: { category: messages, channels: [push], locked: [], module: CHAT }
         draft_waiting: { category: updates, channels: [push, in_app], locked: [], module: ONBOARDING }
         setup_left: { category: updates, channels: [in_app], locked: [], module: ONBOARDING }
@@ -14653,7 +15897,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward]
         id:
           type: [string, 'null']
           description: |
@@ -14664,7 +15908,8 @@ components:
             (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
             path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
             order id for the seller (new order, reminder, release, return); buyers' physical order
-            updates use `order`. R12 (proposed): `earner` = my Earner screen (id null).
+            updates use `order`. R12 (proposed): `earner` = my Earner screen (id null),
+            `challenge` = challenge id, `reward` = reward id; airdrops open `earnings`.
 
     Notification:
       type: object
@@ -15091,8 +16336,8 @@ components:
 
     EarningsEntryType:
       type: string
-      enum: [sale, tip, subscription, refund, reversal, payout, adjustment]
-      description: R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
+      enum: [sale, tip, subscription, refund, reversal, payout, adjustment, airdrop]
+      description: R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
 
     NoPayoutReason:
       type: string
@@ -15541,7 +16786,7 @@ components:
         physical_orders (orders, couriers, WhatsApp log).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners, leaderboards, challenges, reward_claims, airdrops]
 
     AdminPermission:
       type: string
@@ -15549,6 +16794,15 @@ components:
       enum:
         - earners.view
         - earners.reset
+        - leaderboards.view
+        - leaderboards.exclude
+        - challenges.view
+        - challenges.edit
+        - rewards.view
+        - rewards.act
+        - airdrops.view
+        - airdrops.propose
+        - airdrops.approve
         - users.view
         - users.restrict
         - users.suspend
@@ -16188,7 +17442,7 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops]
       description: |
         `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
         while their release flag is on; their worked examples use the server's fee.
@@ -16972,7 +18226,7 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user, tip_message, import, subscription, order, earner]
+         featured_slot, admin_user, tip_message, import, subscription, order, earner, challenge, reward_claim, reward_stock, airdrop]
 
     AuditEntry:
       type: object
@@ -17249,7 +18503,7 @@ components:
       description: R3 (proposed) added `subscription` (a membership payment, posted like a sale).
       enum:
         [sale, tip, subscription, release, hold, hold_release, refund, reversal, payout_sent,
-         payout_paid, adjustment]
+         payout_paid, adjustment, airdrop]
 
     LedgerLine:
       type: object
@@ -22928,6 +24182,890 @@ components:
           minItems: 1
           items:
             type: string
+
+    LeaderboardTab:
+      type: object
+      required: [key, label]
+      properties:
+        key:
+          type: string
+          enum: [earners]
+        label:
+          type: string
+
+    LeaderboardMonth:
+      type: object
+      required: [key, label, current]
+      properties:
+        key:
+          description: "YYYY-MM, Lagos time."
+          type: string
+        label:
+          type: string
+        current:
+          type: boolean
+
+    LeaderboardHub:
+      type: object
+      description: "R12 (proposed). Only the tabs whose flags are on."
+      required: [tabs, months, categories]
+      properties:
+        tabs:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardTab'
+        months:
+          description: "This month first."
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardMonth'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+
+    LeaderboardEntry:
+      type: object
+      description: "Public. Never includes a hidden amount: `amount` is null and nothing else hints at it."
+      required: [rank, store, level, amount, isMe]
+      properties:
+        rank:
+          type: integer
+        store:
+          $ref: '#/components/schemas/StoreSummary'
+        level:
+          oneOf:
+            - $ref: '#/components/schemas/EarnerLevel'
+            - type: 'null'
+        amount:
+          description: "Completed sales that month; null when the seller hides it (the default)."
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        isMe:
+          type: boolean
+
+    MyRank:
+      type: object
+      description: "Only for the signed-in seller. The server says where they stand."
+      required: [state, rank, label, amount, amountPublic]
+      properties:
+        state:
+          type: string
+          enum: [ranked, unranked, opted_out]
+        rank:
+          type: [integer, 'null']
+        label:
+          type: string
+        amount:
+          description: "My own figure, sent only to me."
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        amountPublic:
+          description: "Whether others see the figure."
+          type: boolean
+
+    LeaderboardPage:
+      type: object
+      required: [month, final, note, me, data, nextCursor]
+      properties:
+        month:
+          $ref: '#/components/schemas/LeaderboardMonth'
+        final:
+          description: "A past month: a snapshot that no longer changes."
+          type: boolean
+        note:
+          type: string
+        me:
+          oneOf:
+            - $ref: '#/components/schemas/MyRank'
+            - type: 'null'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardEntry'
+        nextCursor:
+          type: [string, 'null']
+
+    LeaderboardPrivacy:
+      type: object
+      required: [hideEarnings, hideFromLeaderboards, preview, previewNote]
+      properties:
+        hideEarnings:
+          description: "Default true."
+          type: boolean
+        hideFromLeaderboards:
+          description: "Default false."
+          type: boolean
+        preview:
+          description: "Exactly what other people see now; null when hidden from leaderboards."
+          oneOf:
+            - $ref: '#/components/schemas/LeaderboardEntry'
+            - type: 'null'
+        previewNote:
+          type: string
+
+    LeaderboardPrivacyUpdate:
+      type: object
+      properties:
+        hideEarnings:
+          type: boolean
+        hideFromLeaderboards:
+          type: boolean
+
+    ChallengeMetric:
+      type: string
+      enum: [sales_count, sales_volume]
+
+    ChallengeStatus:
+      type: string
+      enum: [upcoming, active, ended]
+
+    RewardType:
+      type: string
+      enum: [badge, hoodie, airdrop, featured_slot]
+
+    ChallengeReward:
+      type: object
+      required: [type, title, description]
+      properties:
+        type:
+          $ref: '#/components/schemas/RewardType'
+        title:
+          type: string
+        description:
+          type: string
+
+    ChallengeMilestone:
+      type: object
+      required: [percent, reached]
+      properties:
+        percent:
+          type: integer
+        reached:
+          type: boolean
+
+    ChallengeProgress:
+      type: object
+      description: "Worked out by the server from completed sales since the challenge started."
+      required: [percent, label, hiddenLabel, milestones, reached]
+      properties:
+        percent:
+          description: "0–100, for the bar."
+          type: integer
+          minimum: 0
+          maximum: 100
+        label:
+          description: "e.g. \"7 of 10 sales\" (server text)."
+          type: string
+        hiddenLabel:
+          description: "The same line without money, for Hide amounts."
+          type: string
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChallengeMilestone'
+        reached:
+          type: boolean
+
+    ChallengeResult:
+      type: object
+      description: "After the challenge ended, for someone who joined."
+      required: [state, title, message, rewardId]
+      properties:
+        state:
+          type: string
+          enum: [settling, won, not_won]
+        title:
+          type: string
+        message:
+          type: string
+        rewardId:
+          description: "Hoodie wins: the reward to claim."
+          type: [string, 'null']
+
+    ChallengeSummary:
+      type: object
+      required: [id, name, status, goalLabel, startsAt, endsAt, reward, joined, progress, result]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/ChallengeStatus'
+        goalLabel:
+          description: "e.g. \"Complete 10 sales\"."
+          type: string
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        reward:
+          $ref: '#/components/schemas/ChallengeReward'
+        joined:
+          type: boolean
+        progress:
+          oneOf:
+            - $ref: '#/components/schemas/ChallengeProgress'
+            - type: 'null'
+        result:
+          oneOf:
+            - $ref: '#/components/schemas/ChallengeResult'
+            - type: 'null'
+
+    Challenge:
+      allOf:
+        - $ref: '#/components/schemas/ChallengeSummary'
+        - $ref: '#/components/schemas/ChallengeDetailFields'
+
+    ChallengeDetailFields:
+      type: object
+      required: [description, rules, eligibility, eligible, notEligibleReason, canJoin, hasResults]
+      properties:
+        description:
+          type: string
+        rules:
+          type: array
+          items:
+            type: string
+        eligibility:
+          description: "Who can join, in words; empty = every seller."
+          type: array
+          items:
+            type: string
+        eligible:
+          type: boolean
+        notEligibleReason:
+          type: [string, 'null']
+        canJoin:
+          type: boolean
+        hasResults:
+          type: boolean
+
+    ChallengePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChallengeSummary'
+        nextCursor:
+          type: [string, 'null']
+
+    ChallengeWinner:
+      type: object
+      description: "Public; no amounts. Sellers hidden from leaderboards are left out."
+      required: [place, store, level, isMe]
+      properties:
+        place:
+          type: integer
+        store:
+          $ref: '#/components/schemas/StoreSummary'
+        level:
+          oneOf:
+            - $ref: '#/components/schemas/EarnerLevel'
+            - type: 'null'
+        isMe:
+          type: boolean
+
+    ChallengeResultsPage:
+      type: object
+      required: [note, data, nextCursor]
+      properties:
+        note:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChallengeWinner'
+        nextCursor:
+          type: [string, 'null']
+
+    RewardClaimStatus:
+      type: string
+      description: "`claimed` = waiting for Nexa to confirm the address."
+      enum: [to_claim, claimed, address_confirmed, shipped, delivered]
+
+    HoodieSize:
+      type: string
+      enum: [S, M, L, XL, XXL]
+
+    RewardSize:
+      type: object
+      required: [size, inStock]
+      properties:
+        size:
+          $ref: '#/components/schemas/HoodieSize'
+        inStock:
+          type: boolean
+
+    RewardStep:
+      type: object
+      required: [key, label, at]
+      properties:
+        key:
+          $ref: '#/components/schemas/RewardClaimStatus'
+        label:
+          type: string
+        at:
+          type: [string, 'null']
+          format: date-time
+
+    MyReward:
+      type: object
+      description: "A hoodie won in a challenge. One claim per win."
+      required: [id, challengeId, challengeName, title, status, statusLine, sizes, size, address, steps, trackingNote, wonAt]
+      properties:
+        id:
+          type: string
+        challengeId:
+          type: string
+        challengeName:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/RewardClaimStatus'
+        statusLine:
+          type: string
+        sizes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RewardSize'
+        size:
+          oneOf:
+            - $ref: '#/components/schemas/HoodieSize'
+            - type: 'null'
+        address:
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: 'null'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RewardStep'
+        trackingNote:
+          type: [string, 'null']
+        wonAt:
+          type: string
+          format: date-time
+
+    MyRewardPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyReward'
+        nextCursor:
+          type: [string, 'null']
+
+    RewardClaimRequest:
+      type: object
+      required: [size]
+      properties:
+        size:
+          $ref: '#/components/schemas/HoodieSize'
+        addressId:
+          description: "From GET /v1/me/addresses. ADDRESS_REQUIRED without one."
+          type: string
+
+    MyAirdrop:
+      type: object
+      description: "Money from Nexa, already in Earnings. Never sales: it does not count toward a level, a leaderboard or a challenge."
+      required: [id, amount, reason, message, sentAt, seen]
+      properties:
+        id:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        reason:
+          type: string
+        message:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        seen:
+          description: "The one-time celebration was shown."
+          type: boolean
+
+    MyAirdropPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyAirdrop'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminChallengeEligibility:
+      type: object
+      description: "Empty lists mean no limit."
+      required: [categorySlugs, campusSlugs, levels]
+      properties:
+        categorySlugs:
+          type: array
+          items:
+            type: string
+        campusSlugs:
+          description: "Refused until campuses exist (R7)."
+          type: array
+          items:
+            type: string
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/EarnerLevelKey'
+
+    AdminChallengeState:
+      type: string
+      enum: [draft, upcoming, active, ended]
+
+    AdminChallengeInput:
+      type: object
+      required: [name, description, metric, target, startsAt, endsAt, eligibility, rewardType, rewardTitle, rewardDescription, winnerLimit]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 60
+        description:
+          type: string
+          minLength: 10
+          maxLength: 500
+        metric:
+          $ref: '#/components/schemas/ChallengeMetric'
+        target:
+          description: "Sales, or kobo for sales_volume."
+          type: integer
+          minimum: 1
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        eligibility:
+          $ref: '#/components/schemas/AdminChallengeEligibility'
+        rewardType:
+          $ref: '#/components/schemas/RewardType'
+        rewardTitle:
+          type: string
+          minLength: 3
+          maxLength: 60
+        rewardDescription:
+          type: string
+          maxLength: 200
+        winnerLimit:
+          description: "First to reach the target; null = everyone who does."
+          type: [integer, 'null']
+        expectedVersion:
+          type: integer
+
+    AdminChallengeWinner:
+      type: object
+      required: [userId, name, storeName, place, reachedAt, rewardStatus]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: [string, 'null']
+        place:
+          type: integer
+        reachedAt:
+          type: string
+          format: date-time
+        rewardStatus:
+          oneOf:
+            - $ref: '#/components/schemas/RewardClaimStatus'
+            - type: 'null'
+
+    AdminChallenge:
+      type: object
+      required: [id, state, name, description, metric, target, startsAt, endsAt, eligibility, rewardType, rewardTitle, rewardDescription, winnerLimit, goalLabel, participants, reached, winners, endedEarly, can, version]
+      properties:
+        id:
+          type: string
+        state:
+          $ref: '#/components/schemas/AdminChallengeState'
+        name:
+          type: string
+        description:
+          type: string
+        metric:
+          $ref: '#/components/schemas/ChallengeMetric'
+        target:
+          type: integer
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        eligibility:
+          $ref: '#/components/schemas/AdminChallengeEligibility'
+        rewardType:
+          $ref: '#/components/schemas/RewardType'
+        rewardTitle:
+          type: string
+        rewardDescription:
+          type: string
+        winnerLimit:
+          type: [integer, 'null']
+        goalLabel:
+          type: string
+        participants:
+          type: integer
+        reached:
+          type: integer
+        winners:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminChallengeWinner'
+        endedEarly:
+          type: boolean
+        can:
+          $ref: '#/components/schemas/AdminChallengeCan'
+        version:
+          type: integer
+
+    AdminChallengeCan:
+      type: object
+      required: [edit, publish, end]
+      properties:
+        edit:
+          type: boolean
+        publish:
+          type: boolean
+        end:
+          type: boolean
+
+    AdminChallengePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminChallenge'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminChallengeAction:
+      type: object
+      required: [reason, expectedVersion]
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    AdminRewardClaimCan:
+      type: object
+      required: [confirmAddress, ship, deliver]
+      properties:
+        confirmAddress:
+          type: boolean
+        ship:
+          type: boolean
+        deliver:
+          type: boolean
+
+    AdminRewardClaim:
+      type: object
+      required: [id, userId, name, storeName, challengeName, title, status, size, address, trackingNote, steps, can, version]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: [string, 'null']
+        challengeName:
+          type: string
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/RewardClaimStatus'
+        size:
+          oneOf:
+            - $ref: '#/components/schemas/HoodieSize'
+            - type: 'null'
+        address:
+          description: "Only once claimed; needed to ship."
+          oneOf:
+            - $ref: '#/components/schemas/Address'
+            - type: 'null'
+        trackingNote:
+          type: [string, 'null']
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RewardStep'
+        can:
+          $ref: '#/components/schemas/AdminRewardClaimCan'
+        version:
+          type: integer
+
+    AdminRewardClaimPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRewardClaim'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminRewardClaimAction:
+      type: object
+      required: [reason, expectedVersion]
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        expectedVersion:
+          type: integer
+        trackingNote:
+          description: "Needed for `ship`; the seller sees it."
+          type: string
+          maxLength: 200
+
+    AdminRewardStockItem:
+      type: object
+      required: [size, stock]
+      properties:
+        size:
+          $ref: '#/components/schemas/HoodieSize'
+        stock:
+          type: integer
+          minimum: 0
+
+    AdminRewardStock:
+      type: object
+      required: [items, version]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRewardStockItem'
+        version:
+          type: integer
+
+    AdminRewardStockUpdate:
+      type: object
+      required: [items, reason, expectedVersion]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminRewardStockItem'
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    AirdropStatus:
+      type: string
+      description: "Approving sends the money at once."
+      enum: [pending, sent, rejected, expired]
+
+    AirdropRecipient:
+      type: object
+      required: [userId, name, storeName, postingId]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: [string, 'null']
+        postingId:
+          description: "The ledger posting, once sent."
+          type: [string, 'null']
+
+    AirdropBudget:
+      type: object
+      description: "Set on the server; the month is Lagos time."
+      required: [perAirdropCap, perSellerMonthlyCap, monthlyCap, sentThisMonth, waiting, remaining]
+      properties:
+        perAirdropCap:
+          description: "For one seller, once."
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        perSellerMonthlyCap:
+          $ref: '#/components/schemas/Money'
+        monthlyCap:
+          $ref: '#/components/schemas/Money'
+        sentThisMonth:
+          $ref: '#/components/schemas/Money'
+        waiting:
+          description: "In proposals not decided yet."
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        remaining:
+          description: "Left after what was sent and what is waiting."
+          allOf:
+            - $ref: '#/components/schemas/Money'
+
+    AirdropCan:
+      type: object
+      required: [approve, reject]
+      properties:
+        approve:
+          type: boolean
+        reject:
+          type: boolean
+
+    Airdrop:
+      type: object
+      required: [id, status, amount, total, recipients, sellerReason, reason, challengeId, proposedBy, proposedAt, expiresAt, decidedBy, decidedAt, decisionReason, can, version]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/AirdropStatus'
+        amount:
+          description: "For each seller."
+          allOf:
+            - $ref: '#/components/schemas/Money'
+        total:
+          $ref: '#/components/schemas/Money'
+        recipients:
+          type: array
+          items:
+            $ref: '#/components/schemas/AirdropRecipient'
+        sellerReason:
+          description: "What the seller reads: \"Nexa sent you ₦X for …\"."
+          type: string
+        reason:
+          description: "Internal."
+          type: string
+        challengeId:
+          type: [string, 'null']
+        proposedBy:
+          $ref: '#/components/schemas/AdminActor'
+        proposedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        decidedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        decisionReason:
+          type: [string, 'null']
+        can:
+          $ref: '#/components/schemas/AirdropCan'
+        version:
+          type: integer
+
+    AirdropPage:
+      type: object
+      required: [budget, data, nextCursor]
+      properties:
+        budget:
+          $ref: '#/components/schemas/AirdropBudget'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Airdrop'
+        nextCursor:
+          type: [string, 'null']
+
+    AirdropCreate:
+      type: object
+      required: [sellerIds, amountKobo, sellerReason, reason, idempotencyKey]
+      properties:
+        sellerIds:
+          description: "One seller or a list."
+          type: array
+          items:
+            type: string
+        amountKobo:
+          description: "For each seller."
+          type: integer
+          minimum: 1
+        sellerReason:
+          type: string
+          minLength: 3
+          maxLength: 60
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        challengeId:
+          type: string
+        idempotencyKey:
+          type: string
+          minLength: 8
+          maxLength: 100
+
+    LeaderboardExclusion:
+      type: object
+      required: [userId, name, storeName, reason, by, at, version]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: [string, 'null']
+        reason:
+          type: string
+        by:
+          $ref: '#/components/schemas/AdminActor'
+        at:
+          type: string
+          format: date-time
+        version:
+          type: integer
+
+    LeaderboardExclusionPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaderboardExclusion'
+        nextCursor:
+          type: [string, 'null']
+
+    LeaderboardExclusionCreate:
+      type: object
+      required: [userId, reason]
+      properties:
+        userId:
+          type: string
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
 
   parameters:
     CartLineId:

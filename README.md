@@ -287,6 +287,14 @@ events with seconds since the first (Clear, then sign up, to time the 90 s and 5
 targets). As Chidi, Library → ⋯ on a bought item → **Report a problem** opens that order's
 report.
 
+**Earner levels (R12 Part A) with mocks:** off by default. Dev settings → Earner (R12) → turn on
+**earnerLevels**. As **Amaka** (`0807 777 0000`, no sales): **Add completed sale of ₦X** with
+480000, go to Profile: the level-up moment shows once, then "₦20,000 to Gold". **Refund last sale**
+lowers the total and keeps the level; add it again and nothing is celebrated twice. **Simulate
+linked-account order** never counts. Profile → Earner → Share your Earner card: every figure is off
+until you turn it on. In the panel, as Femi or Ola, **Earner levels** shows volume and events and has
+the fraud reset. Saving the card to photos needs a new development build.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

@@ -114,6 +114,8 @@ export class MockEarnerServer {
   /** The last replay, by seller, and what it was made from. */
   private orders = new Map<string, CountedOrder[]>();
   private syncedKey = '';
+  private replayedKey = '';
+  private replayAgainAt = 0;
   private nextAt = 0;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -187,6 +189,7 @@ export class MockEarnerServer {
     this.db = this.fresh();
     this.orders.clear();
     this.syncedKey = '';
+    this.replayedKey = '';
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
   }
@@ -255,8 +258,26 @@ export class MockEarnerServer {
     for (const p of pushes) await this.notify(p);
   }
 
+  /** When this mock's pretend history begins (Part B's fixtures hang on it). */
+  startedAt() {
+    return this.db.startedAt;
+  }
+
+  /**
+   * Part B: the completed orders, up to date. Works with the `earnerLevels` flag off, so
+   * leaderboards and challenges don't depend on levels being switched on.
+   */
+  async refresh() {
+    await this.ensureLoaded();
+    const { earnings } = this.options;
+    if (this.replayedKey === `${earnings.dataVersion}` && this.now() < this.replayAgainAt) return;
+    await this.replay();
+  }
+
   /** Every completed order per seller, with whether it counts and why not. */
   private async replay() {
+    const replayed = `${this.options.earnings.dataVersion}`;
+    const again = await this.options.earnings.nextCompletionAt();
     const facts: VolumeFact[] = [
       ...(await this.options.earnings.volumeFacts()),
       ...earnerFixtureFacts(this.db.startedAt),
@@ -293,6 +314,8 @@ export class MockEarnerServer {
       orders.set(f.sellerId, list);
     }
     this.orders = orders;
+    this.replayedKey = replayed;
+    this.replayAgainAt = again;
   }
 
   /**
@@ -567,6 +590,8 @@ export class MockEarnerServer {
   /** After the shared-phone switch changes: look at every order again. */
   async devRecheck() {
     this.syncedKey = '';
+    this.replayedKey = '';
+    await this.refresh();
     await this.tick();
   }
 

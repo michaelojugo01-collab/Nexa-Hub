@@ -68,9 +68,42 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
       title: 'How levels work',
       paragraphs: [
         `Bronze comes with your first completed sale. Silver is ${line('silver')} in completed sales, Gold is ${line('gold')} and Platinum is ${line('platinum')}.`,
-        `A sale is complete when its ${days(DIGITAL_HOLD_DAYS)} hold ends. An item you deliver is complete when the buyer confirms it. We count what buyers paid for the items, before our fee and without delivery.`,
+        `A sale is complete when its ${DIGITAL_HOLD_DAYS}-day hold ends. An item you deliver is complete when the buyer confirms it. We count what buyers paid for the items, before our fee and without delivery.`,
         'Refunds lower your total, but you keep your level. Sales between linked accounts, like two accounts on one phone, don’t count.',
         'Other people see your level, never how much you’ve sold.',
+      ],
+    });
+  }
+  if (flagOn('earnerLeaderboards')) {
+    out.push({
+      id: 'leaderboard_privacy',
+      title: 'What people see',
+      paragraphs: [
+        'Leaderboards rank sellers by completed sales in a month. People see your rank, store name and level.',
+        'Your sales figures are hidden unless you choose to show them. When they’re hidden, nobody else gets the number.',
+        'You can also leave leaderboards altogether. That covers past months and challenge results too.',
+      ],
+    });
+  }
+  if (flagOn('challenges')) {
+    out.push({
+      id: 'challenges',
+      title: 'How challenges work',
+      paragraphs: [
+        'Join a challenge and your completed sales count from its start date, even if you join later.',
+        'Refunded orders and sales between linked accounts don’t count.',
+        'Winners are confirmed when the challenge ends. We tell you here and in your notifications.',
+      ],
+    });
+  }
+  if (flagOn('airdrops')) {
+    out.push({
+      id: 'airdrops',
+      title: 'What is an airdrop?',
+      paragraphs: [
+        'An airdrop is money Nexa sends you, for example for winning a challenge. There’s no fee.',
+        'It goes straight to your available earnings and is paid out with your next payout.',
+        'It isn’t a sale, so it doesn’t count toward your level, leaderboards or challenges.',
       ],
     });
   }
@@ -444,6 +477,38 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'Earner levels are here',
     body: 'Your completed sales now earn you a level, from Bronze to Platinum. See yours and share your Earner card.',
     action: { label: 'See my level', href: '/seller/earner' },
+  },
+  {
+    id: 'ann-earner-leaderboards',
+    flag: 'earnerLeaderboards',
+    screen: 'discover',
+    title: 'Leaderboards are here',
+    body: 'See the top earners this month. If you sell, your sales figures stay hidden unless you show them.',
+    action: { label: 'See leaderboards', href: '/leaderboards' },
+  },
+  {
+    id: 'ann-challenges',
+    flag: 'challenges',
+    screen: 'store_tab',
+    title: 'Challenges are here',
+    body: 'Join one, make your sales and win. Your progress updates by itself.',
+    action: { label: 'See challenges', href: '/seller/challenges' },
+  },
+  {
+    id: 'ann-rewards',
+    flag: 'rewards',
+    screen: 'challenges',
+    title: 'Win an Earner hoodie',
+    body: 'Some challenges now come with a hoodie. Win one, pick your size and we send it to you.',
+    action: null,
+  },
+  {
+    id: 'ann-airdrops',
+    flag: 'airdrops',
+    screen: 'earnings',
+    title: 'Airdrops can land here',
+    body: 'Sometimes Nexa sends sellers money, for example for winning a challenge. It shows here as an airdrop.',
+    action: null,
   },
   {
     id: 'ann-memberships',

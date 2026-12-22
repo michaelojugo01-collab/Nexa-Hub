@@ -25,7 +25,7 @@ expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-q
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
-(only via `lib/haptics.ts`). Local native module:
+(only via `lib/haptics.ts`), expo-media-library (R12, add-only, Save to photos). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
 @tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
@@ -84,6 +84,10 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 `docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
+**R12 (Earner system) being built dark**: Part A (levels, badges, level-up moment, Earner card,
+admin Levels with fraud reset) behind `earnerLevels`; `docs/decisions.md` 2026-12-22, screenshots
+`docs/screenshots/r12/`. One server `reached` event per level drives everything; volume is private.
+**Awaiting the owner's money review.** Needs a new development build (expo-media-library).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
@@ -209,8 +213,8 @@ Brand and type
   (`text-title`, `text-heading`, `text-subheading`, `text-label`, `text-overline`). Long and
   user-written text is the system font (`text-body-lg`, `text-body`, `text-body-sm`,
   `text-caption`). Hierarchy comes from size, case, spacing and colour. **No font weights**\*.
-- **Black Ops One only through `AccentText`/`AccentWordmark`**\*, 24 px and up, in four places:
-  wordmark, welcome headline, purchase success, first sale.
+- **Black Ops One only through `AccentText`/`AccentWordmark`**\*, 24 px and up, in five places:
+  wordmark, welcome headline, purchase success, first sale, level-up (R12).
 - **All text through `Text` from `@/components`**\* (React Native's `Text` is lint-blocked): it
   caps the phone's text size per style (`typeScale.maxScale`). Give a `variant`, or size
   classes in `className`.

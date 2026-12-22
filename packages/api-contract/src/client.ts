@@ -12,6 +12,30 @@ export type MyEarner = Schemas['MyEarner'];
 export type LevelUp = Schemas['LevelUp'];
 export type LevelEvent = Schemas['LevelEvent'];
 export type LevelEventPage = Schemas['LevelEventPage'];
+export type LeaderboardHub = Schemas['LeaderboardHub'];
+export type LeaderboardMonth = Schemas['LeaderboardMonth'];
+export type LeaderboardEntry = Schemas['LeaderboardEntry'];
+export type LeaderboardPage = Schemas['LeaderboardPage'];
+export type LeaderboardPrivacy = Schemas['LeaderboardPrivacy'];
+export type LeaderboardPrivacyUpdate = Schemas['LeaderboardPrivacyUpdate'];
+export type MyRank = Schemas['MyRank'];
+export type Challenge = Schemas['Challenge'];
+export type ChallengeSummary = Schemas['ChallengeSummary'];
+export type ChallengeStatus = Schemas['ChallengeStatus'];
+export type ChallengePage = Schemas['ChallengePage'];
+export type ChallengeMetric = Schemas['ChallengeMetric'];
+export type ChallengeProgress = Schemas['ChallengeProgress'];
+export type ChallengeResult = Schemas['ChallengeResult'];
+export type ChallengeWinner = Schemas['ChallengeWinner'];
+export type ChallengeResultsPage = Schemas['ChallengeResultsPage'];
+export type MyReward = Schemas['MyReward'];
+export type MyRewardPage = Schemas['MyRewardPage'];
+export type RewardClaimStatus = Schemas['RewardClaimStatus'];
+export type RewardClaimRequest = Schemas['RewardClaimRequest'];
+export type RewardType = Schemas['RewardType'];
+export type HoodieSize = Schemas['HoodieSize'];
+export type MyAirdrop = Schemas['MyAirdrop'];
+export type MyAirdropPage = Schemas['MyAirdropPage'];
 export type EarnerCard = Schemas['EarnerCard'];
 export type EarnerCardFigure = Schemas['EarnerCardFigure'];
 export type StoreSummary = Schemas['StoreSummary'];
@@ -1329,6 +1353,34 @@ export function createApiClient(options: ApiClientOptions) {
       request<EarnerCard>('GET', '/v1/me/earner/card', {
         query: { show: show.length ? show.join(',') : undefined },
       }),
+
+    getLeaderboardHub: () => request<LeaderboardHub>('GET', '/v1/leaderboards'),
+    listEarnerLeaderboard: (
+      query: { month?: string; category?: string; cursor?: string; limit?: number } = {},
+    ) => request<LeaderboardPage>('GET', '/v1/leaderboards/earners', { query }),
+    getLeaderboardPrivacy: () => request<LeaderboardPrivacy>('GET', '/v1/me/leaderboard-privacy'),
+    updateLeaderboardPrivacy: (body: LeaderboardPrivacyUpdate) =>
+      request<LeaderboardPrivacy>('PUT', '/v1/me/leaderboard-privacy', { body }),
+    listChallenges: (query: { status?: ChallengeStatus; cursor?: string; limit?: number } = {}) =>
+      request<ChallengePage>('GET', '/v1/challenges', { query }),
+    getChallenge: (id: string) =>
+      request<Challenge>('GET', `/v1/challenges/${encodeURIComponent(id)}`),
+    joinChallenge: (id: string) =>
+      request<Challenge>('POST', `/v1/challenges/${encodeURIComponent(id)}/join`),
+    listChallengeResults: (id: string, query: { cursor?: string; limit?: number } = {}) =>
+      request<ChallengeResultsPage>('GET', `/v1/challenges/${encodeURIComponent(id)}/results`, {
+        query,
+      }),
+    listMyRewards: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyRewardPage>('GET', '/v1/me/rewards', { query }),
+    getMyReward: (id: string) =>
+      request<MyReward>('GET', `/v1/me/rewards/${encodeURIComponent(id)}`),
+    claimReward: (id: string, body: RewardClaimRequest) =>
+      request<MyReward>('POST', `/v1/me/rewards/${encodeURIComponent(id)}/claim`, { body }),
+    listMyAirdrops: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyAirdropPage>('GET', '/v1/me/airdrops', { query }),
+    markAirdropSeen: (id: string) =>
+      request<MyAirdrop>('POST', `/v1/me/airdrops/${encodeURIComponent(id)}/seen`),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

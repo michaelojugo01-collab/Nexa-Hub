@@ -29,7 +29,7 @@ const MARGIN = 96;
 const RIGHT = CARD_SIZE.story.width - MARGIN;
 const WIDTH = RIGHT - MARGIN;
 /** A capital's average width in Nexa Bogle, as a share of the size (to fit long names). */
-const GLYPH = 0.68;
+const GLYPH = 0.5;
 
 function clip(text: string, max: number) {
   const chars = [...text];
@@ -102,12 +102,12 @@ export function EarnerCardArt({
   const figures = card.figures.filter((f) => f.on);
   const g = gradients.chrome;
 
-  const emblem = story ? { x: 540, y: 560, r: 210 } : { x: 236, y: 370, r: 140 };
-  const level = story ? { x: MARGIN, y: 960, size: 170 } : { x: 424, y: 400, size: 120 };
+  const emblem = story ? { x: MARGIN + 200, y: 500, r: 200 } : { x: MARGIN + 130, y: 330, r: 120 };
+  const level = story ? { x: MARGIN, y: 1040, size: 250 } : { x: 380, y: 400, size: 170 };
   const levelWidth = RIGHT - level.x;
-  const nameY = story ? 1080 : 610;
-  const figuresY = story ? 1290 : 730;
-  const qrSize = story ? 260 : 170;
+  const nameY = story ? 1170 : 550;
+  const figuresY = story ? 1430 : 712;
+  const qrSize = story ? 280 : 160;
   const qrBox = { x: RIGHT - qrSize, y: size.height - MARGIN - qrSize };
   const quiet = qrSize / 10;
   const scale = (qrSize - quiet * 2) / qr.modules;
@@ -159,17 +159,17 @@ export function EarnerCardArt({
       <Line
         text={copy.card.earner}
         x={level.x}
-        y={story ? 790 : 270}
-        size={story ? 48 : 40}
+        y={story ? 810 : 245}
+        size={story ? 60 : 46}
         width={levelWidth}
         muted
       />
-      <Line text={card.name} x={MARGIN} y={nameY} size={story ? 72 : 56} width={WIDTH} />
+      <Line text={card.name} x={MARGIN} y={nameY} size={story ? 100 : 72} width={WIDTH} />
       <Line
         text={card.storeName}
         x={MARGIN}
-        y={nameY + (story ? 72 : 56)}
-        size={story ? 44 : 36}
+        y={nameY + (story ? 76 : 58)}
+        size={story ? 56 : 44}
         width={WIDTH}
         muted
       />
@@ -180,14 +180,14 @@ export function EarnerCardArt({
             text={figureText(f)}
             x={MARGIN + column * i}
             y={figuresY}
-            size={story ? 64 : 48}
+            size={story ? 92 : 70}
             width={column - 32}
           />
           <Line
             text={f.label}
             x={MARGIN + column * i}
-            y={figuresY + (story ? 54 : 42)}
-            size={story ? 30 : 26}
+            y={figuresY + (story ? 58 : 48)}
+            size={story ? 40 : 34}
             width={column - 32}
             muted
           />
@@ -198,7 +198,7 @@ export function EarnerCardArt({
         text={copy.card.scan}
         x={MARGIN}
         y={size.height - MARGIN - 60}
-        size={story ? 34 : 28}
+        size={story ? 42 : 34}
         width={WIDTH - qrSize - 48}
         muted
       />
@@ -206,7 +206,7 @@ export function EarnerCardArt({
         text={card.linkLabel}
         x={MARGIN}
         y={size.height - MARGIN - 8}
-        size={story ? 44 : 36}
+        size={story ? 54 : 44}
         width={WIDTH - qrSize - 48}
       />
       <Rect

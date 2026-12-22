@@ -443,6 +443,21 @@ export class MockPhysicalOrderServer {
     return { user };
   }
 
+  /** The address book also serves R12 reward claims, without the rest of physical orders. */
+  private async addressUser(authorization: string | undefined) {
+    if (this.on() || !this.options.flagOn?.('rewards')) return this.user(authorization);
+    await this.ensureLoaded();
+    const { user, error } = await this.options.auth.resolveUser(authorization);
+    return error ? { error } : { user };
+  }
+
+  /** R12: one of this person's own addresses, or null. */
+  async addressOf(userId: string, addressId: string): Promise<Address | null> {
+    await this.ensureLoaded();
+    const a = this.db.addresses[addressId];
+    return a?.userId === userId ? this.addressView(a) : null;
+  }
+
   private async storeOf(slug: string) {
     const all = await this.options.stores.allStoreRecords();
     return all.find((s) => s.slug === slug) ?? null;
@@ -745,7 +760,7 @@ export class MockPhysicalOrderServer {
 
   /** GET /v1/me/addresses */
   async listAddresses(authorization: string | undefined) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     return ok({
       data: this.addressesOf(user.id).map((a) => this.addressView(a)),
@@ -755,7 +770,7 @@ export class MockPhysicalOrderServer {
 
   /** POST /v1/me/addresses */
   async createAddress(authorization: string | undefined, body: Partial<AddressInput>) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     const problem = this.addressProblem(body);
     if (problem) return problem;
@@ -785,7 +800,7 @@ export class MockPhysicalOrderServer {
 
   /** PATCH /v1/me/addresses/{id} */
   async updateAddress(authorization: string | undefined, id: string, body: Partial<AddressInput>) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     const a = this.db.addresses[id];
     if (!a || a.userId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that address.');
@@ -809,7 +824,7 @@ export class MockPhysicalOrderServer {
 
   /** DELETE /v1/me/addresses/{id} */
   async deleteAddress(authorization: string | undefined, id: string) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     const a = this.db.addresses[id];
     if (!a || a.userId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that address.');

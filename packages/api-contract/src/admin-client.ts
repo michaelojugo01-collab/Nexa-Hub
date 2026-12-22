@@ -32,6 +32,24 @@ export type AdminMembership = S['AdminMembership'];
 export type AdminUserMemberships = S['AdminUserMemberships'];
 export type AdminSubscriptionDetail = S['AdminSubscriptionDetail'];
 export type AdminSubscriptionCancel = S['AdminSubscriptionCancel'];
+export type AdminChallenge = S['AdminChallenge'];
+export type AdminChallengeInput = S['AdminChallengeInput'];
+export type AdminChallengePage = S['AdminChallengePage'];
+export type AdminChallengeState = S['AdminChallengeState'];
+export type AdminChallengeAction = S['AdminChallengeAction'];
+export type AdminRewardClaim = S['AdminRewardClaim'];
+export type AdminRewardClaimPage = S['AdminRewardClaimPage'];
+export type AdminRewardClaimAction = S['AdminRewardClaimAction'];
+export type AdminRewardStock = S['AdminRewardStock'];
+export type AdminRewardStockUpdate = S['AdminRewardStockUpdate'];
+export type Airdrop = S['Airdrop'];
+export type AirdropBudget = S['AirdropBudget'];
+export type AirdropCreate = S['AirdropCreate'];
+export type AirdropPage = S['AirdropPage'];
+export type AirdropStatus = S['AirdropStatus'];
+export type LeaderboardExclusion = S['LeaderboardExclusion'];
+export type LeaderboardExclusionPage = S['LeaderboardExclusionPage'];
+export type LeaderboardExclusionCreate = S['LeaderboardExclusionCreate'];
 export type AdminEarner = S['AdminEarner'];
 export type AdminEarnerPage = S['AdminEarnerPage'];
 export type AdminEarnerOrder = S['AdminEarnerOrder'];
@@ -343,6 +361,53 @@ export function createAdminClient(options: AdminClientOptions) {
     getEarner: (id: string) => request<AdminEarnerDetail>('GET', `/admin/v1/earners/${enc(id)}`),
     fraudResetEarner: (id: string, body: AdminFraudReset) =>
       request<AdminEarnerDetail>('POST', `/admin/v1/earners/${enc(id)}/fraud-reset`, { body }),
+
+    listChallenges: (
+      query: { state?: AdminChallengeState; cursor?: string; limit?: number } = {},
+      call: Call = {},
+    ) => request<AdminChallengePage>('GET', '/admin/v1/challenges', { query, ...call }),
+    getChallenge: (id: string) => request<AdminChallenge>('GET', `/admin/v1/challenges/${enc(id)}`),
+    createChallenge: (body: AdminChallengeInput) =>
+      request<AdminChallenge>('POST', '/admin/v1/challenges', { body }),
+    updateChallenge: (id: string, body: AdminChallengeInput) =>
+      request<AdminChallenge>('PATCH', `/admin/v1/challenges/${enc(id)}`, { body }),
+    actOnChallenge: (id: string, action: 'publish' | 'end', body: AdminChallengeAction) =>
+      request<AdminChallenge>('POST', `/admin/v1/challenges/${enc(id)}/${action}`, { body }),
+    listRewardClaims: (
+      query: { status?: S['RewardClaimStatus']; cursor?: string; limit?: number } = {},
+      call: Call = {},
+    ) => request<AdminRewardClaimPage>('GET', '/admin/v1/reward-claims', { query, ...call }),
+    actOnRewardClaim: (
+      id: string,
+      action: 'confirm-address' | 'ship' | 'deliver',
+      body: AdminRewardClaimAction,
+    ) =>
+      request<AdminRewardClaim>('POST', `/admin/v1/reward-claims/${enc(id)}/${action}`, { body }),
+    getRewardStock: () => request<AdminRewardStock>('GET', '/admin/v1/reward-stock'),
+    updateRewardStock: (body: AdminRewardStockUpdate) =>
+      request<AdminRewardStock>('PUT', '/admin/v1/reward-stock', { body }),
+    listAirdrops: (
+      query: { status?: AirdropStatus; cursor?: string; limit?: number } = {},
+      call: Call = {},
+    ) => request<AirdropPage>('GET', '/admin/v1/airdrops', { query, ...call }),
+    getAirdrop: (id: string) => request<Airdrop>('GET', `/admin/v1/airdrops/${enc(id)}`),
+    proposeAirdrop: (body: AirdropCreate) =>
+      request<Airdrop>('POST', '/admin/v1/airdrops', { body }),
+    decideAirdrop: (id: string, decision: 'approve' | 'reject', body: AdminChallengeAction) =>
+      request<Airdrop>('POST', `/admin/v1/airdrops/${enc(id)}/${decision}`, { body }),
+    listLeaderboardExclusions: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
+      request<LeaderboardExclusionPage>('GET', '/admin/v1/leaderboard-exclusions', {
+        query,
+        ...call,
+      }),
+    excludeFromLeaderboards: (body: LeaderboardExclusionCreate) =>
+      request<LeaderboardExclusion>('POST', '/admin/v1/leaderboard-exclusions', { body }),
+    includeInLeaderboards: (userId: string, body: AdminChallengeAction) =>
+      request<LeaderboardExclusion>(
+        'POST',
+        `/admin/v1/leaderboard-exclusions/${enc(userId)}/remove`,
+        { body },
+      ),
 
     // ── Part C ──
     listPayouts: (query: AdminPayoutsQuery = {}, call: Call = {}) =>

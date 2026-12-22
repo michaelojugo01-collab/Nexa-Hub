@@ -99,7 +99,7 @@ const HOUR = 3_600_000;
 type Entry = {
   id: string;
   sellerId: string;
-  type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment';
+  type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment' | 'airdrop';
   /** R1: tip entries (and their refund/reversal) keep the tip's visibility. */
   tip?: { orderId: string; visibility: 'public' | 'private' } | null;
   grossKobo: number;
@@ -124,6 +124,8 @@ type Entry = {
   releaseLabel?: string | null;
   /** F12 Part C: a manual adjustment (two-person approved) and its other ledger account. */
   adjustmentId?: string;
+  /** R12: `airdropId:sellerId`, so approving or retrying never pays twice. */
+  airdropKey?: string;
   counterAccount?: LedgerAccountKey;
 };
 
@@ -1730,7 +1732,7 @@ export class MockEarningsServer {
         const first: Exclude<Bucket, 'in_payout'> =
           e.availableAt <= e.createdAt ? 'available' : 'pending';
         const lines =
-          e.type === 'adjustment'
+          e.type === 'adjustment' || e.type === 'airdrop'
             ? [
                 signed(e.counterAccount ?? 'marketing_budget', null, e.netKobo, 'debit'),
                 signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
@@ -1743,7 +1745,11 @@ export class MockEarningsServer {
         j.post({
           at: e.createdAt,
           kind: e.type,
-          key: e.adjustmentId ? `adjustment:${e.adjustmentId}` : `${e.type}:${e.id}`,
+          key: e.adjustmentId
+            ? `adjustment:${e.adjustmentId}`
+            : e.airdropKey
+              ? `airdrop:${e.airdropKey}`
+              : `${e.type}:${e.id}`,
           description:
             e.type === 'sale'
               ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
@@ -1755,7 +1761,9 @@ export class MockEarningsServer {
                     ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
                     : e.type === 'reversal'
                       ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
-                      : `Adjustment: ${e.note ?? ''}`.trim(),
+                      : e.type === 'airdrop'
+                        ? (e.note ?? 'Nexa airdrop')
+                        : `Adjustment: ${e.note ?? ''}`.trim(),
           lines,
           refs,
         });
@@ -2064,6 +2072,40 @@ export class MockEarningsServer {
     }
     await this.persist();
     return { postingKey: key };
+  }
+
+  /**
+   * R12: money from the marketing budget to one seller, once per airdrop and seller. It is an
+   * `airdrop` entry: no buyer, no order, no fee, available at once, never a sale.
+   */
+  async applyAirdrop(a: {
+    id: string;
+    sellerId: string;
+    amountKobo: number;
+    note: string;
+    at: number;
+  }) {
+    await this.ensureLoaded();
+    const airdropKey = `${a.id}:${a.sellerId}`;
+    if (Object.values(this.db.entries).some((e) => e.airdropKey === airdropKey)) return;
+    const id = this.id('txn');
+    this.db.entries[id] = {
+      id,
+      sellerId: a.sellerId,
+      type: 'airdrop',
+      grossKobo: a.amountKobo,
+      feeKobo: 0,
+      netKobo: a.amountKobo,
+      createdAt: a.at,
+      availableAt: a.at,
+      payoutId: null,
+      order: null,
+      buyerFirstName: null,
+      note: a.note,
+      airdropKey,
+      counterAccount: 'marketing_budget',
+    };
+    await this.persist();
   }
 
   /** F12 Part C metrics: payouts by status now. */

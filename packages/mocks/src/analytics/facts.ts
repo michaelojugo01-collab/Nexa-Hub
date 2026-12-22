@@ -56,7 +56,7 @@ const METHOD_WEIGHTS: [PaymentMethod, number][] = [
 
 export type EntryLike = {
   id: string;
-  type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment';
+  type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment' | 'airdrop';
   grossKobo: number;
   feeKobo: number;
   netKobo: number;

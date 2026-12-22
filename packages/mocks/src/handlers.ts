@@ -20,6 +20,9 @@ import type { MockTipServer } from './tips/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockPhysicalOrderServer } from './physical/orders';
+import type { MockAirdropServer } from './earner/airdrops';
+import type { MockChallengeServer } from './earner/challenges';
+import type { MockLeaderboardServer } from './earner/leaderboards';
 import type { MockEarnerServer } from './earner/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
@@ -75,6 +78,9 @@ type Ctx = {
   memberships: MockMembershipServer | undefined;
   physicalOrders: MockPhysicalOrderServer | undefined;
   earner: MockEarnerServer | undefined;
+  leaderboards: MockLeaderboardServer | undefined;
+  challenges: MockChallengeServer | undefined;
+  airdrops: MockAirdropServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -822,6 +828,122 @@ const routes = [
   ),
   route('GET', '/v1/me/earner/card', ({ earner, authorization, query }) =>
     earner ? earner.card(authorization, query.get('show') ?? null) : noEarner(),
+  ),
+  // R12 Part B (proposed).
+  route('GET', '/v1/leaderboards', ({ leaderboards }) => leaderboards?.hub() ?? noEarner()),
+  route('GET', '/v1/leaderboards/earners', async ({ leaderboards, authorization, query }) => {
+    if (!leaderboards) return noEarner();
+    const board = await leaderboards.earners(authorization, query);
+    if (!board.body || !('entries' in board.body)) return board as MockResponse;
+    const page = paginate(board.body.entries, query, 20);
+    return page.status === 200 ? ok({ ...board.body.head, ...(page.body as object) }) : page;
+  }),
+  route('GET', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization }) =>
+    leaderboards ? leaderboards.getPrivacy(authorization) : noEarner(),
+  ),
+  route('PUT', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization, body }) =>
+    leaderboards ? leaderboards.setPrivacy(authorization, body) : noEarner(),
+  ),
+  route('GET', '/v1/challenges', async ({ challenges, authorization, query }) => {
+    if (!challenges) return noEarner();
+    const all = await challenges.list(authorization, query.get('status') ?? null);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/challenges/{id}', ({ challenges, authorization, params }) =>
+    challenges ? challenges.get(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('POST', '/v1/challenges/{id}/join', ({ challenges, authorization, params }) =>
+    challenges ? challenges.join(authorization, params.id ?? '') : noEarner(),
+  ),
+  route(
+    'GET',
+    '/v1/challenges/{id}/results',
+    async ({ challenges, authorization, params, query }) => {
+      if (!challenges) return noEarner();
+      const found = await challenges.results(authorization, params.id ?? '');
+      if (!found.body || !('winners' in found.body)) return found as MockResponse;
+      const page = paginate(found.body.winners, query, 20);
+      return page.status === 200 ? ok({ note: found.body.note, ...(page.body as object) }) : page;
+    },
+  ),
+  route('GET', '/v1/me/rewards', async ({ challenges, authorization, query }) => {
+    if (!challenges) return noEarner();
+    const all = await challenges.rewards(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/me/rewards/{id}', ({ challenges, authorization, params }) =>
+    challenges ? challenges.reward(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('POST', '/v1/me/rewards/{id}/claim', ({ challenges, authorization, params, body }) =>
+    challenges ? challenges.claim(authorization, params.id ?? '', body) : noEarner(),
+  ),
+  route('GET', '/v1/me/airdrops', async ({ airdrops, authorization, query }) => {
+    if (!airdrops) return noEarner();
+    const all = await airdrops.mine(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/airdrops/{id}/seen', ({ airdrops, authorization, params }) =>
+    airdrops ? airdrops.markSeen(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('GET', '/admin/v1/leaderboard-exclusions', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listExclusions(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/leaderboard-exclusions', ({ admin, authorization, body }) =>
+    admin ? admin.growth.exclude(authorization, body) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/leaderboard-exclusions/{userId}/remove',
+    ({ admin, authorization, params, body }) =>
+      admin ? admin.growth.include(authorization, params.userId ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/challenges', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listChallenges(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/challenges', ({ admin, authorization, body }) =>
+    admin ? admin.growth.createChallenge(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/challenges/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.growth.getChallenge(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/challenges/{id}', ({ admin, authorization, params, body }) =>
+    admin ? admin.growth.updateChallenge(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/challenges/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.growth.actOnChallenge(authorization, params.id ?? '', params.action ?? '', body)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reward-claims', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listClaims(authorization, query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/reward-claims/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.growth.actOnClaim(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reward-stock', ({ admin, authorization }) =>
+    admin ? admin.growth.getStock(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/reward-stock', ({ admin, authorization, body }) =>
+    admin ? admin.growth.setStock(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/airdrops', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listAirdrops(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/airdrops', ({ admin, authorization, body }) =>
+    admin ? admin.growth.proposeAirdrop(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/airdrops/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.growth.getAirdrop(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/airdrops/{id}/{decision}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.growth.decideAirdrop(authorization, params.id ?? '', params.decision ?? '', body)
+      : noAdmin(),
   ),
   route('GET', '/admin/v1/earners', ({ admin, authorization, query }) =>
     admin ? admin.earner.list(authorization, query) : noAdmin(),
@@ -1778,6 +1900,9 @@ export async function handleMockRequest(
     memberships?: MockMembershipServer;
     physicalOrders?: MockPhysicalOrderServer;
     earner?: MockEarnerServer;
+    leaderboards?: MockLeaderboardServer;
+    challenges?: MockChallengeServer;
+    airdrops?: MockAirdropServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1789,6 +1914,8 @@ export async function handleMockRequest(
   await options.physicalOrders?.tick();
   // R12: after everything that can complete or refund a sale.
   await options.earner?.tick();
+  await options.leaderboards?.tick();
+  await options.challenges?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1823,6 +1950,9 @@ export async function handleMockRequest(
       memberships: options.memberships,
       physicalOrders: options.physicalOrders,
       earner: options.earner,
+      leaderboards: options.leaderboards,
+      challenges: options.challenges,
+      airdrops: options.airdrops,
       headers: request.headers ?? {},
     });
   }
