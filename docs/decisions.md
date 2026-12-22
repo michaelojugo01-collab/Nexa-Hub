@@ -252,10 +252,11 @@ the mock server (`packages/mocks/src/referrals/rules.ts`).
     the step-up code, tier limits, ₦1,000 minimum. They do not become sellers. New payout reasons
     `identity_required` and `age_required`; `payNoteAction` says when "Verify" can help.
 
-21. **Merged with R1–R6, R11 and R12** (2026-12-22). Commission stays on product and bundle sales,
-    as approved. **Tips, memberships, physical orders and services (R9) earn none** until the owner
-    decides. R8
-    pay never counts as sales, so not toward Earner levels, leaderboards or challenges.
+21. **What earns commission** (owner, 2026-12-22): product, bundle, **membership and physical**
+    sales. **Tips never do**, and services (R9) earn none until the
+    owner decides. Every paid membership month counts, not only the first. A physical
+    order counts its items, never delivery; its commission has no date until the buyer confirms,
+    then follows the seller's money, and a refund before that nets to zero. R8 pay never counts as sales, so not toward Earner levels, leaderboards or challenges.
 
 Known gaps, for the owner to decide:
 

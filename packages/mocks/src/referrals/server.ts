@@ -217,6 +217,8 @@ export type MockReferralServerOptions = {
   compliance: MockComplianceServer;
   notifications: MockNotificationServer;
   persistence: MockPersistence;
+  /** R5: the delivery part of a physical order (never in the commission). */
+  deliveryFeeKoboOf?: (orderId: string) => Promise<number>;
   /** Release-module flags as the server sees them (the badge is off with its flag). */
   flagOn: (flag: string) => boolean;
   /** Load the R8 demo history (app and shared mock server; tests opt in). */
@@ -269,7 +271,9 @@ export class MockReferralServer {
       return !!this.db.ambassadors[userId];
     });
     options.earnings.onEvent(async (e) => {
-      if (e.type === 'sale') await this.onSale(e.entryId);
+      // Decision 21: product, bundle, membership and physical sales earn; tips never do.
+      if (e.type === 'sale' || e.type === 'other_sale') await this.onSale(e.entryId);
+      if (e.type === 'sale_released') await this.onReleased(e.orderId);
       if (e.type === 'refund') await this.onRefund(e.orderId);
     });
     options.stores.setAffiliateBadgeLookup((ownerId) => this.badgeFor(ownerId));
@@ -583,6 +587,10 @@ export class MockReferralServer {
       productTitle: string;
       createdAt?: number;
       availableAt: number;
+      /** A physical order: pending with no date until the buyer confirms. */
+      heldUntilConfirmed?: boolean;
+      /** What it was, for the explanation line (default "sale"). */
+      what?: string;
       notify: boolean;
     },
   ) {
@@ -590,13 +598,14 @@ export class MockReferralServer {
     if (amount <= 0) return null;
     const percentPart = Math.round((sale.priceKobo * PLATFORM_FEE_PERCENT) / 100);
     const who = await this.userOrPerson(r.referredId);
-    const basisLabel = `${REFERRAL_COMMISSION_PERCENT}% of Nexa’s ${naira(percentPart)} fee on a ${naira(sale.priceKobo)} sale`;
+    const basisLabel = `${REFERRAL_COMMISSION_PERCENT}% of Nexa’s ${naira(percentPart)} fee on a ${naira(sale.priceKobo)} ${sale.what ?? 'sale'}`;
     const entryId = await this.options.earnings.addR8Entry({
       userId: r.referrerId,
       type: 'referral',
       amountKobo: amount,
       availableAt: sale.availableAt,
       onHold: this.held(r),
+      heldUntilConfirmed: sale.heldUntilConfirmed,
       note: `${who?.storeName ?? who?.displayName ?? 'Referred seller'}: ${sale.productTitle}`,
       r8: { kind: 'commission', referralId: r.id, commissionId: null },
       createdAt: sale.createdAt,
@@ -616,7 +625,7 @@ export class MockReferralServer {
       recoveries: [],
     };
     this.db.commissions[c.id] = c;
-    await this.applyRecoveries(c, r, sale.availableAt, sale.createdAt);
+    await this.applyRecoveries(c, r, sale.availableAt, sale.createdAt, sale.heldUntilConfirmed);
     if (sale.notify) {
       await this.options.notifications.publish({
         event: 'referral_earning',
@@ -634,6 +643,7 @@ export class MockReferralServer {
     r: ReferralRecord,
     availableAt: number,
     createdAt?: number,
+    heldUntilConfirmed?: boolean,
   ) {
     let room = c.amountKobo;
     const owed = Object.values(this.db.recoveries)
@@ -648,6 +658,7 @@ export class MockReferralServer {
         amountKobo: -take,
         availableAt,
         onHold: this.held(r),
+        heldUntilConfirmed,
         note: 'Taken back: an earlier referral earning was refunded after it was paid',
         r8: { kind: 'recovered', referralId: r.id, commissionId: c.id },
         createdAt,
@@ -716,6 +727,8 @@ export class MockReferralServer {
   private async voidCommissions(r: ReferralRecord) {
     for (const c of this.commissionsOf(r.id)) {
       if (c.state !== 'active') continue;
+      // Voided before the buyer confirmed: it and its void settle now, netting to zero.
+      await this.releaseCommission(c);
       const e = await this.options.earnings.r8Entry(c.entryId);
       if (!e) continue;
       if (e.status === 'paid') {
@@ -800,15 +813,38 @@ export class MockReferralServer {
       await this.persist();
       return;
     }
+    const physical = sale.heldUntilConfirmed;
+    // Nexa's fee is on the items, never on delivery, so neither is the commission.
+    const delivery =
+      physical && sale.orderId ? ((await this.options.deliveryFeeKoboOf?.(sale.orderId)) ?? 0) : 0;
     await this.createCommission(r, {
       orderId: sale.orderId,
       saleEntryId,
-      priceKobo: sale.grossKobo,
+      priceKobo: sale.grossKobo - delivery,
       productTitle: sale.productTitle,
       availableAt: sale.availableAt,
+      heldUntilConfirmed: physical,
+      what: physical
+        ? 'order (delivery not counted)'
+        : sale.type === 'subscription'
+          ? 'membership payment'
+          : 'sale',
       notify: true,
     });
     await this.persist();
+  }
+
+  /** The buyer confirmed (or the order is being refunded): the commission is no longer held. */
+  private async onReleased(orderId: string) {
+    await this.ensureLoaded();
+    const c = Object.values(this.db.commissions).find((x) => x.orderId === orderId);
+    if (c) await this.releaseCommission(c);
+  }
+
+  private async releaseCommission(c: CommissionRecord) {
+    for (const id of [c.entryId, ...c.extra.map((x) => x.entryId)]) {
+      await this.options.earnings.releaseR8(id);
+    }
   }
 
   private async onRefund(orderId: string) {
@@ -1216,7 +1252,7 @@ export class MockReferralServer {
         amount: money(c.amountKobo),
         basisLabel: c.basisLabel,
         createdAt: this.iso(e.createdAt),
-        availableAt: this.iso(e.availableAt),
+        availableAt: e.heldUntilConfirmed ? null : this.iso(e.availableAt),
         payoutId: e.payoutId,
         note: null,
         sortAt: e.createdAt,
@@ -1246,7 +1282,7 @@ export class MockReferralServer {
                     ? `A refund after an earlier payout, taken from ${name}’s earning`
                     : 'A refund after an earlier payout',
           createdAt: this.iso(xe.createdAt),
-          availableAt: this.iso(xe.availableAt),
+          availableAt: xe.heldUntilConfirmed ? null : this.iso(xe.availableAt),
           payoutId: xe.payoutId,
           note: null,
           sortAt: xe.createdAt,

@@ -122,8 +122,8 @@ describe('commission (decision 1)', () => {
     ['product', 1],
     ['bundle', 1],
     ['tip', 0],
-    ['subscription', 0],
-    ['physical', 0],
+    ['subscription', 1],
+    ['physical', 1],
     ['service', 0],
   ] as const)('a %s order pays %i commission (decision 21)', async (type, count) => {
     const { backend, referredSeller, approve } = setup();
@@ -146,7 +146,60 @@ describe('commission (decision 1)', () => {
       sellerNetKobo: 949_000,
     });
     expect((await backend.earnings.analyticsEntries(seller.id)).length).toBe(1);
-    expect(await r8Entries(backend, ADAEZE)).toHaveLength(count);
+    const mine = await r8Entries(backend, ADAEZE);
+    expect(mine).toHaveLength(count);
+    if (!count) return;
+    expect(mine[0]).toMatchObject({ amountKobo: 12_500, status: 'pending' });
+    // Physical money waits for the buyer, however long; the rest completes after its hold.
+    await backend.earnings.advanceDays(30);
+    expect((await r8Entries(backend, ADAEZE))[0]!.status).toBe(
+      type === 'physical' ? 'pending' : 'available',
+    );
+    // A refund, before or after, never leaves commission behind.
+    if (type === 'physical') await backend.earnings.refundPhysical('ord_physical');
+    else await backend.earnings.recordRefund(`ord_${type}`, 'refund');
+    const after = await r8Entries(backend, ADAEZE);
+    expect(after.map((e) => e.amountKobo)).toEqual([12_500, -12_500]);
+    expect(after.every((e) => e.status === 'available')).toBe(true);
+    const journal = await backend.earnings.ledger();
+    expect(journal.totals().balanced).toBe(true);
+    expect(journal.balance('seller_pending', ADAEZE)).toBe(
+      (await backend.earnings.payoutFigures(ADAEZE)).pendingKobo,
+    );
+  });
+
+  it('rejecting a referral clears a held physical commission at once', async () => {
+    const { backend, referredSeller, admin } = setup();
+    const { seller } = await referredSeller(); // still under review
+    await seller.createStore({ name: 'Held', slug: 'held-store', categorySlug: 'food' });
+    await backend.earnings.recordSale({
+      id: 'ord_held',
+      type: 'physical',
+      userId: 'usr_chidi',
+      productId: 'prd_x',
+      productTitle: 'Thing',
+      storeSlug: 'held-store',
+      priceKobo: 1_000_000,
+      feeKobo: 51_000,
+      sellerNetKobo: 949_000,
+    });
+    expect((await r8Entries(backend, ADAEZE))[0]!.status).toBe('on_hold');
+    const r = (await backend.referrals.referralOf(seller.id))!;
+    await (
+      await admin('finance')
+    ).decideReferralReview(r.id, {
+      decision: 'reject',
+      reason: REASON,
+      expectedVersion: r.version,
+    });
+    const rows = await r8Entries(backend, ADAEZE);
+    expect(rows.map((e) => [e.amountKobo, e.status])).toEqual([
+      [12_500, 'available'],
+      [-12_500, 'available'],
+    ]);
+    // The buyer confirming later changes nothing.
+    await backend.earnings.releasePhysical('ord_held');
+    expect(await r8Entries(backend, ADAEZE)).toHaveLength(2);
   });
 
   it('is 25% of the 5% part of the fee, in whole kobo, never the ₦10', () => {
