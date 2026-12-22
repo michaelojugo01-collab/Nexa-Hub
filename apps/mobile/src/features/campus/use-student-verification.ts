@@ -28,6 +28,16 @@ export function useStudentVerification() {
 /** The badge, the campus browsed and the checklist all follow the server's answer. */
 function applyStudentVerification(v: StudentVerification) {
   queryClient.setQueryData(queryKeys.studentVerification, v);
+  refreshWhatFollows();
+}
+
+/** A notification says a person decided: ask the server for the status and what follows it. */
+export function refreshStudentVerification() {
+  void queryClient.invalidateQueries({ queryKey: queryKeys.studentVerification });
+  refreshWhatFollows();
+}
+
+function refreshWhatFollows() {
   for (const queryKey of [
     queryKeys.myCampus,
     queryKeys.onboarding,

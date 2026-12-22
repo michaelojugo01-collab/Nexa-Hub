@@ -133,7 +133,8 @@ campuses and campus words) built dark** behind `studentMarketplace` (`docs/decis
 R9's editor (verified students only) and booked once `services` is on. **Merged to the default branch on the owner's word (2026-12-22)**, still dark;
 **the money review stands** (payout block, campus delivery, order and bundle refusals); owed: confirmed
 school email domains, the campus word list, the
-adult-details flow (lawyer, F13o). Hostel and room go only to that order's seller, after accepting.
+adult-details flow (lawyer, F13o), a re-check when someone turns 18. A verified date of birth wins
+over the student's own answer (sales and referral pay). Hostel and room go only to that order's seller, after accepting.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

@@ -247,7 +247,11 @@ export class MockOnboardingServer {
       invite: !!(await this.referrals?.hasReferred(userId)),
     };
     const limit = payoutLimitFor(tier);
-    const items: SellerChecklist['items'] = CHECKLIST_ITEMS.map((id) => ({
+    // R7-1: under 18, verifying their own identity unlocks nothing yet, so it isn't asked for.
+    const minor = await o.earnings.isMinor(userId);
+    const items: SellerChecklist['items'] = CHECKLIST_ITEMS.filter(
+      (id) => !(minor && id === 'verify'),
+    ).map((id) => ({
       id,
       done: done[id],
       limit:

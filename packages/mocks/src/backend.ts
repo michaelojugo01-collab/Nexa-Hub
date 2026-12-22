@@ -277,7 +277,16 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   admin.setPhysicalOrders(physicalOrders);
   admin.setCampus(campus);
   physicalOrders.setCampus(campus);
-  earnings.setCampus(campus);
+  campus.setVerifiedAgeLookup((id) => compliance.verifiedAdultOf(id));
+  campus.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  earnings.setCampus({
+    isMinor: (id) => campus.isMinor(id),
+    ready: async () => {
+      await Promise.all([campus.ensureLoaded(), compliance.ready()]);
+    },
+  });
 
   // R12 Earner levels: read-only over earnings; one level-up event per line, ever.
   const earner = new MockEarnerServer({

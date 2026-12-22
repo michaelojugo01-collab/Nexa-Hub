@@ -20043,6 +20043,7 @@ components:
         - review_request
         - review_reply
         - badge_update
+        - student_id_decided
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -20067,6 +20068,7 @@ components:
         review_request: { category: updates, channels: [push, in_app], locked: [], module: R11, flag: reviews }
         review_reply: { category: updates, channels: [push, in_app], locked: [], module: R11, flag: reviews }
         badge_update: { category: updates, channels: [push, in_app, email], locked: [in_app], module: R11, flag: sellerBadges }
+        student_id_decided: { category: updates, channels: [push, in_app, email], locked: [in_app], module: R7, flag: studentMarketplace }
         level_up: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: earnerLevels }
         challenge_started: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: challenges }
         challenge_progress: { category: updates, channels: [push, in_app], locked: [], module: R12, flag: challenges }
@@ -20112,7 +20114,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, service_sale, earner, challenge, reward, review, my_review, review_order, badges, referrals, ambassador]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, service_sale, earner, challenge, reward, review, my_review, review_order, badges, referrals, ambassador, student_verification]
         id:
           type: [string, 'null']
           description: |
@@ -20130,6 +20132,7 @@ components:
             R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
             buyer's review id (the seller replied); `review_order` = the order id to review (the
             neutral "How was it?"); `badges` = null (the seller's Badges screen).
+            R7 (proposed): `student_verification` = null (my student verification screen).
 
     Notification:
       type: object
@@ -20680,7 +20683,7 @@ components:
           type: string
           example: 5% + ₦10
         payoutGuard:
-          description: R7 (proposed). Set with noPayoutReason adult_details_required (under-18 sellers, decision R7-1).
+          description: R7 (proposed). Set with noPayoutReason adult_details_required (under-18 sellers, decision R7-1; a verified date of birth wins over the student's own answer). tierLimit is then null.
           oneOf:
             - $ref: '#/components/schemas/PayoutGuard'
             - type: 'null'

@@ -395,6 +395,17 @@ describe('R9 services: delivery, approval and the 72-hour timer', () => {
     );
   });
 
+  it('R7: released service money still waits when the seller is under 18', async () => {
+    const { t, chidi, id } = await delivered();
+    await chidi.approveServiceOrder(id);
+    t.flags.add('studentMarketplace');
+    const user = await (await t.as(ADAEZE)).getMe();
+    await t.backend.compliance.seedTier1(user.id, false);
+    const run = await t.backend.earnings.runPayout(user.id, 'paid');
+    expect(run.payout).toBeNull();
+    expect(run.reason).toBe('adult_details_required');
+  });
+
   it('the buyer stays silent: released automatically after 72 hours, not a minute before', async () => {
     const { t, chidi, adaeze, id } = await delivered();
     await t.hours(71.9);

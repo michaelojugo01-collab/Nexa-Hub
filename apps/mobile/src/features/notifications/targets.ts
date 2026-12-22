@@ -1,6 +1,7 @@
 import type { NotificationTarget } from '@nexa/api-contract';
 import { router, type Href } from 'expo-router';
 
+import { refreshStudentVerification } from '@/features/campus/use-student-verification';
 import { handleOrderUpdate } from '@/features/checkout/open-orders';
 
 const TYPES: NotificationTarget['type'][] = [
@@ -32,6 +33,7 @@ const TYPES: NotificationTarget['type'][] = [
   'review_order',
   'badges',
   'service_sale',
+  'student_verification',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -112,6 +114,9 @@ export function hrefFor(target: unknown): Href {
     case 'service_sale':
       // R9: a new service order, the brief, changes, money released: the seller's order.
       return id ? (`/seller/services/${id}` as Href) : ('/seller/services' as Href);
+    case 'student_verification':
+      // R7: a person decided on the student ID: the status, and what to do next.
+      return '/account/student-verification' as Href;
     default:
       return '/notifications';
   }
@@ -121,5 +126,6 @@ export function hrefFor(target: unknown): Href {
 export function openTarget(target: unknown) {
   const t = (target ?? {}) as Partial<NotificationTarget>;
   if (t.type === 'order' && typeof t.id === 'string') void handleOrderUpdate(t.id, { quiet: true });
+  if (t.type === 'student_verification') refreshStudentVerification();
   router.push(hrefFor(target));
 }

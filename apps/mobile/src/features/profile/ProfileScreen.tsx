@@ -23,7 +23,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useThemePreference } from '@/theme/theme-preference';
 import { useHapticsPreference } from '@/lib/haptics';
 import { copy as earningsCopy } from '@/features/earnings/copy';
-import { usePayAccess } from '@/features/earnings/use-earnings';
+import { usePayAccess, usePayoutGuard } from '@/features/earnings/use-earnings';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
@@ -71,6 +71,8 @@ export function ProfileScreen() {
   const leaderboard = useFeatureFlag('affiliateLeaderboard');
   const ambassador = useIsAmbassador();
   const payAccess = usePayAccess();
+  // R7: under 18, identity checks unlock nothing yet (the server's payoutGuard says so).
+  const { guard } = usePayoutGuard(payAccess === 'yes');
   // The setup guide was hidden: offer it back (the server still decides whether it shows).
   const guideHidden =
     !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
@@ -240,7 +242,7 @@ export function ProfileScreen() {
             testID="profile-earnings"
           />
         ) : null}
-        {payAccess === 'yes' ? (
+        {payAccess === 'yes' && !guard ? (
           <ListItem
             icon="shield-checkmark-outline"
             title={verificationCopy.hub.title}

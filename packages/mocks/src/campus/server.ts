@@ -17,6 +17,7 @@ import { CAMPUS_FIXTURE_STORES, MOCK_OTP_CODE, STUDENT_FIXTURES } from '../fixtu
 import type { ProductRecord } from '../fixtures/products';
 import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
+import type { PublishedEvent } from '../notifications/server';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import {
@@ -296,9 +297,27 @@ export class MockCampusServer {
     return !!this.badgeOfStore(slug);
   }
 
-  /** Decision R7-1: the student said they're under 18 (and the flag is on). */
+  /** F13: what a verified date of birth says about 18 or over (undefined: not known). */
+  private verifiedAdult: (userId: string) => boolean | undefined = () => undefined;
+  setVerifiedAgeLookup(lookup: (userId: string) => boolean | undefined) {
+    this.verifiedAdult = lookup;
+  }
+
+  /**
+   * Decision R7-1 (flag on): under 18. A verified date of birth always wins, for students and
+   * everyone else; without one, the student's own answer counts.
+   */
   isMinor(userId: string) {
-    return this.on() && this.db.verifications[userId]?.adult === false;
+    if (!this.on()) return false;
+    const verified = this.verifiedAdult(userId);
+    if (verified !== undefined) return !verified;
+    return this.db.verifications[userId]?.adult === false;
+  }
+
+  /** The student hears when a person has decided on their ID (never the reason or the email). */
+  private notify: (e: PublishedEvent) => Promise<void> = async () => undefined;
+  setNotifier(notify: (e: PublishedEvent) => Promise<void>) {
+    this.notify = notify;
   }
 
   /** Where a verified student seller may offer campus pickup and hostel delivery. */
@@ -933,6 +952,13 @@ export class MockCampusServer {
     v.rejection = outcome === 'reject' ? studentMessage : null;
     v.version += 1;
     await this.persist();
+    await this.notify({
+      event: 'student_id_decided',
+      userId: v.userId,
+      target: { type: 'student_verification', id: null },
+      productTitle: this.campus(v.campusId)?.shortName,
+      detail: outcome === 'approve' ? 'approved' : 'rejected',
+    });
   }
 
   campusRows(q: string) {

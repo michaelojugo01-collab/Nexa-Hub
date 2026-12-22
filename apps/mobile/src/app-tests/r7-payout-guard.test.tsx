@@ -44,6 +44,22 @@ describe('under-18 payouts (R7-1)', () => {
     expect(screen.queryByTestId('bank-start')).toBeNull();
   });
 
+  it('never asks an under-18 seller to verify their identity', async () => {
+    await signInAs(DAYO);
+    await openApp('/seller/earnings');
+    await screen.findByTestId('earnings-payout-guard', {}, T);
+    expect(screen.queryByTestId('earnings-tier')).toBeNull();
+    await act(async () => appRouter.push('/profile'));
+    await screen.findByTestId('profile-student-verification', {}, T);
+    await waitFor(() => expect(screen.queryByTestId('profile-verification')).toBeNull(), T);
+  });
+
+  it('an adult student still sees the identity check', async () => {
+    await signInAs(TEMI);
+    await openApp('/profile');
+    expect(await screen.findByTestId('profile-verification', {}, T)).toBeTruthy();
+  });
+
   it('leaves no campus trace in Profile or payouts while the flag is off', async () => {
     useFlagOverrides.setState({ overrides: { studentMarketplace: false } });
     await signInAs(DAYO);

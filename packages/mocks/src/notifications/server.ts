@@ -581,6 +581,17 @@ export class MockNotificationServer {
         return { title: 'The seller replied', body: `${product} replied to your review.` };
       case 'badge_update':
         return { title: 'Your badges', body: e.detail ?? 'Your badges changed.' };
+      case 'student_id_decided':
+        // R7: no reason, email or ID details here; the screen has them.
+        return e.detail === 'approved'
+          ? {
+              title: 'You’re a verified student',
+              body: `Your ${e.productTitle ?? 'student'} badge is on. Tap to see it.`,
+            }
+          : {
+              title: 'We couldn’t confirm your student ID',
+              body: 'Tap to see why and what to do next.',
+            };
       case 'level_up':
         return {
           title: e.detail ? `You’re ${e.detail}` : 'You levelled up',
@@ -1178,6 +1189,11 @@ export class MockNotificationServer {
       badge_update: {
         target: { type: 'badges', id: null },
         detail: 'You earned the Verified seller badge.',
+      },
+      student_id_decided: {
+        target: { type: 'student_verification', id: null },
+        productTitle: 'UNILAG',
+        detail: 'approved',
       },
       message_received: {
         target: { type: 'conversation', id: 'cnv_fx_adaeze' },
