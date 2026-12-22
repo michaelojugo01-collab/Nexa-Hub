@@ -17,6 +17,7 @@ import {
 } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { logout } from '@/lib/auth/session';
+import { config } from '@/lib/config';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useThemePreference } from '@/theme/theme-preference';
@@ -318,7 +319,7 @@ export function ProfileScreen() {
         />
       </Card>
 
-      {__DEV__ ? (
+      {config.devTools ? (
         <Card flush className="mt-4 px-5">
           <ListItem
             icon="construct-outline"
