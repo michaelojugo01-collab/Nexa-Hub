@@ -7653,7 +7653,7 @@ export interface components {
       pricing?: components['schemas']['ProductPricing'];
       /** @description R4 (proposed). Absent means digital. */
       kind?: components['schemas']['ProductKind'];
-      /** @description R4. true when variants have different prices; `price` is then the lowest and the app shows "From ₦X". */
+      /** @description R4. true when variants (or, R7, a service's packages) have different prices; `price` is then the lowest and the app shows "From ₦X". */
       priceFrom?: boolean;
       /** @description R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left"). */
       availability?: components['schemas']['Availability'];

@@ -60,7 +60,6 @@ import {
   CAMPUS_FLAG_KEYWORDS,
   CAMPUS_SERVICE_CATEGORIES,
   ORIGINAL_WORK_RULE,
-  isCampusServiceCategory,
 } from '../campus/data';
 import type { MockCampusServer } from '../campus/server';
 import { effectivePricing, ownPricingView, pricingView, type EffectivePricing } from './pricing';
@@ -462,7 +461,7 @@ export class MockProductServer {
 
   /** R7: the campus fields of a summary (badge, campus, service packages and booking). */
   private campusSummary(product: ProductRecord): Partial<
-    Pick<ProductSummary, 'campus' | 'kind' | 'service' | 'booking'>
+    Pick<ProductSummary, 'campus' | 'kind' | 'service' | 'booking' | 'priceFrom'>
   > & {
     storeBadge?: StudentBadge | null;
   } {
@@ -477,6 +476,7 @@ export class MockProductServer {
             kind: 'service' as const,
             service: { format: product.service!.format, packages: product.service!.packages },
             booking: this.campus.bookingOf(),
+            priceFrom: new Set(product.service!.packages.map((p) => p.price.amountKobo)).size > 1,
           }
         : {}),
       storeBadge: badge,

@@ -23,6 +23,8 @@ type StoreHeaderProps = {
   followerCount: number;
   productCount: number;
   verified?: boolean;
+  /** R7: the verified student badge (server-decided), shown under the name. */
+  studentBadge?: ReactNode;
   /** Follow state comes from the server; this component only displays it. */
   following?: boolean;
   onFollowPress?: () => void;
@@ -51,6 +53,7 @@ export function StoreHeader({
   followerCount,
   productCount,
   verified = false,
+  studentBadge,
   following = false,
   onFollowPress,
   wrapFollow,
@@ -99,6 +102,7 @@ export function StoreHeader({
             {verified ? <Badge label="Verified" variant="chrome" /> : null}
           </View>
           <Text className="text-sm text-text-muted">@{slug}</Text>
+          {studentBadge ?? null}
         </View>
 
         {location ? (

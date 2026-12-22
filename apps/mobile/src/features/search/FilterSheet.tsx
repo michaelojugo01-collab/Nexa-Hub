@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { Button, Chip, Input, Sheet, Text, Toggle } from '@/components';
+import { useCampus, useMyCampus } from '@/features/campus/use-campus';
 import { useDeliveryAreas } from '@/features/physical/use-physical';
 import { useFeatureFlag } from '@/lib/flags';
 import { koboToNairaInput } from '@/lib/money';
@@ -11,6 +12,8 @@ import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import {
+  CAMPUS_DELIVERY_LABELS,
+  campusScopeLabel,
   emptyFilters,
   nairaInputToKobo,
   SORT_OPTIONS,
@@ -114,6 +117,7 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
   };
 
   const physicalOn = useFeatureFlag('physicalProducts');
+  const studentOn = useFeatureFlag('studentMarketplace');
   const sorts = SORT_OPTIONS.filter((o) => kind === 'products' || STORE_SORTS.includes(o.value));
   const products = kind === 'products';
 
@@ -155,6 +159,14 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
 
         {products && physicalOn ? (
           <PhysicalFilters draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
+        ) : null}
+
+        {products && studentOn ? (
+          <CampusFilters
+            draft={draft}
+            delivery={physicalOn}
+            onChange={(patch) => setDraft({ ...draft, ...patch })}
+          />
         ) : null}
 
         {!lockCategory ? (
@@ -331,6 +343,72 @@ function PhysicalFilters({
             ))}
           </View>
         </>
+      ) : null}
+    </>
+  );
+}
+
+/** R7: a campus (only, nearby or first), verified student sellers, campus delivery. */
+function CampusFilters({
+  draft,
+  delivery,
+  onChange,
+}: {
+  draft: SearchFilters;
+  delivery: boolean;
+  onChange: (patch: Partial<SearchFilters>) => void;
+}) {
+  const mine = useMyCampus();
+  const named = useCampus(draft.campus ?? null);
+  // The campus in the search, else the one this person browses.
+  const campus = draft.campus ? named.data : mine.campus;
+  return (
+    <>
+      <Heading>Campus</Heading>
+      <Option
+        label="Any campus"
+        selected={!draft.campus}
+        onPress={() => onChange({ campus: null, campusScope: undefined })}
+        testID="filter-campus-any"
+      />
+      {campus ? (
+        (['campus', 'nearby', 'everywhere'] as const).map((scope) => (
+          <Option
+            key={scope}
+            label={campusScopeLabel(scope, campus.shortName)}
+            selected={!!draft.campus && (draft.campusScope ?? 'everywhere') === scope}
+            onPress={() => onChange({ campus: campus.id, campusScope: scope })}
+            testID={`filter-campus-${scope}`}
+          />
+        ))
+      ) : (
+        <Text className="pb-2 text-body-sm text-text-muted">
+          Choose your campus in the Student marketplace to filter by it.
+        </Text>
+      )}
+      <View className="min-h-12 flex-row items-center gap-3">
+        <Text className="flex-1 text-base text-text">Verified students only</Text>
+        <Toggle
+          value={!!draft.verifiedStudents}
+          onValueChange={(verifiedStudents) => onChange({ verifiedStudents })}
+          accessibilityLabel="Verified students only"
+          testID="filter-verified-students"
+        />
+      </View>
+      {delivery ? (
+        <View className="flex-row flex-wrap gap-2 pb-2 pt-1">
+          {(['campus_pickup', 'hostel_delivery'] as const).map((kind) => (
+            <Chip
+              key={kind}
+              label={CAMPUS_DELIVERY_LABELS[kind]}
+              selected={draft.campusDelivery === kind}
+              onPress={() =>
+                onChange({ campusDelivery: draft.campusDelivery === kind ? null : kind })
+              }
+              testID={`filter-delivery-${kind}`}
+            />
+          ))}
+        </View>
       ) : null}
     </>
   );

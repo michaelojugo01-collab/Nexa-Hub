@@ -20,6 +20,7 @@ import {
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
+import { StudentBadge } from '@/features/campus/StudentBadge';
 import { cn } from '@/lib/cn';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
@@ -277,6 +278,9 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     followerCount={store.followerCount}
                     productCount={store.productCount}
                     verified={store.verified}
+                    studentBadge={
+                      store.studentBadge ? <StudentBadge badge={store.studentBadge} info /> : null
+                    }
                     following={store.isFollowing}
                     onFollowPress={store.isOwner ? undefined : onFollow}
                     wrapFollow={(b) => <GuideTarget name="store-follow">{b}</GuideTarget>}
@@ -377,6 +381,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     priceFrom={item.product.priceFrom}
                     availability={item.product.availability}
                     typeLabel={item.product.typeName}
+                    studentLabel={item.product.store.studentBadge?.label}
                     featured={item.product.featured}
                   />
                 </Appear>

@@ -37,7 +37,7 @@ function setup(on: string[] = R7) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     
     return { status: res.status, body: (text ? JSON.parse(text) : null) as any };
   }
 

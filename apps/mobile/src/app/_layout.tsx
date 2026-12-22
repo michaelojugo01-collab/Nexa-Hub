@@ -103,6 +103,8 @@ export default function RootLayout() {
                   <Stack.Screen name="supporters/[slug]" />
                   <Stack.Screen name="user/[username]" />
                   <Stack.Screen name="search" />
+                  {/* R7: guests browse a campus too (behind `studentMarketplace`). */}
+                  <Stack.Screen name="student-marketplace" />
                   <Stack.Screen name="category/[slug]" />
                   <Stack.Screen name="discover/[list]" />
                   {/* R3: a post; the server decides what this viewer sees (public ones for guests). */}

@@ -817,6 +817,41 @@ export function createApiClient(options: ApiClientOptions) {
     listCategories: (query: ListCategoriesQuery = {}) =>
       request<CategoryPage>('GET', '/v1/discover/categories', { query }),
 
+    // R7 student marketplace (proposed, `studentMarketplace`; 404 while it is off)
+    listCampuses: (
+      query: {
+        q?: string;
+        state?: string;
+        type?: CampusType;
+        cursor?: string;
+        limit?: number;
+      } = {},
+      call: CallOptions = {},
+    ) => request<CampusPage>('GET', '/v1/campuses', { query, ...call }),
+    getCampus: (id: string) => request<Campus>('GET', `/v1/campuses/${encodeURIComponent(id)}`),
+    listPickupPoints: (campusId: string) =>
+      request<PickupPointPage>('GET', `/v1/campuses/${encodeURIComponent(campusId)}/pickup-points`),
+    suggestPickupPoint: (campusId: string, body: PickupPointSuggestion) =>
+      request<PickupPoint>(
+        'POST',
+        `/v1/campuses/${encodeURIComponent(campusId)}/pickup-point-suggestions`,
+        { body },
+      ),
+    getMyCampus: () => request<MyCampus>('GET', '/v1/me/campus'),
+    setMyCampus: (body: MyCampusUpdate) => request<MyCampus>('PUT', '/v1/me/campus', { body }),
+    getStudentVerification: () =>
+      request<StudentVerification>('GET', '/v1/me/student-verification'),
+    startStudentEmailVerification: (body: StudentEmailStart) =>
+      request<StudentEmailChallenge>('POST', '/v1/me/student-verification/email', { body }),
+    verifyStudentEmail: (body: StudentEmailVerify) =>
+      request<StudentVerification>('POST', '/v1/me/student-verification/email/verify', { body }),
+    requestStudentIdUpload: (body: StudentIdUploadStart) =>
+      request<StudentIdUpload>('POST', '/v1/me/student-verification/uploads', { body }),
+    submitStudentId: (body: StudentIdSubmit) =>
+      request<StudentVerification>('POST', '/v1/me/student-verification/id', { body }),
+    getStudentMarketplace: (query: { campusId?: string } = {}) =>
+      request<StudentMarketplace>('GET', '/v1/student-marketplace', { query }),
+
     // Stores
     getStore: (slug: string) => request<Store>('GET', `/v1/stores/${encodeURIComponent(slug)}`),
     getMyStore: () => request<OwnStore>('GET', '/v1/me/store'),

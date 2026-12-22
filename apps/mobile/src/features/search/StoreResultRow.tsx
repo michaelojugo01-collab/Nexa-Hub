@@ -22,7 +22,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.verified ? ', verified' : ''}`}
+        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.verified ? ', verified' : ''}${store.studentBadge ? `, verified ${store.studentBadge.label}` : ''}`}
         className="flex-1 flex-row items-center gap-3 active:opacity-80"
         testID={`${testID}-open`}>
         <Avatar
@@ -39,7 +39,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
             {store.verified ? <Badge label="Verified" variant="chrome" /> : null}
           </View>
           <Text className="text-xs text-text-muted" numberOfLines={1}>
-            {[store.category?.name, count(store.productCount, 'product')]
+            {[store.studentBadge?.label, store.category?.name, count(store.productCount, 'product')]
               .filter(Boolean)
               .join(' · ')}
           </Text>

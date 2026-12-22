@@ -25,6 +25,8 @@ export const KNOWN_SECTION_TYPES = [
   // R4: physical items (only while physicalProducts is on; the server decides).
   'physical_trending',
   'physical_new',
+  // R7: student listings, campus first (only while studentMarketplace is on).
+  'student_marketplace',
 ] as const;
 
 export type HomeRow =

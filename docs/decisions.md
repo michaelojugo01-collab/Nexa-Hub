@@ -2,6 +2,24 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7 step 3: campus picker, Student marketplace, student badge (app)
+
+Behind `studentMarketplace` (off: links say it isn't open yet; nothing else shows).
+
+- **Routes:** `/student-marketplace` and `/student-marketplace/campus`, open to guests. A guest's
+  campus is kept in memory only; signed-in people's is saved by `PUT /v1/me/campus`. A campus
+  picked as a guest is used after signing in until the account has one.
+- **See all** opens search with the server's `browse` filters. New search route keys: `campus`,
+  `scope`, `students`, `cdelivery`. The app never filters or re-ranks.
+- **Stores can't be filtered by campus** in the contract, so a campus-only search shows products
+  without the Products/Stores tabs until the buyer types something.
+- **Badge** ("UNILAG student", server's words): product cards, store header (with the
+  explainer), store results and the seller row on product pages. The neutral badge, not chrome:
+  chrome stays for Verified (identity), which is a different check.
+- **Services** set `priceFrom` when their packages differ in price ("From ₦3,000").
+- **Fixed on the way (R4):** removing the digital/physical, in-stock or delivery-area filter in
+  search or a category left it in the route; every search key is now cleared (`clearedParams`).
+
 ## 2026-12-22 — R7 step 2: the mock server (campuses, verification, keywords, delivery, payout guard)
 
 What the mock does now (all proposed, `studentMarketplace`; defaults, not final):

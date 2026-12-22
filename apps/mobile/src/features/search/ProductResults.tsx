@@ -14,6 +14,7 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { useProductTypes } from '@/features/products/use-product-types';
 import { track } from '@/lib/analytics';
 import { useOnline } from '@/lib/use-online';
+import { useCampus } from '@/features/campus/use-campus';
 import { useTipWhen } from '@/features/guidance/guide';
 
 import { CorrectionBanner } from './CorrectionBanner';
@@ -130,6 +131,7 @@ export function ProductResults({
       requestAnimationFrame(() => listRef.current?.scrollToOffset({ offset, animated: false }));
   }, [settled, key]);
 
+  const campus = useCampus(filters.campus ?? null);
   const chips = useMemo(
     () =>
       filterChips(lockCategory ? { ...filters, category: null } : filters, {
@@ -140,8 +142,9 @@ export function ProductResults({
           first?.facets.categories.find((c) => c.value === slug)?.label ??
           categories.data?.find((c) => c.slug === slug)?.name,
         priceRanges: first?.facets.priceRanges,
+        campus: campus.data?.shortName,
       }),
-    [filters, lockCategory, first, types.data, categories.data],
+    [filters, lockCategory, first, types.data, categories.data, campus.data],
   );
 
   const change = (next: SearchFilters, filter: string, value: string | null) => {
@@ -159,12 +162,21 @@ export function ProductResults({
     );
 
   const applySheet = (next: SearchFilters) => {
-    const fields = ['type', 'category', 'minKobo', 'maxKobo', 'sort'] as const;
+    const fields = [
+      'type',
+      'category',
+      'minKobo',
+      'maxKobo',
+      'sort',
+      'campusScope',
+      'verifiedStudents',
+      'campusDelivery',
+    ] as const;
     for (const f of fields) {
       if (next[f] !== filters[f])
         track('filter_applied', {
           filter: f,
-          value: next[f] === null ? null : String(next[f]),
+          value: next[f] === null || next[f] === undefined ? null : String(next[f]),
           source: testID,
         });
     }

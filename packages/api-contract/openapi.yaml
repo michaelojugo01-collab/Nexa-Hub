@@ -13223,7 +13223,7 @@ components:
           $ref: '#/components/schemas/ProductKind'
         priceFrom:
           type: boolean
-          description: R4. true when variants have different prices; `price` is then the lowest and the app shows "From ₦X".
+          description: R4. true when variants (or, R7, a service's packages) have different prices; `price` is then the lowest and the app shows "From ₦X".
         availability:
           description: R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left").
           $ref: '#/components/schemas/Availability'

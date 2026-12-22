@@ -483,7 +483,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     flag: 'studentMarketplace',
     screen: 'discover',
     title: 'The student marketplace',
-    body: 'Notes, past questions and guides from students, for students.',
-    action: { label: 'Browse exam prep', href: '/category/education' },
+    body: 'Notes, books, thrift and services from students, starting with your campus.',
+    action: { label: 'Open the marketplace', href: '/student-marketplace' },
   },
 ];

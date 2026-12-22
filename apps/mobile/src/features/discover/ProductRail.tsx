@@ -35,6 +35,7 @@ export function ProductRail({ products, onPress, testID }: Props) {
             priceFrom={item.priceFrom}
             availability={item.availability}
             typeLabel={item.typeName}
+            studentLabel={item.store.studentBadge?.label}
             featured={item.featured}
             onPress={() => onPress(item, index)}
             testID={`${testID}-item-${item.id}`}

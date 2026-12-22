@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ProductSummary } from '@nexa/api-contract';
 import type { UseInfiniteQueryResult, InfiniteData } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -101,6 +101,8 @@ const RELEASE_ENTRIES: {
   title: string;
   body: string;
   icon: ComponentProps<typeof Ionicons>['name'];
+  /** Built modules open; the others say "coming soon". */
+  href?: Href;
 }[] = [
   {
     flag: 'leaderboards',
@@ -117,12 +119,13 @@ const RELEASE_ENTRIES: {
   {
     flag: 'studentMarketplace',
     title: 'Student marketplace',
-    body: 'Buy and sell on your campus.',
+    body: 'Notes, books, thrift and services from students near you.',
     icon: 'school-outline',
+    href: '/student-marketplace',
   },
 ];
 
-/** Release modules (R12, R10, R7) behind flags, off by default; on, a "coming soon" card. */
+/** Release modules (R12, R10, R7) behind flags, off by default; on, a card (the student marketplace opens, the rest are coming soon). */
 function ReleaseEntries() {
   const { colors } = useTheme();
   const on = {
@@ -138,13 +141,19 @@ function ReleaseEntries() {
         <Card
           key={e.flag}
           testID={`discover-entry-${e.flag}`}
-          accessibilityLabel={`${e.title}, coming soon`}>
+          onPress={e.href ? () => router.push(e.href!) : undefined}
+          accessibilityLabel={e.href ? `${e.title}. ${e.body}` : `${e.title}, coming soon`}>
           <View className="flex-row items-center gap-3">
             <Ionicons name={e.icon} size={22} color={colors.text} />
             <View className="flex-1">
               <Text className="text-base font-display text-text">{e.title}</Text>
-              <Text className="text-sm text-text-muted">{e.body} Coming soon.</Text>
+              <Text className="text-sm text-text-muted">
+                {e.href ? e.body : `${e.body} Coming soon.`}
+              </Text>
             </View>
+            {e.href ? (
+              <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+            ) : null}
           </View>
         </Card>
       ))}
