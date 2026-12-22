@@ -1,6 +1,8 @@
 import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
 import { AdminPartC } from './part-c';
+import { AdminPartR8 } from './part-r8';
+import type { MockReferralServer } from '../referrals/server';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -190,6 +192,8 @@ export class MockAdminServer {
   readonly kyc: AdminKyc;
   /** Payouts, ledger, adjustments, featured, metrics, admin accounts (Part C). */
   readonly partC: AdminPartC;
+  /** R8: referral reviews, campus ambassadors, monthly ambassador pay. */
+  readonly partR8: AdminPartR8;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -199,6 +203,13 @@ export class MockAdminServer {
     this.partB = new AdminPartB(this);
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
+    this.partR8 = new AdminPartR8(this);
+  }
+
+  /** R8: the referral mock (created after this server); reserved names apply to codes too. */
+  attachReferrals(referrals: MockReferralServer) {
+    this.partR8.attach(referrals);
+    referrals.setReservedLookup((name, userId) => this.partB.isReservedName(name, userId));
   }
 
   private fresh(): Db {

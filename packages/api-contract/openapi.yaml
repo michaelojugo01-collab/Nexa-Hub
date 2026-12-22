@@ -12290,7 +12290,7 @@ components:
         "Refer and earn" (R8, proposed). Every figure and sentence is the server's.
       required:
         [code, link, headline, shareMessage, totals, terms, customCode, referredBy, attach,
-         leaderboardOptOut, isAmbassador, reviewNote]
+         leaderboardOptOut, isAmbassador, reviewNote, payNote]
       properties:
         code:
           type: string
@@ -12360,6 +12360,11 @@ components:
         reviewNote:
           type: [string, 'null']
           description: Shown while any of my referrals is under review (the server's words).
+        payNote:
+          type: [string, 'null']
+          description: |
+            Why referral money can't be paid yet (verified identity showing 18 or over is
+            needed for R8 pay). The server's words; null when nothing is held.
 
     ReferralStatus:
       type: string
@@ -14044,7 +14049,7 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user]
+         featured_slot, admin_user, referral_review, ambassador, ambassador_month]
 
     AuditEntry:
       type: object
@@ -14320,7 +14325,7 @@ components:
       type: string
       enum:
         [sale, release, hold, hold_release, refund, reversal, payout_sent, payout_paid,
-         adjustment]
+         adjustment, referral, ambassador]
 
     LedgerLine:
       type: object

@@ -23,6 +23,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'disputes.decide',
     'payouts.view',
     'metrics.view',
+    'referrals.view',
   ],
   moderator: [
     'users.view',
@@ -47,6 +48,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'featured.view',
     'featured.edit',
     'metrics.view',
+    'referrals.view',
+    'referrals.decide',
   ],
   finance: [
     'users.view',
@@ -69,6 +72,11 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'adjustments.propose',
     'adjustments.approve',
     'metrics.view',
+    'referrals.view',
+    'referrals.decide',
+    'ambassadors.view',
+    'ambassadors.manage',
+    'ambassadors.approve_pay',
   ],
   super_admin: [
     'users.view',
@@ -112,10 +120,15 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'featured.edit',
     'metrics.view',
     'admin_users.manage',
+    'referrals.view',
+    'referrals.decide',
+    'ambassadors.view',
+    'ambassadors.manage',
+    'ambassadors.approve_pay',
   ],
 };
 
-/** Sections (Parts A, B and C, F13 KYC), in sidebar order, per role. Metrics are on Home. */
+/** Sections (Parts A, B and C, F13 KYC, R8), in sidebar order, per role. Metrics are on Home. */
 export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
   support: [
     'home',
@@ -124,6 +137,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'lists',
     'disputes',
     'payouts',
+    'referrals',
     'flags',
     'kill_switches',
     'audit_log',
@@ -136,6 +150,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'lists',
     'disputes',
     'featured',
+    'referrals',
     'flags',
     'kill_switches',
     'audit_log',
@@ -148,6 +163,8 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'payouts',
     'ledger',
     'adjustments',
+    'referrals',
+    'ambassadors',
     'flags',
     'kill_switches',
     'audit_log',
@@ -164,6 +181,8 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'ledger',
     'adjustments',
     'featured',
+    'referrals',
+    'ambassadors',
     'flags',
     'kill_switches',
     'audit_log',

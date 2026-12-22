@@ -409,6 +409,9 @@ importers:
       '@nexa/api-contract':
         specifier: workspace:*
         version: link:../api-contract
+      '@nexa/config':
+        specifier: workspace:*
+        version: link:../config
     devDependencies:
       jiti:
         specifier: 1.21.7

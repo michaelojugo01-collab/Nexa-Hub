@@ -13,6 +13,7 @@ import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
 import type { MockNotificationServer } from './notifications/server';
 import type { MockOnboardingServer } from './onboarding/server';
+import type { MockReferralServer } from './referrals/server';
 import type { MockOrderServer } from './orders/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
@@ -51,6 +52,8 @@ export type MockFetchOptions = {
   compliance?: MockComplianceServer;
   /** Onboarding state (proposed). */
   onboarding?: MockOnboardingServer;
+  /** Referrals and ambassadors (R8, proposed). */
+  referrals?: MockReferralServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -105,6 +108,7 @@ export function createMockFetch({
   admin,
   compliance,
   onboarding,
+  referrals,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -164,6 +168,7 @@ export function createMockFetch({
         admin,
         compliance,
         onboarding,
+        referrals,
         scenario,
         flags,
       },

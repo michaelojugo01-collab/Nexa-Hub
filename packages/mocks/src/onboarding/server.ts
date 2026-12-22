@@ -19,6 +19,7 @@ import { payoutLimitFor, type MockEarningsServer } from '../earnings/server';
 import type { MockNotificationServer } from '../notifications/server';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
+import type { MockReferralServer } from '../referrals/server';
 import { ANNOUNCEMENTS, explainers } from './explainers';
 import { productIdeas, shareTips } from './ideas';
 
@@ -98,6 +99,13 @@ export class MockOnboardingServer {
     options.auth.onReset(() => this.reset());
   }
 
+  private referrals: MockReferralServer | null = null;
+
+  /** R8: the sign-up code attaches a referral (the referral server's rules). */
+  setReferrals(referrals: MockReferralServer) {
+    this.referrals = referrals;
+  }
+
   /** The fixture people are past onboarding: no Welcome card, intent from their roles. */
   private fresh(): Db {
     const users: Db['users'] = {};
@@ -106,7 +114,11 @@ export class MockOnboardingServer {
         ...blank(),
         intent: u.roles.includes('seller') ? 'both' : 'buy',
         // Past onboarding: no cards, no tips, no trust sheet (Help → Replay tips shows them).
-        dismissed: ['card:welcome', 'card:checklist', ...explainers().tips.map((t) => `tip:${t.id}`)],
+        dismissed: [
+          'card:welcome',
+          'card:checklist',
+          ...explainers().tips.map((t) => `tip:${t.id}`),
+        ],
         seen: ['sheet:how-buying-works'],
       };
     }
@@ -340,6 +352,19 @@ export class MockOnboardingServer {
           );
         }
         referral = code.toUpperCase();
+        // R8: the code attaches a referral (once, within 7 days). Self-referral and a closed
+        // window come back with the referral server's code and words; the rest is kept.
+        if (this.referrals && this.stateOf(user.id).referralCode !== referral) {
+          const attached = await this.referrals.attachFor(user.id, {
+            code: referral,
+            source: typeof b.referralSource === 'string' ? b.referralSource : 'code_field',
+            deviceId: this.options.auth.deviceOf(authorization),
+          });
+          const code409 = (attached.body as { code?: string } | null)?.code;
+          if (attached.status !== 200 && code409 !== 'REFERRAL_ALREADY_SET') {
+            return attached as MockResult<never>;
+          }
+        }
       }
     }
     const s = this.stateOf(user.id);
@@ -361,8 +386,9 @@ export class MockOnboardingServer {
     return ok(await this.view(user.id));
   }
 
-  /** Mock rule: a referral code is a person's username or a store's link name. */
+  /** Mock rule: a referral code is a person's code, username or a store's link name. */
   private async isKnownCode(code: string) {
+    if (this.referrals && (await this.referrals.lookup(code)).status === 200) return true;
     const lower = code.toLowerCase();
     if (await this.options.auth.isUsernameTaken(lower)) return true;
     const stores = await this.options.stores.allStoreRecords();

@@ -54,6 +54,8 @@ const LEDGER_KINDS: LedgerPostingKind[] = [
   'payout_sent',
   'payout_paid',
   'adjustment',
+  'referral',
+  'ambassador',
 ];
 /** Accounts an admin may adjust by hand (seller pending, escrow and payouts clearing: never). */
 const PLATFORM_ADJUSTABLE: LedgerAccountKey[] = [

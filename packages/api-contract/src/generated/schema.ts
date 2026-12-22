@@ -6740,6 +6740,11 @@ export interface components {
       isAmbassador: boolean;
       /** @description Shown while any of my referrals is under review (the server's words). */
       reviewNote: string | null;
+      /**
+       * @description Why referral money can't be paid yet (verified identity showing 18 or over is
+       *     needed for R8 pay). The server's words; null when nothing is held.
+       */
+      payNote: string | null;
     };
     /**
      * @description signed_up = account only; verified = listed a product or bought something; selling =
@@ -7599,7 +7604,10 @@ export interface components {
       | 'payout'
       | 'adjustment'
       | 'featured_slot'
-      | 'admin_user';
+      | 'admin_user'
+      | 'referral_review'
+      | 'ambassador'
+      | 'ambassador_month';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -7774,7 +7782,9 @@ export interface components {
       | 'reversal'
       | 'payout_sent'
       | 'payout_paid'
-      | 'adjustment';
+      | 'adjustment'
+      | 'referral'
+      | 'ambassador';
     LedgerLine: {
       account: components['schemas']['LedgerAccountKey'];
       seller: components['schemas']['AdminSellerRef'] | null;

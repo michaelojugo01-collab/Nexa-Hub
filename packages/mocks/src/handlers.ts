@@ -6,6 +6,7 @@ import { MockAuthServer } from './auth/server';
 import type { MockChatServer } from './chat/server';
 import type { MockComplianceServer } from './compliance/server';
 import type { MockOnboardingServer } from './onboarding/server';
+import type { MockReferralServer } from './referrals/server';
 import type { MockDisputeServer } from './disputes/server';
 import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
@@ -63,6 +64,7 @@ type Ctx = {
   admin: MockAdminServer | undefined;
   compliance: MockComplianceServer | undefined;
   onboarding: MockOnboardingServer | undefined;
+  referrals?: MockReferralServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -122,6 +124,8 @@ const emptySearch = (kind: string) =>
     nextCursor: null,
   });
 
+const noReferrals = () => error(404, { code: 'NOT_FOUND', message: 'No mock referrals' });
+const q = (query: Map<string, string>, key: string) => query.get(key) ?? undefined;
 const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onboarding' });
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
@@ -524,6 +528,75 @@ const routes = [
     const res = await earnings.transactions(authorization, query.get('type'));
     return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
   }),
+  // Referrals and ambassadors (R8, proposed)
+  route('GET', '/v1/referrals/me', ({ referrals, authorization }) =>
+    referrals ? referrals.getProgramme(authorization) : noReferrals(),
+  ),
+  route('PUT', '/v1/referrals/me/code', ({ referrals, authorization, body }) =>
+    referrals ? referrals.setCode(authorization, body) : noReferrals(),
+  ),
+  route('GET', '/v1/referrals/codes/{code}', ({ referrals, params }) =>
+    referrals ? referrals.lookup(params.code ?? '') : noReferrals(),
+  ),
+  route('POST', '/v1/referrals/attach', ({ referrals, authorization, body }) =>
+    referrals ? referrals.attach(authorization, body) : noReferrals(),
+  ),
+  route('GET', '/v1/referrals/referred', ({ referrals, authorization, query }) =>
+    referrals
+      ? referrals.listReferred(authorization, {
+          cursor: q(query, 'cursor'),
+          limit: q(query, 'limit'),
+        })
+      : noReferrals(),
+  ),
+  route('GET', '/v1/referrals/referred/{id}', ({ referrals, authorization, params }) =>
+    referrals ? referrals.getReferred(authorization, params.id ?? '') : noReferrals(),
+  ),
+  route('GET', '/v1/referrals/earnings', ({ referrals, authorization, query }) =>
+    referrals
+      ? referrals.listEarnings(authorization, {
+          cursor: q(query, 'cursor'),
+          limit: q(query, 'limit'),
+          referredId: q(query, 'referredId'),
+        })
+      : noReferrals(),
+  ),
+  route('PATCH', '/v1/referrals/settings', ({ referrals, authorization, body }) =>
+    referrals ? referrals.updateSettings(authorization, body) : noReferrals(),
+  ),
+  route('GET', '/v1/referrals/leaderboard', ({ referrals, authorization, query }) =>
+    referrals
+      ? referrals.leaderboard(authorization, {
+          month: q(query, 'month'),
+          cursor: q(query, 'cursor'),
+          limit: q(query, 'limit'),
+        })
+      : noReferrals(),
+  ),
+  route('GET', '/v1/ambassador/me', ({ referrals, authorization }) =>
+    referrals ? referrals.getAmbassador(authorization) : noReferrals(),
+  ),
+  route('GET', '/v1/ambassador/signups', ({ referrals, authorization, query }) =>
+    referrals
+      ? referrals.listSignups(authorization, {
+          period: q(query, 'period'),
+          cursor: q(query, 'cursor'),
+          limit: q(query, 'limit'),
+        })
+      : noReferrals(),
+  ),
+  route('GET', '/v1/ambassador/periods', ({ referrals, authorization }) =>
+    referrals ? referrals.listPeriods(authorization) : noReferrals(),
+  ),
+  route('GET', '/v1/ambassador/periods/{id}', ({ referrals, authorization, params }) =>
+    referrals ? referrals.getPeriod(authorization, params.id ?? '') : noReferrals(),
+  ),
+  route(
+    'POST',
+    '/v1/ambassador/periods/{id}/statement',
+    ({ referrals, authorization, params, body }) =>
+      referrals ? referrals.createStatement(authorization, params.id ?? '', body) : noReferrals(),
+  ),
   route('POST', '/v1/earnings/statements', ({ earnings, authorization, body }) =>
     earnings ? earnings.createStatement(authorization, body) : noEarnings(),
   ),
@@ -900,6 +973,40 @@ const routes = [
   route('POST', '/admin/v1/kyc/{id}/reveal', ({ admin, authorization, params, body }) =>
     admin ? admin.kyc.reveal(authorization, params.id!, body) : noAdmin(),
   ),
+  // Admin panel R8: referral reviews, ambassadors, monthly ambassador pay.
+  route('GET', '/admin/v1/referral-reviews', ({ admin, authorization, query }) =>
+    admin ? admin.partR8.listReviews(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/referral-reviews/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.partR8.getReview(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/referral-reviews/{id}/decision',
+    ({ admin, authorization, params, body }) =>
+      admin ? admin.partR8.decideReview(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ambassadors', ({ admin, authorization, query }) =>
+    admin ? admin.partR8.listAmbassadors(authorization, query) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/users/{id}/ambassador', ({ admin, authorization, params, body }) =>
+    admin ? admin.partR8.setAmbassador(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('DELETE', '/admin/v1/users/{id}/ambassador', ({ admin, authorization, params, body }) =>
+    admin ? admin.partR8.removeAmbassador(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/ambassador-months/{month}', ({ admin, authorization, params }) =>
+    admin ? admin.partR8.getMonth(authorization, params.month ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/ambassador-months/{month}/approvals',
+    ({ admin, authorization, params, body }) =>
+      admin ? admin.partR8.approveMonth(authorization, params.month ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campuses', ({ admin, authorization }) =>
+    admin ? admin.partR8.campuses(authorization) : noAdmin(),
+  ),
   // Admin panel Part C (F12): payouts, ledger, adjustments, featured, metrics, admin users.
   route('GET', '/admin/v1/payouts', ({ admin, authorization, params, query, body }) =>
     admin ? admin.partC.listPayouts(authorization, query) : noAdmin(),
@@ -1048,6 +1155,7 @@ export async function handleMockRequest(
     admin?: MockAdminServer;
     compliance?: MockComplianceServer;
     onboarding?: MockOnboardingServer;
+    referrals?: MockReferralServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1081,6 +1189,7 @@ export async function handleMockRequest(
       admin: options.admin,
       compliance: options.compliance,
       onboarding: options.onboarding,
+      referrals: options.referrals,
       headers: request.headers ?? {},
     });
   }

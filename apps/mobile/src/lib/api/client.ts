@@ -46,6 +46,8 @@ const backend =
         catalogueSize,
         // Fixture users start with their history in the inbox; tests start empty.
         seedInbox: process.env.NODE_ENV !== 'test',
+        // R8 demo history (Adaeze's referrals, ambassadors Tolu and Halima); tests start empty.
+        seedReferrals: process.env.NODE_ENV !== 'test',
         products: {
           scanMs: config.mockDelayMs * 4,
           processMs: config.mockDelayMs * 6,
@@ -93,6 +95,8 @@ export const mockAdmin = backend?.admin ?? null;
 export const mockCompliance = backend?.compliance ?? null;
 /** Onboarding (proposed): guidance state and the lifecycle nudges (Dev settings). */
 export const mockOnboarding = backend?.onboarding ?? null;
+/** The fake referrals and ambassadors backend (R8). */
+export const mockReferrals = backend?.referrals ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

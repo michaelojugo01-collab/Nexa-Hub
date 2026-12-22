@@ -98,6 +98,11 @@ type VerificationState = {
     idType: 'bvn' | 'nin' | null;
     maskedNumber: string | null;
     message: string | null;
+    /**
+     * R8: whether the verified date of birth shows 18 or over. Only this yes/no is kept, never
+     * the date itself.
+     */
+    adult?: boolean;
   };
   /** When each counted failure happened (ms), for the daily limit. */
   failures: number[];
@@ -209,6 +214,18 @@ export function maskIdNumber(number: string) {
 
 const DOB = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** R8: 18 or over on `now` (Lagos dates are close enough for a birthday check). */
+export const R8_MINIMUM_AGE = 18;
+export function isAdult(dateOfBirth: string, now: number) {
+  const m = DOB.exec(dateOfBirth);
+  if (!m) return false;
+  const today = new Date(now);
+  let age = today.getUTCFullYear() - +m[1]!;
+  const month = today.getUTCMonth() + 1;
+  if (month < +m[2]! || (month === +m[2]! && today.getUTCDate() < +m[3]!)) age -= 1;
+  return age >= R8_MINIMUM_AGE;
+}
+
 export class MockComplianceServer {
   private db: Db = this.fresh();
   private loaded: Promise<void> | null = null;
@@ -232,6 +249,7 @@ export class MockComplianceServer {
     this.verifier = options.verifier ?? new MockIdentityVerifier();
     options.auth.onReset(() => this.reset());
     options.earnings?.setTierLookup((id) => this.db.verification[id]?.tier ?? 0);
+    options.earnings?.setR8PayLookup((id) => this.isVerifiedAdultNow(id));
     options.stores?.setVerifiedLookup(async (ownerId) => {
       // Only accounts are decided here; generated catalogue stores keep their own badge.
       if (!(await options.auth.findUserById(ownerId))) return undefined;
@@ -275,7 +293,13 @@ export class MockComplianceServer {
     verification.usr_adaeze = {
       ...this.blankState(),
       tier: 1,
-      tier1: { status: 'verified', idType: 'bvn', maskedNumber: '•••••••4417', message: null },
+      tier1: {
+        status: 'verified',
+        idType: 'bvn',
+        maskedNumber: '•••••••4417',
+        message: null,
+        adult: true,
+      },
       tier2: { status: 'in_review', note: null },
       documents: {
         government_id: {
@@ -407,6 +431,39 @@ export class MockComplianceServer {
 
   private state(userId: string): VerificationState {
     return (this.db.verification[userId] ??= this.blankState());
+  }
+
+  /** R8: a legal document's summary with this person's accepted version. */
+  async documentSummary(id: LegalDocumentId, userId: string | null) {
+    await this.ensureLoaded();
+    return this.summaryOf(id, userId);
+  }
+
+  /** R8 fixtures only: a seeded person verified at Tier 1 (adult or not). */
+  async seedTier1(userId: string, adult: boolean) {
+    await this.ensureLoaded();
+    const v = this.state(userId);
+    v.tier = Math.max(v.tier, 1) as VerificationTier;
+    v.tier1 = {
+      status: 'verified',
+      idType: 'nin',
+      maskedNumber: '•••••••2081',
+      message: null,
+      adult,
+    };
+    this.event(v, 'tier1_verified', 'NIN');
+    await this.persist();
+  }
+
+  /** R8: Tier 1 verified with a date of birth showing 18 or over. */
+  private isVerifiedAdultNow(userId: string) {
+    const v = this.db.verification[userId];
+    return !!v && v.tier >= 1 && v.tier1.adult === true;
+  }
+
+  async isVerifiedAdult(userId: string) {
+    await this.ensureLoaded();
+    return this.isVerifiedAdultNow(userId);
   }
 
   /** For other servers (earnings, admin): the tier the server decided. */
@@ -888,6 +945,7 @@ export class MockComplianceServer {
     } else {
       v.tier1.status = 'verified';
       v.tier1.message = null;
+      v.tier1.adult = isAdult(body.dateOfBirth as string, this.now());
       v.tier = Math.max(v.tier, 1) as VerificationTier;
       this.db.usedNumbers[key] = user.id;
       this.event(v, 'tier1_verified', label);
@@ -1071,6 +1129,8 @@ export class MockComplianceServer {
       if (outcome === 'approve') {
         v.tier1.status = 'verified';
         v.tier1.message = null;
+        const dob = this.sealed.get(id)?.dateOfBirth;
+        v.tier1.adult = dob ? isAdult(dob, this.now()) : false;
         v.tier = Math.max(v.tier, 1) as VerificationTier;
         if (k.numberKey) this.db.usedNumbers[k.numberKey] = k.userId;
         this.event(v, 'tier1_verified', 'Approved after review');
