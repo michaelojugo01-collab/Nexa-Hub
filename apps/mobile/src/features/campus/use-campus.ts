@@ -9,6 +9,8 @@ import { useAuthStore } from '@/stores/auth-store';
 
 import { useGuestCampus } from './guest-campus';
 
+export const CAMPUS_SERVICES_GROUP = 'campus-services' as const;
+
 /** R7 (proposed endpoints). One hook per endpoint; the server searches, ranks and decides. */
 
 /** GET /v1/campuses, best match first. */

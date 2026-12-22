@@ -29,6 +29,7 @@ import {
   Text,
 } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { OriginalWorkTick } from '@/features/campus/OriginalWorkTick';
 import { LaunchHeader } from '@/features/launch/LaunchHeader';
 import { usePublishProduct } from '@/features/products/use-product-actions';
 import { useProductPricing } from '@/features/products/use-product-types';
@@ -115,6 +116,8 @@ export function PhysicalEditor({
     product.visibility === 'unlisted' ? 'unlisted' : 'public',
   );
   const [notice, setNotice] = useState<string | null>(null);
+  // R7: the original-work tick (student sellers), saved with Publish.
+  const [originalWork, setOriginalWork] = useState(!!product.originalWork?.acceptedAt);
   const save = useSavePhysical(product.id);
   const saveDefaults = useSetDeliveryDefaults();
   const publish = usePublishProduct();
@@ -224,8 +227,16 @@ export function PhysicalEditor({
     }
   }
 
-  function onPublish() {
+  async function onPublish() {
     setNotice(null);
+    if (product.originalWork && originalWork !== !!product.originalWork.acceptedAt) {
+      try {
+        await save.mutateAsync({ originalWorkAccepted: originalWork });
+      } catch (error) {
+        fail(error);
+        return;
+      }
+    }
     publish.mutate(
       { id: product.id, visibility },
       {
@@ -239,6 +250,7 @@ export function PhysicalEditor({
         onError: (error) => {
           const code = errorCode(error);
           if (code === 'COVER_REQUIRED') setStep('photos');
+          else if (code === 'ORIGINAL_WORK_REQUIRED') setStep('publish');
           else if (
             code === 'VALIDATION_ERROR' &&
             (product.physical?.delivery.options.length ?? 0) === 0
@@ -269,8 +281,8 @@ export function PhysicalEditor({
           ) : isDraft ? (
             <Button
               label={copy.editor.publish}
-              onPress={onPublish}
-              loading={publish.isPending}
+              onPress={() => void onPublish()}
+              loading={busy}
               disabled={!online}
               fullWidth
               testID="physical-publish"
@@ -347,6 +359,8 @@ export function PhysicalEditor({
             visibility={visibility}
             onVisibility={setVisibility}
             onEdit={go}
+            originalWork={originalWork}
+            onOriginalWork={setOriginalWork}
           />
         ) : null}
       </ScrollView>
@@ -598,8 +612,12 @@ function PublishStep({
   visibility,
   onVisibility,
   onEdit,
+  originalWork,
+  onOriginalWork,
 }: {
   product: OwnProduct;
+  originalWork: boolean;
+  onOriginalWork: (accepted: boolean) => void;
   visibility: ProductVisibility;
   onVisibility: (v: ProductVisibility) => void;
   onEdit: (step: PhysicalStep) => void;
@@ -682,6 +700,13 @@ function PublishStep({
           testID="physical-visibility"
         />
       </View>
+      {product.originalWork?.required ? (
+        <OriginalWorkTick
+          rule={product.originalWork.rule}
+          checked={originalWork}
+          onChange={onOriginalWork}
+        />
+      ) : null}
       <InlineNotice tone="info" message={copy.publish.ordersLater} testID="physical-orders-later" />
     </View>
   );

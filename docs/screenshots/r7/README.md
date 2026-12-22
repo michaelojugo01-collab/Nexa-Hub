@@ -137,3 +137,55 @@ Web build of the app (react-native-web, 360×800), mock data, `studentMarketplac
 **31** Student marketplace: "Are you a student?"
 
 <img src="31-marketplace-verify-card.png" width="300" alt="Student marketplace: 'Are you a student?'">
+
+## Step 5: campus services and listing
+
+The cover in 45–50 was set by the mock: uploading one needs a phone's file system, which the web build doesn't have.
+
+**40** Add product, not verified yet: "Are you a student?"
+
+<img src="40-new-product-verify-prompt.png" width="300" alt="Add product, not verified yet: 'Are you a student?'">
+
+**41** Verified student: the Campus service type
+
+<img src="41-type-campus-service.png" width="300" alt="Verified student: the Campus service type">
+
+**42** Service details, with campus service categories
+
+<img src="42-service-details.png" width="300" alt="Service details, with campus service categories">
+
+**43** Packages: where, name, price (fee from the server), what's included
+
+<img src="43-service-packages.png" width="300" alt="Packages: where, name, price (fee from the server), what's included">
+
+**44** Next refuses an unfinished package
+
+<img src="44-service-package-unfinished.png" width="300" alt="Next refuses an unfinished package">
+
+**45** Publish with the original-work rule
+
+<img src="45-publish-original-work.png" width="300" alt="Publish with the original-work rule">
+
+**46** Academic-integrity block, back on Details
+
+<img src="46-academic-block.png" width="300" alt="Academic-integrity block, back on Details">
+
+**47** A service for buyers: "Booking opens soon" and Follow
+
+<img src="47-service-page.png" width="300" alt="A service for buyers: 'Booking opens soon' and Follow">
+
+**48** Its packages and the seller's badge
+
+<img src="48-service-page-packages.png" width="300" alt="Its packages and the seller's badge">
+
+**48** The same, dark
+
+<img src="48-service-page-packages-dark.png" width="300" alt="The same, dark">
+
+**49** Campus services category
+
+<img src="49-campus-services-category.png" width="300" alt="Campus services category">
+
+**50** Service published
+
+<img src="50-service-published.png" width="300" alt="Service published">

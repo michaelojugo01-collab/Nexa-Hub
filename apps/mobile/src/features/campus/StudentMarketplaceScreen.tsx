@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import {
-  Button,
   Card,
   Chip,
   EmptyState,
@@ -29,7 +28,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { CampusUnavailable } from './CampusUnavailable';
 import { campusCopy } from './copy';
-import { useStudentVerification } from './use-student-verification';
+import { VerifyCard } from './VerifyCard';
 import { useMyCampus, useStudentMarketplace } from './use-campus';
 
 const copy = campusCopy.marketplace;
@@ -107,28 +106,6 @@ function Section({ section }: { section: StudentMarketplaceSection }) {
         }}
       />
     </View>
-  );
-}
-
-/** For signed-in people the server would let start a student check. */
-function VerifyCard() {
-  const check = useStudentVerification();
-  if (!check.data?.can.startEmail) return null;
-  return (
-    <Card className="mx-5 mt-6 gap-3" testID="student-market-verify">
-      <View className="gap-1">
-        <Text accessibilityRole="header" className="font-display text-subheading text-text">
-          {campusCopy.verify.cardTitle}
-        </Text>
-        <Text className="text-body-sm text-text-muted">{campusCopy.verify.cardBody}</Text>
-      </View>
-      <Button
-        label={campusCopy.verify.cardAction}
-        variant="secondary"
-        onPress={() => router.push('/account/student-verification')}
-        testID="student-market-verify-start"
-      />
-    </Card>
   );
 }
 
@@ -215,7 +192,7 @@ function Marketplace() {
           {market.data.sections.map((s) => (
             <Section key={s.id} section={s} />
           ))}
-          <VerifyCard />
+          <VerifyCard className="mx-5 mt-6" testID="student-market-verify" />
           <SafetyTips tips={market.data.safetyTips} />
         </>
       );

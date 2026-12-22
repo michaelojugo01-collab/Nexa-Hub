@@ -847,6 +847,14 @@ export class MockOrderServer {
         'You can’t order physical items in the app yet. Message the seller to buy it.',
       );
     }
+    if (product.contentMode === 'SERVICE') {
+      // R7-5: campus services are browsed only. Booking and paying come with R9.
+      return err(
+        409,
+        'SERVICE_BOOKING_UNAVAILABLE',
+        'You can’t book services in the app yet. Follow the seller to hear when you can.',
+      );
+    }
     if (await this.isOwnProduct(user.id, product)) {
       return err(409, 'OWN_PRODUCT', 'This is your own product.');
     }

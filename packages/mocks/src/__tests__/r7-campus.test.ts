@@ -37,7 +37,7 @@ function setup(on: string[] = R7) {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
-     
+
     return { status: res.status, body: (text ? JSON.parse(text) : null) as any };
   }
 
@@ -506,6 +506,30 @@ describe('R7 listings: original work, academic keywords, services', () => {
       message: expect.stringContaining('Booking opens soon'),
     });
     expect(JSON.stringify(service).toLowerCase()).not.toContain('whatsapp');
+
+    // The server refuses to sell one, on its own or inside a bundle.
+    const chidi = await t.as(CHIDI);
+    expect(
+      await code(
+        chidi.api.createOrder(
+          { productId: 'prd_c03', expectedPrice: service.price },
+          'r7-service-order-0001',
+        ),
+      ),
+    ).toBe('SERVICE_BOOKING_UNAVAILABLE');
+  });
+});
+
+describe('R7 services and bundles', () => {
+  it('refuses services and physical items in a bundle (they would sell without booking)', async () => {
+    const t = setup([...R7, 'bundles']);
+    const temi = await t.as(TEMI);
+    const bundle = await temi.api.createBundle({ title: 'Study pack' });
+    for (const id of ['prd_c03', 'prd_c02']) {
+      expect(await code(temi.api.updateBundle(bundle.id, { productIds: [id] }))).toBe(
+        'BUNDLE_ITEM_NOT_DIGITAL',
+      );
+    }
   });
 });
 

@@ -139,8 +139,9 @@ export const defaultCampusHits = (text: string) => ({
   flag: phraseHits(text, CAMPUS_FLAG_KEYWORDS),
 });
 
-const ACADEMIC_BLOCK_MESSAGE =
-  'We don’t allow writing assignments or projects for others, or selling exam questions. Change the title and description to publish.';
+const ACADEMIC_BLOCK_NOTE =
+  'We don’t allow writing assignments or projects for others, or selling exam questions.';
+const ACADEMIC_BLOCK_MESSAGE = `${ACADEMIC_BLOCK_NOTE} Change the title and description to publish.`;
 
 const defaultScreening: ProductScreening = {
   prohibited: (slug) => prohibitedCategories.find((c) => c.slug === slug)?.name ?? null,
@@ -960,7 +961,7 @@ export class MockProductServer {
     if (hits.length === 0) return null;
     product.review = {
       status: 'not_approved',
-      note: ACADEMIC_BLOCK_MESSAGE,
+      note: ACADEMIC_BLOCK_NOTE,
       decidedAt: this.iso(),
     };
     product.academicBlock = hits;

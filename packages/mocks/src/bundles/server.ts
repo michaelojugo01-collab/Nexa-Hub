@@ -229,6 +229,12 @@ export class MockBundleServer {
         message: `“${p.title}” isn’t live. Publish it first.`,
       };
     }
+    if (p.contentMode === 'PHYSICAL' || p.contentMode === 'SERVICE') {
+      return {
+        code: 'BUNDLE_ITEM_NOT_DIGITAL',
+        message: 'Only digital products can go in a bundle.',
+      };
+    }
     if (p.pricingMode === 'pwyw') {
       return {
         code: 'BUNDLE_ITEM_PAY_WHAT_YOU_WANT',

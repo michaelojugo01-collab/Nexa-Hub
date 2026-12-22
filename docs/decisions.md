@@ -2,6 +2,24 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7 step 5: campus services and the student listing flow (app, web)
+
+- **Listing a service** uses the same autosaving editor as digital products: details (only the
+  campus service categories, no single price), **Packages** (in person / online / either; 1 to 3
+  packages with name, price, what's included, days), cover, publish. An unfinished package stays on
+  the phone and Next says what is missing. The listing price is the server's lowest package price.
+- **Original-work tick** on the publish step of digital, physical and service listings, shown only
+  when the server sends `originalWork.required`, with the server's words and an explainer.
+- **Academic block:** the editor goes back to Details with the server's note.
+- **Buyer page:** packages, "Booking opens soon" (the server's message), Ask the seller (in-app
+  chat) and **Follow** in place of Buy. Same on the web page, whose JSON-LD offer is `OutOfStock`
+  so search engines don't advertise it as buyable.
+- **Gap closed (money review):** the mock still accepted `POST /v1/orders` for a service, and
+  services or **physical items** could be put in a bundle and sold with no booking or delivery. Now
+  409 `SERVICE_BOOKING_UNAVAILABLE` and `BUNDLE_ITEM_NOT_DIGITAL` (both proposed codes).
+- Unverified people see "Are you a student?" on Add product while the flag is on.
+- Not built: booking or paying for services (R9), whatever `servicesTab` says.
+
 ## 2026-12-22 — R7 step 4: student verification (app)
 
 - **Screens:** `/account/student-verification` (status), `/email` (address, age question, code),

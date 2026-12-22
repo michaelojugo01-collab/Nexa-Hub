@@ -24279,6 +24279,11 @@ components:
               value:
                 code: BUNDLE_CANNOT_CONTAIN_BUNDLE
                 message: A bundle can’t contain another bundle.
+            notDigital:
+              value:
+                code: BUNDLE_ITEM_NOT_DIGITAL
+                message: Only digital products can go in a bundle.
+                details: { productIds: [prd_c03] }
             pwyw:
               value:
                 code: BUNDLE_ITEM_PAY_WHAT_YOU_WANT
@@ -24489,6 +24494,11 @@ components:
                 details: { entitlementId: ent_c01 }
             ownProduct:
               value: { code: OWN_PRODUCT, message: This is your own product. }
+            serviceBooking:
+              description: R7 (proposed). Campus services can't be bought until R9.
+              value:
+                code: SERVICE_BOOKING_UNAVAILABLE
+                message: You can’t book services in the app yet. Follow the seller to hear when you can.
             priceChanged:
               value:
                 code: PRICE_CHANGED

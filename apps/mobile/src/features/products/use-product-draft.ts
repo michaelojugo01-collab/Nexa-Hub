@@ -12,6 +12,7 @@ import { koboToNairaInput, parseNairaToKobo } from '@nexa/ui';
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 
+import { serviceFormFrom, servicePatch, type ServiceForm } from '@/features/campus/service-form';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { logger } from '@/lib/logger';
@@ -35,6 +36,10 @@ export type DraftValues = {
   /** "draft" = keep as a draft (not a server visibility). */
   visibility: 'public' | 'unlisted' | 'draft';
   rightsDeclared: boolean;
+  /** R7: the original-work tick (student sellers). */
+  originalWork: boolean;
+  /** R7: campus services only. */
+  service: ServiceForm | null;
 };
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'error';
@@ -82,7 +87,9 @@ export function valuesFromProduct(product: OwnProduct): DraftValues {
     tags: product.tags,
     priceText: product.price ? koboToNairaInput(product.price.amountKobo) : '',
     pricingMode: product.pricing?.mode ?? 'fixed',
-    minimumText: product.pricing?.minimum ? koboToNairaInput(product.pricing.minimum.amountKobo) : '',
+    minimumText: product.pricing?.minimum
+      ? koboToNairaInput(product.pricing.minimum.amountKobo)
+      : '',
     suggestedText: product.pricing?.suggested
       ? koboToNairaInput(product.pricing.suggested.amountKobo)
       : '',
@@ -91,6 +98,8 @@ export function valuesFromProduct(product: OwnProduct): DraftValues {
     previewPages: product.previewPages,
     visibility: product.state === 'draft' ? 'public' : product.visibility,
     rightsDeclared: !!product.rightsDeclaredAt,
+    originalWork: !!product.originalWork?.acceptedAt,
+    service: product.service ? serviceFormFrom(product.service) : null,
   };
 }
 
@@ -132,7 +141,11 @@ export function toPatch(values: DraftValues, product: OwnProduct): ProductUpdate
     if (pwyw) {
       const min = parseNairaToKobo(values.minimumText);
       const suggested = parseNairaToKobo(values.suggestedText);
-      if (min !== null && min >= PRODUCT_MIN_PRICE_KOBO && min !== product.pricing.minimum?.amountKobo) {
+      if (
+        min !== null &&
+        min >= PRODUCT_MIN_PRICE_KOBO &&
+        min !== product.pricing.minimum?.amountKobo
+      ) {
         patch.minimumPrice = { amountKobo: min, currency: 'NGN' };
       }
       if (
@@ -155,6 +168,13 @@ export function toPatch(values: DraftValues, product: OwnProduct): ProductUpdate
   if (values.rightsDeclared !== !!product.rightsDeclaredAt) {
     patch.rightsDeclared = values.rightsDeclared;
   }
+  if (product.originalWork && values.originalWork !== !!product.originalWork.acceptedAt) {
+    patch.originalWorkAccepted = values.originalWork;
+  }
+  if (values.service && product.service) {
+    const service = servicePatch(values.service, product.service);
+    if (service) patch.service = service;
+  }
   if (
     product.state !== 'draft' &&
     values.visibility !== 'draft' &&
@@ -174,7 +194,8 @@ export function useProductDraft(product: OwnProduct, online: boolean) {
   const [values, setValues] = useState<DraftValues>(() => {
     const local = readLocalDraft(product.id);
     return local && local.savedAt > Date.parse(product.updatedAt)
-      ? local.values
+      ? // A phone copy from an older app version may miss newer fields.
+        { ...valuesFromProduct(product), ...local.values }
       : valuesFromProduct(product);
   });
   const [status, setStatus] = useState<SaveStatus>(() => {

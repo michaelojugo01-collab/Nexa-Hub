@@ -54,6 +54,43 @@ export const campusCopy = {
     cardTitle: 'Are you a student?',
     cardBody: 'Verify once and sell with your campus’s badge.',
     cardAction: 'Get verified',
+    listingBody:
+      'Verify first and your listing gets your campus’s badge. You can also offer campus services.',
+  },
+  service: {
+    step: 'Packages',
+    coverStep: 'Cover',
+    descriptionPlaceholder: 'What you do, your experience, and what you need from the buyer',
+    intro: 'Offer up to 3 packages. Your listing shows the lowest price.',
+    format: 'Where do you do it?',
+    formats: { in_person: 'In person', online: 'Online', either: 'Either' },
+    formatWords: { in_person: 'In person', online: 'Online', either: 'In person or online' },
+    package: (n: number) => `Package ${n}`,
+    remove: (n: number) => `Remove package ${n}`,
+    add: 'Add a package',
+    name: 'Name',
+    namePlaceholder: 'e.g. Basic',
+    price: 'Price',
+    minimum: (text: string) => `Minimum ${text}`,
+    includes: 'What’s included',
+    includesHelp: 'One per line, up to 6',
+    includesPlaceholder: 'One-page CV\nOne round of changes',
+    days: 'Days to finish',
+    daysHelp: '0 means the same day',
+    packages: 'Packages',
+    ready: (days: number) =>
+      days === 0 ? 'Same day' : days === 1 ? 'Ready in 1 day' : `Ready in ${days} days`,
+    problems: {
+      name: 'add a name of 2 to 40 characters.',
+      price: (min: string) => `add a price of ${min} or more.`,
+      includes: 'list 1 to 6 things it includes, each 2 to 80 characters.',
+      days: 'add how many days it takes, from 0 to 60.',
+    },
+    publishedNote:
+      'Students can find it and follow you now. Booking opens soon, so nobody can pay for it yet.',
+  },
+  originalWork: {
+    title: 'It’s my own work',
   },
   adult: {
     question: 'Are you 18 or older?',
