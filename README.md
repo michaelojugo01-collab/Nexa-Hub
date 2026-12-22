@@ -232,6 +232,16 @@ shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approv
 sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
 the seller or Refund the buyer in full (the shared mock server needs the flags on).
 
+**Student marketplace (R7) with mocks:** off by default. Dev settings → **Flag:
+studentMarketplace** (add physicalProducts and physicalOrders for campus delivery). As **Temi**
+(`0808 111 0000`, verified UNILAG student, store `temistudyhub`): list a campus service, or add
+campus pickup and hostel delivery to an item. As **Chidi** (`0805 555 0000`): Discover → Student
+Marketplace, choose UNILAG, buy an item and collect it at a pickup point with the code. As
+**Dayo** (`0809 999 0000`, under 18): Earnings explains why payouts wait. Services can be listed
+but not booked until R9. Admin (`pnpm mock:server` and `pnpm --filter @nexa/admin dev`): turn the
+flag on under Feature flags, then Student checks (support), Campuses (super-admin) and Lists →
+Campus words. Screenshots: `docs/screenshots/r7/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller
