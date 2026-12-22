@@ -35,7 +35,8 @@
       "env": {
         "EXPO_PUBLIC_DEV_TOOLS": "true",
         "EXPO_PUBLIC_MOCK_DELAY_MS": "300",
-        "EXPO_PUBLIC_MOCK_CATALOGUE_SIZE": "300"
+        "EXPO_PUBLIC_MOCK_CATALOGUE_SIZE": "300",
+        "EXPO_PUBLIC_MOCK_FLAGS": "forYouFeed,leaderboards,featuredCollections"
       }
     },
     "screenshots-simulator": {

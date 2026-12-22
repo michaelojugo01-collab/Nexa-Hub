@@ -1,7 +1,7 @@
-import type { HomeSection } from '@nexa/api-contract';
+import type { FeedItem, HomeSection } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { spacing } from '@nexa/ui';
 
@@ -33,6 +33,14 @@ import { WelcomeCard } from './WelcomeCard';
 import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
 import { PostRail } from '@/features/memberships/PostRail';
 import { SetupChecklist } from '@/features/launch/SetupChecklist';
+import { CollectionRail } from '@/features/collections/CollectionRail';
+import { useFeatureFlag } from '@/lib/flags';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
+import { FeedItemSheet } from '@/features/feed/FeedItemSheet';
+import { feedEventProps, FeedRowView } from '@/features/feed/FeedRowView';
+import { toFeedRows, type FeedRow } from '@/features/feed/feed-rows';
+import { useFeed, useResetFeed } from '@/features/feed/use-feed';
+import { useHiddenFeedItems } from '@/features/feed/use-feed-feedback';
 
 function Header() {
   // Looking around signed out: a way in instead of the notifications bell.
@@ -127,6 +135,17 @@ function HomeRowView({ row }: { row: HomeRow }) {
           }}
         />
       );
+    case 'collections':
+      return (
+        <CollectionRail
+          collections={row.section.items}
+          testID="home-collections"
+          onPress={(c, position) => {
+            tapped(row.section, position, c.id);
+            router.push({ pathname: '/collections/[slug]', params: { slug: c.slug, src: 'home' } });
+          }}
+        />
+      );
     case 'posts':
       return <PostRail posts={row.section.items} testID={`home-rail-${row.section.id}`} />;
     case 'categories':
@@ -143,10 +162,14 @@ function HomeRowView({ row }: { row: HomeRow }) {
   }
 }
 
+type Row = HomeRow | FeedRow;
+const isFeedRow = (row: Row): row is FeedRow => row.kind.startsWith('feed-');
+
 /**
  * Home (Part 1, adaptive). Buyers: search, the library shortcut when they own something (F5),
  * then the server's sections. Sellers: today's earnings, quick actions and requests first,
- * then the same sections under "Shop", because sellers buy too.
+ * then the same sections under "Shop", because sellers buy too. R10 (`forYouFeed`): the For You
+ * feed follows the sections, in the server's order, page by page; flag off = the F10 Home.
  */
 export function HomeScreen() {
   const online = useOnline();
@@ -156,13 +179,46 @@ export function HomeScreen() {
   const entrance = useEntrance(data !== undefined);
   const [pulling, setPulling] = useState(false);
 
-  const rows = useMemo(() => (data ? toHomeRows(data) : []), [data]);
+  const feed = useFeed();
+  const collectionsOn = useFeatureFlag('featuredCollections');
+  const resetFeed = useResetFeed();
+  const hidden = useHiddenFeedItems((s) => s.hidden);
+  const [sheetItem, setSheetItem] = useState<FeedItem | null>(null);
+
+  const rows = useMemo<Row[]>(() => {
+    const home: Row[] = data ? toHomeRows(data, { collections: collectionsOn }) : [];
+    if (!feed.enabled || (!feed.items.length && !feed.note)) return home;
+    return [
+      ...home,
+      ...toFeedRows({
+        items: feed.items,
+        hidden,
+        personalised: feed.personalised,
+        note: feed.note,
+        loadingMore: feed.query.isFetchingNextPage,
+        moreError: feed.query.isFetchNextPageError,
+        caughtUp: feed.caughtUp,
+      }),
+    ];
+  }, [data, feed, hidden, collectionsOn]);
+
+  // One impression per card per visit: ids, kinds and positions only (no personal data).
+  const seen = useRef(new Set<string>());
+  const onViewable = useCallback(({ viewableItems }: { viewableItems: { item: Row }[] }) => {
+    for (const v of viewableItems) {
+      const row = v.item;
+      if (row.kind !== 'feed-item' || seen.current.has(row.item.id)) continue;
+      seen.current.add(row.item.id);
+      track('feed_impression', feedEventProps(row.item, row.position));
+    }
+  }, []);
 
   const onRefresh = useCallback(async () => {
     setPulling(true);
-    await refetch();
+    seen.current.clear();
+    await Promise.all([refetch(), feed.enabled ? resetFeed() : null]);
     setPulling(false);
-  }, [refetch]);
+  }, [refetch, feed.enabled, resetFeed]);
 
   // A background refresh failed but we still have data: keep showing it and say so.
   const refreshFailed = isError && !!data && online;
@@ -178,6 +234,7 @@ export function HomeScreen() {
       {signedIn ? <MembershipAlerts testID="home-membership-alerts" /> : null}
       {signedIn ? <SetupChecklist testID="home-checklist" /> : null}
       {signedIn ? <WelcomeCard /> : null}
+      <AnnouncementCard screen="home" className="px-5" />
       {seller ? <SellerStrip /> : null}
       <LibraryShortcut />
       {seller && rows.length ? (
@@ -219,11 +276,20 @@ export function HomeScreen() {
     );
   } else {
     body = (
-      <FlashList<HomeRow>
+      <FlashList<Row>
         testID="home-list"
         data={rows}
         keyExtractor={(row) => row.key}
         getItemType={(row) => row.kind}
+        onViewableItemsChanged={feed.enabled ? onViewable : undefined}
+        viewabilityConfig={{ itemVisiblePercentThreshold: 50, minimumViewTime: 500 }}
+        // Next page before the end (about one screen early), only while there is one.
+        onEndReachedThreshold={1}
+        onEndReached={() => {
+          const q = feed.query;
+          if (feed.enabled && q.hasNextPage && !q.isFetchingNextPage && !q.isFetchNextPageError)
+            void q.fetchNextPage();
+        }}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={
           isHomeEmpty(data) ? (
@@ -239,11 +305,21 @@ export function HomeScreen() {
         }
         contentContainerStyle={{ paddingBottom: spacing[6] }}
         refreshControl={<RefreshControl refreshing={pulling} onRefresh={onRefresh} />}
-        renderItem={({ item, index }) => (
-          <Appear index={entrance(index)}>
-            <HomeRowView row={item} />
-          </Appear>
-        )}
+        renderItem={({ item, index }) =>
+          isFeedRow(item) ? (
+            <Appear index={entrance(index)}>
+              <FeedRowView
+                row={item}
+                onMore={setSheetItem}
+                onRetryMore={() => void feed.query.fetchNextPage()}
+              />
+            </Appear>
+          ) : (
+            <Appear index={entrance(index)}>
+              <HomeRowView row={item} />
+            </Appear>
+          )
+        }
       />
     );
   }
@@ -252,6 +328,7 @@ export function HomeScreen() {
     <Screen padded={false} testID="home-screen">
       <Header />
       <View className="flex-1">{body}</View>
+      {feed.enabled ? <FeedItemSheet item={sheetItem} onClose={() => setSheetItem(null)} /> : null}
     </Screen>
   );
 }

@@ -30,7 +30,7 @@ export function Toggle({ value, onValueChange, disabled, ...rest }: ToggleProps)
       }}
       trackColor={{ true: colors.primary, false: colors.borderStrong }}
       ios_backgroundColor={colors.borderStrong}
-      thumbColor={value ? colors.textInverse : colors.surfaceRaised}
+      thumbColor={value ? colors.textInverse : colors.switchKnob}
       // Web only (react-native-web): its "on" thumb is otherwise teal.
       {...({ activeThumbColor: colors.textInverse } as object)}
       {...rest}

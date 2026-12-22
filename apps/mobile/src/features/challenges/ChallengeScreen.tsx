@@ -220,7 +220,7 @@ export function ChallengeScreen() {
   } else {
     body = (
       <View className="gap-5 py-5" testID="challenge-loading">
-        <Skeleton className="h-28 w-full rounded-lg" />
+        <Skeleton className="h-32 w-full rounded-lg" />
         <Skeleton className="h-40 w-full rounded-lg" />
         <Skeleton className="h-40 w-full rounded-lg" />
       </View>

@@ -39,7 +39,7 @@ export function BadgesScreen() {
   } else if (q.isPending) {
     body = (
       <View className="gap-3" testID="badges-loading">
-        <Skeleton className="h-48 w-full" />
+        <Skeleton className="h-40 w-full" />
         <Skeleton className="h-32 w-full" />
       </View>
     );

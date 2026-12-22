@@ -168,7 +168,7 @@ export function WidgetSkeleton({ testID }: { testID?: string }) {
     <View className="h-40 gap-2 rounded-lg border border-border bg-surface p-3" testID={testID}>
       <Skeleton className="h-3 w-20" />
       <Skeleton className="h-8 w-24" />
-      <Skeleton className="h-3 w-28" />
+      <Skeleton className="h-3 w-32" />
     </View>
   );
 }

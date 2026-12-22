@@ -269,7 +269,12 @@ describe('only public, live content', () => {
     for (const s of stores.data) expect(hiddenStores.has(s.slug)).toBe(false);
     const viewer = await as('+2348055550000');
     for (const section of (await viewer.getDiscoverHome()).sections) {
-      if (section.type === 'categories' || section.type === 'from_creators_you_support') continue;
+      if (
+        section.type === 'categories' ||
+        section.type === 'from_creators_you_support' ||
+        section.type === 'featured_collections'
+      )
+        continue;
       if (section.type === 'stores') {
         for (const s of section.items) expect(hiddenStores.has(s.slug)).toBe(false);
       } else check(section.items);

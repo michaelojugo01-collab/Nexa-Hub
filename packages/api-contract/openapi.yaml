@@ -7871,8 +7871,12 @@ paths:
       description: |
         Spec endpoint (`/admin/v1/featured`; R10 "Admin can schedule and remove featured
         items"). `featured.view` (moderator, super-admin). Live first, then scheduled, then
-        ended and removed.
+        ended and removed. R10 (proposed): `placement` filters Home row or feed slots.
       parameters:
+        - name: placement
+          in: query
+          schema:
+            $ref: '#/components/schemas/FeaturedPlacement'
         - name: status
           in: query
           schema:
@@ -12325,6 +12329,567 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  # ── R11: reviews and badges (all proposed; `reviews` and `sellerBadges` flags) ──────────
+
+  /v1/feed:
+    get:
+      tags: [Discovery]
+      operationId: getFeed
+      summary: The For You feed (R10, proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R10, `forYouFeed`). Mixed cards (products, stores, collections; `service` is
+        reserved for R9) in the server's order. The server scores every item with simple rules
+        (recency, sales velocity, rating, seller trust and category match; no machine
+        learning), keeps at most 2 items per seller on a page, and merges featured items in at
+        fixed positions (3, 12 and 24 by default), always labelled. Every item carries the
+        server's reason ("Popular in Lagos", "Because you like Design"). The app never scores,
+        re-ranks, filters or removes duplicates: it caches the last page 1, shows it at once and
+        refreshes.
+
+        Personalisation uses F11 events and onboarding interests only while the user's
+        `personalisation` consent is on (F13); otherwise, and for guests, the feed is
+        non-personalised (trending and new) and `personalised` is false. Only public, live,
+        allowed content: never private stores, unlisted, unpublished, blocked or flagged items,
+        sold-out physical items or sellers under a moderation strike or suspension.
+
+        Pages are a fixed size chosen by the server (20). When scoring is unavailable the
+        server answers 200 with `fallback: trending` and a quiet `note`; if even that fails it
+        answers 503 FEED_UNAVAILABLE and the app shows GET /v1/discover/trending. Target: 400 ms
+        p95 on the server (docs/launch-readiness.md).
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of the feed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPage'
+              examples:
+                personalised:
+                  $ref: '#/components/examples/FeedPersonalised'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/DiscoveryOff'
+        '503':
+          $ref: '#/components/responses/FeedUnavailable'
+
+  /v1/feed/feedback:
+    post:
+      tags: [Discovery]
+      operationId: sendFeedFeedback
+      summary: Not interested / show fewer (R10, proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R10). `not_interested` hides the item for good; `fewer_from_seller` and
+        `fewer_like_this` (the item's category) lower the score for 30 days. The server works out
+        the seller and category from the item and returns the toast text; undo with DELETE.
+        Only the actions in the item's `actions` are accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedFeedbackCreate'
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedFeedback'
+              example:
+                id: ffb_001
+                action: fewer_from_seller
+                message: We’ll show fewer from Ada’s Kitchen.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/feed/feedback/{id}:
+    delete:
+      tags: [Discovery]
+      operationId: undoFeedFeedback
+      summary: Undo feed feedback (R10, proposed)
+      x-status: proposed
+      description: PROPOSED (R10). Removes the effect completely; the item can come back.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Undone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedFeedbackUndo'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/leaderboards/creators:
+    get:
+      tags: [Discovery]
+      operationId: listTopCreators
+      summary: Top creators leaderboard (R10, proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R10, `leaderboards`). Ranked by the server from completed sales in the period
+        (at least 3 to qualify). Shows ranks, the change since the last period and a neutral
+        badge ("Top 1%", "Top 5%", "Top 10%"), never earnings or sale counts. Leaves out sellers
+        who opted out, sellers Nexa excluded (with a reason), private stores, strikes and
+        suspensions. `campus` is accepted for R7 and ignored until then. `me` is the signed-in
+        seller's own place.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LeaderboardPeriod'
+        - $ref: '#/components/parameters/LeaderboardCategory'
+        - $ref: '#/components/parameters/LeaderboardCampus'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of creators
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorLeaderboardPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/DiscoveryOff'
+
+  /v1/leaderboards/products:
+    get:
+      tags: [Discovery]
+      operationId: listTrendingProductsLeaderboard
+      summary: Trending products leaderboard (R10, proposed)
+      x-status: proposed
+      description: PROPOSED (R10, `leaderboards`). Like top creators, for products (same exclusions).
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/LeaderboardPeriod'
+        - $ref: '#/components/parameters/LeaderboardCategory'
+        - $ref: '#/components/parameters/LeaderboardCampus'
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductLeaderboardPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '404':
+          $ref: '#/components/responses/DiscoveryOff'
+
+  /v1/me/store/leaderboard:
+    patch:
+      tags: [Stores]
+      operationId: updateLeaderboardSettings
+      summary: Opt out of leaderboards (R10, proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R10). A seller's choice to stay off public leaderboards (R8 will reuse this
+        setting). Takes effect at once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaderboardSettings'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaderboardSettingsResult'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/collections:
+    get:
+      tags: [Discovery]
+      operationId: listCollections
+      summary: Featured collections (R10, proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R10, `featuredCollections`). Live collections hand-picked by the Nexa team,
+        in the team's order. Public.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of collections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionPage'
+        '404':
+          $ref: '#/components/responses/DiscoveryOff'
+
+  /v1/collections/{slug}:
+    get:
+      tags: [Discovery]
+      operationId: getCollection
+      summary: A featured collection (R10, proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R10). Title, cover, description, curator note, schedule and the items in the
+        curator's order (up to 48, not paginated: a documented exception like Home). Items that
+        are no longer public and live are left out. Public (the web page uses it too).
+        COLLECTION_NOT_FOUND for an unknown or unpublished collection, COLLECTION_EXPIRED (410)
+        after it ended.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+          example: back-to-school
+      responses:
+        '200':
+          description: The collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Collection'
+        '404':
+          $ref: '#/components/responses/CollectionNotFound'
+        '410':
+          $ref: '#/components/responses/CollectionExpired'
+
+  /admin/v1/collections:
+    get:
+      tags: [Admin]
+      operationId: adminListCollections
+      summary: Featured collections (R10, proposed)
+      x-status: proposed
+      description: '`featured.view`. Every collection: draft, scheduled, live, ended, unpublished.'
+      parameters:
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Collections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollectionPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateCollection
+      summary: Create a collection as a draft (R10, proposed)
+      x-status: proposed
+      description: '`collections.edit`. Reason required; audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCollectionCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollection'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/collections/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetCollection
+      summary: One collection (R10, proposed)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The collection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollection'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateCollection
+      summary: Edit, reorder items or reschedule (R10, proposed)
+      x-status: proposed
+      description: |
+        `collections.edit`. `productIds` is the full list in display order (public, live
+        products only; up to 48). Reason and `expectedVersion`; audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCollectionUpdate'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollection'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/collections/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminPublishCollection
+      summary: Publish or unpublish a collection (R10, proposed)
+      x-status: proposed
+      description: |
+        `collections.edit`. `publish` needs a title, a cover, at least 4 items and a schedule; it
+        goes live at `startsAt` and ends by itself at `endsAt`. `unpublish` takes it down at
+        once. Reason and `expectedVersion`; audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+        - name: action
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [publish, unpublish]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCollection'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/feed/weights:
+    get:
+      tags: [Admin]
+      operationId: adminGetFeedWeights
+      summary: The feed's score weights (R10, proposed)
+      x-status: proposed
+      description: '`feed.view`. The one config the scoring reads.'
+      responses:
+        '200':
+          description: Weights
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedWeights'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    put:
+      tags: [Admin]
+      operationId: adminUpdateFeedWeights
+      summary: Change the feed's score weights (R10, proposed)
+      x-status: proposed
+      description: |
+        `feed.weights` (super-admin). Each weight 0–1 and together exactly 1. Reason and
+        `expectedVersion`; audited with the before and after values.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedWeightsUpdate'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedWeights'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/feed/preview:
+    get:
+      tags: [Admin]
+      operationId: adminPreviewFeed
+      summary: Preview the feed as a user, with the score breakdown (R10, proposed)
+      x-status: proposed
+      description: |
+        `feed.view`. Page 1 of the feed as that user would see it now (their consent applies
+        unless `personalised=false`), with each item's score parts. Debug only: never sent to
+        the app. Reading it is audited.
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          description: Omit for a guest.
+          schema:
+            type: string
+        - name: personalised
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPreview'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/leaderboards/exclusions:
+    get:
+      tags: [Admin]
+      operationId: adminListDiscoveryExclusions
+      summary: Stores kept off leaderboards (R10, proposed)
+      x-status: proposed
+      description: '`featured.view`.'
+      parameters:
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Exclusions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryExclusionPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateDiscoveryExclusion
+      summary: Keep a store off leaderboards (R10, proposed)
+      x-status: proposed
+      description: '`leaderboards.exclude`. Reason required; audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DiscoveryExclusionCreate'
+      responses:
+        '201':
+          description: Excluded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryExclusion'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/leaderboards/exclusions/{id}:
+    delete:
+      tags: [Admin]
+      operationId: adminRemoveDiscoveryExclusion
+      summary: Let a store back on leaderboards (R10, proposed)
+      x-status: proposed
+      description: '`leaderboards.exclude`. Reason and `expectedVersion`; audited.'
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DiscoveryExclusion'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /admin/v1/campuses:
     get:
       tags: [Admin]
@@ -12437,9 +13002,6 @@ paths:
           $ref: '#/components/responses/AdminForbidden'
         '409':
           $ref: '#/components/responses/AdminConflict'
-
-  # ── R11: reviews and badges (all proposed; `reviews` and `sellerBadges` flags) ──────────
-
   /v1/orders/{id}/review-eligibility:
     parameters:
       - $ref: '#/components/parameters/OrderId'
@@ -14708,13 +15270,17 @@ components:
       enum:
         [store_view, product_view, buy_tapped, checkout_started, payment_succeeded,
          content_opened, share_tapped, follow, unfollow, open_in_app, search, add_to_cart,
-         cart_viewed]
+         cart_viewed, feed_impression, feed_click, item_dwell]
+      description: |
+        R10 (proposed): feed_impression (a feed card was at least half on screen for 1 s),
+        feed_click and item_dwell (time on an item, as a band in `props.dwell`: under_5s,
+        5_30s, over_30s). `props` holds the feed item id and position, never personal data.
 
     EventSource:
       type: string
       enum:
         [search, home, discover, store_page, product_page, library, web_link, qr, notification,
-         ref_code, other]
+         ref_code, other, feed, leaderboard, collection]
 
     WebPlatform:
       type: string
@@ -16935,6 +17501,7 @@ components:
         - $ref: '#/components/schemas/HomeCategorySection'
         - $ref: '#/components/schemas/HomePostSection'
         - $ref: '#/components/schemas/HomeStudentSection'
+        - $ref: '#/components/schemas/HomeCollectionSection'
       description: Discriminated by `type`. Clients skip types they don't know.
 
     HomePostSection:
@@ -19668,12 +20235,13 @@ components:
         admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
         physical_orders (orders, couriers, WhatsApp log). R7 (proposed): students (student
         verification queue), campuses (campuses, email domains, pickup points). R11: reviews
-        (queue, bombing alerts), badges (Verified approval, criteria). R8: referrals, ambassadors.
+        (queue, bombing alerts), badges (Verified approval, criteria). R8: referrals, ambassadors. R10:
+        discovery (collections, feed weights and preview, stores kept off the discovery leaderboards).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
          featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders,
          students, campuses,
-         earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors]
+         earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, discovery]
 
     AdminPermission:
       type: string
@@ -19743,6 +20311,9 @@ components:
         - badges.view
         - badges.decide
         - badges.criteria
+        - collections.edit
+        - feed.view
+        - feed.weights
         - referrals.view
         - referrals.decide
         - ambassadors.view
@@ -21051,7 +21622,7 @@ components:
     ExplainerId:
       type: string
       enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, student_badge, original_work, campus_safety,
-         earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge]
+         earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, feed]
       description: |
         `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
         while their release flag is on; their worked examples use the server's fee.
@@ -21061,6 +21632,7 @@ components:
         `studentMarketplace` is on.
         `reviews` ("How reviews work") only while `reviews` is on and `verified_badge` ("How to
         get the Verified badge") only while `sellerBadges` is on (R11, proposed).
+        `feed` (R10, proposed) "How your feed works" only while `forYouFeed` is on.
 
     Explainer:
       type: object
@@ -21843,7 +22415,7 @@ components:
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
          featured_slot, admin_user, tip_message, import, subscription, order,
          student_verification, campus,
-         earner, challenge, reward_claim, reward_stock, airdrop, review, review_alert, badge, badge_criteria, referral_review, ambassador, ambassador_month]
+         earner, challenge, reward_claim, reward_stock, airdrop, review, review_alert, badge, badge_criteria, referral_review, ambassador, ambassador_month, collection, feed_weights, leaderboard_exclusion]
 
     AuditEntry:
       type: object
@@ -22344,17 +22916,25 @@ components:
     FeaturedSlot:
       type: object
       required:
-        [id, position, product, startsAt, endsAt, status, hiddenReason, createdBy, createdAt,
-         removedBy, removedReason, version, can]
+        [id, placement, itemKind, position, product, startsAt, endsAt, status, hiddenReason,
+         createdBy, createdAt, removedBy, removedReason, version, can]
       properties:
         id:
           type: string
+        placement:
+          $ref: '#/components/schemas/FeaturedPlacement'
+        itemKind:
+          type: string
+          enum: [product, collection]
+          description: R10. A feed slot can hold a collection; `product` then describes it.
         position:
           type: integer
           minimum: 1
+          description: Home row 1–`positions`; feed one of `feedPositions`.
         product:
           type: object
           required: [id, title, storeName, imageUrl]
+          description: The featured item (a product, or a collection when itemKind is collection).
           properties:
             id:
               type: string
@@ -22399,7 +22979,7 @@ components:
 
     FeaturedSlotPage:
       type: object
-      required: [data, nextCursor, total, positions, maxDays]
+      required: [data, nextCursor, total, positions, feedPositions, maxDays]
       properties:
         data:
           type: array
@@ -22413,18 +22993,29 @@ components:
           type: integer
           description: How many featured positions Home has (server's setting).
           example: 6
+        feedPositions:
+          type: array
+          description: R10. The fixed For You positions featured items go to (server's setting).
+          items:
+            type: integer
+          example: [3, 12, 24]
         maxDays:
           type: integer
           example: 30
 
     FeaturedSlotCreate:
       type: object
-      required: [position, productId, startsAt, endsAt, reason]
+      required: [position, startsAt, endsAt, reason]
+      description: One of productId or collectionId (collections only in the feed placement).
       properties:
+        placement:
+          $ref: '#/components/schemas/FeaturedPlacement'
         position:
           type: integer
           minimum: 1
         productId:
+          type: string
+        collectionId:
           type: string
         startsAt:
           type: string
@@ -27652,6 +28243,682 @@ components:
           type: boolean
           description: false until the admin team has checked that students really get addresses on it (student and staff emails often differ).
 
+    # ── R11: reviews and badges (proposed) ────────────────────────────────────
+
+    FeedItemKind:
+      type: string
+      enum: [product, store, collection, service]
+      description: '`service` is reserved for R9 (not sent yet). Clients skip kinds they don''t know.'
+
+    FeedReasonCode:
+      type: string
+      enum: [popular_near_you, because_you_like, new_from_followed, trending_on_campus, trending, new_arrival, featured, collection]
+      description: |
+        Why the server put the item here. The app shows `text` and never builds a reason of its
+        own; `code` only picks an icon. `trending_on_campus` is reserved for R7.
+
+    FeedReason:
+      type: object
+      required: [code, text]
+      properties:
+        code:
+          $ref: '#/components/schemas/FeedReasonCode'
+        text:
+          type: string
+          example: Because you like Design
+
+    FeedFeatured:
+      type: object
+      required: [kind, label]
+      description: |
+        A featured placement. `editorial` = picked by the Nexa team, labelled "Featured".
+        `sponsored` is reserved (paid promotion is an open decision, not built) and would always
+        be labelled "Sponsored".
+      properties:
+        kind:
+          type: string
+          enum: [editorial, sponsored]
+        label:
+          type: string
+          example: Featured
+
+    FeedFeedbackAction:
+      type: string
+      enum: [not_interested, fewer_from_seller, fewer_like_this]
+
+    CollectionSummary:
+      type: object
+      required: [id, slug, title, description, coverUrl, itemCount]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+          example: back-to-school
+        title:
+          type: string
+          example: Back to school
+        description:
+          type: string
+          maxLength: 140
+        coverUrl:
+          type: [string, 'null']
+          format: uri
+        itemCount:
+          type: integer
+          minimum: 0
+
+    FeedItem:
+      type: object
+      required: [id, kind, product, store, collection, reason, featured, actions]
+      description: Exactly one of `product`, `store` or `collection` is set, matching `kind`.
+      properties:
+        id:
+          type: string
+          description: The feed item's id (stable for this item; used for feedback and events).
+        kind:
+          $ref: '#/components/schemas/FeedItemKind'
+        product:
+          oneOf:
+            - $ref: '#/components/schemas/ProductSummary'
+            - type: 'null'
+        store:
+          oneOf:
+            - $ref: '#/components/schemas/StoreSummary'
+            - type: 'null'
+        collection:
+          oneOf:
+            - $ref: '#/components/schemas/CollectionSummary'
+            - type: 'null'
+        reason:
+          $ref: '#/components/schemas/FeedReason'
+        featured:
+          oneOf:
+            - $ref: '#/components/schemas/FeedFeatured'
+            - type: 'null'
+        actions:
+          type: array
+          description: The feedback this item accepts (none for featured items and guests).
+          items:
+            $ref: '#/components/schemas/FeedFeedbackAction'
+
+    FeedPage:
+      type: object
+      required: [data, nextCursor, personalised, fallback, note]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedItem'
+        nextCursor:
+          type: [string, 'null']
+          description: null = "You're all caught up".
+        personalised:
+          type: boolean
+          description: false for guests and when the personalisation consent is off.
+        fallback:
+          type: [string, 'null']
+          enum: [trending, null]
+          description: trending = scoring was unavailable, so this is the trending list.
+        note:
+          type: [string, 'null']
+          description: A quiet line to show above the feed (e.g. with a fallback).
+
+    FeedFeedbackCreate:
+      type: object
+      required: [itemId, action]
+      properties:
+        itemId:
+          type: string
+        action:
+          $ref: '#/components/schemas/FeedFeedbackAction'
+
+    FeedFeedback:
+      type: object
+      required: [id, action, message]
+      properties:
+        id:
+          type: string
+        action:
+          $ref: '#/components/schemas/FeedFeedbackAction'
+        message:
+          type: string
+          description: The toast text (the server names the seller or category).
+
+    FeedFeedbackUndo:
+      type: object
+      required: [id, undone]
+      properties:
+        id:
+          type: string
+        undone:
+          type: boolean
+
+    LeaderboardPeriod:
+      type: string
+      enum: [week, month]
+
+    LeaderboardChange:
+      type: object
+      required: [direction, label]
+      properties:
+        direction:
+          type: string
+          enum: [up, down, same, new]
+        label:
+          type: string
+          description: Words for the change ("Up 3", "Down 1", "No change", "New").
+          example: Up 3
+
+    LeaderboardBadge:
+      type: object
+      required: [code, label]
+      description: A neutral standing for the period; never earnings or sale counts.
+      properties:
+        code:
+          type: string
+          enum: [top_1, top_5, top_10]
+        label:
+          type: string
+          example: Top 1%
+
+    CreatorLeaderboardRow:
+      type: object
+      required: [rank, change, badge, store]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        change:
+          $ref: '#/components/schemas/LeaderboardChange'
+        badge:
+          oneOf:
+            - $ref: '#/components/schemas/LeaderboardBadge'
+            - type: 'null'
+        store:
+          $ref: '#/components/schemas/StoreSummary'
+
+    ProductLeaderboardRow:
+      type: object
+      required: [rank, change, badge, product]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        change:
+          $ref: '#/components/schemas/LeaderboardChange'
+        badge:
+          oneOf:
+            - $ref: '#/components/schemas/LeaderboardBadge'
+            - type: 'null'
+        product:
+          $ref: '#/components/schemas/ProductSummary'
+
+    LeaderboardMe:
+      type: object
+      required: [rank, change, badge, optedOut, message]
+      description: The signed-in seller's own place (null for buyers and guests).
+      properties:
+        rank:
+          type: [integer, 'null']
+        change:
+          oneOf:
+            - $ref: '#/components/schemas/LeaderboardChange'
+            - type: 'null'
+        badge:
+          oneOf:
+            - $ref: '#/components/schemas/LeaderboardBadge'
+            - type: 'null'
+        optedOut:
+          type: boolean
+        message:
+          type: string
+          example: You’re number 4 this week.
+
+    LeaderboardMeta:
+      type: object
+      required: [period, periodLabel, updatedAt, me]
+      properties:
+        period:
+          $ref: '#/components/schemas/LeaderboardPeriod'
+        periodLabel:
+          type: string
+          example: This week
+        updatedAt:
+          type: string
+          format: date-time
+        me:
+          oneOf:
+            - $ref: '#/components/schemas/LeaderboardMe'
+            - type: 'null'
+
+    CreatorLeaderboardPage:
+      allOf:
+        - $ref: '#/components/schemas/LeaderboardMeta'
+        - type: object
+          required: [data, nextCursor]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/CreatorLeaderboardRow'
+            nextCursor:
+              type: [string, 'null']
+
+    ProductLeaderboardPage:
+      allOf:
+        - $ref: '#/components/schemas/LeaderboardMeta'
+        - type: object
+          required: [data, nextCursor]
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/ProductLeaderboardRow'
+            nextCursor:
+              type: [string, 'null']
+
+    LeaderboardSettings:
+      type: object
+      required: [optOut]
+      properties:
+        optOut:
+          type: boolean
+
+    LeaderboardSettingsResult:
+      type: object
+      required: [optOut, message]
+      properties:
+        optOut:
+          type: boolean
+        message:
+          type: string
+          example: Your store won’t show on leaderboards.
+
+    CollectionPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionSummary'
+        nextCursor:
+          type: [string, 'null']
+
+    Collection:
+      allOf:
+        - $ref: '#/components/schemas/CollectionSummary'
+        - type: object
+          required: [curatorNote, curator, startsAt, endsAt, scheduleLabel, shareUrl, items]
+          properties:
+            curatorNote:
+              type: [string, 'null']
+              maxLength: 500
+            curator:
+              type: string
+              example: The Nexa team
+            startsAt:
+              type: string
+              format: date-time
+            endsAt:
+              type: string
+              format: date-time
+            scheduleLabel:
+              type: string
+              example: Until 31 Dec
+            shareUrl:
+              type: string
+              format: uri
+              description: The public web page (F3), tagged with src=collection.
+            items:
+              type: array
+              maxItems: 48
+              items:
+                $ref: '#/components/schemas/ProductSummary'
+
+    HomeCollectionSection:
+      type: object
+      description: "PROPOSED (R10, `featuredCollections`): live featured collections."
+      required: [id, type, title, items]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [featured_collections]
+        title:
+          type: string
+          example: Featured collections
+        items:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/CollectionSummary'
+
+    FeaturedPlacement:
+      type: string
+      enum: [home_row, feed]
+      description: home_row = Home's Featured row (F12 Part C); feed = a fixed position in For You (R10).
+
+    AdminCollectionStatus:
+      type: string
+      enum: [draft, scheduled, live, ended, unpublished]
+
+    AdminCollectionItem:
+      type: object
+      required: [id, title, storeName, imageUrl, hiddenReason]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        storeName:
+          type: string
+        imageUrl:
+          type: [string, 'null']
+        hiddenReason:
+          type: [string, 'null']
+          description: Why the item isn't shown now (unpublished, sold out, seller suspended).
+
+    AdminCollection:
+      type: object
+      required:
+        [id, slug, title, description, coverUrl, curatorNote, items, startsAt, endsAt, status,
+         createdBy, updatedAt, version, can]
+      properties:
+        id:
+          type: string
+        slug:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        coverUrl:
+          type: [string, 'null']
+        curatorNote:
+          type: [string, 'null']
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCollectionItem'
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+        status:
+          $ref: '#/components/schemas/AdminCollectionStatus'
+        createdBy:
+          $ref: '#/components/schemas/AdminActor'
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        can:
+          type: object
+          required: [edit, publish, unpublish]
+          properties:
+            edit:
+              type: boolean
+            publish:
+              type: boolean
+            unpublish:
+              type: boolean
+
+    AdminCollectionPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCollection'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    AdminCollectionCreate:
+      type: object
+      required: [title, reason]
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 140
+        reason:
+          type: string
+          maxLength: 500
+
+    AdminCollectionUpdate:
+      type: object
+      required: [reason, expectedVersion]
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 140
+        coverUrl:
+          type: [string, 'null']
+        curatorNote:
+          type: [string, 'null']
+          maxLength: 500
+        productIds:
+          type: array
+          maxItems: 48
+          items:
+            type: string
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    FeedWeightValues:
+      type: object
+      required: [recency, velocity, rating, trust, match]
+      description: Each 0–1; together exactly 1.
+      properties:
+        recency:
+          type: number
+          minimum: 0
+          maximum: 1
+        velocity:
+          type: number
+          minimum: 0
+          maximum: 1
+        rating:
+          type: number
+          minimum: 0
+          maximum: 1
+        trust:
+          type: number
+          minimum: 0
+          maximum: 1
+        match:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    FeedWeights:
+      type: object
+      required: [weights, halfLifeDays, featuredPositions, pageSize, maxPerSeller, version, updatedBy, updatedAt, can]
+      properties:
+        weights:
+          $ref: '#/components/schemas/FeedWeightValues'
+        halfLifeDays:
+          type: integer
+          example: 14
+        featuredPositions:
+          type: array
+          items:
+            type: integer
+          example: [3, 12, 24]
+        pageSize:
+          type: integer
+          example: 20
+        maxPerSeller:
+          type: integer
+          example: 2
+        version:
+          type: integer
+        updatedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+        can:
+          type: object
+          required: [edit]
+          properties:
+            edit:
+              type: boolean
+
+    FeedWeightsUpdate:
+      type: object
+      required: [weights, reason, expectedVersion]
+      properties:
+        weights:
+          $ref: '#/components/schemas/FeedWeightValues'
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+
+    FeedScoreBreakdown:
+      type: object
+      required: [recency, velocity, rating, trust, match, multiplier, score]
+      description: Each part before weighting (0–1), the feedback multiplier and the final score.
+      properties:
+        recency:
+          type: number
+        velocity:
+          type: number
+        rating:
+          type: number
+        trust:
+          type: number
+        match:
+          type: number
+        multiplier:
+          type: number
+        score:
+          type: number
+
+    FeedPreviewItem:
+      type: object
+      required: [position, kind, title, storeName, reason, featured, breakdown]
+      properties:
+        position:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/FeedItemKind'
+        title:
+          type: string
+        storeName:
+          type: [string, 'null']
+        reason:
+          $ref: '#/components/schemas/FeedReason'
+        featured:
+          oneOf:
+            - $ref: '#/components/schemas/FeedFeatured'
+            - type: 'null'
+        breakdown:
+          oneOf:
+            - $ref: '#/components/schemas/FeedScoreBreakdown'
+            - type: 'null'
+
+    FeedPreview:
+      type: object
+      required: [userLabel, personalised, items]
+      properties:
+        userLabel:
+          type: string
+          description: First name and masked reference, or "Guest".
+        personalised:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedPreviewItem'
+
+    DiscoveryExclusion:
+      type: object
+      required: [id, store, reason, createdBy, createdAt, removedAt, version, can]
+      properties:
+        id:
+          type: string
+        store:
+          type: object
+          required: [id, slug, name]
+          properties:
+            id:
+              type: string
+            slug:
+              type: string
+            name:
+              type: string
+        reason:
+          type: string
+        createdBy:
+          $ref: '#/components/schemas/AdminActor'
+        createdAt:
+          type: string
+          format: date-time
+        removedAt:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+        can:
+          type: object
+          required: [remove]
+          properties:
+            remove:
+              type: boolean
+
+    DiscoveryExclusionPage:
+      type: object
+      required: [data, nextCursor, total]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoveryExclusion'
+        nextCursor:
+          type: [string, 'null']
+        total:
+          type: integer
+
+    DiscoveryExclusionCreate:
+      type: object
+      required: [storeSlug, reason]
+      properties:
+        storeSlug:
+          type: string
+        reason:
+          type: string
+          maxLength: 500
+
     Campus:
       type: object
       required: [id, name, shortName, city, state, stateName, type, logoUrl]
@@ -28387,9 +29654,6 @@ components:
               status:
                 type: string
                 enum: [approved, rejected]
-
-    # ── R11: reviews and badges (proposed) ────────────────────────────────────
-
     RatingCompact:
       type: object
       description: |
@@ -30258,6 +31522,26 @@ components:
           maxLength: 500
 
   parameters:
+    LeaderboardPeriod:
+      name: period
+      in: query
+      required: false
+      schema:
+        $ref: '#/components/schemas/LeaderboardPeriod'
+    LeaderboardCategory:
+      name: category
+      in: query
+      required: false
+      description: A category slug from GET /v1/discover/categories.
+      schema:
+        type: string
+    LeaderboardCampus:
+      name: campus
+      in: query
+      required: false
+      description: Reserved for R7 (student marketplace); ignored until then.
+      schema:
+        type: string
     CartLineId:
       name: lineId
       in: path
@@ -30432,6 +31716,34 @@ components:
         type: string
 
   responses:
+    DiscoveryOff:
+      description: This part of discovery isn't switched on (R10, proposed; its flag is off)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: FEATURE_OFF, message: This isn’t available yet. }
+    FeedUnavailable:
+      description: The feed can't be built right now (R10, proposed); show trending instead
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: FEED_UNAVAILABLE, message: Your feed isn’t available right now. Here’s what’s trending. }
+    CollectionNotFound:
+      description: No such collection, or it isn't published (R10, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: COLLECTION_NOT_FOUND, message: We couldn’t find that collection. }
+    CollectionExpired:
+      description: The collection has ended (R10, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: COLLECTION_EXPIRED, message: This collection has ended. Take a look at what’s new instead. }
     ImportProblem:
       description: An import the server refused (R2, proposed)
       content:
@@ -31370,6 +32682,48 @@ components:
                 message: Verify your student status first to offer campus pickup or hostel delivery.
 
   examples:
+    FeedPersonalised:
+      summary: A personalised first page (shortened)
+      value:
+        personalised: true
+        fallback: null
+        note: null
+        nextCursor: fd_1
+        data:
+          - id: fi_prd_001
+            kind: product
+            product:
+              id: prd_001
+              slug: ankara-patterns-vol-1
+              title: Ankara Patterns Vol. 1
+              typeCode: A4
+              typeName: Design assets
+              contentMode: DOWNLOAD_LIMITED
+              price: { amountKobo: 250000, currency: NGN }
+              compareAtPrice: null
+              imageUrl: https://picsum.photos/seed/prd_001/800/600
+              image: null
+              store: { slug: adaezeprints, name: Adaeze Prints }
+              featured: false
+            store: null
+            collection: null
+            reason: { code: because_you_like, text: Because you like Design & branding }
+            featured: null
+            actions: [not_interested, fewer_from_seller, fewer_like_this]
+          - id: fi_col_back-to-school
+            kind: collection
+            product: null
+            store: null
+            collection:
+              id: col_001
+              slug: back-to-school
+              title: Back to school
+              description: Notes, past questions and planners for the new term.
+              coverUrl: https://picsum.photos/seed/col-school/1200/800
+              itemCount: 12
+            reason: { code: featured, text: Picked by the Nexa team }
+            featured: { kind: editorial, label: Featured }
+            actions: []
     CartTwoLines:
       value:
         version: 7

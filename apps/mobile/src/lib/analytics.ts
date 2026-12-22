@@ -66,7 +66,20 @@ export type AnalyticsEvent =
   | { event: 'tip_shown'; props: { tipId: string; kind: string } }
   | { event: 'tip_dismissed'; props: { tipId: string } }
   | { event: 'report_problem_started'; props: { orderId: string; entry: ReportEntry } }
-  | { event: 'report_problem_sent'; props: { orderId: string; entry: ReportEntry } };
+  | { event: 'report_problem_sent'; props: { orderId: string; entry: ReportEntry } }
+  // R10 For You: ids, kinds, positions and the server's reason code only (never text typed).
+  | { event: 'feed_impression'; props: FeedEventProps }
+  | { event: 'feed_click'; props: FeedEventProps };
+
+export type FeedEventProps = {
+  itemId: string;
+  kind: string;
+  position: number;
+  reason: string;
+  productId: string | null;
+  storeId: string | null;
+  featured: boolean;
+};
 
 /** The onboarding screens, in order (launch_* is the seller fast path, Steps 1–3). */
 export const FUNNEL_STEPS = [
@@ -132,6 +145,21 @@ function toBehaviour(event: string, p: Record<string, unknown>): QueuedEvent | n
     case 'follow':
     case 'unfollow':
       return { type: event, storeId: id('storeId') };
+    case 'feed_impression':
+    case 'feed_click':
+      return {
+        type: event,
+        productId: id('productId'),
+        storeId: id('storeId'),
+        source: 'feed',
+        props: {
+          itemId: id('itemId'),
+          kind: id('kind'),
+          reason: id('reason'),
+          position: typeof p.position === 'number' ? p.position : null,
+          featured: p.featured === true,
+        },
+      };
     case 'search_performed':
       return {
         type: 'search',

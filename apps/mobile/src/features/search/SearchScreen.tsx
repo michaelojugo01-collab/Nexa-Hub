@@ -221,7 +221,7 @@ export function SearchScreen() {
           testID="search-back">
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </Pressable>
-        <View className="h-11 flex-1 flex-row items-center gap-2 rounded-full border border-border bg-surface-muted px-3">
+        <View className="h-12 flex-1 flex-row items-center gap-2 rounded-full border border-border bg-surface-muted px-3">
           <Ionicons name="search" size={18} color={colors.textMuted} />
           <TextInput
             ref={input}

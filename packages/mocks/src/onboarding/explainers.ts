@@ -19,6 +19,7 @@ import {
   TIER1_MONTHLY_LIMIT_KOBO,
 } from '../earnings/server';
 import { CARD_RETRY_DAYS, GRACE_DAYS, REMINDER_DAYS_BEFORE } from '../memberships/rules';
+import { FEED_MAX_PER_SELLER, FEWER_FROM_SELLER } from '../discovery/config';
 
 /**
  * The teaching text (PROPOSED, onboarding Phase 4): explainers, guides, the "How buying works"
@@ -171,6 +172,19 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         ],
       },
     );
+  }
+  if (flagOn('forYouFeed')) {
+    out.push({
+      id: 'feed',
+      title: 'How your feed works',
+      paragraphs: [
+        'For You is put together by simple rules, not by people watching you. Each item gets a score from how new it is, how well it’s selling, its rating, how trustworthy the seller is and, if you allow it, how well it matches what you like.',
+        'What you like comes from the interests you chose, the stores you follow and the kinds of things you look at on Nexa. Turn off Personalised recommendations in Privacy and data and you get popular and new items instead.',
+        `To keep things varied, you see at most ${FEED_MAX_PER_SELLER} items from one seller on each page.`,
+        `Items marked Featured were picked by the Nexa team. Nobody can pay to be in your feed without it being labelled.`,
+        `Not interested hides an item for good. Show fewer cuts how often you see that seller or kind of item${FEWER_FROM_SELLER < 1 ? ' for 30 days' : ''}. You can undo either straight away.`,
+      ],
+    });
   }
   if (flagOn('reviews')) {
     out.push({
@@ -623,6 +637,22 @@ export const ANNOUNCEMENTS: Announcement[] = [
     action: null,
   },
   {
+    id: 'ann-for-you',
+    flag: 'forYouFeed',
+    screen: 'home',
+    title: 'A feed just for you',
+    body: 'Scroll down on Home for things picked around what you like. Tap ⋯ on any item to see why it’s there or to see less like it.',
+    action: null,
+  },
+  {
+    id: 'ann-collections',
+    flag: 'featuredCollections',
+    screen: 'discover',
+    title: 'Featured collections',
+    body: 'Hand-picked sets from the Nexa team, like back-to-school guides and gifts under ₦5,000.',
+    action: null,
+  },
+  {
     id: 'ann-reviews',
     flag: 'reviews',
     screen: 'library',
@@ -649,9 +679,9 @@ export const ANNOUNCEMENTS: Announcement[] = [
   {
     id: 'ann-leaderboards',
     flag: 'leaderboards',
-    screen: 'discover',
+    screen: 'leaderboards',
     title: 'Top creators this week',
-    body: 'See who’s selling most and what’s trending, on Discover.',
+    body: 'See who’s selling most and what’s trending. Sellers can choose to stay off leaderboards any time.',
     action: null,
   },
   {

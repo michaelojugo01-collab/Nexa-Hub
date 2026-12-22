@@ -21,6 +21,16 @@ export const queryKeys = {
   /** F12: release-module flags from the server (GET /v1/flags). */
   appFlags: ['flags'] as const,
   discoverHome: ['discover', 'home'] as const,
+  /** R10 (proposed): the For You feed, per signed-in user (pages from the server). */
+  feed: (userId: string | null) => ['feed', userId] as const,
+  feedAll: ['feed'] as const,
+  /** R10: leaderboards per tab, period and category. Prefix ['discovery-leaderboards'] refreshes all. */
+  leaderboards: ['discovery-leaderboards'] as const,
+  leaderboard: (tab: 'creators' | 'products', period: string, category: string | null) =>
+    ['discovery-leaderboards', tab, period, category] as const,
+  /** R10: featured collections. */
+  collections: ['collections'] as const,
+  collection: (slug: string) => ['collections', slug] as const,
   /** F10. One key per kind and query: an old search can never overwrite a newer one. */
   search: (kind: SearchKind, query: Omit<SearchQuery, 'kind' | 'cursor' | 'limit'>) =>
     ['search', kind, query] as const,

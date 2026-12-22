@@ -12,6 +12,7 @@ import { CampusDetailPage, CampusesPage } from '@/pages/CampusesPage';
 import { ChallengeFormPage } from '@/pages/ChallengeFormPage';
 import { ChallengeDetailPage, ChallengesPage } from '@/pages/ChallengesPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
+import { DiscoveryPage } from '@/pages/DiscoveryPage';
 import { FeaturedPage } from '@/pages/FeaturedPage';
 import { FlagsPage } from '@/pages/FlagsPage';
 import { HomePage } from '@/pages/HomePage';
@@ -90,6 +91,7 @@ export const routes: RouteObject[] = [
       { path: 'adjustments', element: section('adjustments', <AdjustmentsPage />) },
       { path: 'adjustments/:id', element: section('adjustments', <AdjustmentDetailPage />) },
       { path: 'featured', element: section('featured', <FeaturedPage />) },
+      { path: 'discovery', element: section('discovery', <DiscoveryPage />) },
       { path: 'referrals', element: section('referrals', <ReferralReviewsPage />) },
       { path: 'referrals/:id', element: section('referrals', <ReferralReviewPage />) },
       { path: 'ambassadors', element: section('ambassadors', <AmbassadorsPage />) },

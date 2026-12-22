@@ -174,7 +174,7 @@ export function AddressFormScreen() {
         onClose={() => setPicking(null)}
         title={picking === 'lga' ? words.chooseLga : words.chooseState}
         testID="address-picker">
-        <ScrollView className="max-h-96" contentContainerClassName="gap-1 pb-4">
+        <ScrollView className="max-h-sheet-list" contentContainerClassName="gap-1 pb-4">
           {(picking === 'lga' ? (state?.lgas ?? []) : (areas.data ?? []).map((a) => a.name)).map(
             (label) => (
               <Pressable

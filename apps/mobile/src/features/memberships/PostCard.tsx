@@ -33,7 +33,7 @@ export function PostCard({
   const action = access.action;
   return (
     // The text opens the post; the server's action is a separate button (never nested in it).
-    <Card className={compact ? 'w-72 gap-3' : 'gap-3'} testID={testID}>
+    <Card className={compact ? 'w-post-card gap-3' : 'gap-3'} testID={testID}>
       <Pressable
         onPress={() => router.push({ pathname: '/posts/[id]', params: { id: post.id } })}
         accessibilityRole="button"

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   ADMIN_REASON_MAX,
   ADMIN_REASON_MIN,
+  type FeaturedPlacement,
   type FeaturedQuery,
   type FeaturedSlot,
   type FeaturedSlotStatus,
@@ -46,15 +47,26 @@ const STATUS_VARIANT: Record<FeaturedSlotStatus, 'success' | 'neutral' | 'outlin
 /** A Lagos wall-clock time from a datetime-local input → an instant for the server. */
 const lagosInstant = (local: string) => (local ? `${local}:00+01:00` : '');
 
-/** F12 Part C: the Featured row on Home. Always labelled "Featured" in the app. */
+const PLACEMENT_LABEL: Record<FeaturedPlacement, string> = {
+  home_row: 'Home row',
+  feed: 'For You feed',
+};
+
+/**
+ * F12 Part C: the Featured row on Home. R10: the same slots also place an item in the For You
+ * feed (`placement: feed`, fixed positions from the server, a product or a collection). Always
+ * labelled "Featured" in the app.
+ */
 export function FeaturedPage() {
-  const url = useUrlState(['status'] as const);
+  const url = useUrlState(['status', 'placement'] as const);
+  const placement = (url.values.placement || 'home_row') as FeaturedPlacement;
   const me = useMe().data;
   const queryClient = useQueryClient();
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<FeaturedSlot | null>(null);
   const query: FeaturedQuery = {
     status: (url.values.status || undefined) as FeaturedSlotStatus | undefined,
+    placement,
     cursor: url.cursor,
     limit: PAGE_SIZE,
   };
@@ -78,11 +90,13 @@ export function FeaturedPage() {
     h.accessor('position', { header: 'Position', enableHiding: false }),
     h.accessor((s) => s.product.title, {
       id: 'product',
-      header: 'Product',
+      header: 'Item',
       cell: ({ row }) => (
         <div className="flex flex-col">
           <span className="font-medium">{row.original.product.title}</span>
-          <span className="text-xs text-text-muted">{row.original.product.storeName}</span>
+          <span className="text-xs text-text-muted">
+            {row.original.itemKind === 'collection' ? 'Collection' : row.original.product.storeName}
+          </span>
         </div>
       ),
     }),
@@ -129,11 +143,16 @@ export function FeaturedPage() {
     <>
       <PageHeader
         title="Featured"
-        description={`The Featured row on Home: ${list.data?.positions ?? 6} positions, at most ${list.data?.maxDays ?? 30} days per product. Only public, live products; a product that stops being live, or whose seller is suspended, drops out by itself.`}
+        description={
+          placement === 'feed'
+            ? `Featured places in the For You feed: positions ${(list.data?.feedPositions ?? []).join(', ')}, at most ${list.data?.maxDays ?? 30} days each. A product or a collection; always labelled Featured, never counted towards a seller's limit. An item that stops being live drops out by itself.`
+            : `The Featured row on Home: ${list.data?.positions ?? 6} positions, at most ${list.data?.maxDays ?? 30} days per product. Only public, live products; a product that stops being live, or whose seller is suspended, drops out by itself.`
+        }
         actions={
           hasPermission(me, 'featured.edit') ? (
             <Button onClick={() => setAdding(true)} data-testid="featured-add">
-              <Plus aria-hidden className="h-4 w-4" /> Feature a product
+              <Plus aria-hidden className="h-4 w-4" />{' '}
+              {placement === 'feed' ? 'Feature in the feed' : 'Feature a product'}
             </Button>
           ) : null
         }
@@ -159,29 +178,53 @@ export function FeaturedPage() {
         emptyTitle="Nothing featured"
         onClearFilters={() => url.update({ status: null })}
         toolbar={
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="featured-status">Status</Label>
-            <Select
-              id="featured-status"
-              value={url.values.status}
-              onChange={(e) => url.update({ status: e.target.value || null })}
-              data-testid="featured-filter-status">
-              <option value="">All</option>
-              {Object.entries(STATUS_LABEL).map(([k, label]) => (
-                <option key={k} value={k}>
-                  {label}
-                </option>
-              ))}
-            </Select>
+          <div className="flex gap-3">
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="featured-placement">Placement</Label>
+              <Select
+                id="featured-placement"
+                value={placement}
+                onChange={(e) =>
+                  url.update({ placement: e.target.value === 'home_row' ? null : e.target.value })
+                }
+                data-testid="featured-filter-placement">
+                {Object.entries(PLACEMENT_LABEL).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <Label htmlFor="featured-status">Status</Label>
+              <Select
+                id="featured-status"
+                value={url.values.status}
+                onChange={(e) => url.update({ status: e.target.value || null })}
+                data-testid="featured-filter-status">
+                <option value="">All</option>
+                {Object.entries(STATUS_LABEL).map(([k, label]) => (
+                  <option key={k} value={k}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </div>
           </div>
         }
       />
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent
-          title="Feature a product"
-          description="It shows on Home, labelled Featured, in the position you choose for the dates you choose."
+          title={placement === 'feed' ? 'Feature in the For You feed' : 'Feature a product'}
+          description={
+            placement === 'feed'
+              ? 'It shows in everyone’s feed at the position you choose, labelled Featured, for the dates you choose.'
+              : 'It shows on Home, labelled Featured, in the position you choose for the dates you choose.'
+          }
           testId="featured-dialog">
           <AddForm
+            placement={placement}
+            feedPositions={list.data?.feedPositions ?? []}
             positions={list.data?.positions ?? 6}
             onClose={() => setAdding(false)}
             onSaved={refresh}
@@ -208,7 +251,7 @@ export function FeaturedPage() {
 const addSchema = z
   .object({
     position: z.string().min(1),
-    productId: z.string().trim().min(1, 'Enter the product ID.'),
+    productId: z.string().trim().min(1, 'Enter the product or collection ID.'),
     startsAt: z.string().min(1, 'Choose when it starts.'),
     endsAt: z.string().min(1, 'Choose when it ends.'),
     reason: z
@@ -224,10 +267,14 @@ const addSchema = z
 type AddValues = z.infer<typeof addSchema>;
 
 function AddForm({
+  placement,
+  feedPositions,
   positions,
   onClose,
   onSaved,
 }: {
+  placement: FeaturedPlacement;
+  feedPositions: readonly number[];
   positions: number;
   onClose: () => void;
   onSaved: () => void;
@@ -235,15 +282,23 @@ function AddForm({
   const [serverError, setServerError] = useState<unknown>(null);
   const form = useForm<AddValues>({
     resolver: zodResolver(addSchema),
-    defaultValues: { position: '1', productId: '', startsAt: '', endsAt: '', reason: '' },
+    defaultValues: {
+      position: String(placement === 'feed' ? (feedPositions[0] ?? 3) : 1),
+      productId: '',
+      startsAt: '',
+      endsAt: '',
+      reason: '',
+    },
   });
   const e = form.formState.errors;
   const submit = form.handleSubmit(async (v) => {
     setServerError(null);
     try {
+      const isCollection = v.productId.startsWith('col_');
       await adminApi.createFeatured({
+        placement,
         position: Number(v.position),
-        productId: v.productId,
+        ...(isCollection ? { collectionId: v.productId } : { productId: v.productId }),
         startsAt: lagosInstant(v.startsAt),
         endsAt: lagosInstant(v.endsAt),
         reason: v.reason,
@@ -269,18 +324,23 @@ function AddForm({
             id="featured-position"
             data-testid="featured-position"
             {...form.register('position')}>
-            {Array.from({ length: positions }, (_, i) => (
-              <option key={i + 1} value={String(i + 1)}>
-                {i + 1}
+            {(placement === 'feed'
+              ? feedPositions
+              : Array.from({ length: positions }, (_, i) => i + 1)
+            ).map((n) => (
+              <option key={n} value={String(n)}>
+                {n}
               </option>
             ))}
           </Select>
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="featured-product">Product ID</Label>
+          <Label htmlFor="featured-product">
+            {placement === 'feed' ? 'Product or collection ID' : 'Product ID'}
+          </Label>
           <Input
             id="featured-product"
-            placeholder="prd_…"
+            placeholder={placement === 'feed' ? 'prd_… or col_…' : 'prd_…'}
             data-testid="featured-product"
             {...form.register('productId')}
           />

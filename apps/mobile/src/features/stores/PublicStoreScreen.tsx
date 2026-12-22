@@ -459,8 +459,8 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                 if (item.state === 'loading') {
                   return (
                     <View className="gap-3 px-5 pt-4" testID="store-posts-loading">
-                      <Skeleton className="h-28 w-full rounded-lg" />
-                      <Skeleton className="h-28 w-full rounded-lg" />
+                      <Skeleton className="h-32 w-full rounded-lg" />
+                      <Skeleton className="h-32 w-full rounded-lg" />
                     </View>
                   );
                 }

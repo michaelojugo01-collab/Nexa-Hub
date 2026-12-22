@@ -90,7 +90,7 @@ export function SaleScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="sale">
         <ItemHeader title={words.title} testID="sale-header" />
         <View className="gap-3 px-5" testID="sale-loading">
-          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-32 w-full" />
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-24 w-full" />
         </View>

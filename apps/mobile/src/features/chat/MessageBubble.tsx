@@ -62,7 +62,7 @@ export function MessageBubble({
                 key={a.id}
                 className={cn(
                   'overflow-hidden rounded-lg',
-                  m.attachments.length > 1 ? 'h-24 w-24' : 'aspect-4/3 w-56',
+                  m.attachments.length > 1 ? 'h-24 w-24' : 'aspect-4/3 w-chat-card',
                 )}>
                 <Image
                   source={{ uri: a.url }}
@@ -84,7 +84,7 @@ export function MessageBubble({
             accessibilityRole="button"
             accessibilityLabel={`${copy.chat.viewProduct}: ${m.product.title}`}
             testID={`message-${m.id}-product`}
-            className="w-56 gap-1 overflow-hidden rounded-lg bg-surface">
+            className="w-chat-card gap-1 overflow-hidden rounded-lg bg-surface">
             {m.product.imageUrl ? (
               <View className="aspect-video w-full">
                 <Image
@@ -103,7 +103,9 @@ export function MessageBubble({
           </Pressable>
         ) : null}
         {m.order ? (
-          <View className="w-56 gap-1 rounded-lg bg-surface p-3" testID={`message-${m.id}-order`}>
+          <View
+            className="w-chat-card gap-1 rounded-lg bg-surface p-3"
+            testID={`message-${m.id}-order`}>
             <View className="flex-row items-center gap-1">
               <Ionicons name="receipt-outline" size={14} color={colors.textMuted} />
               <Text className="text-xs text-text-muted">{copy.chat.orderCard}</Text>

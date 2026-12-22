@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button, Card, Text } from '@/components';
-import { mockProducts } from '@/lib/api/client';
+import { mockDiscovery, mockProducts } from '@/lib/api/client';
+import { useState } from 'react';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { config } from '@/lib/config';
@@ -38,6 +39,51 @@ export function FlagToggle({
       onChange={(v) => set(flag, v)}
       testID={`dev-flag-${flag}`}
     />
+  );
+}
+
+const FEED_MODES = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'fallback', label: 'Trending fallback' },
+  { value: 'unavailable', label: 'Unavailable' },
+] as const;
+
+/** R10: how the mock feed answers (to see the fallback states), and a slow feed. */
+function FeedDevTools() {
+  const [mode, setMode] = useState(mockDiscovery?.feedMode ?? 'normal');
+  const [slow, setSlow] = useState((mockDiscovery?.feedLatencyMs ?? 0) > 0);
+  if (!mockDiscovery) return null;
+  const refresh = () => void queryClient.resetQueries({ queryKey: queryKeys.feedAll });
+  return (
+    <View testID="dev-feed-tools">
+      <Text className="pt-2 text-xs text-text-muted">For You (R10): how the feed answers</Text>
+      <View className="flex-row flex-wrap gap-2 py-2">
+        {FEED_MODES.map((m) => (
+          <Button
+            key={m.value}
+            label={m.label}
+            size="sm"
+            variant={mode === m.value ? 'primary' : 'secondary'}
+            onPress={() => {
+              mockDiscovery!.feedMode = m.value;
+              setMode(m.value);
+              refresh();
+            }}
+            testID={`dev-feed-mode-${m.value}`}
+          />
+        ))}
+      </View>
+      <Toggle
+        title="For You: slow feed (+1.5 s)"
+        subtitle="To see the saved page first, then the fresh one"
+        value={slow}
+        onChange={(v) => {
+          mockDiscovery!.feedLatencyMs = v ? 1500 : 0;
+          setSlow(v);
+        }}
+        testID="dev-feed-slow"
+      />
+    </View>
   );
 }
 
@@ -87,15 +133,21 @@ export function SearchDevTools() {
         testID="dev-home-unknown"
       />
       <FlagToggle
+        flag="forYouFeed"
+        title="Flag: For You feed"
+        subtitle="R10: the feed on Home, feedback and undo (off by default)"
+      />
+      <FlagToggle
         flag="leaderboards"
         title="Flag: Leaderboards"
-        subtitle="Discover entry for R12 (off by default)"
+        subtitle="R10: Discover entry, Leaderboards screen, seller opt-out (off by default)"
       />
       <FlagToggle
         flag="featuredCollections"
         title="Flag: Featured collections"
-        subtitle="Discover entry for R10 (off by default)"
+        subtitle="R10: Discover rail, Home section, collection pages (off by default)"
       />
+      <FeedDevTools />
       <FlagToggle
         flag="studentMarketplace"
         title="Flag: Student marketplace"

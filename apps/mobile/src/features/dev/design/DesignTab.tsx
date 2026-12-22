@@ -167,7 +167,15 @@ function Digits() {
 const ROLE_GROUPS: { title: string; roles: (keyof ThemeColors)[] }[] = [
   {
     title: 'Base',
-    roles: ['bg', 'surface', 'surfaceRaised', 'surfaceMuted', 'border', 'borderStrong'],
+    roles: [
+      'bg',
+      'surface',
+      'surfaceRaised',
+      'surfaceMuted',
+      'border',
+      'borderStrong',
+      'switchKnob',
+    ],
   },
   { title: 'Text', roles: ['text', 'textMuted', 'textSubtle', 'textInverse'] },
   {

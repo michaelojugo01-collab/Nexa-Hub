@@ -26,6 +26,7 @@ import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
 import { MockCampusServer } from './campus/server';
+import { MockDiscoveryServer } from './discovery/server';
 import { MockAirdropServer } from './earner/airdrops';
 import { MockChallengeServer } from './earner/challenges';
 import { MockLeaderboardServer } from './earner/leaderboards';
@@ -380,6 +381,25 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     flagOn,
   });
 
+  // R10: the For You feed, leaderboards and featured collections (proposed). It runs on the
+  // earnings clock so "Advance time" starts and ends featured slots and collections.
+  const discovery = new MockDiscoveryServer({
+    auth,
+    stores,
+    products,
+    persistence: persist('nexa-mock-discovery-v1.json'),
+    salesLast7Days: () => search.salesLast7Days(),
+    leaderboardPrivacy: leaderboards,
+    sellerBlocked: (ownerId) =>
+      admin!.statusOf(ownerId) !== 'active' || admin!.strikesOf(ownerId) > 0,
+    personalisationOn: (userId) => compliance.personalisationOn(userId),
+    feedSlots: () => admin!.partC.feedSlots(),
+    flagOn,
+    now: () => earnings.now(),
+  });
+  admin.partC.setDiscovery(discovery, () => earnings.now());
+  admin.discovery.setDiscovery(discovery);
+  search.setCollectionsSource(() => discovery.homeSection());
   const referrals = new MockReferralServer({
     auth,
     stores,
@@ -419,6 +439,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     memberships,
     physicalOrders,
     campus,
+    discovery,
     earner,
     leaderboards,
     challenges,

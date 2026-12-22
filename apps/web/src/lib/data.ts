@@ -3,6 +3,7 @@ import {
   createApiClient,
   isApiError,
   type Bundle,
+  type Collection,
   type BundleSummary,
   type Product,
   type ProductSummary,
@@ -146,6 +147,19 @@ export const getBundlePage = cached(
     try {
       return { kind: 'found', data: await api.getPublicBundle(storeSlug, bundleSlug) };
     } catch (error) {
+      return missing(error);
+    }
+  },
+);
+
+/** R10 collection page: one live featured collection (404 when off, ended or missing). */
+export const getCollectionPage = cached(
+  'collection-page',
+  async (slug: string): Promise<Result<Collection>> => {
+    try {
+      return { kind: 'found', data: await api.getCollection(slug) };
+    } catch (error) {
+      if (isApiError(error) && error.code === 'FEATURE_OFF') return { kind: 'not-found' };
       return missing(error);
     }
   },

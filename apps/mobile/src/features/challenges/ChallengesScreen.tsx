@@ -116,8 +116,8 @@ export function ChallengesScreen() {
           ListEmptyComponent={
             list.isPending ? (
               <View className="gap-3 px-5" testID="challenges-loading">
-                <Skeleton className="h-36 w-full rounded-lg" />
-                <Skeleton className="h-36 w-full rounded-lg" />
+                <Skeleton className="h-40 w-full rounded-lg" />
+                <Skeleton className="h-40 w-full rounded-lg" />
               </View>
             ) : list.isError ? (
               <ErrorState

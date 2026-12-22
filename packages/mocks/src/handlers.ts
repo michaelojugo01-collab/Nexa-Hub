@@ -28,6 +28,7 @@ import {
   CAMPUS_SERVICES_GROUP,
 } from './campus/data';
 import type { MockPhysicalOrderServer } from './physical/orders';
+import type { MockDiscoveryServer } from './discovery/server';
 import type { MockAirdropServer } from './earner/airdrops';
 import type { MockChallengeServer } from './earner/challenges';
 import type { MockLeaderboardServer } from './earner/leaderboards';
@@ -87,6 +88,7 @@ type Ctx = {
   memberships: MockMembershipServer | undefined;
   physicalOrders: MockPhysicalOrderServer | undefined;
   campus: MockCampusServer | undefined;
+  discovery: MockDiscoveryServer | undefined;
   earner: MockEarnerServer | undefined;
   leaderboards: MockLeaderboardServer | undefined;
   challenges: MockChallengeServer | undefined;
@@ -136,6 +138,7 @@ const noOrders = () => error(404, { code: 'NOT_FOUND', message: 'No mock orders'
 const noLibrary = () => error(404, { code: 'NOT_FOUND', message: 'No mock library' });
 const noAnalytics = () => error(404, { code: 'NOT_FOUND', message: 'No mock analytics' });
 const noSearch = () => error(404, { code: 'NOT_FOUND', message: 'No mock search' });
+const noDiscovery = () => error(404, { code: 'NOT_FOUND', message: 'No mock discovery' });
 const rateLimited = () =>
   error(429, { code: 'RATE_LIMITED', message: 'Too many searches. Try again in a minute.' });
 const emptySearch = (kind: string) =>
@@ -383,8 +386,9 @@ const routes = [
     },
   ),
   // Events and seller analytics (F11). Literal paths before /{id}.
-  route('POST', '/v1/events', async ({ analytics, authorization, body, onboarding }) => {
+  route('POST', '/v1/events', async ({ analytics, authorization, body, onboarding, discovery }) => {
     await onboarding?.noteEvents(authorization, body.events);
+    await discovery?.noteEvents(authorization, body.events);
     return analytics ? analytics.ingest(authorization, body) : ok({ accepted: 0, rejected: 0 });
   }),
   route('GET', '/v1/analytics/metrics', ({ analytics, authorization }) =>
@@ -444,6 +448,31 @@ const routes = [
   ),
   route('POST', '/v1/analytics/exports', ({ analytics, authorization, body, flags }) =>
     analytics ? analytics.createExport(authorization, body, flags) : noAnalytics(),
+  ),
+  // R10 (proposed): For You feed, feedback, leaderboards and featured collections.
+  route('GET', '/v1/feed', ({ discovery, authorization, query }) =>
+    discovery ? discovery.feed(authorization, query) : noDiscovery(),
+  ),
+  route('POST', '/v1/feed/feedback', ({ discovery, authorization, body }) =>
+    discovery ? discovery.sendFeedback(authorization, body ?? {}) : noDiscovery(),
+  ),
+  route('DELETE', '/v1/feed/feedback/{id}', ({ discovery, authorization, params }) =>
+    discovery ? discovery.undoFeedback(authorization, params.id ?? '') : noDiscovery(),
+  ),
+  route('GET', '/v1/leaderboards/creators', ({ discovery, authorization, query }) =>
+    discovery ? discovery.topCreators(authorization, query) : noDiscovery(),
+  ),
+  route('GET', '/v1/leaderboards/products', ({ discovery, authorization, query }) =>
+    discovery ? discovery.trendingProducts(authorization, query) : noDiscovery(),
+  ),
+  route('PATCH', '/v1/me/store/leaderboard', ({ discovery, authorization, body }) =>
+    discovery ? discovery.updateLeaderboardSettings(authorization, body ?? {}) : noDiscovery(),
+  ),
+  route('GET', '/v1/collections', ({ discovery, query }) =>
+    discovery ? discovery.listCollections(query) : noDiscovery(),
+  ),
+  route('GET', '/v1/collections/{slug}', ({ discovery, params }) =>
+    discovery ? discovery.getCollection(params.slug ?? '') : noDiscovery(),
   ),
   // R6: tracking links and link clicks (proposed). Literal paths before /{id}.
   route('POST', '/v1/links/clicks', ({ analytics, body }) =>
@@ -2038,6 +2067,68 @@ const routes = [
   route('DELETE', '/admin/v1/featured/{id}', ({ admin, authorization, params, query, body }) =>
     admin ? admin.partC.removeFeatured(authorization, params.id ?? '', body as never) : noAdmin(),
   ),
+  // R10 (proposed): collections, feed weights and preview, leaderboard exclusions.
+  route('GET', '/admin/v1/collections', ({ admin, authorization, query }) =>
+    admin ? admin.discovery.listCollections(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/collections', ({ admin, authorization, body }) =>
+    admin
+      ? admin.discovery.createCollection(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/collections/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.discovery.getCollection(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/collections/{id}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.discovery.updateCollection(
+          authorization,
+          params.id ?? '',
+          (body ?? {}) as Record<string, unknown>,
+        )
+      : noAdmin(),
+  ),
+  route('POST', '/admin/v1/collections/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.discovery.collectionAction(
+          authorization,
+          params.id ?? '',
+          params.action ?? '',
+          (body ?? {}) as Record<string, unknown>,
+        )
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/feed/weights', ({ admin, authorization }) =>
+    admin ? admin.discovery.getWeights(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/feed/weights', ({ admin, authorization, body }) =>
+    admin
+      ? admin.discovery.updateWeights(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/feed/preview', ({ admin, authorization, query }) =>
+    admin ? admin.discovery.preview(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/leaderboards/exclusions', ({ admin, authorization, query }) =>
+    admin ? admin.discovery.listExclusions(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/leaderboards/exclusions', ({ admin, authorization, body }) =>
+    admin
+      ? admin.discovery.createExclusion(authorization, (body ?? {}) as Record<string, unknown>)
+      : noAdmin(),
+  ),
+  route(
+    'DELETE',
+    '/admin/v1/leaderboards/exclusions/{id}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.discovery.removeExclusion(
+            authorization,
+            params.id ?? '',
+            (body ?? {}) as Record<string, unknown>,
+          )
+        : noAdmin(),
+  ),
   route('GET', '/admin/v1/metrics', ({ admin, authorization, params, query, body }) =>
     admin ? admin.partC.metrics(authorization, query) : noAdmin(),
   ),
@@ -2254,6 +2345,7 @@ export async function handleMockRequest(
     memberships?: MockMembershipServer;
     physicalOrders?: MockPhysicalOrderServer;
     campus?: MockCampusServer;
+    discovery?: MockDiscoveryServer;
     earner?: MockEarnerServer;
     leaderboards?: MockLeaderboardServer;
     challenges?: MockChallengeServer;
@@ -2308,6 +2400,7 @@ export async function handleMockRequest(
       memberships: options.memberships,
       physicalOrders: options.physicalOrders,
       campus: options.campus,
+      discovery: options.discovery,
       earner: options.earner,
       leaderboards: options.leaderboards,
       challenges: options.challenges,
