@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R14: clipping and UGC campaigns (new module, plan approved)
+
+**R14 is not in the spec PDF**; the owner added it and approved the plan. The module card is
+`docs/r14-spec.md`: state diagrams, timers, rules D1–D18 (every number a default, not final), blocked
+topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
+`campaignApiVerification`. All endpoints are **proposed** (tag `Campaigns`).
+
+- **Two parts.** A: creation to approval. B: locking, pay, settlement, brands, admin. **Part A must not
+  be switched on alone**: it takes money but can't pay it out or refund it.
+- R7 (campus, under 18), R8 and R9 are still on their own branches. Part A needs none of them; linked
+  accounts use R12's `LinkedAccounts`. Part B needs R7's under-18 rule merged first.
+- Added to the owner's lists: campaign state `scheduled`; submission states `withdrawn` and
+  `not_qualified`.
+- **For the lawyer:** disclosure rules (#ad, paid partnership) and pay-per-view posting on each
+  platform; ARCON approval of ads; under-18s; holding campaign money; rights to clips; the DRAFT
+  "Campaign terms" and "UGC content licence".
+
 ## 2026-12-22 — R12: the Earner system (Part B: leaderboards, challenges, rewards, airdrops)
 
 Built dark after Part A, on the owner's word. Four flags, each hiding only its own part:
