@@ -17,6 +17,7 @@ const ADAEZE = '+2348031234567';
 const TEMI = '+2348081110000'; // verified UNILAG student seller
 const DAYO = '+2348099990000'; // verified YABATECH student seller, under 18
 const AMAKA = '+2348077770000'; // seller, not a student
+const TUNDE = '+2348066660000'; // seller, not a student
 
 const R7 = ['studentMarketplace', 'physicalProducts', 'physicalOrders'];
 const REASON = 'Checked the student ID photo against the profile name.';
@@ -721,5 +722,119 @@ describe('R7 admin campuses and keyword lists', () => {
     });
     const after = await t.raw(null, 'GET', '/v1/campuses/cmp_unilag/pickup-points');
     expect(after.body.data.some((p: { id: string }) => p.id === s.body.id)).toBe(true);
+  });
+});
+
+describe('R7 under-18 payouts: a verified date of birth wins (owner, 2026-12-22)', () => {
+  const RETRY = 'Trying this payout again after the bank returned it.';
+
+  it('blocks a seller whose verified date of birth is under 18, whatever they said', async () => {
+    const t = setup();
+    const temi = await t.as(TEMI); // told us 18 or older
+    expect((await temi.api.getEarningsSummary()).payoutGuard).toBeUndefined();
+    await t.backend.compliance.seedTier1('usr_temi', false);
+    const s = await temi.api.getEarningsSummary();
+    expect(s.noPayoutReason).toBe('adult_details_required');
+    expect(s.payoutGuard?.code).toBe('PAYOUT_REQUIRES_ADULT');
+    expect(s.tierLimit).toBeNull();
+    // Not only students.
+    await t.backend.compliance.seedTier1('usr_tunde', false);
+    const tunde = await t.as(TUNDE);
+    expect((await tunde.api.getEarningsSummary()).noPayoutReason).toBe('adult_details_required');
+  });
+
+  it('lets a verified adult be paid even if they told us they were under 18', async () => {
+    const t = setup();
+    const dayo = await t.as(DAYO);
+    expect((await dayo.api.getEarningsSummary()).payoutGuard).toBeDefined();
+    await t.backend.compliance.seedTier1('usr_dayo', true);
+    expect((await dayo.api.getEarningsSummary()).payoutGuard).toBeUndefined();
+  });
+
+  it('holds a payout that was already scheduled, and releases it for an adult', async () => {
+    const t = setup();
+    const e = t.backend.earnings;
+    await e.addTestAccount('usr_tunde', 'Tunde Bakare');
+    await e.addTestSale('usr_tunde', 1_000_000);
+    await e.advanceDays(4);
+    const planned = await e.scheduleTestPayout('usr_tunde');
+    expect(planned).not.toBeNull();
+    await t.backend.compliance.seedTier1('usr_tunde', false);
+    await e.advanceDays(5);
+    const tunde = await t.as(TUNDE);
+    const waiting = (await tunde.api.listPayouts()).data.find((p) => p.id === planned!.id)!;
+    expect(waiting.status).toBe('scheduled');
+    expect(waiting.notice).toMatch(/under 18/);
+    expect((await e.runPayout('usr_tunde', 'paid')).payout).toBeNull();
+    await t.backend.compliance.seedTier1('usr_tunde', true);
+    const paid = (await tunde.api.listPayouts()).data.find((p) => p.id === planned!.id)!;
+    expect(paid.status).toBe('paid');
+  });
+
+  it('holds a failed payout: no automatic retry and none from the admin panel', async () => {
+    const t = setup();
+    const e = t.backend.earnings;
+    await e.addTestAccount('usr_tunde', 'Tunde Bakare');
+    await e.addTestSale('usr_tunde', 1_000_000);
+    await e.advanceDays(4);
+    const failed = (await e.runPayout('usr_tunde', 'failed_then_paid')).payout!;
+    await t.backend.compliance.seedTier1('usr_tunde', false);
+    await e.advanceDays(3);
+    const by = { id: 'adm_x', name: 'Test' } as never;
+    const record = (await e.adminPayout(failed.id))!.record;
+    expect(record.status).not.toBe('paid');
+    expect(e.payoutActionsFor(record).retry).toBe(false);
+    const res = await e.adminPayoutAction(failed.id, 'retry', by, RETRY);
+    expect('error' in res && res.error.code).toBe('PAYOUT_REQUIRES_ADULT');
+  });
+
+  it('holds back sales and referral pay together, and never asks them to verify', async () => {
+    const t = setup([...R7, 'referrals']);
+    const e = t.backend.earnings;
+    await e.addTestAccount('usr_dayo', 'Dayo');
+    await e.addTestSale('usr_dayo', 1_000_000);
+    await e.addR8Entry({
+      userId: 'usr_dayo',
+      type: 'referral',
+      amountKobo: 250_000,
+      availableAt: 0,
+      onHold: false,
+      note: 'Referral',
+      r8: {},
+    } as never);
+    await e.advanceDays(4);
+    const run = await e.runPayout('usr_dayo', 'paid');
+    expect(run).toMatchObject({ payout: null, reason: 'adult_details_required' });
+    const dayo = await t.as(DAYO);
+    const programme = await dayo.api.getMyReferrals();
+    expect(programme.payNote).toMatch(/from age 18/);
+    expect(programme.payNoteAction).toBeNull();
+    const list = (await dayo.api.getOnboarding()).checklist;
+    expect(list?.items.some((i) => i.id === 'verify')).toBe(false);
+  });
+
+  it('changes nothing while the flag is off', async () => {
+    const t = setup(['physicalProducts']);
+    await t.backend.compliance.seedTier1('usr_tunde', false);
+    const tunde = await t.as(TUNDE);
+    const s = await tunde.api.getEarningsSummary();
+    expect(s.payoutGuard).toBeUndefined();
+    expect(s.noPayoutReason).not.toBe('adult_details_required');
+  });
+});
+
+describe('R7 the student hears about their ID', () => {
+  it.each(['approve', 'reject'] as const)('sends one private notification: %s', async (outcome) => {
+    const t = setup();
+    const pending = (await t.backend.campus.devPending())[0]!;
+    await t.backend.campus.devDecide(pending.id, outcome);
+    const log = (await t.backend.notifications.deliveryLog()).filter(
+      (n) => n.event === 'student_id_decided' && n.userId === pending.userId,
+    );
+    expect(log.filter((n) => n.channel === 'in_app' && n.result === 'sent')).toHaveLength(1);
+    expect(log.some((n) => n.channel === 'sms' && n.result === 'sent')).toBe(false);
+    const text = JSON.stringify(log);
+    expect(text).toMatch(outcome === 'approve' ? /verified student/ : /couldn’t confirm/);
+    expect(text).not.toMatch(/blurry|@/); // no reason, no school email
   });
 });

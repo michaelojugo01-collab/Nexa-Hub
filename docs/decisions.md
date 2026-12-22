@@ -2,6 +2,27 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7: under-18 payouts closed, student ID notification (owner's answers)
+
+- **A verified date of birth wins** (money review): while `studentMarketplace` is on, anyone whose
+  verified BVN/NIN date of birth shows under 18 has payouts held, students or not, whatever they
+  told us. A verified adult is paid even if they answered "under 18". With no verified date, the
+  student's own answer counts, as before. Flag off: nothing changes.
+- **Payouts already on their way:** a scheduled, failed or retrying payout is now held too (it used
+  to go out). One the bank is already processing finishes. The payout says why it waits. Admins
+  can't retry it (409 `PAYOUT_REQUIRES_ADULT`, proposed).
+- **Buyers with referral pay** who are under 18 see "from age 18", not the seller's words.
+- **"Verify your identity" is hidden for under-18 sellers** in Earnings (`tierLimit` is null), the
+  setup checklist, Profile and the referral pages, until the adult-details flow exists (F13o). The
+  screen itself still opens from a direct link.
+- **`student_id_decided`** (new event, R7): push, in-app and email when a person approves or rejects
+  a student ID; never SMS. It never carries the reason or the school email; a tap opens the student
+  verification screen, which has them.
+- **Confirmed:** sellers see the hostel and room only after accepting the order.
+- **Still open:** only "18 or over: yes/no" is kept from an identity check, so nobody moves to "yes"
+  on their 18th birthday by themselves. The real server must check again (or keep the date sealed)
+  before launch; the same is true of R8's "we'll keep it until then".
+
 ## 2026-12-22 — R7 merged with R6, R11 and R12
 
 - **Student badge and R11's badges:** R7 shows its own badge under the store name; R11's list has a
@@ -15,9 +36,8 @@ Newest first. Each entry: what was decided, why, and what would change it.
   `AmbassadorCampus`, so it still works with `studentMarketplace` off and for admins who can't see
   Campuses. Follow-up: one campus list for both.
 - **Under-18 payouts and referral pay (money review):** R7's block is checked first, so it holds
-  back **all** pay, referral pay included. It uses the student's own answer; R8 checks the verified
-  date of birth, for referral pay only. R7-1 wants the verified date of birth to win for sales too:
-  a follow-up, not done.
+  back **all** pay, referral pay included. The verified date of birth was not checked for sales:
+  closed the same day, see the entry above.
 
 ## 2026-12-22 — R7 step 7: student checks, campuses and campus words (admin)
 

@@ -11112,7 +11112,8 @@ export interface components {
       | 'ambassador_statement'
       | 'review_request'
       | 'review_reply'
-      | 'badge_update';
+      | 'badge_update'
+      | 'student_id_decided';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -11143,7 +11144,8 @@ export interface components {
         | 'review_order'
         | 'badges'
         | 'referrals'
-        | 'ambassador';
+        | 'ambassador'
+        | 'student_verification';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
@@ -11158,6 +11160,7 @@ export interface components {
        *     R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
        *     buyer's review id (the seller replied); `review_order` = the order id to review (the
        *     neutral "How was it?"); `badges` = null (the seller's Badges screen).
+       *     R7 (proposed): `student_verification` = null (my student verification screen).
        */
       id: string | null;
     };
@@ -11450,7 +11453,7 @@ export interface components {
       } | null;
       /** @example 5% + ₦10 */
       feeLabel: string;
-      /** @description R7 (proposed). Set with noPayoutReason adult_details_required (under-18 sellers, decision R7-1). */
+      /** @description R7 (proposed). Set with noPayoutReason adult_details_required (under-18 sellers, decision R7-1; a verified date of birth wins over the student's own answer). tierLimit is then null. */
       payoutGuard?: components['schemas']['PayoutGuard'] | null;
       /** @description F8. Held while a chargeback is open, or null when nothing is held. */
       onHold: components['schemas']['Money'] | null;

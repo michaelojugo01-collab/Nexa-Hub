@@ -798,7 +798,7 @@ export class MockEarningsServer {
         }
       })
       .catch(() => undefined);
-    return this.loaded;
+    return this.loaded.then(() => this.ageReady());
   }
 
   /** Bumped on every change, so analytics (F11) knows when its cached figures are stale. */
@@ -900,10 +900,21 @@ export class MockEarningsServer {
     this.r8PayAllowed = lookup;
   }
 
-  /** R7-1: under-18 student sellers (the campus mock knows; flag off: nobody). */
+  /**
+   * R7-1: under-18s, by a verified date of birth or else the student's own answer (the campus
+   * mock knows; flag off: nobody). `ready`: both are loaded, so nobody is paid by mistake.
+   */
   private minor: (sellerId: string) => boolean = () => false;
-  setCampus(campus: { isMinor: (userId: string) => boolean }) {
+  private ageReady: () => Promise<void> = async () => undefined;
+  setCampus(campus: { isMinor: (userId: string) => boolean; ready: () => Promise<void> }) {
     this.minor = (id) => campus.isMinor(id);
+    this.ageReady = () => campus.ready();
+  }
+
+  /** R7-1, for other servers (the setup checklist, referral notes). */
+  async isMinor(userId: string) {
+    await this.ensureLoaded();
+    return this.minor(userId);
   }
 
   /** F13: the verification server owns tiers; without it, the F7 fixture tiers. */
@@ -950,6 +961,8 @@ export class MockEarningsServer {
       );
     }
     if (this.minor(sellerId)) {
+      // R8: a buyer has only referral or ambassador pay, kept until 18 (no selling words).
+      if (buyer) return none('age_required', R8_AGE_NOTE);
       // R7-1: earnings keep accruing; payouts wait for a verified adult's details.
       return none('adult_details_required', PAYOUT_GUARD.message);
     }
@@ -1044,7 +1057,10 @@ export class MockEarningsServer {
   /** Failed → retrying → paid / frozen, scheduled → paid, by the clock. */
   private async advancePayouts(sellerId: string) {
     let changed = false;
+    // R7-1: nothing new is sent to an under-18. Money already with the bank still finishes.
+    const held = this.minor(sellerId);
     for (const p of this.payoutsOf(sellerId)) {
+      if (held && p.status !== 'processing') continue;
       const due =
         (p.status === 'scheduled' && !p.paused && p.scheduledFor <= this.now()) ||
         (p.status === 'processing' && this.now() >= (p.updatedAt ?? p.createdAt) + HOUR);
@@ -1151,7 +1167,10 @@ export class MockEarningsServer {
       reference: p.reference,
       account: { bankName: p.bankName, accountNumberMasked: p.accountNumberMasked },
       reason: p.reason,
-      notice: p.notice ?? null,
+      notice:
+        this.minor(p.sellerId) && ['scheduled', 'failed', 'retrying'].includes(p.status)
+          ? PAYOUT_GUARD.message
+          : (p.notice ?? null),
       attempts: p.attempts,
       createdAt: this.iso(p.createdAt),
     };
@@ -1174,7 +1193,11 @@ export class MockEarningsServer {
     const buyer = !user.roles.includes('seller');
     const plan = this.plan(user.id, buyer);
     // The Tier 0 limit is for sales money; a buyer's R8 pay waits for Tier 1 altogether.
-    const tier = buyer && this.tierOf(user.id) === 0 ? null : this.tierLimitOf(user.id);
+    // R7-1: under 18, no limit and no "Verify your identity": it wouldn't unlock payouts.
+    const tier =
+      (buyer && this.tierOf(user.id) === 0) || this.minor(user.id)
+        ? null
+        : this.tierLimitOf(user.id);
     const lagosDay = (ms: number) => new Date(ms + HOUR).toISOString().slice(0, 10); // WAT = UTC+1
     const today = entries.filter(
       (e) => e.type === 'sale' && lagosDay(e.createdAt) === lagosDay(this.now()),
@@ -2218,15 +2241,18 @@ export class MockEarningsServer {
   }
 
   /** Which admin actions fit a payout's state (the role is checked by the admin server). */
-  payoutActionsFor(p: Pick<PayoutRecord, 'status' | 'paused' | 'frozenBy'>) {
+  payoutActionsFor(p: Pick<PayoutRecord, 'status' | 'paused' | 'frozenBy' | 'sellerId'>) {
     const open = p.status !== 'paid';
+    const minor = this.minor(p.sellerId);
     return {
       pause: p.status === 'scheduled' && !p.paused,
       resume: p.status === 'scheduled' && !!p.paused,
+      // R7-1: never a way to pay an under-18.
       retry:
-        p.status === 'failed' ||
-        p.status === 'retrying' ||
-        (p.status === 'frozen' && p.frozenBy !== 'admin'),
+        !minor &&
+        (p.status === 'failed' ||
+          p.status === 'retrying' ||
+          (p.status === 'frozen' && p.frozenBy !== 'admin')),
       freeze: open && p.status !== 'frozen',
       unfreeze: p.status === 'frozen' && p.frozenBy === 'admin',
     };
@@ -2250,6 +2276,15 @@ export class MockEarningsServer {
       return {
         error: { status: 404, code: 'NOT_FOUND', message: 'We couldn’t find that payout.' },
       };
+    if (action === 'retry' && this.minor(p.sellerId)) {
+      return {
+        error: {
+          status: 409,
+          code: 'PAYOUT_REQUIRES_ADULT',
+          message: 'This seller is under 18. Payouts wait for a parent or guardian’s details.',
+        },
+      };
+    }
     const allowed = this.payoutActionsFor(p);
     const invalid = (message: string) => ({
       error: { status: 409, code: 'INVALID_STATE', message },
@@ -2553,6 +2588,9 @@ export class MockEarningsServer {
     const open = this.payoutsOf(sellerId).find((p) =>
       ['scheduled', 'processing', 'failed', 'retrying'].includes(p.status),
     );
+    if (this.minor(sellerId) && open?.status !== 'processing') {
+      return { payout: null, reason: plan.reason, message: plan.message };
+    }
     if (open) {
       // Let a waiting retry happen now.
       open.retryAt = this.now();

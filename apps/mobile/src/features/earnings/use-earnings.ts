@@ -22,8 +22,8 @@ export function useEarningsSummary(enabled = true) {
  * R7: why payouts wait for an under-18 seller, in the server's words (null: they don't).
  * `waiting` holds a payout setup screen back until the server has said.
  */
-export function usePayoutGuard() {
-  const on = useFeatureFlag('studentMarketplace');
+export function usePayoutGuard(enabled = true) {
+  const on = useFeatureFlag('studentMarketplace') && enabled;
   const summary = useEarningsSummary(on);
   return { guard: summary.data?.payoutGuard ?? null, waiting: on && summary.isPending };
 }

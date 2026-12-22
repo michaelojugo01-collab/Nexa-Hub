@@ -315,3 +315,41 @@ The real panel (Playwright, 1280×860) against `pnpm mock:server`.
 **93** Offering a suggested point to buyers
 
 <img src="93-admin-offer-point-dialog.png" width="700" alt="Offering a suggested point to buyers">
+
+## After the owner's answers (2026-12-22)
+
+**70** Under-18 seller, Earnings (dark): no receiving limit and no "Verify your identity"
+
+<img src="70-under-18-earnings-dark.png" width="300" alt="Under-18 seller, Earnings (dark): no receiving limit and no 'Verify your identity'">
+
+**94** Under-18 seller, Profile: no identity check row
+
+<img src="94-under-18-profile.png" width="300" alt="Under-18 seller, Profile: no identity check row">
+
+**94** The same, dark
+
+<img src="94-under-18-profile-dark.png" width="300" alt="The same, dark">
+
+**95** Notification: the student ID was approved
+
+<img src="95-notification-approved.png" width="300" alt="Notification: the student ID was approved">
+
+**95** The same, dark
+
+<img src="95-notification-approved-dark.png" width="300" alt="The same, dark">
+
+**96** Notification: the ID couldn’t be confirmed (no reason shown here)
+
+<img src="96-notification-not-confirmed.png" width="300" alt="Notification: the ID couldn’t be confirmed (no reason shown here)">
+
+**96** The same, dark
+
+<img src="96-notification-not-confirmed-dark.png" width="300" alt="The same, dark">
+
+**97** After the tap: the reason and both ways to try again
+
+<img src="97-after-tap-not-confirmed.png" width="300" alt="After the tap: the reason and both ways to try again">
+
+**97** The same, dark
+
+<img src="97-after-tap-not-confirmed-dark.png" width="300" alt="The same, dark">
