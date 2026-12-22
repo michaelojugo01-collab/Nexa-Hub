@@ -54,8 +54,12 @@ module.exports = {
     extend: {
       // The few shapes screens need, as tokens (arbitrary values like aspect-[4/3] are linted).
       aspectRatio: { '4/3': '4 / 3', '3/1': '3 / 1' },
-      // Wide cards in a sideways rail (the spacing scale stops at 160).
-      width: { rail: `${layout.railCardWidth}px` },
+      // Cards with a fixed width (the spacing scale stops at 160).
+      width: {
+        rail: `${layout.railCardWidth}px`,
+        'chat-card': `${layout.chatCardWidth}px`,
+        'post-card': `${layout.postCardWidth}px`,
+      },
       // Chat bubbles and notes: at most 4/5 of the row.
       maxWidth: { '1/2': '50%', '4/5': '80%' },
     },

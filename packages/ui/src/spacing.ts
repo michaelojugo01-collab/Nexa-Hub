@@ -42,6 +42,10 @@ export const layout = {
   tapTargetGap: 8,
   /** Width of a wide card in a sideways rail (featured collections): w-rail */
   railCardWidth: 224,
+  /** A photo, product or order card inside a chat bubble: w-chat-card */
+  chatCardWidth: 224,
+  /** A post card in Home's sideways rail: w-post-card */
+  postCardWidth: 288,
 } as const;
 
 /** Buttons and chips are pills; cards lg; sheets xl at the top corners. */

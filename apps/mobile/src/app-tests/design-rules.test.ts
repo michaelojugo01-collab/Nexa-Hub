@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
-import { join } from 'path';
+import { join, relative } from 'path';
+
+import { spacing } from '@nexa/ui';
 
 // Black Ops One only through AccentText, and AccentText only in approved places.
 const SRC = join(__dirname, '..');
@@ -33,6 +35,54 @@ it('sets no font weights', () => {
       ),
   );
   expect(offenders).toEqual([]);
+});
+
+// Tailwind drops a size class that has no token (w-56, h-28) without a word, so the element
+// silently loses its size. KNOWN lists the ones found on 2026-12-22 and not fixed yet: only
+// ever remove lines from it.
+const KNOWN = new Set([
+  'components/Skeleton.tsx h-3.5',
+  'features/account/DataExportScreen.tsx h-28',
+  'features/analytics/MetricDetailScreen.tsx h-9',
+  'features/analytics/MetricWidget.tsx h-7',
+  'features/analytics/MetricWidget.tsx w-28',
+  'features/checkout/OrderDetailScreen.tsx h-64',
+  'features/disputes/ReportProblemScreen.tsx h-48',
+  'features/disputes/Timeline.tsx h-7',
+  'features/disputes/Timeline.tsx w-7',
+  'features/earnings/EarningsScreen.tsx h-28',
+  'features/guidance/HelpScreen.tsx h-64',
+  'features/imports/ImportCheckScreen.tsx h-28',
+  'features/imports/ImportInviteScreen.tsx h-64',
+  'features/imports/ImportStatusScreen.tsx h-28',
+  'features/launch/ProductIdeasSheet.tsx max-h-96',
+  'features/library/OpenItemScreen.tsx h-64',
+  'features/memberships/MembersScreen.tsx h-28',
+  'features/memberships/PostsScreen.tsx h-28',
+  'features/notifications/InboxScreen.tsx h-9',
+  'features/notifications/InboxScreen.tsx w-9',
+  'features/onboarding/InterestsScreen.tsx w-28',
+  'features/physical-checkout/AddressFormScreen.tsx max-h-96',
+  'features/physical-sales/SaleScreen.tsx h-28',
+  'features/physical/DeliveryFields.tsx max-h-80',
+  'features/profile/BecomeSellerSheet.tsx max-h-96',
+  'features/search/SearchScreen.tsx h-11',
+  'features/stores/PublicStoreScreen.tsx h-28',
+  'features/tips/TopSupportersCard.tsx h-28',
+]);
+
+it('uses only size classes that exist as tokens', () => {
+  const found = new Set<string>();
+  for (const f of sources.filter((s) => s.endsWith('.tsx'))) {
+    for (const m of readFileSync(f, 'utf8').matchAll(
+      /(?<![\w-])(?:(?:min-|max-)?[wh]|gap(?:-[xy])?|[pm][xytblr]?)-(\d+(?:\.\d+)?)(?![\w/.-])/g,
+    )) {
+      if (!(m[1]! in spacing)) found.add(`${relative(SRC, f)} ${m[0]}`);
+    }
+  }
+  expect([...found].filter((x) => !KNOWN.has(x))).toEqual([]);
+  // A fixed one leaves the list, so it can't come back.
+  expect([...KNOWN].filter((x) => !found.has(x))).toEqual([]);
 });
 
 describe('design lint rules (packages/config/eslint-design.js)', () => {
