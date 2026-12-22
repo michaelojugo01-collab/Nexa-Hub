@@ -21,12 +21,6 @@ import {
   storePath,
 } from '@/lib/seo';
 
-const SERVICE_FORMATS = {
-  in_person: 'In person',
-  online: 'Online',
-  either: 'In person or online',
-} as const;
-
 type Props = { params: Promise<{ store: string; product: string }> };
 
 function productFacts(product: Awaited<ReturnType<typeof load>>) {
@@ -70,7 +64,7 @@ export default async function ProductPage({ params }: Props) {
   const physical = product.kind === 'physical' ? product.physical : undefined;
   const cover = physical?.photos[0]?.large ?? product.images[0] ?? product.imageUrl;
   const store = product.storeInfo;
-  // R7: campus services are browsed only until booking opens (R9).
+  // R9: ordered in the app; the server says whether booking is open (R7 campus services first).
   const service = product.kind === 'service' ? product.service : undefined;
 
   return (
@@ -138,13 +132,13 @@ export default async function ProductPage({ params }: Props) {
         {product.description ? <p className="text-base text-text">{product.description}</p> : null}
         {service ? (
           <div className="flex flex-col gap-3" data-testid="product-packages">
-            {product.booking?.message ? (
+            {service.booking.message ? (
               <p className="rounded-md bg-surface-muted p-3 text-sm text-text">
-                {product.booking.message}
+                {service.booking.message}
               </p>
             ) : null}
             <span className="font-display text-label uppercase text-text-muted">
-              Packages · {SERVICE_FORMATS[service.format]}
+              Packages · {service.formatLabel}
             </span>
             {service.packages.map((p) => (
               <div key={p.id} className="flex flex-col gap-1 rounded-lg border border-border p-3">
@@ -158,9 +152,7 @@ export default async function ProductPage({ params }: Props) {
                   ))}
                 </ul>
                 <span className="text-xs text-text-muted">
-                  {p.deliveryDays === 0
-                    ? 'Same day'
-                    : `Ready in ${p.deliveryDays} ${p.deliveryDays === 1 ? 'day' : 'days'}`}
+                  {[p.deliveryLabel, p.revisionsLabel].join(' · ')}
                 </span>
               </div>
             ))}
@@ -200,7 +192,9 @@ export default async function ProductPage({ params }: Props) {
           path={path}
           primaryLabel={
             service
-              ? 'Follow the seller in the app'
+              ? service.booking.open
+                ? 'Order in the app'
+                : 'Follow the seller in the app'
               : physical
                 ? 'Message the seller in the app'
                 : 'Buy in the app'
@@ -208,7 +202,7 @@ export default async function ProductPage({ params }: Props) {
         />
         <p className="text-xs text-text-subtle">
           {service
-            ? 'Booking and paying will happen in the Nexa Hub app. Never pay a seller outside it.'
+            ? 'Booking and paying happen in the Nexa Hub app. Never pay a seller outside it.'
             : physical
               ? 'Ordering physical items in the app comes in a later update. Message the seller to buy it.'
               : 'Payment happens securely in the Nexa Hub app. This page never asks for card details.'}

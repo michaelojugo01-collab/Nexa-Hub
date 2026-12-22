@@ -212,6 +212,32 @@ export const productTypes: ProductTypeDef[] = [
     preview: 'none',
     kind: 'physical',
   },
+  // R9 (proposed, `services`): work done for a buyer, paid into escrow. Only listed while the
+  // flag is on; the category says what it is.
+  {
+    code: 'S1',
+    name: 'Done-for-you service',
+    description: 'Design, writing, editing, setup: you do the work and deliver it.',
+    group: 'Services',
+    defaultCategorySlug: 'design-services',
+    modes: ['SERVICE'],
+    rightsRequired: false,
+    files: null,
+    preview: 'none',
+    kind: 'service',
+  },
+  {
+    code: 'S2',
+    name: 'Coaching or consulting',
+    description: 'Sessions, reviews and audits, online or in person.',
+    group: 'Services',
+    defaultCategorySlug: 'coaching-services',
+    modes: ['SERVICE'],
+    rightsRequired: false,
+    files: null,
+    preview: 'none',
+    kind: 'service',
+  },
   // R7 (proposed, `studentMarketplace`): campus services (tutoring, typing, CV writing…), with
   // packages; booked through R9. Only listed for verified student sellers while the flag is on.
   {

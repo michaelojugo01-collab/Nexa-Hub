@@ -84,6 +84,21 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 `docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
+**R9 (services and escrow) built dark** behind `services` (`retainers`, which also needs
+`memberships`). Part A (listing editor with packages and questions, service page, checkout, brief,
+buyer tracker, seller inbox and Deliver, "In escrow" in Earnings): money path approved by the owner
+(2026-12-22). Part B (F8 disputes, late cancel, decline, no-brief cancel, retainers with a monthly
+order each, campus Book and safety tips, Library Services tab, F11 Services section, admin service
+orders with force release and refund): approved by the owner (2026-12-22), 7 days to escalate a
+declined problem (F8's rule). **Joined with R7 and merged to the default branch on the
+owner's word (2026-12-22)**, still dark behind its flags: one service listing and editor (R9's) for
+every service; campus services (type `E9`, campus categories, behind `studentMarketplace`) only for
+verified students, everything else open to all sellers behind `services`. Open: referral commission
+on services, reviews of service orders. Owed: a check on a real phone. App code in `features/services`, mock in
+`packages/mocks/src/services/`, `docs/decisions.md` 2026-12-21 and 2026-12-22, screenshots
+`docs/screenshots/r9/`. Service money sits in the
+ledger's `escrow_hold` and moves to the seller only on approval, the 72-hour timer, a decided problem
+(F8) or an audited force release.
 **R10 (For You feed, leaderboards, featured collections, admin Discovery) built dark** behind
 `forYouFeed`, `leaderboards`, `featuredCollections` (`docs/decisions.md` 2026-12-22, screenshots
 `docs/screenshots/r10/`, web build). R10's boards are "Top and trending" at
@@ -124,8 +139,8 @@ until the money and legal reviews are done. Owed: the app screenshots on Android
 **R7 (student marketplace: campuses, student verification by school email or ID, badge, campus
 services, campus pickup and hostel delivery, under-18 payout block, admin student checks,
 campuses and campus words) built dark** behind `studentMarketplace` (`docs/decisions.md`
-2026-12-22, screenshots `docs/screenshots/r7/`); services can be listed, not booked, until R9
-(`servicesTab`). **Merged to the default branch on the owner's word (2026-12-22)**, still dark;
+2026-12-22, screenshots `docs/screenshots/r7/`); campus services are listed in
+R9's editor (verified students only) and booked once `services` is on. **Merged to the default branch on the owner's word (2026-12-22)**, still dark;
 **the money review stands** (payout block, campus delivery, order and bundle refusals); owed: confirmed
 school email domains, the campus word list, the
 adult-details flow (lawyer, F13o), a re-check when someone turns 18. A verified date of birth wins
@@ -139,7 +154,7 @@ on real phones.
 **R8 referrals, ambassadors and leaderboard done** (`docs/decisions.md` 2026-12-22,
 `docs/screenshots/r8/`); **merged to the default branch on the owner's word (2026-12-22)**, still
 dark behind its flags; the money review stands (commission is on
-product, bundle, membership and physical sales, never tips or delivery). Extra mock
+product, bundle, membership and physical sales, never tips, delivery or, until the owner decides, services). Extra mock
 logins: Tolu `0802 222 0000` (ambassador, UNILAG), Halima `0808 888 0000` (ambassador, buyer).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with

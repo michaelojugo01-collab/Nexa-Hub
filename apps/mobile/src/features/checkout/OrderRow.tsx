@@ -4,13 +4,18 @@ import { Pressable, View } from 'react-native';
 
 import { Badge, PriceText, Text } from '@/components';
 import { STAGE } from '@/features/physical-checkout/stage';
+import { SERVICE_STAGE } from '@/features/services/stage';
 
 import { chipFor, orderLine, phaseOf, shortDate } from './order-ui';
 
 /** One order in the history: item, amount (from the server), date and a status chip. */
 export function OrderRow({ order, onPress }: { order: Order; onPress: () => void }) {
-  // R5: a physical order shows the server's stage (paid orders go on through several).
-  const chip = order.physical ? STAGE[order.physical.stage] : chipFor[phaseOf(order)];
+  // R5, R9: a physical or service order shows the server's stage (paid orders go on through several).
+  const chip = order.physical
+    ? STAGE[order.physical.stage]
+    : order.service
+      ? SERVICE_STAGE[order.service.stage]
+      : chipFor[phaseOf(order)];
   const line = orderLine(order);
   return (
     <Pressable

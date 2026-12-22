@@ -129,7 +129,7 @@ const PLAN: Partial<Record<AnalyticsSection, Plan>> = {
   tips: { breakdowns: [] },
   referrals: { breakdowns: [] },
   physical: { breakdowns: [] },
-  services: { breakdowns: [] },
+  services: { chart: 'service_income', breakdowns: [] },
 };
 
 type Row =

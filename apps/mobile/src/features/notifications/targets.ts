@@ -38,6 +38,7 @@ const TYPES: NotificationTarget['type'][] = [
   'submission',
   'social_accounts',
   'brand',
+  'service_sale',
   'student_verification',
 ];
 
@@ -132,6 +133,9 @@ export function hrefFor(target: unknown): Href {
     case 'brand':
       // R14: Nexa's answer on a brand account.
       return '/campaigns/brand' as Href;
+    case 'service_sale':
+      // R9: a new service order, the brief, changes, money released: the seller's order.
+      return id ? (`/seller/services/${id}` as Href) : ('/seller/services' as Href);
     case 'student_verification':
       // R7: a person decided on the student ID: the status, and what to do next.
       return '/account/student-verification' as Href;

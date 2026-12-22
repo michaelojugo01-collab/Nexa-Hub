@@ -31,7 +31,7 @@ export function MembershipAlerts({
   testID?: string;
 }) {
   const alerts = useSubscriptionAlerts();
-  const [paying, setPaying] = useState<string | null>(null);
+  const [paying, setPaying] = useState<SubscriptionAlert | null>(null);
   const all = alerts.data?.data ?? [];
   const list = storeSlug ? all.filter((a) => a.storeSlug === storeSlug) : all;
   if (!list.length) return null;
@@ -44,7 +44,7 @@ export function MembershipAlerts({
         <AlertCard
           key={a.subscriptionId}
           alert={a}
-          onPay={() => setPaying(a.subscriptionId)}
+          onPay={() => setPaying(a)}
           testID={`${testID}-${a.subscriptionId}`}
         />
       ))}
@@ -60,7 +60,8 @@ export function MembershipAlerts({
       {paying ? (
         <PayNowSheet
           visible={!!paying}
-          subscription={{ id: paying, methodType: null }}
+          subscription={{ id: paying.subscriptionId, methodType: null }}
+          retainer={paying.retainer}
           onClose={() => setPaying(null)}
           testID={`${testID}-pay`}
         />
@@ -104,12 +105,23 @@ function AlertCard({
       </View>
       <View className="flex-row gap-2">
         <Button
-          label={due ? copy.manage.actions.pay_now : copy.manage.actions.rejoin}
+          label={
+            due
+              ? copy.manage.actions.pay_now
+              : alert.retainer
+                ? copy.retainer.actions.rejoin
+                : copy.manage.actions.rejoin
+          }
           size="sm"
           onPress={
             due
               ? onPay
-              : () => router.push({ pathname: '/store/[slug]', params: { slug: alert.storeSlug } })
+              : () =>
+                  router.push(
+                    alert.retainer
+                      ? { pathname: '/memberships/[id]', params: { id: alert.subscriptionId } }
+                      : { pathname: '/store/[slug]', params: { slug: alert.storeSlug } },
+                  )
           }
           testID={`${testID}-action`}
         />

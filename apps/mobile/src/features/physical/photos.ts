@@ -113,12 +113,17 @@ export async function shrinkPhoto(photo: PickedPhoto) {
 }
 
 /** Shrinks and starts the upload. Resolves with the upload job id. */
-export async function uploadPhoto(productId: string, photo: PickedPhoto) {
+export async function uploadPhoto(
+  productId: string,
+  photo: PickedPhoto,
+  /** `photo` for physical items; `cover` for a service's gallery (R9). */
+  kind: 'photo' | 'cover' = 'photo',
+) {
   const small = await shrinkPhoto(photo);
   const fileName = photo.fileName.replace(/\.[a-z0-9]+$/i, '') + '.jpg';
   return uploader.start({
     productId,
-    kind: 'photo',
+    kind,
     fileUri: keepForUpload(small.uri, fileName),
     fileName,
     contentType: 'image/jpeg',

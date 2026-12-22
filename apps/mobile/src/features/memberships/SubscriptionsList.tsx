@@ -116,13 +116,15 @@ function SubscriptionRow({ sub }: { sub: Subscription }) {
     <Pressable
       onPress={() => router.push({ pathname: '/memberships/[id]', params: { id: sub.id } })}
       accessibilityRole="button"
-      accessibilityLabel={copy.library.open(sub.store.name)}
+      accessibilityLabel={
+        sub.service ? copy.retainer.open(sub.service.title) : copy.library.open(sub.store.name)
+      }
       testID={`subscription-row-${sub.id}`}
       className="min-h-12 flex-row items-center gap-3 px-5 py-3 active:bg-surface-muted">
       <Avatar uri={sub.store.avatarUrl} name={sub.store.name} size="md" />
       <View className="flex-1 gap-1">
         <Text className="font-display text-label text-text" numberOfLines={1}>
-          {sub.store.name}
+          {sub.service?.title ?? sub.store.name}
         </Text>
         <Text className="text-body-sm text-text-muted" numberOfLines={1}>
           {sub.tier.name}

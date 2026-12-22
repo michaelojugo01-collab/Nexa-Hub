@@ -21,7 +21,6 @@ import type { PublishedEvent } from '../notifications/server';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import {
-  BOOKING_SOON,
   CAMPUS_SAFETY_TIPS,
   CAMPUS_SERVICES_GROUP,
   STUDENT_PRIVACY_NOTE,
@@ -358,12 +357,6 @@ export class MockCampusServer {
 
   safetyTips() {
     return [...CAMPUS_SAFETY_TIPS];
-  }
-
-  /** "Booking opens soon" until R9 (`servicesTab`) is on. */
-  bookingOf(): ProductSummary['booking'] {
-    const available = this.flagSource('servicesTab');
-    return { available, message: available ? null : BOOKING_SOON };
   }
 
   /**

@@ -18,6 +18,7 @@ import {
   Screen,
   Text,
 } from '@/components';
+import { copy as serviceCopy } from '@/features/services/copy';
 import { MembershipWelcome } from '@/features/memberships/MembershipWelcome';
 import { startTiming } from '@/features/library/timing';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
@@ -178,6 +179,8 @@ export function OrderStatusScreen() {
         <CampaignFunded order={order} />
       ) : order.type === 'physical' ? (
         <PhysicalPlaced order={order} />
+      ) : order.type === 'service' ? (
+        <ServicePlaced order={order} />
       ) : (
         <Success order={order} />
       );
@@ -410,6 +413,55 @@ function PhysicalPlaced({ order }: { order: Order }) {
 }
 
 /**
+ * R9: a service is paid and the money is held. The purchase moment, the server's sentence, then
+ * the next step: the brief the seller is waiting for, or the order.
+ */
+function ServicePlaced({ order }: { order: Order }) {
+  const info = order.service;
+  const words = serviceCopy.placed;
+  const track = () => router.replace({ pathname: '/orders/[id]', params: { id: order.id } });
+  const needsBrief = !!info?.can.submitRequirements;
+  return (
+    <View className="flex-1 justify-between pb-4">
+      <View className="gap-3 px-6 pt-6" testID="service-success">
+        <Celebration
+          place="purchase-success"
+          headline={words.headline}
+          testID="service-success-moment"
+        />
+        {info ? (
+          <>
+            <Text className="text-center text-body-lg text-text" testID="service-success-line">
+              {needsBrief ? words.briefNext : info.statusLine}
+            </Text>
+            <Text className="text-center text-body-sm text-text-muted">{info.buyerProtection}</Text>
+          </>
+        ) : null}
+      </View>
+      <View className="gap-3 px-5">
+        {needsBrief ? (
+          <Button
+            label={words.brief}
+            fullWidth
+            onPress={() =>
+              router.replace({ pathname: '/orders/[id]/brief', params: { id: order.id } })
+            }
+            testID="service-success-brief"
+          />
+        ) : null}
+        <Button
+          label={needsBrief ? words.later : words.track}
+          variant={needsBrief ? 'secondary' : 'primary'}
+          fullWidth
+          onPress={track}
+          testID="service-success-track"
+        />
+      </View>
+    </View>
+  );
+}
+
+/**
  * R1: a tip went through. A warm thank-you (the purchase moment: check, confetti, one buzz)
  * with the creator's own note, as the server sent it.
  */
@@ -498,7 +550,7 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
         <View className="mx-5 flex-row gap-3 rounded-md bg-surface-muted p-3">
           <Ionicons name="library-outline" size={20} color={colors.text} />
           <Text className="flex-1 text-sm text-text" testID="order-pending-promise">
-            {order.type === 'physical'
+            {order.type === 'physical' || order.type === 'service'
               ? 'We’ll tell the seller as soon as it’s confirmed, and let you know.'
               : order.type === 'campaign'
                 ? 'Your campaign goes live as soon as it’s confirmed, and we’ll let you know.'

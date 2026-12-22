@@ -36,7 +36,8 @@ const typeSizes = Object.fromEntries(
 module.exports = {
   theme: {
     colors: { transparent: 'transparent', ...colors },
-    spacing: px(spacing),
+    // `px`: hairlines (`h-px`, `w-px`).
+    spacing: { ...px(spacing), px: '1px' },
     borderRadius: px(radius),
     fontSize: {
       ...Object.fromEntries(

@@ -33,13 +33,15 @@ describe('a campus service for buyers (R7)', () => {
     await act(async () =>
       appRouter.push('/product/temistudyhub/economics-tutoring-100-and-200-level?buy=1'),
     );
-    expect(await screen.findByTestId('product-view-service-booking', {}, T)).toHaveTextContent(
+    expect(await screen.findByTestId('service-view-booking', {}, T)).toHaveTextContent(
       /Booking opens soon/,
     );
-    expect(screen.getByTestId('product-view-service-package-2')).toHaveTextContent(/₦10,000/);
-    expect(screen.getByTestId('product-view-student')).toBeTruthy();
-    expect(screen.queryByTestId('product-view-buy')).toBeNull();
-    expect(screen.queryByTestId('buy-sheet')).toBeNull();
+    expect(screen.getByTestId('service-view-chosen-price')).toHaveTextContent('₦3,000');
+    await fireEvent.press(screen.getByText('Exam prep'));
+    expect(screen.getByTestId('service-view-chosen-price')).toHaveTextContent('₦10,000');
+    expect(screen.getByTestId('service-view-student')).toBeTruthy();
+    expect(screen.queryByTestId('service-view-order')).toBeNull();
+    expect(screen.queryByTestId('service-buy-summary')).toBeNull();
     expect(screen.queryByText(/whatsapp/i)).toBeNull();
 
     const follow = await screen.findByLabelText(/^Follow /, {}, T);

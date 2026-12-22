@@ -103,6 +103,12 @@ export const launchCopy = {
         why: 'Fans pay monthly for posts, files and updates only members see.',
         action: 'Create a tier',
       },
+      // R9: optional, only while `services` is on.
+      first_service: {
+        title: 'Offer your first service (optional)',
+        why: 'Get paid for your work: design, tutoring, hair, writing and more.',
+        action: 'Offer a service',
+      },
       // R7: optional, only while `studentMarketplace` is on, for sellers who said they're students.
       student_verify: {
         title: 'Verify your student status (optional)',

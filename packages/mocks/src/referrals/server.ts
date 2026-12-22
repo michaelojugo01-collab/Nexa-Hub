@@ -802,6 +802,9 @@ export class MockReferralServer {
     await this.ensureLoaded();
     const sale = await this.options.earnings.saleFacts(saleEntryId);
     if (!sale) return;
+    // R9: a service sale is in escrow and the buyer can still get it all back. No commission is
+    // posted for services until the owner decides the rule (services/server.ts, R8 HOOK).
+    if (sale.inEscrow) return;
     const r = Object.values(this.db.referrals).find((x) => x.referredId === sale.sellerId);
     if (!r || !this.counts(r)) return;
     if (sale.buyerId && sale.buyerId === r.referrerId) {

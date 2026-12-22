@@ -27,7 +27,7 @@ import {
   type ProductTypeDef,
   type ProductUpdate,
   type ProductVisibility,
-  type ServicePackage,
+  type ServiceDetails,
   type SitemapEntry,
   type StudentBadge,
   type UploadStart,
@@ -54,11 +54,25 @@ import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { platformFeeKobo } from '../orders/fees';
 import { FEE_LABEL } from '../earnings/server';
+import {
+  applyServicePatch,
+  freshService,
+  isCampus,
+  isCampusListing,
+  lowestPackage,
+  serviceCategories,
+  serviceCategory,
+  servicePatchProblem,
+  servicePublishProblem,
+  serviceView,
+  type ServiceRecord,
+} from '../services/listing';
 import { coverVariants } from '../fixtures/image-variants';
 import {
+  BOOKING_PAUSED,
+  BOOKING_SOON,
   CAMPUS_BLOCK_KEYWORDS,
   CAMPUS_FLAG_KEYWORDS,
-  CAMPUS_SERVICE_CATEGORIES,
   ORIGINAL_WORK_RULE,
 } from '../campus/data';
 import type { MockCampusServer } from '../campus/server';
@@ -99,6 +113,8 @@ const errWith = (
 ): MockResult<never> => ({ status, body: { code, message, details } });
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const notFound = () => err(404, 'NOT_FOUND', 'We couldn’t find that product.');
+const notAStudent = () =>
+  err(403, 'NOT_A_STUDENT', 'Verify your student status first to offer a campus service.');
 
 const COVER_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const COVER_MAX_BYTES = 10 * 1024 * 1024;
@@ -246,8 +262,8 @@ export class MockProductServer {
           (p) =>
             p.storeSlug === slug &&
             (isListed(p) ||
-              (p.contentMode === 'PHYSICAL' &&
-                this.physicalOn() &&
+              (((p.contentMode === 'PHYSICAL' && this.physicalOn()) ||
+                (p.contentMode === 'SERVICE' && this.visibleKind(p))) &&
                 p.state === 'live' &&
                 p.visibility === 'public')),
         ).length,
@@ -464,6 +480,15 @@ export class MockProductServer {
     return product.contentMode === 'PHYSICAL' && !!product.physical;
   }
 
+  /** R9: service listings and orders exist only while `services` is on. */
+  servicesOn() {
+    return this.flagSource('services');
+  }
+
+  private isService(product: ProductRecord) {
+    return product.contentMode === 'SERVICE' && !!product.service;
+  }
+
   /** R7: the campus mock (badges, campuses, verification), once attached. */
   campus: MockCampusServer | undefined;
   private onBlocked: (productId: string, matched: string[]) => void = () => {};
@@ -472,26 +497,15 @@ export class MockProductServer {
     this.campus = campus;
   }
 
-  /** R7: the campus fields of a summary (badge, campus, service packages and booking). */
-  private campusSummary(product: ProductRecord): Partial<
-    Pick<ProductSummary, 'campus' | 'kind' | 'service' | 'booking' | 'priceFrom'>
-  > & {
-    storeBadge?: StudentBadge | null;
-  } {
+  /** R7: the campus fields of a summary (badge and campus). */
+  private campusSummary(
+    product: ProductRecord,
+  ): Pick<ProductSummary, 'campus'> & { storeBadge?: StudentBadge | null } {
     if (!this.studentOn() || !this.campus) return {};
     const badge = this.campus.badgeOfStore(product.storeSlug);
     const campus = this.campus.campusOfStore(product.storeSlug);
-    const service = product.contentMode === 'SERVICE' && product.service;
     return {
       campus,
-      ...(service
-        ? {
-            kind: 'service' as const,
-            service: { format: product.service!.format, packages: product.service!.packages },
-            booking: this.campus.bookingOf(),
-            priceFrom: new Set(product.service!.packages.map((p) => p.price.amountKobo)).size > 1,
-          }
-        : {}),
       storeBadge: badge,
     };
   }
@@ -512,16 +526,41 @@ export class MockProductServer {
   }
 
   /**
-   * Physical products are hidden from buyers while the flag is off. R7: campus services and the
-   * student fixture stores' listings are hidden while `studentMarketplace` is off.
+   * R7 and R9 joined: a campus service (its own type, or a campus category) is for verified
+   * students and lives behind `studentMarketplace`; every other service lives behind `services`.
+   */
+  private isCampusService(product: ProductRecord) {
+    return this.isService(product) && isCampusListing(product.typeCode, product.categorySlug);
+  }
+
+  /** May this service be listed and shown now? */
+  private serviceKindOn(product: ProductRecord) {
+    return this.isCampusService(product) ? this.studentOn() : this.servicesOn();
+  }
+
+  /**
+   * Can a buyer order this service now (the server's answer for the page and the checkout)?
+   * Campus services show before `services` opens ("Booking opens soon"), and one whose seller's
+   * student check has lapsed stops taking orders until it is renewed.
+   */
+  bookingOf(product: ProductRecord): ServiceDetails['booking'] {
+    if (!this.servicesOn()) return { open: false, message: BOOKING_SOON };
+    if (
+      this.isCampusService(product) &&
+      !(this.studentOn() && this.campus?.verifiedStore(product.storeSlug))
+    ) {
+      return { open: false, message: BOOKING_PAUSED };
+    }
+    return { open: true, message: null };
+  }
+
+  /**
+   * Physical products and services are hidden from buyers while their flag is off, and the
+   * student fixture stores' listings while `studentMarketplace` is off.
    */
   private visibleKind(product: ProductRecord) {
-    if (
-      !this.studentOn() &&
-      (product.contentMode === 'SERVICE' || product.storeSlug in CAMPUS_FIXTURE_STORES)
-    ) {
-      return false;
-    }
+    if (!this.studentOn() && product.storeSlug in CAMPUS_FIXTURE_STORES) return false;
+    if (product.contentMode === 'SERVICE') return this.serviceKindOn(product);
     return product.contentMode !== 'PHYSICAL' || this.physicalOn();
   }
 
@@ -677,6 +716,42 @@ export class MockProductServer {
       ...this.physicalSummary(product, pricing.priceKobo),
       ...campusFields,
       ...(this.summaryRatingHook ? this.summaryRatingHook(product) : {}),
+      ...this.serviceSummary(product, pricing.priceKobo),
+    };
+  }
+
+  /** R9-D12: monthly packages exist for buyers only while retainers are on. */
+  retainersOn() {
+    return this.servicesOn() && this.flagSource('memberships') && this.flagSource('retainers');
+  }
+
+  private offered(service: ServiceRecord): ServiceRecord {
+    return this.retainersOn()
+      ? service
+      : { ...service, packages: service.packages.filter((p) => !p.retainer) };
+  }
+
+  /** The live service that offers this monthly package (POST /v1/tiers/{id}/subscribe). */
+  retainerOf(packageId: string) {
+    if (!this.retainersOn()) return null;
+    for (const product of Object.values(this.db.products)) {
+      const pkg = this.isService(product)
+        ? product.service!.packages.find((p) => p.id === packageId && p.retainer)
+        : undefined;
+      if (pkg && this.bookingOf(product).open) return { product, pkg };
+    }
+    return null;
+  }
+
+  /** R9: kind and the lowest package price ("From ₦X" when packages differ). */
+  private serviceSummary(product: ProductRecord, priceKobo: number) {
+    if (!this.isService(product)) return {};
+    const span = lowestPackage(this.offered(product.service!));
+    return {
+      kind: 'service' as const,
+      price: { amountKobo: span?.lowestKobo ?? priceKobo, currency: 'NGN' as const },
+      priceFrom: span?.priceFrom ?? false,
+      booking: this.bookingOf(product),
     };
   }
 
@@ -710,6 +785,21 @@ export class MockProductServer {
               product.physical!,
               this.photoSources(product),
               this.reservedOf,
+            ),
+          }
+        : {}),
+      ...(this.isService(product)
+        ? {
+            kind: 'service' as const,
+            service: serviceView(
+              product.service!,
+              this.isCampusService(product),
+              true,
+              product.service!.galleryAssetIds.map((id) => ({
+                assetId: id,
+                url: product.assets.find((a) => a.id === id)?.storageUri ?? null,
+              })),
+              this.bookingOf(product),
             ),
           }
         : {}),
@@ -752,7 +842,7 @@ export class MockProductServer {
     };
   }
 
-  /** R7: campusId, the original-work rule and service packages (flag on only). */
+  /** R7: campusId and the original-work rule (flag on only). */
   private ownCampusView(product: ProductRecord) {
     if (!this.studentOn()) return {};
     const campus = this.campus?.campusOfStore(product.storeSlug) ?? null;
@@ -764,15 +854,6 @@ export class MockProductServer {
               required: true,
               acceptedAt: product.originalWorkAcceptedAt ?? null,
               rule: ORIGINAL_WORK_RULE,
-            },
-          }
-        : {}),
-      ...(product.contentMode === 'SERVICE'
-        ? {
-            kind: 'service' as const,
-            service: {
-              format: product.service?.format ?? 'either',
-              packages: product.service?.packages ?? [],
             },
           }
         : {}),
@@ -806,9 +887,12 @@ export class MockProductServer {
 
   listTypes() {
     const physicalOn = this.physicalOn();
+    const servicesOn = this.servicesOn();
     return ok({
       data: productTypes.filter(
-        (t) => (t.kind !== 'physical' || physicalOn) && (t.kind !== 'service' || this.studentOn()),
+        (t) =>
+          (t.kind !== 'physical' || physicalOn) &&
+          (t.kind !== 'service' || (isCampusListing(t.code, null) ? this.studentOn() : servicesOn)),
       ),
       nextCursor: null,
       // D6: the app shows these, never decides them.
@@ -824,6 +908,16 @@ export class MockProductServer {
   async hasPwywIn(storeSlug: string) {
     return (await this.allRecords()).some(
       (p) => p.storeSlug === storeSlug && p.pricingMode === 'pwyw',
+    );
+  }
+
+  /** R9 checklist: whether a store has a live (or in review) service. */
+  async hasServiceIn(storeSlug: string) {
+    return (await this.allRecords()).some(
+      (p) =>
+        p.storeSlug === storeSlug &&
+        this.isService(p) &&
+        (p.state === 'live' || p.state === 'pending_review'),
     );
   }
 
@@ -901,20 +995,33 @@ export class MockProductServer {
     );
   }
 
-  private categoryError(slug: string | undefined | null, physical = false, service = false) {
+  private categoryError(
+    slug: string | undefined | null,
+    physical = false,
+    service = false,
+    typeCode = '',
+  ) {
     if (slug === undefined || slug === null) return null;
     const prohibited = this.prohibitedError(slug, 400);
     if (prohibited) return prohibited;
-    // R7: services use a campus service sub-category, and only services use them.
-    const serviceSlug = CAMPUS_SERVICE_CATEGORIES.some((c) => c.slug === slug);
-    if (service || serviceSlug) {
-      return service === serviceSlug
+    if (service) {
+      // Services use their own list (GET /v1/service-categories): campus services (R7) the
+      // campus group, every other service (R9) the general one.
+      const wanted = isCampusListing(typeCode, null) ? 'campus' : 'general';
+      return serviceCategory(slug)?.group === wanted
         ? null
         : err(
             400,
             'CATEGORY_NOT_ALLOWED',
-            service ? 'Choose a campus service category.' : 'That category is for campus services.',
+            wanted === 'campus'
+              ? 'Choose a campus service category.'
+              : isCampus(slug)
+                ? 'That category is for campus services.'
+                : 'Choose a service category from the list.',
           );
+    }
+    if (isCampus(slug)) {
+      return err(400, 'CATEGORY_NOT_ALLOWED', 'That category is for campus services.');
     }
     if (physical) {
       // R4-6: the physical allowlist (no food, drugs or adult products).
@@ -983,15 +1090,11 @@ export class MockProductServer {
     return errWith(409, 'LISTING_BLOCKED_ACADEMIC', ACADEMIC_BLOCK_MESSAGE, { matched: hits });
   }
 
-  /** R7: a service needs 1–3 packages; a student seller needs the original-work tick. */
+  /** R7: a campus service needs a verified student; a student seller the original-work tick. */
   private campusBlocker(product: ProductRecord) {
-    if (product.contentMode === 'SERVICE') {
-      if (!this.studentOn()) {
-        return err(403, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'Campus services aren’t available yet.');
-      }
-      if (!product.service || product.service.packages.length < 1) {
-        return err(409, 'VALIDATION_ERROR', 'Add at least one package.');
-      }
+    if (this.isCampusService(product)) {
+      if (!this.studentOn()) return this.serviceKindError(product);
+      if (!this.campus?.verifiedStore(product.storeSlug)) return notAStudent();
     }
     if (this.originalWorkRequired(product) && !product.originalWorkAcceptedAt) {
       return err(409, 'ORIGINAL_WORK_REQUIRED', 'Tick the original-work box to publish.');
@@ -1009,13 +1112,11 @@ export class MockProductServer {
     if (prohibited) return prohibited;
     const campusBlock = this.campusBlocker(product);
     if (campusBlock) return campusBlock;
-    if (product.contentMode === 'SERVICE') {
-      return product.coverUrl ? null : err(409, 'COVER_REQUIRED', 'Add a cover image.');
-    }
     if (!product.price || product.price.amountKobo < PRODUCT_MIN_PRICE_KOBO) {
       return err(409, 'PRICE_TOO_LOW', 'The minimum price is ₦100.');
     }
     if (this.isPhysical(product)) return this.physicalBlocker(product);
+    if (product.contentMode === 'SERVICE') return this.serviceBlocker(product);
     if (product.contentMode === 'LINK') {
       if (!product.linkUrl || !isValidProductLink(product.linkUrl)) {
         return err(409, 'LINK_INVALID', 'Add the link buyers get after paying.');
@@ -1040,6 +1141,19 @@ export class MockProductServer {
       return err(409, 'RIGHTS_DECLARATION_REQUIRED', 'Confirm you own the rights to this content.');
     }
     return null;
+  }
+
+  private serviceKindError(product: ProductRecord) {
+    return this.isCampusService(product)
+      ? err(403, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'Campus services aren’t available yet.')
+      : err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
+  }
+
+  /** R9: a service needs the flag, a service category, a package and a gallery image. */
+  private serviceBlocker(product: ProductRecord) {
+    if (!product.service || !this.serviceKindOn(product)) return this.serviceKindError(product);
+    const problem = servicePublishProblem(product.service, product.categorySlug);
+    return problem ? err(409, problem.code, problem.message) : null;
   }
 
   /** R4: a physical listing needs a ready photo, a category on the list and a delivery option. */
@@ -1100,15 +1214,15 @@ export class MockProductServer {
       return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
     }
     const service = type.kind === 'service';
-    if (service && !this.studentOn()) {
+    const campusType = isCampusListing(type.code, null);
+    if (service && !campusType && !this.servicesOn()) {
+      return err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
+    }
+    if (campusType && !this.studentOn()) {
       return err(403, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'Campus services aren’t available yet.');
     }
-    if (service && !this.campus?.isVerified(ctx.user.id)) {
-      return err(
-        403,
-        'NOT_A_STUDENT',
-        'Verify your student status first to offer a campus service.',
-      );
+    if (campusType && !this.campus?.isVerified(ctx.user.id)) {
+      return notAStudent();
     }
     const mode = body.contentMode ?? type.modes[0]!;
     if (!type.modes.includes(mode)) {
@@ -1131,7 +1245,8 @@ export class MockProductServer {
       title,
       description: '',
       // R4: a physical item's category is chosen (or suggested from a photo), never assumed.
-      categorySlug: physical ? null : type.defaultCategorySlug,
+      // R9: a service's category is chosen from the service list.
+      categorySlug: physical || service ? null : type.defaultCategorySlug,
       tags: [],
       price: null,
       compareAtPrice: null,
@@ -1153,7 +1268,7 @@ export class MockProductServer {
       ...(physical
         ? { physical: freshPhysical(await this.deliveryDefaultsOf(ctx.store.slug)) }
         : {}),
-      ...(service ? { service: { format: 'either' as const, packages: [] } } : {}),
+      ...(service ? { service: freshService() } : {}),
     };
     this.db.products[id] = product;
     await this.persist();
@@ -1196,13 +1311,33 @@ export class MockProductServer {
     const categoryError = this.categoryError(
       body.categorySlug,
       this.isPhysical(product),
-      product.contentMode === 'SERVICE',
+      this.isService(product),
+      product.typeCode,
     );
     if (categoryError) return categoryError;
+    if (body.service !== undefined) {
+      if (!this.isService(product)) {
+        return err(400, 'VALIDATION_ERROR', 'Only services have packages.');
+      }
+      if (!this.serviceKindOn(product)) return this.serviceKindError(product);
+      const problem = servicePatchProblem(body.service, {
+        retainersOn: this.retainersOn(),
+        galleryReady: (assetId) => {
+          const a = product.assets.find((x) => x.id === assetId && x.kind === 'cover');
+          return !!a && this.assetStatus(a) === 'ready';
+        },
+      });
+      if (problem) return err(400, problem.code, problem.message);
+      if (
+        product.state !== 'draft' &&
+        ((body.service.packages !== undefined && body.service.packages.length === 0) ||
+          (body.service.galleryAssetIds !== undefined && body.service.galleryAssetIds.length === 0))
+      ) {
+        return err(400, 'VALIDATION_ERROR', 'A live service needs a package and an image.');
+      }
+    }
     const physicalError = await this.physicalPatchError(product, body, ctx.user.id);
     if (physicalError) return physicalError;
-    const serviceError = this.servicePatchError(product, body);
-    if (serviceError) return serviceError;
     if (
       body.tags !== undefined &&
       (body.tags.length > PRODUCT_TAGS_MAX || body.tags.some((t) => !t.trim() || t.length > 30))
@@ -1282,7 +1417,7 @@ export class MockProductServer {
       before = this.stockBefore(product);
       await this.applyPhysicalPatch(product, product.physical, body.physical);
     }
-    if (body.service !== undefined) this.applyServicePatch(product, body.service);
+    if (body.service && product.service) this.applyService(product, body.service);
     if (body.originalWorkAccepted !== undefined) {
       product.originalWorkAcceptedAt = body.originalWorkAccepted
         ? (product.originalWorkAcceptedAt ?? this.iso())
@@ -1305,71 +1440,25 @@ export class MockProductServer {
     return ok(this.ownView(product));
   }
 
-  /** R7: checks a service PATCH (1–3 packages, ₦100 or more each, 1–6 includes). */
-  private servicePatchError(product: ProductRecord, body: ProductUpdate) {
-    const patch = body.service;
-    if (patch === undefined) return null;
-    if (product.contentMode !== 'SERVICE') {
-      return err(400, 'VALIDATION_ERROR', 'Only campus services have packages.');
+  /**
+   * R9: applies a checked `service` PATCH. The product's price follows the lowest package (cards,
+   * search and the price filter), the cover the first gallery image; removed images are dropped.
+   */
+  private applyService(product: ProductRecord, body: NonNullable<ProductUpdate['service']>) {
+    const s = product.service!;
+    const before = new Set(s.galleryAssetIds);
+    applyServicePatch(s, body, (prefix) => this.id(prefix));
+    const span = lowestPackage(s);
+    product.price = span ? { amountKobo: span.lowestKobo, currency: 'NGN' } : null;
+    if (body.galleryAssetIds !== undefined) {
+      const kept = new Set(s.galleryAssetIds);
+      product.assets = product.assets.filter(
+        (a) => a.kind !== 'cover' || kept.has(a.id) || !before.has(a.id),
+      );
+      const first = product.assets.find((a) => a.id === s.galleryAssetIds[0]);
+      product.coverAssetId = first?.id ?? null;
+      product.coverUrl = first?.storageUri ?? null;
     }
-    if (patch.format !== undefined && !['in_person', 'online', 'either'].includes(patch.format)) {
-      return err(400, 'VALIDATION_ERROR', 'Say whether it’s in person, online or either.');
-    }
-    if (patch.packages !== undefined) {
-      if (
-        !Array.isArray(patch.packages) ||
-        patch.packages.length < 1 ||
-        patch.packages.length > 3
-      ) {
-        return err(400, 'VALIDATION_ERROR', 'Add 1 to 3 packages.');
-      }
-      for (const p of patch.packages) {
-        const name = (p?.name ?? '').trim();
-        if (name.length < 2 || name.length > 40) {
-          return err(400, 'VALIDATION_ERROR', 'Package names are 2 to 40 characters.');
-        }
-        if (
-          !p.price ||
-          !Number.isSafeInteger(p.price.amountKobo) ||
-          p.price.currency !== 'NGN' ||
-          p.price.amountKobo < PRODUCT_MIN_PRICE_KOBO
-        ) {
-          return err(400, 'PRICE_TOO_LOW', 'Each package costs at least ₦100.');
-        }
-        if (
-          !Array.isArray(p.includes) ||
-          p.includes.length < 1 ||
-          p.includes.length > 6 ||
-          p.includes.some((i) => typeof i !== 'string' || i.trim().length < 2 || i.length > 80)
-        ) {
-          return err(400, 'VALIDATION_ERROR', 'List 1 to 6 things each package includes.');
-        }
-        if (!Number.isInteger(p.deliveryDays) || p.deliveryDays < 0 || p.deliveryDays > 60) {
-          return err(400, 'VALIDATION_ERROR', 'Delivery time is 0 to 60 days.');
-        }
-      }
-    }
-    return null;
-  }
-
-  private applyServicePatch(product: ProductRecord, patch: NonNullable<ProductUpdate['service']>) {
-    const current = product.service ?? { format: 'either' as const, packages: [] };
-    const packages: ServicePackage[] = patch.packages
-      ? patch.packages.map((p) => ({
-          id: p.id && current.packages.some((q) => q.id === p.id) ? p.id : this.id('pkg'),
-          name: p.name.trim(),
-          price: { amountKobo: p.price.amountKobo, currency: 'NGN' },
-          includes: p.includes.map((i) => i.trim()),
-          deliveryDays: p.deliveryDays,
-        }))
-      : current.packages;
-    product.service = { format: patch.format ?? current.format, packages };
-    // The listing's price is the server's lowest package price ("From ₦X" on cards).
-    const lowest = packages.reduce<number | null>(
-      (min, p) => (min === null || p.price.amountKobo < min ? p.price.amountKobo : min),
-      null,
-    );
-    product.price = lowest === null ? null : { amountKobo: lowest, currency: 'NGN' };
   }
 
   /** R4: checks the physical fields of a PATCH (photos and variants have their own calls). */
@@ -2030,10 +2119,23 @@ export class MockProductServer {
       description: product.description || null,
       images: physicalView
         ? this.readyPhotoUrls(product)
-        : product.coverUrl
-          ? [product.coverUrl]
-          : [],
+        : this.isService(product)
+          ? this.galleryUrls(product)
+          : product.coverUrl
+            ? [product.coverUrl]
+            : [],
       ...(physicalView ? { physical: physicalView } : {}),
+      ...(this.isService(product)
+        ? {
+            service: serviceView(
+              this.offered(product.service!),
+              this.isCampusService(product),
+              false,
+              [],
+              this.bookingOf(product),
+            ),
+          }
+        : {}),
       storeInfo: this.options.stores.storeSummary(store),
       publishedAt: product.publishedAt ?? product.createdAt,
       redirectTo: storeSlug !== store.slug ? store.slug : null,
@@ -2054,6 +2156,33 @@ export class MockProductServer {
       ...(this.ratingHook ? this.ratingHook(product) : {}),
     };
     return ok(body);
+  }
+
+  /** R9: the service's ready gallery images, in order. */
+  private galleryUrls(product: ProductRecord) {
+    return (product.service?.galleryAssetIds ?? []).flatMap((id) => {
+      const a = product.assets.find((x) => x.id === id);
+      return a && this.assetStatus(a) === 'ready' ? [a.storageUri] : [];
+    });
+  }
+
+  /** R9: the services mock reads a listing (checkout, order snapshots). */
+  serviceRecordOf(productId: string) {
+    const product = this.db.products[productId];
+    return product?.service && product.contentMode === 'SERVICE' ? product : null;
+  }
+
+  /** GET /v1/service-categories */
+  listServiceCategories(typeCode?: string) {
+    const groupsOn = { general: this.servicesOn(), campus: this.studentOn() };
+    if (!groupsOn.general && !groupsOn.campus) {
+      return err(503, 'SERVICES_DISABLED', 'Services aren’t available right now.');
+    }
+    const wanted = typeCode ? (isCampusListing(typeCode, null) ? 'campus' : 'general') : null;
+    return ok({
+      data: serviceCategories.filter((c) => groupsOn[c.group] && (!wanted || c.group === wanted)),
+      nextCursor: null,
+    });
   }
 
   /** GET /v1/sitemap: public stores, then listed products. Never unlisted, drafts or unpublished. */

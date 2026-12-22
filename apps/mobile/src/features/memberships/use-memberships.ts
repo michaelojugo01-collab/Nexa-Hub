@@ -75,6 +75,18 @@ export function useSubscriptionInvoices(id: string) {
   });
 }
 
+/** GET /v1/me/subscriptions/{id}/cycles (R9 retainers): the paid months, newest first. */
+export function useRetainerCycles(id: string) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.retainerCycles(id),
+    queryFn: ({ pageParam }) => api.listRetainerCycles(id, pageParam ? { cursor: pageParam } : {}),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+    enabled: !!id,
+    staleTime: 0,
+  });
+}
+
 /** GET /v1/me/subscriptions/{id}/change-tier-preview: the server's charge and dates. */
 export function useTierChangePreview(id: string, tierId: string | null) {
   return useQuery({

@@ -131,11 +131,21 @@ const sumArr = (a: number[], from = 0, to = 24) => {
 };
 
 /** R3: one member's access spans and monthly price (no names). */
+/** R9: one paid service order (no names, no amounts: money comes from the F7 entries). */
+export type ServiceFact = {
+  orderId: string;
+  paidAt: number;
+  releasedAt: number | null;
+  firstDeliveryAt: number | null;
+  onTime: boolean;
+};
+
 export type MemberFact = { priceKobo: number; spans: [number, number | null][] };
 
 export class SellerFacts {
   /** R3 memberships (set by the analytics server when the memberships mock is wired). */
   members: MemberFact[] = [];
+  services: ServiceFact[] = [];
   /** R6: physical-commerce facts (only for stores with physical products). */
   physical: PhysicalFacts | null = null;
   readonly sales: SaleFact[];

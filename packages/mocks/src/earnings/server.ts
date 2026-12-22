@@ -58,6 +58,8 @@ const PAYOUT_ADULT_ACCOUNT_MESSAGE =
 const PHYSICAL_HELD_PLACEHOLDER_MS = 3650 * 86_400_000;
 const R8_HELD_LABEL = 'Releases when the buyer confirms they got their order.';
 const PHYSICAL_HELD_LABEL = 'Releases when the buyer confirms they got it.';
+/** R9: a service sale's words while in escrow (the services mock sets the dated version). */
+const SERVICE_ESCROW_LABEL = 'In escrow. Releases when the buyer approves the work.';
 /** Decision #6 (default): ₦1,000 minimum payout; less carries over to the next week. */
 export const MINIMUM_PAYOUT_KOBO = 100_000;
 /** Decision #12 (default): Tier 0 sellers can receive up to ₦50,000 in total. */
@@ -168,6 +170,11 @@ export type Entry = {
   heldUntilConfirmed?: boolean;
   /** R5: the server's words while held ("Releases when the buyer confirms…"). */
   releaseLabel?: string | null;
+  /**
+   * R9 service sales: held in the ledger's escrow account (`escrow_hold`) until the buyer
+   * approves or the 72-hour timer ends (`releaseService`); status `in_escrow`, no date.
+   */
+  inEscrow?: boolean;
   /** F12 Part C: a manual adjustment (two-person approved) and its other ledger account. */
   adjustmentId?: string;
   /** R12: `airdropId:sellerId`, so approving or retrying never pays twice. */
@@ -909,6 +916,7 @@ export class MockEarningsServer {
     if (!(await this.mayBePaid(user))) {
       return { error: err(403, 'NOT_SELLER', 'Start selling to see your earnings.') };
     }
+    for (const tick of this.tickers) await tick();
     await this.advancePayouts(user.id);
     return { user };
   }
@@ -919,6 +927,7 @@ export class MockEarningsServer {
     const payout = e.payoutId ? this.db.payouts[e.payoutId] : undefined;
     if (payout?.status === 'paid') return 'paid';
     if (e.onHold) return 'on_hold';
+    if (e.inEscrow) return 'in_escrow';
     return e.availableAt <= this.now() ? 'available' : 'pending';
   }
 
@@ -941,7 +950,7 @@ export class MockEarningsServer {
     const r8Allowed = this.r8PayAllowed(sellerId);
     return (
       this.entriesOf(sellerId)
-        .filter((e) => !e.payoutId && !e.onHold && e.availableAt <= this.now())
+        .filter((e) => !e.payoutId && !e.onHold && !e.inEscrow && e.availableAt <= this.now())
         // R8: referral and ambassador money waits for verified adult identity (never other money).
         // R14 campaign pay follows the same rule (D1).
         .filter((e) => !needsIdentity(e) || r8Allowed)
@@ -1208,10 +1217,11 @@ export class MockEarningsServer {
       tip: e.tip ? { orderId: e.tip.orderId, visibility: e.tip.visibility } : null,
       buyerFirstName: e.buyerFirstName,
       createdAt: this.iso(e.createdAt),
-      availableAt: e.heldUntilConfirmed ? null : this.iso(e.availableAt),
+      availableAt: e.heldUntilConfirmed || e.inEscrow ? null : this.iso(e.availableAt),
       payoutId: e.payoutId,
       note: e.note,
       ...(e.heldUntilConfirmed ? { releaseLabel: e.releaseLabel ?? PHYSICAL_HELD_LABEL } : {}),
+      ...(e.inEscrow ? { releaseLabel: e.releaseLabel ?? SERVICE_ESCROW_LABEL } : {}),
     };
   }
 
@@ -1261,8 +1271,10 @@ export class MockEarningsServer {
     const entries = this.entriesOf(user.id);
     const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid');
     const held = unpaid.filter((e) => e.onHold);
-    const pending = unpaid.filter((e) => !e.onHold && e.availableAt > this.now());
-    const available = unpaid.filter((e) => !e.onHold && e.availableAt <= this.now());
+    // R9: service sales in escrow are their own total (never pending or available).
+    const escrow = unpaid.filter((e) => !e.onHold && e.inEscrow);
+    const pending = unpaid.filter((e) => !e.onHold && !e.inEscrow && e.availableAt > this.now());
+    const available = unpaid.filter((e) => !e.onHold && !e.inEscrow && e.availableAt <= this.now());
     const paidToDate = this.payoutsOf(user.id)
       .filter((p) => p.status === 'paid')
       .reduce((total, p) => total + p.amountKobo, 0);
@@ -1313,6 +1325,7 @@ export class MockEarningsServer {
       firstSale: first ? { transactionId: first.id, at: this.iso(first.createdAt) } : null,
       feeLabel: FEE_LABEL,
       onHold: held.length ? money(this.sum(held)) : null,
+      inEscrow: escrow.length ? money(this.sum(escrow)) : null,
       ...(plan.reason === 'adult_details_required'
         ? { payoutGuard: { ...PAYOUT_GUARD, steps: [...PAYOUT_GUARD.steps] } }
         : {}),
@@ -1622,7 +1635,7 @@ export class MockEarningsServer {
   async payoutFigures(sellerId: string) {
     await this.ensureLoaded();
     const entries = this.entriesOf(sellerId);
-    const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid' && !e.onHold);
+    const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid' && !e.onHold && !e.inEscrow);
     const plan = this.plan(sellerId);
     return {
       pendingKobo: this.sum(unpaid.filter((e) => e.availableAt > this.now())),
@@ -1668,7 +1681,9 @@ export class MockEarningsServer {
         buyerId: e.buyerId ?? null,
         grossKobo: e.grossKobo,
         completedAt:
-          e.onHold || e.heldUntilConfirmed || e.availableAt > this.now() ? null : e.availableAt,
+          e.onHold || e.heldUntilConfirmed || e.inEscrow || e.availableAt > this.now()
+            ? null
+            : e.availableAt,
         undoneAt: (e.order && undone.get(e.order.id)) ?? null,
       }));
   }
@@ -1718,7 +1733,7 @@ export class MockEarningsServer {
   async recordSale(order: {
     id: string;
     /** R1: a tip becomes a `tip` entry (fee on the amount paid); bundles are sales. */
-    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical' | 'campaign';
+    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical' | 'campaign' | 'service';
     tip?: { visibility: 'public' | 'private' };
     userId: string;
     productId: string;
@@ -1749,6 +1764,8 @@ export class MockEarningsServer {
     const isMembership = order.type === 'subscription';
     // R5: a physical sale is held until the buyer confirms (Buyer Protection).
     const isPhysical = order.type === 'physical';
+    // R9: a service sale goes into escrow until the buyer approves (or the 72-hour timer).
+    const isService = order.type === 'service';
     this.db.entries[id] = {
       id,
       sellerId,
@@ -1758,8 +1775,10 @@ export class MockEarningsServer {
       feeKobo: order.feeKobo,
       netKobo: order.sellerNetKobo,
       createdAt: at,
-      availableAt: isPhysical ? at + PHYSICAL_HELD_PLACEHOLDER_MS : at + DIGITAL_HOLD_DAYS * DAY,
+      availableAt:
+        isPhysical || isService ? at + PHYSICAL_HELD_PLACEHOLDER_MS : at + DIGITAL_HOLD_DAYS * DAY,
       ...(isPhysical ? { heldUntilConfirmed: true, releaseLabel: PHYSICAL_HELD_LABEL } : {}),
+      ...(isService ? { inEscrow: true, releaseLabel: SERVICE_ESCROW_LABEL } : {}),
       payoutId: null,
       order: {
         id: order.id,
@@ -1776,6 +1795,7 @@ export class MockEarningsServer {
       await this.emit({ type: 'other_sale', sellerId, entryId: id });
       return;
     }
+    if (isService) return; // the services mock tells the seller (service_order_new); no R8 commission
     if (isTip) {
       await this.emit({
         type: 'tip',
@@ -1836,6 +1856,63 @@ export class MockEarningsServer {
       await this.emit({ type: 'sale_released', sellerId: s.sellerId, orderId });
     }
     return this.recordRefund(orderId, 'refund');
+  }
+
+  // ── R9 hooks (the services mock) ─────────────────────────────────────────
+
+  /** The words on a service sale in escrow (e.g. with the auto-release date). */
+  async setEscrowLabel(orderId: string, label: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s?.inEscrow) return;
+    s.releaseLabel = label;
+    await this.persist();
+  }
+
+  /**
+   * Approved (buyer) or the 72-hour timer ended: the service sale leaves escrow and is
+   * available now (spec: services release after confirmation). Once only; false if it wasn't
+   * in escrow (already released or refunded).
+   */
+  async releaseService(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s?.inEscrow) return false;
+    s.inEscrow = false;
+    s.releaseLabel = null;
+    s.availableAt = this.now();
+    await this.persist();
+    return true;
+  }
+
+  /**
+   * Refunded while in escrow (declined, late, no brief, dispute): the sale and its refund both
+   * settle now, so they net to zero in "available". Never after release (that is a reversal).
+   */
+  async refundService(orderId: string, type: 'refund' | 'reversal' = 'refund') {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s) return null;
+    const held = !!s.inEscrow;
+    if (held) {
+      s.inEscrow = false;
+      s.releaseLabel = null;
+      s.availableAt = this.now();
+    }
+    const refund = await this.recordRefund(orderId, type);
+    if (held && refund) {
+      // The same instant, so the sale never counts as completed (R12 levels are permanent).
+      s.availableAt = refund.availableAt;
+      await this.persist();
+    }
+    return refund;
+  }
+
+  /** R9 tests and the admin view: is this order's sale still in escrow? */
+  async escrowOf(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    return s ? { inEscrow: !!s.inEscrow, netKobo: s.netKobo, status: this.statusOf(s) } : null;
   }
 
   // ── F9 hook (the notifications mock) ──────────────────────────────────────
@@ -1943,6 +2020,7 @@ export class MockEarningsServer {
     return {
       entryId: s.id,
       sellerId: s.sellerId,
+      inEscrow: !!s.inEscrow,
       type: s.type,
       heldUntilConfirmed: !!s.heldUntilConfirmed,
       grossKobo: s.grossKobo,
@@ -2099,7 +2177,7 @@ export class MockEarningsServer {
 
   private bucketOf(e: Entry): Bucket {
     if (e.payoutId && this.db.payouts[e.payoutId]) return 'in_payout';
-    if (e.onHold) return 'held';
+    if (e.onHold || e.inEscrow) return 'held';
     return e.availableAt <= this.now() ? 'available' : 'pending';
   }
 
@@ -2767,9 +2845,21 @@ export class MockEarningsServer {
   // ── Dev settings tools (not API endpoints) ────────────────────────────────
 
   async advanceDays(days: number) {
+    await this.advanceTime(days * DAY);
+  }
+
+  /** Dev: move the clock by any amount (R9 "the buyer stays silent"). */
+  async advanceTime(ms: number) {
     await this.ensureLoaded();
-    this.db.offsetMs += days * DAY;
+    this.db.offsetMs += ms;
     await this.persist();
+  }
+
+  private tickers: (() => Promise<void>)[] = [];
+
+  /** R9: timers kept by other mocks (escrow auto-release) run before a seller reads earnings. */
+  addTicker(ticker: () => Promise<void>) {
+    this.tickers.push(ticker);
   }
 
   async setPayoutsDisabled(disabled: boolean) {

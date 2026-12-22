@@ -235,13 +235,22 @@ export type CatalogueEntry = {
     | 'campaigns'
     | 'imports'
     | 'physicalProducts'
-    | 'physicalOrders';
+    | 'physicalOrders'
+    | 'services';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
   ({
     category,
     channels: ['push', 'in_app', 'email'],
+    locked: ['in_app'],
+    module,
+    flag,
+  }) satisfies CatalogueEntry;
+const quiet = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
+  ({
+    category,
+    channels: ['push', 'in_app'],
     locked: ['in_app'],
     module,
     flag,
@@ -422,6 +431,15 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   },
   physical_order_update: money('orders', 'R5', 'physicalOrders'),
   return_requested: money('disputes', 'R5', 'physicalOrders'),
+  // R9 (proposed): service orders. Push and in-app (email for the ones that need an answer).
+  service_order_new: money('sales', 'R9', 'services'),
+  service_requirements_submitted: quiet('sales', 'R9', 'services'),
+  service_requirements_reminder: money('orders', 'R9', 'services'),
+  service_delivered: money('orders', 'R9', 'services'),
+  service_revision_requested: quiet('sales', 'R9', 'services'),
+  service_auto_approve_soon: money('orders', 'R9', 'services'),
+  service_released: quiet('sales', 'R9', 'services'),
+  service_cancelled: money('orders', 'R9', 'services'),
   // Referrals and ambassadors (R8, proposed): in-app and push, never SMS.
   referral_signed_up: {
     category: 'updates',
@@ -550,6 +568,42 @@ export const TIP_THANK_YOU_MAX = 200;
 /** A bundle holds 2 to 20 of the seller's own live products. */
 export const BUNDLE_MIN_ITEMS = 2;
 export const BUNDLE_MAX_ITEMS = 20;
+
+// ── R9: services and escrow (proposed, R9-D10; the server enforces every one) ──
+
+/** Packages per service (Basic / Standard / Premium). */
+export const SERVICE_PACKAGES_MAX = 3;
+export const SERVICE_PACKAGE_NAME_MAX = 30;
+/** Delivery time per package, in days. */
+export const SERVICE_DELIVERY_DAYS_MIN = 1;
+export const SERVICE_DELIVERY_DAYS_MAX = 30;
+/** Revisions per package (R9-D6): 0–5, never unlimited. */
+export const SERVICE_REVISIONS_MAX = 5;
+/** "What's included" lines per package, and their length. */
+export const SERVICE_INCLUDES_MAX = 8;
+export const SERVICE_INCLUDE_MAX_LENGTH = 80;
+/** Requirement questions per service, choices per question, and lengths. */
+export const SERVICE_QUESTIONS_MAX = 10;
+export const SERVICE_CHOICES_MAX = 6;
+export const SERVICE_QUESTION_MIN_LENGTH = 3;
+export const SERVICE_QUESTION_MAX_LENGTH = 200;
+export const SERVICE_CHOICE_MAX_LENGTH = 60;
+export const SERVICE_ANSWER_MAX_LENGTH = 2000;
+export const SERVICE_ANSWER_FILES_MAX = 5;
+/** Gallery images per service (the first is the cover). */
+export const SERVICE_GALLERY_MAX = 5;
+/** A delivery: message, files and links. */
+export const SERVICE_DELIVERY_MESSAGE_MAX = 2000;
+export const SERVICE_DELIVERY_FILES_MAX = 10;
+export const SERVICE_DELIVERY_LINKS_MAX = 5;
+/** Timeline notes and revision requests. */
+export const SERVICE_NOTE_MAX = 1000;
+export const SERVICE_REVISION_NOTE_MIN = 10;
+/** One requirement or delivery file (50 MB, default, not final). */
+export const SERVICE_FILE_MAX_BYTES = 50 * 1024 * 1024;
+/** live_online meeting note and in_person area. */
+export const SERVICE_MEETING_NOTE_MAX = 200;
+export const SERVICE_AREA_MAX = 80;
 
 // ── R12 Earner (proposed) ────────────────────────────────────────────────────
 /** Level thresholds in kobo, server side only (Bronze = the first completed sale). */

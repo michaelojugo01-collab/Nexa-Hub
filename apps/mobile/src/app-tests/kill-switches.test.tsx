@@ -56,8 +56,8 @@ describe('kill switches and flags from the admin panel', () => {
   });
 
   it('GET /v1/flags reflects the panel', async () => {
-    expect((await publicApi.getAppFlags()).flags.servicesTab).toBe(false);
-    await setServerFlag('servicesTab', true);
-    expect((await publicApi.getAppFlags()).flags.servicesTab).toBe(true);
+    expect((await publicApi.getAppFlags()).flags.services).toBe(false);
+    await setServerFlag('services', true);
+    expect((await publicApi.getAppFlags()).flags.services).toBe(true);
   });
 });

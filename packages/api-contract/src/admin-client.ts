@@ -85,6 +85,9 @@ export type AdminEarnerDetail = S['AdminEarnerDetail'];
 export type AdminFraudReset = S['AdminFraudReset'];
 export type AdminPhysicalOrder = S['AdminPhysicalOrder'];
 export type AdminPhysicalOrderPage = S['AdminPhysicalOrderPage'];
+export type AdminServiceOrder = S['AdminServiceOrder'];
+export type AdminServiceOrderDetail = S['AdminServiceOrderDetail'];
+export type AdminServiceOrderPage = S['AdminServiceOrderPage'];
 export type AdminCourierStatus = S['AdminCourierStatus'];
 export type AdminWhatsappMessage = S['AdminWhatsappMessage'];
 export type AdminWhatsappMessagePage = S['AdminWhatsappMessagePage'];
@@ -345,6 +348,27 @@ export function createAdminClient(options: AdminClientOptions) {
       request<AdminPhysicalOrder>('POST', `/admin/v1/physical-orders/${enc(id)}/${action}`, {
         body,
       }),
+    // R9 Part B (proposed): service orders and their escrow.
+    listServiceOrders: (
+      query: { stage?: S['ServiceStage']; late?: boolean; cursor?: string; limit?: number } = {},
+      call: Call = {},
+    ) => request<AdminServiceOrderPage>('GET', '/admin/v1/service-orders', { query, ...call }),
+    getServiceOrder: (id: string) =>
+      request<AdminServiceOrderDetail>('GET', `/admin/v1/service-orders/${enc(id)}`),
+    actOnServiceOrder: (
+      id: string,
+      action: 'force-release' | 'force-refund',
+      body: AdminActionRequest,
+    ) =>
+      request<AdminServiceOrderDetail>('POST', `/admin/v1/service-orders/${enc(id)}/${action}`, {
+        body,
+      }),
+    openServiceFile: (id: string, fileId: string, body: { reason: string }) =>
+      request<S['ServiceFileAccess']>(
+        'POST',
+        `/admin/v1/service-orders/${enc(id)}/files/${enc(fileId)}/access`,
+        { body },
+      ),
     getCourierStatus: () => request<AdminCourierStatus>('GET', '/admin/v1/couriers'),
     listWhatsappMessages: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
       request<AdminWhatsappMessagePage>('GET', '/admin/v1/whatsapp-messages', { query, ...call }),

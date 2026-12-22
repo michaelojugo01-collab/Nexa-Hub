@@ -3,7 +3,7 @@ info:
   title: Nexa Hub API
   version: 0.18.0
   description: |
-    Contract v0.17 — endpoints for F0 (discovery), F1 (accounts and authentication),
+    Contract v0.18 — R9 services and escrow (tag Services, proposed). v0.17 — endpoints for F0 (discovery), F1 (accounts and authentication),
     F2 (stores and profiles), F3 (public web pages), F4 (digital product catalogue),
     F5 (content delivery and buyer library), F6 (checkout and payments), F7 (earnings and
     payouts), F8 (orders, refunds and disputes), F9 (notifications), chat (owner's addition)
@@ -83,8 +83,10 @@ tags:
     description: R11. Server-awarded seller badges (Verified needs an admin's approval); all proposed, behind `sellerBadges`.
   - name: PhysicalOrders
     description: R5. Cart (one seller), addresses, delivery quotes, physical orders from acceptance to delivery, returns and WhatsApp order updates; all proposed, behind `physicalOrders` (courier parts behind `courierDelivery`, WhatsApp messages behind `whatsappOrderMessages`).
+  - name: Services
+    description: R9. Service listings with packages and requirements, service orders held in escrow (pay, brief, deliver, approve or revise, 72-hour auto-release); all proposed, behind `services` (retainers behind `retainers`).
   - name: Campus
-    description: R7. Campuses, pickup points, the campus I browse, student verification (school email or student ID) and the Student Marketplace; all proposed, behind `studentMarketplace`. Campus services are listed now and booked through R9 (`servicesTab`).
+    description: R7. Campuses, pickup points, the campus I browse, student verification (school email or student ID) and the Student Marketplace; all proposed, behind `studentMarketplace`. Campus services are listed now and ordered through R9 once `services` is on.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -1803,7 +1805,7 @@ paths:
         - name: productKind
           in: query
           required: false
-          description: R4 (proposed, `physicalProducts`). Only digital or only physical products.
+          description: R4 (proposed, `physicalProducts`). Only digital or only physical products. R9 adds `service` (only services, `services` flag).
           schema:
             $ref: '#/components/schemas/ProductKind'
         - name: inStock
@@ -2300,6 +2302,13 @@ paths:
           description: Only products from this store
           schema:
             $ref: '#/components/schemas/Slug'
+        - name: kind
+          in: query
+          required: false
+          description: R9 (proposed). Only products of this kind (the store page's Services tab).
+          schema:
+            type: string
+            enum: [service]
         - name: owner
           in: query
           required: false
@@ -3336,7 +3345,23 @@ paths:
         (an order the buyer never tried to pay is left out). `status` filters by what the chips
         show: paid (paid, fulfilled, completed), pending, failed (pending with a failed,
         cancelled or expired payment), refunded, disputed.
+
+        R9 (Library → Services): `type=service` keeps only service orders, and `state` splits
+        them into `active` (still being worked on, or waiting for the buyer) and `past`.
       parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [service]
+        - name: state
+          in: query
+          required: false
+          description: With `type=service` only.
+          schema:
+            type: string
+            enum: [active, past]
         - name: status
           in: query
           required: false
@@ -5725,7 +5750,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AppFlags'
               example:
-                flags: { servicesTab: false, featuredCollections: false, leaderboards: false }
+                flags: { services: false, featuredCollections: false, leaderboards: false }
                 updatedAt: '2026-12-03T09:00:00Z'
         '500':
           $ref: '#/components/responses/InternalError'
@@ -9536,7 +9561,10 @@ paths:
         /v1/orders/{id}/pay, the status screen). The subscription becomes `active` only when the
         server marks the order paid. A card is kept by the provider as a token for renewals
         (never by the app); transfer and USSD members get a reminder and a pay-to-renew link.
-        One membership per creator (ALREADY_SUBSCRIBED: change tier instead). Requires an
+        One membership per creator (ALREADY_SUBSCRIBED: change tier instead).
+        R9 (`retainers`): a service's monthly package is joined with the same call, with the
+        package id as `id`. The order is then of type `service` (its money goes to escrow), and
+        each paid renewal adds a new one. One retainer per service at a time. Requires an
         `Idempotency-Key`; `expectedPrice` is the price the fan saw (PRICE_CHANGED otherwise).
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -9837,6 +9865,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InvoicePage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/subscriptions/{id}/cycles:
+    parameters:
+      - $ref: '#/components/parameters/ItemId'
+    get:
+      tags: [Services]
+      operationId: listRetainerCycles
+      summary: A retainer's months, newest first (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9, `retainers`). Every paid month of a retainer is a normal service order with
+        its own brief, delivery, approval and escrow. A month appears once it is paid (a failed
+        renewal adds nothing until the buyer pays). Empty for an ordinary membership.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: One page of months
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetainerCyclePage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -11748,6 +11802,143 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
+  /admin/v1/service-orders:
+    get:
+      tags: [Admin]
+      operationId: adminListServiceOrders
+      security:
+        - adminBearer: []
+      summary: Service orders (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9 Part B). Permission `disputes.view`. Paid orders, newest first. Rows never
+        carry the brief or the deliveries.
+      parameters:
+        - name: stage
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ServiceStage'
+        - name: late
+          in: query
+          required: false
+          description: Only orders past their due date and not delivered.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceOrderPage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/service-orders/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetServiceOrder
+      security:
+        - adminBearer: []
+      summary: One service order with its brief, deliveries, timers and escrow (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceOrderDetail'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/service-orders/{id}/{action}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: action
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [force-release, force-refund]
+    post:
+      tags: [Admin]
+      operationId: adminActOnServiceOrder
+      security:
+        - adminBearer: []
+      summary: Release the escrow to the seller, or refund the buyer in full (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9 Part B). Permission `disputes.decide`. A reason (10–500) and
+        `expectedVersion`; audited. Only while the money is in escrow (paid, delivered or
+        disputed), never after release. An open problem report is decided the same way in the
+        same step (F8). Not while a bank dispute is open or a refund is on its way.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminServiceOrderDetail'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/service-orders/{id}/files/{fileId}/access:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Admin]
+      operationId: adminOpenServiceFile
+      security:
+        - adminBearer: []
+      summary: A short-lived link to a brief or delivery file (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9 Part B). Permission `disputes.view`. Needs a reason (10–500) and is
+        audited. The signed link lasts 10 minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceFileAccess'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /admin/v1/couriers:
     get:
       tags: [Admin]
@@ -11788,6 +11979,548 @@ paths:
                 $ref: '#/components/schemas/AdminWhatsappMessagePage'
         '403':
           $ref: '#/components/responses/AdminForbidden'
+
+  # ── Services and escrow (R9, proposed) ──────────────────────────────────────
+  /v1/service-categories:
+    get:
+      tags: [Services]
+      operationId: listServiceCategories
+      summary: The categories a service can be listed in (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9, `services`). Data, not code: the app shows these groups and never decides
+        on its own whether a category is allowed. `group: campus` is the campus services group
+        (R7: tutoring, typing and printing, CV writing, photography, tailoring, hair, errands),
+        for the campus service type only: `studentMarketplace` on and a verified student seller.
+        General categories need `services`. Campus services can be listed before `services` is
+        on (buyers see "Booking opens soon"). The admin prohibited list (F12 Part B) also applies when the service is saved.
+      parameters:
+        - name: typeCode
+          in: query
+          description: Only the categories this product type may use (the server decides).
+          schema:
+            type: string
+            example: E9
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The categories, general first, then campus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceCategoryPage'
+              example:
+                data:
+                  - { slug: design, name: Design and branding, description: Logos, flyers, social media designs., group: general }
+                  - { slug: campus-tutoring, name: Tutoring, description: Lessons and exam prep from students., group: campus }
+                nextCursor: null
+        '503':
+          $ref: '#/components/responses/ServicesDisabled'
+
+  /v1/checkout/service:
+    post:
+      tags: [Services]
+      operationId: createServiceOrder
+      summary: Start a service order for one package (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). Creates a `service` order in `pending_payment` for the chosen package,
+        at the server's price. Then the normal F6 flow: POST /v1/orders/{id}/pay, the hosted
+        checkout, the status screen. The server moves it to `paid_in_escrow` only after it has
+        verified the payment (never on the redirect). The seller's share is held in the ledger's
+        escrow account until the buyer approves the work or 72 hours pass after delivery.
+
+        Requires an `Idempotency-Key` (one per buy attempt). `expectedPrice` is the price the
+        buyer saw: PACKAGE_UNAVAILABLE (409) carries `details.currentPrice` when it changed, or
+        no price when the package is gone. CANNOT_BUY_OWN_SERVICE (403) for the seller's own
+        service. Retainer packages are joined through R3 (Part B), not here.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCheckoutRequest'
+            example:
+              productId: prd_svc_logo
+              packageId: pkg_logo_standard
+              expectedPrice: { amountKobo: 2500000, currency: NGN }
+      responses:
+        '201':
+          description: The order (pending_payment)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+              examples:
+                pending:
+                  $ref: '#/components/examples/ServiceOrderPending'
+        '200':
+          description: The same order again (repeated Idempotency-Key)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: The buyer's own service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: CANNOT_BUY_OWN_SERVICE, message: This is your own service. }
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+        '503':
+          $ref: '#/components/responses/ServicesDisabled'
+
+  /v1/orders/{id}/requirements:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Services]
+      operationId: getServiceRequirements
+      summary: The questions and the buyer's saved answers (proposed)
+      x-status: proposed
+      description: PROPOSED (R9). The buyer (to fill in) or the seller (to read). Files come as ids; open them through the files access endpoint.
+      responses:
+        '200':
+          description: Questions and answers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequirements'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Services]
+      operationId: saveServiceRequirements
+      summary: Save the buyer's answers, or submit them (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). The buyer only, while `service.can.submitRequirements`. `submit: false`
+        saves a draft ("finish later"). `submit: true` checks every required question
+        (REQUIREMENTS_MISSING lists them in `details.fields`), records the answers and starts the
+        delivery clock: `service.dueAt` = submitted + the package's delivery days (the server's
+        date). Answers can't change after submitting; the buyer adds a note instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRequirementsInput'
+            example:
+              submit: true
+              answers:
+                - { questionId: q_brand, text: 'Ọ̀ṣun Naturals, a shea butter brand from Ibadan' }
+                - { questionId: q_style, choices: [Minimal] }
+                - { questionId: q_refs, fileIds: [sfu_1] }
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          description: Missing or invalid answers
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: REQUIREMENTS_MISSING
+                message: Answer the required questions first.
+                details: { fields: [q_brand] }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/orders/{id}/notes:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: addServiceOrderNote
+      summary: Add a note to the order timeline (buyer) (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9, Part 9 #8). A note on the order timeline, not a chat: no typing, no read
+        receipts, nothing outside the order. Buyer and seller agree timing here or on WhatsApp.
+        Up to 1,000 characters; while `service.can.addNote`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceNoteRequest'
+            example: { text: Can we do the session on Saturday morning instead? }
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/orders/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: approveServiceOrder
+      summary: The buyer approves the work and releases the money (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). Only while `service.can.approve` (delivered, inside the 72 hours). Moves
+        the order to `confirmed` and the server releases the seller's money from escrow at once
+        (`released`; F7: available for the next payout). Sending again returns the order.
+        CONFIRM_WINDOW_CLOSED if the 72 hours already passed (the server released it itself);
+        ALREADY_RELEASED if it was released another way.
+      responses:
+        '200':
+          description: The order (released)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/orders/{id}/revision:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: requestServiceRevision
+      summary: The buyer asks for changes (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). Only while `service.can.requestRevision` (delivered, inside the 72 hours,
+        revisions left). Back to `paid_in_escrow` (stage `revision`) with a new due date from the
+        server; the 72-hour timer stops and starts again from the next delivery (R9-D1).
+        NO_REVISIONS_LEFT when the package's revisions are used up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRevisionRequest'
+            example: { note: Please make the leaf greener and try a rounder font for the name. }
+      responses:
+        '200':
+          description: The order (revision requested)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/orders/{id}/cancel-late:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: cancelLateServiceOrder
+      summary: The buyer cancels a late order for a full refund (proposed, Part B)
+      x-status: proposed
+      description: |
+        PROPOSED (R9-D4). From `service.cancelableAt` (24 hours after the due date) until the
+        seller delivers. Refunds the full price through F7/F8 (`refunded`). SELLER_LATE (409)
+        with `details.cancelableAt` when it's too early: the seller still has time.
+      responses:
+        '200':
+          description: The order (refunded)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/orders/{id}/files/{fileId}/access:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+      - name: fileId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Services]
+      operationId: getServiceFileAccess
+      summary: A short-lived link to one requirement or delivery file (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). Buyer and seller of the order only. Delivered files can be downloaded in
+        full as soon as they are delivered (R9-D2). The link expires (default 10 minutes) and is
+        never stored or logged by the app (like F5's signed URLs).
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceFileAccess'
+              example:
+                url: https://files.mock.nexahub.ng/s/sfd_1?sig=abc
+                expiresAt: '2026-12-22T10:10:00Z'
+                fileName: logo-final.zip
+                contentType: application/zip
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/service-files/uploads:
+    post:
+      tags: [Services]
+      operationId: requestServiceFileUpload
+      summary: Pre-signed upload for one requirement or delivery file (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). Same pattern as store images and evidence: PUT the file to `uploadUrl`
+        with `headers`, then send `uploadId` as a file id in the requirements or the delivery.
+        Images, PDF, Word, ZIP, audio and video; up to 50 MB each (defaults, not final).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceFileUploadRequest'
+            example: { orderId: ord_svc_1, purpose: delivery, fileName: logo-final.zip, contentType: application/zip, sizeBytes: 4812345 }
+      responses:
+        '201':
+          description: Where to upload the file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadTicket'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/sales/services:
+    get:
+      tags: [Services]
+      operationId: listServiceSales
+      summary: The seller's service orders, by tab (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). Newest activity first. `counts` are the server's, per tab. Each card's
+        due countdown target, next action and money line come from the server.
+      parameters:
+        - name: tab
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ServiceSalesTab'
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerServiceOrderPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+
+  /v1/me/sales/services/{id}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Services]
+      operationId: getServiceSale
+      summary: One service order, as the seller sees it (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerServiceOrder'
+              examples:
+                delivered:
+                  $ref: '#/components/examples/SellerServiceOrderDelivered'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/sales/services/{id}/deliver:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: deliverServiceOrder
+      summary: The seller delivers the work (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R9). Only while `service.can.deliver` (paid_in_escrow, requirements in). A
+        message, plus files (uploaded first) and links; live and in-person services may send
+        just the message ("Mark as done"). Moves the order to `delivered` and starts the
+        72-hour approval timer (`service.autoReleaseAt`, the server's time; a new delivery after
+        a revision starts it again, R9-D1). Requires an `Idempotency-Key`.
+        REQUIREMENTS_MISSING before the buyer has sent the brief; ORDER_NOT_DELIVERABLE in any
+        other state.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceDeliveryRequest'
+            example:
+              message: Here's your logo in three versions, plus the source files. Tell me if you'd like changes!
+              fileIds: [sfu_9, sfu_10]
+              links: [{ url: 'https://www.figma.com/file/abc', label: Figma file }]
+      responses:
+        '200':
+          description: The order (delivered)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerServiceOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/me/sales/services/{id}/notes:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: addServiceSaleNote
+      summary: Add a note to the order timeline (seller) (proposed)
+      x-status: proposed
+      description: PROPOSED (R9). Same rules as the buyer's notes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceNoteRequest'
+      responses:
+        '200':
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerServiceOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/me/sales/services/{id}/decline:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: declineServiceOrder
+      summary: The seller declines a new order (proposed, Part B)
+      x-status: proposed
+      description: |
+        PROPOSED (R9-D5). Within 24 hours of payment (`service.declineClosesAt`), before
+        delivering. Refunds the buyer in full (`refunded`). The decline is counted for admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceDeclineRequest'
+            example: { reason: too_busy, note: Fully booked this week, sorry! }
+      responses:
+        '200':
+          description: The order (refunded)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerServiceOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
+
+  /v1/me/sales/services/{id}/cancel-no-brief:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    post:
+      tags: [Services]
+      operationId: cancelServiceOrderNoBrief
+      summary: The seller cancels when the brief never came (proposed, Part B)
+      x-status: proposed
+      description: PROPOSED (R9-D9). 7 days after payment with no requirements (`service.can.cancelNoBrief`). Full refund to the buyer.
+      responses:
+        '200':
+          description: The order (refunded)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SellerServiceOrder'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/ServiceOrderConflict'
 
   # ── R7: student marketplace and campus services (all proposed, `studentMarketplace`) ──
   /v1/campuses:
@@ -17326,6 +18059,10 @@ components:
               items:
                 type: string
               description: BUNDLE_ITEM_* (R1, proposed) — the products that can't go in.
+            cancelableAt:
+              type: string
+              format: date-time
+              description: SELLER_LATE (R9, proposed) — when the buyer may cancel the late order.
 
     EventType:
       type: string
@@ -18534,8 +19271,8 @@ components:
         How buyers get a digital product. STREAM_ONLY: watched or listened to in the app.
         DOWNLOAD_LIMITED: files (PDF first) with a download limit. LINK: an external link
         revealed only after purchase. PHYSICAL (R4, proposed): a physical item the seller
-        delivers; nothing to open in the Library. SERVICE (R7, proposed): a service with
-        packages, booked through R9; nothing to open in the Library.
+        delivers; nothing to open in the Library. SERVICE (R9, proposed): work the seller
+        does to the buyer's brief (an order with escrow, not a Library file). R7's campus services are these too.
 
     ProductState:
       type: string
@@ -18796,15 +19533,15 @@ components:
         originalWork:
           description: R7. Present for verified student sellers.
           $ref: '#/components/schemas/OriginalWork'
-        service:
-          description: R7. Service listings only.
-          $ref: '#/components/schemas/ServiceDetails'
         kind:
           description: R4 (proposed). Absent means digital.
           $ref: '#/components/schemas/ProductKind'
         physical:
           description: R4 (proposed). Only on physical products.
           $ref: '#/components/schemas/PhysicalDetails'
+        service:
+          description: R9 (proposed). Only on service products (packages carry `youReceive`).
+          $ref: '#/components/schemas/ServiceDetails'
         imported:
           description: R2 (proposed). Set on drafts made by an import.
           oneOf:
@@ -18952,6 +19689,9 @@ components:
         physical:
           description: R4 (proposed). Physical products only.
           $ref: '#/components/schemas/PhysicalUpdate'
+        service:
+          description: R9 (proposed). Service products only.
+          $ref: '#/components/schemas/ServiceUpdate'
         suggestedPrice:
           description: R1. Pay what you want only; at least the minimum.
           $ref: '#/components/schemas/Money'
@@ -18975,9 +19715,6 @@ components:
           description: true records the declaration time on the server.
         visibility:
           $ref: '#/components/schemas/ProductVisibility'
-        service:
-          description: R7 (proposed). Service listings only (1–3 packages before publish).
-          $ref: '#/components/schemas/ServiceDetailsInput'
         originalWorkAccepted:
           type: boolean
           description: R7. Student sellers tick the original-work rule; true records the time on the server.
@@ -19396,11 +20133,8 @@ components:
           oneOf:
             - $ref: '#/components/schemas/CampusRef'
             - type: 'null'
-        service:
-          description: R7. Campus service listings (kind `service`) only; packages shaped for R9.
-          $ref: '#/components/schemas/ServiceDetails'
         booking:
-          description: R7. Services only. Whether Book is offered (R9) or "Booking opens soon".
+          description: R7, R9. Services only (kind `service`), as in the product's `service.booking`.
           $ref: '#/components/schemas/ServiceBooking'
         featured:
           type: boolean
@@ -19470,6 +20204,9 @@ components:
             physical:
               description: R4 (proposed). Physical products only.
               $ref: '#/components/schemas/PublicPhysical'
+            service:
+              description: R9 (proposed). Service products only (`youReceive` is null here).
+              $ref: '#/components/schemas/ServiceDetails'
             ratingSummary:
               description: R11 (proposed, `reviews`). The summary with the distribution; absent while the flag is off.
               $ref: '#/components/schemas/RatingSummary'
@@ -20517,8 +21254,16 @@ components:
     # ── Checkout (F6) ──────────────────────────────────────────────────────
     OrderStatus:
       type: string
-      enum: [pending, paid, fulfilled, completed, refunded, disputed, accepted, dispatched, delivered, confirmed, returned]
+      enum: [pending, paid, fulfilled, completed, refunded, disputed, accepted, dispatched, delivered, confirmed, returned, pending_payment, paid_in_escrow, released]
       description: |
+        Service orders (Part 5, R9 proposed): pending_payment → paid_in_escrow (payment verified;
+        the seller's share sits in the escrow account) → delivered (the seller delivers; 72-hour
+        timer) → confirmed (the buyer approves, or 72 hours of silence) → released (the server
+        moves the money to the seller's available balance). delivered → paid_in_escrow (a
+        revision). paid_in_escrow → refunded (seller declines, late cancel, no brief).
+        delivered → disputed (F8, within 72 hours) → refunded, or confirmed → released. Money is
+        never released before confirmation or the timer.
+
         Digital orders (Part 5): pending → paid → fulfilled (entitlement granted) → completed
         (after the hold period); refunded and disputed from paid onwards. Fulfilled only after a
         verified payment.
@@ -20812,6 +21557,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/OrderCampaign'
             - type: 'null'
+        service:
+          description: R9 (proposed). Service orders only (then `item` is null and `price` is the package price).
+          oneOf:
+            - $ref: '#/components/schemas/ServiceOrderInfo'
+            - type: 'null'
 
     OrderPage:
       type: object
@@ -20849,10 +21599,12 @@ components:
     # ── Refunds and disputes (F8) ──────────────────────────────────────────
     RefundReason:
       type: string
-      enum: [cant_open, not_as_described, no_access, charged_twice, other]
+      enum: [cant_open, not_as_described, no_access, charged_twice, poor_quality, not_delivered, other]
       description: |
+        Which ones an order takes comes from the server (`RefundEligibility.reasons`).
         cant_open = "Can't open or broken file"; not_as_described; no_access = "Didn't get
-        access"; charged_twice; other = "Something else".
+        access"; charged_twice; other = "Something else". R9 (proposed), service orders only:
+        poor_quality, not_delivered = "What I got isn't the work I paid for".
 
     DisputeKind:
       type: string
@@ -21072,6 +21824,9 @@ components:
       properties:
         id:
           type: string
+        orderType:
+          description: R9 (proposed). What kind of order this is about (the app picks its words by it).
+          $ref: '#/components/schemas/OrderType'
         orderId:
           type: string
         kind:
@@ -21195,13 +21950,22 @@ components:
       type: object
       required: [allowed, code, message, deadline, orderedAt, disputeId]
       properties:
+        reasons:
+          type: array
+          description: R9 (proposed). The reasons this order takes, in order to show. Absent = the digital ones.
+          items:
+            $ref: '#/components/schemas/RefundReason'
+        note:
+          type: [string, 'null']
+          description: R9 (proposed). The server's line about the deadline and the money.
         allowed:
           type: boolean
         code:
           type: [string, 'null']
           description: |
             When not allowed: REFUND_WINDOW_CLOSED, CONTENT_SUBSTANTIALLY_USED,
-            REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE.
+            REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE. Service
+            orders (R9): NOT_DELIVERED, DISPUTE_WINDOW_CLOSED or ALREADY_RELEASED.
         message:
           type: [string, 'null']
           description: Plain words for the buyer, with the date where it matters.
@@ -21343,6 +22107,14 @@ components:
         - physical_funds_released
         - physical_order_update
         - return_requested
+        - service_order_new
+        - service_requirements_submitted
+        - service_requirements_reminder
+        - service_delivered
+        - service_revision_requested
+        - service_auto_approve_soon
+        - service_released
+        - service_cancelled
         - referral_signed_up
         - referral_verified
         - referral_rejected
@@ -21413,6 +22185,14 @@ components:
         physical_funds_released: { category: sales, channels: [push, in_app], locked: [in_app], module: R5, flag: physicalOrders }
         physical_order_update: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R5, flag: physicalOrders }
         return_requested: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: R5, flag: physicalOrders }
+        service_order_new: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R9, flag: services }
+        service_requirements_submitted: { category: sales, channels: [push, in_app], locked: [in_app], module: R9, flag: services }
+        service_requirements_reminder: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R9, flag: services }
+        service_delivered: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R9, flag: services }
+        service_revision_requested: { category: sales, channels: [push, in_app], locked: [in_app], module: R9, flag: services }
+        service_auto_approve_soon: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R9, flag: services }
+        service_released: { category: sales, channels: [push, in_app], locked: [in_app], module: R9, flag: services }
+        service_cancelled: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R9, flag: services }
         referral_signed_up: { category: updates, channels: [push, in_app], locked: [], module: R8, flag: referrals }
         referral_verified: { category: updates, channels: [push, in_app], locked: [], module: R8, flag: referrals }
         referral_rejected: { category: updates, channels: [push, in_app], locked: [in_app], module: R8, flag: referrals }
@@ -21425,7 +22205,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward, review, my_review, review_order, badges, campaign, my_campaign, campaign_queue, submission, social_accounts, brand, referrals, ambassador, student_verification]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward, review, my_review, review_order, badges, campaign, my_campaign, campaign_queue, submission, social_accounts, brand, referrals, ambassador, student_verification, service_sale]
         id:
           type: [string, 'null']
           description: |
@@ -21436,9 +22216,10 @@ components:
             (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
             path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
             order id for the seller (new order, reminder, release, return); buyers' physical order
-            updates use `order`. R12 (proposed): `earner` = my Earner screen (id null),
+            updates use `order`. R9 (proposed): `service_sale` = the order id for the seller;
+            buyers' service updates use `order`.
+            R12 (proposed): `earner` = my Earner screen (id null),
             `challenge` = challenge id, `reward` = reward id; airdrops open `earnings`.
-            updates use `order`.
             R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
             buyer's review id (the seller replied); `review_order` = the order id to review (the
             neutral "How was it?"); `badges` = null (the seller's Badges screen).
@@ -21865,8 +22646,10 @@ components:
     # ── Earnings and payouts (F7) ──────────────────────────────────────────
     EarningsStatus:
       type: string
-      enum: [pending, available, paid, on_hold]
+      enum: [pending, available, paid, on_hold, in_escrow]
       description: |
+        in_escrow (R9, proposed) = a service sale held in the escrow account until the buyer
+        approves or the 72-hour timer ends (`releaseLabel` says which).
         pending = in the hold period; available = will go in the next payout; paid;
         on_hold (F8) = held while the buyer's bank disputes the payment (a chargeback).
 
@@ -22000,6 +22783,13 @@ components:
             - type: 'null'
         onHold:
           description: F8. Held while a chargeback is open, or null when nothing is held.
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        inEscrow:
+          description: |
+            R9 (proposed). Service sales held in escrow until the buyer approves or the 72-hour
+            timer ends (the server's total), or null/absent when nothing is in escrow.
           oneOf:
             - $ref: '#/components/schemas/Money'
             - type: 'null'
@@ -22331,12 +23121,12 @@ components:
         reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
         admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
         physical_orders (orders, couriers, WhatsApp log). R7 (proposed): students (student
-        verification queue), campuses (campuses, email domains, pickup points). R11: reviews
+        verification queue), campuses (campuses, email domains, pickup points). R9: service_orders. R11: reviews
         (queue, bombing alerts), badges (Verified approval, criteria). R8: referrals, ambassadors. R10:
         discovery (collections, feed weights and preview, stores kept off the discovery leaderboards).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, campaigns, discovery, students, campuses]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, campaigns, discovery, students, campuses, service_orders]
 
     AdminPermission:
       type: string
@@ -23644,16 +24434,17 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_campaign, invite, student_verify]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_campaign, invite, student_verify, first_service]
       description: |
         `first_campaign` (R14, proposed: done once the seller's first campaign is funded) is
         optional too, only while `campaigns` is on.
         `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
         proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
         done once the creator has a live tier) and `invite` ("Invite a seller", R8, proposed:
-        while `referrals` is on) are optional items the server adds only while
-        their release flag is on; they never count towards progress. `student_verify` (R7,
-        proposed): for sellers who said they are students, done once verified.
+        while `referrals` is on) and `first_service` (R9, proposed: done once the
+        seller has a live service) are optional items the server adds only while
+        their release flag is on; they never count towards progress.
+        `student_verify` (R7, proposed): for sellers who said they are students, done once verified.
 
     SellerChecklist:
       type: object
@@ -23726,7 +24517,7 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, campaign_payments, views_lock, campaign_settlement, ugc_licence, feed, student_badge, original_work, campus_safety]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, campaign_payments, views_lock, campaign_settlement, ugc_licence, feed, student_badge, original_work, campus_safety, service_escrow, service_approval, service_revisions]
       description: |
         `campaign_payments` ("How clipping pays"), `views_lock` ("Why views lock") and
         `ugc_licence` only while `campaigns` is on (R14, proposed).
@@ -23734,6 +24525,9 @@ components:
         while their release flag is on; their worked examples use the server's fee.
         `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
         `memberships` is on; the grace days and retry days are the server's.
+        `service_escrow`, `service_approval` and `service_revisions` (R9, proposed) only while
+        `services` is on; the first paragraph of `service_escrow` is the services Buyer Protection
+        line, and the hours and days are the server's.
         `student_badge`, `original_work` and `campus_safety` (R7, proposed) only while
         `studentMarketplace` is on.
         `reviews` ("How reviews work") only while `reviews` is on and `verified_badge` ("How to
@@ -24409,7 +25203,7 @@ components:
       properties:
         key:
           type: string
-          example: servicesTab
+          example: services
         name:
           type: string
         description:
@@ -26026,6 +26820,11 @@ components:
               description: Admins only. Oldest first.
               items:
                 $ref: '#/components/schemas/AdminDisputeNote'
+            service:
+              description: R9. The brief and the deliveries, when the order is a service.
+              oneOf:
+                - $ref: '#/components/schemas/AdminServiceOrderDetail'
+                - type: 'null'
             can:
               type: object
               required: [note, decide]
@@ -26067,9 +26866,10 @@ components:
     # ── R1: tips, pay-what-you-want and bundles (PROPOSED) ─────────────────
     OrderType:
       type: string
-      enum: [product, bundle, tip, subscription, physical, campaign]
+      enum: [product, bundle, tip, subscription, physical, campaign, service]
       description: |
         R14 (proposed) added `campaign` (funding a campaign: budget + fee; see `campaign`).
+        R9 (proposed) added `service` (one package of a service, held in escrow; see `service`).
         R5 (proposed) added `physical` (a cart from one seller, with delivery; see `physical`).
         R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
         R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
@@ -27806,6 +28606,14 @@ components:
           $ref: '#/components/schemas/SubscriptionStoreRef'
         tier:
           $ref: '#/components/schemas/SubscriptionTierRef'
+        service:
+          description: |
+            R9 retainers only: the service this monthly retainer is for (`tier` is then the
+            package). Null or absent for a membership. A retainer never gives access to a
+            creator's members-only posts.
+          oneOf:
+            - $ref: '#/components/schemas/SubscriptionService'
+            - type: 'null'
         price:
           description: What this member pays each month (may differ from the tier's price now).
           allOf:
@@ -27901,6 +28709,9 @@ components:
           type: string
         tierName:
           type: string
+        retainer:
+          type: boolean
+          description: R9. About a service's monthly retainer, not a membership.
         title:
           type: string
         message:
@@ -27982,6 +28793,50 @@ components:
           format: date-time
         attempts:
           type: integer
+
+    SubscriptionService:
+      type: object
+      description: PROPOSED (R9, `retainers`). The service a retainer is for.
+      required: [productId, productSlug, title, coverUrl]
+      properties:
+        productId:
+          type: string
+        productSlug:
+          type: string
+        title:
+          type: string
+        coverUrl:
+          type: [string, 'null']
+
+    RetainerCycle:
+      type: object
+      description: PROPOSED (R9, `retainers`). One paid month of a retainer (a service order).
+      required: [orderId, cycle, periodLabel, stage, statusLine]
+      properties:
+        orderId:
+          type: string
+        cycle:
+          type: integer
+          minimum: 1
+        periodLabel:
+          type: string
+          example: 22 Dec to 22 Jan
+        stage:
+          $ref: '#/components/schemas/ServiceStage'
+        statusLine:
+          type: string
+          description: The server's words for where this month is.
+
+    RetainerCyclePage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RetainerCycle'
+        nextCursor:
+          type: [string, 'null']
 
     InvoicePage:
       type: object
@@ -28674,7 +29529,7 @@ components:
     ProductKind:
       type: string
       enum: [digital, physical, service]
-      description: R4 (proposed). Absent means digital. Physical products have contentMode PHYSICAL. R7 (proposed) service = a campus service listing (contentMode SERVICE), booked through R9.
+      description: R4 (proposed). Absent means digital. Physical products have contentMode PHYSICAL. R9 (proposed) service products have contentMode SERVICE and a `service` part.
 
     PhysicalCategory:
       type: object
@@ -30254,6 +31109,130 @@ components:
         needsNexa:
           type: boolean
 
+    AdminServiceOrder:
+      type: object
+      description: R9 (proposed). A row in the panel. Buyer by first name only.
+      required:
+        [id, version, status, stage, title, packageName, buyer, seller, total, money, late, dueAt, autoReleaseAt, paidAt, disputeId, retainerPeriod]
+      properties:
+        id:
+          type: string
+        version:
+          type: integer
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        stage:
+          $ref: '#/components/schemas/ServiceStage'
+        title:
+          type: string
+        packageName:
+          type: string
+        buyer:
+          type: object
+          required: [userId, firstName]
+          properties:
+            userId:
+              type: string
+            firstName:
+              type: string
+        seller:
+          $ref: '#/components/schemas/AdminSellerRef'
+        total:
+          $ref: '#/components/schemas/Money'
+        money:
+          type: object
+          required: [state, label]
+          properties:
+            state:
+              type: string
+              enum: [not_paid, in_escrow, released, refunded]
+            label:
+              type: string
+              example: In escrow until the buyer approves
+        late:
+          type: boolean
+        dueAt:
+          type: [string, 'null']
+          format: date-time
+        autoReleaseAt:
+          type: [string, 'null']
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        disputeId:
+          type: [string, 'null']
+        retainerPeriod:
+          type: [string, 'null']
+          description: The month, when the order is one month of a retainer.
+
+    AdminServiceOrderDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminServiceOrder'
+        - type: object
+          required:
+            [fee, sellerReceives, brief, deliveries, revisions, cancelableAt, declineClosesAt, timeline, sellerDeclines, can]
+          properties:
+            fee:
+              $ref: '#/components/schemas/Money'
+            sellerReceives:
+              $ref: '#/components/schemas/Money'
+            brief:
+              $ref: '#/components/schemas/ServiceRequirements'
+            deliveries:
+              type: array
+              items:
+                $ref: '#/components/schemas/ServiceDelivery'
+            revisions:
+              type: object
+              required: [allowed, used]
+              properties:
+                allowed:
+                  type: integer
+                used:
+                  type: integer
+            cancelableAt:
+              type: [string, 'null']
+              format: date-time
+              description: When the buyer may cancel because the seller is late.
+            declineClosesAt:
+              type: [string, 'null']
+              format: date-time
+            timeline:
+              type: array
+              items:
+                $ref: '#/components/schemas/ServiceTimelineEvent'
+            sellerDeclines:
+              type: object
+              description: How many paid service orders this seller has declined, of how many.
+              required: [declined, orders]
+              properties:
+                declined:
+                  type: integer
+                orders:
+                  type: integer
+            can:
+              type: object
+              required: [forceRelease, forceRefund, openFiles]
+              properties:
+                forceRelease:
+                  type: boolean
+                forceRefund:
+                  type: boolean
+                openFiles:
+                  type: boolean
+
+    AdminServiceOrderPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminServiceOrder'
+        nextCursor:
+          type: [string, 'null']
+
     AdminPhysicalOrderPage:
       type: object
       required: [data, nextCursor]
@@ -31405,100 +32384,741 @@ components:
           items:
             $ref: '#/components/schemas/ProductSummary'
 
+    # ── Services and escrow (R9, proposed) ──────────────────────────────────
     ServiceFormat:
       type: string
-      enum: [in_person, online, either]
+      enum: [files, live_online, in_person, ongoing]
+      description: |
+        R9 (proposed). How the work is delivered: files (done-for-you work delivered as files and
+        links), live_online (a session; the meeting link goes in a timeline note or the delivery),
+        in_person (on campus or in town; the app shows safety tips) or ongoing (a monthly
+        retainer, behind `retainers`). No calendars: timing is agreed in the timeline or on WhatsApp.
+
+    ServiceCategory:
+      type: object
+      required: [slug, name, description, group]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+          example: CV writing
+        description:
+          type: string
+        group:
+          type: string
+          enum: [general, campus]
+
+    ServiceCategoryPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceCategory'
+        nextCursor:
+          type: [string, 'null']
 
     ServicePackage:
       type: object
-      description: R7, shaped for R9's tiered packages. The price is the seller's, in kobo; nothing is worked out by the app.
-      required: [id, name, price, includes, deliveryDays]
+      description: R9 (proposed). One package as the server stored it. 1–3 per service.
+      required: [id, name, price, deliveryDays, deliveryLabel, revisions, revisionsLabel, includes, retainer, youReceive]
       properties:
         id:
           type: string
         name:
           type: string
-          maxLength: 40
-          example: Basic
+          minLength: 1
+          maxLength: 30
+          example: Standard
         price:
           $ref: '#/components/schemas/Money'
+        deliveryDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+        deliveryLabel:
+          type: string
+          description: The server's words, e.g. "3-day delivery" or "Monthly".
+        revisions:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: R9-D6. 0–5, never unlimited.
+        revisionsLabel:
+          type: string
+          example: 2 revisions
         includes:
           type: array
-          minItems: 1
-          maxItems: 6
+          maxItems: 8
           items:
             type: string
             maxLength: 80
-          example: [One-page CV, One round of changes]
-        deliveryDays:
-          type: integer
-          minimum: 0
-          maximum: 60
-          description: 0 = same day.
+        retainer:
+          type: boolean
+          description: A monthly retainer package (R9-D12, `retainers`; joined through R3).
+        youReceive:
+          description: Owner only. The server's fee preview at this price (null in public responses).
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
 
     ServicePackageInput:
       type: object
-      required: [name, price, includes, deliveryDays]
+      required: [name, price, deliveryDays, revisions, includes]
       properties:
         id:
           type: string
-          description: Keep to update an existing package.
+          description: Leave out for a new package.
         name:
           type: string
-          minLength: 2
-          maxLength: 40
+          minLength: 1
+          maxLength: 30
         price:
           $ref: '#/components/schemas/Money'
+        deliveryDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+        revisions:
+          type: integer
+          minimum: 0
+          maximum: 5
         includes:
           type: array
-          minItems: 1
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+        retainer:
+          type: boolean
+
+    RequirementKind:
+      type: string
+      enum: [short_text, long_text, choice, file]
+
+    RequirementQuestion:
+      type: object
+      required: [id, kind, prompt, required, options, multiple]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/RequirementKind'
+        prompt:
+          type: string
+          minLength: 3
+          maxLength: 200
+          example: What's your brand name?
+        required:
+          type: boolean
+        options:
+          type: array
+          description: choice only (2–6); empty otherwise.
           maxItems: 6
           items:
             type: string
-            minLength: 2
-            maxLength: 80
-        deliveryDays:
-          type: integer
-          minimum: 0
-          maximum: 60
+            maxLength: 60
+        multiple:
+          type: boolean
+          description: choice only. The buyer may pick more than one.
+
+    RequirementQuestionInput:
+      type: object
+      required: [kind, prompt, required]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/RequirementKind'
+        prompt:
+          type: string
+          minLength: 3
+          maxLength: 200
+        required:
+          type: boolean
+        options:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        multiple:
+          type: boolean
 
     ServiceDetails:
       type: object
-      required: [packages, format]
+      description: |
+        R9 (proposed). The service part of a product (`kind: service`, contentMode SERVICE). The
+        product's `price` is the lowest package price with `priceFrom` (the server's choice).
+      required:
+        [format, formatLabel, packages, requirements, meetingNote, area, campus, booking, safetyTips]
       properties:
+        format:
+          $ref: '#/components/schemas/ServiceFormat'
+        formatLabel:
+          type: string
+          example: Files delivered
         packages:
           type: array
-          minItems: 1
           maxItems: 3
           items:
             $ref: '#/components/schemas/ServicePackage'
+        requirements:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/RequirementQuestion'
+        meetingNote:
+          type: [string, 'null']
+          maxLength: 200
+          description: live_online. How the session happens (e.g. "Google Meet link in the timeline").
+        area:
+          type: [string, 'null']
+          maxLength: 80
+          description: in_person. Where the seller works (e.g. "UNILAG, Akoka").
+        campus:
+          type: boolean
+          description: The category is in the campus group (the server's).
+        booking:
+          $ref: '#/components/schemas/ServiceBooking'
+        safetyTips:
+          type: array
+          description: Tips for meeting safely (in_person only; empty otherwise). The server's words.
+          items:
+            type: string
+        gallery:
+          type: array
+          maxItems: 5
+          description: Owner only. The gallery in order (the first is the cover); buyers see `images`.
+          items:
+            type: object
+            required: [assetId, url]
+            properties:
+              assetId: { type: string }
+              url: { type: [string, 'null'], format: uri }
+
+    ServiceBooking:
+      type: object
+      description: |
+        Whether a service can be ordered now (the server decides). A campus service (R7) shows
+        while `studentMarketplace` is on, before `services` opens: then `open` is false and
+        `message` says "Booking opens soon"; the app offers Follow and never a way to pay outside
+        Nexa. Also closed while a campus seller's student check has lapsed.
+      required: [open, message]
+      properties:
+        open:
+          type: boolean
+        message:
+          type: [string, 'null']
+          example: Booking opens soon. Follow the seller to hear when it does.
+
+    ServiceUpdate:
+      type: object
+      description: R9 (proposed). Send the whole service part; drafts may be incomplete (publish checks the rest).
+      properties:
         format:
           $ref: '#/components/schemas/ServiceFormat'
-
-    ServiceDetailsInput:
-      type: object
-      properties:
         packages:
           type: array
           maxItems: 3
           items:
             $ref: '#/components/schemas/ServicePackageInput'
-        format:
-          $ref: '#/components/schemas/ServiceFormat'
+        requirements:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/RequirementQuestionInput'
+        meetingNote:
+          type: [string, 'null']
+          maxLength: 200
+        area:
+          type: [string, 'null']
+          maxLength: 80
+        galleryAssetIds:
+          type: array
+          maxItems: 5
+          description: |
+            The gallery: ready uploads of kind `cover` (POST /v1/products/{id}/uploads), in order.
+            The first becomes the cover. Leave one out to remove it.
+          items:
+            type: string
 
-    ServiceBooking:
+    ServiceCheckoutRequest:
+      type: object
+      required: [productId, packageId, expectedPrice]
+      properties:
+        productId:
+          type: string
+        packageId:
+          type: string
+        expectedPrice:
+          $ref: '#/components/schemas/Money'
+
+    ServiceStage:
+      type: string
+      enum: [awaiting_payment, payment_closed, needs_requirements, in_progress, revision, delivered, completed, disputed, refunded]
+      description: |
+        R9 (proposed). The step inside the Part 5 status: awaiting_payment/payment_closed
+        (pending_payment), needs_requirements, in_progress and revision (paid_in_escrow),
+        delivered, completed (confirmed/released), disputed, refunded.
+
+    ServiceFile:
+      type: object
+      required: [id, fileName, contentType, sizeBytes]
+      properties:
+        id:
+          type: string
+        fileName:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 0
+
+    ServiceLink:
+      type: object
+      required: [url, label]
+      properties:
+        url:
+          type: string
+          format: uri
+        label:
+          type: [string, 'null']
+          maxLength: 60
+
+    ServiceAnswer:
+      type: object
+      required: [questionId]
+      properties:
+        questionId:
+          type: string
+        text:
+          type: string
+          maxLength: 2000
+        choices:
+          type: array
+          items:
+            type: string
+        fileIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+        files:
+          description: In responses, the uploaded files.
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceFile'
+
+    ServiceRequirements:
+      type: object
+      required: [questions, answers, submittedAt, savedAt, note]
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequirementQuestion'
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceAnswer'
+        submittedAt:
+          type: [string, 'null']
+          format: date-time
+        savedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When a draft was last saved ("finish later").
+        note:
+          type: string
+          description: The server's line, e.g. "The seller starts when you submit this."
+
+    ServiceRequirementsInput:
+      type: object
+      required: [answers, submit]
+      properties:
+        answers:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ServiceAnswer'
+        submit:
+          type: boolean
+
+    ServiceDelivery:
+      type: object
+      required: [id, number, at, message, files, links]
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+          minimum: 1
+          description: 1 for the first delivery, 2 after the first revision, …
+        at:
+          type: string
+          format: date-time
+        message:
+          type: string
+          maxLength: 2000
+        files:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ServiceFile'
+        links:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ServiceLink'
+
+    ServiceTimelineEvent:
       type: object
       description: |
-        PROPOSED (R7 → R9). The server says whether the service can be booked now. Until R9
-        (`servicesTab`) is on, `available` is false with "Booking opens soon"; the app then
-        offers Follow and never a way to pay outside Nexa.
-      required: [available, message]
+        R9 (proposed). One line of the order timeline: notes, the brief, deliveries, revision
+        requests and every state change. Not a chat (Part 9 #8).
+      required: [id, at, actor, type, title, text, deliveryId]
       properties:
-        available:
-          type: boolean
-        message:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+          enum: [buyer, seller, nexa, system]
+        type:
+          type: string
+          enum:
+            [
+              ordered,
+              paid,
+              requirements_submitted,
+              note,
+              delivered,
+              revision_requested,
+              approved,
+              auto_approved,
+              released,
+              late,
+              declined,
+              cancelled_late,
+              cancelled_no_brief,
+              disputed,
+              dispute_closed,
+              refunded,
+              payment_failed,
+            ]
+        title:
+          type: string
+          description: The server's short heading, e.g. "Chidi asked for changes".
+        text:
           type: [string, 'null']
-          example: Booking opens soon. Follow the seller to hear when it does.
+          description: The note, the revision request or the delivery message.
+        deliveryId:
+          type: [string, 'null']
+
+    ServiceMoney:
+      type: object
+      description: Where the money is, in the server's words for this viewer (buyer sees the price, seller the net).
+      required: [amount, state, label, releasesAt]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        state:
+          type: string
+          enum: [not_paid, in_escrow, released, refunded]
+        label:
+          type: string
+          example: ₦23,740 in escrow. Releases when Chidi approves, or automatically on Fri 26 Dec.
+        releasesAt:
+          type: [string, 'null']
+          format: date-time
+          description: When it releases by itself (delivered only; the 72-hour timer).
+
+    ServiceCan:
+      type: object
+      description: What this viewer may do now (the server decides; the app only shows buttons).
+      required: [pay, submitRequirements, addNote, approve, requestRevision, reportProblem, cancelLate, deliver, decline, cancelNoBrief]
+      properties:
+        pay:
+          type: boolean
+        submitRequirements:
+          type: boolean
+        addNote:
+          type: boolean
+        approve:
+          type: boolean
+        requestRevision:
+          type: boolean
+        reportProblem:
+          type: boolean
+          description: F8 dispute, inside the 72 hours after delivery (Part B).
+        cancelLate:
+          type: boolean
+        deliver:
+          type: boolean
+        decline:
+          type: boolean
+        cancelNoBrief:
+          type: boolean
+
+    ServiceOrderInfo:
+      type: object
+      description: |
+        R9 (proposed). The service part of an order. Every amount, date, countdown target and
+        label comes from the server; the app only shows them.
+      required:
+        [productId, productSlug, title, coverUrl, package, format, formatLabel, stage, statusLine, requirements, dueAt, dueLabel, late, cancelableAt, declineClosesAt, autoReleaseAt, disputeClosesAt, revisions, deliveries, timeline, money, buyerProtection, buyer, seller, whatsappUrl, retainer, disputeId, can]
+      properties:
+        disputeId:
+          type: [string, 'null']
+          description: The latest problem reported on this order (F8, GET /v1/disputes/{id}), or null.
+        productId:
+          type: string
+        productSlug:
+          type: string
+        title:
+          type: string
+        coverUrl:
+          type: [string, 'null']
+          format: uri
+        package:
+          description: The package as it was bought (a snapshot).
+          $ref: '#/components/schemas/ServicePackage'
+        format:
+          $ref: '#/components/schemas/ServiceFormat'
+        formatLabel:
+          type: string
+        stage:
+          $ref: '#/components/schemas/ServiceStage'
+        statusLine:
+          type: string
+          example: Adaeze Prints is working on your order.
+        requirements:
+          $ref: '#/components/schemas/ServiceRequirements'
+        dueAt:
+          type: [string, 'null']
+          format: date-time
+          description: Set when the brief is in (or at payment if there are no questions).
+        dueLabel:
+          type: [string, 'null']
+          example: Due Mon 29 Dec
+        late:
+          type: boolean
+          description: Past the due date and not delivered (the server's).
+        cancelableAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the buyer may cancel a late order for a refund (R9-D4).
+        declineClosesAt:
+          type: [string, 'null']
+          format: date-time
+          description: Until when the seller may decline (R9-D5).
+        autoReleaseAt:
+          type: [string, 'null']
+          format: date-time
+          description: Delivered only. The 72-hour timer's end; the countdown target.
+        disputeClosesAt:
+          type: [string, 'null']
+          format: date-time
+        revisions:
+          type: object
+          required: [allowed, used, left, label]
+          properties:
+            allowed:
+              type: integer
+            used:
+              type: integer
+            left:
+              type: integer
+            label:
+              type: string
+              example: 1 of 2 revisions left
+        deliveries:
+          type: array
+          description: Newest last.
+          items:
+            $ref: '#/components/schemas/ServiceDelivery'
+        timeline:
+          type: array
+          description: Oldest first.
+          items:
+            $ref: '#/components/schemas/ServiceTimelineEvent'
+        money:
+          $ref: '#/components/schemas/ServiceMoney'
+        buyerProtection:
+          type: string
+          example: Your money is held until you approve the work.
+        buyer:
+          type: object
+          required: [firstName]
+          properties:
+            firstName:
+              type: string
+        seller:
+          type: object
+          required: [storeSlug, storeName, avatarUrl]
+          properties:
+            storeSlug:
+              type: string
+            storeName:
+              type: string
+            avatarUrl:
+              type: [string, 'null']
+        whatsappUrl:
+          type: [string, 'null']
+          format: uri
+          description: |
+            The server's wa.me link (the other party's verified WhatsApp number, R5, with the order
+            reference pre-filled), or null when there's no verified number.
+        retainer:
+          description: Retainer cycles only (Part B).
+          oneOf:
+            - type: object
+              required: [subscriptionId, cycle, periodLabel]
+              properties:
+                subscriptionId:
+                  type: string
+                cycle:
+                  type: integer
+                  minimum: 1
+                periodLabel:
+                  type: string
+                  example: 22 Dec to 22 Jan
+            - type: 'null'
+        can:
+          $ref: '#/components/schemas/ServiceCan'
+
+    ServiceSalesTab:
+      type: string
+      enum: [needs_requirements, in_progress, delivered, revisions, completed, disputed]
+
+    SellerServiceOrder:
+      type: object
+      required: [id, status, createdAt, paidAt, nextAction, service]
+      properties:
+        id:
+          type: string
+          description: The order id.
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        nextAction:
+          type: string
+          description: The server's line for the card, e.g. "Deliver by Mon 29 Dec".
+          example: Waiting for Chidi to send the brief
+        service:
+          $ref: '#/components/schemas/ServiceOrderInfo'
+
+    SellerServiceOrderPage:
+      type: object
+      required: [data, nextCursor, counts]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerServiceOrder'
+        nextCursor:
+          type: [string, 'null']
+        counts:
+          type: object
+          description: Orders per tab (the server's counts).
+          additionalProperties:
+            type: integer
+
+    ServiceNoteRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+
+    ServiceRevisionRequest:
+      type: object
+      required: [note]
+      properties:
+        note:
+          type: string
+          minLength: 10
+          maxLength: 1000
+
+    ServiceDeliveryRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        fileIds:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        links:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ServiceLink'
+
+    ServiceDeclineRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [too_busy, outside_skills, unclear_brief, other]
+        note:
+          type: [string, 'null']
+          maxLength: 280
+
+    ServiceFileUploadRequest:
+      type: object
+      required: [orderId, purpose, fileName, contentType, sizeBytes]
+      properties:
+        orderId:
+          type: string
+        purpose:
+          type: string
+          enum: [requirement, delivery]
+        fileName:
+          type: string
+          maxLength: 120
+        contentType:
+          type: string
+          example: application/pdf
+        sizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 52428800
+
+    ServiceFileAccess:
+      type: object
+      required: [url, expiresAt, fileName, contentType]
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+        fileName:
+          type: string
+        contentType:
+          type: string
 
     OriginalWork:
       type: object
@@ -36094,6 +37714,58 @@ components:
             reservationExpired:
               value: { code: RESERVATION_EXPIRED, message: The hold on these items ended. Start again from your cart. }
 
+    ServiceOrderConflict:
+      description: The service order isn't in a state that allows this (R9, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            requirementsMissing:
+              value: { code: REQUIREMENTS_MISSING, message: The buyer hasn’t sent the brief yet. You can deliver once it’s in. }
+            notDeliverable:
+              value: { code: ORDER_NOT_DELIVERABLE, message: This order can’t be delivered now. }
+            noRevisionsLeft:
+              value: { code: NO_REVISIONS_LEFT, message: You’ve used all the revisions in this package. You can still approve or report a problem. }
+            confirmWindowClosed:
+              value: { code: CONFIRM_WINDOW_CLOSED, message: The 72 hours have passed, so we approved it for you and paid the seller. }
+            disputeWindowClosed:
+              value: { code: DISPUTE_WINDOW_CLOSED, message: Problems can be reported within 72 hours of delivery. This order is complete. }
+            alreadyReleased:
+              value: { code: ALREADY_RELEASED, message: The money for this order has already been released to the seller. }
+            sellerLate:
+              value:
+                code: SELLER_LATE
+                message: The seller still has time. You can cancel for a full refund from Tue 30 Dec, 2:00 pm.
+                details: { cancelableAt: '2026-12-30T13:00:00Z' }
+            packageUnavailable:
+              value:
+                code: PACKAGE_UNAVAILABLE
+                message: The price of this package changed. Check the new price.
+                details: { currentPrice: { amountKobo: 3000000, currency: NGN } }
+            packageGone:
+              value: { code: PACKAGE_UNAVAILABLE, message: This package isn’t available any more. Choose another one. }
+            requirementsSent:
+              value: { code: REQUIREMENTS_ALREADY_SENT, message: You’ve already sent the brief. Add a note to the order if something changed. }
+            declineWindowClosed:
+              value: { code: DECLINE_WINDOW_CLOSED, message: You can decline within 24 hours of payment. Deliver the work or talk to the buyer. }
+            noBriefNotYet:
+              value: { code: NO_BRIEF_NOT_YET, message: You can cancel if the brief hasn’t arrived 7 days after payment. }
+            notPaid:
+              value: { code: ORDER_NOT_PAID, message: This order isn’t paid yet. }
+            notDelivered:
+              value: { code: NOT_DELIVERED, message: You can approve or ask for changes once the seller delivers. }
+            useServiceCheckout:
+              value: { code: USE_SERVICE_CHECKOUT, message: Choose a package to buy this service. }
+
+    ServicesDisabled:
+      description: Services are switched off (R9, `services` flag off)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: SERVICES_DISABLED, message: Services aren’t available yet. }
+
     StudentMarketplaceOff:
       description: The student marketplace is not switched on (R7, proposed, `studentMarketplace` off)
       content:
@@ -36852,6 +38524,104 @@ components:
         firstSale: { transactionId: txn_9k, at: '2026-11-20T10:00:00Z' }
         feeLabel: 5% + ₦10
         onHold: null
+    ServiceOrderPending:
+      value:
+        id: ord_svc_1
+        type: service
+        status: pending_payment
+        item: null
+        tip: null
+        bundle: null
+        price: { amountKobo: 2500000, currency: NGN }
+        fee: { amountKobo: 126000, currency: NGN }
+        sellerNet: { amountKobo: 2374000, currency: NGN }
+        payment: null
+        entitlementId: null
+        receipt: null
+        createdAt: '2026-12-22T09:00:00Z'
+        paidAt: null
+        fulfilledAt: null
+        timeline: []
+        dispute: null
+        service:
+          productId: prd_svc_logo
+          productSlug: logo-design
+          title: Logo design for small brands
+          coverUrl: null
+          package:
+            id: pkg_logo_standard
+            name: Standard
+            price: { amountKobo: 2500000, currency: NGN }
+            deliveryDays: 3
+            deliveryLabel: 3-day delivery
+            revisions: 2
+            revisionsLabel: 2 revisions
+            includes: [2 logo ideas, Source files, Social media kit]
+            retainer: false
+            youReceive: null
+          format: files
+          formatLabel: Files delivered
+          stage: awaiting_payment
+          statusLine: Pay to start your order.
+          requirements: { questions: [], answers: [], submittedAt: null, savedAt: null, note: The seller starts when you submit this. }
+          dueAt: null
+          dueLabel: null
+          late: false
+          cancelableAt: null
+          declineClosesAt: null
+          autoReleaseAt: null
+          disputeClosesAt: null
+          revisions: { allowed: 2, used: 0, left: 2, label: 2 revisions included }
+          deliveries: []
+          timeline: [{ id: ste_1, at: '2026-12-22T09:00:00Z', actor: buyer, type: ordered, title: You ordered Standard, text: null, deliveryId: null }]
+          money: { amount: { amountKobo: 2500000, currency: NGN }, state: not_paid, label: Not paid yet., releasesAt: null }
+          buyerProtection: Your money is held until you approve the work.
+          buyer: { firstName: Chidi }
+          seller: { storeSlug: adaezeprints, storeName: Adaeze Prints, avatarUrl: null }
+          whatsappUrl: null
+          retainer: null
+          can: { pay: true, submitRequirements: false, addNote: false, approve: false, requestRevision: false, reportProblem: false, cancelLate: false, deliver: false, decline: false, cancelNoBrief: false }
+    SellerServiceOrderDelivered:
+      value:
+        id: ord_svc_2
+        status: delivered
+        createdAt: '2026-12-18T09:00:00Z'
+        paidAt: '2026-12-18T09:02:00Z'
+        nextAction: Waiting for Chidi to approve (auto-approves Wed 24 Dec)
+        service:
+          productId: prd_svc_logo
+          productSlug: logo-design
+          title: Logo design for small brands
+          coverUrl: null
+          package: { id: pkg_logo_standard, name: Standard, price: { amountKobo: 2500000, currency: NGN }, deliveryDays: 3, deliveryLabel: 3-day delivery, revisions: 2, revisionsLabel: 2 revisions, includes: [2 logo ideas, Source files], retainer: false, youReceive: null }
+          format: files
+          formatLabel: Files delivered
+          stage: delivered
+          statusLine: Delivered. Waiting for Chidi to approve.
+          requirements: { questions: [], answers: [], submittedAt: '2026-12-18T10:00:00Z', savedAt: null, note: '' }
+          dueAt: '2026-12-21T10:00:00Z'
+          dueLabel: Due Sun 21 Dec
+          late: false
+          cancelableAt: null
+          declineClosesAt: null
+          autoReleaseAt: '2026-12-24T12:00:00Z'
+          disputeClosesAt: '2026-12-24T12:00:00Z'
+          revisions: { allowed: 2, used: 0, left: 2, label: 2 of 2 revisions left }
+          deliveries:
+            - id: sdl_1
+              number: 1
+              at: '2026-12-21T12:00:00Z'
+              message: Here's your logo in three versions, plus the source files.
+              files: [{ id: sfd_1, fileName: logo-final.zip, contentType: application/zip, sizeBytes: 4812345 }]
+              links: []
+          timeline: []
+          money: { amount: { amountKobo: 2374000, currency: NGN }, state: in_escrow, label: '₦23,740 in escrow. Releases when Chidi approves, or automatically on Wed 24 Dec.', releasesAt: '2026-12-24T12:00:00Z' }
+          buyerProtection: The buyer’s money is held until they approve the work.
+          buyer: { firstName: Chidi }
+          seller: { storeSlug: adaezeprints, storeName: Adaeze Prints, avatarUrl: null }
+          whatsappUrl: null
+          retainer: null
+          can: { pay: false, submitRequirements: false, addNote: true, approve: false, requestRevision: false, reportProblem: false, cancelLate: false, deliver: false, decline: false, cancelNoBrief: false }
     StudentVerificationNotStarted:
       value:
         status: not_started

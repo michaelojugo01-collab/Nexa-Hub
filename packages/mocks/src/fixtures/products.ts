@@ -6,14 +6,14 @@ import type {
   ProductState,
   ProductSummary,
   ProductVisibility,
-  ServiceFormat,
-  ServicePackage,
 } from '@nexa/api-contract';
 
 import type { PhysicalRecord } from '../products/physical';
+import type { ServiceRecord } from '../services/listing';
 import { campusRecordsFresh } from './campus';
 import { kemiProductRecords } from './kemi-records';
 import { physicalRecordsFresh } from './physical';
+import { serviceRecordsFresh } from './services';
 
 import { coverVariants } from './image-variants';
 import { findProductType } from './product-types';
@@ -88,8 +88,8 @@ export type ProductRecord = {
   imported?: ImportedProductInfo | null;
   /** R4 (proposed): photos, stock, variants and delivery of a physical product. */
   physical?: PhysicalRecord | null;
-  /** R7 (proposed): a campus service's packages and format (contentMode SERVICE). */
-  service?: { format: ServiceFormat; packages: ServicePackage[] } | null;
+  /** R9 (proposed): format, packages, requirements and gallery of a service. */
+  service?: ServiceRecord | null;
   /** R7: when a student seller ticked the original-work rule. */
   originalWorkAcceptedAt?: string | null;
   /** R7: the campus block words that refused publishing (cleared by an edit or a decision). */
@@ -584,7 +584,7 @@ const sampleFile: Record<ContentMode, { name: string; type: string; size: number
   LINK: { name: '', type: '', size: 0 },
   // R4: physical items have no file.
   PHYSICAL: { name: '', type: '', size: 0 },
-  // R7: services have no file either.
+  // R9: services are delivered per order, not as a product file.
   SERVICE: { name: '', type: '', size: 0 },
 };
 
@@ -719,11 +719,13 @@ export function productRecordsFresh(): ProductRecord[] {
   // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
   // R7: student listings (hidden from buyers unless `studentMarketplace` is on).
   // R6: Kemi Threads' six physical products with a year of stock movements.
+  // R9: service fixtures (hidden unless `services` is on).
   return [
     ...seeds.map(toRecord),
     ...physicalRecordsFresh(),
     ...campusRecordsFresh(),
     ...kemiProductRecords(),
+    ...serviceRecordsFresh(),
   ];
 }
 
@@ -749,10 +751,14 @@ export function toProductSummary(record: ProductRecord): ProductSummary {
 }
 
 /** Listed in public: live, public, in a public store. */
-/** Static lists (fixtures, web fallbacks) are digital only; the server lists physical by flag. */
+/**
+ * Static lists (fixtures, web fallbacks) are digital only; the server lists physical (R4) and
+ * services (R9) by flag.
+ */
 export function isListed(record: ProductRecord) {
   return (
     record.contentMode !== 'PHYSICAL' &&
+    record.contentMode !== 'SERVICE' &&
     record.state === 'live' &&
     record.visibility === 'public' &&
     storeOf(record.storeSlug).visibility === 'public'

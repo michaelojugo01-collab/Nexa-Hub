@@ -39,10 +39,7 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
 import { InfoButton } from '@/features/guidance/InfoButton';
-import { campusCopy } from '@/features/campus/copy';
 import { OriginalWorkTick } from '@/features/campus/OriginalWorkTick';
-import { servicePackagesProblem } from '@/features/campus/service-form';
-import { ServicePackagesStep } from '@/features/campus/ServicePackagesStep';
 import { CAMPUS_SERVICES_GROUP } from '@/features/campus/use-campus';
 import {
   PHYSICAL_STEPS,
@@ -61,6 +58,11 @@ import {
   useProductDraft,
   type DraftValues,
 } from './use-product-draft';
+import {
+  SERVICE_STEPS,
+  ServiceEditor,
+  type ServiceStep,
+} from '@/features/services/ServiceEditorScreen';
 import { FeeLine } from './FeeLine';
 import { useOwnProduct } from './use-own-product';
 import { typeOf, useProductPricing, useProductTypes } from './use-product-types';
@@ -129,6 +131,16 @@ export function ProductEditorScreen() {
       </Screen>
     );
   }
+  if (product.data.kind === 'service') {
+    return (
+      <ServiceEditor
+        key={product.data.id}
+        product={product.data}
+        initialStep={SERVICE_STEPS.includes(step as ServiceStep) ? (step as ServiceStep) : 'basics'}
+        inLaunch={launch === '1'}
+      />
+    );
+  }
   if (product.data.kind === 'physical') {
     return (
       <PhysicalEditor
@@ -174,14 +186,6 @@ function Editor({
   const index = STEPS.indexOf(step);
   const isDraft = product.state === 'draft';
   const review = reviewText(product);
-  // R7: a campus service has packages where other products have a file.
-  const isService = product.kind === 'service';
-  const titleOf = (s: Step) =>
-    isService && s === 'content'
-      ? campusCopy.service.step
-      : isService && s === 'cover'
-        ? campusCopy.service.coverStep
-        : STEP_TITLES[s];
   const { refetch } = useOwnProduct(product.id);
 
   async function leave() {
@@ -190,25 +194,13 @@ function Editor({
     else router.replace('/store');
   }
 
-  /** An unfinished package stays on the phone, so say so before moving on. */
-  function packagesProblem() {
-    const problem = values.service ? servicePackagesProblem(values.service) : null;
-    if (problem) {
-      setStep('content');
-      setNotice(problem);
-    }
-    return !!problem;
-  }
-
   function onNext() {
     setNotice(null);
-    if (step === 'content' && packagesProblem()) return;
     setStep(STEPS[index + 1]!);
   }
 
   async function onPublish() {
     setNotice(null);
-    if (values.visibility !== 'draft' && packagesProblem()) return;
     await draft.flush();
     if (values.visibility === 'draft') {
       await leave();
@@ -284,7 +276,7 @@ function Editor({
           {inLaunch && isDraft ? (
             <LaunchHeader
               step={2}
-              detail={titleOf(step)}
+              detail={STEP_TITLES[step]}
               beforeLeave={() => draft.flush()}
               testID="editor-launch"
             />
@@ -292,14 +284,14 @@ function Editor({
             <StepProgress
               step={index + 2}
               total={5}
-              label={titleOf(step)}
+              label={STEP_TITLES[step]}
               labelTestID="editor-step-label"
             />
           ) : (
             <Text
               className="font-display text-overline uppercase text-text-muted"
               testID="editor-step-label">
-              {titleOf(step)}
+              {STEP_TITLES[step]}
             </Text>
           )}
         </View>
@@ -330,16 +322,9 @@ function Editor({
         ) : null}
         {notice ? <InlineNotice tone="error" message={notice} testID="editor-notice" /> : null}
         {step === 'details' ? (
-          <DetailsStep
-            values={values}
-            update={update}
-            pwywAvailable={!!product.pricing}
-            isService={isService}
-          />
+          <DetailsStep values={values} update={update} pwywAvailable={!!product.pricing} />
         ) : null}
-        {step === 'content' && values.service ? (
-          <ServicePackagesStep value={values.service} onChange={(service) => update({ service })} />
-        ) : step === 'content' ? (
+        {step === 'content' ? (
           <ContentStep product={product} type={type} values={values} update={update} />
         ) : null}
         {step === 'cover' ? (
@@ -381,12 +366,7 @@ type StepProps = { values: DraftValues; update: (patch: Partial<DraftValues>) =>
 
 // ── Step 2: details ─────────────────────────────────────────────────────────
 
-function DetailsStep({
-  values,
-  update,
-  pwywAvailable,
-  isService,
-}: StepProps & { pwywAvailable: boolean; isService: boolean }) {
+function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvailable: boolean }) {
   const pwywFlag = useFeatureFlag('payWhatYouWant');
   // R1: the choice shows only while the flag is on AND the server returns `pricing`.
   const pwywOn = pwywFlag && pwywAvailable;
@@ -422,11 +402,7 @@ function DetailsStep({
       />
       <Input
         label="Description"
-        placeholder={
-          isService
-            ? campusCopy.service.descriptionPlaceholder
-            : 'What’s inside, who it’s for, what they’ll get'
-        }
+        placeholder="What’s inside, who it’s for, what they’ll get"
         multiline
         textAlignVertical="top"
         value={values.description}
@@ -442,8 +418,7 @@ function DetailsStep({
       <CategoryPicker
         value={values.categorySlug}
         onChange={(categorySlug) => update({ categorySlug })}
-        group={isService ? CAMPUS_SERVICES_GROUP : undefined}
-        exclude={isService ? undefined : CAMPUS_SERVICES_GROUP}
+        exclude={CAMPUS_SERVICES_GROUP}
         testID="product-category"
       />
       <TagsField tags={values.tags} onChange={(tags) => update({ tags })} />
@@ -462,7 +437,7 @@ function DetailsStep({
           />
         </>
       ) : null}
-      {isService ? null : pwywOn && values.pricingMode === 'pwyw' ? (
+      {pwywOn && values.pricingMode === 'pwyw' ? (
         <PwywFields values={values} update={update} />
       ) : (
         <View className="gap-1">
@@ -701,47 +676,45 @@ function CoverStep({
   return (
     <View className="gap-5" testID="step-cover">
       <CoverField product={product} />
-      {values.service ? null : (
-        <View className="gap-2">
-          <Text accessibilityRole="header" className="text-base font-display text-text">
-            Free preview (optional)
-          </Text>
-          {type.preview === 'pages' && values.contentMode !== 'LINK' ? (
-            <>
-              <Text className="text-sm text-text-muted">
-                Show the first pages of your file as a sample.
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {[0, 1, 2, 3, 4, 5].map((n) => (
-                  <InterestChip
-                    key={n}
-                    label={n === 0 ? 'None' : `${n} page${n > 1 ? 's' : ''}`}
-                    selected={values.previewPages === n}
-                    onPress={() => update({ previewPages: n })}
-                    testID={`preview-pages-${n}`}
-                  />
-                ))}
-              </View>
-              {product.preview.pages.length ? (
-                <PreviewPages pages={product.preview.pages} />
-              ) : values.previewPages > 0 ? (
-                <Text className="text-xs text-text-muted">
-                  Pages appear here once your file is processed.
-                </Text>
-              ) : null}
-            </>
-          ) : type.preview === 'video_clip' || type.preview === 'audio_clip' ? (
-            <PreviewClipField
-              product={product}
-              kind={type.preview === 'video_clip' ? 'video' : 'audio'}
-            />
-          ) : (
+      <View className="gap-2">
+        <Text accessibilityRole="header" className="text-base font-display text-text">
+          Free preview (optional)
+        </Text>
+        {type.preview === 'pages' && values.contentMode !== 'LINK' ? (
+          <>
             <Text className="text-sm text-text-muted">
-              Buyers see your cover and description for this type.
+              Show the first pages of your file as a sample.
             </Text>
-          )}
-        </View>
-      )}
+            <View className="flex-row flex-wrap gap-2">
+              {[0, 1, 2, 3, 4, 5].map((n) => (
+                <InterestChip
+                  key={n}
+                  label={n === 0 ? 'None' : `${n} page${n > 1 ? 's' : ''}`}
+                  selected={values.previewPages === n}
+                  onPress={() => update({ previewPages: n })}
+                  testID={`preview-pages-${n}`}
+                />
+              ))}
+            </View>
+            {product.preview.pages.length ? (
+              <PreviewPages pages={product.preview.pages} />
+            ) : values.previewPages > 0 ? (
+              <Text className="text-xs text-text-muted">
+                Pages appear here once your file is processed.
+              </Text>
+            ) : null}
+          </>
+        ) : type.preview === 'video_clip' || type.preview === 'audio_clip' ? (
+          <PreviewClipField
+            product={product}
+            kind={type.preview === 'video_clip' ? 'video' : 'audio'}
+          />
+        ) : (
+          <Text className="text-sm text-text-muted">
+            Buyers see your cover and description for this type.
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -851,13 +824,7 @@ function PreviewAsBuyer({
         title: values.title,
         typeName: type.name,
         contentMode: values.contentMode,
-        // A service's "from" price is the server's lowest package price.
-        price: values.service
-          ? product.price
-          : kobo !== null
-            ? { amountKobo: kobo, currency: 'NGN' }
-            : null,
-        service: product.service ?? null,
+        price: kobo !== null ? { amountKobo: kobo, currency: 'NGN' } : null,
         compareAtPrice: null,
         coverUrl: product.coverUrl,
         description: values.description || null,

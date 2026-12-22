@@ -49,6 +49,12 @@ export function applyDispute(d: Dispute) {
   void queryClient.invalidateQueries({ queryKey: queryKeys.disputes });
   void queryClient.invalidateQueries({ queryKey: queryKeys.order(d.orderId) });
   void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
+  if (d.orderType === 'service') {
+    // R9: the seller's order and the escrow follow the case.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.serviceSalesAll });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.serviceSale(d.orderId) });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.earnings });
+  }
   if (d.status === 'refunded') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.library });
     void queryClient.invalidateQueries({ queryKey: queryKeys.libraryAccessAll });

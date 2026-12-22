@@ -5,6 +5,7 @@ import { AdminPartC } from './part-c';
 import { AdminPartR8 } from './part-r8';
 import type { MockReferralServer } from '../referrals/server';
 import { AdminPhysical } from './physical';
+import { AdminServices } from './services';
 import { AdminEarnerPart } from './earner';
 import { AdminCampaigns } from './campaigns';
 import { AdminEarnerGrowthPart, type GrowthServers } from './earner-growth';
@@ -41,6 +42,7 @@ import type { MockBundleServer } from '../bundles/server';
 import type { MockImportServer } from '../imports/server';
 import type { MockMembershipServer } from '../memberships/server';
 import type { MockPhysicalOrderServer } from '../physical/orders';
+import type { MockServiceServer } from '../services/server';
 import type { MockTipServer } from '../tips/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockChatServer } from '../chat/server';
@@ -85,6 +87,8 @@ export type MockAdminServerOptions = {
   memberships?: MockMembershipServer;
   /** R5 Part B: physical orders, couriers and the WhatsApp log. */
   physicalOrders?: MockPhysicalOrderServer;
+  /** R9 Part B: service orders and their escrow. */
+  services?: MockServiceServer;
   /** R12: Earner levels. */
   earner?: MockEarnerServer;
   /** R12 Part B: leaderboards, challenges, rewards and airdrops. */
@@ -229,6 +233,8 @@ export class MockAdminServer {
   readonly partR8: AdminPartR8;
   /** R5 Part B: physical orders, couriers, WhatsApp log. */
   readonly physical: AdminPhysical;
+  /** R9 Part B: service orders. */
+  readonly services: AdminServices;
   /** R12: levels and fraud resets. */
   readonly earner: AdminEarnerPart;
   /** R12 Part B. */
@@ -249,6 +255,7 @@ export class MockAdminServer {
     this.discovery = new AdminDiscovery(this);
     this.partR8 = new AdminPartR8(this);
     this.physical = new AdminPhysical(this);
+    this.services = new AdminServices(this);
     this.campus = new AdminCampusPart(this);
     this.earner = new AdminEarnerPart(this);
     this.growth = new AdminEarnerGrowthPart(this);
@@ -271,6 +278,10 @@ export class MockAdminServer {
   /** Wired after construction (the physical orders mock needs disputes and earnings first). */
   setPhysicalOrders(physicalOrders: MockPhysicalOrderServer) {
     this.options.physicalOrders = physicalOrders;
+  }
+
+  setServices(services: MockServiceServer) {
+    this.options.services = services;
   }
 
   setEarnerGrowth(servers: GrowthServers) {

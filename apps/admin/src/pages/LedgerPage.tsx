@@ -62,6 +62,7 @@ const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   subscription: 'Membership payment',
   physical: 'Physical order',
   campaign: 'Campaign budget',
+  service: 'Service order',
 };
 
 /** The accounts' names (the server's), for lines that only carry the key. */

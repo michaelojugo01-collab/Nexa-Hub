@@ -180,6 +180,33 @@ export const copy = {
     notFound: 'We couldn’t find that membership.',
     offline: 'You’re offline. Try again when you’re connected.',
   },
+  /** R9: a service's monthly retainer, on the same screens. */
+  retainer: {
+    title: 'Monthly retainer',
+    joinRenews:
+      'Renews every month. Each month is held by Nexa until you approve the work. Cancel any time.',
+    joinPay: (amount: string) => `Start for ${amount} a month`,
+    already: 'You already have this retainer',
+    offline: 'Connect to the internet to start. Nothing was charged.',
+    package: 'Package',
+    since: 'Since',
+    rejoined: 'Started again',
+    until: 'Runs until',
+    actions: { rejoin: 'Start again', resume: 'Keep my retainer' },
+    cancel: 'Cancel retainer',
+    cancelTitle: 'Cancel your retainer?',
+    cancelBody:
+      'It won’t renew and nothing more is charged. The work you already paid for carries on.',
+    cancelled: 'Retainer cancelled',
+    resumed: 'Your retainer continues',
+    payBody: 'Pay for the next month to keep your retainer.',
+    viewService: 'View service',
+    months: 'Your months',
+    noMonths: 'Your first month shows here once it’s paid.',
+    month: (n: number, dates: string) => `Month ${n} · ${dates}`,
+    open: (title: string) => `Open your ${title} retainer`,
+    invoiceFirst: 'Started',
+  },
   hub: {
     posts: 'Posts',
     postsBody: 'Share updates, files and drip lessons with members.',

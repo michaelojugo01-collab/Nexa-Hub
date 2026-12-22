@@ -45,6 +45,7 @@ type CoreChecklistItemId = Exclude<
   | 'membership_tier'
   | 'first_campaign'
   | 'student_verify'
+  | 'first_service'
 >;
 const CHECKLIST_ITEMS: CoreChecklistItemId[] = [
   'account',
@@ -297,6 +298,14 @@ export class MockOnboardingServer {
         items.push({
           id: 'membership_tier',
           done: await o.membershipTierDone(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('services')) {
+        items.push({
+          id: 'first_service',
+          done: await o.products.hasServiceIn(store.slug),
           limit: null,
           optional: true,
         });

@@ -21,6 +21,7 @@ import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockCampusServer } from './campus/server';
 import type { MockPhysicalOrderServer } from './physical/orders';
+import type { MockServiceServer } from './services/server';
 import type { MockAirdropServer } from './earner/airdrops';
 import type { MockChallengeServer } from './earner/challenges';
 import type { MockLeaderboardServer } from './earner/leaderboards';
@@ -75,6 +76,8 @@ export type MockFetchOptions = {
   memberships?: MockMembershipServer;
   /** R5 physical orders (proposed). */
   physicalOrders?: MockPhysicalOrderServer;
+  /** R9 services and escrow (proposed). */
+  services?: MockServiceServer;
   /** R7 student marketplace (proposed). */
   campus?: MockCampusServer;
   discovery?: MockDiscoveryServer;
@@ -147,6 +150,7 @@ export function createMockFetch({
   referrals,
   memberships,
   physicalOrders,
+  services,
   campus,
   discovery,
   earner,
@@ -220,6 +224,7 @@ export function createMockFetch({
         referrals,
         memberships,
         physicalOrders,
+        services,
         campus,
         discovery,
         earner,

@@ -116,8 +116,8 @@ const sampleFor = (ext: string) => ({
 });
 
 describe('every product type can be created and published end to end', () => {
-  // Digital types; the physical type (R4) and campus services (R7) have their own flows in
-  // packages/mocks (r4-physical.test.ts, r7-campus.test.ts).
+  // Digital types; the physical type (R4) and services (R7, R9) have their own flows in
+  // packages/mocks (r4-physical.test.ts, r7-campus.test.ts, r9-services.test.ts).
   it.each(
     productTypes
       .filter((t) => t.kind !== 'physical' && t.kind !== 'service')

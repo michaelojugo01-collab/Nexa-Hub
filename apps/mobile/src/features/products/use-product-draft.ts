@@ -12,7 +12,6 @@ import { koboToNairaInput, parseNairaToKobo } from '@nexa/ui';
 import { File, Paths } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 
-import { serviceFormFrom, servicePatch, type ServiceForm } from '@/features/campus/service-form';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { logger } from '@/lib/logger';
@@ -38,8 +37,6 @@ export type DraftValues = {
   rightsDeclared: boolean;
   /** R7: the original-work tick (student sellers). */
   originalWork: boolean;
-  /** R7: campus services only. */
-  service: ServiceForm | null;
 };
 
 export type SaveStatus = 'idle' | 'saving' | 'saved' | 'offline' | 'error';
@@ -99,7 +96,6 @@ export function valuesFromProduct(product: OwnProduct): DraftValues {
     visibility: product.state === 'draft' ? 'public' : product.visibility,
     rightsDeclared: !!product.rightsDeclaredAt,
     originalWork: !!product.originalWork?.acceptedAt,
-    service: product.service ? serviceFormFrom(product.service) : null,
   };
 }
 
@@ -170,10 +166,6 @@ export function toPatch(values: DraftValues, product: OwnProduct): ProductUpdate
   }
   if (product.originalWork && values.originalWork !== !!product.originalWork.acceptedAt) {
     patch.originalWorkAccepted = values.originalWork;
-  }
-  if (values.service && product.service) {
-    const service = servicePatch(values.service, product.service);
-    if (service) patch.service = service;
   }
   if (
     product.state !== 'draft' &&

@@ -28,6 +28,7 @@ import { ListsPage } from '@/pages/ListsPage';
 import { SubscriptionDetailPage } from '@/pages/MembershipsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
 import { EarnerDetailPage, EarnersPage } from '@/pages/EarnersPage';
+import { ServiceOrderDetailPage, ServiceOrdersPage } from '@/pages/ServiceOrdersPage';
 import { PhysicalOrderDetailPage, PhysicalOrdersPage } from '@/pages/PhysicalOrdersPage';
 import { StudentCheckPage, StudentsPage } from '@/pages/StudentsPage';
 import { TipMessagesPage } from '@/pages/TipMessagesPage';
@@ -88,6 +89,11 @@ export const routes: RouteObject[] = [
       },
       { path: 'reviews', element: section('reviews', <ReviewsPage />) },
       { path: 'badges', element: section('badges', <BadgesPage />) },
+      { path: 'service-orders', element: section('service_orders', <ServiceOrdersPage />) },
+      {
+        path: 'service-orders/:id',
+        element: section('service_orders', <ServiceOrderDetailPage />),
+      },
       { path: 'kyc', element: section('kyc', <KycPage />) },
       { path: 'kyc/:id', element: section('kyc', <KycCasePage />) },
       { path: 'payouts', element: section('payouts', <PayoutsPage />) },

@@ -11,6 +11,7 @@ import type {
   OwnTier,
   OwnTierPage,
   PaymentMethod,
+  RetainerCycle,
   StoreMembershipViewer,
   StoreTiers,
   SubscribeResult,
@@ -39,12 +40,15 @@ import {
   type SubscriptionPolicy,
 } from '../orders/server';
 import type { MockPersistence } from '../persistence';
+import type { MockProductServer } from '../products/server';
+import type { RetainerCycleInput } from '../services/server';
 import type { MockStoreServer } from '../stores/server';
 import type { MockMemberContentServer } from './content';
 import {
   membershipFixtures,
   type InvoiceRecord,
   type MembershipsDb,
+  type RetainerService,
   type SubRecord,
   type TierRecord,
 } from './fixtures';
@@ -79,6 +83,37 @@ import {
  * - Behind the `memberships` flag.
  */
 
+/** R9 retainers: the services mock makes each month's order (money goes to escrow). */
+type RetainerOrders = {
+  createCycle: (input: RetainerCycleInput) => Promise<string>;
+  cyclesOf: (subscriptionId: string) => Promise<RetainerCycle[]>;
+};
+
+/** A tier, or a service's monthly package: what `subscribe` joins. */
+type Offer = {
+  id: string;
+  name: string;
+  priceKobo: number;
+  storeSlug: string;
+  live: boolean;
+  service: RetainerService | null;
+};
+
+/** A retainer isn't a membership: same engine, its own words. */
+const say = (s: { service?: RetainerService | null }, text: string) =>
+  s.service
+    ? text
+        .replaceAll('membership', 'retainer')
+        .replaceAll('Membership', 'Retainer')
+        .replaceAll('your access ended', 'your retainer ended')
+        .replaceAll('You have access until', 'Your retainer runs until')
+        .replaceAll('Re-join', 'Start again')
+        .replaceAll('re-join', 'start again')
+        .replaceAll('Finish joining', 'Finish starting')
+        .replaceAll('You still have access.', 'Work you already paid for carries on.')
+        .replace(/You still have (?!access)[^.]*\. /, 'Work you already paid for carries on. ')
+    : text;
+
 type Notify = (e: {
   event: NotificationEvent;
   userId: string;
@@ -93,6 +128,8 @@ export type MockMembershipServerOptions = {
   stores: MockStoreServer;
   orders: MockOrderServer;
   earnings: MockEarningsServer;
+  /** R9 retainers: the monthly packages of live services. */
+  products?: MockProductServer;
   persistence: MockPersistence;
   flagOn?: (flag: string) => boolean;
 };
@@ -117,6 +154,7 @@ export const ACCESS_STATUSES: SubscriptionStatus[] = [
   'past_due',
   'cancelled_active',
 ];
+const ENDED = 'This membership has ended. Re-join to start again.';
 const hasAccess = (s: SubRecord) => ACCESS_STATUSES.includes(s.status);
 
 const FAILURE_WORDS: Record<
@@ -139,6 +177,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
   private loaded: Promise<void> | null = null;
   private flagSource: (flag: string) => boolean;
   private notify: Notify = async () => {};
+  private retainerOrders: RetainerOrders | null = null;
   private ticking = false;
   /** Part B: posts, drip and broadcast (wired by createMockBackend). */
   content: MockMemberContentServer | null = null;
@@ -164,8 +203,21 @@ export class MockMembershipServer implements SubscriptionPolicy {
     this.flagSource = flagOn;
   }
 
+  setRetainerOrders(orders: RetainerOrders) {
+    this.retainerOrders = orders;
+  }
+
   on() {
     return this.flagSource('memberships');
+  }
+
+  /** Retainers need services, memberships and their own flag. */
+  private retainersOn() {
+    return this.on() && this.flagSource('services') && this.flagSource('retainers');
+  }
+
+  private visible(s: SubRecord) {
+    return !s.service || this.retainersOn();
   }
 
   /** The earnings mock's clock (Dev "Advance time" moves renewals too). */
@@ -215,13 +267,14 @@ export class MockMembershipServer implements SubscriptionPolicy {
       .sort((a, b) => a.position - b.position);
   }
 
+  /** Members only: a retainer isn't a membership and opens no members-only content. */
   private subsOfStore(storeSlug: string) {
-    return Object.values(this.db.subs).filter((s) => s.storeSlug === storeSlug);
+    return Object.values(this.db.subs).filter((s) => s.storeSlug === storeSlug && !s.service);
   }
 
   private subOf(userId: string, storeSlug: string) {
     return Object.values(this.db.subs).find(
-      (s) => s.userId === userId && s.storeSlug === storeSlug,
+      (s) => s.userId === userId && s.storeSlug === storeSlug && !s.service,
     );
   }
 
@@ -289,6 +342,11 @@ export class MockMembershipServer implements SubscriptionPolicy {
   }
 
   private notice(s: SubRecord): SubscriptionNotice | null {
+    const n = this.memberNotice(s);
+    return n && { ...n, title: say(s, n.title), message: say(s, n.message) };
+  }
+
+  private memberNotice(s: SubRecord): SubscriptionNotice | null {
     const inv = s.openInvoiceId ? this.db.invoices[s.openInvoiceId] : undefined;
     switch (s.status) {
       case 'pending':
@@ -383,6 +441,14 @@ export class MockMembershipServer implements SubscriptionPolicy {
       status: s.status,
       store: { slug: store.slug, name: store.name, avatarUrl: store.avatarUrl },
       tier: { id: s.tierId, name: s.tierName },
+      service: s.service
+        ? {
+            productId: s.service.productId,
+            productSlug: s.service.productSlug,
+            title: s.service.title,
+            coverUrl: s.service.coverUrl,
+          }
+        : null,
       price: money(s.priceKobo),
       pendingChange: s.pendingChange
         ? {
@@ -408,10 +474,15 @@ export class MockMembershipServer implements SubscriptionPolicy {
         cancel: ['active', 'renewing', 'past_due'].includes(s.status),
         resume: s.status === 'cancelled_active',
         changeTier:
-          s.status === 'active' && !s.pendingUpgrade && live.some((t) => t.id !== s.tierId),
+          !s.service &&
+          s.status === 'active' &&
+          !s.pendingUpgrade &&
+          live.some((t) => t.id !== s.tierId),
         payNow: (s.status === 'past_due' || s.status === 'pending') && !!open,
         updateCard: ['active', 'past_due', 'cancelled_active'].includes(s.status),
-        rejoin: (s.status === 'lapsed' || s.status === 'ended') && live.length > 0,
+        rejoin:
+          (s.status === 'lapsed' || s.status === 'ended') &&
+          (s.service ? !!this.offerOf(s.tierId)?.live : live.length > 0),
       },
       openInvoiceId: open?.id ?? null,
       version: s.version,
@@ -455,6 +526,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
       }
       let changed = false;
       for (const s of Object.values(this.db.subs)) {
+        if (!this.visible(s)) continue;
         for (let i = 0; i < 40; i++) {
           if (!(await this.step(s))) break;
           changed = true;
@@ -466,8 +538,21 @@ export class MockMembershipServer implements SubscriptionPolicy {
     }
   }
 
-  private async storeName(slug: string) {
-    return (await this.storeInfo(slug)).name;
+  /** What the notices call it: the creator, or the service for a retainer. */
+  private async nameOf(s: SubRecord) {
+    return s.service?.title ?? (await this.storeInfo(s.storeSlug)).name;
+  }
+
+  private tellFan(
+    s: SubRecord,
+    e: { event: NotificationEvent; productTitle: string; detail: string },
+  ) {
+    return this.notify({
+      ...e,
+      detail: say(s, e.detail),
+      userId: s.userId,
+      target: { type: 'subscription', id: s.id },
+    });
   }
 
   /** One thing that is due for this membership, or false when nothing is. */
@@ -485,12 +570,10 @@ export class MockMembershipServer implements SubscriptionPolicy {
         if (end > now) {
           if (end - REMINDER_DAYS_BEFORE * DAY_MS <= now) {
             return once(`${s.id}:${end}:upcoming`, async () => {
-              const name = await this.storeName(s.storeSlug);
+              const name = await this.nameOf(s);
               const price = s.pendingChange?.priceKobo ?? s.priceKobo;
-              await this.notify({
+              await this.tellFan(s, {
                 event: 'renewal_upcoming',
-                userId: s.userId,
-                target: { type: 'subscription', id: s.id },
                 productTitle: name,
                 detail:
                   s.method === 'card'
@@ -521,11 +604,9 @@ export class MockMembershipServer implements SubscriptionPolicy {
         this.voidUpgrade(s);
         this.history(s, 'Membership ended (cancelled)', 'system', s.periodEnd!);
         s.version += 1;
-        const name = await this.storeName(s.storeSlug);
-        await this.notify({
+        const name = await this.nameOf(s);
+        await this.tellFan(s, {
           event: 'membership_ended',
-          userId: s.userId,
-          target: { type: 'subscription', id: s.id },
           productTitle: name,
           detail: `Your ${name} membership ended. You can re-join any time.`,
         });
@@ -571,7 +652,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
     s.graceEndsAt = at + GRACE_DAYS * DAY_MS;
     s.version += 1;
     await this.ensureOrder(s, inv);
-    const name = await this.storeName(s.storeSlug);
+    const name = await this.nameOf(s);
     if (s.method === 'card') {
       s.status = 'renewing';
       this.history(s, 'Renewal charge started', 'system', at);
@@ -582,10 +663,8 @@ export class MockMembershipServer implements SubscriptionPolicy {
       if (outcome === 'pending' && after === 'renewing') s.renewingSince = this.now();
       if (after === 'past_due') {
         s.sent[`${s.id}:${at}:due`] = true;
-        await this.notify({
+        await this.tellFan(s, {
           event: 'renewal_failed',
-          userId: s.userId,
-          target: { type: 'subscription', id: s.id },
           productTitle: name,
           detail: `${inv.failure?.message ?? 'Your payment didn’t go through.'} You still have ${name}. Pay by ${shortDay(s.graceEndsAt)} to keep it.`,
         });
@@ -596,10 +675,8 @@ export class MockMembershipServer implements SubscriptionPolicy {
     s.status = 'past_due';
     this.history(s, 'Renewal due (pay by transfer or USSD)', 'system', at);
     s.sent[`${s.id}:${at}:due`] = true;
-    await this.notify({
+    await this.tellFan(s, {
       event: 'renewal_upcoming',
-      userId: s.userId,
-      target: { type: 'subscription', id: s.id },
       productTitle: name,
       detail: `Your ${name} membership is due today. Pay by ${shortDay(s.graceEndsAt)} to keep it.`,
     });
@@ -613,7 +690,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
   ) {
     const inv = s.openInvoiceId ? this.db.invoices[s.openInvoiceId] : undefined;
     const due = inv?.periodStart ?? s.periodEnd ?? now;
-    const name = await this.storeName(s.storeSlug);
+    const name = await this.nameOf(s);
     if (
       inv &&
       inv.status === 'retrying' &&
@@ -632,10 +709,8 @@ export class MockMembershipServer implements SubscriptionPolicy {
     ) {
       if (
         await once(`${s.id}:${due}:transfer3`, () =>
-          this.notify({
+          this.tellFan(s, {
             event: 'renewal_upcoming',
-            userId: s.userId,
-            target: { type: 'subscription', id: s.id },
             productTitle: name,
             detail: `Your ${name} membership is waiting for payment. Pay by ${shortDay(s.graceEndsAt!)} to keep it.`,
           }),
@@ -647,10 +722,8 @@ export class MockMembershipServer implements SubscriptionPolicy {
     if (due + GRACE_ENDING_DAY * DAY_MS <= now && now < s.graceEndsAt!) {
       if (
         await once(`${s.id}:${due}:grace_ending`, () =>
-          this.notify({
+          this.tellFan(s, {
             event: 'grace_ending',
-            userId: s.userId,
-            target: { type: 'subscription', id: s.id },
             productTitle: name,
             detail: `Pay today to keep ${name}. It takes a minute.`,
           }),
@@ -681,11 +754,9 @@ export class MockMembershipServer implements SubscriptionPolicy {
     this.closeSpan(s, at);
     this.history(s, 'Grace ended unpaid: access ended', 'system', at);
     s.version += 1;
-    const name = await this.storeName(s.storeSlug);
-    await this.notify({
+    const name = await this.nameOf(s);
+    await this.tellFan(s, {
       event: 'membership_ended',
-      userId: s.userId,
-      target: { type: 'subscription', id: s.id },
       productTitle: name,
       detail: `Your payment didn’t arrive, so your ${name} membership ended. You can re-join any time.`,
     });
@@ -721,6 +792,20 @@ export class MockMembershipServer implements SubscriptionPolicy {
   /** Every invoice that can be paid gets one order (made the first time it is needed). */
   private async ensureOrder(s: SubRecord, inv: InvoiceRecord) {
     if (inv.orderId) return inv.orderId;
+    if (s.service) {
+      inv.orderId = await this.retainerOrders!.createCycle({
+        userId: s.userId,
+        buyerFirstName: s.fanName,
+        storeSlug: s.storeSlug,
+        service: s.service,
+        priceKobo: inv.amountKobo,
+        subscriptionId: s.id,
+        invoiceId: inv.id,
+        cycle: this.invoicesOf(s.id).filter((i) => i.status === 'paid').length + 1,
+        period: { start: inv.periodStart, end: inv.periodEnd },
+      });
+      return inv.orderId;
+    }
     const store = await this.storeInfo(s.storeSlug);
     const order = await this.options.orders.createSubscriptionOrder({
       userId: s.userId,
@@ -759,8 +844,9 @@ export class MockMembershipServer implements SubscriptionPolicy {
       return err(410, 'PRODUCT_UNAVAILABLE', 'This payment is no longer needed.');
     }
     const s = this.db.subs[inv.subscriptionId];
+    if (s && !this.visible(s)) return this.unavailable();
     if (!s || s.status === 'lapsed' || s.status === 'ended') {
-      return err(409, 'SUBSCRIPTION_LAPSED', 'This membership has ended. Re-join to start again.', {
+      return err(409, 'SUBSCRIPTION_LAPSED', say(s ?? {}, ENDED), {
         subscriptionId: inv.subscriptionId,
       });
     }
@@ -769,9 +855,13 @@ export class MockMembershipServer implements SubscriptionPolicy {
 
   /** An invoice's order was paid (the server's truth): the membership moves on. */
   private async onPaid(order: FulfilledOrder) {
-    if (order.type !== 'subscription' || !order.subscription) return;
     await this.ensureLoaded();
-    const inv = this.db.invoices[order.subscription.invoiceId];
+    // A retainer's month is a service order: found by its invoice.
+    const inv = order.subscription
+      ? this.db.invoices[order.subscription.invoiceId]
+      : order.type === 'service'
+        ? Object.values(this.db.invoices).find((i) => i.orderId === order.id)
+        : undefined;
     const s = inv ? this.db.subs[inv.subscriptionId] : undefined;
     if (!inv || !s) return;
     const now = this.now();
@@ -815,7 +905,8 @@ export class MockMembershipServer implements SubscriptionPolicy {
       this.history(s, rejoin ? `Re-joined ${s.tierName}` : `Joined ${s.tierName}`, 'fan');
       const fan = await this.options.auth.findUserById(s.userId);
       const store = await this.storeInfo(s.storeSlug);
-      if (store.ownerId) {
+      // A retainer's seller hears about the order itself (services mock).
+      if (store.ownerId && !s.service) {
         await this.notify({
           event: 'new_member',
           userId: store.ownerId,
@@ -944,6 +1035,40 @@ export class MockMembershipServer implements SubscriptionPolicy {
     });
   }
 
+  /** The tier or monthly package with this id. */
+  private offerOf(id: string): Offer | null {
+    const tier = this.db.tiers[id];
+    if (tier) return { ...tier, live: tier.state === 'live', service: null };
+    const found = this.retainersOn() ? this.options.products?.retainerOf(id) : null;
+    if (!found) return null;
+    const { product, pkg } = found;
+    return {
+      id: pkg.id,
+      name: pkg.name,
+      priceKobo: pkg.priceKobo,
+      storeSlug: product.storeSlug,
+      live: product.state === 'live',
+      service: {
+        productId: product.id,
+        productSlug: product.slug,
+        title: product.title,
+        coverUrl: product.coverUrl,
+        offer: {
+          pkg: { ...pkg, includes: [...pkg.includes] },
+          format: product.service!.format,
+          questions: product.service!.requirements.map((q) => ({ ...q, options: [...q.options] })),
+        },
+      },
+    };
+  }
+
+  /** The buyer's retainer on this service (one at a time). */
+  private retainerSub(userId: string, productId: string) {
+    return Object.values(this.db.subs).find(
+      (s) => s.userId === userId && s.service?.productId === productId,
+    );
+  }
+
   // ── Fan: join ─────────────────────────────────────────────────────────────
 
   /** POST /v1/tiers/{id}/subscribe */
@@ -992,16 +1117,22 @@ export class MockMembershipServer implements SubscriptionPolicy {
       const order = seen.orderId ? await this.options.orders.orderView(seen.orderId) : null;
       return ok({ subscription: await this.view(s), order: order! });
     }
-    const tier = this.db.tiers[tierId];
+    const tier = this.offerOf(tierId);
     const store = tier ? await this.publicStore(tier.storeSlug) : null;
     if (!tier || !store) return err(404, 'NOT_FOUND', 'We couldn’t find that tier.');
     if (store.ownerId === user.id)
-      return err(409, 'CANNOT_SUBSCRIBE_SELF', 'You can’t join your own membership.');
-    if (tier.state !== 'live') {
+      return err(
+        409,
+        'CANNOT_SUBSCRIBE_SELF',
+        tier.service ? 'This is your own service.' : 'You can’t join your own membership.',
+      );
+    if (!tier.live) {
       return err(
         409,
         'TIER_ARCHIVED',
-        'This tier isn’t taking new members. Have a look at the others.',
+        tier.service
+          ? 'This package isn’t available any more. Choose another one.'
+          : 'This tier isn’t taking new members. Have a look at the others.',
       );
     }
     if (tier.priceKobo !== expected) {
@@ -1009,12 +1140,16 @@ export class MockMembershipServer implements SubscriptionPolicy {
         currentPrice: money(tier.priceKobo),
       });
     }
-    let s = this.subOf(user.id, tier.storeSlug);
+    let s = tier.service
+      ? this.retainerSub(user.id, tier.service.productId)
+      : this.subOf(user.id, tier.storeSlug);
     if (s && hasAccess(s)) {
       return err(
         409,
         'ALREADY_SUBSCRIBED',
-        `You’re already a member of ${store.name}. You can change tier from Manage.`,
+        tier.service
+          ? `You already have this retainer with ${store.name}.`
+          : `You’re already a member of ${store.name}. You can change tier from Manage.`,
         {
           subscriptionId: s.id,
         },
@@ -1085,6 +1220,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
     s.tierId = tier.id;
     s.tierName = tier.name;
     s.priceKobo = tier.priceKobo;
+    s.service = tier.service;
     this.history(s, `Started joining ${tier.name}`, 'fan');
     const orderId = await this.ensureOrder(s, inv);
     this.db.keys[`${user.id}:${idempotencyKey}`] = { subscriptionId: s.id, orderId, fingerprint };
@@ -1102,7 +1238,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
     if (!this.on()) return { error: this.unavailable() };
     if (id === undefined) return { user };
     const s = this.db.subs[id];
-    if (!s || s.userId !== user.id)
+    if (!s || s.userId !== user.id || !this.visible(s))
       return { error: err(404, 'NOT_FOUND', 'We couldn’t find that membership.') };
     return { user, s };
   }
@@ -1124,6 +1260,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
       .filter(
         (s) =>
           s.userId === ctx.user.id &&
+          this.visible(s) &&
           !(s.status === 'pending' && s.startedAt === null && !s.openInvoiceId),
       )
       .sort(
@@ -1141,7 +1278,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
     const now = this.now();
     const out: SubscriptionAlert[] = [];
     const rows = Object.values(this.db.subs)
-      .filter((s) => s.userId === ctx.user.id)
+      .filter((s) => s.userId === ctx.user.id && this.visible(s))
       .filter(
         (s) =>
           s.status === 'past_due' ||
@@ -1158,6 +1295,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
         storeSlug: store.slug,
         storeName: store.name,
         tierName: s.tierName,
+        retainer: !!s.service,
         title: n.title,
         message: n.message,
         payBy: n.payBy,
@@ -1202,7 +1340,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
       this.closeSpan(s, now);
       this.history(s, 'Cancelled in grace: ended', 'fan');
     } else {
-      return err(409, 'NOT_A_MEMBER', 'This membership has already ended.');
+      return err(409, 'NOT_A_MEMBER', say(s, 'This membership has already ended.'));
     }
     s.version += 1;
     await this.persist();
@@ -1216,7 +1354,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
     const s = ctx.s!;
     if (s.status === 'active') return ok(await this.view(s));
     if (s.status !== 'cancelled_active') {
-      return err(409, 'SUBSCRIPTION_LAPSED', 'This membership has ended. Re-join to start again.', {
+      return err(409, 'SUBSCRIPTION_LAPSED', say(s, ENDED), {
         subscriptionId: s.id,
       });
     }
@@ -1241,7 +1379,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
         ),
       };
     }
-    if (s.status !== 'active' || s.pendingUpgrade) {
+    if (s.status !== 'active' || s.pendingUpgrade || s.service) {
       return {
         error: err(409, 'NOT_A_MEMBER', 'You can change tier while your membership is active.'),
       };
@@ -1407,7 +1545,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
     }
     const inv = s.openInvoiceId ? this.db.invoices[s.openInvoiceId] : undefined;
     if (s.status === 'lapsed' || s.status === 'ended') {
-      return err(409, 'SUBSCRIPTION_LAPSED', 'This membership has ended. Re-join to start again.', {
+      return err(409, 'SUBSCRIPTION_LAPSED', say(s, ENDED), {
         subscriptionId: s.id,
       });
     }
@@ -1462,6 +1600,16 @@ export class MockMembershipServer implements SubscriptionPolicy {
     const ctx = await this.mine(authorization, id);
     if (ctx.error) return ctx.error;
     return ok(this.invoicesOf(id).map((i) => this.invoiceView(i)));
+  }
+
+  /** GET /v1/me/subscriptions/{id}/cycles (R9 retainers): each paid month is a service order. */
+  async cycles(
+    authorization: string | undefined,
+    id: string,
+  ): Promise<MockResult<RetainerCycle[]>> {
+    const ctx = await this.mine(authorization, id);
+    if (ctx.error) return ctx.error;
+    return ok(ctx.s!.service ? await this.retainerOrders!.cyclesOf(id) : []);
   }
 
   // ── Creator: tiers ────────────────────────────────────────────────────────
@@ -1855,7 +2003,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
   async storesWithAccess(userId: string) {
     await this.tick();
     return Object.values(this.db.subs)
-      .filter((s) => s.userId === userId && hasAccess(s))
+      .filter((s) => s.userId === userId && hasAccess(s) && !s.service)
       .map((s) => s.storeSlug);
   }
 

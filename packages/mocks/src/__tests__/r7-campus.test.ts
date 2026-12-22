@@ -459,9 +459,19 @@ describe('R7 listings: original work, academic keywords, services', () => {
     const temi = await t.as(TEMI);
     const p = await temi.api.createProduct({ typeCode: 'E9', title: 'Statistics tutoring' });
     expect(p.kind).toBe('service');
-    expect(await code(temi.api.updateProduct(p.id, { categorySlug: 'books' }))).toBe(
-      'CATEGORY_NOT_ALLOWED',
-    );
+    expect(p.service?.campus).toBe(true);
+    expect(p.service?.booking.open).toBe(false);
+    // Campus categories only, from the server's list (general ones wait for `services`).
+    const cats = (await temi.api.listServiceCategories({ typeCode: 'E9' })).data;
+    expect(cats).toHaveLength(7);
+    expect(cats.every((c) => c.group === 'campus')).toBe(true);
+    for (const slug of ['books', 'design-services']) {
+      expect(await code(temi.api.updateProduct(p.id, { categorySlug: slug }))).toBe(
+        'CATEGORY_NOT_ALLOWED',
+      );
+    }
+    // Every other kind of service waits for R9.
+    expect(await code(temi.api.createProduct({ typeCode: 'S1' }))).toBe('SERVICES_UNAVAILABLE');
     expect(
       await code(
         temi.api.updateProduct(p.id, {
@@ -472,6 +482,7 @@ describe('R7 listings: original work, academic keywords, services', () => {
                 price: { amountKobo: 5_000, currency: 'NGN' },
                 includes: ['x1'],
                 deliveryDays: 1,
+                revisions: 1,
               },
             ],
           },
@@ -481,18 +492,21 @@ describe('R7 listings: original work, academic keywords, services', () => {
     const saved = await temi.api.updateProduct(p.id, {
       service: {
         format: 'in_person',
+        area: 'UNILAG main library',
         packages: [
           {
             name: 'One hour',
             price: { amountKobo: 300_000, currency: 'NGN' },
             includes: ['One topic'],
-            deliveryDays: 0,
+            deliveryDays: 1,
+            revisions: 1,
           },
           {
             name: 'Exam prep',
             price: { amountKobo: 1_000_000, currency: 'NGN' },
             includes: ['Four sessions'],
             deliveryDays: 7,
+            revisions: 1,
           },
         ],
       },
@@ -502,8 +516,10 @@ describe('R7 listings: original work, academic keywords, services', () => {
     // Fixture services: browsable, never bookable before R9, no way to pay outside Nexa.
     const page = await t.raw(null, 'GET', '/v1/search?q=tutoring&kind=products');
     const service = page.body.data.find((x: { id: string }) => x.id === 'prd_c03');
-    expect(service.booking).toEqual({
-      available: false,
+    expect(service).toMatchObject({ kind: 'service', priceFrom: true, booking: { open: false } });
+    const full = await t.raw(null, 'GET', `/v1/stores/temistudyhub/products/${service.slug}`);
+    expect(full.body.service.booking).toEqual({
+      open: false,
       message: expect.stringContaining('Booking opens soon'),
     });
     expect(JSON.stringify(service).toLowerCase()).not.toContain('whatsapp');
@@ -518,6 +534,58 @@ describe('R7 listings: original work, academic keywords, services', () => {
         ),
       ),
     ).toBe('SERVICE_BOOKING_UNAVAILABLE');
+  });
+
+  it('with services on: campus services open for verified students, the rest for everyone', async () => {
+    const t = setup([...R7, 'services']);
+    const amaka = await t.as(AMAKA);
+    // Not a student: any general service, never a campus one, by type or by category.
+    expect(await code(amaka.api.createProduct({ typeCode: 'E9' }))).toBe('NOT_A_STUDENT');
+    const design = await amaka.api.createProduct({ typeCode: 'S1', title: 'Flyer design' });
+    expect(await code(amaka.api.updateProduct(design.id, { categorySlug: 'campus-hair' }))).toBe(
+      'CATEGORY_NOT_ALLOWED',
+    );
+    expect(
+      (await amaka.api.updateProduct(design.id, { categorySlug: 'design-services' })).categorySlug,
+    ).toBe('design-services');
+    const general = (await amaka.api.listServiceCategories({ typeCode: 'S1' })).data;
+    expect(general.length).toBeGreaterThan(0);
+    expect(general.every((c) => c.group === 'general')).toBe(true);
+
+    const chidi = await t.as(CHIDI);
+    const pay = (productId: string, packageId: string, amountKobo: number) =>
+      chidi.api.createServiceOrder(
+        { productId, packageId, expectedPrice: { amountKobo, currency: 'NGN' } },
+        t.key(),
+      );
+    // Temi is verified: the R9 checkout takes over, and the order is an escrow order.
+    const order = await pay('prd_c03', 'pkg_prd_c03_1', 300_000);
+    expect(order.type).toBe('service');
+    // Nnamdi was refused: the page stays, but nobody can book.
+    const page = await t.raw(
+      null,
+      'GET',
+      '/v1/stores/nnamdierrands/products/campus-errands-and-deliveries',
+    );
+    expect(page.body.service.booking).toMatchObject({ open: false });
+    expect(await code(pay('prd_c13', 'pkg_prd_c13_1', 50_000))).toBe('SERVICE_BOOKING_UNAVAILABLE');
+    // Turning the student marketplace off stops campus bookings, not the general ones.
+    t.flags.delete('studentMarketplace');
+    expect(await code(pay('prd_c03', 'pkg_prd_c03_1', 300_000))).toBe(
+      'SERVICE_BOOKING_UNAVAILABLE',
+    );
+    expect((await pay('prd_s01', 'pkg_s01_1', 1_500_000)).type).toBe('service');
+  });
+
+  it('a campus service needs the original-work tick to publish', async () => {
+    const t = setup();
+    const temi = await t.as(TEMI);
+    const p = await temi.api.getOwnProduct('prd_c03');
+    await temi.api.unpublishProduct(p.id);
+    await temi.api.updateProduct(p.id, { originalWorkAccepted: false });
+    expect(await code(temi.api.republishProduct(p.id))).toBe('ORIGINAL_WORK_REQUIRED');
+    await temi.api.updateProduct(p.id, { originalWorkAccepted: true });
+    expect((await temi.api.republishProduct(p.id)).state).toBe('live');
   });
 });
 

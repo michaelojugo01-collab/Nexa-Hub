@@ -31,7 +31,7 @@ import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message
 import { haptics } from '@/lib/haptics';
 
 import { copy } from './copy';
-import { dayWords } from './dispute-ui';
+import { dayWords, whenWords } from './dispute-ui';
 import { EvidencePicker } from './EvidencePicker';
 import { applyDispute, useRefundEligibility } from './use-disputes';
 import { useEvidence } from './use-evidence';
@@ -51,6 +51,10 @@ const REFUSALS: string[] = [
   RefundErrorCode.REFUND_ALREADY_REQUESTED,
   RefundErrorCode.REFUND_NOT_ALLOWED,
   RefundErrorCode.ORDER_NOT_ELIGIBLE,
+  // R9 service orders
+  'NOT_DELIVERED',
+  'DISPUTE_WINDOW_CLOSED',
+  'ALREADY_RELEASED',
 ];
 
 /** `?from=library` when opened from the Library item's ⋯ menu (Phase 5 shortcut). */
@@ -121,6 +125,7 @@ export function ReportProblemScreen() {
   }
 
   const o = order.data;
+  const service = o.type === 'service';
   const reportProductId = orderLine(o).productId;
   const reportSheet =
     o.entitlementId && reportProductId ? (
@@ -211,7 +216,14 @@ export function ReportProblemScreen() {
           <Text className="text-sm text-text-muted">{orderLine(o).storeName}</Text>
           {base.data.deadline ? (
             <Text className="text-xs text-text-muted" testID="report-problem-deadline">
-              {copy.report.windowNote(dayWords(base.data.deadline))}
+              {service
+                ? copy.report.serviceWindow(whenWords(base.data.deadline))
+                : copy.report.windowNote(dayWords(base.data.deadline))}
+            </Text>
+          ) : null}
+          {base.data.note ? (
+            <Text className="text-body-sm text-text" testID="report-problem-note">
+              {base.data.note}
             </Text>
           ) : null}
         </Card>
@@ -222,7 +234,7 @@ export function ReportProblemScreen() {
           {copy.report.question}
         </Text>
         <View className="gap-2" accessibilityRole="radiogroup">
-          {REASONS.map((r) => (
+          {(base.data.reasons ?? REASONS).map((r) => (
             <ReasonOption
               key={r}
               label={copy.reasons[r]}
@@ -271,7 +283,9 @@ export function ReportProblemScreen() {
             ) : null}
             <Input
               label={copy.report.detailsLabel}
-              placeholder={copy.report.detailsPlaceholder}
+              placeholder={
+                service ? copy.report.servicePlaceholder : copy.report.detailsPlaceholder
+              }
               value={details}
               onChangeText={setDetails}
               maxLength={REFUND_DETAILS_MAX}

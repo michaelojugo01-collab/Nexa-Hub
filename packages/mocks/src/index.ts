@@ -139,6 +139,10 @@ export {
   type MockImportServerOptions,
   type SentEmail,
 } from './imports/server';
+// R9: services and escrow (all proposed)
+export { MockServiceServer, type MockServiceServerOptions } from './services/server';
+export { seedServiceOrders, SAMPLE_SERVICE_ORDER_IDS } from './services/seed';
+export { serviceCategories } from './services/listing';
 // R5: physical orders (all proposed)
 export {
   MockPhysicalOrderServer,

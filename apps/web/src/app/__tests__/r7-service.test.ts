@@ -28,6 +28,16 @@ describe('campus services on the web (R7)', () => {
     expect(markup).toContain('https://schema.org/OutOfStock');
   });
 
+  it('says where to order once services are open (R9)', async () => {
+    vi.stubEnv('MOCK_FLAGS', 'studentMarketplace,services');
+    const page = (await ProductPage({ params: Promise.resolve(SERVICE) })) as ReactElement;
+    const markup = renderToStaticMarkup(page);
+    expect(markup).toContain('Order in the app');
+    expect(markup).toContain('Delivered in 1 day');
+    expect(markup).not.toContain('Booking opens soon');
+    expect(markup).toContain('https://schema.org/InStock');
+  });
+
   it('has no trace of the service while the flag is off', async () => {
     vi.stubEnv('MOCK_FLAGS', '');
     const page = await getProductPage(SERVICE.store, SERVICE.product).catch(() => null);

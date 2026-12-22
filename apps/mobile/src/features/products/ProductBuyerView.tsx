@@ -3,7 +3,6 @@ import type {
   ContentMode,
   Money,
   ProductPreview,
-  ServiceDetails,
   StoreSummary,
   Tag,
 } from '@nexa/api-contract';
@@ -12,7 +11,6 @@ import { Image } from 'expo-image';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar, Badge, BottomBar, Button, PriceText, Text } from '@/components';
-import { ServicePackages } from '@/features/campus/ServicePackages';
 import { StudentBadge } from '@/features/campus/StudentBadge';
 
 import { formatBytes, formatDuration, modeWords } from './product-ui';
@@ -26,10 +24,6 @@ export type BuyerViewProduct = {
   compareAtPrice: Money | null;
   /** R1: the server's price words for pay what you want ("Pay what you want · from ₦500"). */
   priceLabel?: string | null;
-  /** R7: a campus service's packages and format, and the server's words about booking. */
-  service?: ServiceDetails | null;
-  priceFrom?: boolean;
-  bookingMessage?: string | null;
   coverUrl: string | null;
   description: string | null;
   preview: ProductPreview;
@@ -119,14 +113,6 @@ export function ProductBuyerView({
             <Text className="text-body-lg text-text">{product.description}</Text>
           ) : null}
 
-          {product.service ? (
-            <ServicePackages
-              service={product.service}
-              message={product.bookingMessage ?? null}
-              testID={`${testID}-service`}
-            />
-          ) : null}
-
           {product.preview.pages.length ? (
             <View className="gap-2">
               <Text className="font-display text-label uppercase text-text-muted">Preview</Text>
@@ -193,9 +179,6 @@ export function ProductBuyerView({
           </Text>
         ) : product.price ? (
           <View>
-            {product.priceFrom ? (
-              <Text className="font-display text-overline uppercase text-text-muted">From</Text>
-            ) : null}
             <PriceText
               amountKobo={product.price.amountKobo}
               compareAtKobo={product.compareAtPrice?.amountKobo}
@@ -206,16 +189,15 @@ export function ProductBuyerView({
           <Text className="text-body text-text-muted">No price yet</Text>
         )}
         <View className="flex-1">
-          {action ??
-            (product.service ? null : (
-              <Button
-                label="Buy"
-                onPress={onBuy}
-                disabled={buyDisabled || !onBuy}
-                fullWidth
-                testID={`${testID}-buy`}
-              />
-            ))}
+          {action ?? (
+            <Button
+              label="Buy"
+              onPress={onBuy}
+              disabled={buyDisabled || !onBuy}
+              fullWidth
+              testID={`${testID}-buy`}
+            />
+          )}
         </View>
       </BottomBar>
     </View>

@@ -136,7 +136,9 @@ export function SellerActions({ dispute: d }: { dispute: Dispute }) {
         title={copy.seller.approveTitle}
         testID="seller-approve-sheet">
         <View className="gap-3 pb-2">
-          <Text className="text-sm text-text">{copy.seller.approveBody}</Text>
+          <Text className="text-sm text-text">
+            {d.orderType === 'service' ? copy.service.approveBody : copy.seller.approveBody}
+          </Text>
           {d.earningsEffect ? (
             <Text className="text-sm font-display text-text" testID="seller-approve-effect">
               {d.earningsEffect.message}
@@ -170,7 +172,11 @@ export function SellerActions({ dispute: d }: { dispute: Dispute }) {
           <Input
             label={copy.seller.declineLabel}
             helper={copy.seller.declineHelp(DECLINE_REASON_MIN)}
-            placeholder={copy.seller.declinePlaceholder}
+            placeholder={
+              d.orderType === 'service'
+                ? copy.service.declinePlaceholder
+                : copy.seller.declinePlaceholder
+            }
             value={reason}
             onChangeText={setReason}
             maxLength={DISPUTE_NOTE_MAX}

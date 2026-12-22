@@ -13,7 +13,6 @@ import {
   Text,
 } from '@/components';
 import { campusCopy } from '@/features/campus/copy';
-import { useFeatureFlag } from '@/lib/flags';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
@@ -34,7 +33,6 @@ export function ProductPublishedScreen() {
   const product = useOwnProduct(id);
   const tips = useOnboarding().data?.shareTips ?? [];
   const [sharing, setSharing] = useState(false);
-  const bookingOn = useFeatureFlag('servicesTab');
 
   if (product.isPending) {
     return (
@@ -123,7 +121,7 @@ export function ProductPublishedScreen() {
         <Text className="text-center text-body text-text-muted" testID="product-published-note">
           {inReview
             ? 'Our team checks listings like this one before they go on sale. We’ll let you know.'
-            : p.kind === 'service' && !bookingOn
+            : p.service && !p.service.booking.open
               ? campusCopy.service.publishedNote
               : p.visibility === 'unlisted'
                 ? 'It’s unlisted: only people with the link can find it. Share the link with your buyers.'

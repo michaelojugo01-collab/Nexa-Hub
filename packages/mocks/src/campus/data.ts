@@ -462,6 +462,9 @@ export const CAMPUS_SAFETY_TIPS = [
 ];
 
 export const BOOKING_SOON = 'Booking opens soon. Follow the seller to hear when it does.';
+/** A campus service whose seller's student check has lapsed (proposed words). */
+export const BOOKING_PAUSED =
+  'This seller isn’t taking bookings right now. Follow them to hear when they do.';
 export const ORIGINAL_WORK_RULE =
   'I made this myself, or I have the right to sell it. It isn’t someone else’s coursework or an exam paper.';
 export const STUDENT_PRIVACY_NOTE =

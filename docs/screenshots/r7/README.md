@@ -140,7 +140,7 @@ Web build of the app (react-native-web, 360×800), mock data, `studentMarketplac
 
 ## Step 5: campus services and listing
 
-The cover in 45–50 was set by the mock: uploading one needs a phone's file system, which the web build doesn't have.
+Retaken after R7 and R9 were joined: every service uses R9's editor and page. The picture in the gallery was set by the mock: uploading one needs a phone's file system, which the web build doesn't have.
 
 **40** Add product, not verified yet: "Are you a student?"
 
@@ -150,29 +150,53 @@ The cover in 45–50 was set by the mock: uploading one needs a phone's file sys
 
 <img src="41-type-campus-service.png" width="300" alt="Verified student: the Campus service type">
 
-**42** Service details, with campus service categories
+**41** The same, dark
 
-<img src="42-service-details.png" width="300" alt="Service details, with campus service categories">
+<img src="41-type-campus-service-dark.png" width="300" alt="The Campus service type, dark">
 
-**43** Packages: where, name, price (fee from the server), what's included
+**42** Step 1 of the shared service editor: only campus categories
 
-<img src="43-service-packages.png" width="300" alt="Packages: where, name, price (fee from the server), what's included">
+<img src="42-service-details.png" width="300" alt="Step 1 of the shared service editor: only campus categories">
+
+**42** The same, dark
+
+<img src="42-service-details-dark.png" width="300" alt="Step 1, dark">
+
+**43** Packages: name, price (what the seller receives is the server's), days, rounds of changes
+
+<img src="43-service-packages.png" width="300" alt="Packages: name, price (what the seller receives is the server's), days, rounds of changes">
+
+**43** The same, dark
+
+<img src="43-service-packages-dark.png" width="300" alt="Packages, dark">
 
 **44** Next refuses an unfinished package
 
 <img src="44-service-package-unfinished.png" width="300" alt="Next refuses an unfinished package">
 
+**44** The same, dark
+
+<img src="44-service-package-unfinished-dark.png" width="300" alt="An unfinished package, dark">
+
 **45** Publish with the original-work rule
 
 <img src="45-publish-original-work.png" width="300" alt="Publish with the original-work rule">
 
-**46** Academic-integrity block, back on Details
+**45** The same, dark
 
-<img src="46-academic-block.png" width="300" alt="Academic-integrity block, back on Details">
+<img src="45-publish-original-work-dark.png" width="300" alt="The original-work rule, dark">
+
+**46** Academic-integrity block, back on step 1
+
+<img src="46-academic-block.png" width="300" alt="Academic-integrity block, back on step 1">
 
 **47** A service for buyers: "Booking opens soon" and Follow
 
 <img src="47-service-page.png" width="300" alt="A service for buyers: 'Booking opens soon' and Follow">
+
+**47** The same, dark
+
+<img src="47-service-page-dark.png" width="300" alt="A service for buyers, dark">
 
 **48** Its packages and the seller's badge
 

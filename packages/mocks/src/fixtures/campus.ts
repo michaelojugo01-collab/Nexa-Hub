@@ -1,12 +1,7 @@
-import type {
-  DeliveryOption,
-  Me,
-  ProductState,
-  ServiceFormat,
-  ServicePackage,
-} from '@nexa/api-contract';
+import type { DeliveryOption, Me, ProductState, ServiceFormat } from '@nexa/api-contract';
 
 import type { PhysicalRecord } from '../products/physical';
+import type { ServiceRecord } from '../services/listing';
 import type { AssetRecord, ProductRecord } from './products';
 
 /**
@@ -332,7 +327,11 @@ type CampusSeed = {
   stock?: number;
   service?: {
     format: ServiceFormat;
-    packages: [name: string, naira: number, includes: string[], days: number][];
+    /** in_person: where the seller meets buyers. */
+    area?: string;
+    meetingNote?: string;
+    packages: [name: string, naira: number, includes: string[], days: number, revisions?: number][];
+    asks?: string[];
   };
   review?: ProductRecord['review'];
 };
@@ -377,9 +376,11 @@ const SEEDS: CampusSeed[] = [
     price: 3000,
     age: 3,
     service: {
-      format: 'either',
+      format: 'in_person',
+      area: 'UNILAG main library',
+      asks: ['Which topic, and when is your test?'],
       packages: [
-        ['One lesson', 3000, ['One hour, one topic', 'Practice questions'], 0],
+        ['One lesson', 3000, ['One hour, one topic', 'Practice questions'], 1],
         [
           'Exam prep',
           10000,
@@ -400,16 +401,12 @@ const SEEDS: CampusSeed[] = [
     price: 5000,
     age: 6,
     service: {
-      format: 'online',
+      format: 'files',
+      asks: ['Which role or company is it for?'],
       packages: [
-        ['Basic', 5000, ['One-page CV', 'One round of changes'], 2],
-        ['Standard', 8000, ['CV and cover letter', 'Two rounds of changes'], 3],
-        [
-          'Premium',
-          12000,
-          ['CV, cover letter and LinkedIn profile', 'Unlimited changes for a week'],
-          5,
-        ],
+        ['Basic', 5000, ['One-page CV'], 2, 1],
+        ['Standard', 8000, ['CV and cover letter'], 3, 2],
+        ['Premium', 12000, ['CV, cover letter and LinkedIn profile'], 5, 5],
       ],
     },
   },
@@ -449,6 +446,7 @@ const SEEDS: CampusSeed[] = [
     age: 2,
     service: {
       format: 'in_person',
+      area: 'YABATECH, Yaba',
       packages: [
         ['Up to 10 pages', 1000, ['Typing and formatting', 'Printed copy'], 1],
         ['Up to 30 pages', 2500, ['Typing and formatting', 'Printed and spiral bound'], 2],
@@ -479,6 +477,7 @@ const SEEDS: CampusSeed[] = [
     age: 5,
     service: {
       format: 'in_person',
+      area: 'LASU, Ojo',
       packages: [
         ['Mini shoot', 15000, ['30 minutes', '10 edited photos'], 7],
         ['Full shoot', 30000, ['Two hours', '40 edited photos', 'Two outfits'], 7],
@@ -495,7 +494,11 @@ const SEEDS: CampusSeed[] = [
     category: 'campus-tailoring',
     price: 1500,
     age: 4,
-    service: { format: 'in_person', packages: [['One item', 1500, ['Hem, waist or sleeves'], 2]] },
+    service: {
+      format: 'in_person',
+      area: 'UI, Ibadan',
+      packages: [['One item', 1500, ['Hem, waist or sleeves'], 2]],
+    },
   },
   {
     id: 'prd_c11',
@@ -508,9 +511,10 @@ const SEEDS: CampusSeed[] = [
     age: 6,
     service: {
       format: 'in_person',
+      area: 'UI, Ibadan',
       packages: [
-        ['Medium length', 8000, ['Medium knotless braids', 'Extensions not included'], 0],
-        ['Long length', 12000, ['Long knotless braids', 'Extensions not included'], 0],
+        ['Medium length', 8000, ['Medium knotless braids', 'Extensions not included'], 1],
+        ['Long length', 12000, ['Long knotless braids', 'Extensions not included'], 1],
       ],
     },
   },
@@ -537,7 +541,8 @@ const SEEDS: CampusSeed[] = [
     age: 2,
     service: {
       format: 'in_person',
-      packages: [['One errand', 500, ['Within campus', 'Same day'], 0]],
+      area: 'UNN, Nsukka',
+      packages: [['One errand', 500, ['Within campus', 'Same day'], 1]],
     },
   },
   // OAU: Seun (pending: no badge)
@@ -576,7 +581,7 @@ const SEEDS: CampusSeed[] = [
     age: 1,
     state: 'draft',
     service: {
-      format: 'online',
+      format: 'files',
       packages: [['Full project', 50000, ['Chapters one to five'], 21]],
     },
     review: {
@@ -612,7 +617,7 @@ const SEEDS: CampusSeed[] = [
     age: 1,
     state: 'pending_review',
     service: {
-      format: 'online',
+      format: 'files',
       packages: [['One assignment', 1500, ['Explain the questions', 'Check your answers'], 1]],
     },
     review: { status: 'in_review', note: null, decidedAt: null },
@@ -691,14 +696,32 @@ function toRecord(seed: CampusSeed, i: number): ProductRecord {
       });
     }
   }
-  const packages: ServicePackage[] =
-    seed.service?.packages.map(([name, naira, includes, days], k) => ({
-      id: `pkg_${seed.id}_${k + 1}`,
-      name,
-      price: ngn(naira),
-      includes,
-      deliveryDays: days,
-    })) ?? [];
+  // R9's shape: the same listing, editor and page as every other service.
+  const service: ServiceRecord | null = seed.service
+    ? {
+        format: seed.service.format,
+        packages: seed.service.packages.map(([name, naira, includes, days, revisions], k) => ({
+          id: `pkg_${seed.id}_${k + 1}`,
+          name,
+          priceKobo: naira * 100,
+          includes,
+          deliveryDays: days,
+          revisions: revisions ?? 0,
+          retainer: false,
+        })),
+        requirements: (seed.service.asks ?? []).map((prompt, k) => ({
+          id: `rq_${seed.id}_${k + 1}`,
+          kind: 'short_text',
+          prompt,
+          required: true,
+          options: [],
+          multiple: false,
+        })),
+        meetingNote: seed.service.meetingNote ?? null,
+        area: seed.service.area ?? null,
+        galleryAssetIds: [assets[0]!.id],
+      }
+    : null;
   return {
     id: seed.id,
     slug: seed.title
@@ -738,7 +761,7 @@ function toRecord(seed: CampusSeed, i: number): ProductRecord {
     createdAt: iso(created - DAY),
     updatedAt: iso(created),
     physical,
-    ...(seed.service ? { service: { format: seed.service.format, packages } } : {}),
+    ...(service ? { service } : {}),
     originalWorkAcceptedAt: iso(created - DAY / 2),
     ...(seed.review ? { review: seed.review } : {}),
     ...(state === 'draft' && seed.review?.status === 'not_approved'

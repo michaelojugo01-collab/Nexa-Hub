@@ -279,7 +279,7 @@ describe('F11 analytics mock', () => {
         'referrals',
         // R6: stock-outs moved into the vendor analytics metrics (px_stock_outs).
         'vendorAnalytics',
-        'servicesTab',
+        'services',
       ]),
     );
   });

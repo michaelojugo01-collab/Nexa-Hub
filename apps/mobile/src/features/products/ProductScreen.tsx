@@ -5,7 +5,6 @@ import { View } from 'react-native';
 import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
 import { AlsoInBundles } from '@/features/bundles/BundleLists';
 import { BuySheet } from '@/features/checkout/BuySheet';
-import { FollowSeller } from '@/features/campus/FollowSeller';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
 import { setAttributionEntry } from '@/features/attribution/attribution-store';
@@ -21,6 +20,7 @@ import { StartChatButton } from '@/features/chat/StartChatButton';
 
 import { PhysicalBuyerView } from '@/features/physical/PhysicalBuyerView';
 import { CartButton } from '@/features/cart/CartButton';
+import { ServiceProductView } from '@/features/services/ServiceProductView';
 
 import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 
@@ -75,6 +75,8 @@ export function ProductScreen() {
     params.buy === '1' &&
     signedIn &&
     !!query.data &&
+    // A service is ordered by package, from its own sheet (R9).
+    query.data.kind !== 'service' &&
     !!viewer &&
     !viewer.owned &&
     !viewer.isOwnProduct &&
@@ -152,10 +154,10 @@ export function ProductScreen() {
         signedIn={signedIn}
       />
     );
+  } else if (query.data.kind === 'service' && query.data.service) {
+    body = <ServiceProductView product={query.data} signedIn={signedIn} />;
   } else {
     const p = query.data;
-    // R7-5: services are browsed only; Follow takes Buy's place until booking exists (R9).
-    const isService = p.kind === 'service';
     body = (
       <ProductBuyerView
         product={{
@@ -165,9 +167,6 @@ export function ProductScreen() {
           price: p.price,
           compareAtPrice: p.compareAtPrice,
           priceLabel: p.pricing?.mode === 'pwyw' ? p.pricing.label : null,
-          service: p.service ?? null,
-          priceFrom: !!p.priceFrom,
-          bookingMessage: p.booking?.message ?? null,
           coverUrl: p.images[0] ?? p.imageUrl,
           description: p.description,
           preview: p.preview,
@@ -176,7 +175,7 @@ export function ProductScreen() {
           content: p.content,
           store: p.storeInfo,
         }}
-        onBuy={isService ? undefined : () => buy(p.id)}
+        onBuy={() => buy(p.id)}
         footer={
           <>
             <AlsoInBundles productId={p.id} />
@@ -213,8 +212,6 @@ export function ProductScreen() {
               fullWidth
               testID="product-open-library"
             />
-          ) : isService ? (
-            <FollowSeller storeSlug={p.storeInfo.slug} storeName={p.storeInfo.name} />
           ) : undefined
         }
         testID="product-view"

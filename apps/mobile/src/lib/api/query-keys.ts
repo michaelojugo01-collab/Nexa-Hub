@@ -115,7 +115,8 @@ export const queryKeys = {
   ownProduct: (id: string) => ['me', 'products', 'one', id] as const,
   slugAvailability: (slug: string) => ['slugs', slug] as const,
   products: (query: Omit<ListProductsQuery, 'cursor'> = {}) => ['products', query] as const,
-  storeProducts: (slug: string) => ['products', { storeSlug: slug }, 'infinite'] as const,
+  storeProducts: (slug: string, kind?: 'service') =>
+    ['products', { storeSlug: slug, ...(kind ? { kind } : {}) }, 'infinite'] as const,
   /** Prefix for every library list (all tabs and searches). */
   library: ['library'] as const,
   libraryList: (tab: string, q: string) => ['library', 'list', tab, q] as const,
@@ -129,6 +130,7 @@ export const queryKeys = {
   /** Prefix for every order query (F6). */
   orders: ['orders'] as const,
   orderList: (filter: string) => ['orders', 'list', filter] as const,
+  serviceOrders: (state: string) => ['orders', 'services', state] as const,
   order: (id: string) => ['orders', 'one', id] as const,
   /** Earnings and payouts (F7). Prefix ['earnings'] refreshes all of them. */
   earnings: ['earnings'] as const,
@@ -191,6 +193,7 @@ export const queryKeys = {
   subscriptionAlerts: ['memberships', 'alerts'] as const,
   subscription: (id: string) => ['memberships', 'subscription', id] as const,
   subscriptionInvoices: (id: string) => ['memberships', 'invoices', id] as const,
+  retainerCycles: (id: string) => ['memberships', 'cycles', id] as const,
   tierChangePreview: (id: string, tierId: string) =>
     ['memberships', 'change-preview', id, tierId] as const,
   subscriberSummary: ['memberships', 'subscribers', 'summary'] as const,
@@ -266,6 +269,11 @@ export const queryKeys = {
   physicalSalesAll: ['physical-sales'] as const,
   physicalSales: (tab: string) => ['physical-sales', 'list', tab] as const,
   physicalSale: (id: string) => ['physical-sales', 'one', id] as const,
+  /** R9 services. Prefix ['service-sales'] refreshes the seller's inbox and order screens. */
+  serviceCategories: (typeCode: string) => ['service-categories', typeCode] as const,
+  serviceSalesAll: ['service-sales'] as const,
+  serviceSales: (tab: string) => ['service-sales', 'list', tab] as const,
+  serviceSale: (id: string) => ['service-sales', 'one', id] as const,
   /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
   bundles: ['bundles'] as const,
   storeBundles: (slug: string) => ['bundles', 'store', slug] as const,

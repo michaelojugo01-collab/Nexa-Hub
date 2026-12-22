@@ -713,12 +713,12 @@ export class MockNotificationServer {
         };
       case 'grace_ending':
         return {
-          title: 'Last day to keep your membership',
+          title: `Last day to keep your ${/\bretainer\b/.test(e.detail ?? '') ? 'retainer' : 'membership'}`,
           body: e.detail ?? `Pay today to keep ${product}. It takes a minute.`,
         };
       case 'membership_ended':
         return {
-          title: 'Membership ended',
+          title: /\bretainer\b/.test(e.detail ?? '') ? 'Retainer ended' : 'Membership ended',
           body: e.detail ?? `Your ${product} membership ended. You can re-join any time.`,
         };
       case 'new_member':
@@ -774,6 +774,44 @@ export class MockNotificationServer {
           title: 'Return requested',
           body: e.detail ?? `${buyer} asked to return ${product}. Reply within 48 hours.`,
         };
+      // R9 (proposed): `productTitle` is the service; `detail` the server's sentence.
+      case 'service_order_new':
+        return {
+          title: 'New service order',
+          body: e.detail ?? `${buyer} ordered ${product}. They’ll send the brief next.`,
+        };
+      case 'service_requirements_submitted':
+        return {
+          title: 'Brief received',
+          body: e.detail ?? `${buyer} sent the brief for ${product}. The clock has started.`,
+        };
+      case 'service_requirements_reminder':
+        return {
+          title: 'Send your brief',
+          body: e.detail ?? `The seller starts ${product} when you send the brief.`,
+        };
+      case 'service_delivered':
+        return {
+          title: 'Your order was delivered',
+          body: e.detail ?? `Check ${product} and approve it, or ask for changes.`,
+        };
+      case 'service_revision_requested':
+        return {
+          title: 'Changes requested',
+          body: e.detail ?? `${buyer} asked for changes to ${product}.`,
+        };
+      case 'service_auto_approve_soon':
+        return {
+          title: 'Approves in 24 hours',
+          body: e.detail ?? `${product} approves itself in 24 hours if there’s no problem.`,
+        };
+      case 'service_released':
+        return {
+          title: 'Money released',
+          body: e.detail ?? `${buyer} approved ${product}. The money is now available.`,
+        };
+      case 'service_cancelled':
+        return { title: 'Order cancelled', body: e.detail ?? `${product} was cancelled.` };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
         if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
@@ -1315,6 +1353,43 @@ export class MockNotificationServer {
         target: { type: 'physical_sale', id: 'ord_px_confirmed' },
         productTitle: 'Ankara tote bag',
         buyerFirstName: 'Chidi',
+      },
+      service_order_new: {
+        target: { type: 'service_sale', id: 'ord_sv_brief' },
+        productTitle: 'Logo design',
+        buyerFirstName: 'Chidi',
+      },
+      service_requirements_submitted: {
+        target: { type: 'service_sale', id: 'ord_sv_working' },
+        productTitle: 'Logo design',
+        buyerFirstName: 'Chidi',
+      },
+      service_requirements_reminder: {
+        target: { type: 'order', id: 'ord_sv_brief' },
+        productTitle: 'Logo design',
+      },
+      service_delivered: {
+        target: { type: 'order', id: 'ord_sv_delivered' },
+        productTitle: 'Logo design',
+      },
+      service_revision_requested: {
+        target: { type: 'service_sale', id: 'ord_sv_revision' },
+        productTitle: 'Logo design',
+        buyerFirstName: 'Chidi',
+      },
+      service_auto_approve_soon: {
+        target: { type: 'order', id: 'ord_sv_delivered' },
+        productTitle: 'Logo design',
+      },
+      service_released: {
+        target: { type: 'service_sale', id: 'ord_sv_released' },
+        productTitle: 'Logo design',
+        buyerFirstName: 'Chidi',
+      },
+      service_cancelled: {
+        target: { type: 'order', id: 'ord_sv_brief' },
+        productTitle: 'Logo design',
+        detail: 'Adaeze Prints couldn’t take Logo design. You were refunded in full.',
       },
     };
     return this.publish({ event, userId, ...sample[event] });

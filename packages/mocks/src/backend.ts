@@ -25,6 +25,7 @@ import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
+import { MockServiceServer } from './services/server';
 import { MockCampusServer } from './campus/server';
 import { MockDiscoveryServer } from './discovery/server';
 import { MockAirdropServer } from './earner/airdrops';
@@ -222,6 +223,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     stores,
     orders,
     earnings,
+    products,
     persistence: persist('nexa-mock-memberships-v1.json'),
     flagOn,
   });
@@ -395,6 +397,27 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     await notifications.publish(e);
   });
 
+  // R9 services and escrow (proposed): service orders, the brief, deliveries and the timers.
+  const services = new MockServiceServer({
+    auth,
+    stores,
+    products,
+    orders,
+    earnings,
+    disputes,
+    persistence: persist('nexa-mock-services-v1.json'),
+    flagOn,
+    whatsappOf: (slug) => physicalOrders.storeWhatsappOf(slug),
+  });
+  // R9 retainers: memberships decide when a month is due and paid; services make its order.
+  memberships.setRetainerOrders(services);
+  services.setRetainers(memberships);
+  admin.setServices(services);
+  analytics.setServices((slug) => services.analyticsFacts(slug));
+  services.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -469,6 +492,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     referrals,
     memberships,
     physicalOrders,
+    services,
     campus,
     discovery,
     earner,

@@ -74,7 +74,7 @@ describe('public store screen', () => {
     await open('/store/kolacreates');
     await screen.findByTestId('store-header');
     expect(screen.queryByTestId('store-tab-services')).not.toBeOnTheScreen();
-    await act(async () => useFlagOverrides.getState().setOverride('servicesTab', true));
+    await act(async () => useFlagOverrides.getState().setOverride('services', true));
     expect(await screen.findByTestId('store-tab-services')).toBeOnTheScreen();
   });
 

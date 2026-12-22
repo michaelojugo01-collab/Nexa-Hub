@@ -245,13 +245,33 @@ shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approv
 sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
 the seller or Refund the buyer in full (the shared mock server needs the flags on).
 
+**Services and escrow (R9) with mocks:** off by default. Dev settings → Services and escrow
+(R9) → **Flag: services**, then **Add sample orders** (Chidi buys from Adaeze, one order per stage).
+As **Chidi** (`0805 555 0000`): `/product/adaezeprints/custom-logo-design` → Compare packages →
+Order → Pay (mock card success) → Send your brief (or save and finish later) → the order.
+`/orders/ord_sv_delivered` shows the countdown, Ask for changes and Approve. As **Adaeze**
+(`0803 123 4567`): Store → Service orders → In progress → Deliver the work; Add product → Services
+opens the listing editor; Earnings shows "In escrow". Dev settings: buyer approves, stays silent for
+72 hours, uses all changes; Earnings → Advance time moves the clock. Screenshots:
+`docs/screenshots/r9/`.
+Part B: **problems**, as Chidi `/orders/ord_sv_delivered` → Report a problem, then as Adaeze answer
+it, and decide it in Dev settings → Refunds and disputes. **Late**: Dev settings → Make it late,
+then `/orders/ord_sv_working` → Cancel for a refund. **Decline / no brief**: as Adaeze
+`/seller/services/ord_sv_brief` (Dev settings → 7 days with no brief). **Retainers** (flags
+`services`, `memberships` and `retainers`): `/product/adaezeprints/one-hour-business-coaching-call` →
+Monthly coaching → Start monthly, then Dev settings → Memberships: Renew now, a failed card, End
+grace. **Campus**: flag `studentMarketplace` with `services` off, then on:
+`/product/bimpestitches/knotless-braids`. **Library → Services**. **Admin**: Service orders and
+Disputes (support), on a shared mock server with the flags on.
+
 **Student marketplace (R7) with mocks:** off by default. Dev settings → **Flag:
 studentMarketplace** (add physicalProducts and physicalOrders for campus delivery). As **Temi**
 (`0808 111 0000`, verified UNILAG student, store `temistudyhub`): list a campus service, or add
 campus pickup and hostel delivery to an item. As **Chidi** (`0805 555 0000`): Discover → Student
 Marketplace, choose UNILAG, buy an item and collect it at a pickup point with the code. As
-**Dayo** (`0809 999 0000`, under 18): Earnings explains why payouts wait. Services can be listed
-but not booked until R9. Admin (`pnpm mock:server` and `pnpm --filter @nexa/admin dev`): turn the
+**Dayo** (`0809 999 0000`, under 18): Earnings explains why payouts wait. Campus services are
+listed with the same editor as every service (verified students only) and can be booked once
+`services` (R9) is on too. Admin (`pnpm mock:server` and `pnpm --filter @nexa/admin dev`): turn the
 flag on under Feature flags, then Student checks (support), Campuses (super-admin) and Lists →
 Campus words. Screenshots: `docs/screenshots/r7/`.
 

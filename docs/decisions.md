@@ -76,6 +76,239 @@ topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
   marketing budget posting and its monthly cap.
 - **Owed:** the app's screenshots on the Android emulator; the lawyer's texts; R7's adult-details flow.
 
+## 2026-12-22 — R7 and R9 joined: one service listing
+
+R7 (campus services) and R9 (services and escrow) were built at the same time, each with its own
+service listing. The owner approved joining them: "Yes, join them, verified students only, then
+merge R9".
+
+- **One listing, one editor, one page: R9's**, for every service. R7's package editor, package
+  cards and its `ServiceDetailsInput` are gone; `format` is files / live_online / in_person /
+  ongoing, delivery is 1–30 days (R7's "same day" became 1 day), packages have revisions.
+- **Campus services are for verified students only.** They have their own type (`E9`) and the
+  seven campus categories, behind `studentMarketplace`. Every other service (`S1`, `S2`, general
+  categories) is open to all sellers behind `services`. A campus category can't be used on
+  another type. The server checks at create, at publish and when a buyer books.
+- `GET /v1/service-categories?typeCode=` returns only the categories that type may use; the app
+  shows what it gets.
+- **R7's student rules stay**, now in R9's editor: the original-work tick, the blocked academic
+  words (back to the first step with the server's note), the student badge and campus-first order.
+- **While `services` is off**, verified students can already list; buyers see "Booking opens soon"
+  and Follow in place of Book. Once it is on, R9's checkout and escrow take over (R7-5).
+- **Default, not final:** when a seller's student check lapses or is refused, their campus
+  services stay visible but take no new orders (409 `SERVICE_BOOKING_UNAVAILABLE`, "This seller
+  isn’t taking bookings right now…") until they verify again. Orders already paid carry on.
+- `ProductSummary.booking` and `ServiceDetails.booking` share one shape: `{ open, message }`.
+- Samples: Adaeze's "Braids on campus" is removed (she isn't a student); Bimpe's "Knotless
+  braids" takes its place in the tests and notes.
+- **Still open:** referral commission on services (none until the owner decides); reviews of
+  service orders (R11 doesn't cover them yet).
+
+## 2026-12-22 — R9 Part B: problems, cancelling, retainers, campus, Library, analytics, admin
+
+The owner approved Part A's money path on 2026-12-22. Part B is built dark behind `services`
+(retainers also need `memberships` and `retainers`). It changes when money moves; **the owner
+approved it on 2026-12-22 and asked for the merge to the default branch.** Screenshots 42–72 in `docs/screenshots/r9/`.
+
+**Decided by the owner (2026-12-22): 7 days, not 3.** The plan's diagram said a buyer has 3 days to take a declined
+problem to Nexa. F8's rule everywhere else is 7 days, and the brief says to reuse F8, so services
+keep 7.
+
+**With R6, R11 and R12 (found while merging).** A service sale counts towards Earner levels only
+once its money leaves escrow, and a refund from escrow never counts: the sale and its refund now
+settle at the same instant (`r9-with-earner.test.ts`). Service orders can't be reviewed yet (R11
+knows digital and physical orders only), and they carry no R6 source.
+
+**Problems are F8 disputes** (no new path). Only after a delivery and inside its 72 hours, once
+per delivery. While one is open the order is `disputed`, the money stays in `escrow_hold`, and
+every timer stops; approving, asking for changes and notes wait (notes go on the case). It ends
+one of three ways: a full refund from escrow; "no refund", which confirms and releases; or the
+buyer cancels the report and the timer carries on with exactly the time that was left. A seller's
+refusal nobody takes to Nexa releases the money after the 7 days. A bank dispute pauses the order
+the same way.
+
+**Giving work back** (full refund from escrow, including the fee): the buyer cancels from 24 hours
+after the due date until a delivery (D4); the seller declines within 24 hours of payment and before
+delivering (D5); the seller cancels when no brief came in 7 days (D9). New notification
+`service_cancelled` tells the other side.
+
+**Retainers.** One monthly package per service, joined with the package's id through R3's
+`POST /v1/tiers/{id}/subscribe`: no new join, renewal or cancel path. Each paid month is its own
+service order with its own brief, delivery, 72 hours and escrow
+(`GET /v1/me/subscriptions/{id}/cycles`, proposed). A failed renewal follows R3 (retries, 5-day
+grace, lapse) and adds no month until it is paid. A retainer keeps the price, package and questions
+it was joined with; it gives no members-only access and isn't counted as a member; the seller gets
+the service-order notification, not "new member". Refunding the latest month ends it (R3-8). With
+any of the three flags off nothing renews and the package is hidden. "From ₦" on a listing is the
+cheapest one-off package.
+
+**Campus.** With `studentMarketplace` on and `services` off, campus services can be opened but not
+ordered (`booking.open` false, "Booking opens soon"); other services stay hidden. With `services`
+on the button says Book. In-person services show the server's safety tips (`safetyTips`; words to
+confirm). No student badge: R7 isn't built. No calendar.
+
+**Library → Services** uses `GET /v1/orders?type=service&state=active|past` (new optional
+filters): stage, what happens next, and the latest delivery's files.
+
+**Analytics (F11).** Service income (the F7 entries, so it equals Earnings; includes escrow),
+Bookings, Completed, Delivered on time (first deliveries).
+
+**Admin.** Section `service_orders` for support, finance and super-admin. `GET
+/admin/v1/service-orders` and `/{id}`; `POST /{id}/force-release` and `/force-refund`
+(`disputes.decide`, reason, `expectedVersion`, typed order id, audited; only while the money is in
+escrow); `POST /{id}/files/{fileId}/access` (reason, audited, 10-minute link). With a problem open,
+forcing also decides the case the same way, so the two can't disagree. Not while a bank dispute is
+open or a refund is on its way. Both sides see "Nexa released/refunded it", never the admin's
+reason. Disputes shows the brief and the deliveries side by side. The detail shows how many orders
+the seller has declined.
+
+**R8 hook.** `release()` in the services mock marks where a referral commission would be worked
+out. Nothing posts.
+
+**New words to confirm.** `features/services/copy.ts` (Book, Booking opens soon, Meet safely, the
+Library tab, decline and cancel sheets, retainer lines), `features/memberships/copy.ts` (`retainer`),
+`SAFETY_TIPS` in `packages/mocks/src/services/listing.ts`.
+
+## 2026-12-22 — R9 Part A: the app (services and escrow)
+
+Steps 3–9 of Part A, still dark behind `services`. Screens live in `apps/mobile/src/features/services/`
+(listing editor, service page, brief, buyer tracker, seller inbox, order and Deliver); all words are in
+its `copy.ts`. Screenshots: `docs/screenshots/r9/`.
+
+**The app decides nothing about money.** Buttons follow the server's `can` flags. Amounts, fees, due
+dates, "revisions left", the escrow sentences and the release time are shown as sent. The countdown
+only formats the time left until `autoReleaseAt`; at zero the app asks the server what happened.
+Approve asks first. "You receive" in the editor shows only when the server has saved that exact price.
+
+**Contract changes in this step (proposed).** Owner-only `ServiceDetails.gallery` (asset id and image
+address) replaces `galleryAssetIds` in responses (`ServiceUpdate.galleryAssetIds` stays the input);
+`GET /v1/products?kind=service` (the store's Services tab); explainers `service_escrow`,
+`service_approval`, `service_revisions`; checklist item `first_service`; announcement `ann-services`.
+
+**Defaults (not final).**
+
+- The gallery reuses R4's photo manager over the listing's cover uploads; a picture joins the gallery
+  once the server has checked it.
+- An unfinished package or question stays on the phone until it is complete; everything else saves as
+  the seller types.
+- "Ongoing work" is hidden in the editor until `retainers` is on.
+- A delivered file opens with a fresh 10-minute link, then the phone's share sheet; only the last
+  opened file is kept, and signing out removes it.
+- The seller's inbox opens on In progress.
+- While in escrow the seller's line reads "Released when {buyer} approves, or 72 hours after you
+  deliver", and names the date after delivery.
+
+**Not in Part A.** No buttons yet for late cancel, seller decline, no-brief cancel or reporting a
+problem (the mock endpoints for the first three exist). The Library's Services tab is still a
+placeholder, and the public web page shows a service's price and description but not its packages.
+
+**Also fixed.** Hairlines (`h-px`, `w-px`) had no size token, so dividers on receipts, sale details and
+the ₦ field didn't draw; the F8/R5 order timeline had lost its circles and line for the same reason.
+
+**To review (owner):** the money path (checkout, escrow, approve, 72-hour release, Earnings), the
+words in `features/services/copy.ts` and the three explainers, and the defaults R9-D1 to D12.
+
+## 2026-12-21 — R9: services and escrow (contract)
+
+Owner's brief (E1, E2, E5, E6, E8), plan approved 2026-12-21: "Approved, go with all your
+defaults and use the web build". Built dark behind `services` (it replaces the old
+`servicesTab` placeholder, the way R3 retired `subscriptionsTab`) and `retainers` (needs
+`services`). All endpoints are **proposed** (tag `Services`, contract v0.18.0). Money goes
+through F6 (pay), F7 (ledger, earnings, release) and F8 (disputes, refunds); every amount, fee,
+refund, due date, release time and countdown target comes from the server.
+
+**Split.** Part A: contract; mock (service listings, the state machine, escrow postings and
+"In escrow" in Earnings, 72-hour timers on the earnings clock, F9 events, Dev tools: buyer
+approves, stays silent, asks for revisions until none are left); listing builder; service page
+and the services Buyer Protection line; requirements form; seller inbox, detail and Deliver;
+buyer tracker (approve, revise, countdown); onboarding cards and explainers; screenshots; then
+stop for the owner's money review. Part B: F8 disputes for services (both sides, admin), late
+cancel, seller decline, no-brief cancel, retainers (R3 engine, cycle tracker), campus services,
+Library Services tab, F11 Services section, the R8 hook, admin service orders and force actions.
+
+**Not built yet elsewhere.** R7 (campus, student badge) and R8 (referrals) don't exist. R9 adds
+a Campus services category group (`GET /v1/service-categories`, `group: campus`) and safety tips
+for in-person work; the student badge waits for R7's verification. R8 gets a marked spot where a
+released service sale would post the commission (nothing posts; `referral_payable` stays unused).
+R5 holds physical money in `seller_pending` with its own problem flow; R9 uses `escrow_hold` and
+F8 as the brief asks. Moving R5 onto the escrow account is a separate change (not done).
+
+**Listings reuse products.** `kind: service`, content mode `SERVICE`, service types in
+`GET /v1/product-types` (`kind: service`, only while `services` is on), and `Product.service`
+(format, 1–3 packages, requirement questions, meeting note, area, campus). Saved through the
+existing product PATCH (`service` part) so drafts, autosave, moderation, search and store pages
+work unchanged. The gallery uses R4's photos. The product's price is the lowest package price
+with `priceFrom`. Packages carry `youReceive` (the server's fee preview) for the owner only.
+
+**Proposed endpoints.** `GET /v1/service-categories`; `POST /v1/checkout/service`
+(Idempotency-Key, `expectedPrice`); buyer `GET/PUT /v1/orders/{id}/requirements`,
+`POST /v1/orders/{id}/notes`, `/approve`, `/revision`, `/cancel-late` (Part B),
+`GET /v1/orders/{id}/files/{fileId}/access`; `POST /v1/service-files/uploads`; seller
+`GET /v1/me/sales/services?tab` and `/{id}`, `/{id}/deliver` (Idempotency-Key), `/{id}/notes`,
+`/{id}/decline` and `/{id}/cancel-no-brief` (Part B). Orders reuse `Order` with `type: service`
+and `Order.service` (`ServiceOrderInfo`: package snapshot, stage, status line, requirements,
+due date, late flag, timers, revisions, deliveries, timeline, money line, Buyer Protection,
+wa.me link, `can` flags). Admin endpoints come with Part B. Error codes:
+REQUIREMENTS_MISSING, ORDER_NOT_DELIVERABLE, NO_REVISIONS_LEFT, CONFIRM_WINDOW_CLOSED,
+DISPUTE_WINDOW_CLOSED, ALREADY_RELEASED, SELLER_LATE (an early late-cancel; `details.cancelableAt`),
+CANNOT_BUY_OWN_SERVICE (403), PACKAGE_UNAVAILABLE (`details.currentPrice` when the price moved),
+SERVICES_DISABLED (503).
+
+**State machine** (Part 5 states exactly, `OrderStatus` gains `pending_payment`,
+`paid_in_escrow`, `released`): pending_payment → paid_in_escrow (the server verifies the
+payment; fee to platform revenue, the seller's net to `escrow_hold`) → delivered (seller) →
+confirmed (buyer approves, or 72 hours of silence) → released (escrow → seller available, same
+step). delivered → paid_in_escrow (revision) → delivered. delivered → disputed (F8, within 72
+hours) → refunded, or confirmed → released. paid_in_escrow → refunded (decline, late cancel, no
+brief). The finer step is `service.stage` (needs_requirements, in_progress, revision, …).
+**Money never releases before confirmation or the timer.** Earnings show `in_escrow` with the
+server's `releaseLabel`; released service money is available at once (spec: "service after
+confirmation"), paid in the next weekly payout.
+
+**Decisions (approved defaults, not final):**
+
+- R9-D1 A new delivery after a revision starts a fresh 72-hour timer.
+- R9-D2 Delivered files can be downloaded in full as soon as they're delivered (signed URLs, 10
+  minutes, never stored), not previewed only.
+- R9-D3 No partial refunds for services (full refunds only, like F8 and R5).
+- R9-D4 Late: past the due date the order shows "Late"; 24 hours later the buyer may cancel for a
+  full refund until the seller delivers. The seller may still deliver late.
+- R9-D5 The seller may decline within 24 hours of payment (full refund); counted for admin.
+- R9-D6 0–5 revisions per package (never unlimited); a revision is due in 3 days, or the
+  package's delivery time if shorter.
+- R9-D7 Requirements after payment; the clock starts when they're submitted (at payment if the
+  package has no questions).
+- R9-D8 Disputes only after delivery, within 72 hours; before delivery: late cancel or decline.
+- R9-D9 No brief 7 days after payment: the seller may cancel (full refund).
+- R9-D10 Limits: ₦100–₦500,000 per package; 1–30 delivery days; 10 questions, 6 choices each;
+  8 "what's included" lines; 10 files and 5 links per delivery; 50 MB per file; notes 1,000.
+- R9-D11 Fee: 5% + ₦10, taken at payment, returned with a refund.
+- R9-D12 One retainer package per service, monthly; each paid renewal makes one cycle (an order
+  in `paid_in_escrow`), with a fresh short brief (questions copied).
+
+**Notifications** (push and in-app; email where the buyer has to act): `service_order_new`,
+`service_requirements_submitted`, `service_requirements_reminder`, `service_delivered`,
+`service_revision_requested`, `service_auto_approve_soon`, `service_released`; target
+`service_sale` (seller) or `order` (buyer). Disputes use F8's events.
+
+**Mock (step 2, `packages/mocks/src/services/`)**: listings stay on the products mock
+(`ProductRecord.service`; types S1 "Done-for-you service" and S2 "Coaching or consulting", only
+listed while `services` is on; the product's `price` follows the lowest package, the cover the
+first gallery image). `MockServiceServer` owns the order: F6 checkout by package (fixed price
+check, one order per key), `onPaid` from the orders mock, then the brief, deliveries
+(Idempotency-Key), revisions, notes, files (signed 10-minute links) and the timers on the earnings
+clock. Earnings: a service sale is `inEscrow` (status `in_escrow`, bucket `held` → ledger
+`escrow_hold`, its own `inEscrow` total in the summary, never pending or available);
+`releaseService` (only from `delivered`: Approve, or 72 h after the latest delivery) makes it
+available at once; `refundService` (decline, late cancel, no brief: full price and fee) settles
+sale and refund together. Proposed contract additions in this step: `EarningsSummary.inEscrow`,
+`ServiceDetails/ServiceUpdate.galleryAssetIds`, `productKind=service` in search, error codes
+`NOT_DELIVERED`, `REQUIREMENTS_ALREADY_SENT`, `DECLINE_WINDOW_CLOSED`, `NO_BRIEF_NOT_YET`,
+`USE_SERVICE_CHECKOUT` (F6 checkout refuses services). `reportProblem` stays false until Part B
+(F8 for services). Fixtures: four services for Adaeze (logo design, CV rewrite, coaching call,
+campus braids); `seedServiceOrders` makes five sample orders for Chidi through the real flow.
+Dev tools: approve, stay silent (moves the clock to the automatic approval), use every revision.
+
 ## 2026-12-22 — R7: under-18 payouts closed, student ID notification (owner's answers)
 
 - **A verified date of birth wins** (money review): while `studentMarketplace` is on, anyone whose
@@ -477,7 +710,8 @@ the mock server (`packages/mocks/src/referrals/rules.ts`).
     `identity_required` and `age_required`; `payNoteAction` says when "Verify" can help.
 
 21. **What earns commission** (owner, 2026-12-22): product, bundle, **membership and physical**
-    sales. **Tips never do.** Every paid membership month counts, not only the first. A physical
+    sales. **Tips never do**, and services (R9) earn none until the
+    owner decides. Every paid membership month counts, not only the first. A physical
     order counts its items, never delivery; its commission has no date until the buyer confirms,
     then follows the seller's money, and a refund before that nets to zero. R8 pay never counts as sales, so not toward Earner levels, leaderboards or challenges.
 

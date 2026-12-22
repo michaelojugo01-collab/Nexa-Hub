@@ -32,6 +32,8 @@ export const queryKeys = {
   /** R5 Part B physical orders (support, finance, super-admin). */
   physicalOrders: (query: object) => ['admin', 'physical-orders', 'list', query] as const,
   physicalOrder: (id: string) => ['admin', 'physical-orders', 'detail', id] as const,
+  serviceOrders: (query: object) => ['admin', 'service-orders', 'list', query] as const,
+  serviceOrder: (id: string) => ['admin', 'service-orders', 'detail', id] as const,
   couriers: ['admin', 'physical-orders', 'couriers'] as const,
   whatsappMessages: ['admin', 'physical-orders', 'whatsapp'] as const,
   /** R12 Earner levels (support, finance, super-admin). */

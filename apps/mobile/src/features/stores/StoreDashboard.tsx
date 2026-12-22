@@ -18,6 +18,7 @@ import { useFeatureFlag } from '@/lib/flags';
 import { ownerCopy as campaignCopy } from '@/features/campaigns/owner-copy';
 import { copy as challengeCopy } from '@/features/challenges/copy';
 import { salesCopy } from '@/features/physical-sales/copy';
+import { copy as servicesCopy } from '@/features/services/copy';
 import { copy as physicalCopy } from '@/features/physical/copy';
 import { copy as reviewCopy } from '@/features/reviews/copy';
 import { StoreBadges } from '@/features/reviews/StoreBadges';
@@ -41,6 +42,7 @@ function ReleaseModuleCards() {
   const physical = useFeatureFlag('physicalProducts');
   const physicalOrders = useFeatureFlag('physicalOrders');
   const whatsapp = useFeatureFlag('whatsappOrderMessages');
+  const services = useFeatureFlag('services');
   const challenges = useFeatureFlag('challenges');
   const campaigns = useFeatureFlag('campaigns');
   const rewards = useFeatureFlag('rewards');
@@ -56,7 +58,8 @@ function ReleaseModuleCards() {
     campaigns ||
     rewards ||
     reviews ||
-    badges;
+    badges ||
+    services;
   if (!any) return null;
   const link = (
     path:
@@ -66,6 +69,7 @@ function ReleaseModuleCards() {
       | '/seller/memberships'
       | '/seller/inventory'
       | '/seller/orders'
+      | '/seller/services'
       | '/seller/whatsapp'
       | '/seller/challenges'
       | '/seller/campaigns'
@@ -113,6 +117,14 @@ function ReleaseModuleCards() {
             'Memberships',
             'Monthly tiers for your biggest fans',
             'dashboard-memberships',
+          )
+        : null}
+      {services
+        ? link(
+            '/seller/services',
+            servicesCopy.sales.title,
+            servicesCopy.sales.dashboardBody,
+            'dashboard-services',
           )
         : null}
       {physical && physicalOrders

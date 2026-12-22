@@ -1318,12 +1318,13 @@ export class AdminPartB {
     };
   }
 
-  private disputeView(
+  private async disputeView(
     c: Awaited<ReturnType<AdminPartB['cases']>>[number],
     account: Account,
-  ): AdminDispute {
+  ): Promise<AdminDispute> {
     return {
       ...this.summaryOf(c),
+      service: await this.core.services.detail(c.record.orderId, account.role),
       details: c.view.details,
       declineReason: c.view.declineReason,
       decisionNote: c.view.decisionNote,
@@ -1377,7 +1378,7 @@ export class AdminPartB {
     if ('error' in auth) return auth.error;
     const c = await this.oneCase(id);
     if (!c) return err(404, 'NOT_FOUND', 'We couldn’t find that dispute.');
-    return ok(this.disputeView(c, auth.account));
+    return ok(await this.disputeView(c, auth.account));
   }
 
   async addDisputeNote(
@@ -1415,7 +1416,7 @@ export class AdminPartB {
       { visibility: body.visibility },
       note.reason,
     );
-    return ok(this.disputeView((await this.oneCase(id))!, auth.account));
+    return ok(await this.disputeView((await this.oneCase(id))!, auth.account));
   }
 
   async decideDispute(
@@ -1467,7 +1468,7 @@ export class AdminPartB {
       { status: after.record.status, outcome: body.outcome },
       reason.reason,
     );
-    return ok(this.disputeView(after, auth.account));
+    return ok(await this.disputeView(after, auth.account));
   }
 
   // ── Search and export (Part A's search and exports call these) ───────────

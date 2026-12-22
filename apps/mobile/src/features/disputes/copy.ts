@@ -17,6 +17,8 @@ export const copy = {
     not_as_described: 'Not as described',
     no_access: 'Didn’t get access',
     charged_twice: 'Charged twice',
+    poor_quality: 'Poor quality',
+    not_delivered: 'This isn’t the work I paid for',
     other: 'Something else',
   } satisfies Record<RefundReason, string>,
   report: {
@@ -39,6 +41,9 @@ export const copy = {
     alreadyAction: 'See your request',
     reportContent: 'Report this content',
     getHelp: 'Get help',
+    /** R9 service orders: until the automatic approval. */
+    serviceWindow: (when: string) => `You can report a problem until ${when}.`,
+    servicePlaceholder: 'What’s wrong with the delivery, and what you agreed',
     windowNote: (date: string) => `You can ask for a refund until ${date}.`,
     tryFirstTitle: 'Try this first',
     tryFirst: {
@@ -165,6 +170,31 @@ export const copy = {
     ordered: 'Bought',
     seeOrder: 'See the order',
     evidence: 'Photos',
+  },
+  /** R9: a service has no item to keep or lose; its money waits in escrow. */
+  service: {
+    buyerNext: {
+      requested:
+        'The money stays held. If the seller approves, you get it all back. If they decline, you can ask Nexa to review. If they don’t answer in time, Nexa decides.',
+      seller_declined:
+        'You can ask Nexa to review it. If you don’t, the money goes to the seller. Nexa’s decision is final.',
+      decided_no_refund: 'This decision is final. The money went to the seller.',
+      refunded: 'The order is closed.',
+      closed: 'The money went to the seller.',
+      cancelled: 'The order carries on where it was.',
+    } as Partial<Record<DisputeStatus, string>>,
+    sellerNext: {
+      requested: 'The money stays in escrow. Approve to refund the buyer, or decline and say why.',
+      seller_declined:
+        'The buyer can ask Nexa to review it. If they don’t, the money is released to you. You can still add a note or photos for Nexa.',
+      decided_no_refund: 'This decision is final. The money is in your earnings.',
+      closed: 'The money is in your earnings.',
+      cancelled: 'The order carries on where it was.',
+    } as Partial<Record<DisputeStatus, string>>,
+    cancelBody:
+      'The order carries on with the time that was left to approve it. You can’t report this delivery again.',
+    approveBody: 'The buyer gets the full price back from escrow and the order closes.',
+    declinePlaceholder: 'For example: the logo has the colours and files we agreed.',
   },
   outcome: {
     refundedTitle: 'Refund sent',

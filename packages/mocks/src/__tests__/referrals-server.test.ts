@@ -124,6 +124,7 @@ describe('commission (decision 1)', () => {
     ['tip', 0],
     ['subscription', 1],
     ['physical', 1],
+    ['service', 0],
   ] as const)('a %s order pays %i commission (decision 21)', async (type, count) => {
     const { backend, referredSeller, approve } = setup();
     const { seller } = await referredSeller();

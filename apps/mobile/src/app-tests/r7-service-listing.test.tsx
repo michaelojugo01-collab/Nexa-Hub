@@ -14,6 +14,11 @@ const TEMI = '+2348081110000';
 const T = { timeout: 10_000 };
 const type = (id: string, text: string) => fireEvent.changeText(screen.getByTestId(id), text);
 
+async function next(step: string) {
+  await fireEvent.press(screen.getByTestId('service-next'));
+  await screen.findByTestId(step, {}, T);
+}
+
 describe('listing a campus service (R7)', () => {
   beforeEach(async () => {
     await resetAppState();
@@ -27,55 +32,56 @@ describe('listing a campus service (R7)', () => {
     useFlagOverrides.setState({ overrides: {} });
   });
 
-  it('needs a finished package and the original-work tick, and explains an academic block', async () => {
+  it('uses the one service editor, needs the original-work tick, and explains an academic block', async () => {
     await signInAs(TEMI);
     const draft = await api.createProduct({ typeCode: 'E9', title: 'Final year project writing' });
-    // The cover is the same field as every other product (create-product-flow covers it).
-    (await mockProducts!.record(draft.id))!.coverUrl = 'https://example.com/cover.jpg';
+    await api.updateProduct(draft.id, { categorySlug: 'campus-cv-writing' });
+    // The gallery upload is every service's (r9-listing.test.tsx covers it).
+    const record = (await mockProducts!.record(draft.id))!;
+    const temi = (await mockProducts!.record('prd_c04'))!;
+    record.assets.push({ ...temi.assets[0]! });
+    record.service!.galleryAssetIds = [temi.assets[0]!.id];
+    record.coverUrl = temi.coverUrl;
     await renderRouter('./src/app', { initialUrl: '/' });
     await waitFor(() => expect(useAuthStore.getState().status).not.toBe('restoring'));
     await act(async () => appRouter.push(`/seller/products/${draft.id}`));
 
-    // Details: only campus service categories, and no single price.
-    await screen.findByTestId('product-category-campus-cv-writing', {}, T);
-    expect(screen.queryByTestId('product-price-field')).toBeNull();
-    await fireEvent.press(screen.getByTestId('editor-next'));
-
-    // Packages: an unfinished one stops here.
-    await fireEvent.press(await screen.findByTestId('service-format-in_person', {}, T));
-    await type('package-1-name-field', 'Basic');
-    await fireEvent.press(screen.getByTestId('editor-next'));
-    expect(screen.getByTestId('editor-notice')).toHaveTextContent(/Package 1: add a price/);
-    await type('package-1-price-field', '3000');
-    await type('package-1-includes-field', 'One hour\nPractice questions');
-    await type('package-1-days-field', '2');
-    await fireEvent.press(screen.getByTestId('editor-next'));
-    await screen.findByTestId('step-cover', {}, T);
-    await fireEvent.press(screen.getByTestId('editor-next'));
+    // Only campus categories: the general ones are for the other service types.
+    await screen.findByTestId('service-category-campus-hair', {}, T);
+    expect(screen.queryByTestId('service-category-design-services')).toBeNull();
+    await next('service-gallery');
+    await next('packages');
+    await type('packages-name-field', 'Basic');
+    await fireEvent.press(screen.getByTestId('service-next'));
+    expect(await screen.findByTestId('service-notice', {}, T)).toBeTruthy();
+    await type('packages-price-field', '3000');
+    await type('packages-days-field', '2');
+    await next('questions');
+    await next('service-publish-step');
 
     // Publish: the server asks for the tick, then refuses the title.
-    await fireEvent.press(await screen.findByTestId('editor-publish', {}, T));
-    expect(await screen.findByTestId('editor-notice', {}, T)).toHaveTextContent(/original-work/);
+    await fireEvent.press(screen.getByTestId('service-publish'));
+    expect(await screen.findByTestId('service-notice', {}, T)).toHaveTextContent(/original-work/);
     await fireEvent.press(screen.getByTestId('original-work'));
-    await fireEvent.press(screen.getByTestId('editor-publish'));
-    expect(await screen.findByTestId('editor-review', {}, T)).toHaveTextContent(
+    await fireEvent.press(screen.getByTestId('service-publish'));
+    expect(await screen.findByTestId('service-review', {}, T)).toHaveTextContent(
       /We don’t allow writing assignments or projects for others/,
     );
 
-    // A new title goes live, with the packages as typed.
-    await type('product-title-field', 'CV writing for internships');
-    for (const step of ['step-packages', 'step-cover', 'step-publish']) {
-      await fireEvent.press(screen.getByTestId('editor-next'));
-      await screen.findByTestId(step, {}, T);
+    // A new title goes live, and says that nobody can pay for it yet.
+    await type('service-title-field', 'CV writing for internships');
+    for (const step of ['service-gallery', 'packages', 'questions', 'service-publish-step']) {
+      await next(step);
     }
-    await fireEvent.press(screen.getByTestId('editor-publish'));
+    await fireEvent.press(screen.getByTestId('service-publish'));
     expect(await screen.findByTestId('product-published-note', {}, T)).toHaveTextContent(
       /Booking opens soon/,
     );
     const live = await api.getOwnProduct(draft.id);
     expect(live.state).toBe('live');
     expect(live.service).toMatchObject({
-      format: 'in_person',
+      campus: true,
+      booking: { open: false },
       packages: [{ name: 'Basic', price: { amountKobo: 300_000 }, deliveryDays: 2 }],
     });
   });

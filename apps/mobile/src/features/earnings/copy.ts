@@ -22,6 +22,8 @@ export const copy = {
     pendingFrom: (date: string) => `Available from ${date}`,
     pendingNone: 'Nothing pending',
     paidToDate: 'Paid to date',
+    inEscrow: 'In escrow',
+    inEscrowBody: 'For services. It moves to Available when the buyer approves your work.',
     nextPayout: 'Next payout',
     nextPayoutOn: (date: string) => `On ${date}`,
     noPayout: 'No payout this week',
@@ -116,6 +118,7 @@ export const copy = {
     available: 'Available',
     paid: 'Paid',
     on_hold: 'On hold',
+    in_escrow: 'In escrow',
   } satisfies Record<EarningsStatus, string>,
   row: {
     from: (buyer: string) => `from ${buyer}`,

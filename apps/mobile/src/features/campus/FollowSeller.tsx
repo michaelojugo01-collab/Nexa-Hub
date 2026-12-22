@@ -4,7 +4,7 @@ import { useFollowStore } from '@/features/stores/use-follow-store';
 import { useStore } from '@/features/stores/use-store';
 import { useAuthStore } from '@/stores/auth-store';
 
-/** The one action on a service until booking exists (R9): follow the seller to hear about it. */
+/** The one action on a service that can’t be booked now: follow the seller to hear when it can. */
 export function FollowSeller({ storeSlug, storeName }: { storeSlug: string; storeName: string }) {
   const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
   const store = useStore(storeSlug);

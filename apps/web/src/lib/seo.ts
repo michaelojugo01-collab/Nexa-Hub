@@ -197,7 +197,7 @@ function offer(product: ProductSummary, sellerName: string) {
     // R4: physical items carry the server's availability; digital products are always in stock.
     // R7: a campus service can't be bought until the server says booking is open (R9).
     availability:
-      product.availability?.state === 'sold_out' || product.booking?.available === false
+      product.availability?.state === 'sold_out' || product.booking?.open === false
         ? 'https://schema.org/OutOfStock'
         : product.availability?.state === 'low_stock'
           ? 'https://schema.org/LimitedAvailability'
