@@ -22,13 +22,14 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
- * R14 tools (Dev settings, mock only): play Nexa until the admin panel's Campaigns section
- * (Part B): review campaigns, check social accounts, decide posts the owner didn't, pause.
+ * R14 tools (Dev settings, mock only): play Nexa on the phone, as the admin panel's Campaigns
+ * section does: review campaigns, check accounts and views, decide posts, approve brands, pause.
  */
 export function CampaignDevTools() {
   const on = useFeatureFlag('campaigns');
   const [note, setNote] = useState('Please add one example video.');
   const [followers, setFollowers] = useState('2500');
+  const [views, setViews] = useState('12000');
   const work = useQuery({
     queryKey: ['campaigns', 'dev'],
     queryFn: () => mockCampaigns!.nexaOverview(),
@@ -60,6 +61,11 @@ export function CampaignDevTools() {
         title="Flag: campaigns"
         subtitle="Get paid to post, and a seller’s own campaigns (off by default)"
       />
+      <FlagToggle
+        flag="brandAccounts"
+        title="Flag: brandAccounts"
+        subtitle="Companies without a store can run campaigns (off by default)"
+      />
       {on ? (
         <View className="gap-3 pb-3">
           <Input
@@ -75,6 +81,52 @@ export function CampaignDevTools() {
             keyboardType="number-pad"
             testID="dev-campaigns-followers"
           />
+          <Input
+            label="Views to record"
+            value={views}
+            onChangeText={setViews}
+            keyboardType="number-pad"
+            testID="dev-campaigns-views"
+          />
+          {w?.checks.map((p) => (
+            <Row key={p.id} label={`Views locked: ${p.label}`}>
+              {button(
+                'Record views',
+                `dev-check-${p.id}`,
+                async () =>
+                  (await nexa.checkPost(p.id, {
+                    stillUp: true,
+                    views: Number(views) || 0,
+                    message: null,
+                  })) === null,
+                'Checked',
+              )}
+              {button(
+                'Post is gone',
+                `dev-check-gone-${p.id}`,
+                async () =>
+                  (await nexa.checkPost(p.id, { stillUp: false, views: null, message: null })) ===
+                  null,
+                'Cancelled',
+              )}
+            </Row>
+          ))}
+          {w?.brands.map((b) => (
+            <Row key={b.id} label={`Brand: ${b.label}`}>
+              {button(
+                'Approve',
+                `dev-brand-approve-${b.id}`,
+                () => nexa.nexaBrand(b.id, true, null),
+                'Approved',
+              )}
+              {button(
+                'Reject',
+                `dev-brand-reject-${b.id}`,
+                () => nexa.nexaBrand(b.id, false, note),
+                'Rejected',
+              )}
+            </Row>
+          ))}
           {w?.reviews.map((c) => (
             <Row key={c.id} label={`Review: ${c.title}`}>
               {button(

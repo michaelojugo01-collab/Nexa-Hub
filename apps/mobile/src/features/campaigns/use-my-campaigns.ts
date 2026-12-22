@@ -1,4 +1,5 @@
 import type {
+  BrandApplication,
   CampaignEstimateRequest,
   CampaignSubmitRequest,
   CampaignType,
@@ -19,6 +20,7 @@ import { queryKeys } from '@/lib/api/query-keys';
 import { useFeatureFlag } from '@/lib/flags';
 
 import { addVideo, type PickedVideo } from './asset-upload';
+import { useSignedIn } from './use-campaigns';
 
 /** R14 campaigns, the owner's side (all proposed). One hook per endpoint; every figure is served. */
 const put = (campaign: MyCampaign) => {
@@ -134,10 +136,10 @@ export function useFundCampaign(id: string) {
   });
 }
 
-/** POST …/pause and …/resume */
+/** POST …/pause, …/resume and …/end */
 export function useCampaignAction(campaign: Pick<MyCampaign, 'id' | 'version'>) {
   return useMutation({
-    mutationFn: (action: 'pause' | 'resume') =>
+    mutationFn: (action: 'pause' | 'resume' | 'end') =>
       api.actOnCampaign(campaign.id, action, campaign.version),
     onSuccess: put,
     onError: () => refresh(campaign.id),
@@ -171,5 +173,38 @@ export function useDecidePost(campaignId: string) {
           ? api.rejectSubmission(campaignId, postId, d.body)
           : api.escalateSubmission(campaignId, postId, d.body),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.myCampaignsAll }),
+  });
+}
+
+/** GET /v1/me/campaigns/{id}/statement */
+export function useCampaignStatement(id: string) {
+  const on = useFeatureFlag('campaigns');
+  return useQuery({
+    queryKey: queryKeys.campaignStatement(id),
+    queryFn: () => api.getCampaignStatement(id),
+    enabled: on && !!id,
+  });
+}
+
+/** GET /v1/me/brand (D15) */
+export function useBrand() {
+  const campaigns = useFeatureFlag('campaigns');
+  const brands = useFeatureFlag('brandAccounts');
+  const signedIn = useSignedIn();
+  return useQuery({
+    queryKey: queryKeys.brand,
+    queryFn: () => api.getBrand(),
+    enabled: campaigns && brands && signedIn,
+  });
+}
+
+/** PUT /v1/me/brand: send the details, or send them again after a no. */
+export function useApplyBrand() {
+  return useMutation({
+    mutationFn: (body: BrandApplication) => api.applyBrand(body),
+    onSuccess: (brand) => {
+      queryClient.setQueryData(queryKeys.brand, brand);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.campaignOptions });
+    },
   });
 }

@@ -40,6 +40,34 @@ topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
 - **For the owner's money review:** the escrow posting, the reserve on approval, the fee on top, and the
   card limit (D8).
 
+**Part B as built** (contract, mock server, app, admin panel; the owner asked to start before R7)
+
+- **R7's rule is a marked gap.** `CampaignsServer` takes an optional `studentRule` (campus, guardian) used
+  when someone joins; it is empty until R7 is merged. Until then nobody under 18 is stopped **at joining**;
+  payouts still wait for the 18+ identity check, as in R8. **Keep `campaigns` off until R7 is in.**
+- **The reserve is released when the count is checked**, not at the lock: the count is only known then.
+- `verified` is skipped: the check goes straight to "on hold" (3 days) or "not qualified".
+- **A rejection that can still be disputed keeps its money aside**, so a won dispute can always be paid.
+- **Cancelling a post** (fraud, deleted) puts its pay back in the budget, but only until the hold ends. After
+  that the money is the clipper's: use a two-person ledger adjustment.
+- **Ending** stops new posts only. The refund goes out once every post is final; with no posts, at once. It
+  is the unused budget plus its share of the fee, to the original payment method.
+- **Nexa's own campaigns** come from the marketing budget, at most ₦1,000,000 a month (not final). One admin
+  proposes, a different one approves; no fee; what is left returns to the budget.
+- **Brands (D15)** can apply without a CAC number, then verify the contact's identity. Nexa can't approve a
+  brand until one of the two is there. A brand may draft campaigns while waiting, not send them.
+- **Views** are checked by a person, once, in the admin panel. Signals (short links, account age, linked
+  accounts, odd counts) are hints for the admins; clippers and owners never see them.
+- Blocking someone stops joining and posting. Pay they already have isn't touched, and they are never told why.
+- **Top clippers** (D18) ranks checked views only and never sends an amount. Opting out hides the name.
+- Admin roles: support looks; moderators review campaigns, brands, accounts and views; finance also proposes
+  and approves Nexa campaigns, cancels posts and blocks people.
+- Copy that changed because buyers can now be paid: "Payouts start at 18", "What you’re paid through Nexa
+  shows up here.", "Your pay, payouts and bank account".
+- **For the owner's money review:** the check, hold and payout postings, the refund, cancelling a post, the
+  marketing budget posting and its monthly cap.
+- **Owed:** the app's screenshots on the Android emulator; R7's rule; the lawyer's texts.
+
 ## 2026-12-22 — R8: referrals, ambassadors and the leaderboard
 
 Built, **awaiting the owner's review (it touches money)**. Flags `referrals`, `ambassadors` and

@@ -442,7 +442,7 @@ export class MockComplianceServer {
   private async payee(authorization: string | undefined) {
     const r = await this.user(authorization);
     if (r.error) return r;
-    if (!(await this.mayBePaid(r.user))) {
+    if (!(await this.mayBePaid(r.user)) && !(await this.brandContact(r.user.id))) {
       return { error: err(403, 'NOT_SELLER', 'Start selling to verify your identity.') };
     }
     return r;
@@ -528,6 +528,11 @@ export class MockComplianceServer {
   private campaignsOn: () => boolean = () => false;
   setCampaignsOn(on: () => boolean) {
     this.campaignsOn = on;
+  }
+  /** R14: a brand's contact may verify their identity without a store (set by the backend). */
+  private brandContact: (userId: string) => Promise<boolean> = async () => false;
+  setBrandContactLookup(lookup: (userId: string) => Promise<boolean>) {
+    this.brandContact = lookup;
   }
   private listed(id: string) {
     return this.campaignsOn() || !(CAMPAIGN_DOCUMENTS as string[]).includes(id);

@@ -26,6 +26,37 @@ export async function pickVideo(): Promise<PickedVideo | null> {
   };
 }
 
+export type PickedImage = { uri: string; contentType: string; sizeBytes: number };
+
+/** The insights screenshot (Part B), as it is: Nexa has to be able to read the numbers. */
+export async function pickImage(): Promise<PickedImage | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsEditing: false,
+    quality: 1,
+  });
+  const a = result.canceled ? undefined : result.assets[0];
+  if (!a) return null;
+  return {
+    uri: a.uri,
+    contentType: a.mimeType ?? 'image/jpeg',
+    sizeBytes: Math.max(1, a.fileSize ?? 1),
+  };
+}
+
+/** Asks for the URL, sends the screenshot. Until it arrives, the server still asks for one. */
+export async function addInsights(submissionId: string, image: PickedImage) {
+  const { upload } = await api.addSubmissionInsights(submissionId, {
+    contentType: image.contentType,
+    sizeBytes: image.sizeBytes,
+  });
+  try {
+    await (mockCampaigns ? simulatePut : put)(upload, image);
+  } catch (error) {
+    throw error instanceof ApiError ? error : uploadFailed();
+  }
+}
+
 const uploadFailed = () =>
   new ApiError(0, { code: 'UPLOAD_FAILED', message: ownerCopy.editor.assets.failed });
 
@@ -46,8 +77,8 @@ export async function addVideo(campaignId: string, video: PickedVideo) {
   }
 }
 
-async function put(ticket: UploadTicket, video: PickedVideo) {
-  const result = await new File(video.uri).upload(ticket.uploadUrl, {
+async function put(ticket: UploadTicket, file: { uri: string }) {
+  const result = await new File(file.uri).upload(ticket.uploadUrl, {
     httpMethod: ticket.method,
     headers: ticket.headers,
   });
@@ -55,9 +86,9 @@ async function put(ticket: UploadTicket, video: PickedVideo) {
 }
 
 /** Mock mode: a short wait; the Dev "uploads fail" switch or offline makes it fail. */
-async function simulatePut(ticket: UploadTicket, video: PickedVideo) {
+async function simulatePut(ticket: UploadTicket, file: { uri: string }) {
   if (config.mockDelayMs > 0) await new Promise((r) => setTimeout(r, config.mockDelayMs * 2));
   const control = useMockControl.getState();
   if (control.uploadsFail || control.offline) throw uploadFailed();
-  if (!(await mockCampaigns!.receiveAsset(ticket.uploadId, video.uri))) throw uploadFailed();
+  if (!(await mockCampaigns!.receiveAsset(ticket.uploadId, file.uri))) throw uploadFailed();
 }

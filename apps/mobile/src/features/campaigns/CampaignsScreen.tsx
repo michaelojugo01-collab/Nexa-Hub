@@ -202,6 +202,8 @@ export function CampaignsScreen() {
   const [filters, setFilters] = useState<CampaignFilters>({});
   const [open, setOpen] = useState(false);
   const list = useCampaigns(filters);
+  // The server says who may set up a brand (never someone who already has a store).
+  const brand = !!useCampaignOptions().data?.canApplyAsBrand;
   const used = Object.values(filters).filter((v) => v !== undefined).length;
 
   return (
@@ -239,8 +241,18 @@ export function CampaignsScreen() {
                     subtitle={copy.list.accountsBody}
                     onPress={() => router.push('/campaigns/accounts')}
                     testID="campaigns-my-accounts"
-                    last
+                    last={!brand}
                   />
+                  {brand ? (
+                    <ListItem
+                      icon="business-outline"
+                      title={copy.list.brand}
+                      subtitle={copy.list.brandBody}
+                      onPress={() => router.push('/campaigns/brand')}
+                      testID="campaigns-brand"
+                      last
+                    />
+                  ) : null}
                 </Card>
               ) : null}
               <Chip

@@ -3,7 +3,17 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, CopyButton, EmptyState, ListItem, Screen, Sheet, Text } from '@/components';
+import {
+  Badge,
+  Button,
+  Card,
+  CopyButton,
+  EmptyState,
+  ListItem,
+  Screen,
+  Sheet,
+  Text,
+} from '@/components';
 import { dateTime } from '@/features/checkout/order-ui';
 import { Amount } from '@/features/earnings/Amount';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
@@ -13,6 +23,7 @@ import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 
 import { CampaignBadge, Fact, Loaded, Notice, Platforms, Points, Section } from './campaign-ui';
+import { copy as clipperCopy } from './copy';
 import { ownerCopy as copy } from './owner-copy';
 import {
   useCampaignAction,
@@ -22,6 +33,7 @@ import {
 } from './use-my-campaigns';
 
 const words = copy.detail;
+const { estimated } = clipperCopy;
 
 function Budget({ money: m }: { money: NonNullable<MyCampaign['money']> }) {
   const row = (label: string, value: typeof m.budget, id: string) => (
@@ -57,10 +69,62 @@ function Budget({ money: m }: { money: NonNullable<MyCampaign['money']> }) {
   );
 }
 
+/** What goes back: an estimate until it's sent. Both parts and the total are the server's. */
+function Refund({ refund: r }: { refund: NonNullable<MyCampaign['refund']> }) {
+  return (
+    <Card className="gap-3" testID="campaign-refund">
+      <View className="gap-1">
+        <Text variant="overline" className="text-text-muted">
+          {r.sentAt ? words.refundSent : words.refund}
+        </Text>
+        <Amount value={r.total} size="xl" testID="refund-total" />
+      </View>
+      <View className="gap-2">
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className="flex-1 text-body-sm text-text-muted">{words.refundBudget}</Text>
+          <Amount value={r.budget} testID="refund-budget" />
+        </View>
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className="flex-1 text-body-sm text-text-muted">{words.refundFee}</Text>
+          <Amount value={r.fee} testID="refund-fee" />
+        </View>
+      </View>
+      <Text className="text-body-sm text-text-muted" testID="refund-note">
+        {r.note}
+      </Text>
+    </Card>
+  );
+}
+
+/** D17: what the campaign's link brought, for every clipper together. */
+function Results({ tracking: t }: { tracking: NonNullable<MyCampaign['tracking']> }) {
+  return (
+    <Section title={words.results}>
+      <Card className="gap-3" testID="campaign-results">
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className="flex-1 text-body-sm text-text-muted">{words.visits}</Text>
+          <Badge label={estimated} icon="analytics" />
+          <Text variant="label" className="text-text" testID="results-visits">
+            {t.visits}
+          </Text>
+        </View>
+        <Fact label={words.orders} value={String(t.orders)} testID="results-orders" />
+        <View className="flex-row items-center justify-between gap-3">
+          <Text className="flex-1 text-body-sm text-text-muted">{words.sales}</Text>
+          <Amount value={t.sales} testID="results-sales" />
+        </View>
+        <Text className="text-caption text-text-muted">{t.note}</Text>
+      </Card>
+    </Section>
+  );
+}
+
 function Details({ campaign: c }: { campaign: MyCampaign }) {
   const act = useCampaignAction(c);
   const remove = useDeleteCampaign(c.id);
   const [deleting, setDeleting] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const over = c.state === 'ended' || c.state === 'settled';
   const queue = (group: PostGroup) =>
     router.push({ pathname: '/seller/campaigns/[id]/review', params: { id: c.id, group } });
   const run = (action: 'pause' | 'resume', done: string) =>
@@ -102,6 +166,7 @@ function Details({ campaign: c }: { campaign: MyCampaign }) {
         />
       ) : null}
 
+      {over && c.refund ? <Refund refund={c.refund} /> : null}
       {c.money ? <Budget money={c.money} /> : null}
 
       {c.money ? (
@@ -137,6 +202,8 @@ function Details({ campaign: c }: { campaign: MyCampaign }) {
         </Card>
       ) : null}
 
+      {c.tracking ? <Results tracking={c.tracking} /> : null}
+
       {c.input.title ? (
         <Section title={words.brief}>
           <Card className="gap-4">
@@ -152,6 +219,17 @@ function Details({ campaign: c }: { campaign: MyCampaign }) {
       ) : null}
 
       <View className="gap-2">
+        {c.money ? (
+          <Button
+            label={words.statement}
+            variant="secondary"
+            fullWidth
+            onPress={() =>
+              router.push({ pathname: '/seller/campaigns/[id]/statement', params: { id: c.id } })
+            }
+            testID="campaign-statement"
+          />
+        ) : null}
         {c.money ? (
           <Button
             label={words.public}
@@ -171,6 +249,15 @@ function Details({ campaign: c }: { campaign: MyCampaign }) {
             testID="campaign-pause"
           />
         ) : null}
+        {c.can.end ? (
+          <Button
+            label={words.end}
+            variant="ghost"
+            fullWidth
+            onPress={() => setEnding(true)}
+            testID="campaign-end"
+          />
+        ) : null}
         {c.can.delete ? (
           <Button
             label={words.delete}
@@ -181,6 +268,39 @@ function Details({ campaign: c }: { campaign: MyCampaign }) {
           />
         ) : null}
       </View>
+
+      <Sheet
+        visible={ending}
+        onClose={() => setEnding(false)}
+        title={words.endTitle}
+        testID="campaign-end-sheet">
+        <View className="gap-4 pb-2">
+          <Text className="text-body text-text-muted">{words.endBody}</Text>
+          {c.refund ? (
+            <View className="gap-1">
+              <View className="flex-row items-center justify-between gap-3">
+                <Text className="flex-1 text-body text-text">{words.endRefund}</Text>
+                <Amount value={c.refund.total} size="lg" testID="end-refund" />
+              </View>
+              <Text className="text-body-sm text-text-muted">{c.refund.note}</Text>
+            </View>
+          ) : null}
+          <Button
+            label={words.end}
+            variant="destructive"
+            fullWidth
+            loading={act.isPending}
+            onPress={() =>
+              act.mutate('end', {
+                onSuccess: () => toast.show(words.ended, 'success'),
+                onError: (e) => toast.show(errorMessage(e), 'error'),
+                onSettled: () => setEnding(false),
+              })
+            }
+            testID="campaign-end-confirm"
+          />
+        </View>
+      </Sheet>
 
       <Sheet
         visible={deleting}

@@ -13,6 +13,8 @@ import { queryKeys } from '@/lib/api/query-keys';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 
+import { addInsights, type PickedImage } from './asset-upload';
+
 /**
  * R14 campaigns, the clipper's side (all proposed). One hook per endpoint. Who can join, what a
  * post can earn, view counts, deadlines and refusals are the server's; the app shows them.
@@ -118,6 +120,22 @@ export function useMySubmission(id: string) {
 export function useWithdrawSubmission(id: string) {
   return useMutation({
     mutationFn: () => api.withdrawSubmission(id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.mySubmissionsAll }),
+  });
+}
+
+/** POST /v1/me/submissions/{id}/insights, then the upload. */
+export function useAddInsights(id: string) {
+  return useMutation({
+    mutationFn: (image: PickedImage) => addInsights(id, image),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.mySubmissionsAll }),
+  });
+}
+
+/** POST /v1/me/submissions/{id}/dispute: Nexa looks at the owner's rejection. */
+export function useDisputePost(id: string) {
+  return useMutation({
+    mutationFn: (message: string) => api.disputeSubmission(id, { message }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.mySubmissionsAll }),
   });
 }

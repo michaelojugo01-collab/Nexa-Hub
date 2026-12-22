@@ -1,22 +1,146 @@
 import type { CampaignSubmission } from '@nexa/api-contract';
 import { formatKobo } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Badge, Button, Card, EmptyState, Screen, Sheet, Text } from '@/components';
+import { Badge, Button, Card, EmptyState, Input, Screen, Sheet, Text } from '@/components';
 import { dateTime } from '@/features/checkout/order-ui';
+import { Amount } from '@/features/earnings/Amount';
+import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 
+import { pickImage } from './asset-upload';
 import { Fact, Loaded, Notice, PostBadge, Section } from './campaign-ui';
 import { copy } from './copy';
-import { useMySubmission, useWithdrawSubmission } from './use-campaigns';
+import {
+  useAddInsights,
+  useDisputePost,
+  useMySubmission,
+  useWithdrawSubmission,
+} from './use-campaigns';
 
 const words = copy.posts;
+
+/** What it earned: the server's figure, once Nexa has checked the views. */
+function Earned({ post: p }: { post: CampaignSubmission }) {
+  if (!p.earnings) return null;
+  return (
+    <Card className="gap-2" testID="post-earnings">
+      <Text variant="overline" className="text-text-muted">
+        {words.earned}
+      </Text>
+      <Amount value={p.earnings} size="xl" testID="post-earned" />
+      {p.heldUntil ? (
+        <Text className="text-body-sm text-text-muted" testID="post-held">
+          {words.heldUntil(dateTime(p.heldUntil))}
+        </Text>
+      ) : null}
+      {p.payNote ? (
+        <Text className="text-body-sm text-text" testID="post-pay-note">
+          {p.payNote}
+        </Text>
+      ) : null}
+      {p.transactionId ? (
+        <Button
+          label={words.seeEarnings}
+          variant="secondary"
+          size="sm"
+          className="self-start"
+          onPress={() =>
+            router.push({ pathname: '/seller/earnings/[id]', params: { id: p.transactionId! } })
+          }
+          testID="post-see-earnings"
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+function Insights({ post: p }: { post: CampaignSubmission }) {
+  const add = useAddInsights(p.id);
+  if (p.insightsSentAt) {
+    return (
+      <Notice
+        icon="checkmark-circle-outline"
+        body={words.insightsAdded(dateTime(p.insightsSentAt))}
+        testID="post-insights-added"
+      />
+    );
+  }
+  if (!p.can.addInsights || !p.insightsBy) return null;
+  const choose = async () => {
+    const image = await pickImage();
+    if (!image) return;
+    add.mutate(image, {
+      onSuccess: () => toast.show(words.insightsDone, 'success'),
+      onError: (e) => toast.show(errorMessage(e), 'error'),
+    });
+  };
+  return (
+    <Card className="gap-3" testID="post-insights">
+      <Text className="text-body text-text">{words.insightsBody(dateTime(p.insightsBy))}</Text>
+      <Button
+        label={words.insights}
+        fullWidth
+        loading={add.isPending}
+        onPress={() => void choose()}
+        testID="post-insights-add"
+      />
+    </Card>
+  );
+}
+
+function Dispute({ post: p }: { post: CampaignSubmission }) {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState('');
+  const dispute = useDisputePost(p.id);
+  if (!p.can.dispute || !p.disputeBy) return null;
+  return (
+    <View className="gap-3">
+      <Text className="text-body-sm text-text-muted">{words.disputeBy(dateTime(p.disputeBy))}</Text>
+      <Button label={words.dispute} fullWidth onPress={() => setOpen(true)} testID="post-dispute" />
+      <Sheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title={words.disputeTitle}
+        testID="dispute-sheet">
+        <View className="gap-4 pb-2">
+          <Text className="text-body text-text-muted">{words.disputeBody}</Text>
+          <Input
+            label={words.disputeLabel}
+            helper={words.disputeHelper}
+            error={dispute.isError ? errorMessage(dispute.error) : undefined}
+            value={message}
+            onChangeText={setMessage}
+            multiline
+            maxLength={500}
+            testID="dispute-message"
+          />
+          <Button
+            label={words.disputeSend}
+            fullWidth
+            disabled={!message.trim()}
+            loading={dispute.isPending}
+            onPress={() =>
+              dispute.mutate(message.trim(), {
+                onSuccess: () => {
+                  setOpen(false);
+                  toast.show(words.disputeSent, 'success');
+                },
+              })
+            }
+            testID="dispute-send"
+          />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
 
 function Details({ post: p }: { post: CampaignSubmission }) {
   const [asking, setAsking] = useState(false);
@@ -47,11 +171,15 @@ function Details({ post: p }: { post: CampaignSubmission }) {
         </Card>
       ) : null}
 
+      <Dispute post={p} />
+      <Earned post={p} />
+      <Insights post={p} />
+
       {p.views ? (
         <Card className="gap-2" testID="post-views">
           <View className="flex-row items-center justify-between">
             <Text variant="overline" className="text-text-muted">
-              {words.views}
+              {p.views.estimated ? words.views : words.finalViews}
             </Text>
             <InfoButton explainer="views_lock" className="-mr-3 -mt-3" testID="post-views-info" />
           </View>
@@ -163,6 +291,8 @@ export function MyPostScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const on = useFeatureFlag('campaigns');
   const post = useMySubmission(id);
+  const loadHidden = useHideAmounts((s) => s.load);
+  useEffect(() => void loadHidden(), [loadHidden]);
   return (
     <Screen scroll padded={false} edges={['top', 'bottom']} testID="my-post-screen">
       <ItemHeader title={words.header} testID="my-post-header" />

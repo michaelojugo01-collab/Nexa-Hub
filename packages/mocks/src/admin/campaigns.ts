@@ -534,6 +534,12 @@ export class AdminCampaigns {
         'VALIDATION_ERROR',
         'Write what the brand will read (10 characters or more).',
       );
+    if (decision === 'approve' && !(await this.server.brandProven(id)))
+      return err(
+        409,
+        'INVALID_STATE',
+        'This brand needs a CAC number, or a contact who has verified their identity.',
+      );
     if (!(await this.server.nexaBrand(id, decision === 'approve', note))) return wrongState();
     this.log(
       who.account,

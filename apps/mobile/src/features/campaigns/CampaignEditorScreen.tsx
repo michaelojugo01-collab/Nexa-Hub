@@ -29,12 +29,14 @@ import {
 import { shortDate } from '@/features/earnings/earnings-ui';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
+import { isSeller } from '@/features/profile/is-seller';
 import { track } from '@/lib/analytics';
 import { errorMessage } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useFeatureFlag } from '@/lib/flags';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
+import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 
 import { pickVideo } from './asset-upload';
@@ -540,7 +542,9 @@ const RUNS_FOR = [7, 14, 30, 60, 90];
 
 function PeopleStep({ options: o, draft: d, set, problem }: StepProps) {
   const w = copy.people;
-  const tracking = useFeatureFlag('vendorAnalytics');
+  // A tracking link leads to a store, so a brand without one has none.
+  const seller = isSeller(useAuthStore((s) => s.user));
+  const tracking = useFeatureFlag('vendorAnalytics') && seller;
   const [startIn, setStartIn] = useState<number | null>(d.startsAt ? null : 0);
   const [runs, setRuns] = useState<number | null>(null);
   const choose = (start: number | null, days: number | null) => {

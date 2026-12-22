@@ -85,8 +85,9 @@ approved_tracking | views_locked | verified | earnings_pending ─fraud or post 
 | Dispute a rejection (B) | 3 days                    | The rejection is final                               |
 | Hold (B)                | 3 days after `verified`   | Next weekly payout (F7)                              |
 
-Part A stops at `approved_tracking`; `submitted` is passed through in the same request (the checks
-are instant in the mock).
+**As built:** `submitted` is passed through in the same request (the checks are instant in the mock), and
+`verified` too: recording the check moves a post straight to `earnings_pending` or `not_qualified`. The
+timers for the lock, the hold and the dispute run on the server.
 
 ## Backend
 
@@ -99,7 +100,7 @@ are instant in the mock).
 - **Per-view pay:** locked views ÷ 1,000 × rate, rounded down to the kobo; ₦0 below the minimum;
   at most the maximum per submission and per creator. Fixed fee: the fee, if approved and still up.
 - **Reservation:** an approval reserves the most that post could earn. The difference is released when
-  views lock. `remaining = budget − reserved − paid`, never below zero.
+  someone at Nexa records the checked count (as built; the plan said at the lock). `remaining = budget − reserved − paid`, never below zero.
 - **Room:** a campaign takes new posts only while what is left, less one full payout for every post
   still waiting for a decision, covers one more full payout. An approval that can't be covered is
   refused (BUDGET_EXHAUSTED).

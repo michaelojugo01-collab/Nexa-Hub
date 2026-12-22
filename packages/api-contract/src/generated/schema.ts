@@ -12600,6 +12600,7 @@ export interface components {
       | 'verified_badge'
       | 'campaign_payments'
       | 'views_lock'
+      | 'campaign_settlement'
       | 'ugc_licence';
     Explainer: {
       id: components['schemas']['ExplainerId'];
@@ -16955,6 +16956,7 @@ export interface components {
       note: string | null;
       can: {
         apply: boolean;
+        verifyIdentity: boolean;
         createCampaigns: boolean;
       };
     };

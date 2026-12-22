@@ -22338,7 +22338,7 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, campaign_payments, views_lock, ugc_licence]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, campaign_payments, views_lock, campaign_settlement, ugc_licence]
       description: |
         `campaign_payments` ("How clipping pays"), `views_lock` ("Why views lock") and
         `ugc_licence` only while `campaigns` is on (R14, proposed).
@@ -30874,7 +30874,7 @@ components:
         cacNumber: {type: [string, 'null']}
         identityVerified: {type: boolean}
         note: {type: [string, 'null']}
-        can: {type: object, required: [apply, createCampaigns], properties: {apply: {type: boolean}, createCampaigns: {type: boolean}}}
+        can: {type: object, required: [apply, verifyIdentity, createCampaigns], properties: {apply: {type: boolean}, verifyIdentity: {type: boolean}, createCampaigns: {type: boolean}}}
 
     BrandApplication:
       type: object

@@ -336,6 +336,7 @@ export class MockCampaignServer {
       await options.persistence.clear();
     });
     options.compliance.setCampaignsOn(() => this.on());
+    options.compliance.setBrandContactLookup((userId) => this.hasBrand(userId));
     options.earnings.setCampaignPayeeLookup(async (userId) => {
       if (!this.on()) return false;
       await this.tick();
@@ -894,7 +895,7 @@ export class MockCampaignServer {
   async optionsView(authorization: string | undefined): Promise<MockResult<CampaignOptions>> {
     const { user, error } = await this.viewer(authorization);
     if (error) return error;
-    const canCreate = !!user && (await this.canOwn(user.id, user.roles));
+    const canCreate = !!user && (await this.canOwn(user.id));
     return ok({
       types: (Object.keys(TYPES) as CampaignType[]).map((type) => ({
         type,
@@ -926,7 +927,14 @@ export class MockCampaignServer {
         label: REJECT_REASONS[code],
       })),
       canCreate,
-      createBlock: canCreate ? null : block('NOT_ALLOWED', 'Create a store to run a campaign.'),
+      createBlock: canCreate
+        ? null
+        : block(
+            'NOT_ALLOWED',
+            this.brandsOn()
+              ? 'Create a store, or set up a brand, to run a campaign.'
+              : 'Create a store to run a campaign.',
+          ),
       canApplyAsBrand: this.brandsOn() && !!user && !(await this.hasStore(user.id)),
     });
   }
@@ -1603,14 +1611,20 @@ export class MockCampaignServer {
   private brandsOn() {
     return this.on() && this.options.flagOn('brandAccounts');
   }
+  /** One rule everywhere: a seller with a store runs campaigns as that store. */
   private async hasStore(userId: string) {
-    return !!(await this.options.stores.findStoreRecordByOwner(userId));
+    const roles = (await this.options.auth.findUserById(userId))?.roles;
+    return (
+      !!roles?.includes('seller') && !!(await this.options.stores.findStoreRecordByOwner(userId))
+    );
   }
 
   private async brandView(userId: string): Promise<BrandAccount> {
     const b = this.db.brands[userId];
     const store = await this.hasStore(userId);
     const state = b?.state ?? 'none';
+    const identityVerified = (await this.options.compliance.tierOf(userId)) >= 1;
+    const needsIdentity = state === 'pending' && !b?.cacNumber && !identityVerified;
     const label = {
       none: 'Not set up',
       pending: 'Checking',
@@ -1621,7 +1635,9 @@ export class MockCampaignServer {
       none: store
         ? 'Your store can already run campaigns.'
         : 'For companies that want clips and videos but don’t sell on Nexa.',
-      pending: 'Someone at Nexa is checking your details. You can write a campaign meanwhile.',
+      pending: needsIdentity
+        ? 'Verify your identity so Nexa can check your brand. You can write a campaign meanwhile.'
+        : 'Someone at Nexa is checking your details. You can write a campaign meanwhile.',
       approved: 'You can run campaigns.',
       rejected: 'Change your details and send them again.',
     }[state];
@@ -1635,10 +1651,11 @@ export class MockCampaignServer {
       contactName: b?.contactName ?? '',
       contactRole: b?.contactRole ?? '',
       cacNumber: b?.cacNumber ?? null,
-      identityVerified: (await this.options.compliance.tierOf(userId)) >= 1,
+      identityVerified,
       note: b?.note ?? null,
       can: {
         apply: !store && (state === 'none' || state === 'rejected'),
+        verifyIdentity: needsIdentity,
         createCampaigns: !store && (state === 'pending' || state === 'approved'),
       },
     };
@@ -1673,8 +1690,6 @@ export class MockCampaignServer {
       return bad('Paste the full website address, starting with https://');
     if (cac && !/^(RC|BN|IT)?\d{5,8}$/.test(cac))
       return bad('A CAC number looks like RC1234567 or BN1234567.');
-    if (!cac && (await this.options.compliance.tierOf(user.id)) < 1)
-      return bad('Add your CAC number, or verify your identity first.');
     this.db.brands[user.id] = {
       userId: user.id,
       state: 'pending',
@@ -1797,8 +1812,8 @@ export class MockCampaignServer {
 
   // ── Campaigns (the owner) ─────────────────────────────────────────────────
 
-  private async canOwn(userId: string, roles: string[]) {
-    if (roles.includes('seller') && (await this.hasStore(userId))) return true;
+  private async canOwn(userId: string) {
+    if (await this.hasStore(userId)) return true;
     return this.canOwnAsBrand(userId);
   }
   /** A brand may write a campaign while it is being checked; sending it needs the approval. */
@@ -1990,7 +2005,7 @@ export class MockCampaignServer {
   ): Promise<MockResult<MyCampaign>> {
     const { user, error } = await this.user(authorization);
     if (error) return error;
-    if (!(await this.canOwn(user.id, user.roles)))
+    if (!(await this.canOwn(user.id)))
       return err(403, 'NOT_ALLOWED', 'Create a store to run a campaign.');
     const type = body.type as CampaignType;
     if (!(type in TYPES)) return bad('Choose what kind of campaign it is.');
@@ -2636,6 +2651,15 @@ export class MockCampaignServer {
           id: s.id,
           label: `@${s.handle} · ${this.db.campaigns[s.campaignId]!.input.title}`,
         })),
+      checks: Object.values(this.db.submissions)
+        .filter((s) => s.state === 'views_locked')
+        .map((s) => ({
+          id: s.id,
+          label: `@${s.handle} · ${this.db.campaigns[s.campaignId]!.input.title}`,
+        })),
+      brands: Object.values(this.db.brands)
+        .filter((b) => b.state === 'pending')
+        .map((b) => ({ id: b.userId, label: b.name })),
     };
   }
 
@@ -2965,10 +2989,23 @@ export class MockCampaignServer {
     return true;
   }
 
+  /** D15: a CAC number, or a contact whose identity Nexa checked. */
+  async brandProven(userId: string) {
+    return (
+      !!this.db.brands[userId]?.cacNumber || (await this.options.compliance.tierOf(userId)) >= 1
+    );
+  }
+  /** F13: someone setting up a brand may verify their identity without a store. */
+  async hasBrand(userId: string) {
+    await this.ensureLoaded();
+    return this.brandsOn() && !!this.db.brands[userId];
+  }
+
   async nexaBrand(userId: string, approve: boolean, note: string | null) {
     await this.tick();
     const b = this.db.brands[userId];
     if (!b || b.state !== 'pending') return false;
+    if (approve && !(await this.brandProven(userId))) return false;
     b.state = approve ? 'approved' : 'rejected';
     b.note = approve ? null : (note ?? 'We couldn’t confirm these details.');
     b.version += 1;

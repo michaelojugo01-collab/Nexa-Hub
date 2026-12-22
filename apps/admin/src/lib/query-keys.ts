@@ -44,6 +44,13 @@ export const queryKeys = {
   rewardStock: ['admin', 'reward-claims', 'stock'] as const,
   airdrops: (query: object) => ['admin', 'airdrops', 'list', query] as const,
   airdrop: (id: string) => ['admin', 'airdrops', 'detail', id] as const,
+  /** R14: prefix ['admin','campaigns'] refreshes every queue, detail and the money held. */
+  campaigns: (query: object) => ['admin', 'campaigns', 'list', query] as const,
+  campaign: (id: string) => ['admin', 'campaigns', 'detail', id] as const,
+  campaignPosts: (query: object) => ['admin', 'campaigns', 'posts', query] as const,
+  campaignPost: (id: string) => ['admin', 'campaigns', 'post', id] as const,
+  campaignAccounts: (query: object) => ['admin', 'campaigns', 'accounts', query] as const,
+  campaignBrands: (query: object) => ['admin', 'campaigns', 'brands', query] as const,
   /** R3 memberships (support, finance, super-admin). */
   userMemberships: (userId: string) => ['admin', 'memberships', 'user', userId] as const,
   subscription: (id: string) => ['admin', 'memberships', 'subscription', id] as const,

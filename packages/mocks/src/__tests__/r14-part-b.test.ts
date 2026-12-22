@@ -611,18 +611,28 @@ describe('brands (D15)', () => {
       cacNumber: null,
     };
     expect(await chidi.getBrand()).toMatchObject({ state: 'none', can: { apply: true } });
-    // No CAC number and no verified identity: not enough.
-    await expect(chidi.applyBrand(form)).rejects.toEqual(code('VALIDATION_ERROR'));
-    expect(await chidi.applyBrand({ ...form, cacNumber: 'rc 1234567' })).toMatchObject({
+    await expect(chidi.applyBrand({ ...form, cacNumber: '12' })).rejects.toEqual(
+      code('VALIDATION_ERROR'),
+    );
+    // No CAC number: the contact's identity has to be checked before Nexa can say yes.
+    expect(await chidi.applyBrand(form)).toMatchObject({
       state: 'pending',
-      cacNumber: 'RC1234567',
+      can: { verifyIdentity: true, createCampaigns: true },
     });
     const c = await chidi.createCampaign('ugc_fixed');
     expect(c.missing.map((m) => m.field)).toContain('brand');
     const [b] = (await ola.listBrands({ state: 'pending' })).data.filter(
       (x) => x.name === 'Bright Kitchen',
     );
-    await ola.decideBrand(b!.id, 'approve', { reason: REASON, expectedVersion: b!.version });
+    const yes = { reason: REASON, expectedVersion: b!.version };
+    await expect(ola.decideBrand(b!.id, 'approve', yes)).rejects.toEqual(code('INVALID_STATE'));
+    await chidi.startTier1Verification({
+      idType: 'nin',
+      number: '22200000001',
+      dateOfBirth: '1996-04-12',
+    });
+    expect((await chidi.getBrand()).can.verifyIdentity).toBe(false);
+    await ola.decideBrand(b!.id, 'approve', yes);
     expect((await chidi.getMyCampaign(c.id)).missing.map((m) => m.field)).not.toContain('brand');
     expect((await chidi.getMe()).roles).not.toContain('seller');
   });

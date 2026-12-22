@@ -110,7 +110,10 @@ review (played by Dev settings), budget paid up front through F6 into `campaign_
 accounts, posts, owner review queue. `docs/decisions.md` 2026-12-22 (R14); server in
 `packages/mocks/src/campaigns/`, app in `features/campaigns/`. **Never switch Part A on alone**: it takes
 money but can't pay out or refund. Not merged; **awaiting the owner's review** (money review included).
-Owed: the app screenshots on Android (`docs/screenshots/r14/README.md` has the list). Part B needs R7.
+**R14 Part B (checked views, hold and pay, disputes, end early, statement and refund, brands, Top clippers,
+admin Campaigns section) built dark** too, before R7 on the owner's word. **When R7 is merged, fill
+`studentRule`** in `packages/mocks/src/campaigns/server.ts` (campus, guardian); keep `campaigns` off until
+then. Owed: the app screenshots on Android (`docs/screenshots/r14/README.md` has the list).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

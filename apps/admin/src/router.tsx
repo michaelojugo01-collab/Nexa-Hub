@@ -8,6 +8,9 @@ import { AdjustmentDetailPage, AdjustmentsPage } from '@/pages/AdjustmentsPage';
 import { AdminUsersPage } from '@/pages/AdminUsersPage';
 import { AirdropDetailPage, AirdropsPage } from '@/pages/AirdropsPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
+import { CampaignDetailPage } from '@/pages/CampaignDetailPage';
+import { CampaignPostPage } from '@/pages/CampaignPostPage';
+import { CampaignsPage } from '@/pages/CampaignsPage';
 import { ChallengeFormPage } from '@/pages/ChallengeFormPage';
 import { ChallengeDetailPage, ChallengesPage } from '@/pages/ChallengesPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
@@ -72,6 +75,9 @@ export const routes: RouteObject[] = [
       { path: 'reward-claims', element: section('reward_claims', <RewardClaimsPage />) },
       { path: 'airdrops', element: section('airdrops', <AirdropsPage />) },
       { path: 'airdrops/:id', element: section('airdrops', <AirdropDetailPage />) },
+      { path: 'campaigns', element: section('campaigns', <CampaignsPage />) },
+      { path: 'campaigns/posts/:id', element: section('campaigns', <CampaignPostPage />) },
+      { path: 'campaigns/:id', element: section('campaigns', <CampaignDetailPage />) },
       { path: 'physical-orders', element: section('physical_orders', <PhysicalOrdersPage />) },
       {
         path: 'physical-orders/:id',

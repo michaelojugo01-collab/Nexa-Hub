@@ -159,7 +159,17 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         paragraphs: [
           `Views keep changing, so we count them once, ${r.viewWindowDays} days after you post. That number is what you’re paid for.`,
           'Until then the count you see is an estimate. It can go down, for example when a platform removes fake views.',
-          'Keep the post up and public until views lock. A deleted or private post earns nothing.',
+          'Keep the post up and public until Nexa has checked it. A deleted or private post earns nothing.',
+          `After the lock you can add a screenshot of your insights, within ${r.insightsHours} hours. It helps the person who checks.`,
+        ],
+      },
+      {
+        id: 'campaign_settlement',
+        title: 'When a campaign ends',
+        paragraphs: [
+          'New posts stop. Posts you already approved are still counted and paid, so nobody loses work they did.',
+          'Then the budget nobody earned goes back the way you paid, with the fee for that part.',
+          'You can end a campaign early at any time. It can’t be started again.',
         ],
       },
       {

@@ -203,6 +203,8 @@ export const queryKeys = {
   earnerLeaderboards: ['leaderboards', 'earners'] as const,
   earnerLeaderboard: (month: string | null, category: string | null) =>
     ['leaderboards', 'earners', month, category] as const,
+  topClippersAll: ['leaderboards', 'clippers'] as const,
+  topClippers: (month: string | null) => ['leaderboards', 'clippers', month] as const,
   leaderboardPrivacy: ['leaderboards', 'privacy'] as const,
   challengesAll: ['challenges'] as const,
   challenges: (status: string) => ['challenges', 'list', status] as const,
@@ -225,6 +227,8 @@ export const queryKeys = {
   myCampaignsAll: ['campaigns', 'mine'] as const,
   myCampaigns: ['campaigns', 'mine', 'list'] as const,
   myCampaign: (id: string) => ['campaigns', 'mine', 'one', id] as const,
+  campaignStatement: (id: string) => ['campaigns', 'mine', 'one', id, 'statement'] as const,
+  brand: ['campaigns', 'mine', 'brand'] as const,
   campaignQuote: (request: string) => ['campaigns', 'mine', 'quote', request] as const,
   campaignPosts: (id: string, group: string) => ['campaigns', 'mine', 'posts', id, group] as const,
   /** R4 physical products. Prefix ['physical'] refreshes stock reads. */

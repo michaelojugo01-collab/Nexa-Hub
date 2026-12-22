@@ -3,20 +3,9 @@ import { spacing } from '@nexa/ui';
 import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import {
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  ErrorState,
-  RefreshControl,
-  Screen,
-  SegmentedControl,
-  Skeleton,
-  Text,
-} from '@/components';
+import { Button, Card, EmptyState, ErrorState, RefreshControl, Screen, Text } from '@/components';
 import { openStore } from '@/features/discover/navigation';
 import { Amount } from '@/features/earnings/Amount';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
@@ -26,56 +15,11 @@ import { track } from '@/lib/analytics';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 
+import { BoardSkeleton, BoardTabs, Filters, MonthFilter } from './board-parts';
+import { ClippersBoard } from './ClippersBoard';
 import { copy } from './copy';
 import { LeaderboardRow } from './LeaderboardRow';
 import { useEarnerLeaderboard, useLeaderboardHub } from './use-leaderboards';
-
-const ROWS = [0, 1, 2, 3, 4, 5];
-
-function BoardSkeleton() {
-  return (
-    <View className="gap-3 px-5 py-2" testID="leaderboards-loading">
-      <Skeleton className="h-24 w-full rounded-lg" />
-      {ROWS.map((i) => (
-        <Skeleton key={i} className="h-14 w-full rounded-md" />
-      ))}
-    </View>
-  );
-}
-
-/** One row of filter chips (months, categories). */
-function Filters({
-  label,
-  options,
-  value,
-  onChange,
-  testID,
-}: {
-  label: string;
-  options: { key: string | null; label: string }[];
-  value: string | null;
-  onChange: (key: string | null) => void;
-  testID: string;
-}) {
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerClassName="gap-2 px-5"
-      accessibilityLabel={label}
-      testID={testID}>
-      {options.map((o) => (
-        <Chip
-          key={o.key ?? 'all'}
-          label={o.label}
-          selected={value === o.key}
-          onPress={() => onChange(o.key)}
-          testID={`${testID}-${o.key ?? 'all'}`}
-        />
-      ))}
-    </ScrollView>
-  );
-}
 
 function MyRankCard({ me }: { me: NonNullable<LeaderboardPage['me']> }) {
   return (
@@ -106,13 +50,32 @@ function MyRankCard({ me }: { me: NonNullable<LeaderboardPage['me']> }) {
   );
 }
 
-function Board({ hub, onRefreshHub }: { hub: LeaderboardHub; onRefreshHub: () => void }) {
-  const params = useLocalSearchParams<{ tab?: string; month?: string; category?: string }>();
-  const tab = hub.tabs.find((t) => t.key === params.tab) ?? hub.tabs[0];
+/** The tab and month in the route; each tab is its own list. */
+function Board(props: { hub: LeaderboardHub; onRefreshHub: () => void }) {
+  const { hub } = props;
+  const params = useLocalSearchParams<{ tab?: string; month?: string }>();
+  const tab = hub.tabs.find((t) => t.key === params.tab) ?? hub.tabs[0]!;
   const month =
     hub.months.find((m) => m.key === params.month)?.key ??
     hub.months.find((m) => m.current)?.key ??
     null;
+  return tab.key === 'clippers' ? (
+    <ClippersBoard {...props} month={month} />
+  ) : (
+    <EarnersBoard {...props} month={month} />
+  );
+}
+
+function EarnersBoard({
+  hub,
+  month,
+  onRefreshHub,
+}: {
+  hub: LeaderboardHub;
+  month: string | null;
+  onRefreshHub: () => void;
+}) {
+  const params = useLocalSearchParams<{ category?: string }>();
   const category = hub.categories.find((c) => c.slug === params.category)?.slug ?? null;
   const board = useEarnerLeaderboard(month, category);
   const [pulling, setPulling] = useState(false);
@@ -125,23 +88,9 @@ function Board({ hub, onRefreshHub }: { hub: LeaderboardHub; onRefreshHub: () =>
 
   const header = (
     <View className="gap-4 pb-3 pt-4">
-      {hub.tabs.length > 1 ? (
-        <SegmentedControl
-          className="mx-5"
-          options={hub.tabs.map((t) => ({ value: t.key, label: t.label }))}
-          value={tab!.key}
-          onChange={(key) => router.setParams({ tab: key })}
-          testID="leaderboards-tabs"
-        />
-      ) : null}
+      <BoardTabs hub={hub} tab="earners" />
       <View className="gap-2">
-        <Filters
-          label={copy.month}
-          options={hub.months.map((m) => ({ key: m.key, label: m.label }))}
-          value={month}
-          onChange={(key) => router.setParams({ month: key ?? undefined })}
-          testID="leaderboards-month"
-        />
+        <MonthFilter hub={hub} month={month} />
         <Filters
           label={copy.category}
           options={[
