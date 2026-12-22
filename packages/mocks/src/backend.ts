@@ -258,6 +258,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   // R9 retainers: memberships decide when a month is due and paid; services make its order.
   memberships.setRetainerOrders(services);
   services.setRetainers(memberships);
+  analytics.setServices((slug) => services.analyticsFacts(slug));
   services.setNotifier(async (e) => {
     await notifications.publish(e);
   });

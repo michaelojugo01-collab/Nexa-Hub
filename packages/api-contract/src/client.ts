@@ -990,8 +990,16 @@ export function createApiClient(options: ApiClientOptions) {
         headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
       }),
     getOrder: (id: string) => request<Order>('GET', `/v1/orders/${encodeURIComponent(id)}`),
-    listOrders: (query: { status?: OrderFilter; cursor?: string; limit?: number } = {}) =>
-      request<OrderPage>('GET', '/v1/orders', { query }),
+    listOrders: (
+      query: {
+        status?: OrderFilter;
+        /** R9: Library → Services. */
+        type?: 'service';
+        state?: 'active' | 'past';
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => request<OrderPage>('GET', '/v1/orders', { query }),
     resendReceiptEmail: (id: string) =>
       request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
 

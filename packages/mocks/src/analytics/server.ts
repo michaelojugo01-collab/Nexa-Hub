@@ -38,6 +38,7 @@ import {
   SOURCE_WEIGHTS,
   type IngestedEvent,
   type MemberFact,
+  type ServiceFact,
   type SaleFact,
 } from './facts';
 import { DEFAULT_LAYOUT, METRIC_KEYS, METRICS, metricDef, SNAPSHOT_METRICS } from './metrics';
@@ -200,12 +201,22 @@ export class MockAnalyticsServer {
     this.factsCache.clear();
   }
 
+  private serviceFacts: ((storeSlug: string) => Promise<ServiceFact[]>) | null = null;
+
+  /** R9: the services mock gives when orders were paid, delivered and released (no names). */
+  setServices(provider: (storeSlug: string) => Promise<ServiceFact[]>) {
+    this.serviceFacts = provider;
+    this.factsCache.clear();
+  }
+
   private async facts(sellerId: string, storeSlug: string) {
     await this.options.earnings.analyticsEntries(sellerId); // loads saved data first
     const live = (await this.options.orders?.analyticsOrders(storeSlug)) ?? [];
     const events = this.db.events.filter((e) => e.sellerId === sellerId);
     const members = (await this.memberFacts?.(storeSlug)) ?? [];
+    const services = (await this.serviceFacts?.(storeSlug)) ?? [];
     const signature = [
+      JSON.stringify(services),
       JSON.stringify(members),
       this.options.earnings.dataVersion,
       this.options.products.dataVersion,
@@ -221,6 +232,7 @@ export class MockAnalyticsServer {
       .map((p) => p.id);
     const facts = new SellerFacts(storeSlug, own, entries, live, events, this.now());
     facts.members = members;
+    facts.services = services;
     this.factsCache.set(sellerId, { signature, facts });
     return facts;
   }
@@ -266,6 +278,7 @@ export class MockAnalyticsServer {
       .inWindow(f.attempts, w)
       .filter((a) => !productId || a.productId === productId);
     const buyerIds = new Set(sales.map((s) => s.buyerId ?? s.id));
+    const within = (at: number) => at >= w.start && at < w.end;
     switch (key) {
       case 'gross_sales':
         return sum(sales.map((s) => s.grossKobo));
@@ -404,8 +417,27 @@ export class MockAnalyticsServer {
       case 'referral_earnings':
         return f.hasActivity ? Math.floor(sales.length * 0.1) * 30_000 : 0;
       case 'stock_outs':
-      case 'bookings':
         return 0;
+      // R9: money from the F7 entries of service orders; the rest from the order records.
+      case 'service_income': {
+        const ids = new Set(f.services.map((s) => s.orderId));
+        return sum(
+          all
+            .filter((s) => ['sale', 'refund', 'reversal'].includes(s.type))
+            .filter((s) => ids.has(s.order?.id ?? ''))
+            .map((s) => s.grossKobo),
+        );
+      }
+      case 'bookings':
+        return f.services.filter((s) => within(s.paidAt)).length;
+      case 'services_completed':
+        return f.services.filter((s) => s.releasedAt !== null && within(s.releasedAt)).length;
+      case 'on_time_rate': {
+        const first = f.services.filter(
+          (s) => s.firstDeliveryAt !== null && within(s.firstDeliveryAt),
+        );
+        return pct(first.filter((s) => s.onTime).length, first.length);
+      }
       default:
         return 0;
     }

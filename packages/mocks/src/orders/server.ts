@@ -1177,6 +1177,7 @@ export class MockOrderServer {
   async listOrders(
     authorization: string | undefined,
     filter: string | undefined,
+    only: { type?: string; state?: string } = {},
   ): Promise<MockResult<Order[]>> {
     await this.ensureLoaded();
     const { user, error } = await this.options.auth.resolveUser(authorization);
@@ -1184,14 +1185,25 @@ export class MockOrderServer {
     if (filter && !['paid', 'pending', 'failed', 'refunded', 'disputed'].includes(filter)) {
       return err(400, 'VALIDATION_ERROR', 'Unknown status filter.');
     }
+    if (
+      (only.type && only.type !== 'service') ||
+      (only.state && (!only.type || !['active', 'past'].includes(only.state)))
+    ) {
+      return err(400, 'VALIDATION_ERROR', 'Unknown filter.');
+    }
     await this.advance();
     const mine = Object.values(this.db.orders)
       .filter((o) => o.userId === user.id && o.paymentIds.length > 0)
       .filter((o) => this.typeOf(o) !== 'physical' || !!this.physical?.visible())
       .filter((o) => this.typeOf(o) !== 'service' || !!this.service?.visible())
+      .filter((o) => !only.type || this.typeOf(o) === only.type)
       .filter((o) => !filter || this.filterOf(o) === (filter as OrderFilter))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return ok(await Promise.all(mine.map((o) => this.view(o))));
+    const views = await Promise.all(mine.map((o) => this.view(o)));
+    if (!only.state) return ok(views);
+    const past = (o: Order) =>
+      !o.service || ['completed', 'refunded', 'payment_closed'].includes(o.service.stage);
+    return ok(views.filter((o) => past(o) === (only.state === 'past')));
   }
 
   private filterOf(o: OrderRecord): OrderFilter {

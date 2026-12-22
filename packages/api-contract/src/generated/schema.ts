@@ -1346,6 +1346,9 @@ export interface paths {
      *     (an order the buyer never tried to pay is left out). `status` filters by what the chips
      *     show: paid (paid, fulfilled, completed), pending, failed (pending with a failed,
      *     cancelled or expired payment), refunded, disputed.
+     *
+     *     R9 (Library → Services): `type=service` keeps only service orders, and `state` splits
+     *     them into `active` (still being worked on, or waiting for the buyer) and `past`.
      */
     get: operations['listOrders'];
     put?: never;
@@ -13001,6 +13004,16 @@ export interface components {
       area: string | null;
       /** @description The category is in the campus group (the server's). */
       campus: boolean;
+      /**
+       * @description Whether it can be ordered now. A campus service can be seen (`studentMarketplace`)
+       *     before services open (`services`): then `open` is false and `message` says so.
+       */
+      booking: {
+        open: boolean;
+        message: string | null;
+      };
+      /** @description Tips for meeting safely (in_person only; empty otherwise). The server's words. */
+      safetyTips: string[];
       /** @description Owner only. The gallery in order (the first is the cover); buyers see `images`. */
       gallery?: {
         assetId: string;
@@ -16520,6 +16533,9 @@ export interface operations {
   listOrders: {
     parameters: {
       query?: {
+        type?: 'service';
+        /** @description With `type=service` only. */
+        state?: 'active' | 'past';
         status?: components['schemas']['OrderFilter'];
         cursor?: string;
         limit?: number;

@@ -98,6 +98,7 @@ export const queryKeys = {
   /** Prefix for every order query (F6). */
   orders: ['orders'] as const,
   orderList: (filter: string) => ['orders', 'list', filter] as const,
+  serviceOrders: (state: string) => ['orders', 'services', state] as const,
   order: (id: string) => ['orders', 'one', id] as const,
   /** Earnings and payouts (F7). Prefix ['earnings'] refreshes all of them. */
   earnings: ['earnings'] as const,

@@ -1196,7 +1196,10 @@ const routes = [
   ),
   route('GET', '/v1/orders', async ({ orders, authorization, query }) => {
     if (!orders) return noOrders();
-    const res = await orders.listOrders(authorization, query.get('status'));
+    const res = await orders.listOrders(authorization, query.get('status'), {
+      type: query.get('type'),
+      state: query.get('state'),
+    });
     return res.status === 200 ? paginate(res.body as unknown[], query, 20) : res;
   }),
   route('GET', '/v1/orders/{id}', ({ orders, authorization, params }) =>

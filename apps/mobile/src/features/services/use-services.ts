@@ -102,6 +102,18 @@ export type SellerAction =
   | { type: 'decline'; body: ServiceDeclineRequest }
   | { type: 'cancelNoBrief' };
 
+/** GET /v1/orders?type=service: the buyer's service orders, still open or finished. */
+export function useMyServiceOrders(state: 'active' | 'past') {
+  const on = useFeatureFlag('services');
+  return useInfiniteQuery({
+    queryKey: queryKeys.serviceOrders(state),
+    queryFn: ({ pageParam }) => api.listOrders({ type: 'service', state, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: on,
+  });
+}
+
 /** Deliver (one Idempotency-Key per attempt), add a note, or give the order back (refunds). */
 export function useSellerServiceAction(id: string) {
   return useMutation({

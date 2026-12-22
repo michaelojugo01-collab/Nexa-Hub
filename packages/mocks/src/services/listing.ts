@@ -116,6 +116,17 @@ export function serviceCategory(slug: string | null | undefined) {
   return serviceCategories.find((c) => c.slug === slug) ?? null;
 }
 
+export const isCampus = (slug: string | null | undefined) =>
+  serviceCategory(slug)?.group === 'campus';
+
+/** In-person services: how to meet safely (words to confirm with the owner). */
+const SAFETY_TIPS = [
+  'Meet somewhere public or busy the first time, in daylight if you can.',
+  'Tell a friend where you’re going and when you’ll be back.',
+  'Pay only through Nexa. Your money is held until you approve the work.',
+  'If something feels wrong, leave. You can report a problem from the order.',
+] as const;
+
 const FORMAT_LABEL: Record<ServiceFormat, string> = {
   files: 'Delivered as files',
   live_online: 'Live online session',
@@ -175,6 +186,7 @@ export function serviceView(
   owner: boolean,
   /** Owner only: the uploaded images (id and address), in order. */
   gallery: NonNullable<ServiceDetails['gallery']> = [],
+  bookingOpen = true,
 ): ServiceDetails {
   return {
     format: s.format,
@@ -183,7 +195,14 @@ export function serviceView(
     requirements: s.requirements.map((q) => ({ ...q, options: [...q.options] })),
     meetingNote: s.format === 'live_online' ? s.meetingNote : null,
     area: s.format === 'in_person' ? s.area : null,
-    campus: serviceCategory(categorySlug)?.group === 'campus',
+    campus: isCampus(categorySlug),
+    booking: {
+      open: bookingOpen,
+      message: bookingOpen
+        ? null
+        : 'Booking opens soon. You can look around and message the seller for now.',
+    },
+    safetyTips: s.format === 'in_person' ? [...SAFETY_TIPS] : [],
     ...(owner ? { gallery } : {}),
   };
 }

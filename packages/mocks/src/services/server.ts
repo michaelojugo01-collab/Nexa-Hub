@@ -59,6 +59,7 @@ import {
   serviceFileTypeAllowed,
   whenLabel,
 } from './rules';
+import type { ServiceFact } from '../analytics/facts';
 import type { RetainerService } from '../memberships/fixtures';
 import { shortDay } from '../memberships/rules';
 
@@ -763,6 +764,8 @@ export class MockServiceServer {
         deliveryId: null,
       },
     );
+    // R8 HOOK (R8 isn't built; nothing is posted): a referral commission for a service would be
+    // worked out here, on release and never before, because until now the buyer can get it all back.
     // Spec Part 5: confirmed, and released in the same step.
     await this.options.orders.setServiceStatus(rec.orderId, 'confirmed');
     await this.options.orders.setServiceStatus(rec.orderId, 'released');
@@ -974,6 +977,26 @@ export class MockServiceServer {
     await this.options.orders.setServiceStatus(orderId, 'refunded');
     await this.options.earnings.refundService(orderId, entry);
     await this.persist();
+  }
+
+  /** F11 Services section: paid orders of a store, with no names (money comes from F7). */
+  async analyticsFacts(storeSlug: string): Promise<ServiceFact[]> {
+    await this.ensureLoaded();
+    if (!this.on()) return [];
+    await this.retainers?.tick();
+    await this.tick();
+    return Object.values(this.db.orders)
+      .filter((r) => r.storeSlug === storeSlug && r.paidAt !== null)
+      .map((r) => {
+        const first = r.deliveries[0];
+        return {
+          orderId: r.orderId,
+          paidAt: r.paidAt!,
+          releasedAt: r.money === 'released' ? r.moneyAt : null,
+          firstDeliveryAt: first?.at ?? null,
+          onTime: !!first && !r.timeline.some((e) => e.type === 'late' && e.at <= first.at),
+        };
+      });
   }
 
   // ── Views ─────────────────────────────────────────────────────────────────

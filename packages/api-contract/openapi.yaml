@@ -2914,7 +2914,23 @@ paths:
         (an order the buyer never tried to pay is left out). `status` filters by what the chips
         show: paid (paid, fulfilled, completed), pending, failed (pending with a failed,
         cancelled or expired payment), refunded, disputed.
+
+        R9 (Library → Services): `type=service` keeps only service orders, and `state` splits
+        them into `active` (still being worked on, or waiting for the buyer) and `past`.
       parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [service]
+        - name: state
+          in: query
+          required: false
+          description: With `type=service` only.
+          schema:
+            type: string
+            enum: [active, past]
         - name: status
           in: query
           required: false
@@ -23293,7 +23309,8 @@ components:
       description: |
         R9 (proposed). The service part of a product (`kind: service`, contentMode SERVICE). The
         product's `price` is the lowest package price with `priceFrom` (the server's choice).
-      required: [format, formatLabel, packages, requirements, meetingNote, area, campus]
+      required:
+        [format, formatLabel, packages, requirements, meetingNote, area, campus, booking, safetyTips]
       properties:
         format:
           $ref: '#/components/schemas/ServiceFormat'
@@ -23321,6 +23338,22 @@ components:
         campus:
           type: boolean
           description: The category is in the campus group (the server's).
+        booking:
+          type: object
+          description: |
+            Whether it can be ordered now. A campus service can be seen (`studentMarketplace`)
+            before services open (`services`): then `open` is false and `message` says so.
+          required: [open, message]
+          properties:
+            open:
+              type: boolean
+            message:
+              type: [string, 'null']
+        safetyTips:
+          type: array
+          description: Tips for meeting safely (in_person only; empty otherwise). The server's words.
+          items:
+            type: string
         gallery:
           type: array
           maxItems: 5

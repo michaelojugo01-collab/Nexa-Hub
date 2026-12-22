@@ -54,6 +54,7 @@ import { FEE_LABEL } from '../earnings/server';
 import {
   applyServicePatch,
   freshService,
+  isCampus,
   lowestPackage,
   serviceCategories,
   serviceCategory,
@@ -223,7 +224,7 @@ export class MockProductServer {
             p.storeSlug === slug &&
             (isListed(p) ||
               (((p.contentMode === 'PHYSICAL' && this.physicalOn()) ||
-                (p.contentMode === 'SERVICE' && this.servicesOn())) &&
+                (p.contentMode === 'SERVICE' && this.publicKind(p))) &&
                 p.state === 'live' &&
                 p.visibility === 'public')),
         ).length,
@@ -440,6 +441,19 @@ export class MockProductServer {
   private visibleKind(product: ProductRecord) {
     if (product.contentMode === 'SERVICE') return this.servicesOn();
     return product.contentMode !== 'PHYSICAL' || this.physicalOn();
+  }
+
+  /**
+   * What the public can open. R9: a campus service shows while the student marketplace is on,
+   * even before services open ("Booking opens soon"); it can't be ordered until they do.
+   */
+  private publicKind(product: ProductRecord) {
+    return (
+      this.visibleKind(product) ||
+      (this.isService(product) &&
+        isCampus(product.categorySlug) &&
+        this.flagSource('studentMarketplace'))
+    );
   }
 
   private photoSources(product: ProductRecord) {
@@ -1822,7 +1836,7 @@ export class MockProductServer {
         (p) =>
           p.state === 'live' &&
           p.visibility === 'public' &&
-          this.visibleKind(p) &&
+          this.publicKind(p) &&
           (publicStores.has(p.storeSlug) || includePrivateStore) &&
           (!storeSlug || p.storeSlug === storeSlug),
       )
@@ -1844,7 +1858,7 @@ export class MockProductServer {
       !product ||
       product.state === 'draft' ||
       product.state === 'pending_review' ||
-      !this.visibleKind(product)
+      !this.publicKind(product)
     ) {
       return notFound();
     }
@@ -1873,7 +1887,15 @@ export class MockProductServer {
             : [],
       ...(physicalView ? { physical: physicalView } : {}),
       ...(this.isService(product)
-        ? { service: serviceView(this.offered(product.service!), product.categorySlug, false) }
+        ? {
+            service: serviceView(
+              this.offered(product.service!),
+              product.categorySlug,
+              false,
+              [],
+              this.servicesOn(),
+            ),
+          }
         : {}),
       storeInfo: this.options.stores.storeSummary(store),
       publishedAt: product.publishedAt ?? product.createdAt,
@@ -1985,7 +2007,7 @@ export class MockProductServer {
       (p) =>
         p.state === 'live' &&
         p.visibility === 'public' &&
-        this.visibleKind(p) &&
+        this.publicKind(p) &&
         publicStores.has(p.storeSlug),
     );
   }

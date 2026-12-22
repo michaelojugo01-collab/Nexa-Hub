@@ -88,6 +88,14 @@ export function ServiceBuyerView({
               />
             </View>
           </View>
+          {service.booking.message ? (
+            <View
+              className="flex-row items-center gap-3 rounded-lg bg-surface-muted p-4"
+              testID={`${testID}-booking`}>
+              <Ionicons name="time-outline" size={20} color={colors.text} accessible={false} />
+              <Text className="flex-1 text-body-sm text-text">{service.booking.message}</Text>
+            </View>
+          ) : null}
           {secondary ? <View className="flex-row">{secondary}</View> : null}
 
           {chosen ? (
@@ -147,6 +155,26 @@ export function ServiceBuyerView({
 
           {service.area ? (
             <Fact label={words.where} value={service.area} testID={`${testID}-area`} />
+          ) : null}
+          {service.safetyTips.length > 0 ? (
+            <View className="gap-3 rounded-lg bg-surface-muted p-4" testID={`${testID}-safety`}>
+              <Text
+                accessibilityRole="header"
+                className="font-display text-label uppercase text-text">
+                {words.safety}
+              </Text>
+              {service.safetyTips.map((tip) => (
+                <View key={tip} className="flex-row gap-3">
+                  <Ionicons
+                    name="shield-outline"
+                    size={18}
+                    color={colors.text}
+                    accessible={false}
+                  />
+                  <Text className="flex-1 text-body-sm text-text">{tip}</Text>
+                </View>
+              ))}
+            </View>
           ) : null}
           {service.meetingNote ? (
             <Fact label={words.session} value={service.meetingNote} testID={`${testID}-session`} />
@@ -208,9 +236,17 @@ export function ServiceBuyerView({
         <View className="flex-1">
           {action ?? (
             <Button
-              label={chosen?.retainer ? words.startMonthly : words.order}
+              label={
+                !service.booking.open
+                  ? words.bookSoon
+                  : chosen?.retainer
+                    ? words.startMonthly
+                    : service.campus
+                      ? words.book
+                      : words.order
+              }
               onPress={() => chosen && onOrder?.(chosen)}
-              disabled={!chosen || preview}
+              disabled={!chosen || preview || !service.booking.open}
               fullWidth
               testID={`${testID}-order`}
             />

@@ -34,6 +34,7 @@ import {
   useDownloadStore,
 } from './downloads';
 import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
+import { MyServiceOrders } from '@/features/services/MyServiceOrders';
 import { SubscriptionsList } from '@/features/memberships/SubscriptionsList';
 import { LibraryItemRow } from './LibraryItemRow';
 import { LibraryItemSheet } from './LibraryItemSheet';
@@ -140,7 +141,7 @@ export function LibraryScreen() {
   const [tab, setTab] = useState<LibraryTab>('products');
   const [search, setSearch] = useState('');
   const q = useDebouncedValue(search.trim(), 300);
-  const library = useLibrary(tab, q, tab !== 'subscriptions');
+  const library = useLibrary(tab, q, tab === 'products');
   const entrance = useEntrance(library.data !== undefined);
   const [sheetItem, setSheetItem] = useState<LibraryItem | null>(null);
   const [reportItem, setReportItem] = useState<LibraryItem | null>(null);
@@ -231,35 +232,23 @@ export function LibraryScreen() {
       />
     );
   } else if (!shown.length) {
-    empty =
-      tab !== 'products' ? (
-        <EmptyState
-          icon={tab === 'subscriptions' ? 'repeat-outline' : 'briefcase-outline'}
-          title={tab === 'subscriptions' ? 'No subscriptions yet' : 'No services yet'}
-          description={
-            tab === 'subscriptions'
-              ? 'Memberships you join show up here.'
-              : 'Services you book show up here.'
-          }
-          testID={`library-empty-${tab}`}
-        />
-      ) : q ? (
-        <EmptyState
-          icon="search-outline"
-          title="No matches"
-          description={`Nothing in your library matches “${q}”.`}
-          testID="library-no-results"
-        />
-      ) : (
-        <EmptyState
-          icon="library-outline"
-          title="Things you buy show up here"
-          description="Ebooks, courses, music, templates and more open right here in the app."
-          actionLabel="Discover"
-          onAction={() => router.navigate('/discover')}
-          testID="library-empty"
-        />
-      );
+    empty = q ? (
+      <EmptyState
+        icon="search-outline"
+        title="No matches"
+        description={`Nothing in your library matches “${q}”.`}
+        testID="library-no-results"
+      />
+    ) : (
+      <EmptyState
+        icon="library-outline"
+        title="Things you buy show up here"
+        description="Ebooks, courses, music, templates and more open right here in the app."
+        actionLabel="Discover"
+        onAction={() => router.navigate('/discover')}
+        testID="library-empty"
+      />
+    );
   }
 
   return (
@@ -337,6 +326,8 @@ export function LibraryScreen() {
         <View className="flex-1">
           <SubscriptionsList />
         </View>
+      ) : tab === 'services' && !offline ? (
+        <MyServiceOrders />
       ) : empty ? (
         <View className="flex-1">{empty}</View>
       ) : (
