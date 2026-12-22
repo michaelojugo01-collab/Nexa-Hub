@@ -36,6 +36,7 @@ const ROUTES: Partial<Record<ChecklistItemId, Href>> = {
   import_products: '/seller/imports/new' as Href,
   // R3 optional item (only while `memberships` is on).
   membership_tier: '/seller/memberships/tier' as Href,
+  invite: '/account/refer',
 };
 
 function whyOf(item: SellerChecklist['items'][number]) {
@@ -157,7 +158,9 @@ export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string
                     <SelectionMark kind="checkbox" selected={item.done} />
                   </View>
                   <View className="flex-1 gap-1">
-                    <Text className="text-base text-text">{words.title}</Text>
+                    <View className="flex-row flex-wrap items-center gap-2">
+                      <Text className="text-base text-text">{words.title}</Text>
+                    </View>
                     <Text className="text-sm text-text-muted">
                       {item.done ? copy.done : whyOf(item)}
                     </Text>

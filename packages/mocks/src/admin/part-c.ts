@@ -58,6 +58,8 @@ const LEDGER_KINDS: LedgerPostingKind[] = [
   'payout_sent',
   'payout_paid',
   'adjustment',
+  'referral',
+  'ambassador',
 ];
 /** Accounts an admin may adjust by hand (seller pending, escrow and payouts clearing: never). */
 const PLATFORM_ADJUSTABLE: LedgerAccountKey[] = [
@@ -512,7 +514,8 @@ export class AdminPartC {
 
   private async isSeller(userId: string) {
     const me = await this.core.options.auth.findUserById(userId);
-    if (me) return me.roles.includes('seller');
+    // R8: buyers with referral or ambassador pay have a balance to correct too.
+    if (me) return this.earnings ? this.earnings.mayBePaid(me) : me.roles.includes('seller');
     if (directoryUsers(this.core.now()).some((u) => u.id === userId && u.store)) return true;
     return !!(await this.earnings?.ledgerSellerIds())?.includes(userId);
   }

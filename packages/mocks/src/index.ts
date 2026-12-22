@@ -123,6 +123,9 @@ export {
   ROLE_SECTIONS,
 } from './admin/catalogue';
 export { createMockBackend, type MockBackend, type MockBackendOptions } from './backend';
+export { MockReferralServer, type MockReferralServerOptions } from './referrals/server';
+export { CAMPUSES, R8_SEED_USERS } from './referrals/fixtures';
+export * as referralRules from './referrals/rules';
 // R1: tips, pay what you want, bundles (all proposed)
 export { MockTipServer, TIP_PRESETS_KOBO, type MockTipServerOptions } from './tips/server';
 // R2: imports by CSV (all proposed)

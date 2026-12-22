@@ -7,12 +7,14 @@ import { parseRefCode, withRef } from '../ref-code';
 describe('ref codes', () => {
   it('reads ?ref= and keeps it upper case', () => {
     expect(parseRefCode('?ref=ada25')).toBe('ADA25');
-    expect(parseRefCode('?utm_source=wa&ref=CAMPUS_LAG-01')).toBe('CAMPUS_LAG-01');
+    expect(parseRefCode('?utm_source=wa&ref=CampusLag01')).toBe('CAMPUSLAG01');
   });
   it('ignores missing or odd codes', () => {
     expect(parseRefCode('')).toBeNull();
     expect(parseRefCode('?ref=')).toBeNull();
     expect(parseRefCode('?ref=<script>')).toBeNull();
+    expect(parseRefCode('?ref=abc')).toBeNull();
+    expect(parseRefCode('?ref=CAMPUS_LAG')).toBeNull();
     expect(parseRefCode(`?ref=${'a'.repeat(40)}`)).toBeNull();
   });
   it('adds the code to links', () => {

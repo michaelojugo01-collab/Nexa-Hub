@@ -98,6 +98,12 @@ export const launchCopy = {
         why: 'Fans pay monthly for posts, files and updates only members see.',
         action: 'Create a tier',
       },
+      // R8: optional, only while `referrals` is on.
+      invite: {
+        title: 'Invite a seller (optional)',
+        why: 'Earn a share of Nexa’s fee when they sell.',
+        action: 'Refer and earn',
+      },
     },
   },
   share: {

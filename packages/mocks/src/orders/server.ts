@@ -1720,6 +1720,14 @@ export class MockOrderServer {
       .map((o) => o.id);
   }
 
+  /** R8: whether this person has completed a purchase (a verified referral). */
+  async hasPaidOrder(userId: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.orders).some(
+      (o) => o.userId === userId && PAID.includes(o.status),
+    );
+  }
+
   // ── Tests ─────────────────────────────────────────────────────────────────
 
   async fulfilmentCount(orderId: string) {

@@ -22,6 +22,8 @@ import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useThemePreference } from '@/theme/theme-preference';
 import { useHapticsPreference } from '@/lib/haptics';
+import { copy as earningsCopy } from '@/features/earnings/copy';
+import { usePayAccess } from '@/features/earnings/use-earnings';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
@@ -34,6 +36,9 @@ import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-on
 import { EarnerSummary } from '@/features/earner/EarnerSummary';
 import { launchCopy } from '@/features/launch/copy';
 import { guidanceCopy } from '@/features/guidance/copy';
+import { copy as referralCopy } from '@/features/referrals/copy';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
+import { useIsAmbassador } from '@/features/referrals/use-referrals';
 import { copy as reviewCopy } from '@/features/reviews/copy';
 import { useFeatureFlag } from '@/lib/flags';
 
@@ -60,6 +65,10 @@ export function ProfileScreen() {
   const onboarding = useOnboarding();
   const intent = onboarding.data?.intent;
   const restore = useUpdateOnboarding();
+  const referrals = useFeatureFlag('referrals');
+  const leaderboard = useFeatureFlag('affiliateLeaderboard');
+  const ambassador = useIsAmbassador();
+  const payAccess = usePayAccess();
   // The setup guide was hidden: offer it back (the server still decides whether it shows).
   const guideHidden =
     !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
@@ -124,6 +133,8 @@ export function ProfileScreen() {
         </Text>
       ) : null}
 
+      <AnnouncementCard screen="profile" className="mb-4" />
+
       {needsEmail ? (
         <Card
           className="mb-4 bg-accent-muted"
@@ -187,7 +198,45 @@ export function ProfileScreen() {
           onPress={() => router.push(seller ? '/store' : '/seller/launch')}
           testID="profile-seller-row"
         />
-        {seller ? (
+        {referrals ? (
+          <ListItem
+            icon="gift-outline"
+            title={referralCopy.profileRow}
+            subtitle={referralCopy.profileRowBody}
+            onPress={() => router.push('/account/refer')}
+            testID="profile-refer"
+          />
+        ) : null}
+        {ambassador ? (
+          <ListItem
+            icon="school-outline"
+            title={referralCopy.ambassador.title}
+            subtitle={referralCopy.ambassador.profileRowBody}
+            onPress={() => router.push('/account/ambassador')}
+            testID="profile-ambassador"
+          />
+        ) : null}
+        {leaderboard && !referrals ? (
+          // With Refer and earn on, the list is reached from there.
+          <ListItem
+            icon="trophy-outline"
+            title={referralCopy.board.title}
+            subtitle={referralCopy.board.rowBody}
+            onPress={() => router.push('/account/leaderboard')}
+            testID="profile-leaderboard"
+          />
+        ) : null}
+        {!seller && payAccess === 'yes' ? (
+          // R8: a buyer with referral or ambassador pay.
+          <ListItem
+            icon="cash-outline"
+            title={earningsCopy.dashboard.title}
+            subtitle={earningsCopy.dashboard.payeeBody}
+            onPress={() => router.push('/seller/earnings')}
+            testID="profile-earnings"
+          />
+        ) : null}
+        {payAccess === 'yes' ? (
           <ListItem
             icon="shield-checkmark-outline"
             title={verificationCopy.hub.title}

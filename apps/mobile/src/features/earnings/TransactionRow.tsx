@@ -26,8 +26,12 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
         ? copy.row.payoutTo(tx.note)
         : null
       : // F12 Part C: an adjustment shows the line the team wrote for the seller.
+        // R8: referral and ambassador entries say whose sale or which month.
         // R12: an airdrop shows what it is for.
-        tx.type === 'adjustment' || tx.type === 'airdrop'
+        tx.type === 'adjustment' ||
+          tx.type === 'referral' ||
+          tx.type === 'ambassador' ||
+          tx.type === 'airdrop'
         ? tx.note
         : copy.entryTypes[tx.type],
     tx.buyerFirstName ? copy.row.from(tx.buyerFirstName) : null,
@@ -56,9 +60,20 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
           />
         ) : null}
         <View className="flex-1">
-          <Text className="text-sm font-display text-text" numberOfLines={1}>
-            {title}
-          </Text>
+          <View className="flex-row items-center gap-2">
+            {tx.type === 'referral' || tx.type === 'ambassador' ? (
+              <Ionicons
+                name={tx.type === 'referral' ? 'people-outline' : 'school-outline'}
+                size={16}
+                color={colors.text}
+                accessible={false}
+                testID={`tx-row-${tx.id}-icon`}
+              />
+            ) : null}
+            <Text className="flex-1 text-sm font-display text-text" numberOfLines={1}>
+              {title}
+            </Text>
+          </View>
           <Text className="text-xs text-text-muted" numberOfLines={tx.type === 'airdrop' ? 2 : 1}>
             {sub}
           </Text>

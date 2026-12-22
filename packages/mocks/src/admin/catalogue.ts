@@ -29,6 +29,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'disputes.decide',
     'payouts.view',
     'metrics.view',
+    'referrals.view',
     'imports.view',
     'imports.cancel',
     'memberships.view',
@@ -67,6 +68,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'feed.view',
     'leaderboards.exclude',
     'metrics.view',
+    'referrals.view',
+    'referrals.decide',
     'reviews.view',
     'reviews.moderate',
     'badges.view',
@@ -101,6 +104,11 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'memberships.view',
     'memberships.cancel',
     'metrics.view',
+    'referrals.view',
+    'referrals.decide',
+    'ambassadors.view',
+    'ambassadors.manage',
+    'ambassadors.approve_pay',
     'badges.view',
   ],
   super_admin: [
@@ -160,6 +168,11 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'leaderboards.exclude',
     'metrics.view',
     'admin_users.manage',
+    'referrals.view',
+    'referrals.decide',
+    'ambassadors.view',
+    'ambassadors.manage',
+    'ambassadors.approve_pay',
     'imports.view',
     'imports.cancel',
     'memberships.view',
@@ -172,7 +185,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   ],
 };
 
-/** Sections (Parts A, B and C, F13 KYC, R5 physical orders), in sidebar order, per role. Metrics are on Home. */
+/** Sections (Parts A, B and C, F13 KYC, R5 physical orders, R8), in sidebar order, per role. Metrics are on Home. */
 export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
   support: [
     'home',
@@ -190,6 +203,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'reward_claims',
     'airdrops',
     'imports',
+    'referrals',
     'flags',
     'kill_switches',
     'audit_log',
@@ -208,6 +222,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'badges',
     'featured',
     'discovery',
+    'referrals',
     'flags',
     'kill_switches',
     'audit_log',
@@ -225,6 +240,8 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'airdrops',
     'ledger',
     'adjustments',
+    'referrals',
+    'ambassadors',
     'flags',
     'kill_switches',
     'audit_log',
@@ -248,6 +265,8 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'adjustments',
     'featured',
     'discovery',
+    'referrals',
+    'ambassadors',
     'reviews',
     'badges',
     'imports',
@@ -353,7 +372,19 @@ export const FLAG_CATALOGUE: {
   {
     key: 'referrals',
     name: 'Referrals',
-    description: 'Referral earning notifications.',
+    description: 'Refer and earn, the code at sign-up, referral earnings and notifications.',
+    module: 'R8',
+  },
+  {
+    key: 'ambassadors',
+    name: 'Campus ambassadors',
+    description: 'The ambassador dashboard and monthly ambassador pay.',
+    module: 'R8',
+  },
+  {
+    key: 'affiliateLeaderboard',
+    name: 'Referral leaderboard',
+    description: 'The referral leaderboard and the Top referrer badge on store pages.',
     module: 'R8',
   },
   {

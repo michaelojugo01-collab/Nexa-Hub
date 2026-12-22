@@ -25,6 +25,8 @@ type StoreHeaderProps = {
   followerCount: number;
   productCount: number;
   verified?: boolean;
+  /** Next to Verified (e.g. the Top referrer badge). */
+  badge?: ReactNode;
   /** R12: the owner's Earner level (null: none, or the module is off). */
   level?: EarnerLevel | null;
   /** R11: the store's badges row, shown instead of the plain Verified badge. */
@@ -57,6 +59,7 @@ export function StoreHeader({
   followerCount,
   productCount,
   verified = false,
+  badge,
   level,
   badges,
   following = false,
@@ -106,6 +109,7 @@ export function StoreHeader({
             </Text>
             {verified && !badges ? <Badge label="Verified" variant="chrome" /> : null}
             {level ? <LevelBadge level={level} testID="store-level" /> : null}
+            {badge}
           </View>
           {badges}
           <Text className="text-sm text-text-muted">@{slug}</Text>

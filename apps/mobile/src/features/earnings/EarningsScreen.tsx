@@ -22,7 +22,10 @@ import { useMyStore } from '@/features/stores/use-my-store';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
+import { useAnyFlag, useFeatureFlag } from '@/lib/flags';
 import { useOnline } from '@/lib/use-online';
+import { isSeller } from '@/features/profile/is-seller';
+import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { InfoButton } from '@/features/guidance/InfoButton';
@@ -37,13 +40,14 @@ import { longDate } from './earnings-ui';
 import { useHideAmounts } from './hide-amounts';
 import { TransactionRow } from './TransactionRow';
 import { useEarningsSummary, useEarningsTransactions, type TxFilter } from './use-earnings';
-import { useFeatureFlag } from '@/lib/flags';
 
 /** How long after the first sale its celebration card can still show (UI only). */
 const FIRST_SALE_CARD_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
+/** A buyer paid for referrals (R8) has no sales to filter. */
+const PAYEE_FILTERS: TxFilter[] = ['all', 'referral', 'payout'];
 /** R1: the Tips filter only while the tips flag is on. */
 const FILTERS_WITH_TIPS: TxFilter[] = ['all', 'sale', 'tip', 'refund', 'payout'];
 
@@ -52,6 +56,7 @@ const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
   no_payout_account: '/seller/bank-account',
   tier_limit: '/seller/verification',
   frozen: '/seller/payout-help',
+  identity_required: '/seller/verification',
 };
 
 /** /seller/earnings — available, pending, paid to date, next payout, and every entry. */
@@ -61,9 +66,14 @@ export function EarningsScreen() {
   const toggleHidden = useHideAmounts((s) => s.toggle);
   const loadHidden = useHideAmounts((s) => s.load);
   const [filter, setFilter] = useState<TxFilter>('all');
-  const filters = useFeatureFlag('tips') ? FILTERS_WITH_TIPS : FILTERS;
   const [refreshing, setRefreshing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const r8 = useAnyFlag(['referrals', 'ambassadors']);
+  const seller = isSeller(useAuthStore((s) => s.user));
+  const saleFilters = useFeatureFlag('tips') ? FILTERS_WITH_TIPS : FILTERS;
+  // R8: referral commission and ambassador pay, while either module is on.
+  const r8Filters: TxFilter[] = r8 ? [...saleFilters, 'referral'] : saleFilters;
+  const filters = seller ? r8Filters : PAYEE_FILTERS;
   const summary = useEarningsSummary();
   const txs = useEarningsTransactions(filter);
   const store = useMyStore();
@@ -115,14 +125,15 @@ export function EarningsScreen() {
   }
 
   const s = summary.data;
-  const noSales = !s.firstSale;
+  // Referral earnings can come before any sale (R8), so the list itself decides.
+  const nothingYet = !s.firstSale && filter === 'all' && !!txs.data && items.length === 0;
 
   return (
     <Screen padded={false} edges={['top']} testID="earnings-screen">
       <Header hidden={hidden} onToggle={toggleHidden} />
       <FlashList<EarningsTransaction>
         testID="earnings-list"
-        data={noSales ? [] : items}
+        data={items}
         keyExtractor={(t) => t.id}
         ListHeaderComponent={
           <View className="gap-4 px-5 pb-2">
@@ -145,12 +156,14 @@ export function EarningsScreen() {
                 onPress={() => router.push('/seller/statement')}
                 testID="earnings-link-statement"
               />
-              <LinkChip
-                icon="analytics-outline"
-                label={copy.earnings.links.analytics}
-                onPress={() => router.push('/seller/analytics')}
-                testID="earnings-link-analytics"
-              />
+              {seller ? (
+                <LinkChip
+                  icon="analytics-outline"
+                  label={copy.earnings.links.analytics}
+                  onPress={() => router.push('/seller/analytics')}
+                  testID="earnings-link-analytics"
+                />
+              ) : null}
               <LinkChip
                 icon="card-outline"
                 label={copy.earnings.links.bank}
@@ -158,13 +171,15 @@ export function EarningsScreen() {
                 testID="earnings-link-bank"
               />
             </View>
-            <View className="-my-3 flex-row items-center gap-1">
-              <Text className="flex-1 text-xs text-text-muted" testID="earnings-fee-note">
-                {copy.earnings.feeNote(s.feeLabel)}
-              </Text>
-              <InfoButton explainer="fee" className="-mr-3" testID="earnings-fee-info" />
-            </View>
-            {noSales ? null : (
+            {seller ? (
+              <View className="-my-3 flex-row items-center gap-1">
+                <Text className="flex-1 text-xs text-text-muted" testID="earnings-fee-note">
+                  {copy.earnings.feeNote(s.feeLabel)}
+                </Text>
+                <InfoButton explainer="fee" className="-mr-3" testID="earnings-fee-info" />
+              </View>
+            ) : null}
+            {nothingYet ? null : (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -193,11 +208,11 @@ export function EarningsScreen() {
           </View>
         }
         ListEmptyComponent={
-          noSales ? (
+          nothingYet ? (
             <EmptyState
               icon="sparkles-outline"
-              title={copy.earnings.emptyTitle}
-              description={copy.earnings.emptyBody}
+              title={seller ? copy.earnings.emptyTitle : copy.earnings.payeeEmptyTitle}
+              description={seller ? copy.earnings.emptyBody : copy.earnings.payeeEmptyBody}
               actionLabel={store.data ? copy.earnings.emptyAction : undefined}
               onAction={store.data ? () => setSharing(true) : undefined}
               testID="earnings-empty"
@@ -258,10 +273,13 @@ export function EarningsScreen() {
 
 function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
   const { colors } = useTheme();
+  const seller = isSeller(useAuthStore((s) => s.user));
   return (
     <View className="flex-row items-center gap-3 px-5 py-2">
       <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
+        onPress={() =>
+          router.canGoBack() ? router.back() : router.replace(seller ? '/store' : '/profile')
+        }
         accessibilityRole="button"
         accessibilityLabel={copy.common.back}
         hitSlop={12}

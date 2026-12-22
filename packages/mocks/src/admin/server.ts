@@ -2,6 +2,8 @@ import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
 import { AdminDiscovery } from './discovery';
 import { AdminPartC } from './part-c';
+import { AdminPartR8 } from './part-r8';
+import type { MockReferralServer } from '../referrals/server';
 import { AdminPhysical } from './physical';
 import { AdminEarnerPart } from './earner';
 import { AdminEarnerGrowthPart, type GrowthServers } from './earner-growth';
@@ -220,6 +222,8 @@ export class MockAdminServer {
   readonly partC: AdminPartC;
   /** R10: collections, feed weights and preview, leaderboard exclusions. */
   readonly discovery: AdminDiscovery;
+  /** R8: referral reviews, campus ambassadors, monthly ambassador pay. */
+  readonly partR8: AdminPartR8;
   /** R5 Part B: physical orders, couriers, WhatsApp log. */
   readonly physical: AdminPhysical;
   /** R12: levels and fraud resets. */
@@ -238,6 +242,7 @@ export class MockAdminServer {
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
     this.discovery = new AdminDiscovery(this);
+    this.partR8 = new AdminPartR8(this);
     this.physical = new AdminPhysical(this);
     this.earner = new AdminEarnerPart(this);
     this.growth = new AdminEarnerGrowthPart(this);
@@ -260,6 +265,12 @@ export class MockAdminServer {
 
   setEarner(earner: MockEarnerServer) {
     this.options.earner = earner;
+  }
+
+  /** R8: the referral mock (created after this server); reserved names apply to codes too. */
+  attachReferrals(referrals: MockReferralServer) {
+    this.partR8.attach(referrals);
+    referrals.setReservedLookup((name, userId) => this.partB.isReservedName(name, userId));
   }
 
   private fresh(): Db {

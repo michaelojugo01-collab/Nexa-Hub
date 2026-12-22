@@ -17,6 +17,8 @@ export function useVerification() {
 export function applyVerification(v: Verification) {
   queryClient.setQueryData(queryKeys.verification, v);
   void queryClient.invalidateQueries({ queryKey: queryKeys.earnings });
+  // R8: referral pay waits for a verified identity.
+  void queryClient.invalidateQueries({ queryKey: queryKeys.referrals });
 }
 
 /** POST /v1/me/verification/documents (no personal numbers in the variables: kind + upload id). */

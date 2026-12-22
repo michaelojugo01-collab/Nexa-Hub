@@ -53,6 +53,8 @@ tags:
     description: One-to-one chat (owner's addition to the spec; all proposed).
   - name: Analytics
     description: Seller analytics (F11) and behaviour events; all proposed.
+  - name: Referrals
+    description: Referral programme, ambassadors and the referral leaderboard (R8; all proposed).
   - name: Admin
     description: |
       Admin panel (F12), separate prefix `/admin/v1`. Roles support, finance, moderator and
@@ -936,6 +938,374 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
 
+  /v1/referrals/me:
+    get:
+      tags: [Referrals]
+      operationId: getMyReferrals
+      summary: My referral code, link, totals and terms (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). Everything on "Refer and earn": my code and tagged link
+        (`?ref=CODE&utm_source=referral`), the one-line explanation with the server's numbers,
+        totals (earned, pending, available, paid), whether the programme terms are accepted,
+        who referred me and whether I can still add a code (7 days after sign-up). The app does
+        no maths on any of it. Behind the `referrals` flag.
+      responses:
+        '200':
+          description: My referral programme
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralProgramme'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/referrals/me/code:
+    put:
+      tags: [Referrals]
+      operationId: setReferralCode
+      summary: Choose a custom referral code (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). 4–20 letters and digits, case-insensitive (stored in capitals). Reserved
+        words and the admin's reserved names are refused. One change every 30 days; the old
+        code keeps working for 90 days. Needs the programme terms (PROGRAMME_TERMS_REQUIRED).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralCodeRequest'
+      responses:
+        '200':
+          description: The new code (the whole programme view)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralProgramme'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/ReferralConflict'
+
+  /v1/referrals/codes/{code}:
+    get:
+      tags: [Referrals]
+      operationId: lookupReferralCode
+      summary: Who a referral code belongs to (proposed, R8, public)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). Public, for "Referred by Ada" before the code is attached. Only the
+        display name, username and avatar. Unknown or retired codes answer CODE_NOT_FOUND.
+      security:
+        - {}
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9]{4,20}$'
+      responses:
+        '200':
+          description: The code's owner
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralCodeLookup'
+        '404':
+          $ref: '#/components/responses/ReferralConflict'
+
+  /v1/referrals/attach:
+    post:
+      tags: [Referrals]
+      operationId: attachReferral
+      summary: Attach a referral code to my account (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). From a link, the web `?ref=` fallback or the onboarding code field
+        (`source`). One referrer per account, never changed; only within 7 days of sign-up.
+        The server checks self-referral (phone, device, bank account) and answers
+        SELF_REFERRAL_BLOCKED without saying which signal matched. The first 100 referrals of
+        the programme, and risk-flagged ones, are `under_review` until an admin decides.
+        `deviceId` is the one the app already sends at sign-in (F1).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralAttachRequest'
+      responses:
+        '200':
+          description: Attached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralAttachResult'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/ReferralConflict'
+        '409':
+          $ref: '#/components/responses/ReferralConflict'
+
+  /v1/referrals/referred:
+    get:
+      tags: [Referrals]
+      operationId: listReferredPeople
+      summary: People I referred (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). Newest first. Status, sales count and the commission earned from each
+        person, all from the server. No buyer details and no amounts of their sales.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of referred people
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferredPersonPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/referrals/referred/{id}:
+    get:
+      tags: [Referrals]
+      operationId: getReferredPerson
+      summary: One referred person and their commission timeline (proposed, R8)
+      x-status: proposed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The referral
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferredPersonDetail'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/referrals/earnings:
+    get:
+      tags: [Referrals]
+      operationId: listReferralEarnings
+      summary: My referral commission entries (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). One entry per completed sale by a referred seller (25% of the 5% part of
+        Nexa's fee, "default, not final"), plus reversals (refund before payout) and recoveries
+        (refund after payout, taken from future referral earnings). Ledger-backed: account
+        `referral_payable`. Amounts, statuses and dates are the server's.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+        - name: referredId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: A page of entries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralEarningPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/referrals/settings:
+    patch:
+      tags: [Referrals]
+      operationId: updateReferralSettings
+      summary: Leaderboard opt-out (proposed, R8)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReferralSettingsUpdate'
+      responses:
+        '200':
+          description: The programme view with the new setting
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralProgramme'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/referrals/leaderboard:
+    get:
+      tags: [Referrals]
+      operationId: getReferralLeaderboard
+      summary: Monthly top referrers (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8, `affiliateLeaderboard` flag). Ranked by approved referred sellers in the
+        month; counts only, no amounts. People who opted out never appear. `me` is my own rank
+        (null when outside the list or opted out).
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: YYYY-MM. Omit for the current month.
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: The month's leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralLeaderboard'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/ambassador/me:
+    get:
+      tags: [Referrals]
+      operationId: getAmbassador
+      summary: My ambassador dashboard (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8, `ambassadors` flag). Only for people an admin made Ambassador
+        (NOT_AN_AMBASSADOR otherwise). The current month: sign-ups, verified sign-ups, base
+        (₦15,000 with at least 10 verified sign-ups), bonus (₦500 per verified sign-up) and the
+        total, all from the server.
+      responses:
+        '200':
+          description: My ambassador status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmbassadorDashboard'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReferralConflict'
+
+  /v1/ambassador/signups:
+    get:
+      tags: [Referrals]
+      operationId: listAmbassadorSignups
+      summary: My campus sign-ups (proposed, R8)
+      x-status: proposed
+      parameters:
+        - name: period
+          in: query
+          required: false
+          description: A period id. Omit for the current month.
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of sign-ups
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmbassadorSignupPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReferralConflict'
+
+  /v1/ambassador/periods:
+    get:
+      tags: [Referrals]
+      operationId: listAmbassadorPeriods
+      summary: My past ambassador months (proposed, R8)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of closed periods, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmbassadorPeriodPage'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReferralConflict'
+
+  /v1/ambassador/periods/{id}:
+    get:
+      tags: [Referrals]
+      operationId: getAmbassadorPeriod
+      summary: One ambassador month's statement (proposed, R8)
+      x-status: proposed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The period
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmbassadorPeriod'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReferralConflict'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/ambassador/periods/{id}/statement:
+    post:
+      tags: [Referrals]
+      operationId: createAmbassadorStatement
+      summary: A month's statement as PDF or CSV (proposed, R8)
+      x-status: proposed
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AmbassadorStatementRequest'
+      responses:
+        '200':
+          description: A short-lived file link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementFile'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/ReferralConflict'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/me/verification:
     get:
       tags: [Verification]
@@ -1050,7 +1420,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/verification/documents/uploads:
     post:
@@ -1091,7 +1461,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/verification/documents:
     post:
@@ -1128,7 +1498,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/verification/tier2:
     post:
@@ -1156,7 +1526,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/deletion:
     get:
@@ -4200,7 +4570,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/earnings/transactions:
     get:
@@ -4214,7 +4584,7 @@ paths:
           description: sale; refund (refunds and reversals); payout. Omit for all.
           schema:
             type: string
-            enum: [sale, tip, refund, payout]
+            enum: [sale, tip, refund, payout, referral]
         - name: cursor
           in: query
           required: false
@@ -4240,7 +4610,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/earnings/statements:
     post:
@@ -4270,7 +4640,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/events:
     post:
@@ -5247,7 +5617,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
         '503':
           description: Payouts are switched off (kill switch)
           content:
@@ -6837,6 +7207,258 @@ paths:
 
   # ── Admin (F12) Part C: payouts, ledger, adjustments, featured, metrics, admin users ──
 
+  /admin/v1/referral-reviews:
+    get:
+      tags: [Admin]
+      operationId: adminListReferralReviews
+      summary: Referral review queue (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). `referrals.view`. The first 100 referrals of the programme
+        (REFERRAL_REVIEW_FIRST_N) and, after that, risk-flagged ones. Oldest first.
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, approved, rejected]
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of reviews
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReferralReviewPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/referral-reviews/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetReferralReview
+      summary: One referral review, referrer and referred side by side (proposed, R8)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      responses:
+        '200':
+          description: The review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReferralReview'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/referral-reviews/{id}/decision:
+    post:
+      tags: [Admin]
+      operationId: adminDecideReferralReview
+      summary: Approve or reject a referral (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). `referrals.decide`. Approve releases the held commission; reject voids
+        it, and the referral never earns. Reason required, audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReferralDecision'
+      responses:
+        '200':
+          description: Decided
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminReferralReview'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/ambassadors:
+    get:
+      tags: [Admin]
+      operationId: adminListAmbassadors
+      summary: Ambassadors and their current month (proposed, R8)
+      x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/SearchLimit'
+      responses:
+        '200':
+          description: A page of ambassadors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAmbassadorPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/users/{id}/ambassador:
+    put:
+      tags: [Admin]
+      operationId: adminSetAmbassador
+      summary: Make a user an Ambassador, or change their campus (proposed, R8)
+      x-status: proposed
+      description: PROPOSED (R8). `ambassadors.manage`. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAmbassadorRequest'
+      responses:
+        '200':
+          description: The ambassador
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAmbassador'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+    delete:
+      tags: [Admin]
+      operationId: adminRemoveAmbassador
+      summary: Remove the Ambassador role (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). `ambassadors.manage`. The open month closes as it stands and still needs
+        approval before it is paid. Audited.
+      parameters:
+        - $ref: '#/components/parameters/AdminItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAmbassador'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/ambassador-months/{month}:
+    get:
+      tags: [Admin]
+      operationId: adminGetAmbassadorMonth
+      summary: One month of ambassador pay (proposed, R8)
+      x-status: proposed
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      responses:
+        '200':
+          description: The month
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAmbassadorMonth'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/ambassador-months/{month}/approvals:
+    post:
+      tags: [Admin]
+      operationId: adminApproveAmbassadorMonth
+      summary: Approve a closed month's ambassador pay (proposed, R8)
+      x-status: proposed
+      description: |
+        PROPOSED (R8). `ambassadors.approve_pay`. One approval joins the month to the next
+        weekly payout batch; a second, different admin is needed when one ambassador's month is
+        over ₦100,000 or the month's total is over ₦1,000,000. Corrections are ledger
+        adjustments only (Part C). Audited.
+      parameters:
+        - name: month
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^\d{4}-\d{2}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: The month after this approval
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAmbassadorMonth'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/campuses:
+    get:
+      tags: [Admin]
+      operationId: adminListCampuses
+      summary: Campuses for ambassadors (proposed, R8; placeholder until R7)
+      x-status: proposed
+      responses:
+        '200':
+          description: All campuses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Campus'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
   /admin/v1/payouts:
     get:
       tags: [Admin]
@@ -15703,6 +16325,11 @@ components:
               redirectTo,
             ]
           properties:
+            affiliateBadge:
+              description: R8 (proposed, flag affiliateLeaderboard). Absent or null when not earned or the flag is off.
+              oneOf:
+                - $ref: '#/components/schemas/AffiliateBadge'
+                - type: 'null'
             bio:
               type: [string, 'null']
               maxLength: 150
@@ -17878,6 +18505,10 @@ components:
         - physical_funds_released
         - physical_order_update
         - return_requested
+        - referral_signed_up
+        - referral_verified
+        - referral_rejected
+        - ambassador_statement
         - review_request
         - review_reply
         - badge_update
@@ -17930,6 +18561,10 @@ components:
         physical_funds_released: { category: sales, channels: [push, in_app], locked: [in_app], module: R5, flag: physicalOrders }
         physical_order_update: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R5, flag: physicalOrders }
         return_requested: { category: disputes, channels: [push, in_app, email], locked: [in_app], module: R5, flag: physicalOrders }
+        referral_signed_up: { category: updates, channels: [push, in_app], locked: [], module: R8, flag: referrals }
+        referral_verified: { category: updates, channels: [push, in_app], locked: [], module: R8, flag: referrals }
+        referral_rejected: { category: updates, channels: [push, in_app], locked: [in_app], module: R8, flag: referrals }
+        ambassador_statement: { category: sales, channels: [push, in_app], locked: [in_app], module: R8, flag: ambassadors }
 
     NotificationTarget:
       type: object
@@ -17938,7 +18573,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward, review, my_review, review_order, badges]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward, review, my_review, review_order, badges, referrals, ambassador]
         id:
           type: [string, 'null']
           description: |
@@ -18381,8 +19016,8 @@ components:
 
     EarningsEntryType:
       type: string
-      enum: [sale, tip, subscription, refund, reversal, payout, adjustment, airdrop]
-      description: R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
+      enum: [sale, tip, subscription, refund, reversal, payout, adjustment, airdrop, referral, ambassador]
+      description: R8 (proposed) added `referral` (commission from Nexa's fee) and `ambassador` (monthly ambassador pay). R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
 
     NoPayoutReason:
       type: string
@@ -18394,7 +19029,12 @@ components:
           frozen,
           payouts_disabled,
           account_change_hold,
+          identity_required,
+          age_required,
         ]
+      description: |
+        identity_required and age_required (R8, proposed): the only money waiting is referral or
+        ambassador pay, which needs a verified identity showing 18 or over.
 
     PayoutStatus:
       type: string
@@ -18829,11 +19469,11 @@ components:
         reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
         admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
         physical_orders (orders, couriers, WhatsApp log). R11: reviews (queue, bombing alerts),
-        badges (Verified approval, criteria). R10: discovery (collections, feed weights and
-        preview, stores kept off the discovery leaderboards).
+        badges (Verified approval, criteria). R8: referrals, ambassadors. R10: discovery (collections,
+        feed weights and preview, stores kept off the discovery leaderboards).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, discovery]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, discovery]
 
     AdminPermission:
       type: string
@@ -18903,6 +19543,11 @@ components:
         - collections.edit
         - feed.view
         - feed.weights
+        - referrals.view
+        - referrals.decide
+        - ambassadors.view
+        - ambassadors.manage
+        - ambassadors.approve_pay
 
     AdminActor:
       type: object
@@ -19119,9 +19764,713 @@ components:
 
     # ── F13: legal, consents, verification, data (all PROPOSED) ─────────────────
 
+    ReferralPerson:
+      type: object
+      description: Public facts about the owner of a code (R8, proposed).
+      required: [displayName, username, avatarUrl]
+      properties:
+        displayName:
+          type: string
+        username:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+
+    ReferralCodeLookup:
+      type: object
+      required: [code, referrer]
+      properties:
+        code:
+          type: string
+          example: ADAEZE
+        referrer:
+          $ref: '#/components/schemas/ReferralPerson'
+
+    ReferralCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: '^[A-Za-z0-9]{4,20}$'
+          example: ADAPRINTS
+
+    ReferralSource:
+      type: string
+      enum: [link, web_ref, code_field]
+      description: Where the code came from (an app link, the web `?ref=` page, or typed).
+
+    ReferralAttachRequest:
+      type: object
+      required: [code, source, deviceId]
+      properties:
+        code:
+          type: string
+        source:
+          $ref: '#/components/schemas/ReferralSource'
+        deviceId:
+          type: string
+          description: The device id the app already sends at sign-in (F1). Used only for fraud checks.
+
+    ReferralAttachResult:
+      type: object
+      required: [status, referredBy, message]
+      properties:
+        status:
+          type: string
+          enum: [counted, under_review]
+        referredBy:
+          $ref: '#/components/schemas/ReferralPerson'
+        message:
+          type: string
+          example: You were referred by Adaeze Okafor.
+
+    ReferralProgramme:
+      type: object
+      description: |
+        "Refer and earn" (R8, proposed). Every figure and sentence is the server's.
+      required:
+        [code, link, headline, shareMessage, totals, terms, customCode, referredBy, attach,
+         leaderboardOptOut, isAmbassador, reviewNote, payNote, payNoteAction]
+      properties:
+        code:
+          type: string
+          example: ADAEZE
+        link:
+          type: string
+          format: uri
+          description: Tagged link (R6 rule) — `?ref=CODE&utm_source=referral`.
+          example: https://nexahub.app/?ref=ADAEZE&utm_source=referral
+        headline:
+          type: string
+          example: Earn 25% of Nexa's fee on every sale by sellers you bring in.
+        shareMessage:
+          type: string
+          description: The prefilled message for WhatsApp, Instagram and other apps.
+        totals:
+          type: object
+          required: [earned, pending, available, paid]
+          properties:
+            earned:
+              $ref: '#/components/schemas/Money'
+            pending:
+              $ref: '#/components/schemas/Money'
+            available:
+              $ref: '#/components/schemas/Money'
+            paid:
+              $ref: '#/components/schemas/Money'
+        terms:
+          type: object
+          required: [accepted, document]
+          description: The "Referral programme terms" (F13 legal system), accepted before the first share.
+          properties:
+            accepted:
+              type: boolean
+            document:
+              $ref: '#/components/schemas/LegalDocumentSummary'
+        customCode:
+          type: object
+          required: [canChange, nextChangeAt, rules]
+          properties:
+            canChange:
+              type: boolean
+            nextChangeAt:
+              type: [string, 'null']
+              format: date-time
+            rules:
+              type: string
+              example: 4–20 letters and numbers. You can change it once every 30 days.
+        referredBy:
+          oneOf:
+            - $ref: '#/components/schemas/ReferralPerson'
+            - type: 'null'
+        attach:
+          type: object
+          required: [open, closesAt]
+          description: Whether I can still add a code (7 days after sign-up, only if none is set).
+          properties:
+            open:
+              type: boolean
+            closesAt:
+              type: [string, 'null']
+              format: date-time
+        leaderboardOptOut:
+          type: boolean
+        isAmbassador:
+          type: boolean
+        reviewNote:
+          type: [string, 'null']
+          description: Shown while any of my referrals is under review (the server's words).
+        payNote:
+          type: [string, 'null']
+          description: |
+            Why referral money can't be paid yet (verified identity showing 18 or over is
+            needed for R8 pay). The server's words; null when nothing is held.
+        payNoteAction:
+          type: [string, 'null']
+          enum: [verify, null]
+          description: What the person can do about payNote. null = nothing to do but wait.
+
+    ReferralStatus:
+      type: string
+      enum: [signed_up, verified, selling, under_review, not_counted]
+      description: |
+        signed_up = account only; verified = listed a product or bought something; selling =
+        has a completed sale; under_review = an admin is checking it; not_counted = rejected
+        or blocked (the reason is never shown).
+
+    ReferredPerson:
+      type: object
+      required:
+        [id, displayName, storeName, status, statusLabel, salesCount, commission, joinedAt]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        storeName:
+          type: [string, 'null']
+        status:
+          $ref: '#/components/schemas/ReferralStatus'
+        statusLabel:
+          type: string
+          example: Selling
+        salesCount:
+          type: integer
+          minimum: 0
+          description: Completed sales (the server's count).
+        commission:
+          $ref: '#/components/schemas/Money'
+        joinedAt:
+          type: string
+          format: date-time
+
+    ReferredPersonPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferredPerson'
+        nextCursor:
+          type: [string, 'null']
+
+    ReferredPersonDetail:
+      type: object
+      required: [person, steps, note]
+      properties:
+        person:
+          $ref: '#/components/schemas/ReferredPerson'
+        steps:
+          type: array
+          description: Signed up → listed or bought → first completed sale (server facts).
+          items:
+            type: object
+            required: [key, label, done, at]
+            properties:
+              key:
+                type: string
+                enum: [signed_up, verified, first_sale]
+              label:
+                type: string
+              done:
+                type: boolean
+              at:
+                type: [string, 'null']
+                format: date-time
+        note:
+          type: [string, 'null']
+          description: E.g. "This referral couldn't be counted." Never says why.
+
+    ReferralEarningStatus:
+      type: string
+      enum: [held, pending, available, paid, reversed, recovered, voided]
+      description: |
+        held = the referral is under review; pending = the sale isn't completed yet; available
+        = goes in the next payout; paid; reversed = the sale was refunded before payout;
+        recovered = a refund after payout, taken from later referral earnings (a negative
+        entry); voided = the referral was rejected.
+
+    ReferralEarning:
+      type: object
+      required:
+        [id, referredId, referredName, status, statusLabel, amount, basisLabel, createdAt,
+         availableAt, payoutId, note]
+      properties:
+        id:
+          type: string
+        referredId:
+          type: string
+        referredName:
+          type: string
+        status:
+          $ref: '#/components/schemas/ReferralEarningStatus'
+        statusLabel:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        basisLabel:
+          type: string
+          description: The server's explanation of the amount.
+          example: 25% of Nexa's ₦250 fee
+        createdAt:
+          type: string
+          format: date-time
+        availableAt:
+          type: [string, 'null']
+          format: date-time
+        payoutId:
+          type: [string, 'null']
+        note:
+          type: [string, 'null']
+
+    ReferralEarningPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralEarning'
+        nextCursor:
+          type: [string, 'null']
+
+    ReferralSettingsUpdate:
+      type: object
+      properties:
+        leaderboardOptOut:
+          type: boolean
+
+    ReferralLeaderboardEntry:
+      type: object
+      required: [rank, displayName, username, storeSlug, badge, referredSellers, isMe]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        displayName:
+          type: string
+        username:
+          type: string
+        storeSlug:
+          type: [string, 'null']
+        badge:
+          type: [string, 'null']
+          example: Top referrer
+        referredSellers:
+          type: integer
+          minimum: 0
+        isMe:
+          type: boolean
+
+    ReferralLeaderboard:
+      type: object
+      required: [month, monthLabel, months, me, data, nextCursor]
+      properties:
+        month:
+          type: string
+          example: 2026-12
+        monthLabel:
+          type: string
+          example: December 2026
+        months:
+          type: array
+          items:
+            type: object
+            required: [month, label]
+            properties:
+              month:
+                type: string
+              label:
+                type: string
+        me:
+          type: object
+          required: [rank, referredSellers, optedOut, label]
+          properties:
+            rank:
+              type: [integer, 'null']
+            referredSellers:
+              type: integer
+            optedOut:
+              type: boolean
+            label:
+              type: string
+              example: You're 4th this month
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReferralLeaderboardEntry'
+        nextCursor:
+          type: [string, 'null']
+
+    AffiliateBadge:
+      type: object
+      description: R8 (proposed). Top 10 referrers of the last finished month.
+      required: [label, explainer]
+      properties:
+        label:
+          type: string
+          example: Top referrer
+        explainer:
+          type: string
+          example: One of Nexa's top 10 referrers in November 2026.
+
+    Campus:
+      type: object
+      description: A campus (placeholder list until R7 builds campuses).
+      required: [id, name, shortName]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          example: University of Lagos
+        shortName:
+          type: string
+          example: UNILAG
+
+    AmbassadorPeriodStatus:
+      type: string
+      enum: [open, awaiting_approval, approved, paid]
+
+    AmbassadorPeriod:
+      type: object
+      description: One ambassador month. Every number is the server's.
+      required:
+        [id, month, label, campus, startsAt, endsAt, daysLeft, signups, verifiedSignups,
+         minimumVerified, progressPercent, progressLabel, base, bonusPerVerified, bonus, total,
+         status, statusLabel, payoutId, paidAt, note]
+      properties:
+        id:
+          type: string
+        month:
+          type: string
+          example: 2026-12
+        label:
+          type: string
+          example: December 2026
+        campus:
+          $ref: '#/components/schemas/Campus'
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+        daysLeft:
+          type: [integer, 'null']
+        signups:
+          type: integer
+        verifiedSignups:
+          type: integer
+        minimumVerified:
+          type: integer
+          description: Verified sign-ups needed for the base (10, proposed).
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        progressLabel:
+          type: string
+          example: 7 of 10 verified sign-ups for your base
+        base:
+          $ref: '#/components/schemas/Money'
+        bonusPerVerified:
+          $ref: '#/components/schemas/Money'
+        bonus:
+          $ref: '#/components/schemas/Money'
+        total:
+          $ref: '#/components/schemas/Money'
+        status:
+          $ref: '#/components/schemas/AmbassadorPeriodStatus'
+        statusLabel:
+          type: string
+        payoutId:
+          type: [string, 'null']
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        note:
+          type: [string, 'null']
+          example: Your pay needs verified adult identity details before it can be paid.
+
+    AmbassadorDashboard:
+      type: object
+      required: [campus, since, current, code, link, posterTitle, posterLine, tips]
+      properties:
+        campus:
+          $ref: '#/components/schemas/Campus'
+        since:
+          type: string
+          format: date-time
+        current:
+          $ref: '#/components/schemas/AmbassadorPeriod'
+        code:
+          type: string
+        link:
+          type: string
+          format: uri
+          example: https://nexahub.app/?ref=TOLU&utm_source=ambassador&utm_campaign=unilag
+        posterTitle:
+          type: string
+        posterLine:
+          type: string
+        tips:
+          type: array
+          items:
+            type: string
+
+    AmbassadorSignup:
+      type: object
+      required: [id, displayName, joinedAt, verified, verifiedAt, missing]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+        verified:
+          type: boolean
+        verifiedAt:
+          type: [string, 'null']
+          format: date-time
+        missing:
+          type: [string, 'null']
+          example: Needs to list a product or make a purchase
+
+    AmbassadorSignupPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmbassadorSignup'
+        nextCursor:
+          type: [string, 'null']
+
+    AmbassadorPeriodPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmbassadorPeriod'
+        nextCursor:
+          type: [string, 'null']
+
+    AmbassadorStatementRequest:
+      type: object
+      required: [format]
+      properties:
+        format:
+          type: string
+          enum: [pdf, csv]
+
+    AdminReferralSignal:
+      type: object
+      required: [key, label, severity]
+      properties:
+        key:
+          type: string
+          enum:
+            [shared_phone, shared_device, shared_bank, burst, device_cluster, self_purchase,
+             bank_cluster, first_hundred]
+        label:
+          type: string
+        severity:
+          type: string
+          enum: [info, warning, block]
+
+    AdminReferralParty:
+      type: object
+      required: [userId, displayName, username, phoneMasked, joinedAt, isSeller, salesCount]
+      properties:
+        userId:
+          type: string
+        displayName:
+          type: string
+        username:
+          type: string
+        phoneMasked:
+          type: string
+          example: '+234 •••• ••67'
+        joinedAt:
+          type: string
+          format: date-time
+        isSeller:
+          type: boolean
+        salesCount:
+          type: integer
+
+    AdminReferralReview:
+      type: object
+      required:
+        [id, status, position, code, source, createdAt, referrer, referred, signals, heldCommission,
+         decidedBy, decidedAt, reason, version]
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [pending, approved, rejected]
+        position:
+          type: [integer, 'null']
+          description: The referral's number among the first 100 (null after that).
+        code:
+          type: string
+        source:
+          $ref: '#/components/schemas/ReferralSource'
+        createdAt:
+          type: string
+          format: date-time
+        referrer:
+          $ref: '#/components/schemas/AdminReferralParty'
+        referred:
+          $ref: '#/components/schemas/AdminReferralParty'
+        signals:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReferralSignal'
+        heldCommission:
+          $ref: '#/components/schemas/Money'
+        decidedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        reason:
+          type: [string, 'null']
+        version:
+          type: integer
+
+    AdminReferralReviewPage:
+      type: object
+      required: [data, nextCursor, pendingCount]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminReferralReview'
+        nextCursor:
+          type: [string, 'null']
+        pendingCount:
+          type: integer
+
+    AdminReferralDecision:
+      allOf:
+        - $ref: '#/components/schemas/AdminActionRequest'
+        - type: object
+          required: [decision]
+          properties:
+            decision:
+              type: string
+              enum: [approve, reject]
+
+    AdminAmbassadorRequest:
+      allOf:
+        - $ref: '#/components/schemas/AdminActionRequest'
+        - type: object
+          required: [campusId]
+          properties:
+            campusId:
+              type: string
+
+    AdminAmbassador:
+      type: object
+      required: [userId, displayName, username, active, campus, since, current, version]
+      properties:
+        userId:
+          type: string
+        displayName:
+          type: string
+        username:
+          type: string
+        active:
+          type: boolean
+        campus:
+          $ref: '#/components/schemas/Campus'
+        since:
+          type: string
+          format: date-time
+        current:
+          oneOf:
+            - $ref: '#/components/schemas/AmbassadorPeriod'
+            - type: 'null'
+        version:
+          type: integer
+
+    AdminAmbassadorPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAmbassador'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminAmbassadorMonth:
+      type: object
+      required:
+        [month, label, status, total, periods, approvals, approvalsNeeded, secondApprovalReason,
+         payoutBatchLabel, version]
+      properties:
+        month:
+          type: string
+        label:
+          type: string
+        status:
+          $ref: '#/components/schemas/AmbassadorPeriodStatus'
+        total:
+          $ref: '#/components/schemas/Money'
+        periods:
+          type: array
+          items:
+            type: object
+            required: [ambassador, period]
+            properties:
+              ambassador:
+                $ref: '#/components/schemas/AdminReferralParty'
+              period:
+                $ref: '#/components/schemas/AmbassadorPeriod'
+        approvals:
+          type: array
+          items:
+            type: object
+            required: [admin, at, reason]
+            properties:
+              admin:
+                $ref: '#/components/schemas/AdminActor'
+              at:
+                type: string
+                format: date-time
+              reason:
+                type: string
+        approvalsNeeded:
+          type: integer
+          minimum: 1
+          maximum: 2
+        secondApprovalReason:
+          type: [string, 'null']
+          example: One ambassador's month is over ₦100,000.
+        payoutBatchLabel:
+          type: [string, 'null']
+          example: Goes in the payout on Mon 4 Jan
+        version:
+          type: integer
+
     LegalDocumentId:
       type: string
-      enum: [terms, privacy, seller_agreement, prohibited_items]
+      enum: [terms, privacy, seller_agreement, prohibited_items, referral_terms]
 
     LegalDocumentSummary:
       type: object
@@ -19390,6 +20739,8 @@ components:
         referralCode:
           type: [string, 'null']
           description: 4–20 letters and digits. Null clears it.
+        referralSource:
+          $ref: '#/components/schemas/ReferralSource'
         answers:
           type: object
           properties:
@@ -19419,11 +20770,12 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, invite]
       description: |
         `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
         proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
-        done once the creator has a live tier) are optional items the server adds only while
+        done once the creator has a live tier) and `invite` ("Invite a seller", R8, proposed:
+        while `referrals` is on) are optional items the server adds only while
         their release flag is on; they never count towards progress.
 
     SellerChecklist:
@@ -19704,7 +21056,9 @@ components:
           type: string
           description: What this tier allows, from the server.
         limit:
-          description: The payout limit and use. Null when the tier has no Nexa limit.
+          description: |
+            The payout limit and use. Null when the tier has no Nexa limit, and for a buyer at
+            Tier 0 (R8: referral pay waits for Tier 1, so the sales limit isn't theirs).
           oneOf:
             - type: 'null'
             - type: object
@@ -20285,7 +21639,8 @@ components:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
          featured_slot, admin_user, tip_message, import, subscription, order, earner, challenge, reward_claim, reward_stock, airdrop,
-         review, review_alert, badge, badge_criteria, collection, feed_weights,
+         review, review_alert, badge, badge_criteria,
+         referral_review, ambassador, ambassador_month, collection, feed_weights,
          leaderboard_exclusion]
 
     AuditEntry:
@@ -20563,7 +21918,7 @@ components:
       description: R3 (proposed) added `subscription` (a membership payment, posted like a sale).
       enum:
         [sale, tip, subscription, release, hold, hold_release, refund, reversal, payout_sent,
-         payout_paid, adjustment, airdrop]
+         payout_paid, adjustment, airdrop, referral, ambassador]
 
     LedgerLine:
       type: object
@@ -29004,6 +30359,17 @@ components:
             code: DATA_NOT_READY
             message: Your numbers are being prepared. This usually takes a few minutes.
             details: { retryAfterSec: 60 }
+    NotPayee:
+      description: |
+        R8 (proposed): earnings, payouts, the payout account and identity checks are for sellers
+        and for anyone with referral or ambassador pay. Everyone else gets NOT_SELLER.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: NOT_SELLER
+            message: Start selling to see your earnings.
     NotSeller:
       description: The user is not a seller
       content:
@@ -29309,6 +30675,41 @@ components:
               value:
                 code: REASON_REQUIRED
                 message: Add a reason (at least 10 characters). It goes in the audit log.
+    ReferralConflict:
+      description: The referral request can't be done (R8, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            notFound:
+              value: { code: CODE_NOT_FOUND, message: We couldn’t find that code. Check it and try again. }
+            taken:
+              value: { code: CODE_TAKEN, message: That code is taken. Try another one. }
+            reserved:
+              value: { code: CODE_RESERVED, message: That code can’t be used. Try another one. }
+            selfReferral:
+              value:
+                code: SELF_REFERRAL_BLOCKED
+                message: This referral couldn’t be counted. See how referrals work in Help.
+            alreadySet:
+              value: { code: REFERRAL_ALREADY_SET, message: Your account already has a referral. It can’t be changed. }
+            windowClosed:
+              value:
+                code: REFERRAL_WINDOW_CLOSED
+                message: Codes can be added within 7 days of joining. This account joined on 2 Dec.
+            underReview:
+              value:
+                code: REFERRAL_UNDER_REVIEW
+                message: This referral is being checked. You can earn from it once it’s approved.
+            notAmbassador:
+              value: { code: NOT_AN_AMBASSADOR, message: The ambassador dashboard is for Nexa campus ambassadors. }
+            termsRequired:
+              value:
+                code: PROGRAMME_TERMS_REQUIRED
+                message: Accept the referral programme terms first.
+            changeTooSoon:
+              value: { code: CODE_CHANGE_TOO_SOON, message: You can change your code again on 20 Jan. }
     AdminConflict:
       description: Someone else changed it first, or it was already decided.
       content:

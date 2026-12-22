@@ -15,6 +15,7 @@ import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
 import { GuidanceDevTools } from './GuidanceDevTools';
+import { ReferralDevTools } from './ReferralDevTools';
 import { OnboardingDevTools } from './OnboardingDevTools';
 import { SearchDevTools } from './SearchDevTools';
 import { Toggle } from './Toggle';
@@ -216,6 +217,7 @@ export function DevSettingsScreen() {
         <SearchDevTools />
         <OnboardingDevTools />
         <GuidanceDevTools />
+        <ReferralDevTools />
         <AnalyticsDevTools />
         <ImportDevTools />
 

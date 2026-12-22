@@ -19,6 +19,8 @@ import { Card } from '@/components/ui/card';
 import { adminApi } from '@/lib/api';
 import { formatDate, formatDateTime, ROLE_LABEL } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
+import { hasPermission } from '@/lib/sections';
+import { useMe } from '@/lib/use-me';
 
 type Field = AdminRevealRequest['field'];
 const FIELD_LABEL: Record<Field, string> = {
@@ -191,6 +193,7 @@ export function UserDetailPage() {
   const { id = '' } = useParams();
   const queryClient = useQueryClient();
   const user = useQuery({ queryKey: queryKeys.user(id), queryFn: () => adminApi.getUser(id) });
+  const canMakeAmbassador = hasPermission(useMe().data, 'ambassadors.manage');
   const [action, setAction] = useState<AdminUserAction | null>(null);
   const act = useMutation({
     mutationFn: ({ a, reason, version }: { a: AdminUserAction; reason: string; version: number }) =>
@@ -235,6 +238,15 @@ export function UserDetailPage() {
           ) : null}
         </div>
         <div className="flex gap-2">
+          {canMakeAmbassador ? (
+            <Button asChild variant="secondary">
+              <Link
+                to={`/ambassadors?add=${encodeURIComponent(u.id)}`}
+                data-testid="user-ambassador">
+                Make an ambassador
+              </Link>
+            </Button>
+          ) : null}
           {(Object.keys(ACTIONS) as AdminUserAction[])
             .filter((a) => u.can[a])
             .map((a) => (
