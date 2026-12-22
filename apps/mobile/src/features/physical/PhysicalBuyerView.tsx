@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar, Badge, BottomBar, Button, Chip, PriceText, Text } from '@/components';
+import { StudentBadge } from '@/features/campus/StudentBadge';
 import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { cartCopy } from '@/features/cart/copy';
@@ -298,7 +299,7 @@ export function PhysicalBuyerView({
               router.push({ pathname: '/store/[slug]', params: { slug: product.storeInfo.slug } })
             }
             accessibilityRole="button"
-            accessibilityLabel={`Sold by ${product.storeInfo.name}. Visit store`}
+            accessibilityLabel={`Sold by ${product.storeInfo.name}${product.storeInfo.studentBadge ? `, verified ${product.storeInfo.studentBadge.label}` : ''}. Visit store`}
             className="flex-row items-center gap-3 rounded-lg bg-surface p-4 active:bg-surface-muted"
             testID={`${testID}-store`}>
             <Avatar
@@ -306,9 +307,14 @@ export function PhysicalBuyerView({
               uri={product.storeInfo.avatarUrl}
               ring={product.storeInfo.verified}
             />
-            <Text className="flex-1 font-display text-subheading text-text">
-              {product.storeInfo.name}
-            </Text>
+            <View className="flex-1 gap-1">
+              <Text className="font-display text-subheading text-text">
+                {product.storeInfo.name}
+              </Text>
+              {product.storeInfo.studentBadge ? (
+                <StudentBadge badge={product.storeInfo.studentBadge} testID={`${testID}-student`} />
+              ) : null}
+            </View>
           </Pressable>
 
           <ReviewsSection kind="product" id={product.id} summary={product.ratingSummary} />

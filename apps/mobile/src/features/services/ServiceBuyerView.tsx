@@ -15,6 +15,7 @@ import {
   Sheet,
   Text,
 } from '@/components';
+import { StudentBadge } from '@/features/campus/StudentBadge';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { useExplainer } from '@/features/guidance/use-explainers';
 import { PhotoGallery } from '@/features/physical/PhotoGallery';
@@ -48,7 +49,7 @@ export function ServiceBuyerView({
   description: string | null;
   images: string[];
   service: ServiceDetails;
-  store: Pick<StoreSummary, 'slug' | 'name' | 'avatarUrl' | 'verified'>;
+  store: Pick<StoreSummary, 'slug' | 'name' | 'avatarUrl' | 'verified' | 'studentBadge'>;
   onOrder?: (pkg: ServicePackage) => void;
   /** Replaces the Order button (e.g. "This is your service"). */
   action?: ReactNode;
@@ -208,11 +209,16 @@ export function ServiceBuyerView({
             onPress={() => router.push({ pathname: '/store/[slug]', params: { slug: store.slug } })}
             disabled={preview}
             accessibilityRole="button"
-            accessibilityLabel={words.sold(store.name)}
+            accessibilityLabel={`${words.sold(store.name)}${store.studentBadge ? `, verified ${store.studentBadge.label}` : ''}`}
             className="flex-row items-center gap-3 rounded-lg bg-surface p-4 active:bg-surface-muted"
             testID={`${testID}-store`}>
             <Avatar name={store.name} uri={store.avatarUrl} ring={store.verified} />
-            <Text className="flex-1 font-display text-subheading text-text">{store.name}</Text>
+            <View className="flex-1 gap-1">
+              <Text className="font-display text-subheading text-text">{store.name}</Text>
+              {store.studentBadge ? (
+                <StudentBadge badge={store.studentBadge} testID={`${testID}-student`} />
+              ) : null}
+            </View>
           </Pressable>
         </View>
       </ScrollView>

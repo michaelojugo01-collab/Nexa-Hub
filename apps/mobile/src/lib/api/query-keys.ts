@@ -77,6 +77,14 @@ export const queryKeys = {
   analyticsHeatmap: (range: AnalyticsRangeQuery, metric: string) =>
     ['analytics', 'heatmap', range, metric] as const,
   categories: ['discover', 'categories'] as const,
+  /** R7 student marketplace. Prefix ['campus'] refreshes all of it. */
+  campus: ['campus'] as const,
+  campusList: (q: string, type: string | null) => ['campus', 'list', q, type] as const,
+  campusOne: (id: string) => ['campus', 'one', id] as const,
+  myCampus: ['campus', 'mine'] as const,
+  pickupPoints: (campusId: string) => ['campus', 'pickup-points', campusId] as const,
+  studentVerification: ['campus', 'verification'] as const,
+  studentMarketplace: (campusId: string) => ['campus', 'marketplace', campusId] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,
   /** F13 privacy: consents and the deletion facts (blockers, what's kept). */
@@ -243,7 +251,7 @@ export const queryKeys = {
   physicalSales: (tab: string) => ['physical-sales', 'list', tab] as const,
   physicalSale: (id: string) => ['physical-sales', 'one', id] as const,
   /** R9 services. Prefix ['service-sales'] refreshes the seller's inbox and order screens. */
-  serviceCategories: ['service-categories'] as const,
+  serviceCategories: (typeCode: string) => ['service-categories', typeCode] as const,
   serviceSalesAll: ['service-sales'] as const,
   serviceSales: (tab: string) => ['service-sales', 'list', tab] as const,
   serviceSale: (id: string) => ['service-sales', 'one', id] as const,

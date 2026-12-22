@@ -178,5 +178,17 @@ export {
 } from './bundles/server';
 export { tipFeeKobo, TIP_FEE_LABEL } from './orders/fees';
 export { effectivePricing, quickPicksKobo } from './products/pricing';
+
+// R7 student marketplace (proposed)
+export { MockCampusServer, maskSchoolEmail } from './campus/server';
+export {
+  BOOKING_SOON,
+  CAMPUS_BLOCK_KEYWORDS,
+  CAMPUS_FLAG_KEYWORDS,
+  CAMPUS_SAFETY_TIPS,
+  CAMPUS_SERVICE_CATEGORIES,
+  CAMPUS_SERVICES_GROUP,
+  ORIGINAL_WORK_RULE,
+} from './campus/data';
 export { MockEarnerServer, NEAR_PERCENT, type MockEarnerServerOptions } from './earner/server';
 export { LinkedAccounts, type LinkSignal } from './earner/linked-accounts';

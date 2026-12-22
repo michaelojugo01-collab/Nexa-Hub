@@ -261,8 +261,19 @@ then `/orders/ord_sv_working` → Cancel for a refund. **Decline / no brief**: a
 `services`, `memberships` and `retainers`): `/product/adaezeprints/one-hour-business-coaching-call` →
 Monthly coaching → Start monthly, then Dev settings → Memberships: Renew now, a failed card, End
 grace. **Campus**: flag `studentMarketplace` with `services` off, then on:
-`/product/adaezeprints/braids-on-campus`. **Library → Services**. **Admin**: Service orders and
+`/product/bimpestitches/knotless-braids`. **Library → Services**. **Admin**: Service orders and
 Disputes (support), on a shared mock server with the flags on.
+
+**Student marketplace (R7) with mocks:** off by default. Dev settings → **Flag:
+studentMarketplace** (add physicalProducts and physicalOrders for campus delivery). As **Temi**
+(`0808 111 0000`, verified UNILAG student, store `temistudyhub`): list a campus service, or add
+campus pickup and hostel delivery to an item. As **Chidi** (`0805 555 0000`): Discover → Student
+Marketplace, choose UNILAG, buy an item and collect it at a pickup point with the code. As
+**Dayo** (`0809 999 0000`, under 18): Earnings explains why payouts wait. Campus services are
+listed with the same editor as every service (verified students only) and can be booked once
+`services` (R9) is on too. Admin (`pnpm mock:server` and `pnpm --filter @nexa/admin dev`): turn the
+flag on under Feature flags, then Student checks (support), Campuses (super-admin) and Lists →
+Campus words. Screenshots: `docs/screenshots/r7/`.
 
 **For You, leaderboards and collections (R10) with mocks:** off by default. Turn on
 `forYouFeed`, `leaderboards` and `featuredCollections` in Dev settings, or start the app with

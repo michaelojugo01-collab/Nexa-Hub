@@ -6,7 +6,6 @@ import {
   SERVICE_MEETING_NOTE_MAX,
   type OwnProduct,
   type ProductVisibility,
-  type ServiceCategory,
   type ServiceFormat,
 } from '@nexa/api-contract';
 import { Image } from 'expo-image';
@@ -28,9 +27,11 @@ import {
   Text,
 } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { OriginalWorkTick } from '@/features/campus/OriginalWorkTick';
 import { LaunchHeader } from '@/features/launch/LaunchHeader';
 import { ChoiceRow } from '@/features/physical-checkout/ChoiceRow';
 import { reviewText } from '@/features/products/product-ui';
+import { useOwnProduct } from '@/features/products/use-own-product';
 import { usePublishProduct } from '@/features/products/use-product-actions';
 import { saveStatusText } from '@/features/products/use-product-draft';
 import { useProductPricing } from '@/features/products/use-product-types';
@@ -84,8 +85,10 @@ export function ServiceEditor({
   const [notice, setNotice] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const publish = usePublishProduct();
+  const { refetch } = useOwnProduct(product.id);
   const index = SERVICE_STEPS.indexOf(step);
-  const isDraft = product.state === 'draft' || product.state === 'unpublished';
+  // Like F4: a draft is published here, an unpublished one again from its menu (Republish).
+  const isDraft = product.state === 'draft';
   const review = reviewText(product);
 
   function go(next: ServiceStep) {
@@ -145,10 +148,20 @@ export function ServiceEditor({
         },
         onError: (error) => {
           const code = errorCode(error);
+          if (code === 'LISTING_BLOCKED_ACADEMIC') {
+            // R7: the server marked it not approved; its note is the explanation.
+            setStep('basics');
+            void refetch().then((r) => {
+              if (!r.data?.review) setNotice(errorMessage(error));
+            });
+            return;
+          }
           if (code === 'COVER_REQUIRED' || code === 'ASSET_NOT_READY') setStep('gallery');
           else if (code === 'VALIDATION_ERROR' && !product.service?.packages.length) {
             setStep('packages');
-          } else if (code && code !== 'NETWORK_ERROR') setStep('basics');
+          } else if (code && code !== 'NETWORK_ERROR' && code !== 'ORIGINAL_WORK_REQUIRED') {
+            setStep('basics');
+          }
           setNotice(isOfflineError(error) ? words.offlinePublish : errorMessage(error));
         },
       },
@@ -248,7 +261,9 @@ export function ServiceEditor({
           <InlineNotice tone="error" message={draft.error} testID="service-save-error" />
         ) : null}
         {notice ? <InlineNotice tone="error" message={notice} testID="service-notice" /> : null}
-        {step === 'basics' ? <BasicsStep values={values} update={update} /> : null}
+        {step === 'basics' ? (
+          <BasicsStep typeCode={product.typeCode} values={values} update={update} />
+        ) : null}
         {step === 'gallery' ? <ServiceGallery product={product} /> : null}
         {step === 'packages' ? (
           <PackagesEditor
@@ -268,6 +283,8 @@ export function ServiceEditor({
         {step === 'publish' ? (
           <PublishStep
             product={product}
+            values={values}
+            update={update}
             visibility={visibility}
             canChangeVisibility={isDraft}
             onVisibility={setVisibility}
@@ -310,13 +327,15 @@ function useRetainers() {
 }
 
 function BasicsStep({
+  typeCode,
   values,
   update,
 }: {
+  typeCode: string;
   values: ServiceDraftValues;
   update: (patch: Partial<ServiceDraftValues>) => void;
 }) {
-  const categories = useServiceCategories();
+  const categories = useServiceCategories(typeCode);
   const retainers = useRetainers();
   const title = values.title.trim().length;
   const description = values.description.trim().length;
@@ -326,22 +345,6 @@ function BasicsStep({
   // Ongoing work is sold as a monthly retainer (Part B, its own flag).
   const formats = (Object.keys(FORMATS) as ServiceFormat[]).filter(
     (f) => f !== 'ongoing' || retainers || values.format === 'ongoing',
-  );
-
-  const group = (name: ServiceCategory['group']) =>
-    categories.data?.filter((c) => c.group === name) ?? [];
-  const chips = (list: ServiceCategory[]) => (
-    <View className="flex-row flex-wrap gap-2">
-      {list.map((c) => (
-        <Chip
-          key={c.slug}
-          label={c.name}
-          selected={values.categorySlug === c.slug}
-          onPress={() => update({ categorySlug: c.slug })}
-          testID={`service-category-${c.slug}`}
-        />
-      ))}
-    </View>
   );
 
   return (
@@ -374,15 +377,17 @@ function BasicsStep({
             />
           </InlineNotice>
         ) : (
-          <>
-            {chips(group('general'))}
-            {group('campus').length > 0 ? (
-              <>
-                <Text className="text-caption text-text-muted">{words.campus}</Text>
-                {chips(group('campus'))}
-              </>
-            ) : null}
-          </>
+          <View className="flex-row flex-wrap gap-2">
+            {categories.data.map((c) => (
+              <Chip
+                key={c.slug}
+                label={c.name}
+                selected={values.categorySlug === c.slug}
+                onPress={() => update({ categorySlug: c.slug })}
+                testID={`service-category-${c.slug}`}
+              />
+            ))}
+          </View>
         )}
       </View>
       <Input
@@ -440,6 +445,8 @@ function BasicsStep({
 
 function PublishStep({
   product,
+  values,
+  update,
   visibility,
   canChangeVisibility,
   onVisibility,
@@ -447,6 +454,8 @@ function PublishStep({
   onPreview,
 }: {
   product: OwnProduct;
+  values: ServiceDraftValues;
+  update: (patch: Partial<ServiceDraftValues>) => void;
   visibility: ProductVisibility;
   canChangeVisibility: boolean;
   onVisibility: (v: ProductVisibility) => void;
@@ -454,7 +463,9 @@ function PublishStep({
   onPreview: () => void;
 }) {
   const service = product.service;
-  const category = useServiceCategories().data?.find((c) => c.slug === product.categorySlug);
+  const category = useServiceCategories(product.typeCode).data?.find(
+    (c) => c.slug === product.categorySlug,
+  );
   const cover = service?.gallery?.[0]?.url;
   return (
     <View className="gap-5" testID="service-publish-step">
@@ -536,6 +547,13 @@ function PublishStep({
             testID="service-visibility"
           />
         </View>
+      ) : null}
+      {product.originalWork?.required ? (
+        <OriginalWorkTick
+          rule={product.originalWork.rule}
+          checked={values.originalWork}
+          onChange={(originalWork) => update({ originalWork })}
+        />
       ) : null}
     </View>
   );

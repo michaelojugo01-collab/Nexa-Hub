@@ -103,7 +103,9 @@ export function MessageBubble({
           </Pressable>
         ) : null}
         {m.order ? (
-          <View className="w-chat-card gap-1 rounded-lg bg-surface p-3" testID={`message-${m.id}-order`}>
+          <View
+            className="w-chat-card gap-1 rounded-lg bg-surface p-3"
+            testID={`message-${m.id}-order`}>
             <View className="flex-row items-center gap-1">
               <Ionicons name="receipt-outline" size={14} color={colors.textMuted} />
               <Text className="text-xs text-text-muted">{copy.chat.orderCard}</Text>

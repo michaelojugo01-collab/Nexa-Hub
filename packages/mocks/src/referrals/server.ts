@@ -10,7 +10,7 @@ import type {
   AmbassadorPeriod,
   AmbassadorPeriodStatus,
   AmbassadorSignup,
-  Campus,
+  AmbassadorCampus,
   Me,
   ReferralAttachResult,
   ReferralCodeLookup,
@@ -1420,7 +1420,7 @@ export class MockReferralServer {
 
   // ── Ambassadors ───────────────────────────────────────────────────────────
 
-  private campus(id: string): Campus {
+  private campus(id: string): AmbassadorCampus {
     return CAMPUSES.find((c) => c.id === id) ?? CAMPUSES[0]!;
   }
 

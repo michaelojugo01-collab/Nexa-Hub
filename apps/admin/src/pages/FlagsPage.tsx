@@ -80,6 +80,8 @@ export function FlagsPage() {
               expectedVersion: pending.version,
             });
             await queryClient.invalidateQueries({ queryKey: queryKeys.flags });
+            // Some sections follow a flag (Student checks, Campuses).
+            void queryClient.invalidateQueries({ queryKey: queryKeys.me });
             void queryClient.invalidateQueries({ queryKey: ['admin', 'audit'] });
           }}
           onStale={() => void flags.refetch()}

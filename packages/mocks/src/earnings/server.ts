@@ -40,6 +40,21 @@ import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord }
 /** Decision #5 (default): digital earnings become available after 3 days. */
 export const DIGITAL_HOLD_DAYS = 3;
 /** R5: a held physical sale's placeholder release time (it has no date until confirmed). */
+
+/** R7-1 (PROPOSED, not final): why an under-18 seller's payouts wait, in the server's words. */
+const PAYOUT_GUARD = {
+  code: 'PAYOUT_REQUIRES_ADULT' as const,
+  title: 'Payouts need an adult’s details',
+  message:
+    'You can keep selling and your earnings are safe. Because you’re under 18, we can only pay out once a parent or guardian adds their details.',
+  steps: [
+    'A parent or guardian verifies their identity',
+    'Their bank account receives your payouts',
+  ],
+};
+const PAYOUT_ADULT_ACCOUNT_MESSAGE =
+  'Because you’re under 18, payouts go to a parent or guardian’s account once they’ve added their details.';
+
 const PHYSICAL_HELD_PLACEHOLDER_MS = 3650 * 86_400_000;
 const R8_HELD_LABEL = 'Releases when the buyer confirms they got their order.';
 const PHYSICAL_HELD_LABEL = 'Releases when the buyer confirms they got it.';
@@ -894,6 +909,12 @@ export class MockEarningsServer {
     this.r8PayAllowed = lookup;
   }
 
+  /** R7-1: under-18 student sellers (the campus mock knows; flag off: nobody). */
+  private minor: (sellerId: string) => boolean = () => false;
+  setCampus(campus: { isMinor: (userId: string) => boolean }) {
+    this.minor = (id) => campus.isMinor(id);
+  }
+
   /** F13: the verification server owns tiers; without it, the F7 fixture tiers. */
   private tierOf: (sellerId: string) => number = (id) => this.db.tiers[id] ?? 0;
   setTierLookup(lookup: (sellerId: string) => number) {
@@ -936,6 +957,10 @@ export class MockEarningsServer {
         'payouts_disabled',
         'Payouts are paused for a short while. Your earnings are safe.',
       );
+    }
+    if (this.minor(sellerId)) {
+      // R7-1: earnings keep accruing; payouts wait for a verified adult's details.
+      return none('adult_details_required', PAYOUT_GUARD.message);
     }
     if (open?.status === 'frozen') {
       return none(
@@ -1202,6 +1227,9 @@ export class MockEarningsServer {
       feeLabel: FEE_LABEL,
       onHold: held.length ? money(this.sum(held)) : null,
       inEscrow: escrow.length ? money(this.sum(escrow)) : null,
+      ...(plan.reason === 'adult_details_required'
+        ? { payoutGuard: { ...PAYOUT_GUARD, steps: [...PAYOUT_GUARD.steps] } }
+        : {}),
     });
   }
 
@@ -1350,6 +1378,9 @@ export class MockEarningsServer {
   ): Promise<MockResult<PayoutAccount>> {
     const { user, error } = await this.payee(authorization);
     if (error) return error;
+    if (this.minor(user.id)) {
+      return err(403, 'PAYOUT_REQUIRES_ADULT', PAYOUT_ADULT_ACCOUNT_MESSAGE);
+    }
     const r = body.resolveId ? this.resolutions.get(body.resolveId) : undefined;
     if (!r || r.sellerId !== user.id || r.expiresAt < this.realNow()) {
       return err(400, 'VALIDATION_ERROR', 'Look up the account again before saving it.');
@@ -1816,6 +1847,7 @@ export class MockEarningsServer {
       return done;
     }
     const id = this.id('txn');
+    const now = this.now(); // one reading: a tick between two would add a pending → available step
     const entry: Entry = {
       ...s,
       id,
@@ -1823,10 +1855,10 @@ export class MockEarningsServer {
       grossKobo: -s.grossKobo,
       feeKobo: -s.feeKobo,
       netKobo: -s.netKobo,
-      createdAt: this.now(),
+      createdAt: now,
       // A refund of a sale still in its hold period nets out inside "pending"; otherwise it
       // comes off what is available (or the next payout).
-      availableAt: this.statusOf(s) === 'paid' ? this.now() : Math.max(this.now(), s.availableAt),
+      availableAt: this.statusOf(s) === 'paid' ? now : Math.max(now, s.availableAt),
       payoutId: null,
       onHold: false,
       note:
@@ -2406,6 +2438,7 @@ export class MockEarningsServer {
       }
       const net = sellerSide.side === 'credit' ? a.amountKobo : -a.amountKobo;
       const id = this.id('txn');
+      const now = this.now(); // one reading: available at once, never a moment in "pending"
       this.db.entries[id] = {
         id,
         sellerId: sellerSide.sellerId,
@@ -2413,8 +2446,8 @@ export class MockEarningsServer {
         grossKobo: net,
         feeKobo: 0,
         netKobo: net,
-        createdAt: this.now(),
-        availableAt: this.now(),
+        createdAt: now,
+        availableAt: now,
         payoutId: null,
         order: null,
         buyerFirstName: null,
@@ -2746,6 +2779,7 @@ export class MockEarningsServer {
     const s = this.db.entries[entryId];
     if (!s) return;
     const id = this.id('txn');
+    const now = this.now();
     this.db.entries[id] = {
       ...s,
       id,
@@ -2753,8 +2787,8 @@ export class MockEarningsServer {
       grossKobo: -s.grossKobo,
       feeKobo: -s.feeKobo,
       netKobo: -s.netKobo,
-      createdAt: this.now(),
-      availableAt: this.now(),
+      createdAt: now,
+      availableAt: now,
       payoutId: null,
       note: 'Refunded to the buyer.',
     };

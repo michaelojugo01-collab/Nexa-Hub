@@ -23,6 +23,7 @@ import {
   type ServiceUpdate,
 } from '@nexa/api-contract';
 
+import { CAMPUS_SERVICE_CATEGORIES } from '../campus/data';
 import { platformFeeKobo } from '../orders/fees';
 
 /**
@@ -54,7 +55,7 @@ export type ServiceRecord = {
   galleryAssetIds: string[];
 };
 
-/** Service categories (general, then the campus group; R7 isn't built, so no student badge). */
+/** Service categories: general (R9, any seller), then R7's campus group (verified students). */
 export const serviceCategories: ServiceCategory[] = [
   {
     slug: 'design-services',
@@ -92,24 +93,12 @@ export const serviceCategories: ServiceCategory[] = [
     description: 'Posting, captions and growing a page.',
     group: 'general',
   },
-  {
-    slug: 'campus-tutoring',
-    name: 'Tutoring',
-    description: 'Course tutoring and exam prep with fellow students.',
-    group: 'campus',
-  },
-  {
-    slug: 'campus-beauty',
-    name: 'Hair, nails and makeup',
-    description: 'Braids, nails and makeup on or near campus.',
-    group: 'campus',
-  },
-  {
-    slug: 'campus-errands',
-    name: 'Typing, printing and errands',
-    description: 'Typing assignments, printing and running small errands.',
-    group: 'campus',
-  },
+  ...CAMPUS_SERVICE_CATEGORIES.map(({ slug, name, description }) => ({
+    slug,
+    name,
+    description,
+    group: 'campus' as const,
+  })),
 ];
 
 export function serviceCategory(slug: string | null | undefined) {
@@ -118,6 +107,12 @@ export function serviceCategory(slug: string | null | undefined) {
 
 export const isCampus = (slug: string | null | undefined) =>
   serviceCategory(slug)?.group === 'campus';
+
+/** R7's product type for campus services: only verified students, only campus categories. */
+export const CAMPUS_SERVICE_TYPE = 'E9';
+
+export const isCampusListing = (typeCode: string, slug: string | null | undefined) =>
+  typeCode === CAMPUS_SERVICE_TYPE || isCampus(slug);
 
 /** In-person services: how to meet safely (words to confirm with the owner). */
 const SAFETY_TIPS = [
@@ -182,11 +177,12 @@ export function packageView(p: ServicePackageRecord, owner: boolean): ServicePac
 
 export function serviceView(
   s: ServiceRecord,
-  categorySlug: string | null,
+  /** A campus service (R7): the server's answer, from its type and category. */
+  campus: boolean,
   owner: boolean,
   /** Owner only: the uploaded images (id and address), in order. */
   gallery: NonNullable<ServiceDetails['gallery']> = [],
-  bookingOpen = true,
+  booking: ServiceDetails['booking'] = { open: true, message: null },
 ): ServiceDetails {
   return {
     format: s.format,
@@ -195,13 +191,8 @@ export function serviceView(
     requirements: s.requirements.map((q) => ({ ...q, options: [...q.options] })),
     meetingNote: s.format === 'live_online' ? s.meetingNote : null,
     area: s.format === 'in_person' ? s.area : null,
-    campus: isCampus(categorySlug),
-    booking: {
-      open: bookingOpen,
-      message: bookingOpen
-        ? null
-        : 'Booking opens soon. You can look around and message the seller for now.',
-    },
+    campus,
+    booking,
     safetyTips: s.format === 'in_person' ? [...SAFETY_TIPS] : [],
     ...(owner ? { gallery } : {}),
   };

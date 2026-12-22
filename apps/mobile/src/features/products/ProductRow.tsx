@@ -71,8 +71,10 @@ export function ProductRow({
               <Badge label="Unlisted" />
             ) : null}
             <Text className="text-xs text-text-muted">
-              {product.price ? formatKobo(product.price.amountKobo) : 'No price'} ·{' '}
-              {product.salesCount} sold
+              {product.price
+                ? `${product.kind === 'service' ? 'From ' : ''}${formatKobo(product.price.amountKobo)}`
+                : 'No price'}
+              {product.kind === 'service' ? '' : ` · ${product.salesCount} sold`}
             </Text>
           </View>
           {notApproved ? (

@@ -930,7 +930,9 @@ export class MockOrderServer {
       );
     }
     if (product.contentMode === 'SERVICE') {
-      // R9: services are bought by package (POST /v1/checkout/service).
+      // R9: services are bought by package (POST /v1/checkout/service), once they're open.
+      const booking = this.options.products.bookingOf(product);
+      if (!booking.open) return err(409, 'SERVICE_BOOKING_UNAVAILABLE', booking.message!);
       return err(409, 'USE_SERVICE_CHECKOUT', 'Choose a package to buy this service.');
     }
     if (await this.isOwnProduct(user.id, product)) {

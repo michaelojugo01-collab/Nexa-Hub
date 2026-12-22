@@ -46,7 +46,7 @@ async function finish() {
 
 const HOUR = 3_600_000;
 
-const PAGE = '/product/adaezeprints/braids-on-campus';
+const PAGE = '/product/bimpestitches/knotless-braids';
 
 /** R9 Part B: booking on campus, and Library → Services. */
 describe('campus services and the Library (R9)', () => {
@@ -57,10 +57,13 @@ describe('campus services and the Library (R9)', () => {
     useFlagOverrides.setState({ overrides: { studentMarketplace: true } });
     await signInAs(CHIDI);
     await openApp(PAGE);
-    const button = await screen.findByTestId('service-view-order', {}, T);
-    expect(button).toHaveTextContent(/Booking opens soon/);
-    expect(button).toBeDisabled();
-    expect(screen.getByTestId('service-view-booking')).toBeTruthy();
+    expect(await screen.findByTestId('service-view-booking', {}, T)).toHaveTextContent(
+      /Booking opens soon/,
+    );
+    // Follow takes the Book button's place (R7-5), and the seller's badge shows.
+    expect(screen.getByTestId('service-follow')).toBeTruthy();
+    expect(screen.queryByTestId('service-view-order')).toBeNull();
+    expect(screen.getByTestId('service-view-student')).toHaveTextContent(/UI student/);
   });
 
   it('services on: Book, with tips for meeting safely', async () => {

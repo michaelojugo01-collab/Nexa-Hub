@@ -84,6 +84,8 @@ tags:
     description: R5. Cart (one seller), addresses, delivery quotes, physical orders from acceptance to delivery, returns and WhatsApp order updates; all proposed, behind `physicalOrders` (courier parts behind `courierDelivery`, WhatsApp messages behind `whatsappOrderMessages`).
   - name: Services
     description: R9. Service listings with packages and requirements, service orders held in escrow (pay, brief, deliver, approve or revise, 72-hour auto-release); all proposed, behind `services` (retainers behind `retainers`).
+  - name: Campus
+    description: R7. Campuses, pickup points, the campus I browse, student verification (school email or student ID) and the Student Marketplace; all proposed, behind `studentMarketplace`. Campus services are listed now and ordered through R9 once `services` is on.
   - name: Webhooks
     description: Backend only. The app never calls these.
 
@@ -1629,6 +1631,12 @@ paths:
         - {}
         - bearerAuth: []
       parameters:
+        - name: group
+          in: query
+          required: false
+          description: R7 (proposed). Only the sub-categories of this group (e.g. campus-services). Without it, top-level categories only.
+          schema:
+            type: string
         - name: cursor
           in: query
           required: false
@@ -1811,6 +1819,32 @@ paths:
           description: R4. An area slug from GET /v1/delivery-areas; physical products that deliver there or offer pickup there.
           schema:
             type: string
+        - name: campus
+          in: query
+          required: false
+          description: R7 (proposed, `studentMarketplace`). A campus id; with `campusScope` it limits or orders results by campus.
+          schema:
+            type: string
+          example: cmp_unilag
+        - name: campusScope
+          in: query
+          required: false
+          description: R7. campus (this campus only), nearby (same city, not this campus) or everywhere (campus-first ranking - same campus, then same city, then everyone - decided by the server). Default everywhere when `campus` is set.
+          schema:
+            $ref: '#/components/schemas/CampusScope'
+        - name: verifiedStudents
+          in: query
+          required: false
+          description: R7. true = only listings from verified student sellers.
+          schema:
+            type: boolean
+        - name: campusDelivery
+          in: query
+          required: false
+          description: R7. Physical listings that offer campus pickup points or hostel delivery.
+          schema:
+            type: string
+            enum: [campus_pickup, hostel_delivery]
         - name: minRating
           in: query
           required: false
@@ -2569,7 +2603,10 @@ paths:
         declaration is recorded. A listing whose category is on the prohibited list now is
         refused (409 PROHIBITED_CATEGORY), even if the draft was saved before. A screening
         keyword in the title or description sends it to pending_review (the moderation queue,
-        F12) instead of live.
+        F12) instead of live. R7 (proposed): a verified student seller must have accepted the
+        original-work rule (409 ORIGINAL_WORK_REQUIRED); a blocking campus keyword
+        (ghostwriting, leaked exams) refuses it (409 LISTING_BLOCKED_ACADEMIC, recorded in the
+        moderation queue) and a flagging one sends it to pending_review.
       requestBody:
         required: true
         content:
@@ -2606,6 +2643,15 @@ paths:
                   value:
                     code: PROHIBITED_CATEGORY
                     message: Products in “Betting tips” aren’t allowed on Nexa Hub. Choose another category.
+                originalWork:
+                  value:
+                    code: ORIGINAL_WORK_REQUIRED
+                    message: Tick the original-work box to publish.
+                academic:
+                  value:
+                    code: LISTING_BLOCKED_ACADEMIC
+                    message: We don't allow writing assignments or projects for others, or selling exam questions. Change the title and description to publish.
+                    details: { matched: [project writing] }
         '403':
           description: The seller is restricted by Nexa (F12) and can't sell for now
           content:
@@ -5593,14 +5639,20 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          description: A fresh OTP is needed
+          description: A fresh OTP is needed, or (R7, proposed) the seller is under 18 and payouts need an adult's details
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-              example:
-                code: STEP_UP_REQUIRED
-                message: Confirm it’s you with the code we send to your phone.
+              examples:
+                stepUp:
+                  value:
+                    code: STEP_UP_REQUIRED
+                    message: Confirm it’s you with the code we send to your phone.
+                adult:
+                  value:
+                    code: PAYOUT_REQUIRES_ADULT
+                    message: Because you're under 18, payouts go to a parent or guardian's account once they've added their details.
         '422':
           $ref: '#/components/responses/AccountResolveProblem'
         '423':
@@ -6631,6 +6683,14 @@ paths:
       x-status: proposed
       security:
         - adminBearer: []
+      parameters:
+        - name: list
+          in: query
+          required: false
+          description: R7. general or campus; both when absent.
+          schema:
+            type: string
+            enum: [general, campus]
       responses:
         '200':
           description: All entries, active first
@@ -7467,11 +7527,11 @@ paths:
         '409':
           $ref: '#/components/responses/AdminConflict'
 
-  /admin/v1/campuses:
+  /admin/v1/ambassador-campuses:
     get:
       tags: [Admin]
-      operationId: adminListCampuses
-      summary: Campuses for ambassadors (proposed, R8; placeholder until R7)
+      operationId: adminListAmbassadorCampuses
+      summary: Campuses for ambassadors (proposed, R8; a placeholder list; R7 manages /admin/v1/campuses)
       x-status: proposed
       responses:
         '200':
@@ -7481,7 +7541,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Campus'
+                  $ref: '#/components/schemas/AmbassadorCampus'
         '401':
           $ref: '#/components/responses/AdminUnauthenticated'
   /admin/v1/payouts:
@@ -11929,8 +11989,17 @@ paths:
       description: |
         PROPOSED (R9, `services`). Data, not code: the app shows these groups and never decides
         on its own whether a category is allowed. `group: campus` is the campus services group
-        (R7 fields: tutoring, typing and printing, CV writing, photography, tailoring, hair,
-        errands). The admin prohibited list (F12 Part B) also applies when the service is saved.
+        (R7: tutoring, typing and printing, CV writing, photography, tailoring, hair, errands),
+        for the campus service type only: `studentMarketplace` on and a verified student seller.
+        General categories need `services`. Campus services can be listed before `services` is
+        on (buyers see "Booking opens soon"). The admin prohibited list (F12 Part B) also applies when the service is saved.
+      parameters:
+        - name: typeCode
+          in: query
+          description: Only the categories this product type may use (the server decides).
+          schema:
+            type: string
+            example: E9
       security:
         - {}
         - bearerAuth: []
@@ -12451,6 +12520,547 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/ServiceOrderConflict'
+
+  # ── R7: student marketplace and campus services (all proposed, `studentMarketplace`) ──
+  /v1/campuses:
+    get:
+      tags: [Campus]
+      operationId: listCampuses
+      summary: Campuses (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). Universities, polytechnics and colleges of education. Search by name or
+        short name (`q`, any case; "unilag" and "University of Lagos" both match) or list one
+        state's campuses (`state`, for "Campuses near you": no location permission). Public:
+        guests browse a campus too. Email domains are listed with `confirmed`; an unconfirmed
+        domain still works for verification but the admin team has not checked it yet.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 60
+          example: unilag
+        - name: state
+          in: query
+          required: false
+          description: A state slug from GET /v1/delivery-areas.
+          schema:
+            type: string
+          example: lagos
+        - name: type
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CampusType'
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: One page of campuses, best match first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampusPage'
+        '404':
+          $ref: '#/components/responses/StudentMarketplaceOff'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/campuses/{campusId}:
+    parameters:
+      - name: campusId
+        in: path
+        required: true
+        schema:
+          type: string
+        example: cmp_unilag
+    get:
+      tags: [Campus]
+      operationId: getCampus
+      summary: One campus (proposed)
+      x-status: proposed
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The campus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Campus'
+        '404':
+          $ref: '#/components/responses/CampusNotFound'
+
+  /v1/campuses/{campusId}/pickup-points:
+    parameters:
+      - name: campusId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Campus]
+      operationId: listPickupPoints
+      summary: A campus's pickup points (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). Approved pickup points only: public places (gates, faculty buildings,
+        libraries, student centres). Never hostels or rooms. A bounded list (`nextCursor` null).
+        Signed in, a seller's own suggestions still waiting for approval are included too
+        (`status: suggested`); nobody else sees them.
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The campus's approved pickup points
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupPointPage'
+        '404':
+          $ref: '#/components/responses/CampusNotFound'
+
+  /v1/campuses/{campusId}/pickup-point-suggestions:
+    parameters:
+      - name: campusId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Campus]
+      operationId: suggestPickupPoint
+      summary: Suggest a pickup point (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7, decision R7-3). A seller suggests a public place on a campus. It goes to
+        the admin team and appears for buyers only once approved (`status: suggested` until
+        then; the seller may already pick it, but it is not offered at checkout before approval).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PickupPointSuggestion'
+            example: { name: 'Faculty of Arts car park', kind: faculty, note: 'By the main entrance.' }
+      responses:
+        '201':
+          description: Sent for review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickupPoint'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/CampusNotFound'
+
+  /v1/me/campus:
+    get:
+      tags: [Campus]
+      operationId: getMyCampus
+      summary: The campus I browse (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). The campus the Student Marketplace opens on, and the last few picked.
+        Anyone can browse any campus ("Not a student? You can still browse a campus"); this is
+        not verification. A verified student's campus is used when none was picked.
+      responses:
+        '200':
+          description: My campus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyCampus'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/StudentMarketplaceOff'
+    put:
+      tags: [Campus]
+      operationId: setMyCampus
+      summary: Choose the campus I browse (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MyCampusUpdate'
+            example: { campusId: cmp_unilag }
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyCampus'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/CampusNotFound'
+
+  /v1/me/student-verification:
+    get:
+      tags: [Campus]
+      operationId: getStudentVerification
+      summary: My student verification (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7, Part 9 decision #10). The server decides the status; the app only shows it.
+        The school email is used only for verification and is returned masked to its owner;
+        it never appears anywhere else. Verified status lasts 12 months (`expiresAt`, decision
+        R7-2); `renewFrom` opens the quick re-check 30 days before.
+      responses:
+        '200':
+          description: My status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentVerification'
+              examples:
+                notStarted:
+                  $ref: '#/components/examples/StudentVerificationNotStarted'
+                pending:
+                  $ref: '#/components/examples/StudentVerificationPending'
+                verified:
+                  $ref: '#/components/examples/StudentVerificationVerified'
+                rejected:
+                  $ref: '#/components/examples/StudentVerificationRejected'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/StudentMarketplaceOff'
+
+  /v1/me/student-verification/email:
+    post:
+      tags: [Campus]
+      operationId: startStudentEmailVerification
+      summary: Send a code to my school email (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). The domain picks the campus (an address on a campus's listed domain or a
+        subdomain of it). The server sends a 6-digit code to that address (valid 10 minutes;
+        resend after 60 seconds by calling this again). No real email in the mock: the code is
+        123456. `adult` is the answer to "Are you 18 or older?" (decision R7-1); no date of
+        birth is kept.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentEmailStart'
+            example: { email: 'chidi.okafor@live.unilag.edu.ng', adult: true }
+      responses:
+        '200':
+          description: Code sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentEmailChallenge'
+        '400':
+          $ref: '#/components/responses/StudentVerificationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/StudentVerificationConflict'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /v1/me/student-verification/email/verify:
+    post:
+      tags: [Campus]
+      operationId: verifyStudentEmail
+      summary: Check the school email code (proposed)
+      x-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentEmailVerify'
+            example: { code: '123456' }
+      responses:
+        '200':
+          description: Verified
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentVerification'
+        '400':
+          $ref: '#/components/responses/StudentVerificationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/StudentVerificationConflict'
+
+  /v1/me/student-verification/uploads:
+    post:
+      tags: [Campus]
+      operationId: startStudentIdUpload
+      summary: Start a student ID upload (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). A short-lived upload slot for the front of the student ID or an
+        admission letter (JPEG, PNG or PDF, up to 10 MB). Files are private: only the admin
+        team opens them, through audited 5-minute links, and they are deleted 90 days after
+        the decision.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentIdUploadStart'
+            example: { kind: student_id_front, contentType: image/jpeg, sizeBytes: 840000 }
+      responses:
+        '201':
+          description: Upload slot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentIdUpload'
+        '400':
+          $ref: '#/components/responses/StudentVerificationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/student-verification/id:
+    post:
+      tags: [Campus]
+      operationId: submitStudentId
+      summary: Send my student ID for review (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). The fallback when the school email doesn't work. Status becomes
+        `pending` with `expectedBy` (2 working days by default); the admin team compares the
+        name on the ID with the profile and approves or rejects with a reason the student sees.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentIdSubmit'
+            example: { campusId: cmp_unilag, frontUploadId: sup_1, admissionLetterUploadId: null, adult: true }
+      responses:
+        '200':
+          description: Pending review
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentVerification'
+        '400':
+          $ref: '#/components/responses/StudentVerificationProblem'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/CampusNotFound'
+        '409':
+          $ref: '#/components/responses/StudentVerificationConflict'
+
+  /v1/student-marketplace:
+    get:
+      tags: [Campus]
+      operationId: getStudentMarketplace
+      summary: The Student Marketplace for one campus (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). Server-driven sections for one campus (default: my campus): From your
+        campus, Nearby campuses (same city), Campus services, Books & gadgets, Notes & guides,
+        Thrift. Each section's items are in the server's order and each has a `browse` query
+        for "See all" (sent to GET /v1/search). Clients skip section types they don't know.
+        Only public, live listings.
+      security:
+        - {}
+        - bearerAuth: []
+      parameters:
+        - name: campusId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The sections
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentMarketplace'
+        '404':
+          $ref: '#/components/responses/CampusNotFound'
+
+  /admin/v1/student-verifications:
+    get:
+      tags: [Admin]
+      operationId: adminListStudentVerifications
+      summary: Student verification queue (proposed)
+      x-status: proposed
+      description: PROPOSED (R7). Permission `students.review` (support and super-admin). ID uploads waiting for a decision first, oldest first.
+      security:
+        - adminBearer: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/StudentVerificationStatus'
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStudentVerificationPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/student-verifications/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetStudentVerification
+      summary: One student verification (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: The case
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStudentVerification'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/student-verifications/{id}/documents/{documentId}/url:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [Admin]
+      operationId: adminStudentDocumentLink
+      summary: Open a student ID image (proposed)
+      x-status: proposed
+      description: PROPOSED (R7). A 5-minute signed link; the reason is audited. Never cached or stored by the panel.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminReasonOnly'
+      responses:
+        '200':
+          description: The link
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KycDocumentLink'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/student-verifications/{id}/approve:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminApproveStudent
+      summary: Approve a student ID (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminActionRequest'
+      responses:
+        '200':
+          description: Verified (12 months)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStudentVerification'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/student-verifications/{id}/reject:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminRejectStudent
+      summary: Reject a student ID (proposed)
+      x-status: proposed
+      description: PROPOSED (R7). `studentMessage` is what the student sees; `reason` stays in the audit log.
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminStudentRejectRequest'
+      responses:
+        '200':
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStudentVerification'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
 
   # ── R11: reviews and badges (all proposed; `reviews` and `sellerBadges` flags) ──────────
 
@@ -13012,6 +13622,119 @@ paths:
           $ref: '#/components/responses/AdminForbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /admin/v1/campuses:
+    get:
+      tags: [Admin]
+      operationId: adminListCampuses
+      summary: Campuses (proposed)
+      x-status: proposed
+      description: PROPOSED (R7). Permission `campuses.view`; changes need `campuses.manage` (super-admin).
+      security:
+        - adminBearer: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCampusPage'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+    post:
+      tags: [Admin]
+      operationId: adminCreateCampus
+      summary: Add a campus (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCampusCreate'
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCampus'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
+  /admin/v1/campuses/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetCampus
+      summary: One campus with its domains and pickup points (proposed)
+      x-status: proposed
+      security:
+        - adminBearer: []
+      responses:
+        '200':
+          description: The campus
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCampus'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateCampus
+      summary: Edit a campus, its email domains or its pickup points (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R7). Send only what changed. `domains` replaces the list (each with
+        `confirmed`); `pickupPoints` adds, edits, approves or rejects points (seller
+        suggestions arrive as `suggested`).
+      security:
+        - adminBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCampusUpdate'
+      responses:
+        '200':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCampus'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
+        '401':
+          $ref: '#/components/responses/AdminUnauthenticated'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
   /v1/orders/{id}/review-eligibility:
     parameters:
       - $ref: '#/components/parameters/OrderId'
@@ -16487,7 +17210,7 @@ components:
         DOWNLOAD_LIMITED: files (PDF first) with a download limit. LINK: an external link
         revealed only after purchase. PHYSICAL (R4, proposed): a physical item the seller
         delivers; nothing to open in the Library. SERVICE (R9, proposed): work the seller
-        does to the buyer's brief (an order with escrow, not a Library file).
+        does to the buyer's brief (an order with escrow, not a Library file). R7's campus services are these too.
 
     ProductState:
       type: string
@@ -16741,6 +17464,13 @@ components:
           review,
         ]
       properties:
+        campusId:
+          type: [string, 'null']
+          readOnly: true
+          description: R7. Set by the server from the seller's student verification.
+        originalWork:
+          description: R7. Present for verified student sellers.
+          $ref: '#/components/schemas/OriginalWork'
         kind:
           description: R4 (proposed). Absent means digital.
           $ref: '#/components/schemas/ProductKind'
@@ -16923,6 +17653,9 @@ components:
           description: true records the declaration time on the server.
         visibility:
           $ref: '#/components/schemas/ProductVisibility'
+        originalWorkAccepted:
+          type: boolean
+          description: R7. Student sellers tick the original-work rule; true records the time on the server.
 
     PublishRequest:
       type: object
@@ -17029,6 +17762,11 @@ components:
         followerCount:
           type: integer
           minimum: 0
+        studentBadge:
+          description: R7 (proposed, `studentMarketplace`). Only while the owner is a verified student; null or absent otherwise.
+          oneOf:
+            - $ref: '#/components/schemas/StudentBadge'
+            - type: 'null'
         rating:
           description: R11 (proposed, `reviews`). The store's cached aggregate; absent while the flag is off.
           $ref: '#/components/schemas/RatingCompact'
@@ -17323,6 +18061,19 @@ components:
               $ref: '#/components/schemas/Slug'
             name:
               type: string
+            studentBadge:
+              description: R7. The seller's student badge, only while verified.
+              oneOf:
+                - $ref: '#/components/schemas/StudentBadge'
+                - type: 'null'
+        campus:
+          description: R7 (proposed). The campus of a student seller's listing (set by the server from verification).
+          oneOf:
+            - $ref: '#/components/schemas/CampusRef'
+            - type: 'null'
+        booking:
+          description: R7, R9. Services only (kind `service`), as in the product's `service.booking`.
+          $ref: '#/components/schemas/ServiceBooking'
         featured:
           type: boolean
         pricing:
@@ -17333,7 +18084,7 @@ components:
           $ref: '#/components/schemas/ProductKind'
         priceFrom:
           type: boolean
-          description: R4. true when variants have different prices; `price` is then the lowest and the app shows "From ₦X".
+          description: R4. true when variants (or, R7, a service's packages) have different prices; `price` is then the lowest and the app shows "From ₦X".
         availability:
           description: R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left").
           $ref: '#/components/schemas/Availability'
@@ -17486,6 +18237,7 @@ components:
         - $ref: '#/components/schemas/HomeStoreSection'
         - $ref: '#/components/schemas/HomeCategorySection'
         - $ref: '#/components/schemas/HomePostSection'
+        - $ref: '#/components/schemas/HomeStudentSection'
         - $ref: '#/components/schemas/HomeCollectionSection'
       description: Discriminated by `type`. Clients skip types they don't know.
 
@@ -18039,6 +18791,12 @@ components:
           type: string
         name:
           type: string
+        group:
+          type: [string, 'null']
+          description: R7 (proposed). The parent group's slug (e.g. campus-services) for sub-categories.
+        description:
+          type: [string, 'null']
+          description: R7. One line for category screens.
 
     CategoryPage:
       type: object
@@ -19813,6 +20571,7 @@ components:
           frozen,
           payouts_disabled,
           account_change_hold,
+          adult_details_required,
           identity_required,
           age_required,
         ]
@@ -19920,6 +20679,11 @@ components:
         feeLabel:
           type: string
           example: 5% + ₦10
+        payoutGuard:
+          description: R7 (proposed). Set with noPayoutReason adult_details_required (under-18 sellers, decision R7-1).
+          oneOf:
+            - $ref: '#/components/schemas/PayoutGuard'
+            - type: 'null'
         onHold:
           description: F8. Held while a chargeback is open, or null when nothing is held.
           oneOf:
@@ -20259,12 +21023,15 @@ components:
         ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
         reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
         admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
-        physical_orders (orders, couriers, WhatsApp log). R9: service_orders. R11: reviews (queue, bombing alerts),
-        badges (Verified approval, criteria). R8: referrals, ambassadors. R10: discovery (collections,
-        feed weights and preview, stores kept off the discovery leaderboards).
+        physical_orders (orders, couriers, WhatsApp log). R7 (proposed): students (student
+        verification queue), campuses (campuses, email domains, pickup points). R9: service_orders. R11: reviews
+        (queue, bombing alerts), badges (Verified approval, criteria). R8: referrals, ambassadors. R10:
+        discovery (collections, feed weights and preview, stores kept off the discovery leaderboards).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, service_orders, earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, discovery]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders,
+         students, campuses, service_orders,
+         earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, discovery]
 
     AdminPermission:
       type: string
@@ -20326,6 +21093,9 @@ components:
         - imports.cancel
         - memberships.view
         - memberships.cancel
+        - students.review
+        - campuses.view
+        - campuses.manage
         - reviews.view
         - reviews.moderate
         - badges.view
@@ -20908,9 +21678,9 @@ components:
           type: string
           example: One of Nexa's top 10 referrers in November 2026.
 
-    Campus:
+    AmbassadorCampus:
       type: object
-      description: A campus (placeholder list until R7 builds campuses).
+      description: An ambassador's campus (R8; a short placeholder list, separate from R7's Campus until the owner joins them).
       required: [id, name, shortName]
       properties:
         id:
@@ -20943,7 +21713,7 @@ components:
           type: string
           example: December 2026
         campus:
-          $ref: '#/components/schemas/Campus'
+          $ref: '#/components/schemas/AmbassadorCampus'
         startsAt:
           type: string
           format: date-time
@@ -20992,7 +21762,7 @@ components:
       required: [campus, since, current, code, link, posterTitle, posterLine, tips]
       properties:
         campus:
-          $ref: '#/components/schemas/Campus'
+          $ref: '#/components/schemas/AmbassadorCampus'
         since:
           type: string
           format: date-time
@@ -21187,7 +21957,7 @@ components:
         active:
           type: boolean
         campus:
-          $ref: '#/components/schemas/Campus'
+          $ref: '#/components/schemas/AmbassadorCampus'
         since:
           type: string
           format: date-time
@@ -21561,7 +22331,7 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_service, invite]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_service, student_verify, invite]
       description: |
         `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
         proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
@@ -21569,6 +22339,7 @@ components:
         while `referrals` is on) and `first_service` (R9, proposed: done once the
         seller has a live service) are optional items the server adds only while
         their release flag is on; they never count towards progress.
+        `student_verify` (R7, proposed): for sellers who said they are students, done once verified.
 
     SellerChecklist:
       type: object
@@ -21641,7 +22412,8 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, service_escrow, service_approval, service_revisions, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, feed]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, service_escrow, service_approval, service_revisions, student_badge, original_work, campus_safety,
+         earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, feed]
       description: |
         `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
         while their release flag is on; their worked examples use the server's fee.
@@ -21650,6 +22422,8 @@ components:
         `service_escrow`, `service_approval` and `service_revisions` (R9, proposed) only while
         `services` is on; the first paragraph of `service_escrow` is the services Buyer Protection
         line, and the hours and days are the server's.
+        `student_badge`, `original_work` and `campus_safety` (R7, proposed) only while
+        `studentMarketplace` is on.
         `reviews` ("How reviews work") only while `reviews` is on and `verified_badge` ("How to
         get the Verified badge") only while `sellerBadges` is on (R11, proposed).
         `feed` (R10, proposed) "How your feed works" only while `forYouFeed` is on.
@@ -22433,10 +23207,9 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user, tip_message, import, subscription, order, earner, challenge, reward_claim, reward_stock, airdrop,
-         review, review_alert, badge, badge_criteria,
-         referral_review, ambassador, ambassador_month, collection, feed_weights,
-         leaderboard_exclusion]
+         featured_slot, admin_user, tip_message, import, subscription, order,
+         student_verification, campus,
+         earner, challenge, reward_claim, reward_stock, airdrop, review, review_alert, badge, badge_criteria, referral_review, ambassador, ambassador_month, collection, feed_weights, leaderboard_exclusion]
 
     AuditEntry:
       type: object
@@ -23257,8 +24030,10 @@ components:
       type: string
       description: |
         keyword = a screening keyword matched at publish; report = a report was sent here;
-        category_change = its category was added to the prohibited list.
-      enum: [keyword, report, category_change]
+        category_change = its category was added to the prohibited list. R7 (proposed):
+        academic_flag = a flagging campus keyword held it for review; academic_block = a
+        blocking campus keyword refused it at publish (kept as a draft; approving publishes it).
+      enum: [keyword, report, category_change, academic_flag, academic_block]
 
     ModerationItem:
       type: object
@@ -23621,6 +24396,14 @@ components:
         term:
           type: string
           description: Whole word or phrase, matched case-insensitively.
+        list:
+          type: string
+          enum: [general, campus]
+          description: R7 (proposed). Absent = general. Campus keywords cover ghostwriting and leaked exams.
+        action:
+          type: string
+          enum: [flag, block]
+          description: R7. flag = hold for review (the only action before R7); block = refuse at publish.
         status:
           $ref: '#/components/schemas/ListEntryStatus'
         needsOwnerApproval:
@@ -23655,6 +24438,12 @@ components:
         reason:
           type: string
           maxLength: 500
+        list:
+          type: string
+          enum: [general, campus]
+        action:
+          type: string
+          enum: [flag, block]
 
     ReservedName:
       type: object
@@ -26696,7 +27485,8 @@ components:
 
     DeliveryOptionKind:
       type: string
-      enum: [pickup, local_delivery, nationwide]
+      enum: [pickup, local_delivery, nationwide, campus_pickup, hostel_delivery]
+      description: R7 (proposed) campus_pickup (approved pickup points on the seller's campus) and hostel_delivery (the seller's own delivery to listed hostels) are for verified student sellers only (NOT_A_STUDENT otherwise).
 
     DeliveryOption:
       type: object
@@ -26730,6 +27520,15 @@ components:
           type: [string, 'null']
           maxLength: 140
           example: Pickup at Yaba market, weekdays after 4pm.
+        pickupPointIds:
+          type: array
+          description: R7. campus_pickup only. Pickup points from GET /v1/campuses/{id}/pickup-points (approved or the seller's own suggestions; buyers see approved ones only).
+          maxItems: 6
+          items:
+            type: string
+        hostels:
+          description: R7. hostel_delivery only. The fee is `fee`.
+          $ref: '#/components/schemas/CampusDeliveryHostels'
         label:
           type: string
           readOnly: true
@@ -27457,6 +28256,32 @@ components:
                   type: string
                   example: Weekdays after 4pm, Saturdays 10am–2pm
             - type: 'null'
+        campus:
+          description: |
+            R7. Campus options only. campus_pickup quotes are method `pickup` (one quote per
+            approved point, with a pickup code like any pickup); hostel_delivery quotes are
+            method `seller_delivery` and need `hostelDelivery` at checkout instead of an address.
+          oneOf:
+            - type: object
+              required: [kind, pickupPoint, hostels, safetyTips]
+              properties:
+                kind:
+                  type: string
+                  enum: [campus_pickup, hostel_delivery]
+                pickupPoint:
+                  oneOf:
+                    - $ref: '#/components/schemas/PickupPoint'
+                    - type: 'null'
+                hostels:
+                  type: array
+                  items:
+                    type: string
+                safetyTips:
+                  type: array
+                  maxItems: 4
+                  items:
+                    type: string
+            - type: 'null'
         expiresAt:
           type: [string, 'null']
           format: date-time
@@ -27498,6 +28323,9 @@ components:
           description: Required unless the option is pickup.
         quoteId:
           type: string
+        hostelDelivery:
+          description: R7. Required for a hostel_delivery quote (HOSTEL_REQUIRED otherwise); the hostel must be one the seller lists.
+          $ref: '#/components/schemas/HostelDeliveryDetails'
         whatsappUpdates:
           $ref: '#/components/schemas/OrderUpdatesSetting'
         attribution:
@@ -27629,6 +28457,31 @@ components:
                   type: string
                 hours:
                   type: string
+            - type: 'null'
+        campus:
+          description: |
+            R7. Campus orders only. `hostelDelivery` is sent only to the buyer and, once they accept
+            (like an address, R5-10), that order's seller; null for the seller otherwise. Masked
+            for admins, never in notifications or public pages.
+          oneOf:
+            - type: object
+              required: [kind, pickupPoint, hostelDelivery, safetyTips]
+              properties:
+                kind:
+                  type: string
+                  enum: [campus_pickup, hostel_delivery]
+                pickupPoint:
+                  oneOf:
+                    - $ref: '#/components/schemas/PickupPoint'
+                    - type: 'null'
+                hostelDelivery:
+                  oneOf:
+                    - $ref: '#/components/schemas/HostelDeliveryDetails'
+                    - type: 'null'
+                safetyTips:
+                  type: array
+                  items:
+                    type: string
             - type: 'null'
         proofPhotoUrl:
           type: [string, 'null']
@@ -28353,735 +29206,21 @@ components:
         nextCursor:
           type: [string, 'null']
 
-    # ── Services and escrow (R9, proposed) ──────────────────────────────────
-    ServiceFormat:
+    # ── R7: student marketplace and campus services (all proposed, `studentMarketplace`) ──
+    CampusType:
       type: string
-      enum: [files, live_online, in_person, ongoing]
-      description: |
-        R9 (proposed). How the work is delivered: files (done-for-you work delivered as files and
-        links), live_online (a session; the meeting link goes in a timeline note or the delivery),
-        in_person (on campus or in town; the app shows safety tips) or ongoing (a monthly
-        retainer, behind `retainers`). No calendars: timing is agreed in the timeline or on WhatsApp.
+      enum: [university, polytechnic, college_of_education]
 
-    ServiceCategory:
+    CampusEmailDomain:
       type: object
-      required: [slug, name, description, group]
+      required: [domain, confirmed]
       properties:
-        slug:
+        domain:
           type: string
-        name:
-          type: string
-          example: CV writing
-        description:
-          type: string
-        group:
-          type: string
-          enum: [general, campus]
-
-    ServiceCategoryPage:
-      type: object
-      required: [data, nextCursor]
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/ServiceCategory'
-        nextCursor:
-          type: [string, 'null']
-
-    ServicePackage:
-      type: object
-      description: R9 (proposed). One package as the server stored it. 1–3 per service.
-      required: [id, name, price, deliveryDays, deliveryLabel, revisions, revisionsLabel, includes, retainer, youReceive]
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-          minLength: 1
-          maxLength: 30
-          example: Standard
-        price:
-          $ref: '#/components/schemas/Money'
-        deliveryDays:
-          type: integer
-          minimum: 1
-          maximum: 30
-        deliveryLabel:
-          type: string
-          description: The server's words, e.g. "3-day delivery" or "Monthly".
-        revisions:
-          type: integer
-          minimum: 0
-          maximum: 5
-          description: R9-D6. 0–5, never unlimited.
-        revisionsLabel:
-          type: string
-          example: 2 revisions
-        includes:
-          type: array
-          maxItems: 8
-          items:
-            type: string
-            maxLength: 80
-        retainer:
+          example: live.unilag.edu.ng
+        confirmed:
           type: boolean
-          description: A monthly retainer package (R9-D12, `retainers`; joined through R3).
-        youReceive:
-          description: Owner only. The server's fee preview at this price (null in public responses).
-          oneOf:
-            - $ref: '#/components/schemas/Money'
-            - type: 'null'
-
-    ServicePackageInput:
-      type: object
-      required: [name, price, deliveryDays, revisions, includes]
-      properties:
-        id:
-          type: string
-          description: Leave out for a new package.
-        name:
-          type: string
-          minLength: 1
-          maxLength: 30
-        price:
-          $ref: '#/components/schemas/Money'
-        deliveryDays:
-          type: integer
-          minimum: 1
-          maximum: 30
-        revisions:
-          type: integer
-          minimum: 0
-          maximum: 5
-        includes:
-          type: array
-          maxItems: 8
-          items:
-            type: string
-            minLength: 1
-            maxLength: 80
-        retainer:
-          type: boolean
-
-    RequirementKind:
-      type: string
-      enum: [short_text, long_text, choice, file]
-
-    RequirementQuestion:
-      type: object
-      required: [id, kind, prompt, required, options, multiple]
-      properties:
-        id:
-          type: string
-        kind:
-          $ref: '#/components/schemas/RequirementKind'
-        prompt:
-          type: string
-          minLength: 3
-          maxLength: 200
-          example: What's your brand name?
-        required:
-          type: boolean
-        options:
-          type: array
-          description: choice only (2–6); empty otherwise.
-          maxItems: 6
-          items:
-            type: string
-            maxLength: 60
-        multiple:
-          type: boolean
-          description: choice only. The buyer may pick more than one.
-
-    RequirementQuestionInput:
-      type: object
-      required: [kind, prompt, required]
-      properties:
-        id:
-          type: string
-        kind:
-          $ref: '#/components/schemas/RequirementKind'
-        prompt:
-          type: string
-          minLength: 3
-          maxLength: 200
-        required:
-          type: boolean
-        options:
-          type: array
-          maxItems: 6
-          items:
-            type: string
-            minLength: 1
-            maxLength: 60
-        multiple:
-          type: boolean
-
-    ServiceDetails:
-      type: object
-      description: |
-        R9 (proposed). The service part of a product (`kind: service`, contentMode SERVICE). The
-        product's `price` is the lowest package price with `priceFrom` (the server's choice).
-      required:
-        [format, formatLabel, packages, requirements, meetingNote, area, campus, booking, safetyTips]
-      properties:
-        format:
-          $ref: '#/components/schemas/ServiceFormat'
-        formatLabel:
-          type: string
-          example: Files delivered
-        packages:
-          type: array
-          maxItems: 3
-          items:
-            $ref: '#/components/schemas/ServicePackage'
-        requirements:
-          type: array
-          maxItems: 10
-          items:
-            $ref: '#/components/schemas/RequirementQuestion'
-        meetingNote:
-          type: [string, 'null']
-          maxLength: 200
-          description: live_online. How the session happens (e.g. "Google Meet link in the timeline").
-        area:
-          type: [string, 'null']
-          maxLength: 80
-          description: in_person. Where the seller works (e.g. "UNILAG, Akoka").
-        campus:
-          type: boolean
-          description: The category is in the campus group (the server's).
-        booking:
-          type: object
-          description: |
-            Whether it can be ordered now. A campus service can be seen (`studentMarketplace`)
-            before services open (`services`): then `open` is false and `message` says so.
-          required: [open, message]
-          properties:
-            open:
-              type: boolean
-            message:
-              type: [string, 'null']
-        safetyTips:
-          type: array
-          description: Tips for meeting safely (in_person only; empty otherwise). The server's words.
-          items:
-            type: string
-        gallery:
-          type: array
-          maxItems: 5
-          description: Owner only. The gallery in order (the first is the cover); buyers see `images`.
-          items:
-            type: object
-            required: [assetId, url]
-            properties:
-              assetId: { type: string }
-              url: { type: [string, 'null'], format: uri }
-
-    ServiceUpdate:
-      type: object
-      description: R9 (proposed). Send the whole service part; drafts may be incomplete (publish checks the rest).
-      properties:
-        format:
-          $ref: '#/components/schemas/ServiceFormat'
-        packages:
-          type: array
-          maxItems: 3
-          items:
-            $ref: '#/components/schemas/ServicePackageInput'
-        requirements:
-          type: array
-          maxItems: 10
-          items:
-            $ref: '#/components/schemas/RequirementQuestionInput'
-        meetingNote:
-          type: [string, 'null']
-          maxLength: 200
-        area:
-          type: [string, 'null']
-          maxLength: 80
-        galleryAssetIds:
-          type: array
-          maxItems: 5
-          description: |
-            The gallery: ready uploads of kind `cover` (POST /v1/products/{id}/uploads), in order.
-            The first becomes the cover. Leave one out to remove it.
-          items:
-            type: string
-
-    ServiceCheckoutRequest:
-      type: object
-      required: [productId, packageId, expectedPrice]
-      properties:
-        productId:
-          type: string
-        packageId:
-          type: string
-        expectedPrice:
-          $ref: '#/components/schemas/Money'
-
-    ServiceStage:
-      type: string
-      enum: [awaiting_payment, payment_closed, needs_requirements, in_progress, revision, delivered, completed, disputed, refunded]
-      description: |
-        R9 (proposed). The step inside the Part 5 status: awaiting_payment/payment_closed
-        (pending_payment), needs_requirements, in_progress and revision (paid_in_escrow),
-        delivered, completed (confirmed/released), disputed, refunded.
-
-    ServiceFile:
-      type: object
-      required: [id, fileName, contentType, sizeBytes]
-      properties:
-        id:
-          type: string
-        fileName:
-          type: string
-        contentType:
-          type: string
-        sizeBytes:
-          type: integer
-          minimum: 0
-
-    ServiceLink:
-      type: object
-      required: [url, label]
-      properties:
-        url:
-          type: string
-          format: uri
-        label:
-          type: [string, 'null']
-          maxLength: 60
-
-    ServiceAnswer:
-      type: object
-      required: [questionId]
-      properties:
-        questionId:
-          type: string
-        text:
-          type: string
-          maxLength: 2000
-        choices:
-          type: array
-          items:
-            type: string
-        fileIds:
-          type: array
-          maxItems: 5
-          items:
-            type: string
-        files:
-          description: In responses, the uploaded files.
-          type: array
-          items:
-            $ref: '#/components/schemas/ServiceFile'
-
-    ServiceRequirements:
-      type: object
-      required: [questions, answers, submittedAt, savedAt, note]
-      properties:
-        questions:
-          type: array
-          items:
-            $ref: '#/components/schemas/RequirementQuestion'
-        answers:
-          type: array
-          items:
-            $ref: '#/components/schemas/ServiceAnswer'
-        submittedAt:
-          type: [string, 'null']
-          format: date-time
-        savedAt:
-          type: [string, 'null']
-          format: date-time
-          description: When a draft was last saved ("finish later").
-        note:
-          type: string
-          description: The server's line, e.g. "The seller starts when you submit this."
-
-    ServiceRequirementsInput:
-      type: object
-      required: [answers, submit]
-      properties:
-        answers:
-          type: array
-          maxItems: 10
-          items:
-            $ref: '#/components/schemas/ServiceAnswer'
-        submit:
-          type: boolean
-
-    ServiceDelivery:
-      type: object
-      required: [id, number, at, message, files, links]
-      properties:
-        id:
-          type: string
-        number:
-          type: integer
-          minimum: 1
-          description: 1 for the first delivery, 2 after the first revision, …
-        at:
-          type: string
-          format: date-time
-        message:
-          type: string
-          maxLength: 2000
-        files:
-          type: array
-          maxItems: 10
-          items:
-            $ref: '#/components/schemas/ServiceFile'
-        links:
-          type: array
-          maxItems: 5
-          items:
-            $ref: '#/components/schemas/ServiceLink'
-
-    ServiceTimelineEvent:
-      type: object
-      description: |
-        R9 (proposed). One line of the order timeline: notes, the brief, deliveries, revision
-        requests and every state change. Not a chat (Part 9 #8).
-      required: [id, at, actor, type, title, text, deliveryId]
-      properties:
-        id:
-          type: string
-        at:
-          type: string
-          format: date-time
-        actor:
-          type: string
-          enum: [buyer, seller, nexa, system]
-        type:
-          type: string
-          enum:
-            [
-              ordered,
-              paid,
-              requirements_submitted,
-              note,
-              delivered,
-              revision_requested,
-              approved,
-              auto_approved,
-              released,
-              late,
-              declined,
-              cancelled_late,
-              cancelled_no_brief,
-              disputed,
-              dispute_closed,
-              refunded,
-              payment_failed,
-            ]
-        title:
-          type: string
-          description: The server's short heading, e.g. "Chidi asked for changes".
-        text:
-          type: [string, 'null']
-          description: The note, the revision request or the delivery message.
-        deliveryId:
-          type: [string, 'null']
-
-    ServiceMoney:
-      type: object
-      description: Where the money is, in the server's words for this viewer (buyer sees the price, seller the net).
-      required: [amount, state, label, releasesAt]
-      properties:
-        amount:
-          $ref: '#/components/schemas/Money'
-        state:
-          type: string
-          enum: [not_paid, in_escrow, released, refunded]
-        label:
-          type: string
-          example: ₦23,740 in escrow. Releases when Chidi approves, or automatically on Fri 26 Dec.
-        releasesAt:
-          type: [string, 'null']
-          format: date-time
-          description: When it releases by itself (delivered only; the 72-hour timer).
-
-    ServiceCan:
-      type: object
-      description: What this viewer may do now (the server decides; the app only shows buttons).
-      required: [pay, submitRequirements, addNote, approve, requestRevision, reportProblem, cancelLate, deliver, decline, cancelNoBrief]
-      properties:
-        pay:
-          type: boolean
-        submitRequirements:
-          type: boolean
-        addNote:
-          type: boolean
-        approve:
-          type: boolean
-        requestRevision:
-          type: boolean
-        reportProblem:
-          type: boolean
-          description: F8 dispute, inside the 72 hours after delivery (Part B).
-        cancelLate:
-          type: boolean
-        deliver:
-          type: boolean
-        decline:
-          type: boolean
-        cancelNoBrief:
-          type: boolean
-
-    ServiceOrderInfo:
-      type: object
-      description: |
-        R9 (proposed). The service part of an order. Every amount, date, countdown target and
-        label comes from the server; the app only shows them.
-      required:
-        [productId, productSlug, title, coverUrl, package, format, formatLabel, stage, statusLine, requirements, dueAt, dueLabel, late, cancelableAt, declineClosesAt, autoReleaseAt, disputeClosesAt, revisions, deliveries, timeline, money, buyerProtection, buyer, seller, whatsappUrl, retainer, disputeId, can]
-      properties:
-        disputeId:
-          type: [string, 'null']
-          description: The latest problem reported on this order (F8, GET /v1/disputes/{id}), or null.
-        productId:
-          type: string
-        productSlug:
-          type: string
-        title:
-          type: string
-        coverUrl:
-          type: [string, 'null']
-          format: uri
-        package:
-          description: The package as it was bought (a snapshot).
-          $ref: '#/components/schemas/ServicePackage'
-        format:
-          $ref: '#/components/schemas/ServiceFormat'
-        formatLabel:
-          type: string
-        stage:
-          $ref: '#/components/schemas/ServiceStage'
-        statusLine:
-          type: string
-          example: Adaeze Prints is working on your order.
-        requirements:
-          $ref: '#/components/schemas/ServiceRequirements'
-        dueAt:
-          type: [string, 'null']
-          format: date-time
-          description: Set when the brief is in (or at payment if there are no questions).
-        dueLabel:
-          type: [string, 'null']
-          example: Due Mon 29 Dec
-        late:
-          type: boolean
-          description: Past the due date and not delivered (the server's).
-        cancelableAt:
-          type: [string, 'null']
-          format: date-time
-          description: When the buyer may cancel a late order for a refund (R9-D4).
-        declineClosesAt:
-          type: [string, 'null']
-          format: date-time
-          description: Until when the seller may decline (R9-D5).
-        autoReleaseAt:
-          type: [string, 'null']
-          format: date-time
-          description: Delivered only. The 72-hour timer's end; the countdown target.
-        disputeClosesAt:
-          type: [string, 'null']
-          format: date-time
-        revisions:
-          type: object
-          required: [allowed, used, left, label]
-          properties:
-            allowed:
-              type: integer
-            used:
-              type: integer
-            left:
-              type: integer
-            label:
-              type: string
-              example: 1 of 2 revisions left
-        deliveries:
-          type: array
-          description: Newest last.
-          items:
-            $ref: '#/components/schemas/ServiceDelivery'
-        timeline:
-          type: array
-          description: Oldest first.
-          items:
-            $ref: '#/components/schemas/ServiceTimelineEvent'
-        money:
-          $ref: '#/components/schemas/ServiceMoney'
-        buyerProtection:
-          type: string
-          example: Your money is held until you approve the work.
-        buyer:
-          type: object
-          required: [firstName]
-          properties:
-            firstName:
-              type: string
-        seller:
-          type: object
-          required: [storeSlug, storeName, avatarUrl]
-          properties:
-            storeSlug:
-              type: string
-            storeName:
-              type: string
-            avatarUrl:
-              type: [string, 'null']
-        whatsappUrl:
-          type: [string, 'null']
-          format: uri
-          description: |
-            The server's wa.me link (the other party's verified WhatsApp number, R5, with the order
-            reference pre-filled), or null when there's no verified number.
-        retainer:
-          description: Retainer cycles only (Part B).
-          oneOf:
-            - type: object
-              required: [subscriptionId, cycle, periodLabel]
-              properties:
-                subscriptionId:
-                  type: string
-                cycle:
-                  type: integer
-                  minimum: 1
-                periodLabel:
-                  type: string
-                  example: 22 Dec to 22 Jan
-            - type: 'null'
-        can:
-          $ref: '#/components/schemas/ServiceCan'
-
-    ServiceSalesTab:
-      type: string
-      enum: [needs_requirements, in_progress, delivered, revisions, completed, disputed]
-
-    SellerServiceOrder:
-      type: object
-      required: [id, status, createdAt, paidAt, nextAction, service]
-      properties:
-        id:
-          type: string
-          description: The order id.
-        status:
-          $ref: '#/components/schemas/OrderStatus'
-        createdAt:
-          type: string
-          format: date-time
-        paidAt:
-          type: [string, 'null']
-          format: date-time
-        nextAction:
-          type: string
-          description: The server's line for the card, e.g. "Deliver by Mon 29 Dec".
-          example: Waiting for Chidi to send the brief
-        service:
-          $ref: '#/components/schemas/ServiceOrderInfo'
-
-    SellerServiceOrderPage:
-      type: object
-      required: [data, nextCursor, counts]
-      properties:
-        data:
-          type: array
-          items:
-            $ref: '#/components/schemas/SellerServiceOrder'
-        nextCursor:
-          type: [string, 'null']
-        counts:
-          type: object
-          description: Orders per tab (the server's counts).
-          additionalProperties:
-            type: integer
-
-    ServiceNoteRequest:
-      type: object
-      required: [text]
-      properties:
-        text:
-          type: string
-          minLength: 1
-          maxLength: 1000
-
-    ServiceRevisionRequest:
-      type: object
-      required: [note]
-      properties:
-        note:
-          type: string
-          minLength: 10
-          maxLength: 1000
-
-    ServiceDeliveryRequest:
-      type: object
-      required: [message]
-      properties:
-        message:
-          type: string
-          minLength: 1
-          maxLength: 2000
-        fileIds:
-          type: array
-          maxItems: 10
-          items:
-            type: string
-        links:
-          type: array
-          maxItems: 5
-          items:
-            $ref: '#/components/schemas/ServiceLink'
-
-    ServiceDeclineRequest:
-      type: object
-      required: [reason]
-      properties:
-        reason:
-          type: string
-          enum: [too_busy, outside_skills, unclear_brief, other]
-        note:
-          type: [string, 'null']
-          maxLength: 280
-
-    ServiceFileUploadRequest:
-      type: object
-      required: [orderId, purpose, fileName, contentType, sizeBytes]
-      properties:
-        orderId:
-          type: string
-        purpose:
-          type: string
-          enum: [requirement, delivery]
-        fileName:
-          type: string
-          maxLength: 120
-        contentType:
-          type: string
-          example: application/pdf
-        sizeBytes:
-          type: integer
-          minimum: 1
-          maximum: 52428800
-
-    ServiceFileAccess:
-      type: object
-      required: [url, expiresAt, fileName, contentType]
-      properties:
-        url:
-          type: string
-          format: uri
-        expiresAt:
-          type: string
-          format: date-time
-        fileName:
-          type: string
-        contentType:
-          type: string
+          description: false until the admin team has checked that students really get addresses on it (student and staff emails often differ).
 
     # ── R11: reviews and badges (proposed) ────────────────────────────────────
 
@@ -29758,6 +29897,1383 @@ components:
         reason:
           type: string
           maxLength: 500
+
+    Campus:
+      type: object
+      required: [id, name, shortName, city, state, stateName, type, logoUrl]
+      properties:
+        id:
+          type: string
+          example: cmp_unilag
+        name:
+          type: string
+          example: University of Lagos
+        shortName:
+          type: string
+          example: UNILAG
+        city:
+          type: string
+          example: Akoka, Lagos
+        state:
+          type: string
+          description: A state slug from GET /v1/delivery-areas.
+          example: lagos
+        stateName:
+          type: string
+          example: Lagos
+        type:
+          $ref: '#/components/schemas/CampusType'
+        logoUrl:
+          type: [string, 'null']
+          format: uri
+          description: A placeholder until each school's logo is cleared for use; the app draws the short name when null.
+        emailDomains:
+          type: array
+          description: Only on GET /v1/campuses/{id} and the verification screen.
+          items:
+            $ref: '#/components/schemas/CampusEmailDomain'
+
+    CampusPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Campus'
+        nextCursor:
+          type: [string, 'null']
+
+    CampusRef:
+      type: object
+      required: [id, shortName]
+      properties:
+        id:
+          type: string
+        shortName:
+          type: string
+          example: UNILAG
+
+    PickupPointKind:
+      type: string
+      enum: [gate, faculty, library, student_centre, other_public]
+      description: Pickup points are public places only. Never a hostel or a room.
+
+    PickupPoint:
+      type: object
+      required: [id, campusId, name, kind, hours, status]
+      properties:
+        id:
+          type: string
+          example: pp_unilag_main_gate
+        campusId:
+          type: string
+        name:
+          type: string
+          example: Main gate (by the bus stop)
+        kind:
+          $ref: '#/components/schemas/PickupPointKind'
+        hours:
+          type: [string, 'null']
+          example: Daytime, 8am–6pm
+        status:
+          type: string
+          enum: [approved, suggested, rejected]
+          description: Buyers only ever see approved points.
+
+    PickupPointPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickupPoint'
+        nextCursor:
+          type: [string, 'null']
+
+    PickupPointSuggestion:
+      type: object
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+          minLength: 3
+          maxLength: 60
+        kind:
+          $ref: '#/components/schemas/PickupPointKind'
+        note:
+          type: [string, 'null']
+          maxLength: 140
+
+    MyCampus:
+      type: object
+      required: [campus, recent, nearby]
+      properties:
+        campus:
+          description: The campus the marketplace opens on; null until one is picked (or a verified student's campus).
+          oneOf:
+            - $ref: '#/components/schemas/Campus'
+            - type: 'null'
+        recent:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/Campus'
+        nearby:
+          type: array
+          description: Campuses in the user's state (from the profile or a saved address). No location permission.
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/Campus'
+
+    MyCampusUpdate:
+      type: object
+      required: [campusId]
+      properties:
+        campusId:
+          type: string
+
+    StudentVerificationStatus:
+      type: string
+      enum: [not_started, pending, verified, rejected, expired]
+
+    StudentBadge:
+      type: object
+      description: |
+        PROPOSED (R7). Sent only while the store owner's student verification is `verified`
+        (the server removes it on rejection or expiry). The app never decides it.
+      required: [campusId, campusShortName, label]
+      properties:
+        campusId:
+          type: string
+        campusShortName:
+          type: string
+          example: UNILAG
+        label:
+          type: string
+          example: UNILAG student
+
+    StudentVerification:
+      type: object
+      required:
+        [status, method, campus, maskedEmail, submittedAt, expectedBy, verifiedAt, expiresAt, renewFrom, rejection, badge, can, privacyNote]
+      properties:
+        status:
+          $ref: '#/components/schemas/StudentVerificationStatus'
+        method:
+          type: [string, 'null']
+          enum: [email, id_upload, null]
+        campus:
+          oneOf:
+            - $ref: '#/components/schemas/Campus'
+            - type: 'null'
+        maskedEmail:
+          type: [string, 'null']
+          description: Owner only, masked (c•••@live.unilag.edu.ng). Never shown anywhere else.
+          example: c•••@live.unilag.edu.ng
+        submittedAt:
+          type: [string, 'null']
+          format: date-time
+        expectedBy:
+          type: [string, 'null']
+          format: date-time
+          description: Pending ID reviews (2 working days by default).
+        verifiedAt:
+          type: [string, 'null']
+          format: date-time
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+          description: 12 months after verification (decision R7-2).
+        renewFrom:
+          type: [string, 'null']
+          format: date-time
+          description: The re-check opens 30 days before expiry.
+        rejection:
+          oneOf:
+            - type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                  example: The name on the ID doesn't match your profile. Upload an ID with your name, or update your name first.
+            - type: 'null'
+        badge:
+          oneOf:
+            - $ref: '#/components/schemas/StudentBadge'
+            - type: 'null'
+        can:
+          type: object
+          required: [startEmail, uploadId, renew]
+          properties:
+            startEmail:
+              type: boolean
+            uploadId:
+              type: boolean
+            renew:
+              type: boolean
+        privacyNote:
+          type: string
+          example: We use your school email only to check you're a student. We never show it. ID photos are seen only by our team and deleted 90 days after the check.
+
+    StudentEmailStart:
+      type: object
+      required: [email, adult]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 120
+        adult:
+          type: boolean
+          description: '"Are you 18 or older?" (decision R7-1). No date of birth is asked or kept.'
+
+    StudentEmailChallenge:
+      type: object
+      required: [maskedEmail, campus, expiresAt, resendAt]
+      properties:
+        maskedEmail:
+          type: string
+        campus:
+          $ref: '#/components/schemas/Campus'
+        expiresAt:
+          type: string
+          format: date-time
+        resendAt:
+          type: string
+          format: date-time
+
+    StudentEmailVerify:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+
+    StudentIdUploadStart:
+      type: object
+      required: [kind, contentType, sizeBytes]
+      properties:
+        kind:
+          type: string
+          enum: [student_id_front, admission_letter]
+        contentType:
+          type: string
+          enum: [image/jpeg, image/png, application/pdf]
+        sizeBytes:
+          type: integer
+          maximum: 10485760
+
+    StudentIdUpload:
+      type: object
+      required: [id, uploadUrl, expiresAt]
+      properties:
+        id:
+          type: string
+        uploadUrl:
+          type: string
+          format: uri
+          description: PUT the file here (expires in 15 minutes). Never logged or stored by the app.
+        expiresAt:
+          type: string
+          format: date-time
+
+    StudentIdSubmit:
+      type: object
+      required: [campusId, frontUploadId, adult]
+      properties:
+        campusId:
+          type: string
+        frontUploadId:
+          type: string
+        admissionLetterUploadId:
+          type: [string, 'null']
+        adult:
+          type: boolean
+
+    StudentMarketplaceSectionType:
+      type: string
+      enum: [from_your_campus, nearby_campuses, campus_services, books_gadgets, notes_guides, thrift]
+
+    StudentMarketplaceSection:
+      type: object
+      required: [id, type, title, items, browse]
+      properties:
+        id:
+          type: string
+        type:
+          $ref: '#/components/schemas/StudentMarketplaceSectionType'
+        title:
+          type: string
+          example: From UNILAG
+        subtitle:
+          type: [string, 'null']
+          example: Akoka and Yaba
+        items:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+        browse:
+          description: The GET /v1/search filters for "See all".
+          type: object
+          properties:
+            category:
+              type: string
+            campus:
+              type: string
+            campusScope:
+              $ref: '#/components/schemas/CampusScope'
+
+    StudentMarketplace:
+      type: object
+      required: [campus, sections, safetyTips]
+      properties:
+        campus:
+          $ref: '#/components/schemas/Campus'
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentMarketplaceSection'
+        safetyTips:
+          type: array
+          description: Short meetup tips for campus pickup, from the server.
+          maxItems: 4
+          items:
+            type: string
+          example: [Meet in a busy public place in daylight., Check the item before you share your pickup code.]
+
+    CampusScope:
+      type: string
+      enum: [campus, nearby, everywhere]
+      description: campus = this campus only; nearby = campuses in the same city; everywhere = campus-first order over all listings.
+
+    HomeStudentSection:
+      type: object
+      description: |
+        PROPOSED (R7, `studentMarketplace`). Listings from the viewer's campus first (or a
+        campus-first mix when none is picked), on Home and Discover. Clients without R7 skip it.
+      required: [id, type, title, campus, items]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [student_marketplace]
+        title:
+          type: string
+          example: Student marketplace · UNILAG
+        campus:
+          oneOf:
+            - $ref: '#/components/schemas/CampusRef'
+            - type: 'null'
+        items:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ProductSummary'
+
+    # ── Services and escrow (R9, proposed) ──────────────────────────────────
+    ServiceFormat:
+      type: string
+      enum: [files, live_online, in_person, ongoing]
+      description: |
+        R9 (proposed). How the work is delivered: files (done-for-you work delivered as files and
+        links), live_online (a session; the meeting link goes in a timeline note or the delivery),
+        in_person (on campus or in town; the app shows safety tips) or ongoing (a monthly
+        retainer, behind `retainers`). No calendars: timing is agreed in the timeline or on WhatsApp.
+
+    ServiceCategory:
+      type: object
+      required: [slug, name, description, group]
+      properties:
+        slug:
+          type: string
+        name:
+          type: string
+          example: CV writing
+        description:
+          type: string
+        group:
+          type: string
+          enum: [general, campus]
+
+    ServiceCategoryPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceCategory'
+        nextCursor:
+          type: [string, 'null']
+
+    ServicePackage:
+      type: object
+      description: R9 (proposed). One package as the server stored it. 1–3 per service.
+      required: [id, name, price, deliveryDays, deliveryLabel, revisions, revisionsLabel, includes, retainer, youReceive]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: Standard
+        price:
+          $ref: '#/components/schemas/Money'
+        deliveryDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+        deliveryLabel:
+          type: string
+          description: The server's words, e.g. "3-day delivery" or "Monthly".
+        revisions:
+          type: integer
+          minimum: 0
+          maximum: 5
+          description: R9-D6. 0–5, never unlimited.
+        revisionsLabel:
+          type: string
+          example: 2 revisions
+        includes:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            maxLength: 80
+        retainer:
+          type: boolean
+          description: A monthly retainer package (R9-D12, `retainers`; joined through R3).
+        youReceive:
+          description: Owner only. The server's fee preview at this price (null in public responses).
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    ServicePackageInput:
+      type: object
+      required: [name, price, deliveryDays, revisions, includes]
+      properties:
+        id:
+          type: string
+          description: Leave out for a new package.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+        price:
+          $ref: '#/components/schemas/Money'
+        deliveryDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+        revisions:
+          type: integer
+          minimum: 0
+          maximum: 5
+        includes:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+            minLength: 1
+            maxLength: 80
+        retainer:
+          type: boolean
+
+    RequirementKind:
+      type: string
+      enum: [short_text, long_text, choice, file]
+
+    RequirementQuestion:
+      type: object
+      required: [id, kind, prompt, required, options, multiple]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/RequirementKind'
+        prompt:
+          type: string
+          minLength: 3
+          maxLength: 200
+          example: What's your brand name?
+        required:
+          type: boolean
+        options:
+          type: array
+          description: choice only (2–6); empty otherwise.
+          maxItems: 6
+          items:
+            type: string
+            maxLength: 60
+        multiple:
+          type: boolean
+          description: choice only. The buyer may pick more than one.
+
+    RequirementQuestionInput:
+      type: object
+      required: [kind, prompt, required]
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/RequirementKind'
+        prompt:
+          type: string
+          minLength: 3
+          maxLength: 200
+        required:
+          type: boolean
+        options:
+          type: array
+          maxItems: 6
+          items:
+            type: string
+            minLength: 1
+            maxLength: 60
+        multiple:
+          type: boolean
+
+    ServiceDetails:
+      type: object
+      description: |
+        R9 (proposed). The service part of a product (`kind: service`, contentMode SERVICE). The
+        product's `price` is the lowest package price with `priceFrom` (the server's choice).
+      required:
+        [format, formatLabel, packages, requirements, meetingNote, area, campus, booking, safetyTips]
+      properties:
+        format:
+          $ref: '#/components/schemas/ServiceFormat'
+        formatLabel:
+          type: string
+          example: Files delivered
+        packages:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/ServicePackage'
+        requirements:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/RequirementQuestion'
+        meetingNote:
+          type: [string, 'null']
+          maxLength: 200
+          description: live_online. How the session happens (e.g. "Google Meet link in the timeline").
+        area:
+          type: [string, 'null']
+          maxLength: 80
+          description: in_person. Where the seller works (e.g. "UNILAG, Akoka").
+        campus:
+          type: boolean
+          description: The category is in the campus group (the server's).
+        booking:
+          $ref: '#/components/schemas/ServiceBooking'
+        safetyTips:
+          type: array
+          description: Tips for meeting safely (in_person only; empty otherwise). The server's words.
+          items:
+            type: string
+        gallery:
+          type: array
+          maxItems: 5
+          description: Owner only. The gallery in order (the first is the cover); buyers see `images`.
+          items:
+            type: object
+            required: [assetId, url]
+            properties:
+              assetId: { type: string }
+              url: { type: [string, 'null'], format: uri }
+
+    ServiceBooking:
+      type: object
+      description: |
+        Whether a service can be ordered now (the server decides). A campus service (R7) shows
+        while `studentMarketplace` is on, before `services` opens: then `open` is false and
+        `message` says "Booking opens soon"; the app offers Follow and never a way to pay outside
+        Nexa. Also closed while a campus seller's student check has lapsed.
+      required: [open, message]
+      properties:
+        open:
+          type: boolean
+        message:
+          type: [string, 'null']
+          example: Booking opens soon. Follow the seller to hear when it does.
+
+    ServiceUpdate:
+      type: object
+      description: R9 (proposed). Send the whole service part; drafts may be incomplete (publish checks the rest).
+      properties:
+        format:
+          $ref: '#/components/schemas/ServiceFormat'
+        packages:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/ServicePackageInput'
+        requirements:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/RequirementQuestionInput'
+        meetingNote:
+          type: [string, 'null']
+          maxLength: 200
+        area:
+          type: [string, 'null']
+          maxLength: 80
+        galleryAssetIds:
+          type: array
+          maxItems: 5
+          description: |
+            The gallery: ready uploads of kind `cover` (POST /v1/products/{id}/uploads), in order.
+            The first becomes the cover. Leave one out to remove it.
+          items:
+            type: string
+
+    ServiceCheckoutRequest:
+      type: object
+      required: [productId, packageId, expectedPrice]
+      properties:
+        productId:
+          type: string
+        packageId:
+          type: string
+        expectedPrice:
+          $ref: '#/components/schemas/Money'
+
+    ServiceStage:
+      type: string
+      enum: [awaiting_payment, payment_closed, needs_requirements, in_progress, revision, delivered, completed, disputed, refunded]
+      description: |
+        R9 (proposed). The step inside the Part 5 status: awaiting_payment/payment_closed
+        (pending_payment), needs_requirements, in_progress and revision (paid_in_escrow),
+        delivered, completed (confirmed/released), disputed, refunded.
+
+    ServiceFile:
+      type: object
+      required: [id, fileName, contentType, sizeBytes]
+      properties:
+        id:
+          type: string
+        fileName:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 0
+
+    ServiceLink:
+      type: object
+      required: [url, label]
+      properties:
+        url:
+          type: string
+          format: uri
+        label:
+          type: [string, 'null']
+          maxLength: 60
+
+    ServiceAnswer:
+      type: object
+      required: [questionId]
+      properties:
+        questionId:
+          type: string
+        text:
+          type: string
+          maxLength: 2000
+        choices:
+          type: array
+          items:
+            type: string
+        fileIds:
+          type: array
+          maxItems: 5
+          items:
+            type: string
+        files:
+          description: In responses, the uploaded files.
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceFile'
+
+    ServiceRequirements:
+      type: object
+      required: [questions, answers, submittedAt, savedAt, note]
+      properties:
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequirementQuestion'
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceAnswer'
+        submittedAt:
+          type: [string, 'null']
+          format: date-time
+        savedAt:
+          type: [string, 'null']
+          format: date-time
+          description: When a draft was last saved ("finish later").
+        note:
+          type: string
+          description: The server's line, e.g. "The seller starts when you submit this."
+
+    ServiceRequirementsInput:
+      type: object
+      required: [answers, submit]
+      properties:
+        answers:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ServiceAnswer'
+        submit:
+          type: boolean
+
+    ServiceDelivery:
+      type: object
+      required: [id, number, at, message, files, links]
+      properties:
+        id:
+          type: string
+        number:
+          type: integer
+          minimum: 1
+          description: 1 for the first delivery, 2 after the first revision, …
+        at:
+          type: string
+          format: date-time
+        message:
+          type: string
+          maxLength: 2000
+        files:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ServiceFile'
+        links:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ServiceLink'
+
+    ServiceTimelineEvent:
+      type: object
+      description: |
+        R9 (proposed). One line of the order timeline: notes, the brief, deliveries, revision
+        requests and every state change. Not a chat (Part 9 #8).
+      required: [id, at, actor, type, title, text, deliveryId]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: string
+          enum: [buyer, seller, nexa, system]
+        type:
+          type: string
+          enum:
+            [
+              ordered,
+              paid,
+              requirements_submitted,
+              note,
+              delivered,
+              revision_requested,
+              approved,
+              auto_approved,
+              released,
+              late,
+              declined,
+              cancelled_late,
+              cancelled_no_brief,
+              disputed,
+              dispute_closed,
+              refunded,
+              payment_failed,
+            ]
+        title:
+          type: string
+          description: The server's short heading, e.g. "Chidi asked for changes".
+        text:
+          type: [string, 'null']
+          description: The note, the revision request or the delivery message.
+        deliveryId:
+          type: [string, 'null']
+
+    ServiceMoney:
+      type: object
+      description: Where the money is, in the server's words for this viewer (buyer sees the price, seller the net).
+      required: [amount, state, label, releasesAt]
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        state:
+          type: string
+          enum: [not_paid, in_escrow, released, refunded]
+        label:
+          type: string
+          example: ₦23,740 in escrow. Releases when Chidi approves, or automatically on Fri 26 Dec.
+        releasesAt:
+          type: [string, 'null']
+          format: date-time
+          description: When it releases by itself (delivered only; the 72-hour timer).
+
+    ServiceCan:
+      type: object
+      description: What this viewer may do now (the server decides; the app only shows buttons).
+      required: [pay, submitRequirements, addNote, approve, requestRevision, reportProblem, cancelLate, deliver, decline, cancelNoBrief]
+      properties:
+        pay:
+          type: boolean
+        submitRequirements:
+          type: boolean
+        addNote:
+          type: boolean
+        approve:
+          type: boolean
+        requestRevision:
+          type: boolean
+        reportProblem:
+          type: boolean
+          description: F8 dispute, inside the 72 hours after delivery (Part B).
+        cancelLate:
+          type: boolean
+        deliver:
+          type: boolean
+        decline:
+          type: boolean
+        cancelNoBrief:
+          type: boolean
+
+    ServiceOrderInfo:
+      type: object
+      description: |
+        R9 (proposed). The service part of an order. Every amount, date, countdown target and
+        label comes from the server; the app only shows them.
+      required:
+        [productId, productSlug, title, coverUrl, package, format, formatLabel, stage, statusLine, requirements, dueAt, dueLabel, late, cancelableAt, declineClosesAt, autoReleaseAt, disputeClosesAt, revisions, deliveries, timeline, money, buyerProtection, buyer, seller, whatsappUrl, retainer, disputeId, can]
+      properties:
+        disputeId:
+          type: [string, 'null']
+          description: The latest problem reported on this order (F8, GET /v1/disputes/{id}), or null.
+        productId:
+          type: string
+        productSlug:
+          type: string
+        title:
+          type: string
+        coverUrl:
+          type: [string, 'null']
+          format: uri
+        package:
+          description: The package as it was bought (a snapshot).
+          $ref: '#/components/schemas/ServicePackage'
+        format:
+          $ref: '#/components/schemas/ServiceFormat'
+        formatLabel:
+          type: string
+        stage:
+          $ref: '#/components/schemas/ServiceStage'
+        statusLine:
+          type: string
+          example: Adaeze Prints is working on your order.
+        requirements:
+          $ref: '#/components/schemas/ServiceRequirements'
+        dueAt:
+          type: [string, 'null']
+          format: date-time
+          description: Set when the brief is in (or at payment if there are no questions).
+        dueLabel:
+          type: [string, 'null']
+          example: Due Mon 29 Dec
+        late:
+          type: boolean
+          description: Past the due date and not delivered (the server's).
+        cancelableAt:
+          type: [string, 'null']
+          format: date-time
+          description: When the buyer may cancel a late order for a refund (R9-D4).
+        declineClosesAt:
+          type: [string, 'null']
+          format: date-time
+          description: Until when the seller may decline (R9-D5).
+        autoReleaseAt:
+          type: [string, 'null']
+          format: date-time
+          description: Delivered only. The 72-hour timer's end; the countdown target.
+        disputeClosesAt:
+          type: [string, 'null']
+          format: date-time
+        revisions:
+          type: object
+          required: [allowed, used, left, label]
+          properties:
+            allowed:
+              type: integer
+            used:
+              type: integer
+            left:
+              type: integer
+            label:
+              type: string
+              example: 1 of 2 revisions left
+        deliveries:
+          type: array
+          description: Newest last.
+          items:
+            $ref: '#/components/schemas/ServiceDelivery'
+        timeline:
+          type: array
+          description: Oldest first.
+          items:
+            $ref: '#/components/schemas/ServiceTimelineEvent'
+        money:
+          $ref: '#/components/schemas/ServiceMoney'
+        buyerProtection:
+          type: string
+          example: Your money is held until you approve the work.
+        buyer:
+          type: object
+          required: [firstName]
+          properties:
+            firstName:
+              type: string
+        seller:
+          type: object
+          required: [storeSlug, storeName, avatarUrl]
+          properties:
+            storeSlug:
+              type: string
+            storeName:
+              type: string
+            avatarUrl:
+              type: [string, 'null']
+        whatsappUrl:
+          type: [string, 'null']
+          format: uri
+          description: |
+            The server's wa.me link (the other party's verified WhatsApp number, R5, with the order
+            reference pre-filled), or null when there's no verified number.
+        retainer:
+          description: Retainer cycles only (Part B).
+          oneOf:
+            - type: object
+              required: [subscriptionId, cycle, periodLabel]
+              properties:
+                subscriptionId:
+                  type: string
+                cycle:
+                  type: integer
+                  minimum: 1
+                periodLabel:
+                  type: string
+                  example: 22 Dec to 22 Jan
+            - type: 'null'
+        can:
+          $ref: '#/components/schemas/ServiceCan'
+
+    ServiceSalesTab:
+      type: string
+      enum: [needs_requirements, in_progress, delivered, revisions, completed, disputed]
+
+    SellerServiceOrder:
+      type: object
+      required: [id, status, createdAt, paidAt, nextAction, service]
+      properties:
+        id:
+          type: string
+          description: The order id.
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        createdAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: [string, 'null']
+          format: date-time
+        nextAction:
+          type: string
+          description: The server's line for the card, e.g. "Deliver by Mon 29 Dec".
+          example: Waiting for Chidi to send the brief
+        service:
+          $ref: '#/components/schemas/ServiceOrderInfo'
+
+    SellerServiceOrderPage:
+      type: object
+      required: [data, nextCursor, counts]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SellerServiceOrder'
+        nextCursor:
+          type: [string, 'null']
+        counts:
+          type: object
+          description: Orders per tab (the server's counts).
+          additionalProperties:
+            type: integer
+
+    ServiceNoteRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+
+    ServiceRevisionRequest:
+      type: object
+      required: [note]
+      properties:
+        note:
+          type: string
+          minLength: 10
+          maxLength: 1000
+
+    ServiceDeliveryRequest:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        fileIds:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+        links:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ServiceLink'
+
+    ServiceDeclineRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [too_busy, outside_skills, unclear_brief, other]
+        note:
+          type: [string, 'null']
+          maxLength: 280
+
+    ServiceFileUploadRequest:
+      type: object
+      required: [orderId, purpose, fileName, contentType, sizeBytes]
+      properties:
+        orderId:
+          type: string
+        purpose:
+          type: string
+          enum: [requirement, delivery]
+        fileName:
+          type: string
+          maxLength: 120
+        contentType:
+          type: string
+          example: application/pdf
+        sizeBytes:
+          type: integer
+          minimum: 1
+          maximum: 52428800
+
+    ServiceFileAccess:
+      type: object
+      required: [url, expiresAt, fileName, contentType]
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+        fileName:
+          type: string
+        contentType:
+          type: string
+
+    OriginalWork:
+      type: object
+      description: R7. Student sellers accept the original-work rule before publishing.
+      required: [required, acceptedAt, rule]
+      properties:
+        required:
+          type: boolean
+        acceptedAt:
+          type: [string, 'null']
+          format: date-time
+        rule:
+          type: string
+          example: I made this myself, or I have the right to sell it. It isn't someone else's coursework or an exam paper.
+
+    CampusDeliveryHostels:
+      type: object
+      required: [campusId, hostels, fee]
+      properties:
+        campusId:
+          type: string
+        hostels:
+          type: array
+          minItems: 1
+          maxItems: 30
+          description: Hostel names the seller delivers to (on the seller's own campus). No rooms here.
+          items:
+            type: string
+            maxLength: 60
+        fee:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+
+    HostelDeliveryDetails:
+      type: object
+      description: |
+        R7. The buyer's hostel and room for one order. Only the buyer and that order's seller
+        ever see it (never public, never in notifications, masked for admins).
+      required: [hostel, room]
+      properties:
+        hostel:
+          type: string
+          maxLength: 60
+          example: Jaja Hall
+        room:
+          type: string
+          maxLength: 20
+          example: B204
+
+    PayoutGuard:
+      type: object
+      description: |
+        PROPOSED (R7, decision R7-1). Why payouts are paused for this seller and what is
+        needed. Under-18 sellers keep earning; payouts wait until a verified adult's details
+        are added (the adult-details flow waits for the lawyer's minimum-age answer, F13o).
+      required: [code, title, message, steps]
+      properties:
+        code:
+          type: string
+          enum: [PAYOUT_REQUIRES_ADULT]
+        title:
+          type: string
+          example: Payouts need an adult's details
+        message:
+          type: string
+          example: You can keep selling and your earnings are safe. Because you're under 18, we can only pay out once a parent or guardian adds their details.
+        steps:
+          type: array
+          items:
+            type: string
+          example: [A parent or guardian verifies their identity, Their bank account receives your payouts]
+
+    AdminStudentVerification:
+      type: object
+      required:
+        [id, status, method, user, campus, nameOnProfile, adult, documents, submittedAt, decidedAt, decidedBy, rejectionMessage, version, can]
+      properties:
+        id:
+          type: string
+        status:
+          $ref: '#/components/schemas/StudentVerificationStatus'
+        method:
+          type: string
+          enum: [email, id_upload]
+        user:
+          type: object
+          required: [id, name, username]
+          properties:
+            id:
+              type: string
+            name:
+              type: string
+            username:
+              type: [string, 'null']
+        campus:
+          $ref: '#/components/schemas/Campus'
+        nameOnProfile:
+          type: string
+        maskedEmail:
+          type: [string, 'null']
+        adult:
+          type: boolean
+          description: The student's answer to "Are you 18 or older?".
+        documents:
+          type: array
+          items:
+            type: object
+            required: [id, kind]
+            properties:
+              id:
+                type: string
+              kind:
+                type: string
+                enum: [student_id_front, admission_letter]
+        submittedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: [string, 'null']
+          format: date-time
+        decidedBy:
+          oneOf:
+            - $ref: '#/components/schemas/AdminActor'
+            - type: 'null'
+        rejectionMessage:
+          type: [string, 'null']
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+        version:
+          type: integer
+        can:
+          type: object
+          required: [approve, reject]
+          properties:
+            approve:
+              type: boolean
+            reject:
+              type: boolean
+
+    AdminStudentVerificationPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminStudentVerification'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminStudentRejectRequest:
+      type: object
+      required: [reason, expectedVersion, studentMessage]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+        studentMessage:
+          type: string
+          minLength: 10
+          maxLength: 300
+
+    AdminCampus:
+      allOf:
+        - $ref: '#/components/schemas/Campus'
+        - type: object
+          required: [emailDomains, pickupPoints, verifiedStudents, version, can]
+          properties:
+            pickupPoints:
+              type: array
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/PickupPoint'
+                  - type: object
+                    properties:
+                      suggestedBy:
+                        type: [string, 'null']
+                        description: The store that suggested it.
+            verifiedStudents:
+              type: integer
+            version:
+              type: integer
+            can:
+              type: object
+              required: [edit]
+              properties:
+                edit:
+                  type: boolean
+
+    AdminCampusPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCampus'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminCampusCreate:
+      type: object
+      required: [reason, name, shortName, city, state, type, emailDomains]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        name:
+          type: string
+          maxLength: 120
+        shortName:
+          type: string
+          maxLength: 16
+        city:
+          type: string
+        state:
+          type: string
+        type:
+          $ref: '#/components/schemas/CampusType'
+        emailDomains:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampusEmailDomain'
+
+    AdminCampusUpdate:
+      type: object
+      required: [reason, expectedVersion]
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+        expectedVersion:
+          type: integer
+        name:
+          type: string
+        shortName:
+          type: string
+        city:
+          type: string
+        emailDomains:
+          type: array
+          items:
+            $ref: '#/components/schemas/CampusEmailDomain'
+        pickupPoints:
+          type: array
+          description: Points to add (no id) or change (with id).
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              name:
+                type: string
+              kind:
+                $ref: '#/components/schemas/PickupPointKind'
+              hours:
+                type: [string, 'null']
+              status:
+                type: string
+                enum: [approved, rejected]
     RatingCompact:
       type: object
       description: |
@@ -31946,6 +33462,11 @@ components:
               value:
                 code: BUNDLE_CANNOT_CONTAIN_BUNDLE
                 message: A bundle can’t contain another bundle.
+            notDigital:
+              value:
+                code: BUNDLE_ITEM_NOT_DIGITAL
+                message: Only digital products can go in a bundle.
+                details: { productIds: [prd_c03] }
             pwyw:
               value:
                 code: BUNDLE_ITEM_PAY_WHAT_YOU_WANT
@@ -32167,6 +33688,11 @@ components:
                 details: { entitlementId: ent_c01 }
             ownProduct:
               value: { code: OWN_PRODUCT, message: This is your own product. }
+            serviceBooking:
+              description: R7 (proposed). Campus services can't be bought until R9.
+              value:
+                code: SERVICE_BOOKING_UNAVAILABLE
+                message: You can’t book services in the app yet. Follow the seller to hear when you can.
             priceChanged:
               value:
                 code: PRICE_CHANGED
@@ -32774,6 +34300,58 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
           example: { code: SERVICES_DISABLED, message: Services aren’t available yet. }
+
+    StudentMarketplaceOff:
+      description: The student marketplace is not switched on (R7, proposed, `studentMarketplace` off)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: STUDENT_MARKETPLACE_UNAVAILABLE, message: The student marketplace isn’t available yet. }
+    CampusNotFound:
+      description: No such campus (R7, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example: { code: CAMPUS_NOT_FOUND, message: We couldn’t find that campus. Search again. }
+    StudentVerificationProblem:
+      description: The verification step was refused (R7, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            domain:
+              value:
+                code: EMAIL_DOMAIN_NOT_RECOGNISED
+                message: We don’t recognise that school email yet. Try your student email, or upload your student ID instead.
+                details: { domain: gmail.com }
+            codeInvalid:
+              value: { code: CODE_INVALID, message: That code isn’t right. Check the email and try again. }
+            codeExpired:
+              value: { code: CODE_EXPIRED, message: That code has expired. Send a new one. }
+            validation:
+              value: { code: VALIDATION_ERROR, message: Add a photo of the front of your student ID. }
+    StudentVerificationConflict:
+      description: The verification can't change from its current status (R7, proposed)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          examples:
+            pending:
+              value:
+                code: VERIFICATION_PENDING
+                message: We’re still checking your student ID. You’ll hear from us by Thursday.
+            rejected:
+              value:
+                code: VERIFICATION_REJECTED
+                message: Your last check wasn’t approved. Read why, then try again.
+            notStudent:
+              value:
+                code: NOT_A_STUDENT
+                message: Verify your student status first to offer campus pickup or hostel delivery.
 
   examples:
     FeedPersonalised:
@@ -33579,3 +35157,63 @@ components:
           whatsappUrl: null
           retainer: null
           can: { pay: false, submitRequirements: false, addNote: true, approve: false, requestRevision: false, reportProblem: false, cancelLate: false, deliver: false, decline: false, cancelNoBrief: false }
+    StudentVerificationNotStarted:
+      value:
+        status: not_started
+        method: null
+        campus: null
+        maskedEmail: null
+        submittedAt: null
+        expectedBy: null
+        verifiedAt: null
+        expiresAt: null
+        renewFrom: null
+        rejection: null
+        badge: null
+        can: { startEmail: true, uploadId: true, renew: false }
+        privacyNote: We use your school email only to check you’re a student. We never show it. ID photos are seen only by our team and deleted 90 days after the check.
+    StudentVerificationPending:
+      value:
+        status: pending
+        method: id_upload
+        campus: { id: cmp_unilag, name: University of Lagos, shortName: UNILAG, city: Akoka, Lagos, state: lagos, stateName: Lagos, type: university, logoUrl: null }
+        maskedEmail: null
+        submittedAt: '2026-12-21T10:00:00Z'
+        expectedBy: '2026-12-23T18:00:00Z'
+        verifiedAt: null
+        expiresAt: null
+        renewFrom: null
+        rejection: null
+        badge: null
+        can: { startEmail: false, uploadId: false, renew: false }
+        privacyNote: We use your school email only to check you’re a student. We never show it. ID photos are seen only by our team and deleted 90 days after the check.
+    StudentVerificationVerified:
+      value:
+        status: verified
+        method: email
+        campus: { id: cmp_unilag, name: University of Lagos, shortName: UNILAG, city: Akoka, Lagos, state: lagos, stateName: Lagos, type: university, logoUrl: null }
+        maskedEmail: c•••@live.unilag.edu.ng
+        submittedAt: '2026-12-21T10:00:00Z'
+        expectedBy: null
+        verifiedAt: '2026-12-21T10:02:00Z'
+        expiresAt: '2027-12-21T10:02:00Z'
+        renewFrom: '2027-11-21T10:02:00Z'
+        rejection: null
+        badge: { campusId: cmp_unilag, campusShortName: UNILAG, label: UNILAG student }
+        can: { startEmail: false, uploadId: false, renew: false }
+        privacyNote: We use your school email only to check you’re a student. We never show it. ID photos are seen only by our team and deleted 90 days after the check.
+    StudentVerificationRejected:
+      value:
+        status: rejected
+        method: id_upload
+        campus: { id: cmp_oau, name: Obafemi Awolowo University, shortName: OAU, city: Ile-Ife, Osun, state: osun, stateName: Osun, type: university, logoUrl: null }
+        maskedEmail: null
+        submittedAt: '2026-12-19T10:00:00Z'
+        expectedBy: null
+        verifiedAt: null
+        expiresAt: null
+        renewFrom: null
+        rejection: { message: The photo is too blurry to read. Upload a clearer photo of the front of your ID. }
+        badge: null
+        can: { startEmail: true, uploadId: true, renew: false }
+        privacyNote: We use your school email only to check you’re a student. We never show it. ID photos are seen only by our team and deleted 90 days after the check.

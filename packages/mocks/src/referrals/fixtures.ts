@@ -1,4 +1,4 @@
-import type { AdminActor, Campus, Me } from '@nexa/api-contract';
+import type { AdminActor, AmbassadorCampus, Me } from '@nexa/api-contract';
 
 import type { MockReferralServer, MockReferralServerOptions, ReferralRecord } from './server';
 import { monthKey, monthStart, shiftMonth } from './rules';
@@ -9,7 +9,7 @@ import { monthKey, monthStart, shiftMonth } from './rules';
  */
 
 /** Decision 17: a placeholder campus list until R7 builds campuses. */
-export const CAMPUSES: Campus[] = [
+export const CAMPUSES: AmbassadorCampus[] = [
   { id: 'cmp_unilag', name: 'University of Lagos', shortName: 'UNILAG' },
   { id: 'cmp_ui', name: 'University of Ibadan', shortName: 'UI' },
   { id: 'cmp_oau', name: 'Obafemi Awolowo University', shortName: 'OAU' },

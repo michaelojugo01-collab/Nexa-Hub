@@ -1,6 +1,6 @@
 import { createApiClient, isApiError, type ProductSummary } from '@nexa/api-contract';
 
-import { createMockFetch, products, stores } from '@nexa/mocks';
+import { CAMPUS_FIXTURE_STORES, createMockFetch, products, stores } from '@nexa/mocks';
 
 const api = createApiClient({ baseUrl: 'https://test.nexahub.ng', fetch: createMockFetch() });
 
@@ -14,7 +14,9 @@ describe('mock API through the typed client', () => {
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
 
-    expect(seen.map((p) => p.id)).toEqual(products.map((p) => p.id));
+    // R7: student fixture stores only list while `studentMarketplace` is on (off here).
+    const visible = products.filter((p) => !(p.store.slug in CAMPUS_FIXTURE_STORES));
+    expect(seen.map((p) => p.id)).toEqual(visible.map((p) => p.id));
   });
 
   it('keeps every price an integer number of kobo in NGN', () => {

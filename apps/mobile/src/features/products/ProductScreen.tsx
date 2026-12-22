@@ -224,7 +224,7 @@ export function ProductScreen() {
       testID="product-screen"
       right={query.data?.kind === 'physical' ? <CartButton testID="product-cart" /> : undefined}>
       {body}
-      {query.data && signedIn ? (
+      {query.data && signedIn && query.data.kind !== 'service' ? (
         <TrustSheet
           visible={trusting || (autoBuy && trust.needed)}
           onContinue={continueToBuy}
@@ -236,7 +236,7 @@ export function ProductScreen() {
           }}
         />
       ) : null}
-      {query.data && signedIn ? (
+      {query.data && signedIn && query.data.kind !== 'service' ? (
         <BuySheet
           visible={(buying || autoBuy) && !trusting && !(autoBuy && trust.needed)}
           onClose={() => {

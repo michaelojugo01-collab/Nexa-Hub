@@ -60,4 +60,14 @@ describe('service draft (R9)', () => {
       T,
     );
   });
+
+  it('an unpublished service is edited here and republished from its menu', async () => {
+    useFlagOverrides.getState().setOverride('services', true);
+    await signInAs(ADAEZE);
+    await api.unpublishProduct('prd_s01');
+    await openApp('/seller/products/prd_s01?step=publish');
+    expect(await screen.findByTestId('service-done', {}, T)).toBeTruthy();
+    expect(screen.queryByTestId('service-publish')).toBeNull();
+    expect((await api.republishProduct('prd_s01')).state).toBe('live');
+  });
 });

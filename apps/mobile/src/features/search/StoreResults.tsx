@@ -51,6 +51,12 @@ export function StoreResults({ filters, onChange, onOpened, testID }: Props) {
       type: null,
       minKobo: null,
       maxKobo: null,
+      productKind: null,
+      inStock: false,
+      deliveryArea: null,
+      campus: null,
+      verifiedStudents: false,
+      campusDelivery: null,
       sort: filters.sort === 'newest' ? 'newest' : 'relevance',
     }),
     [filters],
@@ -68,7 +74,7 @@ export function StoreResults({ filters, onChange, onOpened, testID }: Props) {
     follow.mutate({ storeId: store.id, slug: store.slug, follow: !store.isFollowing });
   };
 
-  if (!canSearch(filters)) {
+  if (!canSearch(filters, 'stores')) {
     return (
       <EmptyState
         icon="text-outline"

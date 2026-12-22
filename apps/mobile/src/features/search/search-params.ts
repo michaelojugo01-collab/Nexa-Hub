@@ -1,4 +1,5 @@
 import type {
+  CampusScope,
   ProductKind,
   SearchKind,
   SearchPriceRange,
@@ -24,11 +25,18 @@ export type SearchFilters = {
   productKind?: ProductKind | null;
   inStock?: boolean;
   deliveryArea?: string | null;
+  /** R7 (studentMarketplace): a campus and how strictly it applies; the server filters and ranks. */
+  campus?: string | null;
+  campusScope?: CampusScope;
+  verifiedStudents?: boolean;
+  campusDelivery?: CampusDeliveryKind | null;
   /** R11 (reviews): the server's cached rating at least this ("4★ & up" sends 4). */
   minRating?: number | null;
   /** "Search instead for …": the server must not correct the query. */
   exact?: boolean;
 };
+
+export type CampusDeliveryKind = 'campus_pickup' | 'hostel_delivery';
 
 export type SearchRouteParams = Partial<
   Record<
@@ -43,6 +51,10 @@ export type SearchRouteParams = Partial<
     | 'pkind'
     | 'instock'
     | 'area'
+    | 'campus'
+    | 'scope'
+    | 'students'
+    | 'cdelivery'
     | 'rating',
     string | string[]
   >
@@ -73,6 +85,27 @@ export const emptyFilters: SearchFilters = {
   sort: 'relevance',
 };
 
+/** Every search key set to "not set": spread before `toRouteParams` so removed filters clear. */
+export const clearedParams = {
+  q: '',
+  kind: '',
+  type: '',
+  category: '',
+  min: '',
+  max: '',
+  sort: '',
+  exact: '',
+  pkind: '',
+  instock: '',
+  area: '',
+  campus: '',
+  scope: '',
+  students: '',
+  cdelivery: '',
+};
+
+const SCOPES: readonly string[] = ['campus', 'nearby', 'everywhere'] satisfies CampusScope[];
+
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const kobo = (v: string | undefined) => (v && /^\d{1,12}$/.test(v) ? Number(v) : null);
 
@@ -96,6 +129,18 @@ export function parseSearchParams(params: SearchRouteParams): {
         : {}),
       ...(one(params.instock) === '1' ? { inStock: true } : {}),
       ...(one(params.area) ? { deliveryArea: one(params.area)!.slice(0, 40) } : {}),
+      ...(one(params.campus)
+        ? {
+            campus: one(params.campus)!.slice(0, 60),
+            campusScope: (SCOPES.includes(one(params.scope) ?? '')
+              ? one(params.scope)
+              : 'everywhere') as CampusScope,
+          }
+        : {}),
+      ...(one(params.students) === '1' ? { verifiedStudents: true } : {}),
+      ...(one(params.cdelivery) === 'campus_pickup' || one(params.cdelivery) === 'hostel_delivery'
+        ? { campusDelivery: one(params.cdelivery) as CampusDeliveryKind }
+        : {}),
       ...(/^[1-5]$/.test(one(params.rating) ?? '')
         ? { minRating: Number(one(params.rating)) }
         : {}),
@@ -117,6 +162,13 @@ export function toRouteParams(filters: SearchFilters, kind: SearchKind = 'produc
   if (filters.productKind) params.pkind = filters.productKind;
   if (filters.inStock) params.instock = '1';
   if (filters.deliveryArea) params.area = filters.deliveryArea;
+  if (filters.campus) {
+    params.campus = filters.campus;
+    if (filters.campusScope && filters.campusScope !== 'everywhere')
+      params.scope = filters.campusScope;
+  }
+  if (filters.verifiedStudents) params.students = '1';
+  if (filters.campusDelivery) params.cdelivery = filters.campusDelivery;
   if (filters.minRating) params.rating = String(filters.minRating);
   return params;
 }
@@ -147,6 +199,10 @@ export function toApiQuery(
     productKind: filters.productKind ?? undefined,
     inStock: filters.inStock ? true : undefined,
     deliveryArea: filters.deliveryArea ?? undefined,
+    campus: filters.campus ?? undefined,
+    campusScope: filters.campus ? (filters.campusScope ?? 'everywhere') : undefined,
+    verifiedStudents: filters.verifiedStudents ? true : undefined,
+    campusDelivery: filters.campusDelivery ?? undefined,
     minRating: filters.minRating ?? undefined,
   };
 }
@@ -165,6 +221,9 @@ export function activeFilterCount(f: SearchFilters) {
     Number(!!f.productKind) +
     Number(!!f.inStock) +
     Number(!!f.deliveryArea) +
+    Number(!!f.campus) +
+    Number(!!f.verifiedStudents) +
+    Number(!!f.campusDelivery) +
     Number(!!f.minRating)
   );
 }
@@ -192,8 +251,20 @@ export function priceLabel(
   return '';
 }
 
+export const CAMPUS_DELIVERY_LABELS: Record<CampusDeliveryKind, string> = {
+  campus_pickup: 'Campus pickup',
+  hostel_delivery: 'Hostel delivery',
+};
+
+/** How a campus choice reads ("UNILAG only"). */
+export function campusScopeLabel(scope: CampusScope, name: string) {
+  if (scope === 'campus') return `${name} only`;
+  if (scope === 'nearby') return `Near ${name}`;
+  return `${name} first`;
+}
+
 export type FilterChip = {
-  key: 'type' | 'category' | 'price' | 'rating' | 'sort';
+  key: 'type' | 'category' | 'price' | 'rating' | 'sort' | 'campus' | 'students' | 'campusDelivery';
   label: string;
 };
 
@@ -204,6 +275,8 @@ export function filterChips(
     type?: (code: string) => string | undefined;
     category?: (slug: string) => string | undefined;
     priceRanges?: readonly SearchPriceRange[];
+    /** The campus's short name, once the server gave it. */
+    campus?: string;
   } = {},
 ): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -213,6 +286,16 @@ export function filterChips(
   }
   if (f.minKobo !== null || f.maxKobo !== null) {
     chips.push({ key: 'price', label: priceLabel(f.minKobo, f.maxKobo, names.priceRanges) });
+  }
+  if (f.campus) {
+    chips.push({
+      key: 'campus',
+      label: campusScopeLabel(f.campusScope ?? 'everywhere', names.campus ?? 'This campus'),
+    });
+  }
+  if (f.verifiedStudents) chips.push({ key: 'students', label: 'Verified students' });
+  if (f.campusDelivery) {
+    chips.push({ key: 'campusDelivery', label: CAMPUS_DELIVERY_LABELS[f.campusDelivery] });
   }
   if (f.minRating) chips.push({ key: 'rating', label: MIN_RATING_LABEL });
   if (f.sort !== 'relevance') {
@@ -229,6 +312,12 @@ export function removeChip(f: SearchFilters, key: FilterChip['key']): SearchFilt
       return { ...f, category: null };
     case 'price':
       return { ...f, minKobo: null, maxKobo: null };
+    case 'campus':
+      return { ...f, campus: null, campusScope: undefined };
+    case 'students':
+      return { ...f, verifiedStudents: false };
+    case 'campusDelivery':
+      return { ...f, campusDelivery: null };
     case 'rating':
       return { ...f, minRating: null };
     case 'sort':

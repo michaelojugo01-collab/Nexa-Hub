@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { View } from 'react-native';
 
 import { PriceText, Text } from '@/components';
+import { campusCopy } from '@/features/campus/copy';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { checkoutCopy as words } from './copy';
@@ -85,6 +86,19 @@ export function PhysicalSummary({
           </Text>
           <Text className="text-body text-text">{info.address.name}</Text>
           <Text className="text-body-sm text-text-muted">{info.address.summary}</Text>
+        </View>
+      ) : info.fulfilment.campus?.hostelDelivery ? (
+        <View className="gap-1" testID={`${testID}-hostel`}>
+          <Text className="font-display text-label uppercase text-text-muted">
+            {words.deliverTo}
+          </Text>
+          <Text className="text-body text-text">
+            {campusCopy.checkout.deliverTo(
+              info.fulfilment.campus.hostelDelivery.hostel,
+              info.fulfilment.campus.hostelDelivery.room,
+            )}
+          </Text>
+          <Text className="text-body-sm text-text-muted">{campusCopy.checkout.privacy}</Text>
         </View>
       ) : info.fulfilment.pickup ? (
         <View className="gap-1" testID={`${testID}-pickup`}>

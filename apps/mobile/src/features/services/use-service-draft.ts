@@ -64,6 +64,8 @@ export type ServiceDraftValues = {
   area: string;
   packages: PackageForm[];
   questions: QuestionForm[];
+  /** R7: the original-work tick (student sellers). */
+  originalWork: boolean;
 };
 
 let seq = 0;
@@ -188,6 +190,7 @@ export function valuesFromService(product: OwnProduct): ServiceDraftValues {
       options: q.options,
       multiple: q.multiple,
     })),
+    originalWork: !!product.originalWork?.acceptedAt,
   };
 }
 
@@ -241,6 +244,9 @@ export function toServicePatch(
     service.requirements = values.questions.map(questionBody);
   }
   if (Object.keys(service).length > 0) patch.service = service;
+  if (product.originalWork && values.originalWork !== saved.originalWork) {
+    patch.originalWorkAccepted = values.originalWork;
+  }
   return patch;
 }
 

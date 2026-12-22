@@ -4,7 +4,8 @@ import type { ServicePackageRecord, ServiceRecord } from '../services/listing';
 import type { AssetRecord, ProductRecord } from './products';
 
 /**
- * R9 (proposed, `services`): Adaeze Prints offers a few services, one per format. Hidden from
+ * R9 (proposed, `services`): Adaeze Prints offers a few services, in general categories (campus services are the
+ * student stores' own, `campus.ts`). Hidden from
  * buyers (and the seller's own lists) unless the flag is on. Orders are made by
  * `seedServiceOrders` through the real flow.
  */
@@ -168,50 +169,6 @@ const seeds: Seed[] = [
     images: 1,
     age: 12,
     sales: 1,
-  },
-  {
-    n: '04',
-    type: 'S1',
-    title: 'Braids on campus',
-    description: 'Knotless braids, cornrows and twists. I come to your hostel or you come to mine.',
-    category: 'campus-beauty',
-    format: 'in_person',
-    area: 'UNILAG, Akoka',
-    packages: [
-      {
-        name: 'Cornrows',
-        priceKobo: 700_000,
-        deliveryDays: 2,
-        revisions: 0,
-        includes: ['Hair not included', 'About 2 hours'],
-      },
-      {
-        name: 'Knotless braids',
-        priceKobo: 1_800_000,
-        deliveryDays: 3,
-        revisions: 0,
-        includes: ['Hair not included', 'About 5 hours'],
-      },
-    ],
-    requirements: [
-      {
-        kind: 'choice',
-        prompt: 'Length',
-        required: true,
-        options: ['Shoulder', 'Mid-back', 'Waist'],
-        multiple: false,
-      },
-      {
-        kind: 'short_text',
-        prompt: 'Your hostel and a good time',
-        required: true,
-        options: [],
-        multiple: false,
-      },
-    ],
-    images: 2,
-    age: 6,
-    sales: 0,
   },
 ];
 

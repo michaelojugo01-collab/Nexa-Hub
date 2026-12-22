@@ -58,6 +58,7 @@ describe('product types come from data', () => {
         'H1',
         'S1',
         'S2',
+        'E9',
       ].sort(),
     );
   });

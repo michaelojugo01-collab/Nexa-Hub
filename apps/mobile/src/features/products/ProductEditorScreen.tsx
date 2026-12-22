@@ -39,6 +39,8 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import { OriginalWorkTick } from '@/features/campus/OriginalWorkTick';
+import { CAMPUS_SERVICES_GROUP } from '@/features/campus/use-campus';
 import {
   PHYSICAL_STEPS,
   PhysicalEditor,
@@ -56,12 +58,12 @@ import {
   useProductDraft,
   type DraftValues,
 } from './use-product-draft';
-import { useFeePreview } from './use-fee-preview';
 import {
   SERVICE_STEPS,
   ServiceEditor,
   type ServiceStep,
 } from '@/features/services/ServiceEditorScreen';
+import { FeeLine } from './FeeLine';
 import { useOwnProduct } from './use-own-product';
 import { typeOf, useProductPricing, useProductTypes } from './use-product-types';
 import { useTagSuggestions } from './use-tags';
@@ -85,6 +87,8 @@ const STEP_FOR_ERROR: Record<string, Step> = {
   LINK_INVALID: 'content',
   COVER_REQUIRED: 'cover',
   RIGHTS_DECLARATION_REQUIRED: 'publish',
+  ORIGINAL_WORK_REQUIRED: 'publish',
+  LISTING_BLOCKED_ACADEMIC: 'details',
 };
 
 /** Create (steps 2–5) and edit, for every product type. */
@@ -182,11 +186,17 @@ function Editor({
   const index = STEPS.indexOf(step);
   const isDraft = product.state === 'draft';
   const review = reviewText(product);
+  const { refetch } = useOwnProduct(product.id);
 
   async function leave() {
     await draft.flush();
     if (router.canGoBack()) router.back();
     else router.replace('/store');
+  }
+
+  function onNext() {
+    setNotice(null);
+    setStep(STEPS[index + 1]!);
   }
 
   async function onPublish() {
@@ -210,6 +220,13 @@ function Editor({
         onError: (error) => {
           const target = STEP_FOR_ERROR[errorCode(error) ?? ''];
           if (target) setStep(target);
+          if (errorCode(error) === 'LISTING_BLOCKED_ACADEMIC') {
+            // The server marked it not approved: that note is the explanation.
+            void refetch().then((r) => {
+              if (!r.data?.review) setNotice(errorMessage(error));
+            });
+            return;
+          }
           setNotice(
             isOfflineError(error)
               ? 'You’re offline. Publish again when you’re connected.'
@@ -227,12 +244,7 @@ function Editor({
       footer={
         <View className="gap-2">
           {step !== 'publish' ? (
-            <Button
-              label="Next"
-              onPress={() => setStep(STEPS[index + 1]!)}
-              fullWidth
-              testID="editor-next"
-            />
+            <Button label="Next" onPress={onNext} fullWidth testID="editor-next" />
           ) : isDraft ? (
             <Button
               label={values.visibility === 'draft' ? 'Save draft' : 'Publish'}
@@ -406,6 +418,7 @@ function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvaila
       <CategoryPicker
         value={values.categorySlug}
         onChange={(categorySlug) => update({ categorySlug })}
+        exclude={CAMPUS_SERVICES_GROUP}
         testID="product-category"
       />
       <TagsField tags={values.tags} onChange={(tags) => update({ tags })} />
@@ -524,31 +537,6 @@ function PwywFields({ values, update }: StepProps) {
         testID="product-pwyw-explainer"
       />
     </View>
-  );
-}
-
-/** "You'll receive about ₦X per sale": the server's number, never computed here. */
-function FeeLine({
-  priceKobo,
-  suffix = 'per sale',
-}: {
-  priceKobo: number | null;
-  suffix?: string;
-}) {
-  const online = useOnline();
-  const fee = useFeePreview(priceKobo);
-  if (priceKobo === null || priceKobo <= 0) return null;
-  let text: string;
-  if (!online) text = 'We’ll show what you receive when you’re online.';
-  else if (fee.isError) text = 'Couldn’t work out what you receive. Try again in a moment.';
-  else if (!fee.data || fee.data.price.amountKobo !== priceKobo)
-    text = 'Working out what you receive…';
-  else
-    text = `You’ll receive about ${formatKobo(fee.data.youReceive.amountKobo)} ${suffix} (fee: ${fee.data.label}).`;
-  return (
-    <Text className="text-sm text-text-muted" accessibilityLiveRegion="polite" testID="product-fee">
-      {text}
-    </Text>
   );
 }
 
@@ -783,6 +771,13 @@ function PublishStep({
           </Pressable>
         ))}
       </View>
+      {product.originalWork?.required ? (
+        <OriginalWorkTick
+          rule={product.originalWork.rule}
+          checked={values.originalWork}
+          onChange={(originalWork) => update({ originalWork })}
+        />
+      ) : null}
       {type.rightsRequired ? (
         <Pressable
           onPress={() => update({ rightsDeclared: !values.rightsDeclared })}

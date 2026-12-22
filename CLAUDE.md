@@ -90,9 +90,11 @@ buyer tracker, seller inbox and Deliver, "In escrow" in Earnings): money path ap
 (2026-12-22). Part B (F8 disputes, late cancel, decline, no-brief cancel, retainers with a monthly
 order each, campus Book and safety tips, Library Services tab, F11 Services section, admin service
 orders with force release and refund): approved by the owner (2026-12-22), 7 days to escalate a
-declined problem (F8's rule). **The owner asked for the merge to the default branch
-(2026-12-22); not merged yet**: R7 landed with its own service listings and the two need joining
-first. Owed: a check on a real phone. App code in `features/services`, mock in
+declined problem (F8's rule). **Joined with R7 and merged to the default branch on the
+owner's word (2026-12-22)**, still dark behind its flags: one service listing and editor (R9's) for
+every service; campus services (type `E9`, campus categories, behind `studentMarketplace`) only for
+verified students, everything else open to all sellers behind `services`. Open: referral commission
+on services, reviews of service orders. Owed: a check on a real phone. App code in `features/services`, mock in
 `packages/mocks/src/services/`, `docs/decisions.md` 2026-12-21 and 2026-12-22, screenshots
 `docs/screenshots/r9/`. Service money sits in the
 ledger's `escrow_hold` and moves to the seller only on approval, the 72-hour timer, a decided problem
@@ -124,6 +126,14 @@ challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLea
 a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
 **Merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flags; the
 money review stands. Needs a new development build (expo-media-library). Owed: the app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
+**R7 (student marketplace: campuses, student verification by school email or ID, badge, campus
+services, campus pickup and hostel delivery, under-18 payout block, admin student checks,
+campuses and campus words) built dark** behind `studentMarketplace` (`docs/decisions.md`
+2026-12-22, screenshots `docs/screenshots/r7/`); campus services are listed in
+R9's editor (verified students only) and booked once `services` is on. **Merged to the default branch on the owner's word (2026-12-22)**, still dark;
+**the money review stands** (payout block, campus delivery, order and bundle refusals); owed: confirmed
+school email domains, the campus word list, the
+adult-details flow (lawyer, F13o). Hostel and room go only to that order's seller, after accepting.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

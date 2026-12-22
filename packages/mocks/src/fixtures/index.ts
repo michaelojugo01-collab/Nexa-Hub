@@ -40,6 +40,15 @@ export {
   type StoreRecord,
 } from './stores';
 export { categories } from './categories';
+export {
+  CAMPUS_FIXTURE_STORES,
+  CAMPUS_MODERATION_FIXTURES,
+  STUDENT_FIXTURES,
+  UNILAG_HOSTELS,
+  meDayo,
+  meTemi,
+  type StudentFixture,
+} from './campus';
 export { fixtureUsers, MOCK_OTP_CODE, reservedUsernames, takenUsernames } from './users';
 export { coverVariants } from './image-variants';
 export {

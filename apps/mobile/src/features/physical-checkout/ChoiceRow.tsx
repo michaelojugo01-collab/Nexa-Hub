@@ -5,7 +5,7 @@ import { SelectionMark, Text } from '@/components';
 import { cn } from '@/lib/cn';
 
 /**
- * One radio row (an address or a delivery option). A disabled row still shows its words and
+ * One radio row (an address or a delivery option), or a checkbox in a pick-several list. A disabled row still shows its words and
  * the server's reason, so the buyer knows why it can't be picked.
  */
 export function ChoiceRow({
@@ -16,6 +16,7 @@ export function ChoiceRow({
   selected,
   disabled = false,
   onPress,
+  kind = 'radio',
   testID,
 }: {
   title: string;
@@ -26,14 +27,17 @@ export function ChoiceRow({
   selected: boolean;
   disabled?: boolean;
   onPress: () => void;
+  kind?: 'radio' | 'checkbox';
   testID: string;
 }) {
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="radio"
-      accessibilityState={{ selected, disabled }}
+      accessibilityRole={kind}
+      accessibilityState={
+        kind === 'radio' ? { selected, disabled } : { checked: selected, disabled }
+      }
       accessibilityLabel={[title, detail, note].filter(Boolean).join(', ')}
       testID={testID}
       className={cn(
@@ -41,7 +45,7 @@ export function ChoiceRow({
         selected ? 'border-text' : 'border-border',
         disabled && 'opacity-60',
       )}>
-      <SelectionMark kind="radio" selected={selected} disabled={disabled} />
+      <SelectionMark kind={kind} selected={selected} disabled={disabled} />
       <View className="flex-1 gap-0.5">
         <Text className="text-body text-text">{title}</Text>
         {detail ? <Text className="text-body-sm text-text-muted">{detail}</Text> : null}

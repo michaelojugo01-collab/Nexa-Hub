@@ -11,6 +11,7 @@ import { Image } from 'expo-image';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar, Badge, BottomBar, Button, PriceText, Text } from '@/components';
+import { StudentBadge } from '@/features/campus/StudentBadge';
 
 import { formatBytes, formatDuration, modeWords } from './product-ui';
 import { PreviewAudio, PreviewPages, PreviewVideo } from './PreviewPlayers';
@@ -34,7 +35,10 @@ export type BuyerViewProduct = {
     fileSizeBytes: number | null;
     fileLabel: string | null;
   };
-  store: Pick<StoreSummary, 'slug' | 'name' | 'avatarUrl' | 'verified' | 'location'> & {
+  store: Pick<
+    StoreSummary,
+    'slug' | 'name' | 'avatarUrl' | 'verified' | 'location' | 'studentBadge'
+  > & {
     followerCount?: number;
   };
 };
@@ -127,7 +131,7 @@ export function ProductBuyerView({
               router.push({ pathname: '/store/[slug]', params: { slug: product.store.slug } })
             }
             accessibilityRole="button"
-            accessibilityLabel={`Sold by ${product.store.name}. Visit store`}
+            accessibilityLabel={`Sold by ${product.store.name}${product.store.studentBadge ? `, verified ${product.store.studentBadge.label}` : ''}. Visit store`}
             className="flex-row items-center gap-3 rounded-lg bg-surface p-4 active:bg-surface-muted"
             testID={`${testID}-store`}>
             <Avatar
@@ -147,6 +151,9 @@ export function ProductBuyerView({
                   .filter(Boolean)
                   .join(' · ') || 'Visit store'}
               </Text>
+              {product.store.studentBadge ? (
+                <StudentBadge badge={product.store.studentBadge} testID={`${testID}-student`} />
+              ) : null}
             </View>
           </Pressable>
 
@@ -171,11 +178,13 @@ export function ProductBuyerView({
             {product.priceLabel}
           </Text>
         ) : product.price ? (
-          <PriceText
-            amountKobo={product.price.amountKobo}
-            compareAtKobo={product.compareAtPrice?.amountKobo}
-            size="lg"
-          />
+          <View>
+            <PriceText
+              amountKobo={product.price.amountKobo}
+              compareAtKobo={product.compareAtPrice?.amountKobo}
+              size="lg"
+            />
+          </View>
         ) : (
           <Text className="text-body text-text-muted">No price yet</Text>
         )}

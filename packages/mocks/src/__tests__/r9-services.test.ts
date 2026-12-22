@@ -93,7 +93,11 @@ describe('R9 services: listings', () => {
       2,
     );
     const cats = await adaeze.listServiceCategories();
-    expect(cats.data.some((c) => c.group === 'campus')).toBe(true);
+    // Campus categories (R7) come with the student marketplace.
+    expect(cats.data.every((c) => c.group === 'general')).toBe(true);
+    t.flags.add('studentMarketplace');
+    const all = await adaeze.listServiceCategories();
+    expect(all.data.some((c) => c.group === 'campus')).toBe(true);
   });
 
   it('hides services from buyers while the flag is off', async () => {

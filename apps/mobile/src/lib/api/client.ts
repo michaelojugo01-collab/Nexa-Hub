@@ -79,6 +79,8 @@ export const mockStores: MockStoreServer | null = backend?.stores ?? null;
 export const mockProducts: MockProductServer | null = backend?.products ?? null;
 /** The fake search and discovery backend (F10), over the generated catalogue. */
 export const mockSearch = backend?.search ?? null;
+/** The fake campus backend (R7): campuses, student checks, the student marketplace. */
+export const mockCampus = backend?.campus ?? null;
 /** The fake library backend (F5): entitlements, signed URLs, devices, downloads, reports. */
 export const mockLibrary = backend?.library ?? null;
 /** The fake checkout backend (F6): orders, payments, provider events, fulfilment. */

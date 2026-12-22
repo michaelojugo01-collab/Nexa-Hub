@@ -10,6 +10,7 @@ import type {
 
 import type { PhysicalRecord } from '../products/physical';
 import type { ServiceRecord } from '../services/listing';
+import { campusRecordsFresh } from './campus';
 import { kemiProductRecords } from './kemi-records';
 import { physicalRecordsFresh } from './physical';
 import { serviceRecordsFresh } from './services';
@@ -89,6 +90,10 @@ export type ProductRecord = {
   physical?: PhysicalRecord | null;
   /** R9 (proposed): format, packages, requirements and gallery of a service. */
   service?: ServiceRecord | null;
+  /** R7: when a student seller ticked the original-work rule. */
+  originalWorkAcceptedAt?: string | null;
+  /** R7: the campus block words that refused publishing (cleared by an edit or a decision). */
+  academicBlock?: string[] | null;
   /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
   review?: {
     status: 'in_review' | 'not_approved';
@@ -712,11 +717,13 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 /** Fresh copies each call, so the mock server can change its own. */
 export function productRecordsFresh(): ProductRecord[] {
   // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
+  // R7: student listings (hidden from buyers unless `studentMarketplace` is on).
   // R6: Kemi Threads' six physical products with a year of stock movements.
   // R9: service fixtures (hidden unless `services` is on).
   return [
     ...seeds.map(toRecord),
     ...physicalRecordsFresh(),
+    ...campusRecordsFresh(),
     ...kemiProductRecords(),
     ...serviceRecordsFresh(),
   ];

@@ -104,6 +104,12 @@ export const launchCopy = {
         why: 'Get paid for your work: design, tutoring, hair, writing and more.',
         action: 'Offer a service',
       },
+      // R7: optional, only while `studentMarketplace` is on, for sellers who said they're students.
+      student_verify: {
+        title: 'Verify your student status (optional)',
+        why: 'Get the student badge and show up first for buyers on your campus.',
+        action: 'Verify',
+      },
       // R8: optional, only while `referrals` is on.
       invite: {
         title: 'Invite a seller (optional)',

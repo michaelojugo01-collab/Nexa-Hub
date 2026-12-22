@@ -1,4 +1,5 @@
 import type {
+  EarnerLevel,
   FollowState,
   PublicProfile,
   ImageVariants,
@@ -6,14 +7,13 @@ import type {
   SlugAvailability,
   Store,
   StoreSummary,
+  StudentBadge,
   StoreCreate,
   StoreUpdate,
   UploadRequest,
   UploadTicket,
 } from '@nexa/api-contract';
-
 import {
-  type EarnerLevel,
   isAllowedImageType,
   isValidSlug,
   STORE_BIO_MAX,
@@ -283,9 +283,16 @@ export class MockStoreServer {
       isOwner: viewerId === record.ownerId,
       redirectTo: requestedSlug && requestedSlug !== record.slug ? record.slug : null,
       productCount: this.productCounter ? this.productCounter(record.slug) : record.productCount,
+      ...this.badgeField(record.ownerId),
       ...(this.summaryHook ? this.summaryHook(record) : {}),
       ...(this.storeHook ? this.storeHook(record) : {}),
     };
+  }
+
+  /** R7: the student badge field, only while the owner is verified (absent otherwise). */
+  private badgeField(ownerId: string) {
+    const studentBadge = this.studentBadge(ownerId);
+    return studentBadge ? { studentBadge } : {};
   }
 
   private ownView(record: StoreRecord): OwnStore {
@@ -608,8 +615,23 @@ export class MockStoreServer {
     return this.all();
   }
 
-  storeSummary(record: StoreRecord) {
-    return this.decorated(record);
+  storeSummary(record: StoreRecord): StoreSummary {
+    const summary = this.decorated(record);
+    // R7: the student badge, only while the owner is verified (the campus mock decides).
+    const studentBadge = this.studentBadge(record.ownerId);
+    return studentBadge ? { ...summary, studentBadge } : summary;
+  }
+
+  private studentBadge: (ownerId: string) => StudentBadge | null = () => null;
+
+  /** R7: the campus mock plugs in the student badge. */
+  setStudentBadgeSource(source: (ownerId: string) => StudentBadge | null) {
+    this.studentBadge = source;
+  }
+
+  /** R7: who owns a store (sync; for the campus mock's badge and campus lookups). */
+  ownerOfSlug(slug: string): string | null {
+    return this.bySlug(slug)?.ownerId ?? null;
   }
 
   /** Viewer id from an optional token (null when signed out), or the 401 to send. */

@@ -29,6 +29,8 @@ const BLURB: Record<string, string> = {
   ledger: 'Every money movement, read only.',
   adjustments: 'Corrections to the ledger, proposed and approved by two people.',
   featured: 'The Featured row on Home.',
+  students: 'Student IDs waiting for a person, and every student check.',
+  campuses: 'Campuses, their school email domains and pickup points.',
   flags: 'Which release modules are on in the app.',
   kill_switches: 'Switch checkout, payouts, sign-ups, publishing or uploads off in an emergency.',
   audit_log: 'Every admin action: who, what, before and after, and why.',

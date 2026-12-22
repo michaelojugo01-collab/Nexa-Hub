@@ -10,7 +10,7 @@ import { seedServiceOrders } from '../services/seed';
 const CHIDI = '+2348055550000';
 const ADAEZE = '+2348031234567';
 const HOUR = 3_600_000;
-const BRAIDS = ['adaezeprints', 'braids-on-campus'] as const;
+const BRAIDS = ['bimpestitches', 'knotless-braids'] as const;
 
 async function setup(on = ['services']) {
   const flags = new Set(on);

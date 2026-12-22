@@ -23,11 +23,13 @@ import { formatDate, formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 import { hasPermission } from '@/lib/sections';
 import { useUrlState } from '@/lib/url-state';
+import { useFlag } from '@/lib/use-flag';
 import { useMe } from '@/lib/use-me';
 
 const TABS = [
   { key: 'categories', label: 'Prohibited categories' },
   { key: 'keywords', label: 'Screening words' },
+  { key: 'campus', label: 'Campus words' },
   { key: 'reserved', label: 'Reserved names' },
   { key: 'claims', label: 'Name claims' },
 ] as const;
@@ -59,10 +61,13 @@ const OwnerApproval = () => (
   </Badge>
 );
 
-/** Prohibited categories, screening words, reserved names and name claims. */
+/** Prohibited categories, screening words, campus words (R7), reserved names and name claims. */
 export function ListsPage() {
   const url = useUrlState(['tab', 'q', 'claimStatus'] as const);
-  const tab: Tab = TABS.some((t) => t.key === url.values.tab)
+  // R7: campus words exist only while the student marketplace is on.
+  const studentsOn = useFlag('studentMarketplace');
+  const tabs = TABS.filter((t) => t.key !== 'campus' || studentsOn);
+  const tab: Tab = tabs.some((t) => t.key === url.values.tab)
     ? (url.values.tab as Tab)
     : 'categories';
   const me = useMe().data;
@@ -80,7 +85,7 @@ export function ListsPage() {
         }
       />
       <div className="flex gap-1 border-b border-border" role="tablist">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.key}
             type="button"
@@ -98,7 +103,12 @@ export function ListsPage() {
         ))}
       </div>
       {tab === 'categories' ? <Categories canEdit={canEdit} onChange={setPending} /> : null}
-      {tab === 'keywords' ? <Keywords canEdit={canEdit} onChange={setPending} /> : null}
+      {tab === 'keywords' ? (
+        <Keywords key="general" list="general" canEdit={canEdit} onChange={setPending} />
+      ) : null}
+      {tab === 'campus' ? (
+        <Keywords key="campus" list="campus" canEdit={canEdit} onChange={setPending} />
+      ) : null}
       {tab === 'reserved' ? (
         <ReservedNames
           canEdit={canEdit}
@@ -296,8 +306,24 @@ function Categories({ canEdit, onChange }: { canEdit: boolean; onChange: (p: Pen
   );
 }
 
-function Keywords({ canEdit, onChange }: { canEdit: boolean; onChange: (p: Pending) => void }) {
-  const list = useQuery({ queryKey: queryKeys.keywords, queryFn: () => adminApi.listKeywords() });
+const HOLD = 'New and republished listings with this word are held for review.';
+const REFUSE = 'New and republished listings with this word are refused, with the reason.';
+
+function Keywords({
+  list: which,
+  canEdit,
+  onChange,
+}: {
+  list: 'general' | 'campus';
+  canEdit: boolean;
+  onChange: (p: Pending) => void;
+}) {
+  const campus = which === 'campus';
+  const [action, setAction] = useState<'flag' | 'block'>('flag');
+  const list = useQuery({
+    queryKey: queryKeys.keywords(which),
+    queryFn: () => adminApi.listKeywords({ list: which }),
+  });
   const after = useAfterChange();
   const [term, setTerm] = useState('');
 
@@ -306,8 +332,12 @@ function Keywords({ canEdit, onChange }: { canEdit: boolean; onChange: (p: Pendi
       title: k.status === 'active' ? `Retire “${k.term}”` : `Use “${k.term}” again`,
       description:
         k.status === 'active'
-          ? 'New and republished listings with this word are no longer held.'
-          : 'New and republished listings with this word are held for review.',
+          ? k.action === 'block'
+            ? 'New and republished listings with this word are no longer refused.'
+            : 'New and republished listings with this word are no longer held.'
+          : k.action === 'block'
+            ? REFUSE
+            : HOLD,
       confirmLabel: k.status === 'active' ? 'Retire' : 'Use again',
       testId: `keyword-${k.id}-dialog`,
       run: async (reason) => {
@@ -324,8 +354,9 @@ function Keywords({ canEdit, onChange }: { canEdit: boolean; onChange: (p: Pendi
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-text-muted">
-        Whole words or phrases, any case. A match holds a new or republished listing in the
-        moderation queue; listings already live are not re-checked.
+        {campus
+          ? 'For ghostwriting and leaked exams. Whole words or phrases, any case. “Block” refuses the listing and opens a moderation item; “Hold” sends it to review. Past questions stay allowed.'
+          : 'Whole words or phrases, any case. A match holds a new or republished listing in the moderation queue; listings already live are not re-checked.'}
       </p>
       {canEdit ? (
         <Card>
@@ -334,12 +365,19 @@ function Keywords({ canEdit, onChange }: { canEdit: boolean; onChange: (p: Pendi
             label="Add word"
             onSubmit={() =>
               onChange({
-                title: `Hold listings with “${term.trim()}”`,
-                description: 'New and republished listings that contain it wait for a moderator.',
+                title: `${action === 'block' ? 'Block' : 'Hold'} listings with “${term.trim()}”`,
+                description:
+                  action === 'block'
+                    ? REFUSE
+                    : 'New and republished listings that contain it wait for a moderator.',
                 confirmLabel: 'Add word',
                 testId: 'keyword-add-dialog',
                 run: async (reason) => {
-                  await adminApi.addKeyword({ term: term.trim(), reason });
+                  await adminApi.addKeyword({
+                    term: term.trim(),
+                    reason,
+                    ...(campus ? { list: which, action } : {}),
+                  });
                   setTerm('');
                   after();
                 },
@@ -355,6 +393,19 @@ function Keywords({ canEdit, onChange }: { canEdit: boolean; onChange: (p: Pendi
                 required
               />
             </div>
+            {campus ? (
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="keyword-action">What happens</Label>
+                <Select
+                  id="keyword-action"
+                  value={action}
+                  onChange={(e) => setAction(e.target.value as 'flag' | 'block')}
+                  data-testid="keyword-add-action">
+                  <option value="flag">Hold for review</option>
+                  <option value="block">Block</option>
+                </Select>
+              </div>
+            ) : null}
           </AddForm>
         </Card>
       ) : null}
@@ -377,6 +428,11 @@ function Keywords({ canEdit, onChange }: { canEdit: boolean; onChange: (p: Pendi
               data-testid={`keyword-${k.id}`}>
               <div className="flex items-center gap-2">
                 <span className="font-medium text-text">{k.term}</span>
+                {campus ? (
+                  <Badge variant={k.action === 'block' ? 'error' : 'warning'}>
+                    {k.action === 'block' ? 'Block' : 'Hold'}
+                  </Badge>
+                ) : null}
                 <StatusCell status={k.status} />
                 {k.needsOwnerApproval ? <OwnerApproval /> : null}
                 <span className="text-xs text-text-subtle">

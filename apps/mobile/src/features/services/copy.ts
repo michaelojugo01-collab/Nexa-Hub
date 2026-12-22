@@ -27,7 +27,6 @@ export const copy = {
     title: 'Title',
     titlePlaceholder: 'e.g. Custom logo design',
     category: 'Category',
-    campus: 'Campus services',
     description: 'What you do',
     descriptionPlaceholder: 'What the buyer gets, how you work and what you need from them',
     format: 'How do you deliver it?',

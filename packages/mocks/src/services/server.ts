@@ -433,6 +433,9 @@ export class MockServiceServer {
     if (store.ownerId === user.id) {
       return err(403, 'CANNOT_BUY_OWN_SERVICE', 'This is your own service.');
     }
+    // R7: a campus service takes orders only while its seller is a verified student.
+    const booking = this.options.products.bookingOf(product);
+    if (!booking.open) return err(409, 'SERVICE_BOOKING_UNAVAILABLE', booking.message!);
     const pkg = product.service.packages.find((p) => p.id === packageId);
     if (!pkg || pkg.retainer) {
       // R9-D12: retainers are joined through the memberships engine.
@@ -636,6 +639,8 @@ export class MockServiceServer {
     if (!product || product.state !== 'live' || !pkg) {
       return err(410, 'PRODUCT_UNAVAILABLE', 'This service isn’t available any more.');
     }
+    const booking = this.options.products.bookingOf(product);
+    if (!booking.open) return err(409, 'SERVICE_BOOKING_UNAVAILABLE', booking.message!);
     if (pkg.priceKobo !== rec.priceKobo) {
       return err(
         409,

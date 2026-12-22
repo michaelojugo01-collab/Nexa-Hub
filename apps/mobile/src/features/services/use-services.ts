@@ -19,11 +19,11 @@ import { useFeatureFlag } from '@/lib/flags';
  * the server now sees it.
  */
 
-/** GET /v1/service-categories (general and campus groups). */
-export function useServiceCategories() {
+/** GET /v1/service-categories: the ones this service type may use (the server decides). */
+export function useServiceCategories(typeCode: string) {
   return useQuery({
-    queryKey: queryKeys.serviceCategories,
-    queryFn: async () => (await api.listServiceCategories()).data,
+    queryKey: queryKeys.serviceCategories(typeCode),
+    queryFn: async () => (await api.listServiceCategories({ typeCode })).data,
     staleTime: 60 * 60_000,
   });
 }

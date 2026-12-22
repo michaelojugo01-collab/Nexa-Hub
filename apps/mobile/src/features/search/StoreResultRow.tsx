@@ -26,7 +26,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.badges ? store.badges.map((b) => `, ${b.label}`).join('') : store.verified ? ', verified' : ''}${level ? `, ${level.name} Earner` : ''}`}
+        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.badges ? store.badges.map((b) => `, ${b.label}`).join('') : store.verified ? ', verified' : ''}${level ? `, ${level.name} Earner` : ''}${store.studentBadge ? `, verified ${store.studentBadge.label}` : ''}`}
         className="flex-1 flex-row items-center gap-3 active:opacity-80"
         testID={`${testID}-open`}>
         <Avatar
@@ -51,7 +51,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
             {level ? <LevelBadge level={level} testID={`${testID}-level`} /> : null}
           </View>
           <Text className="text-xs text-text-muted" numberOfLines={1}>
-            {[store.category?.name, count(store.productCount, 'product')]
+            {[store.studentBadge?.label, store.category?.name, count(store.productCount, 'product')]
               .filter(Boolean)
               .join(' · ')}
           </Text>

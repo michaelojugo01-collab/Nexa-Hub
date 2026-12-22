@@ -22,7 +22,7 @@ Store tab: the announcement card, shown while `services` is on and until dismiss
 
 ### 03-editor-basics
 
-Listing step 1: title, category (general and campus), description; saved as you type.
+Listing step 1: title, category (general ones; campus categories belong to R7's Campus service type), description; saved as you type.
 
 ![03-editor-basics](03-editor-basics.png)
 
@@ -372,9 +372,15 @@ Look at these first: 69 (admin dispute), 72 (force refund), 47–48 (late), 52 (
 
 ### 42-campus-opens-soon
 
-Campus service with `studentMarketplace` on and `services` off: visible, “Booking opens soon”.
+Campus service with `studentMarketplace` on and `services` off: visible, “Booking opens soon”, and Follow in place of Book.
 
 ![42-campus-opens-soon](42-campus-opens-soon.png)
+
+### 42-campus-opens-soon-dark
+
+Dark: the same.
+
+![42-campus-opens-soon-dark](42-campus-opens-soon-dark.png)
 
 ### 43-campus-book
 
@@ -399,6 +405,12 @@ In person: tips for meeting safely (the server’s words, to confirm).
 Dark: in person: tips for meeting safely (the server’s words, to confirm).
 
 ![44-campus-safety-tips-dark](44-campus-safety-tips-dark.png)
+
+### 44b-campus-booking-paused
+
+The seller's student check isn't in place: the page stays, but nobody can book.
+
+![44b-campus-booking-paused](44b-campus-booking-paused.png)
 
 ### 45-library-services
 

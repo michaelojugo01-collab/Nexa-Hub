@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Sheet, Text } from '@/components';
+import { FollowSeller } from '@/features/campus/FollowSeller';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { CheckoutPanel } from '@/features/checkout/BuySheet';
@@ -58,7 +59,10 @@ export function ServiceProductView({ product, signedIn }: { product: Product; si
               testID="service-own">
               {copy.buyer.own}
             </Text>
-          ) : undefined
+          ) : product.service!.booking.open ? undefined : (
+            // R7-5: nothing to pay yet, so Follow takes the Book button's place.
+            <FollowSeller storeSlug={product.storeInfo.slug} storeName={product.storeInfo.name} />
+          )
         }
       />
       {ordering?.retainer ? (

@@ -9,9 +9,13 @@ import { toApiQuery, type SearchFilters } from './search-params';
 export const SEARCH_PAGE_SIZE = 20;
 
 /** Whether the server would accept this search (2+ letters, or browsing a category or type). */
-export function canSearch(filters: SearchFilters) {
+export function canSearch(filters: SearchFilters, kind: SearchKind = 'products') {
   const letters = filters.q.replace(/[^\p{L}\p{N}]/gu, '').length;
-  return letters >= 2 || (!filters.q.trim() && (!!filters.category || !!filters.type));
+  // R7: campus filters list products without a query (stores don't take them).
+  const campus =
+    kind === 'products' &&
+    (!!filters.campus || !!filters.verifiedStudents || !!filters.campusDelivery);
+  return letters >= 2 || (!filters.q.trim() && (!!filters.category || !!filters.type || campus));
 }
 
 /**
@@ -42,7 +46,7 @@ export function useStoreSearch(filters: SearchFilters, enabled = true, limit = S
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
-    enabled: enabled && canSearch(filters),
+    enabled: enabled && canSearch(filters, 'stores'),
   });
 }
 
