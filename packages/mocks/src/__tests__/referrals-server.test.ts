@@ -124,7 +124,6 @@ describe('commission (decision 1)', () => {
     ['tip', 0],
     ['subscription', 1],
     ['physical', 1],
-    ['service', 0],
   ] as const)('a %s order pays %i commission (decision 21)', async (type, count) => {
     const { backend, referredSeller, approve } = setup();
     const { seller } = await referredSeller();
@@ -166,6 +165,77 @@ describe('commission (decision 1)', () => {
     expect(journal.balance('seller_pending', ADAEZE)).toBe(
       (await backend.earnings.payoutFigures(ADAEZE)).pendingKobo,
     );
+  });
+
+  describe('services (owner, 2026-12-22): earned when the money leaves escrow', () => {
+    async function serviceSale(userId = 'usr_chidi') {
+      const t = setup();
+      const { seller } = await t.referredSeller();
+      await t.approve(seller.id);
+      await seller.createStore({ name: 'Svc', slug: 'svc-store', categorySlug: 'food' });
+      const sell = (id: string, buyer = userId) =>
+        t.backend.earnings.recordSale({
+          id,
+          type: 'service',
+          userId: buyer,
+          productId: 'prd_x',
+          productTitle: 'Logo design',
+          storeSlug: 'svc-store',
+          priceKobo: 1_000_000,
+          feeKobo: 51_000,
+          sellerNetKobo: 949_000,
+        });
+      await sell('ord_svc');
+      return { ...t, seller, sell };
+    }
+
+    it('nothing while in escrow, then 25% of the 5% part, once, from Nexa’s fee', async () => {
+      const { backend, seller, user } = await serviceSale();
+      await backend.earnings.advanceDays(30);
+      expect(await r8Entries(backend, ADAEZE)).toHaveLength(0);
+      const adaeze = await user(ADAEZE_PHONE);
+      expect((await adaeze.listReferredPeople()).data[0]!.salesCount).toBe(0);
+
+      expect(await backend.earnings.releaseService('ord_svc')).toBe(true);
+      expect(await backend.earnings.releaseService('ord_svc')).toBe(false);
+      const mine = await r8Entries(backend, ADAEZE);
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({ amountKobo: 12_500, status: 'available' });
+      expect((await adaeze.listReferralEarnings()).data[0]!.basisLabel).toMatch(/service$/);
+      expect((await adaeze.listReferredPeople()).data[0]!.salesCount).toBe(1);
+      // The seller's share is untouched.
+      const sales = await backend.earnings.analyticsEntries(seller.id);
+      expect(sales.map((e) => e.netKobo)).toEqual([949_000]);
+      expect((await backend.earnings.ledger()).totals().balanced).toBe(true);
+    });
+
+    it('a refund from escrow never earns; a chargeback after release takes it back', async () => {
+      const { backend, sell } = await serviceSale();
+      await backend.earnings.refundService('ord_svc');
+      expect(await r8Entries(backend, ADAEZE)).toHaveLength(0);
+      await sell('ord_svc2');
+      await backend.earnings.releaseService('ord_svc2');
+      await backend.earnings.refundService('ord_svc2', 'reversal');
+      expect((await r8Entries(backend, ADAEZE)).map((e) => e.amountKobo)).toEqual([
+        12_500, -12_500,
+      ]);
+      expect((await backend.earnings.ledger()).totals().balanced).toBe(true);
+    });
+
+    it('the referrer buying from their own referred seller earns nothing', async () => {
+      const { backend, seller } = await serviceSale(ADAEZE);
+      await backend.earnings.releaseService('ord_svc');
+      expect(await r8Entries(backend, ADAEZE)).toHaveLength(0);
+      expect((await backend.referrals.referralOf(seller.id))!.signals).toContain('self_purchase');
+    });
+
+    it('a service bought before the seller was referred earns nothing', async () => {
+      const { backend, seller } = await serviceSale();
+      const r = (await backend.referrals.referralOf(seller.id))!;
+      r.createdAt = backend.earnings.now() + 1;
+      await backend.earnings.releaseService('ord_svc');
+      expect(await r8Entries(backend, ADAEZE)).toHaveLength(0);
+    });
   });
 
   it('rejecting a referral clears a held physical commission at once', async () => {

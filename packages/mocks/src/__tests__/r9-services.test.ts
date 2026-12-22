@@ -395,6 +395,25 @@ describe('R9 services: delivery, approval and the 72-hour timer', () => {
     );
   });
 
+  it.each(['the buyer approves', 'the 72-hour timer'] as const)(
+    'R8: the referral commission is asked for once, on release: %s',
+    async (how) => {
+      const { t, chidi, id } = await delivered();
+      const asked: string[] = [];
+      t.backend.earnings.onEvent((e) => {
+        if (e.type === 'other_sale') asked.push(e.entryId);
+      });
+      await t.hours(71.9);
+      await chidi.getOrder(id);
+      expect(asked).toHaveLength(0);
+      if (how === 'the buyer approves') await chidi.approveServiceOrder(id);
+      await t.hours(1);
+      await chidi.getOrder(id);
+      await chidi.getOrder(id);
+      expect(asked).toHaveLength(1);
+    },
+  );
+
   it('R7: released service money still waits when the seller is under 18', async () => {
     const { t, chidi, id } = await delivered();
     await chidi.approveServiceOrder(id);

@@ -93,8 +93,9 @@ orders with force release and refund): approved by the owner (2026-12-22), 7 day
 declined problem (F8's rule). **Joined with R7 and merged to the default branch on the
 owner's word (2026-12-22)**, still dark behind its flags: one service listing and editor (R9's) for
 every service; campus services (type `E9`, campus categories, behind `studentMarketplace`) only for
-verified students, everything else open to all sellers behind `services`. Open: referral commission
-on services, reviews of service orders. Owed: a check on a real phone. App code in `features/services`, mock in
+verified students, everything else open to all sellers behind `services`. Referral
+commission on services is posted when the money leaves escrow (owner, 2026-12-22; **awaiting money
+review**). Open: reviews of service orders. Owed: a check on a real phone. App code in `features/services`, mock in
 `packages/mocks/src/services/`, `docs/decisions.md` 2026-12-21 and 2026-12-22, screenshots
 `docs/screenshots/r9/`. Service money sits in the
 ledger's `escrow_hold` and moves to the seller only on approval, the 72-hour timer, a decided problem
@@ -144,7 +145,7 @@ on real phones.
 **R8 referrals, ambassadors and leaderboard done** (`docs/decisions.md` 2026-12-22,
 `docs/screenshots/r8/`); **merged to the default branch on the owner's word (2026-12-22)**, still
 dark behind its flags; the money review stands (commission is on
-product, bundle, membership and physical sales, never tips, delivery or, until the owner decides, services). Extra mock
+product, bundle, membership, physical and, once released from escrow, service sales; never tips or delivery). Extra mock
 logins: Tolu `0802 222 0000` (ambassador, UNILAG), Halima `0808 888 0000` (ambassador, buyer).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with

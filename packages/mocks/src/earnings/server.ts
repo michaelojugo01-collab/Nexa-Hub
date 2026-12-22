@@ -107,7 +107,7 @@ export type EarningsEvent =
   | { type: 'bank_account_changed'; sellerId: string; first: boolean }
   /** F8 → R8: a completed refund or lost chargeback (the referral mock reverses commission). */
   | { type: 'refund'; sellerId: string; orderId: string; paidOut: boolean }
-  /** R8: a membership payment or physical order (their own mocks tell the seller). */
+  /** R8: a membership payment, physical order or released service (their mocks tell the seller). */
   | { type: 'other_sale'; sellerId: string; entryId: string }
   /** R5 → R8: a held physical sale settled (confirmed, or about to be refunded). */
   | { type: 'sale_released'; sellerId: string; orderId: string }
@@ -1710,7 +1710,7 @@ export class MockEarningsServer {
       await this.emit({ type: 'other_sale', sellerId, entryId: id });
       return;
     }
-    if (isService) return; // the services mock tells the seller (service_order_new); no R8 commission
+    if (isService) return; // the services mock tells the seller; R8 hears on release
     if (isTip) {
       await this.emit({
         type: 'tip',
@@ -1797,6 +1797,8 @@ export class MockEarningsServer {
     s.releaseLabel = null;
     s.availableAt = this.now();
     await this.persist();
+    // R8: a service earns referral commission now, never while the buyer could get it all back.
+    await this.emit({ type: 'other_sale', sellerId: s.sellerId, entryId: s.id });
     return true;
   }
 
@@ -1936,6 +1938,8 @@ export class MockEarningsServer {
       entryId: s.id,
       sellerId: s.sellerId,
       inEscrow: !!s.inEscrow,
+      /** Only service sales ever have this set (true in escrow, false after). */
+      service: s.inEscrow !== undefined,
       type: s.type,
       heldUntilConfirmed: !!s.heldUntilConfirmed,
       grossKobo: s.grossKobo,

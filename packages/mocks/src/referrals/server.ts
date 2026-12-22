@@ -271,7 +271,7 @@ export class MockReferralServer {
       return !!this.db.ambassadors[userId];
     });
     options.earnings.onEvent(async (e) => {
-      // Decision 21: product, bundle, membership and physical sales earn; tips never do.
+      // Decision 21: product, bundle, membership, physical and service sales earn; tips never do.
       if (e.type === 'sale' || e.type === 'other_sale') await this.onSale(e.entryId);
       if (e.type === 'sale_released') await this.onReleased(e.orderId);
       if (e.type === 'refund') await this.onRefund(e.orderId);
@@ -802,11 +802,13 @@ export class MockReferralServer {
     await this.ensureLoaded();
     const sale = await this.options.earnings.saleFacts(saleEntryId);
     if (!sale) return;
-    // R9: a service sale is in escrow and the buyer can still get it all back. No commission is
-    // posted for services until the owner decides the rule (services/server.ts, R8 HOOK).
+    // R9: in escrow the buyer can still get it all back. The earnings mock calls again when the
+    // money is released to the seller; only then does a service earn.
     if (sale.inEscrow) return;
     const r = Object.values(this.db.referrals).find((x) => x.referredId === sale.sellerId);
     if (!r || !this.counts(r)) return;
+    // A service can be bought before its seller was referred and released after: it never earns.
+    if (sale.createdAt < r.createdAt) return;
     if (sale.buyerId && sale.buyerId === r.referrerId) {
       // The referrer buying from their own referred seller: no commission, and a person looks.
       await this.flag(r, 'self_purchase');
@@ -828,7 +830,9 @@ export class MockReferralServer {
         ? 'order (delivery not counted)'
         : sale.type === 'subscription'
           ? 'membership payment'
-          : 'sale',
+          : sale.service
+            ? 'service'
+            : 'sale',
       notify: true,
     });
     await this.persist();

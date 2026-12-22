@@ -87,3 +87,9 @@ no dark theme.
 | `52-buyer-verified`          | Verified                                                                                 |
 | `53-buyer-earnings-verified` | Next step: the bank account                                                              |
 | `54-refer-get-paid`          | Refer and earn: the way to payouts                                                       |
+
+## Services earn too (owner, 2026-12-22)
+
+| Image                    | What it shows                                                             |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `55-help-refer-services` | Help, "Refer and earn" with `services` on: a service counts once released |

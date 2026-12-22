@@ -2,6 +2,24 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — Referrers earn on services (owner's answer)
+
+"Referrers should earn money on services." **Awaiting the owner's money review** before it goes to
+the default branch.
+
+- **Same rule as every other sale** (R8 decision 1): 25% of the 5% part of Nexa's fee, never of the
+  ₦10. It comes out of Nexa's fee; the seller's share doesn't change. A ₦15,000 service pays the
+  referrer ₦187.50.
+- **When:** as the money leaves escrow, never before: the buyer approves, the 72-hour timer ends, a
+  problem is decided for the seller, or an audited force release. Until then the referrer sees
+  nothing, because the buyer can still get it all back. It is then available for the weekly payout.
+- **Refunds:** a refund from escrow never earned anything. A bank chargeback after release takes the
+  commission back, or recovers it later if it was already paid (decision 3).
+- **Retainers:** each month is its own service order, so each released month earns.
+- Buying from your own referred seller earns nothing and goes to review, as before. A service
+  bought before its seller was referred earns nothing.
+- The "Refer and earn" help guide mentions services while the `services` flag is on.
+
 ## 2026-12-22 — R7 and R9 joined: one service listing
 
 R7 (campus services) and R9 (services and escrow) were built at the same time, each with its own
@@ -27,7 +45,7 @@ merge R9".
 - `ProductSummary.booking` and `ServiceDetails.booking` share one shape: `{ open, message }`.
 - Samples: Adaeze's "Braids on campus" is removed (she isn't a student); Bimpe's "Knotless
   braids" takes its place in the tests and notes.
-- **Still open:** referral commission on services (none until the owner decides); reviews of
+- **Still open:** referral commission on services (decided the same day, entry above); reviews of
   service orders (R11 doesn't cover them yet).
 
 ## 2026-12-22 — R9 Part B: problems, cancelling, retainers, campus, Library, analytics, admin
@@ -89,7 +107,7 @@ reason. Disputes shows the brief and the deliveries side by side. The detail sho
 the seller has declined.
 
 **R8 hook.** `release()` in the services mock marks where a referral commission would be worked
-out. Nothing posts.
+out. Nothing posted then; it posts since the owner's answer (entry at the top).
 
 **New words to confirm.** `features/services/copy.ts` (Book, Booking opens soon, Meet safely, the
 Library tab, decline and cancel sheets, retainer lines), `features/memberships/copy.ts` (`retainer`),
@@ -634,8 +652,8 @@ the mock server (`packages/mocks/src/referrals/rules.ts`).
     `identity_required` and `age_required`; `payNoteAction` says when "Verify" can help.
 
 21. **What earns commission** (owner, 2026-12-22): product, bundle, **membership and physical**
-    sales. **Tips never do**, and services (R9) earn none until the
-    owner decides. Every paid membership month counts, not only the first. A physical
+    sales. **Tips never do**. Services (R9) earn too since the
+    owner's later answer, on release from escrow. Every paid membership month counts, not only the first. A physical
     order counts its items, never delivery; its commission has no date until the buyer confirms,
     then follows the seller's money, and a refund before that nets to zero. R8 pay never counts as sales, so not toward Earner levels, leaderboards or challenges.
 

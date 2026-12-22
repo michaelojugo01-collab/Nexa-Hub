@@ -780,8 +780,8 @@ export class MockServiceServer {
         deliveryId: null,
       },
     );
-    // R8 HOOK (nothing is posted; the referrals mock skips escrow sales): a commission for a service would be
-    // worked out here, on release and never before, because until now the buyer can get it all back.
+    // R8: releasing also posts the referral commission (earnings.releaseService tells the referrals
+    // mock), never before, because until now the buyer can get it all back.
     // Spec Part 5: confirmed, and released in the same step.
     await this.options.orders.setServiceStatus(rec.orderId, 'confirmed');
     await this.options.orders.setServiceStatus(rec.orderId, 'released');
