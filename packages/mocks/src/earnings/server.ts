@@ -127,6 +127,19 @@ type Entry = {
   counterAccount?: LedgerAccountKey;
 };
 
+/** R12: one paid order as the Earner mock sees it (server side only; amounts in kobo). */
+export type VolumeFact = {
+  id: string;
+  orderId: string;
+  sellerId: string;
+  buyerId: string | null;
+  grossKobo: number;
+  /** When the hold ended or the buyer confirmed; null while pending or held. */
+  completedAt: number | null;
+  /** When it was refunded or reversed. */
+  undoneAt: number | null;
+};
+
 /** F12 Part C: an approved adjustment between two platform accounts (no seller involved). */
 type PlatformAdjustment = {
   id: string;
@@ -1392,6 +1405,68 @@ export class MockEarningsServer {
     return entries
       .filter((e) => e.type === 'sale' && e.order && !undone.has(e.order.id))
       .map((e) => ({ orderId: e.order!.id, productId: e.order!.productId, at: e.createdAt }));
+  }
+
+  /**
+   * R12: sales, tips and membership payments for the Earner mock. Adjustments (and later
+   * airdrops and referral earnings) are not sales, so they never appear here.
+   */
+  async volumeFacts(): Promise<VolumeFact[]> {
+    await this.ensureLoaded();
+    const undone = new Map<string, number>();
+    const entries = Object.values(this.db.entries);
+    for (const e of entries) {
+      if ((e.type === 'refund' || e.type === 'reversal') && e.order) {
+        undone.set(e.order.id, e.createdAt);
+      }
+    }
+    return entries
+      .filter((e) => e.type === 'sale' || e.type === 'tip' || e.type === 'subscription')
+      .map((e) => ({
+        id: e.id,
+        orderId: e.order?.id ?? e.id,
+        sellerId: e.sellerId,
+        buyerId: e.buyerId ?? null,
+        grossKobo: e.grossKobo,
+        completedAt:
+          e.onHold || e.heldUntilConfirmed || e.availableAt > this.now() ? null : e.availableAt,
+        undoneAt: (e.order && undone.get(e.order.id)) ?? null,
+      }));
+  }
+
+  /** R12: when the next pending sale completes (the Earner mock looks again then). */
+  async nextCompletionAt() {
+    await this.ensureLoaded();
+    let next = Infinity;
+    for (const e of Object.values(this.db.entries)) {
+      if (e.availableAt > this.now() && e.availableAt < next) next = e.availableAt;
+    }
+    return next;
+  }
+
+  /** Dev settings and tests (R12): a sale that is already completed, as a real entry. */
+  async addCompletedSale(sellerId: string, grossKobo: number, buyerId: string) {
+    await this.ensureLoaded();
+    const fee = platformFeeKobo(grossKobo);
+    const id = this.id('txn');
+    const orderId = `ord_dev_${id}`;
+    this.db.entries[id] = {
+      id,
+      sellerId,
+      type: 'sale',
+      grossKobo,
+      feeKobo: fee,
+      netKobo: grossKobo - fee,
+      createdAt: this.now(),
+      availableAt: this.now(),
+      payoutId: null,
+      order: { id: orderId, productId: '', productTitle: 'Test sale' },
+      buyerFirstName: 'Test',
+      buyerId,
+      note: null,
+    };
+    await this.persist();
+    return orderId;
   }
 
   // ── F6 hook ───────────────────────────────────────────────────────────────

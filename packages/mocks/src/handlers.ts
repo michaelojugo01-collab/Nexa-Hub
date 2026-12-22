@@ -20,6 +20,7 @@ import type { MockTipServer } from './tips/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockPhysicalOrderServer } from './physical/orders';
+import type { MockEarnerServer } from './earner/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -73,6 +74,7 @@ type Ctx = {
   onboarding: MockOnboardingServer | undefined;
   memberships: MockMembershipServer | undefined;
   physicalOrders: MockPhysicalOrderServer | undefined;
+  earner: MockEarnerServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -137,6 +139,7 @@ const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onb
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
+const noEarner = () => error(404, { code: 'NOT_FOUND', message: 'No mock Earner' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
 const noPhysicalOrders = () =>
   error(404, { code: 'NOT_FOUND', message: 'No mock physical orders' });
@@ -805,6 +808,30 @@ const routes = [
     tips ? tips.receivedTip(authorization, params.id ?? '') : noR1(),
   ),
 
+  // R12 Earner (proposed).
+  route('GET', '/v1/me/earner', ({ earner, authorization }) =>
+    earner ? earner.getMine(authorization) : noEarner(),
+  ),
+  route('GET', '/v1/me/earner/history', async ({ earner, authorization, query }) => {
+    if (!earner) return noEarner();
+    const all = await earner.history(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/earner/level-ups/{id}/seen', ({ earner, authorization, params }) =>
+    earner ? earner.markSeen(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('GET', '/v1/me/earner/card', ({ earner, authorization, query }) =>
+    earner ? earner.card(authorization, query.get('show') ?? null) : noEarner(),
+  ),
+  route('GET', '/admin/v1/earners', ({ admin, authorization, query }) =>
+    admin ? admin.earner.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/earners/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.earner.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/earners/{id}/fraud-reset', ({ admin, authorization, params, body }) =>
+    admin ? admin.earner.fraudReset(authorization, params.id ?? '', body) : noAdmin(),
+  ),
   // R3 memberships (proposed). Specific paths before `{id}`.
   route('GET', '/v1/stores/{slug}/tiers', ({ memberships, authorization, params }) =>
     memberships ? memberships.storeTiers(authorization, params.slug ?? '') : noMemberships(),
@@ -1750,6 +1777,7 @@ export async function handleMockRequest(
     onboarding?: MockOnboardingServer;
     memberships?: MockMembershipServer;
     physicalOrders?: MockPhysicalOrderServer;
+    earner?: MockEarnerServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1759,6 +1787,8 @@ export async function handleMockRequest(
   // notifications, earnings and analytics already show what renewals did.
   await options.memberships?.tick();
   await options.physicalOrders?.tick();
+  // R12: after everything that can complete or refund a sale.
+  await options.earner?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1792,6 +1822,7 @@ export async function handleMockRequest(
       onboarding: options.onboarding,
       memberships: options.memberships,
       physicalOrders: options.physicalOrders,
+      earner: options.earner,
       headers: request.headers ?? {},
     });
   }

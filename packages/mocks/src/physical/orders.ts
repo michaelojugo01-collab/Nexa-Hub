@@ -2519,6 +2519,12 @@ export class MockPhysicalOrderServer {
   }
 
   /** The store's verified number (E.164) for the wa.me link, or null. */
+  /** R12: the delivery part of an order (never sales volume). */
+  async deliveryFeeKoboOf(orderId: string) {
+    await this.ensureLoaded();
+    return this.db.orders[orderId]?.deliveryFeeKobo ?? 0;
+  }
+
   storeWhatsappOf(slug: string): string | null {
     if (!this.whatsappOn()) return null;
     const rec = this.db.storeWhatsapp[slug];

@@ -21,6 +21,7 @@ import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
+import { MockEarnerServer } from './earner/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -41,6 +42,8 @@ export type MockBackendOptions = {
   seedInbox?: boolean;
   /** R2: how long an import job takes (0 = at once; the app uses a few seconds). */
   importJobMs?: number;
+  /** R12: whether accounts used on one phone count as linked (the app's Dev switch). */
+  linkSharedDevices?: () => boolean;
 };
 
 /**
@@ -241,6 +244,22 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   admin.setPhysicalOrders(physicalOrders);
 
+  // R12 Earner levels: read-only over earnings; one level-up event per line, ever.
+  const earner = new MockEarnerServer({
+    auth,
+    stores,
+    earnings,
+    persistence: persist('nexa-mock-earner-v1.json'),
+    flagOn,
+    deliveryFeeKoboOf: (orderId) => physicalOrders.deliveryFeeKoboOf(orderId),
+    storeWhatsappOf: (slug) => physicalOrders.storeWhatsappOf(slug),
+    linkSharedDevices: options.linkSharedDevices,
+  });
+  earner.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  admin.setEarner(earner);
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -276,6 +295,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     onboarding,
     memberships,
     physicalOrders,
+    earner,
   };
   return {
     ...servers,

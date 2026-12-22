@@ -32,6 +32,11 @@ export type AdminMembership = S['AdminMembership'];
 export type AdminUserMemberships = S['AdminUserMemberships'];
 export type AdminSubscriptionDetail = S['AdminSubscriptionDetail'];
 export type AdminSubscriptionCancel = S['AdminSubscriptionCancel'];
+export type AdminEarner = S['AdminEarner'];
+export type AdminEarnerPage = S['AdminEarnerPage'];
+export type AdminEarnerOrder = S['AdminEarnerOrder'];
+export type AdminEarnerDetail = S['AdminEarnerDetail'];
+export type AdminFraudReset = S['AdminFraudReset'];
 export type AdminPhysicalOrder = S['AdminPhysicalOrder'];
 export type AdminPhysicalOrderPage = S['AdminPhysicalOrderPage'];
 export type AdminCourierStatus = S['AdminCourierStatus'];
@@ -323,6 +328,21 @@ export function createAdminClient(options: AdminClientOptions) {
       ),
     revealKycNumber: (id: string, body: AdminReasonOnly) =>
       request<AdminRevealedValue>('POST', `/admin/v1/kyc/${enc(id)}/reveal`, { body }),
+
+    // R12 Earner (proposed)
+    listEarners: (
+      query: {
+        level?: S['EarnerLevelKey'];
+        q?: string;
+        linked?: boolean;
+        cursor?: string;
+        limit?: number;
+      } = {},
+      call: Call = {},
+    ) => request<AdminEarnerPage>('GET', '/admin/v1/earners', { query, ...call }),
+    getEarner: (id: string) => request<AdminEarnerDetail>('GET', `/admin/v1/earners/${enc(id)}`),
+    fraudResetEarner: (id: string, body: AdminFraudReset) =>
+      request<AdminEarnerDetail>('POST', `/admin/v1/earners/${enc(id)}/fraud-reset`, { body }),
 
     // ── Part C ──
     listPayouts: (query: AdminPayoutsQuery = {}, call: Call = {}) =>

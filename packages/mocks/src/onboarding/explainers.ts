@@ -1,6 +1,7 @@
 import {
   PRODUCT_MIN_PRICE_KOBO,
   RETURN_WINDOW_DAYS,
+  EARNER_LEVELS,
   R1_MIN_AMOUNT_KOBO,
   type Announcement,
   type Explainers,
@@ -56,6 +57,20 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         'Pick two or more of your live products and set one price. We show buyers what the items are worth on their own and how much they save.',
         'If a buyer already owns some items, they see it before they pay, and the bundle price stays the same. If they own everything, they can’t buy it again.',
         `Our fee is ${FEE_LABEL} of the bundle price. ${example('For a bundle of', 600_000, platformFeeKobo(600_000))}`,
+      ],
+    });
+  }
+  if (flagOn('earnerLevels')) {
+    const line = (key: 'silver' | 'gold' | 'platinum') =>
+      naira(EARNER_LEVELS.find((l) => l.key === key)!.thresholdKobo!);
+    out.push({
+      id: 'earner_levels',
+      title: 'How levels work',
+      paragraphs: [
+        `Bronze comes with your first completed sale. Silver is ${line('silver')} in completed sales, Gold is ${line('gold')} and Platinum is ${line('platinum')}.`,
+        `A sale is complete when its ${days(DIGITAL_HOLD_DAYS)} hold ends. An item you deliver is complete when the buyer confirms it. We count what buyers paid for the items, before our fee and without delivery.`,
+        'Refunds lower your total, but you keep your level. Sales between linked accounts, like two accounts on one phone, don’t count.',
+        'Other people see your level, never how much you’ve sold.',
       ],
     });
   }
@@ -421,6 +436,14 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'Try pay what you want',
     body: 'Set a minimum and a suggested price, and let buyers choose what to pay.',
     action: null,
+  },
+  {
+    id: 'ann-earner-levels',
+    flag: 'earnerLevels',
+    screen: 'store_tab',
+    title: 'Earner levels are here',
+    body: 'Your completed sales now earn you a level, from Bronze to Platinum. See yours and share your Earner card.',
+    action: { label: 'See my level', href: '/seller/earner' },
   },
   {
     id: 'ann-memberships',

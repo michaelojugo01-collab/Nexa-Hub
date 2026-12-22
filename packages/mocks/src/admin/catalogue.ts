@@ -8,6 +8,7 @@ import type { AdminPermission, AdminRole, AdminSection, KillSwitchKey } from '@n
  */
 export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   support: [
+    'earners.view',
     'users.view',
     'users.restrict',
     'flags.view',
@@ -53,6 +54,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'metrics.view',
   ],
   finance: [
+    'earners.view',
+    'earners.reset',
     'users.view',
     'users.reveal_contact',
     'users.reveal_bank',
@@ -77,6 +80,8 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'metrics.view',
   ],
   super_admin: [
+    'earners.view',
+    'earners.reset',
     'users.view',
     'users.restrict',
     'users.suspend',
@@ -135,6 +140,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'disputes',
     'physical_orders',
     'payouts',
+    'earners',
     'imports',
     'flags',
     'kill_switches',
@@ -159,6 +165,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'physical_orders',
     'kyc',
     'payouts',
+    'earners',
     'ledger',
     'adjustments',
     'flags',
@@ -175,6 +182,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'physical_orders',
     'kyc',
     'payouts',
+    'earners',
     'ledger',
     'adjustments',
     'featured',
@@ -288,7 +296,8 @@ export const FLAG_CATALOGUE: {
   {
     key: 'earnerLevels',
     name: 'Earner levels',
-    description: 'Level-up notifications.',
+    description:
+      'Levels, badges on stores, the level-up moment and the Earner card. Turning it on gives sellers the level they already earned, without a push.',
     module: 'R12',
   },
   {

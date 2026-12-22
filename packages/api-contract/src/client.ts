@@ -6,6 +6,14 @@ export type Money = Schemas['Money'];
 export type Me = Schemas['Me'];
 export type MeUpdate = Schemas['MeUpdate'];
 export type Role = Schemas['Role'];
+export type EarnerLevelKey = Schemas['EarnerLevelKey'];
+export type EarnerLevel = Schemas['EarnerLevel'];
+export type MyEarner = Schemas['MyEarner'];
+export type LevelUp = Schemas['LevelUp'];
+export type LevelEvent = Schemas['LevelEvent'];
+export type LevelEventPage = Schemas['LevelEventPage'];
+export type EarnerCard = Schemas['EarnerCard'];
+export type EarnerCardFigure = Schemas['EarnerCardFigure'];
 export type StoreSummary = Schemas['StoreSummary'];
 export type Store = Schemas['Store'];
 export type OwnStore = Schemas['OwnStore'];
@@ -1309,6 +1317,17 @@ export function createApiClient(options: ApiClientOptions) {
     verifyStoreWhatsapp: (challengeId: string, code: string) =>
       request<StoreWhatsapp>('POST', '/v1/me/store/whatsapp/verify', {
         body: { challengeId, code },
+      }),
+
+    // Earner (R12, proposed). The server works out volume, levels and progress.
+    getMyEarner: () => request<MyEarner>('GET', '/v1/me/earner'),
+    listMyLevelEvents: (query: { cursor?: string; limit?: number } = {}) =>
+      request<LevelEventPage>('GET', '/v1/me/earner/history', { query }),
+    markLevelUpSeen: (id: string) =>
+      request<MyEarner>('POST', `/v1/me/earner/level-ups/${encodeURIComponent(id)}/seen`),
+    getMyEarnerCard: (show: EarnerCardFigure['key'][] = []) =>
+      request<EarnerCard>('GET', '/v1/me/earner/card', {
+        query: { show: show.length ? show.join(',') : undefined },
       }),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.

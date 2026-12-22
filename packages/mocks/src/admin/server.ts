@@ -2,6 +2,8 @@ import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
 import { AdminPartC } from './part-c';
 import { AdminPhysical } from './physical';
+import { AdminEarnerPart } from './earner';
+import type { MockEarnerServer } from '../earner/server';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -74,6 +76,8 @@ export type MockAdminServerOptions = {
   memberships?: MockMembershipServer;
   /** R5 Part B: physical orders, couriers and the WhatsApp log. */
   physicalOrders?: MockPhysicalOrderServer;
+  /** R12: Earner levels. */
+  earner?: MockEarnerServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -208,6 +212,8 @@ export class MockAdminServer {
   readonly partC: AdminPartC;
   /** R5 Part B: physical orders, couriers, WhatsApp log. */
   readonly physical: AdminPhysical;
+  /** R12: levels and fraud resets. */
+  readonly earner: AdminEarnerPart;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -218,11 +224,16 @@ export class MockAdminServer {
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
     this.physical = new AdminPhysical(this);
+    this.earner = new AdminEarnerPart(this);
   }
 
   /** Wired after construction (the physical orders mock needs disputes and earnings first). */
   setPhysicalOrders(physicalOrders: MockPhysicalOrderServer) {
     this.options.physicalOrders = physicalOrders;
+  }
+
+  setEarner(earner: MockEarnerServer) {
+    this.options.earner = earner;
   }
 
   private fresh(): Db {

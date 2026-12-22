@@ -6374,6 +6374,154 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/me/earner': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My Earner level, volume and progress (proposed)
+     * @description PROPOSED (R12 Part A, `earnerLevels` flag; NOT_FOUND while it is off). Sellers only. The
+     *     server works out the lifetime completed volume, the level, the amount left and the
+     *     progress; the app draws them. The volume is never sent to anyone else.
+     */
+    get: operations['getMyEarner'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/earner/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My level history (proposed)
+     * @description PROPOSED (R12 Part A). Newest first (`level_events`).
+     */
+    get: operations['listMyLevelEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/earner/level-ups/{id}/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The level-up moment was shown (proposed)
+     * @description PROPOSED (R12 Part A). Kept on the server, so the moment shows once per level-up on any
+     *     phone, also after a reinstall. Marks earlier waiting level-ups as seen too. Safe to repeat.
+     */
+    post: operations['markLevelUpSeen'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/earner/card': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What goes on my Earner card (proposed)
+     * @description PROPOSED (R12 Part A). The image itself is drawn on the phone. Figures are all off by
+     *     default: a figure carries a value only when it is named in `show`.
+     */
+    get: operations['getMyEarnerCard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/earners': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sellers with their level and volume (proposed)
+     * @description PROPOSED (R12 Part A). Permission `earners.view`. Highest volume first.
+     */
+    get: operations['adminListEarners'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/earners/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One seller's level, volume, orders and level events (proposed) */
+    get: operations['adminGetEarner'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/earners/{id}/fraud-reset': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recalculate a level after a fraud review (proposed)
+     * @description PROPOSED (R12 Part A). Permission `earners.reset`. Leaves the named orders out of the
+     *     volume for good and works the level out again from what is left: the only way a level
+     *     goes down. No other manual level edits exist. Audited; earning a level back never makes
+     *     a second level-up.
+     */
+    post: operations['adminFraudResetEarner'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7091,6 +7239,8 @@ export interface components {
       parts: components['schemas']['CompletedPart'][];
     };
     StoreSummary: {
+      /** @description R12 (proposed). Absent or null without a level or while `earnerLevels` is off. */
+      earnerLevel?: components['schemas']['EarnerLevel'] | null;
       id: string;
       slug: components['schemas']['Slug'];
       name: string;
@@ -8309,7 +8459,8 @@ export interface components {
         | 'post'
         | 'inventory'
         | 'product'
-        | 'physical_sale';
+        | 'physical_sale'
+        | 'earner';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
@@ -8318,7 +8469,7 @@ export interface components {
        *     (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
        *     path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
        *     order id for the seller (new order, reminder, release, return); buyers' physical order
-       *     updates use `order`.
+       *     updates use `order`. R12 (proposed): `earner` = my Earner screen (id null).
        */
       id: string | null;
     };
@@ -8791,12 +8942,15 @@ export interface components {
       | 'audit_log'
       | 'admin_users'
       | 'imports'
-      | 'physical_orders';
+      | 'physical_orders'
+      | 'earners';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
      */
     AdminPermission:
+      | 'earners.view'
+      | 'earners.reset'
       | 'users.view'
       | 'users.restrict'
       | 'users.suspend'
@@ -9169,7 +9323,8 @@ export interface components {
       | 'tips_and_fees'
       | 'membership_renewals'
       | 'grace_period'
-      | 'drip_content';
+      | 'drip_content'
+      | 'earner_levels';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -9573,7 +9728,8 @@ export interface components {
       | 'tip_message'
       | 'import'
       | 'subscription'
-      | 'order';
+      | 'order'
+      | 'earner';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -12427,6 +12583,117 @@ export interface components {
     AdminWhatsappMessagePage: {
       data: components['schemas']['AdminWhatsappMessage'][];
       nextCursor: string | null;
+    };
+    /** @enum {string} */
+    EarnerLevelKey: 'bronze' | 'silver' | 'gold' | 'platinum';
+    /** @description R12 (proposed). A public level badge. The level only, never the volume. */
+    EarnerLevel: {
+      key: components['schemas']['EarnerLevelKey'];
+      /** @example Gold */
+      name: string;
+      /** @description 1 Bronze to 4 Platinum (the badge draws this many chevrons). */
+      rank: number;
+    };
+    EarnerStep: {
+      level: components['schemas']['EarnerLevel'];
+      /** @description Null for Bronze (the first completed sale). */
+      threshold: components['schemas']['Money'] | null;
+      thresholdLabel: string;
+      reached: boolean;
+    };
+    /** @description A level-up whose full-screen moment hasn't been shown yet. */
+    LevelUp: {
+      id: string;
+      level: components['schemas']['EarnerLevel'];
+      /** Format: date-time */
+      at: string;
+      /** @example You're Gold */
+      headline: string;
+      message: string;
+    };
+    MyEarner: {
+      level: components['schemas']['EarnerLevel'] | null;
+      /** @description Lifetime completed volume. Only its owner ever gets it. */
+      volume: components['schemas']['Money'];
+      /** @description Null at Platinum. */
+      next: {
+        level: components['schemas']['EarnerLevel'];
+        threshold: components['schemas']['Money'] | null;
+        /** @description Null before the first sale (any amount makes Bronze). */
+        remaining: components['schemas']['Money'] | null;
+      } | null;
+      progressPercent: number;
+      /** @description The server says the next level is close. */
+      near: boolean;
+      steps: components['schemas']['EarnerStep'][];
+      pendingLevelUp: components['schemas']['LevelUp'] | null;
+    };
+    LevelEvent: {
+      id: string;
+      /** @enum {string} */
+      kind: 'reached' | 'reset' | 'restored';
+      level: components['schemas']['EarnerLevel'] | null;
+      /** Format: date-time */
+      at: string;
+      label: string;
+    };
+    LevelEventPage: {
+      data: components['schemas']['LevelEvent'][];
+      nextCursor: string | null;
+    };
+    EarnerCardFigure: {
+      /** @enum {string} */
+      key: 'total_sales' | 'month_sales' | 'sales_count';
+      label: string;
+      isMoney: boolean;
+      /** @description Asked for in `show`. Off by default. */
+      on: boolean;
+      amount: components['schemas']['Money'] | null;
+      count: number | null;
+    };
+    EarnerCard: {
+      name: string;
+      storeName: string;
+      level: components['schemas']['EarnerLevel'];
+      link: string;
+      linkLabel: string;
+      qrValue: string;
+      figures: components['schemas']['EarnerCardFigure'][];
+    };
+    AdminEarner: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      level: components['schemas']['EarnerLevel'] | null;
+      volume: components['schemas']['Money'];
+      /** @description Orders left out because buyer and seller are linked. */
+      linkedOrders: number;
+      version: number;
+    };
+    AdminEarnerPage: {
+      data: components['schemas']['AdminEarner'][];
+      nextCursor: string | null;
+    };
+    AdminEarnerOrder: {
+      orderId: string;
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      completedAt: string;
+      /** @enum {string} */
+      state: 'counted' | 'refunded' | 'linked' | 'excluded';
+      /** @description Why the accounts are linked (R8 signal names). */
+      signals: ('same_account' | 'shared_phone' | 'shared_device' | 'shared_bank')[];
+    };
+    AdminEarnerDetail: components['schemas']['AdminEarner'] & {
+      /** @description The latest 50 completed orders. */
+      orders: components['schemas']['AdminEarnerOrder'][];
+      events: components['schemas']['LevelEvent'][];
+      canReset: boolean;
+    };
+    AdminFraudReset: {
+      reason: string;
+      expectedVersion: number;
+      excludeOrderIds: string[];
     };
   };
   responses: {
@@ -23576,6 +23843,314 @@ export interface operations {
         };
       };
       403: components['responses']['AdminForbidden'];
+    };
+  };
+  getMyEarner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My level */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "level": {
+           *         "key": "silver",
+           *         "name": "Silver",
+           *         "rank": 2
+           *       },
+           *       "volume": {
+           *         "amountKobo": 38000000,
+           *         "currency": "NGN"
+           *       },
+           *       "next": {
+           *         "level": {
+           *           "key": "gold",
+           *           "name": "Gold",
+           *           "rank": 3
+           *         },
+           *         "threshold": {
+           *           "amountKobo": 50000000,
+           *           "currency": "NGN"
+           *         },
+           *         "remaining": {
+           *           "amountKobo": 12000000,
+           *           "currency": "NGN"
+           *         }
+           *       },
+           *       "progressPercent": 76,
+           *       "near": false,
+           *       "steps": [
+           *         {
+           *           "level": {
+           *             "key": "bronze",
+           *             "name": "Bronze",
+           *             "rank": 1
+           *           },
+           *           "threshold": null,
+           *           "thresholdLabel": "Your first completed sale",
+           *           "reached": true
+           *         },
+           *         {
+           *           "level": {
+           *             "key": "silver",
+           *             "name": "Silver",
+           *             "rank": 2
+           *           },
+           *           "threshold": {
+           *             "amountKobo": 5000000,
+           *             "currency": "NGN"
+           *           },
+           *           "thresholdLabel": "₦50,000 in completed sales",
+           *           "reached": true
+           *         }
+           *       ],
+           *       "pendingLevelUp": null
+           *     }
+           */
+          'application/json': components['schemas']['MyEarner'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyLevelEvents: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "lvl_usr_adaeze_silver",
+           *           "kind": "reached",
+           *           "level": {
+           *             "key": "silver",
+           *             "name": "Silver",
+           *             "rank": 2
+           *           },
+           *           "at": "2026-11-04T10:00:00Z",
+           *           "label": "You reached Silver"
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['LevelEventPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  markLevelUpSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My level */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyEarner'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getMyEarnerCard: {
+    parameters: {
+      query?: {
+        /** @description Figure keys to include, comma-separated. */
+        show?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The card */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "name": "Adaeze Okafor",
+           *       "storeName": "Adaeze Prints",
+           *       "level": {
+           *         "key": "gold",
+           *         "name": "Gold",
+           *         "rank": 3
+           *       },
+           *       "link": "https://nexahub.ng/adaezeprints",
+           *       "linkLabel": "nexahub.ng/adaezeprints",
+           *       "qrValue": "https://nexahub.ng/adaezeprints?src=qr",
+           *       "figures": [
+           *         {
+           *           "key": "total_sales",
+           *           "label": "Total sales",
+           *           "isMoney": true,
+           *           "on": false,
+           *           "amount": null,
+           *           "count": null
+           *         },
+           *         {
+           *           "key": "sales_count",
+           *           "label": "Completed sales",
+           *           "isMoney": false,
+           *           "on": true,
+           *           "amount": null,
+           *           "count": 128
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['EarnerCard'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_ELIGIBLE, no level yet */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "NOT_ELIGIBLE",
+           *       "message": "Your Earner card is ready after your first completed sale."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListEarners: {
+    parameters: {
+      query?: {
+        level?: components['schemas']['EarnerLevelKey'];
+        q?: string;
+        /** @description Only sellers with orders left out because the accounts are linked. */
+        linked?: boolean;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarnerPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetEarner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The seller (id = user id) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarnerDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminFraudResetEarner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Buyer accounts opened by the seller",
+         *       "expectedVersion": 3,
+         *       "excludeOrderIds": [
+         *         "ord_1"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['AdminFraudReset'];
+      };
+    };
+    responses: {
+      /** @description The seller */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarnerDetail'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
     };
   };
 }

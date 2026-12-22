@@ -178,6 +178,7 @@ describe('admin permission matrix (server enforced)', () => {
       'disputes',
       'physical_orders',
       'payouts',
+      'earners',
       'imports',
       'flags',
       'kill_switches',

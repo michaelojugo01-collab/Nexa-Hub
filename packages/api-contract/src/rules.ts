@@ -460,3 +460,12 @@ export const TIP_THANK_YOU_MAX = 200;
 /** A bundle holds 2 to 20 of the seller's own live products. */
 export const BUNDLE_MIN_ITEMS = 2;
 export const BUNDLE_MAX_ITEMS = 20;
+
+// ── R12 Earner (proposed) ────────────────────────────────────────────────────
+/** Level thresholds in kobo, server side only (Bronze = the first completed sale). */
+export const EARNER_LEVELS = [
+  { key: 'bronze', name: 'Bronze', rank: 1, thresholdKobo: null },
+  { key: 'silver', name: 'Silver', rank: 2, thresholdKobo: 5_000_000 },
+  { key: 'gold', name: 'Gold', rank: 3, thresholdKobo: 50_000_000 },
+  { key: 'platinum', name: 'Platinum', rank: 4, thresholdKobo: 500_000_000 },
+] as const;

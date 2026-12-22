@@ -234,8 +234,18 @@ export function toPublicStore(record: StoreRecord): Store {
 export const stores: Store[] = storeRecords().map(toPublicStore);
 
 export function toSummary(store: Pick<Store, keyof StoreSummary>): StoreSummary {
-  const { id, slug, name, avatarUrl, location, verified, followerCount } = store;
-  return { id, slug, name, avatarUrl, location, verified, followerCount };
+  const { id, slug, name, avatarUrl, location, verified, followerCount, earnerLevel } = store;
+  return {
+    id,
+    slug,
+    name,
+    avatarUrl,
+    location,
+    verified,
+    followerCount,
+    // R12: only there with a level (and only while the flag is on).
+    ...(earnerLevel ? { earnerLevel } : {}),
+  };
 }
 
 export function findStore(slug: string) {

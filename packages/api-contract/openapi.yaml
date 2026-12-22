@@ -45,6 +45,8 @@ tags:
   - name: Earnings
   - name: Refunds
     description: Refund requests, disputes (an order timeline, not a chat) and chargebacks.
+  - name: Earner
+    description: Earner levels, leaderboards, challenges, rewards and airdrops (R12; all proposed).
   - name: Notifications
     description: Inbox, devices and preferences. The server's worker picks channels.
   - name: Chat
@@ -10806,6 +10808,242 @@ paths:
         '403':
           $ref: '#/components/responses/AdminForbidden'
 
+  /v1/me/earner:
+    get:
+      tags: [Earner]
+      operationId: getMyEarner
+      summary: My Earner level, volume and progress (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R12 Part A, `earnerLevels` flag; NOT_FOUND while it is off). Sellers only. The
+        server works out the lifetime completed volume, the level, the amount left and the
+        progress; the app draws them. The volume is never sent to anyone else.
+      responses:
+        '200':
+          description: My level
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEarner'
+              example:
+                level: { key: silver, name: Silver, rank: 2 }
+                volume: { amountKobo: 38000000, currency: NGN }
+                next:
+                  level: { key: gold, name: Gold, rank: 3 }
+                  threshold: { amountKobo: 50000000, currency: NGN }
+                  remaining: { amountKobo: 12000000, currency: NGN }
+                progressPercent: 76
+                near: false
+                steps:
+                  - { level: { key: bronze, name: Bronze, rank: 1 }, threshold: null, thresholdLabel: Your first completed sale, reached: true }
+                  - { level: { key: silver, name: Silver, rank: 2 }, threshold: { amountKobo: 5000000, currency: NGN }, thresholdLabel: '₦50,000 in completed sales', reached: true }
+                pendingLevelUp: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/earner/history:
+    get:
+      tags: [Earner]
+      operationId: listMyLevelEvents
+      summary: My level history (proposed)
+      x-status: proposed
+      description: PROPOSED (R12 Part A). Newest first (`level_events`).
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LevelEventPage'
+              example:
+                data:
+                  - { id: lvl_usr_adaeze_silver, kind: reached, level: { key: silver, name: Silver, rank: 2 }, at: '2026-11-04T10:00:00Z', label: You reached Silver }
+                nextCursor: null
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+
+  /v1/me/earner/level-ups/{id}/seen:
+    post:
+      tags: [Earner]
+      operationId: markLevelUpSeen
+      summary: The level-up moment was shown (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R12 Part A). Kept on the server, so the moment shows once per level-up on any
+        phone, also after a reinstall. Marks earlier waiting level-ups as seen too. Safe to repeat.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: My level
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyEarner'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/me/earner/card:
+    get:
+      tags: [Earner]
+      operationId: getMyEarnerCard
+      summary: What goes on my Earner card (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R12 Part A). The image itself is drawn on the phone. Figures are all off by
+        default: a figure carries a value only when it is named in `show`.
+      parameters:
+        - name: show
+          in: query
+          required: false
+          description: Figure keys to include, comma-separated.
+          schema:
+            type: string
+            example: total_sales,sales_count
+      responses:
+        '200':
+          description: The card
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EarnerCard'
+              example:
+                name: Adaeze Okafor
+                storeName: Adaeze Prints
+                level: { key: gold, name: Gold, rank: 3 }
+                link: https://nexahub.ng/adaezeprints
+                linkLabel: nexahub.ng/adaezeprints
+                qrValue: https://nexahub.ng/adaezeprints?src=qr
+                figures:
+                  - { key: total_sales, label: Total sales, isMoney: true, on: false, amount: null, count: null }
+                  - { key: sales_count, label: Completed sales, isMoney: false, on: true, amount: null, count: 128 }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '409':
+          description: NOT_ELIGIBLE, no level yet
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example: { code: NOT_ELIGIBLE, message: Your Earner card is ready after your first completed sale. }
+
+  /admin/v1/earners:
+    get:
+      tags: [Admin]
+      operationId: adminListEarners
+      security:
+        - adminBearer: []
+      summary: Sellers with their level and volume (proposed)
+      x-status: proposed
+      description: PROPOSED (R12 Part A). Permission `earners.view`. Highest volume first.
+      parameters:
+        - name: level
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/EarnerLevelKey'
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: linked
+          in: query
+          required: false
+          description: Only sellers with orders left out because the accounts are linked.
+          schema:
+            type: boolean
+        - $ref: '#/components/parameters/AdminCursor'
+        - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: One page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEarnerPage'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+
+  /admin/v1/earners/{id}:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    get:
+      tags: [Admin]
+      operationId: adminGetEarner
+      security:
+        - adminBearer: []
+      summary: One seller's level, volume, orders and level events (proposed)
+      x-status: proposed
+      responses:
+        '200':
+          description: The seller (id = user id)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEarnerDetail'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/v1/earners/{id}/fraud-reset:
+    parameters:
+      - $ref: '#/components/parameters/AdminItemId'
+    post:
+      tags: [Admin]
+      operationId: adminFraudResetEarner
+      security:
+        - adminBearer: []
+      summary: Recalculate a level after a fraud review (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (R12 Part A). Permission `earners.reset`. Leaves the named orders out of the
+        volume for good and works the level out again from what is left: the only way a level
+        goes down. No other manual level edits exist. Audited; earning a level back never makes
+        a second level-up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminFraudReset'
+            example: { reason: Buyer accounts opened by the seller, expectedVersion: 3, excludeOrderIds: [ord_1] }
+      responses:
+        '200':
+          description: The seller
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminEarnerDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/AdminForbidden'
+        '409':
+          $ref: '#/components/responses/AdminConflict'
+
 components:
   securitySchemes:
     adminBearer:
@@ -12171,6 +12409,11 @@ components:
       type: object
       required: [id, slug, name, avatarUrl, location, verified, followerCount]
       properties:
+        earnerLevel:
+          description: R12 (proposed). Absent or null without a level or while `earnerLevels` is off.
+          oneOf:
+            - $ref: '#/components/schemas/EarnerLevel'
+            - type: 'null'
         id:
           type: string
         slug:
@@ -14410,7 +14653,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner]
         id:
           type: [string, 'null']
           description: |
@@ -14421,7 +14664,7 @@ components:
             (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
             path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
             order id for the seller (new order, reminder, release, return); buyers' physical order
-            updates use `order`.
+            updates use `order`. R12 (proposed): `earner` = my Earner screen (id null).
 
     Notification:
       type: object
@@ -15298,12 +15541,14 @@ components:
         physical_orders (orders, couriers, WhatsApp log).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners]
 
     AdminPermission:
       type: string
       description: What the role may do. Display only; the server checks every call.
       enum:
+        - earners.view
+        - earners.reset
         - users.view
         - users.restrict
         - users.suspend
@@ -15943,7 +16188,7 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels]
       description: |
         `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
         while their release flag is on; their worked examples use the server's fee.
@@ -16727,7 +16972,7 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user, tip_message, import, subscription, order]
+         featured_slot, admin_user, tip_message, import, subscription, order, earner]
 
     AuditEntry:
       type: object
@@ -22424,6 +22669,265 @@ components:
             $ref: '#/components/schemas/AdminWhatsappMessage'
         nextCursor:
           type: [string, 'null']
+
+    EarnerLevelKey:
+      type: string
+      enum: [bronze, silver, gold, platinum]
+
+    EarnerLevel:
+      type: object
+      description: R12 (proposed). A public level badge. The level only, never the volume.
+      required: [key, name, rank]
+      properties:
+        key:
+          $ref: '#/components/schemas/EarnerLevelKey'
+        name:
+          type: string
+          example: Gold
+        rank:
+          type: integer
+          minimum: 1
+          maximum: 4
+          description: 1 Bronze to 4 Platinum (the badge draws this many chevrons).
+
+    EarnerStep:
+      type: object
+      required: [level, threshold, thresholdLabel, reached]
+      properties:
+        level:
+          $ref: '#/components/schemas/EarnerLevel'
+        threshold:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+          description: Null for Bronze (the first completed sale).
+        thresholdLabel:
+          type: string
+        reached:
+          type: boolean
+
+    LevelUp:
+      type: object
+      description: A level-up whose full-screen moment hasn't been shown yet.
+      required: [id, level, at, headline, message]
+      properties:
+        id:
+          type: string
+        level:
+          $ref: '#/components/schemas/EarnerLevel'
+        at:
+          type: string
+          format: date-time
+        headline:
+          type: string
+          example: You're Gold
+        message:
+          type: string
+
+    MyEarner:
+      type: object
+      required: [level, volume, next, progressPercent, near, steps, pendingLevelUp]
+      properties:
+        level:
+          oneOf:
+            - $ref: '#/components/schemas/EarnerLevel'
+            - type: 'null'
+        volume:
+          $ref: '#/components/schemas/Money'
+          description: Lifetime completed volume. Only its owner ever gets it.
+        next:
+          oneOf:
+            - type: object
+              required: [level, threshold, remaining]
+              properties:
+                level:
+                  $ref: '#/components/schemas/EarnerLevel'
+                threshold:
+                  oneOf:
+                    - $ref: '#/components/schemas/Money'
+                    - type: 'null'
+                remaining:
+                  oneOf:
+                    - $ref: '#/components/schemas/Money'
+                    - type: 'null'
+                  description: Null before the first sale (any amount makes Bronze).
+            - type: 'null'
+          description: Null at Platinum.
+        progressPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        near:
+          type: boolean
+          description: The server says the next level is close.
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/EarnerStep'
+        pendingLevelUp:
+          oneOf:
+            - $ref: '#/components/schemas/LevelUp'
+            - type: 'null'
+
+    LevelEvent:
+      type: object
+      required: [id, kind, level, at, label]
+      properties:
+        id:
+          type: string
+        kind:
+          type: string
+          enum: [reached, reset, restored]
+        level:
+          oneOf:
+            - $ref: '#/components/schemas/EarnerLevel'
+            - type: 'null'
+        at:
+          type: string
+          format: date-time
+        label:
+          type: string
+
+    LevelEventPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LevelEvent'
+        nextCursor:
+          type: [string, 'null']
+
+    EarnerCardFigure:
+      type: object
+      required: [key, label, isMoney, on, amount, count]
+      properties:
+        key:
+          type: string
+          enum: [total_sales, month_sales, sales_count]
+        label:
+          type: string
+        isMoney:
+          type: boolean
+        on:
+          type: boolean
+          description: Asked for in `show`. Off by default.
+        amount:
+          oneOf:
+            - $ref: '#/components/schemas/Money'
+            - type: 'null'
+        count:
+          type: [integer, 'null']
+
+    EarnerCard:
+      type: object
+      required: [name, storeName, level, link, linkLabel, qrValue, figures]
+      properties:
+        name:
+          type: string
+        storeName:
+          type: string
+        level:
+          $ref: '#/components/schemas/EarnerLevel'
+        link:
+          type: string
+        linkLabel:
+          type: string
+        qrValue:
+          type: string
+        figures:
+          type: array
+          items:
+            $ref: '#/components/schemas/EarnerCardFigure'
+
+    AdminEarner:
+      type: object
+      required: [userId, name, storeName, level, volume, linkedOrders, version]
+      properties:
+        userId:
+          type: string
+        name:
+          type: string
+        storeName:
+          type: [string, 'null']
+        level:
+          oneOf:
+            - $ref: '#/components/schemas/EarnerLevel'
+            - type: 'null'
+        volume:
+          $ref: '#/components/schemas/Money'
+        linkedOrders:
+          type: integer
+          description: Orders left out because buyer and seller are linked.
+        version:
+          type: integer
+
+    AdminEarnerPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminEarner'
+        nextCursor:
+          type: [string, 'null']
+
+    AdminEarnerOrder:
+      type: object
+      required: [orderId, amount, completedAt, state, signals]
+      properties:
+        orderId:
+          type: string
+        amount:
+          $ref: '#/components/schemas/Money'
+        completedAt:
+          type: string
+          format: date-time
+        state:
+          type: string
+          enum: [counted, refunded, linked, excluded]
+        signals:
+          type: array
+          description: Why the accounts are linked (R8 signal names).
+          items:
+            type: string
+            enum: [same_account, shared_phone, shared_device, shared_bank]
+
+    AdminEarnerDetail:
+      allOf:
+        - $ref: '#/components/schemas/AdminEarner'
+        - type: object
+          required: [orders, events, canReset]
+          properties:
+            orders:
+              type: array
+              description: The latest 50 completed orders.
+              items:
+                $ref: '#/components/schemas/AdminEarnerOrder'
+            events:
+              type: array
+              items:
+                $ref: '#/components/schemas/LevelEvent'
+            canReset:
+              type: boolean
+
+    AdminFraudReset:
+      type: object
+      required: [reason, expectedVersion, excludeOrderIds]
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        expectedVersion:
+          type: integer
+        excludeOrderIds:
+          type: array
+          minItems: 1
+          items:
+            type: string
 
   parameters:
     CartLineId:

@@ -12,6 +12,7 @@ import type {
 } from '@nexa/api-contract';
 
 import {
+  type EarnerLevel,
   isAllowedImageType,
   isValidSlug,
   STORE_BIO_MAX,
@@ -138,6 +139,21 @@ export class MockStoreServer {
       toSummary({ ...record, followerCount: this.followerCount(record) }),
     );
     return true;
+  }
+
+  /** R12: the Earner mock sets the public level (null: no level, or the flag is off). */
+  async setEarnerLevels(levels: Map<string, EarnerLevel>) {
+    await this.ensureLoaded();
+    let changed = false;
+    for (const record of Object.values(this.db.stores)) {
+      const level = levels.get(record.ownerId) ?? null;
+      if ((record.earnerLevel?.key ?? null) === (level?.key ?? null)) continue;
+      if (level) record.earnerLevel = level;
+      else delete record.earnerLevel;
+      this.auth.setStoreSummary(record.ownerId, this.storeSummary(record));
+      changed = true;
+    }
+    if (changed) await Promise.all([this.persist(), this.auth.saveUsers()]);
   }
 
   /** Every store: the server's own (fixtures and sellers'), then the generated catalogue. */

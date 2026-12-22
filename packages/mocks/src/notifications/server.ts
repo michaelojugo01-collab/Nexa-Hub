@@ -573,7 +573,10 @@ export class MockNotificationServer {
       case 'review':
         return { title: 'New review', body: `${buyer} reviewed ${product}.` };
       case 'level_up':
-        return { title: 'You levelled up', body: 'You reached a new Earner level.' };
+        return {
+          title: e.detail ? `You’re ${e.detail}` : 'You levelled up',
+          body: 'Your new Earner level is on your store. Tap to see it and share your card.',
+        };
       // Onboarding nudges (proposed): day 1 and day 3 for a waiting draft, day 2 with no store.
       case 'draft_waiting':
         return e.count && e.count > 1
@@ -1051,7 +1054,7 @@ export class MockNotificationServer {
         productTitle: 'Adire Textile Mockups',
         buyerFirstName: 'Ngozi',
       },
-      level_up: { target: { type: 'inbox', id: null } },
+      level_up: { target: { type: 'earner', id: null }, detail: 'Gold' },
       message_received: {
         target: { type: 'conversation', id: 'cnv_fx_adaeze' },
         senderName: 'Chidi',
