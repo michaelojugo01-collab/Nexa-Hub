@@ -56,6 +56,7 @@ const PAYOUT_ADULT_ACCOUNT_MESSAGE =
   'Because you’re under 18, payouts go to a parent or guardian’s account once they’ve added their details.';
 
 const PHYSICAL_HELD_PLACEHOLDER_MS = 3650 * 86_400_000;
+const R8_HELD_LABEL = 'Releases when the buyer confirms they got their order.';
 const PHYSICAL_HELD_LABEL = 'Releases when the buyer confirms they got it.';
 /** Decision #6 (default): ₦1,000 minimum payout; less carries over to the next week. */
 export const MINIMUM_PAYOUT_KOBO = 100_000;
@@ -104,6 +105,10 @@ export type EarningsEvent =
   | { type: 'bank_account_changed'; sellerId: string; first: boolean }
   /** F8 → R8: a completed refund or lost chargeback (the referral mock reverses commission). */
   | { type: 'refund'; sellerId: string; orderId: string; paidOut: boolean }
+  /** R8: a membership payment or physical order (their own mocks tell the seller). */
+  | { type: 'other_sale'; sellerId: string; entryId: string }
+  /** R5 → R8: a held physical sale settled (confirmed, or about to be refunded). */
+  | { type: 'sale_released'; sellerId: string; orderId: string }
   | {
       /** R1: a tip arrived (net of the fee on the amount paid). */
       type: 'tip';
@@ -1658,8 +1663,11 @@ export class MockEarningsServer {
       note: null,
     };
     await this.persist();
-    if (isMembership) return; // the memberships mock tells the creator (new_member, F9)
-    if (isPhysical) return; // the physical orders mock tells the seller (physical_order_new)
+    if (isMembership || isPhysical) {
+      // Their own mocks tell the seller (new_member, physical_order_new); R8 listens to this.
+      await this.emit({ type: 'other_sale', sellerId, entryId: id });
+      return;
+    }
     if (isTip) {
       await this.emit({
         type: 'tip',
@@ -1701,6 +1709,7 @@ export class MockEarningsServer {
     s.releaseLabel = null;
     s.availableAt = this.now();
     await this.persist();
+    await this.emit({ type: 'sale_released', sellerId: s.sellerId, orderId });
     return true;
   }
 
@@ -1716,6 +1725,7 @@ export class MockEarningsServer {
       s.heldUntilConfirmed = false;
       s.releaseLabel = null;
       s.availableAt = this.now();
+      await this.emit({ type: 'sale_released', sellerId: s.sellerId, orderId });
     }
     return this.recordRefund(orderId, 'refund');
   }
@@ -1821,10 +1831,12 @@ export class MockEarningsServer {
   async saleFacts(entryId: string) {
     await this.ensureLoaded();
     const s = this.db.entries[entryId];
-    if (!s || s.type !== 'sale') return null;
+    if (!s || (s.type !== 'sale' && s.type !== 'subscription')) return null;
     return {
       entryId: s.id,
       sellerId: s.sellerId,
+      type: s.type,
+      heldUntilConfirmed: !!s.heldUntilConfirmed,
       grossKobo: s.grossKobo,
       feeKobo: s.feeKobo,
       availableAt: s.availableAt,
@@ -1889,6 +1901,8 @@ export class MockEarningsServer {
     amountKobo: number;
     availableAt: number;
     onHold: boolean;
+    /** From a physical order: no date until the buyer confirms (`releaseR8`). */
+    heldUntilConfirmed?: boolean;
     note: string;
     r8: NonNullable<Entry['r8']>;
     /** Fixtures only: a time in the past. */
@@ -1911,10 +1925,22 @@ export class MockEarningsServer {
       buyerFirstName: null,
       note: e.note,
       onHold: e.onHold,
+      ...(e.heldUntilConfirmed ? { heldUntilConfirmed: true, releaseLabel: R8_HELD_LABEL } : {}),
       r8: { ...e.r8 },
     };
     await this.persist();
     return id;
+  }
+
+  /** The physical order behind an R8 entry settled: the entry follows it, now. */
+  async releaseR8(id: string) {
+    await this.ensureLoaded();
+    const e = this.db.entries[id];
+    if (!e?.r8 || !e.heldUntilConfirmed) return;
+    e.heldUntilConfirmed = false;
+    e.releaseLabel = null;
+    e.availableAt = this.now();
+    await this.persist();
   }
 
   /** An R8 entry's state: amount, status (F7's), when it is available, its payout. */
@@ -1929,6 +1955,7 @@ export class MockEarningsServer {
       amountKobo: e.netKobo,
       status: this.statusOf(e),
       availableAt: e.availableAt,
+      heldUntilConfirmed: !!e.heldUntilConfirmed,
       createdAt: e.createdAt,
       payoutId: e.payoutId,
       paidAt: payout?.status === 'paid' ? payout.paidAt : null,
