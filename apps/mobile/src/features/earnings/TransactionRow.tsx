@@ -59,7 +59,7 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
           <Text className="text-sm font-display text-text" numberOfLines={1}>
             {title}
           </Text>
-          <Text className="text-xs text-text-muted" numberOfLines={1}>
+          <Text className="text-xs text-text-muted" numberOfLines={tx.type === 'airdrop' ? 2 : 1}>
             {sub}
           </Text>
         </View>

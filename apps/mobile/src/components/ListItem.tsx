@@ -70,7 +70,7 @@ export function ListItem({
       )}>
       {leading}
       <View className="flex-1 gap-0.5">
-        <Text className="text-base text-text" numberOfLines={1}>
+        <Text className="text-base text-text" numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
