@@ -29,8 +29,16 @@ export const defaultFlags = {
   broadcast: false,
   /** Referrals (R8): referral earning notifications. */
   referrals: false,
-  /** Reviews (R11): review notifications. */
+  /**
+   * Reviews (R11): reviews from verified purchasers, rating summaries on products, stores, cards
+   * and search, the seller's Reviews tab and replies, review notifications.
+   */
   reviews: false,
+  /**
+   * Seller badges (R11): server-awarded badges (Verified seller, 100+ sold) on stores and cards
+   * and the Badges progress screen. On: Verified means the R11 badge, not the identity tier.
+   */
+  sellerBadges: false,
   /** Earner levels (R12): levels, badges, the level-up moment and the Earner card. */
   earnerLevels: false,
   /** Earner leaderboards (R12): the hub, monthly ranks and the seller's privacy settings. */

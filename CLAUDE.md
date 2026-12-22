@@ -84,14 +84,19 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 `docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
+**R11 (reviews and verification badges: app, web, admin, mock) built dark** behind `reviews` and
+`sellerBadges` (`docs/decisions.md` 2026-12-21, R11; Verified seller replaces the public Tier 1
+badge); **awaiting the owner's review**; owed: the app's screenshots on Expo's cloud simulators
+(the owner must link the GitHub repository to the Expo project first; EAS profiles `screenshots`
+and `screenshots-simulator`), `docs/screenshots/r11/` has the web and admin ones.
 **R12 (Earner system) built dark**: Part A (levels, badges, level-up moment, Earner card, admin
 Levels with fraud reset) behind `earnerLevels`; Part B (Discover → Leaderboards with privacy,
 challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLeaderboards`,
 `challenges`, `rewards`, `airdrops`. `docs/decisions.md` 2026-12-22, screenshots
 `docs/screenshots/r12/`. One server `reached` event per level drives everything; volume is private;
 a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
-**Awaiting the owner's money review.** Needs a new development build (expo-media-library). Owed: the
-app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
+**Merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flags; the
+money review stands. Needs a new development build (expo-media-library). Owed: the app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

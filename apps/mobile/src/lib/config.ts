@@ -12,6 +12,13 @@ export const config = {
   apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://staging-api.nexahub.ng',
   useMocks: process.env.EXPO_PUBLIC_USE_MOCKS === 'true',
   /**
+   * Dev settings and the Components screen: development builds, and mock-mode builds made with
+   * the `screenshots` EAS profiles. Never without mocks, so never in a production build.
+   */
+  devTools:
+    __DEV__ ||
+    (process.env.EXPO_PUBLIC_USE_MOCKS === 'true' && process.env.EXPO_PUBLIC_DEV_TOOLS === 'true'),
+  /**
    * F12: the shared local mock server (`pnpm mock:server`), e.g. http://192.168.1.20:4010.
    * Mock mode only. Empty = the in-process mock.
    */

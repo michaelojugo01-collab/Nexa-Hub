@@ -17,6 +17,7 @@ import type { MockAnalyticsServer } from './analytics/server';
 import type { MockStoreServer } from './stores/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
+import type { MockReviewServer } from './reviews/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockPhysicalOrderServer } from './physical/orders';
@@ -81,6 +82,7 @@ type Ctx = {
   leaderboards: MockLeaderboardServer | undefined;
   challenges: MockChallengeServer | undefined;
   airdrops: MockAirdropServer | undefined;
+  reviews: MockReviewServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -159,6 +161,18 @@ async function pageOf<T>(
 ): Promise<MockResponse> {
   const r = await result;
   return r.status === 200 ? paginate(r.body as T[], query, defaultLimit) : r;
+}
+
+/** R11: a review list paginated here, with the server's cached summary on every page. */
+async function summaryPage(
+  result: Promise<{ status: number; body: unknown }>,
+  query: Map<string, string>,
+): Promise<MockResponse> {
+  const r = await result;
+  if (r.status !== 200) return r;
+  const body = r.body as { data: unknown[]; summary: unknown };
+  const page = paginate(body.data, query, 20);
+  return page.status === 200 ? ok({ ...(page.body as object), summary: body.summary }) : page;
 }
 
 /** R3: a channel's messages (oldest first), paginated, with the read-only line. */
@@ -789,6 +803,111 @@ const routes = [
     return library ? library.createReport(authorization, body) : noLibrary();
   }),
 
+  // R11: reviews and badges (proposed; 404 while their flags are off).
+  route('GET', '/v1/orders/{id}/review-eligibility', ({ reviews, authorization, params }) =>
+    reviews ? reviews.eligibility(authorization, params.id ?? '') : noR1(),
+  ),
+  route('POST', '/v1/reviews', ({ reviews, authorization, body }) =>
+    reviews ? reviews.create(authorization, body) : noR1(),
+  ),
+  route('PATCH', '/v1/reviews/{id}', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.update(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('DELETE', '/v1/reviews/{id}', ({ reviews, authorization, params }) =>
+    reviews ? reviews.remove(authorization, params.id ?? '') : noR1(),
+  ),
+  route('PUT', '/v1/reviews/{id}/reply', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.reply(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('POST', '/v1/reviews/{id}/reports', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.report(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('GET', '/v1/me/reviews', async ({ reviews, authorization, query }) => {
+    if (!reviews) return noR1();
+    const r = await reviews.mine(authorization);
+    if (r.status !== 200) return r;
+    const body = r.body as { data: unknown[]; waiting: unknown[] };
+    const page = paginate(body.data, query, 20);
+    return page.status === 200
+      ? ok({ ...(page.body as object), waiting: query.get('cursor') ? [] : body.waiting })
+      : page;
+  }),
+  route('GET', '/v1/products/{id}/reviews', ({ reviews, authorization, params, query }) =>
+    reviews
+      ? summaryPage(reviews.publicList(authorization, { productId: params.id ?? '' }, query), query)
+      : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/reviews', ({ reviews, authorization, params, query }) =>
+    reviews
+      ? summaryPage(
+          reviews.publicList(authorization, { storeSlug: params.slug ?? '' }, query),
+          query,
+        )
+      : noR1(),
+  ),
+  route('GET', '/v1/seller/reviews', async ({ reviews, authorization, query }) => {
+    if (!reviews) return noR1();
+    const r = await reviews.sellerList(authorization, query);
+    if (r.status !== 200) return r;
+    const body = r.body as { data: unknown[]; summary: unknown; unrepliedCount: number };
+    const page = paginate(body.data, query, 20);
+    return page.status === 200
+      ? ok({ ...(page.body as object), summary: body.summary, unrepliedCount: body.unrepliedCount })
+      : page;
+  }),
+  route('GET', '/v1/seller/reviews/{id}', ({ reviews, authorization, params }) =>
+    reviews ? reviews.sellerGet(authorization, params.id ?? '') : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/badges', ({ reviews, params }) =>
+    reviews ? reviews.storeBadges(params.slug ?? '') : noR1(),
+  ),
+  route('GET', '/v1/me/badges', ({ reviews, authorization }) =>
+    reviews ? reviews.myBadges(authorization) : noR1(),
+  ),
+  route('GET', '/v1/analytics/reviews', ({ reviews, authorization, query }) =>
+    reviews ? reviews.analytics(authorization, query) : noR1(),
+  ),
+  route('GET', '/admin/v1/reviews', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.list(authorization, query), query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/reviews/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.reviews.act(authorization, params.id ?? '', params.action ?? '', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/review-alerts', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.alerts(authorization), query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/review-alerts/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.reviews.actOnAlert(
+            authorization,
+            params.id ?? '',
+            params.action ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('POST', '/admin/v1/badges/run', ({ admin, authorization, body }) =>
+    admin ? admin.reviews.run(authorization, body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/badges', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.candidates(authorization, query), query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/badges/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.reviews.decide(authorization, params.id ?? '', params.action ?? '', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/badge-criteria', ({ admin, authorization }) =>
+    admin ? admin.reviews.getCriteria(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/badge-criteria', ({ admin, authorization, body }) =>
+    admin ? admin.reviews.putCriteria(authorization, body as never) : noAdmin(),
+  ),
   // R1: tips (proposed). A tip is an order: POST /v1/orders with type tip.
   route('GET', '/v1/stores/{slug}/tip-settings', ({ tips, authorization, params }) =>
     tips ? tips.storeSettings(authorization, params.slug ?? '') : noR1(),
@@ -1903,6 +2022,7 @@ export async function handleMockRequest(
     leaderboards?: MockLeaderboardServer;
     challenges?: MockChallengeServer;
     airdrops?: MockAirdropServer;
+    reviews?: MockReviewServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1916,6 +2036,7 @@ export async function handleMockRequest(
   await options.earner?.tick();
   await options.leaderboards?.tick();
   await options.challenges?.tick();
+  await options.reviews?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1953,6 +2074,7 @@ export async function handleMockRequest(
       leaderboards: options.leaderboards,
       challenges: options.challenges,
       airdrops: options.airdrops,
+      reviews: options.reviews,
       headers: request.headers ?? {},
     });
   }

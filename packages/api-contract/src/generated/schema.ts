@@ -6374,6 +6374,487 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/orders/{id}/review-eligibility': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Can the buyer review this order? (proposed)
+     * @description PROPOSED (R11). The server decides: only the buyer of a completed order (digital: the
+     *     content was opened or the hold period ended; physical: confirmed), one review per order,
+     *     not refunded, within the review window (60 days from completion, not final). The app
+     *     shows `allowed`/`message` and never works this out. The prompt text is the server's and
+     *     always neutral ("How was it?"). Nothing is ever offered in return for a review.
+     */
+    get: operations['getReviewEligibility'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Review a completed order (proposed)
+     * @description PROPOSED (R11). 1–5 stars; text optional (10–1000 characters when present, screened
+     *     against the admin screening words: TEXT_NOT_ALLOWED); up to 3 photos for physical orders
+     *     only (uploaded first through the uploader, `kind: evidence`). Rate limit: 10 reviews per
+     *     buyer per day (RATE_LIMITED). A seller can never review their own store, including from
+     *     a linked account (same phone, device or payout bank account: CANNOT_REVIEW_OWN). The
+     *     averages update within a minute (they are recalculated and cached on the server).
+     */
+    post: operations['createReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete your review (proposed)
+     * @description PROPOSED (R11). The author only, any time. The order can't be reviewed again.
+     */
+    delete: operations['deleteReview'];
+    options?: never;
+    head?: never;
+    /**
+     * Edit your review once, within 7 days (proposed)
+     * @description PROPOSED (R11). The author only, once, within 7 days of posting (EDIT_WINDOW_CLOSED).
+     *     Screened again. Sellers can never edit or delete a buyer's review.
+     */
+    patch: operations['updateReview'];
+    trace?: never;
+  };
+  '/v1/me/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Reviews you wrote, and orders waiting for one (proposed)
+     * @description PROPOSED (R11). Your reviews, newest first, with their status (a review on a refunded
+     *     order is hidden from the public and its average: "Hidden because the order was
+     *     refunded"). `waiting` lists completed orders you can still review (neutral prompt).
+     */
+    get: operations['listMyReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * A product's public reviews (proposed)
+     * @description PROPOSED (R11). Published reviews only, in the server's order. Reviewer: first name and
+     *     initial, always "Verified purchase". The summary (average, count, distribution) is the
+     *     server's cached aggregate; the app never calculates it.
+     */
+    get: operations['listProductReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Every public review of a store's products (proposed)
+     * @description PROPOSED (R11). As the product list, with the product on each review.
+     */
+    get: operations['listStoreReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews/{id}/reply': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * The seller's one reply (create or edit) (proposed)
+     * @description PROPOSED (R11). The store owner only; one reply per review, editable. 1–1000
+     *     characters, screened (TEXT_NOT_ALLOWED). The buyer is told (`review_reply`).
+     */
+    put: operations['replyToReview'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews/{id}/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a review (proposed)
+     * @description PROPOSED (R11). Anyone signed in, once per review; 5 reports per user per day
+     *     (RATE_LIMITED). Reports go to the admin queue; the review stays up until a moderator
+     *     decides. Sellers report, they never delete or edit.
+     */
+    post: operations['reportReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/seller/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Reviews of your store, unreplied first (proposed)
+     * @description PROPOSED (R11). The store owner's view: every review on their products (hidden ones
+     *     say so), unreplied first by default, with the store summary and the reply guidance.
+     */
+    get: operations['listSellerReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/seller/reviews/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One review of your store (proposed)
+     * @description PROPOSED (R11). With `canReply`/`canEditReply` and the reply guidance.
+     */
+    get: operations['getSellerReview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A store's badges, each with its explainer (proposed)
+     * @description PROPOSED (R11, `sellerBadges`). Awarded by the server (a nightly job checks the
+     *     criteria; Verified also needs an admin's approval; 100+ sold is automatic). In priority
+     *     order. Identity tiers are never a public badge on their own.
+     */
+    get: operations['getStoreBadges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Your badges and the progress towards each (proposed)
+     * @description PROPOSED (R11, `sellerBadges`). Every criterion with the server's met/not-met and its
+     *     progress words ("12 of 20 sales"). The app never works any of these out.
+     */
+    get: operations['getMyBadges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Rating trend and review counts (proposed)
+     * @description PROPOSED (R11). Record metrics (not money): the store's rating per week and reviews per
+     *     week for the range, with the server's summary sentence.
+     */
+    get: operations['getAnalyticsReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Review moderation queue (proposed)
+     * @description PROPOSED (R11). Permission `reviews.view`. Reported reviews and reviews held by a
+     *     screening word, oldest first; `status` filters (open, hidden, removed, kept).
+     */
+    get: operations['adminListReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reviews/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'keep' | 'hide' | 'remove' | 'restore';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Keep, hide, remove or restore a review (proposed)
+     * @description PROPOSED (R11). Permission `reviews.moderate`. A reason (10–500) and `expectedVersion`;
+     *     audited. Hidden and removed reviews leave the average (recalculated within a minute).
+     */
+    post: operations['adminActOnReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/review-alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Possible review bombing (proposed)
+     * @description PROPOSED (R11). Permission `reviews.view`. Raised when 5 or more one-star reviews reach
+     *     one product within an hour from accounts younger than 14 days (not final).
+     */
+    get: operations['adminListReviewAlerts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/review-alerts/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide-all' | 'dismiss';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Hide every review in the alert, or dismiss it (proposed)
+     * @description PROPOSED (R11). Permission `reviews.moderate`. A reason and `expectedVersion`; audited.
+     */
+    post: operations['adminActOnReviewAlert'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Verified approval queue and awarded badges (proposed)
+     * @description PROPOSED (R11). Permission `badges.view`. `pending` = sellers the nightly job found
+     *     meeting the Verified criteria, waiting for an admin; `awarded`, `rejected`, `revoked`.
+     */
+    get: operations['adminListBadgeCandidates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badges/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'approve' | 'reject' | 'revoke';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve, reject or revoke a Verified badge (proposed)
+     * @description PROPOSED (R11). Permission `badges.decide`. A reason (10–500) and `expectedVersion`; audited. The seller sees the server's notice, never the admin's reason.
+     */
+    post: operations['adminDecideBadge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badges/run': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run the nightly badge job now (proposed)
+     * @description PROPOSED (R11). Permission `badges.decide`. The same job the server runs nightly; audited.
+     */
+    post: operations['adminRunBadgeJob'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badge-criteria': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The badge criteria (proposed)
+     * @description PROPOSED (R11). Permission `badges.view`.
+     */
+    get: operations['adminGetBadgeCriteria'];
+    /**
+     * Change the badge criteria (proposed)
+     * @description PROPOSED (R11). Super-admin only (`badges.criteria`). A reason and `expectedVersion`; audited. Applies from the next job run.
+     */
+    put: operations['adminUpdateBadgeCriteria'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/me/earner': {
     parameters: {
       query?: never;
@@ -7734,6 +8215,14 @@ export interface components {
       location: string | null;
       verified: boolean;
       followerCount: number;
+      /** @description R11 (proposed, `reviews`). The store's cached aggregate; absent while the flag is off. */
+      rating?: components['schemas']['RatingCompact'];
+      /**
+       * @description R11 (proposed, `sellerBadges`). At most two, picked by the server in priority order
+       *     (cards). The store page asks GET /v1/stores/{slug}/badges for all of them. With
+       *     `sellerBadges` on, `verified` means the R11 Verified seller badge (not the identity tier).
+       */
+      badges?: components['schemas']['PublicBadge'][];
     };
     Store: components['schemas']['StoreSummary'] & {
       bio: string | null;
@@ -7757,6 +8246,8 @@ export interface components {
       isOwner: boolean;
       /** @description Set when the request used an old slug; the store's current slug. */
       redirectTo: components['schemas']['Slug'] | null;
+      /** @description R11 (proposed, `reviews`). Every live product's reviews together; absent while the flag is off. */
+      ratingSummary?: components['schemas']['RatingSummary'];
     };
     /** @description The seller's own store, with owner-only fields. */
     OwnStore: components['schemas']['Store'] & {
@@ -7871,6 +8362,8 @@ export interface components {
       priceFrom?: boolean;
       /** @description R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left"). */
       availability?: components['schemas']['Availability'];
+      /** @description R11 (proposed, `reviews`). The cached aggregate; absent while the flag is off. */
+      rating?: components['schemas']['RatingCompact'];
     };
     /**
      * @description A live product as public pages show it (PROPOSED, F3/F4). SECURITY: never contains the
@@ -7889,6 +8382,8 @@ export interface components {
       storeInfo: components['schemas']['StoreSummary'];
       /** @description R4 (proposed). Physical products only. */
       physical?: components['schemas']['PublicPhysical'];
+      /** @description R11 (proposed, `reviews`). The summary with the distribution; absent while the flag is off. */
+      ratingSummary?: components['schemas']['RatingSummary'];
       /** Format: date-time */
       publishedAt: string;
       /** @description Set when the request used the store's old slug; its current slug. */
@@ -7994,11 +8489,13 @@ export interface components {
     /**
      * @description PROPOSED (F10; the spec lists filters only). relevance is the server's ranking;
      *     newest = most recently published; price_asc / price_desc by the current price.
+     *     rating_desc (R11, `reviews`) = highest rated first, by the server's cached average
+     *     (products below the minimum number of reviews come last).
      *     Stores support relevance and newest only.
      * @default relevance
      * @enum {string}
      */
-    SearchSort: 'relevance' | 'newest' | 'price_asc' | 'price_desc';
+    SearchSort: 'relevance' | 'newest' | 'price_asc' | 'price_desc' | 'rating_desc';
     /** @description A store row in search results (F10). */
     StoreResult: components['schemas']['StoreSummary'] & {
       category: components['schemas']['Category'] | null;
@@ -8926,7 +9423,10 @@ export interface components {
       | 'physical_accept_reminder'
       | 'physical_funds_released'
       | 'physical_order_update'
-      | 'return_requested';
+      | 'return_requested'
+      | 'review_request'
+      | 'review_reply'
+      | 'badge_update';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -8951,7 +9451,11 @@ export interface components {
         | 'physical_sale'
         | 'earner'
         | 'challenge'
-        | 'reward';
+        | 'reward'
+        | 'review'
+        | 'my_review'
+        | 'review_order'
+        | 'badges';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
@@ -8962,6 +9466,10 @@ export interface components {
        *     order id for the seller (new order, reminder, release, return); buyers' physical order
        *     updates use `order`. R12 (proposed): `earner` = my Earner screen (id null),
        *     `challenge` = challenge id, `reward` = reward id; airdrops open `earnings`.
+       *     updates use `order`.
+       *     R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
+       *     buyer's review id (the seller replied); `review_order` = the order id to review (the
+       *     neutral "How was it?"); `badges` = null (the seller's Badges screen).
        */
       id: string | null;
     };
@@ -9413,7 +9921,8 @@ export interface components {
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
      *     admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
-     *     physical_orders (orders, couriers, WhatsApp log).
+     *     physical_orders (orders, couriers, WhatsApp log). R11: reviews (queue, bombing alerts),
+     *     badges (Verified approval, criteria).
      * @enum {string}
      */
     AdminSection:
@@ -9439,7 +9948,9 @@ export interface components {
       | 'leaderboards'
       | 'challenges'
       | 'reward_claims'
-      | 'airdrops';
+      | 'airdrops'
+      | 'reviews'
+      | 'badges';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -9500,7 +10011,12 @@ export interface components {
       | 'imports.view'
       | 'imports.cancel'
       | 'memberships.view'
-      | 'memberships.cancel';
+      | 'memberships.cancel'
+      | 'reviews.view'
+      | 'reviews.moderate'
+      | 'badges.view'
+      | 'badges.decide'
+      | 'badges.criteria';
     AdminActor: {
       id: string;
       name: string;
@@ -9812,6 +10328,8 @@ export interface components {
      *     while their release flag is on; their worked examples use the server's fee.
      *     `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
      *     `memberships` is on; the grace days and retry days are the server's.
+     *     `reviews` ("How reviews work") only while `reviews` is on and `verified_badge` ("How to
+     *     get the Verified badge") only while `sellerBadges` is on (R11, proposed).
      * @enum {string}
      */
     ExplainerId:
@@ -9832,7 +10350,9 @@ export interface components {
       | 'earner_levels'
       | 'leaderboard_privacy'
       | 'challenges'
-      | 'airdrops';
+      | 'airdrops'
+      | 'reviews'
+      | 'verified_badge';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -10241,7 +10761,11 @@ export interface components {
       | 'challenge'
       | 'reward_claim'
       | 'reward_stock'
-      | 'airdrop';
+      | 'airdrop'
+      | 'review'
+      | 'review_alert'
+      | 'badge'
+      | 'badge_criteria';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -13097,6 +13621,366 @@ export interface components {
       data: components['schemas']['AdminWhatsappMessage'][];
       nextCursor: string | null;
     };
+    /**
+     * @description R11 (proposed, `reviews`). The cached aggregate for cards and search results. `average`
+     *     is null until the minimum number of reviews (3, not final); `label` is the server's
+     *     words ("4.6 (15)" or "New"). The app never calculates any of it.
+     */
+    RatingCompact: {
+      /** @description One decimal, from the server's cache. */
+      average: number | null;
+      count: number;
+      /** @example 4.6 (15) */
+      label: string;
+    };
+    /**
+     * @description R11 (proposed). The cached aggregate with the distribution, for the summary on product and
+     *     store pages. Recalculated within a minute of any change (new, edited, hidden, refunded).
+     */
+    RatingSummary: {
+      average: number | null;
+      count: number;
+      /** @description Five rows, 5 stars first. `share` is the server's 0–100 bar width. */
+      distribution: {
+        stars: number;
+        count: number;
+        share: number;
+      }[];
+      /** @description false below the minimum; the app then shows `headline` ("Not enough reviews yet"). */
+      minimumReached: boolean;
+      /** @example 4.6 out of 5 · 15 reviews */
+      headline: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /**
+     * @description R11 (proposed). Priority on small cards (at most two, the server picks): verified,
+     *     student (R7), sold_100, affiliate (R8), earner_level (R12). Unknown codes: skip.
+     * @enum {string}
+     */
+    BadgeCode: 'verified' | 'student' | 'sold_100' | 'affiliate' | 'earner_level';
+    PublicBadge: {
+      code: components['schemas']['BadgeCode'];
+      /** @example Verified seller */
+      label: string;
+      /** @description The server's one-paragraph meaning (the tap explainer). */
+      explainer: string;
+    };
+    StoreBadges: {
+      badges: components['schemas']['PublicBadge'][];
+    };
+    BadgeCriterion: {
+      /** @description identity, tenure, sales, dispute_rate, no_strikes, completed_sales. */
+      code: string;
+      /** @example At least 20 completed sales */
+      label: string;
+      met: boolean;
+      /** @example 12 of 20 sales */
+      progress: string;
+    };
+    /**
+     * @description earned; pending_approval (criteria met, an admin checks); in_progress; removed.
+     * @enum {string}
+     */
+    BadgeStatus: 'earned' | 'pending_approval' | 'in_progress' | 'removed';
+    MyBadge: {
+      code: components['schemas']['BadgeCode'];
+      label: string;
+      status: components['schemas']['BadgeStatus'];
+      explainer: string;
+      criteria: components['schemas']['BadgeCriterion'][];
+      /** @description The server's words for the seller (never the admin's reason). */
+      notice: string | null;
+    };
+    MyBadges: {
+      badges: components['schemas']['MyBadge'][];
+      /**
+       * Format: date-time
+       * @description When the nightly job runs next.
+       */
+      nextCheckAt: string;
+    };
+    ReviewProductRef: {
+      id: string;
+      slug: components['schemas']['ProductSlug'];
+      title: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      storeSlug?: components['schemas']['Slug'];
+    };
+    ReviewReply: {
+      text: string;
+      storeName: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      editedAt: string | null;
+    };
+    /**
+     * @description R11 (proposed). A public review. The reviewer is a first name and an initial only;
+     *     every review is from a verified purchase (the only kind there is).
+     */
+    Review: {
+      id: string;
+      rating: number;
+      text: string | null;
+      photos: string[];
+      /** @example Chidi O. */
+      reviewerName: string;
+      /** @constant */
+      verifiedPurchase: true;
+      /**
+       * @description The size/colour or package bought (physical, services).
+       * @example Size M · Black
+       */
+      variantLabel: string | null;
+      product: components['schemas']['ReviewProductRef'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      editedAt: string | null;
+      reply: components['schemas']['ReviewReply'] | null;
+      /** @description For the signed-in viewer (all false when signed out). */
+      viewer: {
+        isMine: boolean;
+        canReport: boolean;
+        reported: boolean;
+      };
+    };
+    /**
+     * @default recent
+     * @enum {string}
+     */
+    ReviewSort: 'recent' | 'highest' | 'lowest';
+    ReviewPage: {
+      data: components['schemas']['Review'][];
+      nextCursor: string | null;
+      summary: components['schemas']['RatingSummary'];
+    };
+    /** @enum {string} */
+    ReviewEligibilityCode:
+      | 'NOT_A_VERIFIED_PURCHASE'
+      | 'ORDER_NOT_COMPLETED'
+      | 'ORDER_REFUNDED'
+      | 'ALREADY_REVIEWED'
+      | 'REVIEW_WINDOW_CLOSED'
+      | 'CANNOT_REVIEW_OWN'
+      | 'NOT_REVIEWABLE';
+    ReviewEligibility: {
+      allowed: boolean;
+      code: components['schemas']['ReviewEligibilityCode'] | null;
+      message: string | null;
+      orderId: string;
+      product: components['schemas']['ReviewProductRef'];
+      storeName: string;
+      variantLabel: string | null;
+      /** @description Neutral, from the server ("How was it?"). Never asks for a rating. */
+      prompt: string;
+      nameLine: string;
+      textMin: number;
+      textMax: number;
+      photosAllowed: boolean;
+      maxPhotos: number;
+      /** Format: date-time */
+      windowEndsAt: string | null;
+      existingReviewId: string | null;
+    };
+    ReviewCreate: {
+      orderId: string;
+      rating: number;
+      text?: string | null;
+      photoUploadIds?: string[];
+    };
+    ReviewUpdate: {
+      rating?: number;
+      text?: string | null;
+    };
+    /**
+     * @description published; held (a screening word matched, waiting for a moderator); hidden_refunded
+     *     (the order was refunded after the review); hidden (a moderator hid it).
+     * @enum {string}
+     */
+    OwnReviewStatus: 'published' | 'held' | 'hidden_refunded' | 'hidden';
+    OwnReview: components['schemas']['Review'] & {
+      orderId: string;
+      status: components['schemas']['OwnReviewStatus'];
+      /** @example Hidden because the order was refunded. */
+      statusMessage: string | null;
+      canEdit: boolean;
+      canDelete: boolean;
+      /** Format: date-time */
+      editUntil: string | null;
+    };
+    ReviewWaiting: {
+      orderId: string;
+      product: components['schemas']['ReviewProductRef'];
+      storeName: string;
+      /** Format: date-time */
+      completedAt: string;
+      /** Format: date-time */
+      windowEndsAt: string;
+    };
+    MyReviewPage: {
+      data: components['schemas']['OwnReview'][];
+      nextCursor: string | null;
+      /** @description Completed orders you can still review (first page only). */
+      waiting: components['schemas']['ReviewWaiting'][];
+    };
+    ReviewReplyUpsert: {
+      text: string;
+    };
+    /** @enum {string} */
+    ReviewReportReason:
+      'fake' | 'offensive' | 'off_topic' | 'personal_information' | 'conflict_of_interest';
+    ReviewReportCreate: {
+      reason: components['schemas']['ReviewReportReason'];
+      detail?: string | null;
+    };
+    ReviewReportReceipt: {
+      id: string;
+      /** @example Thanks. Our team will look at this review. */
+      message: string;
+    };
+    SellerReview: components['schemas']['Review'] & {
+      /**
+       * @description Masked order reference.
+       * @example NX-•••4821
+       */
+      orderRef: string;
+      status: components['schemas']['OwnReviewStatus'];
+      statusMessage: string | null;
+      canReply: boolean;
+      canEditReply: boolean;
+      /** @description The server's short tips for replying (thank, be specific, no personal data). */
+      replyGuidance: string[];
+    };
+    SellerReviewPage: {
+      data: components['schemas']['SellerReview'][];
+      nextCursor: string | null;
+      summary: components['schemas']['RatingSummary'];
+      unrepliedCount: number;
+    };
+    ReviewAnalytics: {
+      summary: components['schemas']['RatingSummary'];
+      /** @example Your rating held at 4.6 over the last 90 days, from 15 reviews. */
+      sentence: string;
+      points: {
+        /** @example 7 Dec */
+        label: string;
+        /** Format: date */
+        date: string;
+        /** @description The week's rating (null with no reviews that week). */
+        average: number | null;
+        reviews: number;
+      }[];
+    };
+    AdminReview: {
+      id: string;
+      rating: number;
+      text: string | null;
+      photos: string[];
+      reviewerName: string;
+      /** @description Masked account reference (never a phone or an email). */
+      reviewerMasked: string;
+      accountAgeDays: number;
+      product: components['schemas']['ReviewProductRef'];
+      storeSlug: string;
+      /** @enum {string} */
+      status: 'open' | 'kept' | 'hidden' | 'removed';
+      published?: boolean;
+      reports: {
+        reason: components['schemas']['ReviewReportReason'];
+        detail: string | null;
+        /** Format: date-time */
+        at: string;
+      }[];
+      /** @description The screening word that held it, if any. */
+      heldBy: string | null;
+      /** @description Server signals (linked account, new account, burst). */
+      signals: string[];
+      /** Format: date-time */
+      createdAt: string;
+      decidedNote?: string | null;
+      version: number;
+    };
+    AdminReviewPage: {
+      data: components['schemas']['AdminReview'][];
+      nextCursor: string | null;
+    };
+    AdminReviewAlert: {
+      id: string;
+      product: components['schemas']['ReviewProductRef'];
+      storeSlug: string;
+      reviewIds: string[];
+      oneStarCount: number;
+      /** Format: date-time */
+      windowStart: string;
+      /** Format: date-time */
+      windowEnd: string;
+      /** @enum {string} */
+      status: 'open' | 'hidden_all' | 'dismissed';
+      /** Format: date-time */
+      raisedAt: string;
+      version: number;
+    };
+    AdminReviewAlertPage: {
+      data: components['schemas']['AdminReviewAlert'][];
+      nextCursor: string | null;
+    };
+    AdminBadgeCandidate: {
+      id: string;
+      userId: string;
+      storeSlug: string;
+      storeName: string;
+      badge: components['schemas']['BadgeCode'];
+      /** @enum {string} */
+      status: 'pending' | 'awarded' | 'rejected' | 'revoked';
+      criteria: components['schemas']['BadgeCriterion'][];
+      /** Format: date-time */
+      foundAt: string;
+      /** Format: date-time */
+      decidedAt: string | null;
+      /** @description Why it was removed automatically (strike, tier drop, dispute rate). */
+      note?: string | null;
+      version: number;
+    };
+    AdminBadgeCandidatePage: {
+      data: components['schemas']['AdminBadgeCandidate'][];
+      nextCursor: string | null;
+    };
+    BadgeJobResult: {
+      /** Format: date-time */
+      ranAt: string;
+      newCandidates: number;
+      removed: number;
+      sold100Awarded: number;
+      sold100Removed: number;
+    };
+    BadgeCriteria: {
+      verifiedMinTier: number;
+      verifiedMinDays: number;
+      verifiedMinSales: number;
+      /** @description Under this dispute rate over 90 days. */
+      verifiedMaxDisputeRatePct: number;
+      /** @description At or above this, an awarded badge goes to an admin to review. */
+      verifiedReviewDisputeRatePct: number;
+      strikeFreeDays: number;
+      soldBadgeMinSales: number;
+      version: number;
+    };
+    BadgeCriteriaUpdate: {
+      criteria: {
+        verifiedMinTier?: number;
+        verifiedMinDays?: number;
+        verifiedMinSales?: number;
+        verifiedMaxDisputeRatePct?: number;
+        verifiedReviewDisputeRatePct?: number;
+        strikeFreeDays?: number;
+        soldBadgeMinSales?: number;
+      };
+      reason: string;
+      expectedVersion: number;
+    };
     /** @enum {string} */
     EarnerLevelKey: 'bronze' | 'silver' | 'gold' | 'platinum';
     /** @description R12 (proposed). A public level badge. The level only, never the volume. */
@@ -14067,6 +14951,33 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description Text too short/long, bad rating, photos not allowed, or screened text (R11, proposed) */
+    ReviewValidation: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Not a buyer of this order, or reviewing your own store (R11, proposed) */
+    ReviewForbidden: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The order or review isn't in a state that allows this (R11, proposed) */
+    ReviewConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description The order isn't in a state that allows this (R5, proposed) */
     PhysicalOrderConflict: {
       headers: {
@@ -14103,6 +15014,11 @@ export interface components {
     ConversationId: string;
     DisputeId: string;
     EntitlementId: string;
+    ReviewId: string;
+    /** @description R11. recent (default), highest or lowest. */
+    ReviewSort: components['schemas']['ReviewSort'];
+    /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+    ReviewStars: number;
     /** @description A store's slug (R3 membership paths). */
     StoreSlug: components['schemas']['Slug'];
     /** @description The id of the tier, subscription or post in the path (R3). */
@@ -15536,6 +16452,8 @@ export interface operations {
         inStock?: boolean;
         /** @description R4. An area slug from GET /v1/delivery-areas; physical products that deliver there or offer pickup there. */
         deliveryArea?: string;
+        /** @description R11 (`reviews`). Only products whose cached average is at least this (4 = "4★ & up"). */
+        minRating?: number;
         /** @description The `nextCursor` from the previous page. Omit for the first page. */
         cursor?: components['parameters']['Cursor'];
         limit?: components['parameters']['SearchLimit'];
@@ -24753,6 +25671,635 @@ export interface operations {
         };
       };
       403: components['responses']['AdminForbidden'];
+    };
+  };
+  getReviewEligibility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer (allowed or not, with the reason) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewEligibility'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  createReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "orderId": "ord_fx_c_used",
+         *       "rating": 4,
+         *       "text": "Clear and practical. The maps helped a lot.",
+         *       "photoUploadIds": []
+         *     }
+         */
+        'application/json': components['schemas']['ReviewCreate'];
+      };
+    };
+    responses: {
+      /** @description The review (published, or held for review when a screening word matched) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnReview'];
+        };
+      };
+      400: components['responses']['ReviewValidation'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+      409: components['responses']['ReviewConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  deleteReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  updateReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviewUpdate'];
+      };
+    };
+    responses: {
+      /** @description The edited review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnReview'];
+        };
+      };
+      400: components['responses']['ReviewValidation'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ReviewConflict'];
+    };
+  };
+  listMyReviews: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReviewPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listProductReviews: {
+    parameters: {
+      query?: {
+        /** @description R11. recent (default), highest or lowest. */
+        sort?: components['parameters']['ReviewSort'];
+        /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+        stars?: components['parameters']['ReviewStars'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page and the summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listStoreReviews: {
+    parameters: {
+      query?: {
+        /** @description R11. recent (default), highest or lowest. */
+        sort?: components['parameters']['ReviewSort'];
+        /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+        stars?: components['parameters']['ReviewStars'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page and the store summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  replyToReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "text": "Thank you",
+         *       "Chidi. Glad the maps helped!": null
+         *     }
+         */
+        'application/json': components['schemas']['ReviewReplyUpsert'];
+      };
+    };
+    responses: {
+      /** @description The review with the reply */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerReview'];
+        };
+      };
+      400: components['responses']['ReviewValidation'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  reportReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "conflict_of_interest",
+         *       "detail": "This looks like a competitor."
+         *     }
+         */
+        'application/json': components['schemas']['ReviewReportCreate'];
+      };
+    };
+    responses: {
+      /** @description Received */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewReportReceipt'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['ReviewConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  listSellerReviews: {
+    parameters: {
+      query?: {
+        filter?: 'all' | 'unreplied' | 'low';
+        /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+        stars?: components['parameters']['ReviewStars'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerReviewPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+    };
+  };
+  getSellerReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerReview'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getStoreBadges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The badges */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreBadges'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getMyBadges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Badges and progress */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyBadges'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+    };
+  };
+  getAnalyticsReviews: {
+    parameters: {
+      query?: {
+        range?: '7d' | '30d' | '90d' | '12m';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The trend */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewAnalytics'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  adminListReviews: {
+    parameters: {
+      query?: {
+        status?: 'open' | 'kept' | 'hidden' | 'removed' | 'all';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReviewPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminActOnReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'keep' | 'hide' | 'remove' | 'restore';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReview'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListReviewAlerts: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReviewAlertPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminActOnReviewAlert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide-all' | 'dismiss';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The alert */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReviewAlert'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListBadgeCandidates: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'awarded' | 'rejected' | 'revoked' | 'all';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminBadgeCandidatePage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideBadge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'approve' | 'reject' | 'revoke';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The candidate */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminBadgeCandidate'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRunBadgeJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description What the job did */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeJobResult'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetBadgeCriteria: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The criteria */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeCriteria'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminUpdateBadgeCriteria: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BadgeCriteriaUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new criteria */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeCriteria'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
     };
   };
   getMyEarner: {

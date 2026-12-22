@@ -2,6 +2,7 @@ import type { StoreResult } from '@nexa/api-contract';
 import { Pressable, View } from 'react-native';
 
 import { useFeatureFlag } from '@/lib/flags';
+import { StoreBadges } from '@/features/reviews/StoreBadges';
 import { Avatar, Badge, FollowButton, LevelBadge, Text } from '@/components';
 
 type Props = {
@@ -25,7 +26,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.verified ? ', verified' : ''}${level ? `, ${level.name} Earner` : ''}`}
+        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.badges ? store.badges.map((b) => `, ${b.label}`).join('') : store.verified ? ', verified' : ''}${level ? `, ${level.name} Earner` : ''}`}
         className="flex-1 flex-row items-center gap-3 active:opacity-80"
         testID={`${testID}-open`}>
         <Avatar
@@ -39,7 +40,14 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
             <Text className="shrink text-base font-display text-text" numberOfLines={1}>
               {store.name}
             </Text>
-            {store.verified ? <Badge label="Verified" variant="chrome" /> : null}
+            {store.badges ? (
+              <StoreBadges
+                badges={level ? store.badges.slice(0, 1) : store.badges}
+                interactive={false}
+              />
+            ) : store.verified ? (
+              <Badge label="Verified" variant="chrome" />
+            ) : null}
             {level ? <LevelBadge level={level} testID={`${testID}-level`} /> : null}
           </View>
           <Text className="text-xs text-text-muted" numberOfLines={1}>

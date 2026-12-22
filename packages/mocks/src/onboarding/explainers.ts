@@ -139,6 +139,29 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
       },
     );
   }
+  if (flagOn('reviews')) {
+    out.push({
+      id: 'reviews',
+      title: 'How reviews work',
+      paragraphs: [
+        'Only people who bought something can review it, once per order, after the order is complete. Every review shows “Verified purchase”.',
+        'A refunded order can’t be reviewed, and a review is hidden if its order is refunded later.',
+        'Sellers can reply once and report a review, but they can never edit or delete it. Nobody is paid or rewarded for a review.',
+        'The rating is worked out by Nexa from all published reviews and updates within a minute. It shows once a product has 3 reviews.',
+      ],
+    });
+  }
+  if (flagOn('sellerBadges')) {
+    out.push({
+      id: 'verified_badge',
+      title: 'How to get the Verified badge',
+      paragraphs: [
+        'Verified means Nexa checked this seller’s identity and track record. Each night we check your identity, how long you’ve been on Nexa, your completed sales, your disputes and any strikes. Your Badges screen shows the exact numbers and how close you are.',
+        'When everything is met, our team reviews the store and approves the badge. It can be removed if the criteria stop being met.',
+        '“100+ sold” is given automatically once you have enough completed sales.',
+      ],
+    });
+  }
   if (flagOn('tips')) {
     out.push({
       id: 'tips_and_fees',
@@ -525,6 +548,30 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'Updates from creators you support',
     body: 'When you join a creator’s membership, their updates show under Creators. Read them any time; nobody can reply.',
     action: null,
+  },
+  {
+    id: 'ann-reviews',
+    flag: 'reviews',
+    screen: 'library',
+    title: 'Reviews are here',
+    body: 'Tell others what you thought of things you bought. Only buyers can review, once per order.',
+    action: { label: 'My reviews', href: '/account/reviews' },
+  },
+  {
+    id: 'ann-seller-reviews',
+    flag: 'reviews',
+    screen: 'store_tab',
+    title: 'Buyers can now review',
+    body: 'Reviews from verified buyers show on your products and store. You can reply once to each.',
+    action: { label: 'See reviews', href: '/seller/reviews' },
+  },
+  {
+    id: 'ann-badges',
+    flag: 'sellerBadges',
+    screen: 'store_tab',
+    title: 'Earn the Verified badge',
+    body: 'See what Nexa checks for Verified and 100+ sold, and how close you are.',
+    action: { label: 'See my badges', href: '/seller/badges' },
   },
   {
     id: 'ann-leaderboards',

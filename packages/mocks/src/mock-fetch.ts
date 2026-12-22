@@ -23,6 +23,7 @@ import type { MockAirdropServer } from './earner/airdrops';
 import type { MockChallengeServer } from './earner/challenges';
 import type { MockLeaderboardServer } from './earner/leaderboards';
 import type { MockEarnerServer } from './earner/server';
+import type { MockReviewServer } from './reviews/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
 
@@ -74,6 +75,8 @@ export type MockFetchOptions = {
   leaderboards?: MockLeaderboardServer;
   challenges?: MockChallengeServer;
   airdrops?: MockAirdropServer;
+  /** R11 reviews and badges (proposed). */
+  reviews?: MockReviewServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -137,6 +140,7 @@ export function createMockFetch({
   leaderboards,
   challenges,
   airdrops,
+  reviews,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -205,6 +209,7 @@ export function createMockFetch({
         leaderboards,
         challenges,
         airdrops,
+        reviews,
         scenario,
         flags,
       },

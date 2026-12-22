@@ -25,6 +25,7 @@ import { MockAirdropServer } from './earner/airdrops';
 import { MockChallengeServer } from './earner/challenges';
 import { MockLeaderboardServer } from './earner/leaderboards';
 import { MockEarnerServer } from './earner/server';
+import { MockReviewServer } from './reviews/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -47,6 +48,8 @@ export type MockBackendOptions = {
   importJobMs?: number;
   /** R12: whether accounts used on one phone count as linked (the app's Dev switch). */
   linkSharedDevices?: () => boolean;
+  /** R11: how long after a change the cached rating averages are rebuilt (default 20 s). */
+  reviewAggregateDelayMs?: number;
 };
 
 /**
@@ -292,6 +295,34 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     });
   }
   admin.setEarnerGrowth({ leaderboards, challenges, airdrops });
+  // R11 reviews and badges (proposed): cached aggregates, the nightly badge job, admin queues.
+  const reviews = new MockReviewServer({
+    auth,
+    stores,
+    products,
+    orders,
+    library,
+    earnings,
+    disputes,
+    persistence: persist('nexa-mock-reviews-v1.json'),
+    flagOn,
+    now: () => earnings.now(),
+    aggregateDelayMs: options.reviewAggregateDelayMs,
+  });
+  reviews.setPhysicalOrders(physicalOrders);
+  reviews.setScreening((text) => admin!.partB.keywordHitsOf(text));
+  reviews.setSellerFacts({
+    strikesOf: (id) => admin!.strikesOf(id),
+    tierOf: (id) => compliance.tierOf(id),
+  });
+  reviews.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  admin.setReviews(reviews);
+  search.setRatingSource(
+    (id) => reviews.averageOf(id),
+    () => reviews.reviewsOn(),
+  );
 
   const onboarding = new MockOnboardingServer({
     auth,
@@ -332,6 +363,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     leaderboards,
     challenges,
     airdrops,
+    reviews,
   };
   return {
     ...servers,

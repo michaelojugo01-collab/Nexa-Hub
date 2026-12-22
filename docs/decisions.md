@@ -54,6 +54,10 @@ R10 (now "Leaderboards (discovery)" in the panel). All endpoints are **proposed*
   challenges. Undoing one is a ledger adjustment.
 - R12-27 The moment on Earnings shows once, on any phone. "Hide amounts" leaves the figure out.
 
+**Merged with R11 (reviews and badges).** R11's list puts the Earner level last; R12-9 puts it second.
+On small cards the newer rule is used: with a level, one R11 badge (the server's first) plus the
+level; without one, up to two R11 badges. The store page shows them all. Easy to switch.
+
 **For the owner:** the money review of airdrops; the three caps; the wording of the notifications
 and explainers; who holds the hoodie stock.
 
@@ -107,6 +111,107 @@ checks or uploads.
   the orders, reason, typed store name, audited). There is no "set level".
 
 **Not built:** a real backend, buyer levels, posting straight to Instagram.
+
+## 2026-12-21 — R11: reviews and verification badges (contract)
+
+Owner's brief (R11), plan approved 2026-12-21: "Approved, use your suggestions, Verified
+replaces Tier 1, use Expo cloud simulators". Built dark behind `reviews` (already in the flag
+list; it now covers the whole review feature, not only the notifications) and a new
+`sellerBadges`. Both off. All endpoints are **proposed** (tags `Reviews`, `Badges`, `Admin`).
+
+**Hard rules (spec R11 card).** Only verified purchasers review: one review per completed order;
+a refunded order can't review. No incentives tied to rating: the app never offers anything for
+a review, and every prompt is the server's neutral words ("How was it?"; a source scan forbids
+reward or "5 stars" wording). Averages, counts and distributions are calculated and cached on
+the server (recalculated within a minute of any change); the app never calculates them (a
+source scan checks `features/reviews`). Sellers reply and report but never edit or delete a
+buyer's review. Badges are awarded by the server only.
+
+**Verified replaces Tier 1 (supersedes 2026-12-08).** With `sellerBadges` off, `verified` stays
+the identity Tier 1 badge. With it on, `StoreSummary.verified` means the R11 **Verified seller**
+badge: the nightly job finds sellers who meet the criteria, an admin approves. Identity tiers
+are never a public badge on their own.
+
+**Defaults (approved, not final; all server-side).**
+
+- R1 "completed" for reviews: digital = the content was opened or the hold period ended
+  (3 days), whichever first; physical = confirmed (by the buyer or auto-confirm); services (R9,
+  not built) = released; a bundle = one review per bundle order. Tips and memberships aren't
+  reviewable.
+- R2 refunded after a review: hidden from the public and removed from the average; the author
+  sees "Hidden because the order was refunded".
+- R3 review window 60 days from completion; edit once within 7 days of posting; delete any time
+  (the order can't be reviewed again).
+- R4 text optional; when present 10–1000 characters, screened against the F12 screening words
+  (a match holds it for a moderator: status `held`, not public). Replies 1–1000, screened
+  (TEXT_NOT_ALLOWED).
+- R5 up to 3 photos, physical orders only (uploaded through the uploader, `kind: evidence`).
+- R6 the average shows from 3 reviews; below that "Not enough reviews yet" (cards: "New").
+- R7 Verified criteria: identity Tier 1, at least 90 days on Nexa, at least 20 completed sales,
+  dispute rate under 2% over 90 days, no strikes in 90 days; then an admin approves.
+- R8 removal: automatic on a strike or an identity tier drop; a dispute rate of 5% or more sends
+  the badge to an admin; an admin can revoke with a reason. The seller sees the server's notice,
+  never the admin's reason.
+- R9 "100+ sold": automatic while completed, non-refunded sales are 100 or more; removed below.
+- R10 rate limits: 10 reviews per buyer per day; 5 reports per user per day. Bombing alert: 5 or
+  more one-star reviews on one product within an hour from accounts younger than 14 days (admin
+  can hide them all or dismiss).
+- R11 sorts: recent, highest, lowest (no "most helpful", no helpful votes).
+- R12 flags: `reviews` + `sellerBadges`.
+
+**Badge priority (cards: at most two, the server picks).** Verified seller → Student · UNILAG
+(R7, when merged) → 100+ sold → Affiliate (R8) → Earner level (R12). The store page shows all,
+each with a tap explainer.
+
+**Self-review (fake reviews).** The server blocks a buyer whose account is linked to the store
+owner (same phone, a device id seen on both, or the same payout bank account): CANNOT_REVIEW_OWN.
+The mock keeps these signals in `packages/mocks/src/reviews/signals.ts` so R8 (referrals,
+not built) can reuse them.
+
+**Proposed endpoints.** Buyer: `GET /v1/orders/{id}/review-eligibility`, `POST /v1/reviews`,
+`PATCH/DELETE /v1/reviews/{id}`, `GET /v1/me/reviews` (with `waiting`). Public:
+`GET /v1/products/{id}/reviews`, `GET /v1/stores/{slug}/reviews` (sort, stars, cursor; the
+summary on every page). Seller: `PUT /v1/reviews/{id}/reply`, `GET /v1/seller/reviews`
+(all/unreplied/low), `GET /v1/seller/reviews/{id}`. Anyone signed in:
+`POST /v1/reviews/{id}/reports` (fake, offensive, off_topic, personal_information,
+conflict_of_interest). Badges: `GET /v1/stores/{slug}/badges`, `GET /v1/me/badges`. Analytics:
+`GET /v1/analytics/reviews` (record metric, not money). Admin: `/admin/v1/reviews` (+ keep, hide,
+remove, restore), `/admin/v1/review-alerts` (+ hide-all, dismiss), `/admin/v1/badges` (+ approve,
+reject, revoke), `POST /admin/v1/badges/run`, `GET/PUT /admin/v1/badge-criteria` (super-admin).
+Fields: `rating` (RatingCompact) on ProductSummary and StoreSummary, `ratingSummary` on Product
+and Store, `badges` (at most two) on StoreSummary. Search: `minRating` and sort `rating_desc`.
+Error codes: NOT_A_VERIFIED_PURCHASE, ORDER_NOT_COMPLETED, ORDER_REFUNDED, ALREADY_REVIEWED,
+REVIEW_WINDOW_CLOSED, EDIT_WINDOW_CLOSED, RATE_LIMITED, TEXT_NOT_ALLOWED, CANNOT_REVIEW_OWN,
+ALREADY_REPORTED. Notification events: `review` (seller), `review_request` (buyer, at most one
+reminder), `review_reply` (buyer), `badge_update` (seller); targets `review`, `my_review`,
+`review_order`, `badges`. Explainers `reviews` and `verified_badge`. Admin sections `reviews`,
+`badges`; permissions `reviews.view`, `reviews.moderate`, `badges.view`, `badges.decide`,
+`badges.criteria`.
+
+**Modules not built yet.** R10 For You: the rating fields are there for its scoring; nothing
+else is built (the owner's reminder stands). R9 services: the "released" rule is recorded only.
+R7 Student and R8 Affiliate badges: codes reserved, shown when those modules land.
+
+**Not built.** Any review incentive, AI fake-review detection, a real nightly job (the mock runs
+it from Dev settings, the admin panel and "Advance time"), helpful votes, reviews for tips or
+memberships, turning the flags on.
+
+**As built (2026-12-22).**
+
+- Cards show a rating only once the server sends an `average`; below the minimum they show
+  nothing (not "New"). Below the minimum the web shows the reviews but no average, and JSON-LD
+  has no `aggregateRating` or `review`.
+- The web shows the latest 5 reviews, read only. Writing, reporting and "see all" are in the app.
+- The app's 1,000-character limits are a typing aid only; the server validates.
+- The rating chart labels its first and last week; every week is in "View as table".
+- Badge explainers carry no numbers, because a super-admin can change the criteria. The label
+  "100+ sold" is fixed text: change it too if its threshold ever changes.
+- Admin: moderators and super-admins act; support only views; finance has neither section.
+  Only a super-admin changes the criteria. Nobody can edit a review.
+- **Dev settings in release builds.** The EAS profiles `screenshots` and `screenshots-simulator`
+  keep Dev settings (`EXPO_PUBLIC_DEV_TOOLS`), for screenshots on Expo's cloud simulators.
+  `config.devTools` also needs mock mode, so a production build never has them, and
+  `nexahub://dev/…` links from outside still open only in development builds.
 
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
@@ -1093,6 +1198,8 @@ web (browser outline, not on phones), placeholder for images that fail to load (
 phone check first).
 
 ## 2026-12-08 — Verified badge only after the seller verifies
+
+**Superseded by R11 (2026-12-21) when `sellerBadges` is on:** Verified means the R11 Verified seller badge.
 
 The owner decided: a store shows **Verified** only once its seller has verified their identity
 (Tier 1 or above, F13). The server decides it: the mock compliance server tells the stores mock
