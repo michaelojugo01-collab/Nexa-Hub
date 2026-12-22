@@ -79,7 +79,11 @@ describe('onboarding: what brings you to Nexa', () => {
 
     await fireEvent.changeText(screen.getByTestId('intent-referral-field'), 'jollofacademy');
     await fireEvent.press(screen.getByTestId('intent-option-both'));
+    // R7: a student picks a campus next (or skips), then carries on.
+    expect(await screen.findByTestId('student-campus-skip')).toBeOnTheScreen();
+    await fireEvent.press((await screen.findAllByText('UNILAG'))[0]!);
     expect(await screen.findByTestId('username-screen')).toBeOnTheScreen();
+    expect((await api.getMyCampus()).campus?.id).toBe('cmp_unilag');
     expect(await api.getOnboarding()).toMatchObject({
       intent: 'both',
       student: true,

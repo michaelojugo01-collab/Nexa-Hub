@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { Button, Card, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { usePayoutAccount } from '@/features/earnings/use-earnings';
+import { usePayoutAccount, usePayoutGuard } from '@/features/earnings/use-earnings';
 
 import { usePayoutReminder } from './use-payout-reminder';
 
@@ -13,8 +13,10 @@ export function PayoutReminder() {
   const { colors } = useTheme();
   const reminder = usePayoutReminder();
   const account = usePayoutAccount();
+  const { guard, waiting } = usePayoutGuard();
   // Gone once the seller has a payout account (the server says so).
-  if (!reminder.visible || account.data || account.isPending) return null;
+  // An under-18 seller can't add one yet (R7): Earnings explains what payouts need.
+  if (!reminder.visible || account.data || account.isPending || guard || waiting) return null;
 
   return (
     <Card className="gap-3 border-accent bg-accent-muted" testID="payout-reminder">

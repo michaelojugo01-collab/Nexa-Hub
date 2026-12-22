@@ -272,7 +272,13 @@ function defaultPoints(seed: CampusSeed): PointSeed[] {
   ];
 }
 
-export type PickupPointRecord = PickupPoint & { suggestedBy: string | null; note: string | null };
+export type PickupPointRecord = PickupPoint & {
+  /** The suggesting seller's store slug (for the admin team). */
+  suggestedBy: string | null;
+  /** The suggesting seller: only they see the point before it is approved. */
+  suggestedByUserId?: string;
+  note: string | null;
+};
 
 export function freshPickupPoints(): Record<string, PickupPointRecord> {
   const out: Record<string, PickupPointRecord> = {};

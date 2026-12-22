@@ -32,6 +32,7 @@ import { IntentSheet } from '@/features/onboarding/IntentSheet';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
 import { launchCopy } from '@/features/launch/copy';
 import { campusCopy } from '@/features/campus/copy';
+import { useMyCampus } from '@/features/campus/use-campus';
 import { useFeatureFlag } from '@/lib/flags';
 import { guidanceCopy } from '@/features/guidance/copy';
 
@@ -66,6 +67,7 @@ export function ProfileScreen() {
   const setHapticsOn = useHapticsPreference((s) => s.setEnabled);
   const [loggingOut, setLoggingOut] = useState(false);
   const studentOn = useFeatureFlag('studentMarketplace');
+  const myCampus = useMyCampus();
   const user = me.data;
 
   if (!user) {
@@ -190,6 +192,15 @@ export function ProfileScreen() {
             subtitle={campusCopy.verify.profileBody}
             onPress={() => router.push('/account/student-verification')}
             testID="profile-student-verification"
+          />
+        ) : null}
+        {studentOn ? (
+          <ListItem
+            icon="map-outline"
+            title={campusCopy.settings.title}
+            subtitle={myCampus.campus?.name ?? campusCopy.settings.none}
+            onPress={() => router.push('/student-marketplace/campus')}
+            testID="profile-campus"
           />
         ) : null}
         {guideHidden ? (

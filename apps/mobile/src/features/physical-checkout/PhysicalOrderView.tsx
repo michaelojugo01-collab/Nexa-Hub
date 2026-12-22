@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { Order } from '@nexa/api-contract';
+import type { Order, PhysicalStage } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { Badge, Button, Card, CopyButton, Input, Screen, Sheet, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { SafetyTips } from '@/features/campus/SafetyTips';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { dateTime } from '@/features/checkout/order-ui';
@@ -24,6 +25,9 @@ import { ReturnCard } from './ReturnCard';
 import { PROBLEM_KIND, whatsappLink } from './returns-ui';
 import { useConfirmReceived } from './use-physical-checkout';
 import { useEscalateReturn, useReportPhysicalProblem } from './use-physical-returns';
+
+/** Nothing left to hand over: meeting tips no longer help. */
+const SETTLED: PhysicalStage[] = ['delivered', 'done', 'returns', 'cancelled'];
 
 /**
  * A physical order for the buyer (R5): the server's stage and sentence, the rider (their
@@ -111,6 +115,10 @@ export function PhysicalOrderView({ order }: { order: Order }) {
             </Text>
             <Text className="text-center text-body-sm text-text-muted">{words.pickupCodeHelp}</Text>
           </Card>
+        ) : null}
+
+        {f.campus && !SETTLED.includes(info.stage) ? (
+          <SafetyTips tips={f.campus.safetyTips} testID="physical-order-safety" />
         ) : null}
 
         {f.rider ? (

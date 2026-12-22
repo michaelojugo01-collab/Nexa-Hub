@@ -22,7 +22,7 @@ const copy = onboardingCopy.intent;
 
 /**
  * First onboarding question, right after the account is verified: buy, sell or both (one
- * tap). Optional extras: "I'm a student" (studentMarketplace flag) and a referral code
+ * tap). Optional extras: "I'm a student" (studentMarketplace flag; picks a campus next) and a referral code
  * (referrals flag; a code from a ?ref= link is sent even while the flag is off, D3).
  */
 export function IntentScreen() {
@@ -48,7 +48,7 @@ export function IntentScreen() {
       {
         onSuccess: () => {
           usePendingReferral.getState().setCode(null);
-          router.push('/username');
+          router.push(studentFlag && student ? '/student-campus' : '/username');
         },
       },
     );

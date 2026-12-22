@@ -30,6 +30,7 @@ import {
 } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { OriginalWorkTick } from '@/features/campus/OriginalWorkTick';
+import { useStudentVerification } from '@/features/campus/use-student-verification';
 import { LaunchHeader } from '@/features/launch/LaunchHeader';
 import { usePublishProduct } from '@/features/products/use-product-actions';
 import { useProductPricing } from '@/features/products/use-product-types';
@@ -123,6 +124,9 @@ export function PhysicalEditor({
   const publish = usePublishProduct();
   const defaults = useDeliveryDefaults();
   const areas = useDeliveryAreas();
+  // R7: a verified student seller can also offer campus pickup and hostel delivery.
+  const studentCheck = useStudentVerification();
+  const campus = studentCheck.data?.status === 'verified' ? studentCheck.data.campus : null;
   const minKobo = useProductPricing().data?.minPrice.amountKobo ?? PRODUCT_MIN_PRICE_KOBO;
   const index = PHYSICAL_STEPS.indexOf(step);
   const isDraft = product.state === 'draft';
@@ -186,7 +190,7 @@ export function PhysicalEditor({
     if (hasDefaults && delivery.useStoreDefaults) {
       physical.delivery = { useStoreDefaults: true };
     } else {
-      const result = optionsFromForm(delivery);
+      const result = optionsFromForm(delivery, campus?.id ?? null);
       if ('error' in result) {
         setNotice(result.error);
         return false;
@@ -350,6 +354,7 @@ export function PhysicalEditor({
               onChange={setDelivery}
               defaults={defaults.data?.options ?? []}
               areas={areas.data ?? []}
+              campus={campus}
             />
           )
         ) : null}

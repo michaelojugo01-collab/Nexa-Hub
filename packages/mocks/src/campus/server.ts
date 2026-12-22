@@ -303,10 +303,18 @@ export class MockCampusServer {
     const campusId = this.db.verifications[userId]!.campusId;
     const pointIds = new Set(
       Object.values(this.db.points)
-        .filter((p) => p.campusId === campusId && p.status !== 'rejected')
+        .filter((p) => p.campusId === campusId && this.canPickPoint(p, userId))
         .map((p) => p.id),
     );
     return { campusId, pointIds };
+  }
+
+  /** Approved points, and a seller's own suggestions while they wait for approval. */
+  private canPickPoint(p: PickupPointRecord, userId: string | null) {
+    return (
+      p.status === 'approved' ||
+      (p.status === 'suggested' && !!userId && p.suggestedByUserId === userId)
+    );
   }
 
   pickupPoint(id: string): PickupPointRecord | null {
@@ -390,12 +398,15 @@ export class MockCampusServer {
     return c ? ok(campusView(c, true)) : noCampus();
   }
 
-  async listPickupPoints(id: string) {
+  async listPickupPoints(authorization: string | undefined, id: string) {
     await this.ensureLoaded();
     if (!this.on()) return off();
     if (!this.campus(id)) return noCampus();
+    const userId = authorization
+      ? ((await this.options.auth.resolveUser(authorization)).user?.id ?? null)
+      : null;
     const data = Object.values(this.db.points)
-      .filter((p) => p.campusId === id && p.status === 'approved')
+      .filter((p) => p.campusId === id && this.canPickPoint(p, userId))
       .map((p) => this.pointView(p));
     return ok({ data, nextCursor: null });
   }
@@ -439,6 +450,7 @@ export class MockCampusServer {
       hours: null,
       status: 'suggested',
       suggestedBy: store?.slug ?? null,
+      suggestedByUserId: user.id,
       note,
     };
     this.db.points[point.id] = point;

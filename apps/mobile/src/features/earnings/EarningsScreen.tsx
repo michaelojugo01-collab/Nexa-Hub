@@ -30,6 +30,7 @@ import { useGuideScreen, useScreenVisits, useTipWhen } from '@/features/guidance
 import { GuideTarget } from '@/features/guidance/GuideTarget';
 
 import { Amount } from './Amount';
+import { PayoutGuardCard } from './PayoutGuardCard';
 import { copy } from './copy';
 import { longDate } from './earnings-ui';
 import { useHideAmounts } from './hide-amounts';
@@ -351,6 +352,8 @@ function NextPayout({ summary: s }: { summary: EarningsSummary }) {
       card
     );
   }
+  if (s.payoutGuard)
+    return <PayoutGuardCard guard={s.payoutGuard} testID="earnings-payout-guard" />;
   const reason = s.noPayoutReason;
   const route = reason ? reasonRoute[reason] : undefined;
   const action = reason ? copy.reasonActions[reason] : undefined;

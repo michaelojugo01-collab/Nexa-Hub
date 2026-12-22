@@ -1,4 +1,4 @@
-import type { Campus, CampusType } from '@nexa/api-contract';
+import type { Campus, CampusType, PickupPoint, PickupPointSuggestion } from '@nexa/api-contract';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
@@ -75,6 +75,27 @@ export function useChooseCampus() {
       useGuestCampus.getState().setCampus(null);
       queryClient.setQueryData(queryKeys.myCampus, mine);
       void queryClient.invalidateQueries({ queryKey: queryKeys.discoverHome });
+    },
+  });
+}
+
+/** GET /v1/campuses/{id}/pickup-points: approved ones, plus my own still waiting. */
+export function usePickupPoints(campusId: string) {
+  return useQuery({
+    queryKey: queryKeys.pickupPoints(campusId),
+    queryFn: async () => (await api.listPickupPoints(campusId)).data,
+  });
+}
+
+/** POST /v1/campuses/{id}/pickup-point-suggestions (the admin team approves it). */
+export function useSuggestPickupPoint(campusId: string) {
+  return useMutation({
+    mutationFn: (body: PickupPointSuggestion) => api.suggestPickupPoint(campusId, body),
+    onSuccess: (point) => {
+      queryClient.setQueryData<PickupPoint[]>(queryKeys.pickupPoints(campusId), (list) =>
+        list ? [...list, point] : list,
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.pickupPoints(campusId) });
     },
   });
 }

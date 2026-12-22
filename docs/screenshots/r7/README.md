@@ -189,3 +189,69 @@ The cover in 45–50 was set by the mock: uploading one needs a phone's file sys
 **50** Service published
 
 <img src="50-service-published.png" width="300" alt="Service published">
+
+## Step 6: delivery, checkout and under-18 payouts
+
+**60** Listing a book as a verified student: campus pickup points from the UNILAG list, plus the usual options
+
+<img src="60-delivery-campus-pickup.png" width="300" alt="Listing a book as a verified student: campus pickup points from the UNILAG list, plus the usual options">
+
+**61** Suggest a pickup point: a public place, never a hostel or a room
+
+<img src="61-suggest-pickup-point.png" width="300" alt="Suggest a pickup point: a public place, never a hostel or a room">
+
+**62** The suggested point, chosen but waiting for approval; buyers can’t choose it yet
+
+<img src="62-pickup-point-waiting.png" width="300" alt="The suggested point, chosen but waiting for approval; buyers can’t choose it yet">
+
+**63** Hostel delivery: hostel names only, the seller’s fee and days
+
+<img src="63-delivery-hostels.png" width="300" alt="Hostel delivery: hostel names only, the seller’s fee and days">
+
+**64** Checkout: the pickup points, hostel delivery with its fee, and safety tips
+
+<img src="64-checkout-pickup-point.png" width="300" alt="Checkout: the pickup points, hostel delivery with its fee, and safety tips">
+
+**64** The same in dark
+
+<img src="64-checkout-pickup-point-dark.png" width="300" alt="The same in dark">
+
+**65** Hostel delivery without a hostel or room: both are asked for in place
+
+<img src="65-checkout-hostel-missing.png" width="300" alt="Hostel delivery without a hostel or room: both are asked for in place">
+
+**66** Hostel and room filled in, with who will see them
+
+<img src="66-checkout-hostel-filled.png" width="300" alt="Hostel and room filled in, with who will see them">
+
+**67** Pay: the server’s delivery fee and total, and where it goes
+
+<img src="67-pay-hostel.png" width="300" alt="Pay: the server’s delivery fee and total, and where it goes">
+
+**68** The seller’s order after accepting: the hostel and room (hidden until then, like an address)
+
+<img src="68-seller-order-hostel.png" width="300" alt="The seller’s order after accepting: the hostel and room (hidden until then, like an address)">
+
+**69** The buyer’s order at a pickup point: the code and the safety tips
+
+<img src="69-order-pickup-code.png" width="300" alt="The buyer’s order at a pickup point: the code and the safety tips">
+
+**70** Under-18 seller, Earnings: what payouts need, in the server’s words
+
+<img src="70-under-18-earnings.png" width="300" alt="Under-18 seller, Earnings: what payouts need, in the server’s words">
+
+**71** Under-18 seller, bank account: the same explanation instead of a form
+
+<img src="71-under-18-payout-setup.png" width="300" alt="Under-18 seller, bank account: the same explanation instead of a form">
+
+**72** Sign-up: “I’m a student”
+
+<img src="72-onboarding-student-chip.png" width="300" alt="Sign-up: “I’m a student”">
+
+**73** Straight after it: pick a campus, or skip
+
+<img src="73-onboarding-campus.png" width="300" alt="Straight after it: pick a campus, or skip">
+
+**74** Profile: Student verification and Your campus (dark)
+
+<img src="74-profile-campus-dark.png" width="300" alt="Profile: Student verification and Your campus (dark)">

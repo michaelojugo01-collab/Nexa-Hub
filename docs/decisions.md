@@ -2,6 +2,30 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7 step 6: campus delivery, checkout, under-18 payouts, onboarding (app)
+
+- **Seller setup** (item delivery step): verified students also get "Campus pickup point" and
+  "Hostel delivery". Points come from the server's list; "Suggest a pickup point" sends a public
+  place to the admin team. The seller can pick their own suggestion at once ("Waiting for
+  approval"); buyers get it only after approval. Campus pickup is always free. Hostels are typed
+  names, no rooms.
+- **`GET …/pickup-points`** also returns the signed-in seller's own waiting suggestions
+  (contract note). Nobody else sees them or can pick them (the mock let any student seller do so).
+- **Checkout:** campus options need no address. Hostel delivery asks for one of the seller's
+  hostels and a room, kept in memory until the order is made. Safety tips (the server's) show at
+  checkout and on the buyer's order until it is handed over. Pickup uses R5's code.
+- **Privacy change (default, for the owner):** the seller sees the hostel and room only **after
+  accepting**, and not on a declined or finished order, like an address (R5-10). They were sent
+  as soon as the order was paid.
+- **Under-18 payouts** (R7-1, money review): Earnings and the bank account screen show the
+  server's `payoutGuard`; there is no form, and the "Add your bank account" reminder is hidden.
+  There is nothing to tap yet: the adult-details flow waits for the lawyer (F13o).
+- **Campus choice:** "I'm a student" at sign-up opens the campus list next (one tap or skip, not
+  counted as a step); Profile has "Your campus".
+- **Open question for the owner:** an under-18 seller still sees the normal "Verify your
+  identity" receiving-limit notice in Earnings. Should it stay until the adult-details flow exists?
+- Copy: with `physicalOrders` on, the delivery step no longer says ordering arrives later.
+
 ## 2026-12-22 — R7 step 5: campus services and the student listing flow (app, web)
 
 - **Listing a service** uses the same autosaving editor as digital products: details (only the

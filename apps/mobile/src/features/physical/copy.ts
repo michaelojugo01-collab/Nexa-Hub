@@ -79,6 +79,7 @@ export const copy = {
   delivery: {
     title: 'How buyers get it',
     intro: 'Buyers see these on the item. Ordering and delivery arrive in a later update.',
+    introOrders: 'Buyers choose one of these when they order.',
     useDefaults: 'Use my usual delivery options',
     defaultsNone: 'You haven’t saved your usual options yet. Add them once and reuse them.',
     saveAsDefaults: 'Save these as my usual options',

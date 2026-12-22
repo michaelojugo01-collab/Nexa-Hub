@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { queryKeys } from '@/lib/api/query-keys';
+import { useFeatureFlag } from '@/lib/flags';
 
 export type TxFilter = 'all' | 'sale' | 'tip' | 'refund' | 'payout';
 
@@ -12,6 +13,16 @@ export function useEarningsSummary(enabled = true) {
     queryFn: () => api.getEarningsSummary(),
     enabled,
   });
+}
+
+/**
+ * R7: why payouts wait for an under-18 seller, in the server's words (null: they don't).
+ * `waiting` holds a payout setup screen back until the server has said.
+ */
+export function usePayoutGuard() {
+  const on = useFeatureFlag('studentMarketplace');
+  const summary = useEarningsSummary(on);
+  return { guard: summary.data?.payoutGuard ?? null, waiting: on && summary.isPending };
 }
 
 /** GET /v1/earnings/transactions */

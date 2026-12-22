@@ -14,6 +14,9 @@ import {
   Toggle,
 } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+import { HostelFields } from '@/features/campus/HostelFields';
+import { SafetyTips } from '@/features/campus/SafetyTips';
+import { campusCopy } from '@/features/campus/copy';
 import { useCart } from '@/features/cart/use-cart';
 import { TrustSheet } from '@/features/guidance/TrustSheet';
 import { useExplainers } from '@/features/guidance/use-explainers';
@@ -62,10 +65,19 @@ export function PhysicalCheckoutScreen() {
     options.find((q) => q.id === draft.quoteId && q.available) ??
     options.find((q) => q.available) ??
     null;
+  // R7: hostel delivery takes a hostel and room instead of an address.
+  const hostels = chosen?.campus?.kind === 'hostel_delivery' ? chosen.campus.hostels : null;
+  const hostel = hostels && draft.hostel && hostels.includes(draft.hostel) ? draft.hostel : null;
+  const room = draft.room.trim();
+  const [showHostelErrors, setShowHostelErrors] = useState(false);
 
   function onContinue(skipGate = false) {
     if (!chosen || !quotes.data) {
       toast.show(words.chooseOption, 'info');
+      return;
+    }
+    if (hostels && (!hostel || !room)) {
+      setShowHostelErrors(true);
       return;
     }
     if (trust.needed && !skipGate) {
@@ -76,7 +88,8 @@ export function PhysicalCheckoutScreen() {
       {
         cartVersion: quotes.data.cartVersion,
         quoteId: chosen.id,
-        addressId: chosen.method === 'pickup' ? null : addressId,
+        addressId: chosen.method === 'pickup' || hostels ? null : addressId,
+        ...(hostel ? { hostelDelivery: { hostel, room } } : {}),
         ...(whatsappOn ? { whatsappUpdates: { whatsapp } } : {}),
       },
       {
@@ -163,7 +176,11 @@ export function PhysicalCheckoutScreen() {
           <Text accessibilityRole="header" className="font-display text-subheading text-text">
             {words.whereTitle}
           </Text>
-          {saved.length === 0 ? (
+          {chosen?.campus ? (
+            <Text className="text-body-sm text-text-muted" testID="checkout-no-address-needed">
+              {campusCopy.checkout.noAddress}
+            </Text>
+          ) : saved.length === 0 ? (
             <Text className="text-body-sm text-text-muted">{words.noAddresses}</Text>
           ) : (
             <View className="gap-2" accessibilityRole="radiogroup">
@@ -212,7 +229,14 @@ export function PhysicalCheckoutScreen() {
                 <ChoiceRow
                   key={q.id}
                   title={q.label}
-                  detail={q.pickup ? `${q.pickup.location} · ${q.pickup.hours}` : q.etaLabel}
+                  detail={
+                    // A campus point's label already names the place.
+                    q.campus?.pickupPoint
+                      ? q.pickup?.hours
+                      : q.pickup
+                        ? `${q.pickup.location} · ${q.pickup.hours}`
+                        : q.etaLabel
+                  }
                   note={q.available ? null : q.unavailableReason}
                   disabled={!q.available}
                   selected={chosen?.id === q.id}
@@ -241,6 +265,21 @@ export function PhysicalCheckoutScreen() {
             </View>
           )}
         </View>
+
+        {hostels ? (
+          <HostelFields
+            hostels={hostels}
+            hostel={hostel}
+            room={draft.room}
+            onHostel={draft.setHostel}
+            onRoom={draft.setRoom}
+            showErrors={showHostelErrors}
+            testID="checkout-hostel"
+          />
+        ) : null}
+        {chosen?.campus ? (
+          <SafetyTips tips={chosen.campus.safetyTips} testID="checkout-safety" />
+        ) : null}
 
         {whatsappOn ? (
           <View className="flex-row items-center gap-3" testID="checkout-whatsapp">

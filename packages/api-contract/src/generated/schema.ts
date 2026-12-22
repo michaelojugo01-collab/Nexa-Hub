@@ -6434,6 +6434,8 @@ export interface paths {
      * A campus's pickup points (proposed)
      * @description PROPOSED (R7). Approved pickup points only: public places (gates, faculty buildings,
      *     libraries, student centres). Never hostels or rooms. A bounded list (`nextCursor` null).
+     *     Signed in, a seller's own suggestions still waiting for approval are included too
+     *     (`status: suggested`); nobody else sees them.
      */
     get: operations['listPickupPoints'];
     put?: never;
@@ -12615,8 +12617,9 @@ export interface components {
         hours: string;
       } | null;
       /**
-       * @description R7. Campus orders only. `hostelDelivery` is sent only to the buyer and that order's
-       *     seller (masked for admins, never in notifications or public pages).
+       * @description R7. Campus orders only. `hostelDelivery` is sent only to the buyer and, once they accept
+       *     (like an address, R5-10), that order's seller; null for the seller otherwise. Masked
+       *     for admins, never in notifications or public pages.
        */
       campus?: {
         /** @enum {string} */

@@ -1,4 +1,4 @@
-import type { CampusType } from '@nexa/api-contract';
+import type { CampusType, PickupPointKind } from '@nexa/api-contract';
 
 /** All R7 buyer-side text (proposed wording for the owner). */
 export const campusCopy = {
@@ -88,6 +88,56 @@ export const campusCopy = {
     },
     publishedNote:
       'Students can find it and follow you now. Booking opens soon, so nobody can pay for it yet.',
+  },
+  delivery: {
+    points: 'Pickup points',
+    pointsHelp: (campus: string) =>
+      `Public places at ${campus} where you can meet buyers. Choose up to 6.`,
+    waiting: 'Waiting for approval. Buyers can’t choose it yet.',
+    suggest: 'Suggest a pickup point',
+    suggestBody: 'A public place, like a gate, faculty or library. Never a hostel or a room.',
+    suggestName: 'Name of the place',
+    suggestPlaceholder: 'Faculty of Arts car park',
+    suggestKind: 'What kind of place?',
+    suggestNote: 'How to find it (optional)',
+    suggestSend: 'Send for approval',
+    suggested: 'Sent. Our team will check it.',
+    pointKinds: {
+      gate: 'Gate',
+      faculty: 'Faculty',
+      library: 'Library',
+      student_centre: 'Student centre',
+      other_public: 'Another public place',
+    } satisfies Record<PickupPointKind, string>,
+    pointsError: 'We couldn’t load the pickup points.',
+    hostels: 'Hostels you deliver to',
+    hostelsHelp: 'Hostel names only, no room numbers. Buyers add their room when they order.',
+    hostelName: 'Hostel name',
+    hostelPlaceholder: 'Jaja Hall',
+    addHostel: 'Add hostel',
+    pickupFree: 'Pickup is free. You and the buyer meet here.',
+    missingPoints: 'Choose at least one pickup point.',
+    missingHostels: 'Add at least one hostel you deliver to.',
+  },
+  checkout: {
+    noAddress: 'You don’t need an address for this option.',
+    hostel: 'Your hostel',
+    room: 'Room number',
+    roomPlaceholder: 'B204',
+    privacy: 'Only this seller sees your hostel and room, and only for this order.',
+    missingHostel: 'Choose your hostel.',
+    missingRoom: 'Add your room number.',
+    safety: 'Staying safe on campus',
+    deliverTo: (hostel: string, room: string) => `${hostel}, room ${room}`,
+  },
+  onboarding: {
+    title: 'Which campus?',
+    note: 'We’ll show you what’s on your campus first. You can change it any time in Profile.',
+    skip: 'Skip for now',
+  },
+  settings: {
+    title: 'Your campus',
+    none: 'Choose the campus you browse first',
   },
   originalWork: {
     title: 'It’s my own work',

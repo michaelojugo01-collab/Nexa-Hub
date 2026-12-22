@@ -9,6 +9,8 @@ export default function OnboardingLayout() {
   return (
     <Stack screenOptions={{ ...options, headerShown: false }}>
       <Stack.Screen name="intent" />
+      {/* R7: only after "I'm a student" (behind `studentMarketplace`). */}
+      <Stack.Screen name="student-campus" />
       <Stack.Screen name="username" />
       <Stack.Screen name="interests" />
     </Stack>

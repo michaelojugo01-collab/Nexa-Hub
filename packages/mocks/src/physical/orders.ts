@@ -924,14 +924,14 @@ export class MockPhysicalOrderServer {
     }
     const h = o.hostels;
     if (!h || h.hostels.length === 0) return [];
-    const short = campus.campus(h.campusId)?.shortName ?? 'campus';
+    const short = campus.campus(h.campusId)?.shortName ?? 'your campus';
     return [
       {
         ...base,
         ...none,
         id: this.id('dq'),
         method: 'seller_delivery' as const,
-        label: `Hostel delivery on ${short}`,
+        label: `Hostel delivery at ${short}`,
         feeKobo: o.fee?.amountKobo ?? null,
         etaLabel: o.etaDays
           ? o.etaDays.min === o.etaDays.max
@@ -2025,7 +2025,9 @@ export class MockPhysicalOrderServer {
   /** R7: the campus part of the fulfilment (the hostel and room only for the buyer and seller). */
   private campusFulfilment(o: OrderRecordR5, viewer: 'buyer' | 'seller' | 'admin') {
     if (!o.campus || !this.campus) return {};
-    const h = o.campus.hostelDelivery;
+    // Like an address (R5-10): the seller gets it once they accept, while there is work to do.
+    const sellerMay = ['accepted', 'dispatched', 'delivered'].includes(o.state);
+    const h = viewer === 'seller' && !sellerMay ? null : o.campus.hostelDelivery;
     return {
       campus: {
         kind: o.campus.kind,

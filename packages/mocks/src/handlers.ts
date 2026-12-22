@@ -1479,8 +1479,8 @@ const routes = [
   route('GET', '/v1/campuses/{campusId}', ({ campus, params }) =>
     campus ? campus.getCampus(params.campusId ?? '') : noCampus(),
   ),
-  route('GET', '/v1/campuses/{campusId}/pickup-points', ({ campus, params }) =>
-    campus ? campus.listPickupPoints(params.campusId ?? '') : noCampus(),
+  route('GET', '/v1/campuses/{campusId}/pickup-points', ({ campus, authorization, params }) =>
+    campus ? campus.listPickupPoints(authorization, params.campusId ?? '') : noCampus(),
   ),
   route(
     'POST',

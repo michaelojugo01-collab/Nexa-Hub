@@ -582,6 +582,11 @@ describe('R7 campus pickup and hostel delivery', () => {
     const buyer = await chidi.api.getOrder(order.id);
     expect(JSON.stringify(buyer)).toContain('B204');
     const temi = await t.as(TEMI);
+    // Like an address: the seller gets it only after accepting.
+    const before = await temi.api.getPhysicalSale(order.id);
+    expect(JSON.stringify(before)).not.toContain('B204');
+    expect(before.fulfilment.campus?.hostelDelivery).toBeNull();
+    await temi.api.acceptPhysicalSale(order.id, t.key());
     const sale = await temi.api.getPhysicalSale(order.id);
     expect(sale.fulfilment.campus?.hostelDelivery).toEqual({ hostel: 'Jaja Hall', room: 'B204' });
 
@@ -701,6 +706,12 @@ describe('R7 admin campuses and keyword lists', () => {
     expect(s.body.status).toBe('suggested');
     const listed = await t.raw(null, 'GET', '/v1/campuses/cmp_unilag/pickup-points');
     expect(listed.body.data.some((p: { id: string }) => p.id === s.body.id)).toBe(false);
+    // The seller who suggested it sees it waiting; another signed-in person doesn't.
+    const mine = await temi.api.listPickupPoints('cmp_unilag');
+    expect(mine.data.find((p) => p.id === s.body.id)?.status).toBe('suggested');
+    const chidi = await t.as(CHIDI);
+    const theirs = await chidi.api.listPickupPoints('cmp_unilag');
+    expect(theirs.data.some((p) => p.id === s.body.id)).toBe(false);
     const ola = await t.admin('ola@nexahub.ng');
     const c = (await ola.call('GET', '/admin/v1/campuses/cmp_unilag')).body;
     await ola.call('PATCH', '/admin/v1/campuses/cmp_unilag', {
