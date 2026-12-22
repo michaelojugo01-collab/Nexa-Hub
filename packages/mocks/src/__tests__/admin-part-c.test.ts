@@ -451,6 +451,23 @@ describe('adjustments (two-person)', () => {
     expect(ok.status).toBe('approved');
   });
 
+  it('an adjustment is one posting, available at once, even when the clock ticks on every read', async () => {
+    const { as, backend } = setup();
+    const femi = await as('finance');
+    const ifeoma = await as('finance2');
+    const a = await femi.proposeAdjustment(credit(250_000, 'adj-test-tick'));
+    let t = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => t++);
+    await ifeoma.decideAdjustment(a.id, 'approve', {
+      reason: REASON,
+      expectedVersion: a.version,
+    });
+    const postings = await ifeoma.ledgerEntries({ adjustmentId: a.id });
+    vi.restoreAllMocks();
+    expect(postings.data.map((p) => p.kind)).toEqual(['adjustment']);
+    expect((await backend.earnings.ledger()).totals().balanced).toBe(true);
+  });
+
   it('refuses a debit that would take the seller below zero, and accounts that can’t be adjusted', async () => {
     const { as } = setup();
     const femi = await as('finance');

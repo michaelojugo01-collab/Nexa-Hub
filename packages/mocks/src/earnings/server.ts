@@ -1588,6 +1588,7 @@ export class MockEarningsServer {
       return done;
     }
     const id = this.id('txn');
+    const now = this.now(); // one reading: a tick between two would add a pending → available step
     const entry: Entry = {
       ...s,
       id,
@@ -1595,10 +1596,10 @@ export class MockEarningsServer {
       grossKobo: -s.grossKobo,
       feeKobo: -s.feeKobo,
       netKobo: -s.netKobo,
-      createdAt: this.now(),
+      createdAt: now,
       // A refund of a sale still in its hold period nets out inside "pending"; otherwise it
       // comes off what is available (or the next payout).
-      availableAt: this.statusOf(s) === 'paid' ? this.now() : Math.max(this.now(), s.availableAt),
+      availableAt: this.statusOf(s) === 'paid' ? now : Math.max(now, s.availableAt),
       payoutId: null,
       onHold: false,
       note:
@@ -1989,6 +1990,7 @@ export class MockEarningsServer {
       }
       const net = sellerSide.side === 'credit' ? a.amountKobo : -a.amountKobo;
       const id = this.id('txn');
+      const now = this.now(); // one reading: available at once, never a moment in "pending"
       this.db.entries[id] = {
         id,
         sellerId: sellerSide.sellerId,
@@ -1996,8 +1998,8 @@ export class MockEarningsServer {
         grossKobo: net,
         feeKobo: 0,
         netKobo: net,
-        createdAt: this.now(),
-        availableAt: this.now(),
+        createdAt: now,
+        availableAt: now,
         payoutId: null,
         order: null,
         buyerFirstName: null,
@@ -2264,6 +2266,7 @@ export class MockEarningsServer {
     const s = this.db.entries[entryId];
     if (!s) return;
     const id = this.id('txn');
+    const now = this.now();
     this.db.entries[id] = {
       ...s,
       id,
@@ -2271,8 +2274,8 @@ export class MockEarningsServer {
       grossKobo: -s.grossKobo,
       feeKobo: -s.feeKobo,
       netKobo: -s.netKobo,
-      createdAt: this.now(),
-      availableAt: this.now(),
+      createdAt: now,
+      availableAt: now,
       payoutId: null,
       note: 'Refunded to the buyer.',
     };
