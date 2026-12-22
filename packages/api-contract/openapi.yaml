@@ -1400,7 +1400,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/verification/documents/uploads:
     post:
@@ -1441,7 +1441,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/verification/documents:
     post:
@@ -1478,7 +1478,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/verification/tier2:
     post:
@@ -1506,7 +1506,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/me/deletion:
     get:
@@ -4524,7 +4524,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/earnings/transactions:
     get:
@@ -4564,7 +4564,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/earnings/statements:
     post:
@@ -4594,7 +4594,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
 
   /v1/events:
     post:
@@ -5289,7 +5289,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/NotSeller'
+          $ref: '#/components/responses/NotPayee'
         '503':
           description: Payouts are switched off (kill switch)
           content:
@@ -11535,7 +11535,12 @@ components:
           frozen,
           payouts_disabled,
           account_change_hold,
+          identity_required,
+          age_required,
         ]
+      description: |
+        identity_required and age_required (R8, proposed): the only money waiting is referral or
+        ambassador pay, which needs a verified identity showing 18 or over.
 
     PayoutStatus:
       type: string
@@ -12290,7 +12295,7 @@ components:
         "Refer and earn" (R8, proposed). Every figure and sentence is the server's.
       required:
         [code, link, headline, shareMessage, totals, terms, customCode, referredBy, attach,
-         leaderboardOptOut, isAmbassador, reviewNote, payNote]
+         leaderboardOptOut, isAmbassador, reviewNote, payNote, payNoteAction]
       properties:
         code:
           type: string
@@ -12365,6 +12370,10 @@ components:
           description: |
             Why referral money can't be paid yet (verified identity showing 18 or over is
             needed for R8 pay). The server's words; null when nothing is held.
+        payNoteAction:
+          type: [string, 'null']
+          enum: [verify, null]
+          description: What the person can do about payNote. null = nothing to do but wait.
 
     ReferralStatus:
       type: string
@@ -13480,7 +13489,9 @@ components:
           type: string
           description: What this tier allows, from the server.
         limit:
-          description: The payout limit and use. Null when the tier has no Nexa limit.
+          description: |
+            The payout limit and use. Null when the tier has no Nexa limit, and for a buyer at
+            Tier 0 (R8: referral pay waits for Tier 1, so the sales limit isn't theirs).
           oneOf:
             - type: 'null'
             - type: object
@@ -15755,6 +15766,17 @@ components:
             code: DATA_NOT_READY
             message: Your numbers are being prepared. This usually takes a few minutes.
             details: { retryAfterSec: 60 }
+    NotPayee:
+      description: |
+        R8 (proposed): earnings, payouts, the payout account and identity checks are for sellers
+        and for anyone with referral or ambassador pay. Everyone else gets NOT_SELLER.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: NOT_SELLER
+            message: Start selling to see your earnings.
     NotSeller:
       description: The user is not a seller
       content:

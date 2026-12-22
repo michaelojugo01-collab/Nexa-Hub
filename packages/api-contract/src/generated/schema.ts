@@ -6262,14 +6262,20 @@ export interface components {
      */
     EarningsEntryType:
       'sale' | 'refund' | 'reversal' | 'payout' | 'adjustment' | 'referral' | 'ambassador';
-    /** @enum {string} */
+    /**
+     * @description identity_required and age_required (R8, proposed): the only money waiting is referral or
+     *     ambassador pay, which needs a verified identity showing 18 or over.
+     * @enum {string}
+     */
     NoPayoutReason:
       | 'below_minimum'
       | 'no_payout_account'
       | 'tier_limit'
       | 'frozen'
       | 'payouts_disabled'
-      | 'account_change_hold';
+      | 'account_change_hold'
+      | 'identity_required'
+      | 'age_required';
     /**
      * @description Part 5. Failures retry, then the payout is frozen for the admin queue.
      * @enum {string}
@@ -6745,6 +6751,11 @@ export interface components {
        *     needed for R8 pay). The server's words; null when nothing is held.
        */
       payNote: string | null;
+      /**
+       * @description What the person can do about payNote. null = nothing to do but wait.
+       * @enum {string|null}
+       */
+      payNoteAction: 'verify' | null;
     };
     /**
      * @description signed_up = account only; verified = listed a product or bought something; selling =
@@ -7316,7 +7327,10 @@ export interface components {
       tierName: string;
       /** @description What this tier allows, from the server. */
       allows: string;
-      /** @description The payout limit and use. Null when the tier has no Nexa limit. */
+      /**
+       * @description The payout limit and use. Null when the tier has no Nexa limit, and for a buyer at
+       *     Tier 0 (R8: referral pay waits for Tier 1, so the sales limit isn't theirs).
+       */
       limit: null | {
         amount: components['schemas']['Money'];
         used: components['schemas']['Money'];
@@ -8478,6 +8492,24 @@ export interface components {
          *       "details": {
          *         "retryAfterSec": 60
          *       }
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /**
+     * @description R8 (proposed): earnings, payouts, the payout account and identity checks are for sellers
+     *     and for anyone with referral or ambassador pay. Everyone else gets NOT_SELLER.
+     */
+    NotPayee: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "NOT_SELLER",
+         *       "message": "Start selling to see your earnings."
          *     }
          */
         'application/json': components['schemas']['Error'];
@@ -10117,7 +10149,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
       /** @description Already verified elsewhere */
       409: {
         headers: {
@@ -10222,7 +10254,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
     };
   };
   attachVerificationDocument: {
@@ -10254,7 +10286,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
       /** @description Tier 2 needs Tier 1 first, or the case is already in review */
       409: {
         headers: {
@@ -10291,7 +10323,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
       /** @description Something is missing */
       409: {
         headers: {
@@ -13100,7 +13132,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
     };
   };
   listEarningsTransactions: {
@@ -13128,7 +13160,7 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
     };
   };
   createEarningsStatement: {
@@ -13162,7 +13194,7 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
     };
   };
   sendEvents: {
@@ -13841,7 +13873,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      403: components['responses']['NotSeller'];
+      403: components['responses']['NotPayee'];
       /** @description Payouts are switched off (kill switch) */
       503: {
         headers: {

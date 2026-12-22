@@ -431,13 +431,20 @@ export class MockComplianceServer {
     return this.options.auth.resolveUser(authorization);
   }
 
-  private async seller(authorization: string | undefined) {
+  /** Sellers, and (R8) buyers with referral or ambassador pay. The earnings server decides. */
+  private async payee(authorization: string | undefined) {
     const r = await this.user(authorization);
     if (r.error) return r;
-    if (!r.user.roles.includes('seller')) {
+    if (!(await this.mayBePaid(r.user))) {
       return { error: err(403, 'NOT_SELLER', 'Start selling to verify your identity.') };
     }
     return r;
+  }
+
+  private async mayBePaid(user: Me) {
+    return this.options.earnings
+      ? this.options.earnings.mayBePaid(user)
+      : user.roles.includes('seller');
   }
 
   private state(userId: string): VerificationState {
@@ -748,7 +755,9 @@ export class MockComplianceServer {
 
   private async view(userId: string): Promise<Verification> {
     const v = this.state(userId);
-    const rule = payoutLimitFor(v.tier);
+    // R8: a buyer's pay waits for Tier 1, so the Tier 0 limit (sales money) isn't theirs.
+    const buyer = !(await this.options.auth.findUserById(userId))?.roles.includes('seller');
+    const rule = buyer && v.tier === 0 ? null : payoutLimitFor(v.tier);
     const usage = (await this.options.earnings?.payoutLimit(userId)) ?? null;
     let limit: Verification['limit'] = null;
     if (rule) {
@@ -790,7 +799,10 @@ export class MockComplianceServer {
     return {
       tier: v.tier,
       tierName: TIER_TEXT[v.tier].name,
-      allows: TIER_TEXT[v.tier].allows,
+      allows:
+        buyer && v.tier === 0
+          ? 'Verify your identity to receive referral and ambassador pay. You need to be 18 or older.'
+          : TIER_TEXT[v.tier].allows,
       limit,
       nextTier,
       tier1: {
@@ -813,7 +825,7 @@ export class MockComplianceServer {
   }
 
   async getVerification(authorization: string | undefined): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     return ok(await this.view(user.id));
   }
@@ -826,7 +838,7 @@ export class MockComplianceServer {
     authorization: string | undefined,
     body: { idType?: unknown; number?: unknown; dateOfBirth?: unknown },
   ): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const idType = body?.idType;
     if (idType !== 'bvn' && idType !== 'nin') {
@@ -970,7 +982,7 @@ export class MockComplianceServer {
     authorization: string | undefined,
     body: { kind?: unknown; contentType?: unknown; sizeBytes?: unknown },
   ): Promise<MockResult<UploadTicket>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const kind = body?.kind as VerificationDocumentKind;
     if (!DOCUMENT_KINDS.includes(kind)) {
@@ -1015,7 +1027,7 @@ export class MockComplianceServer {
     authorization: string | undefined,
     body: { kind?: unknown; uploadId?: unknown; fileName?: unknown },
   ): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const v = this.state(user.id);
     const kind = body?.kind as VerificationDocumentKind;
@@ -1049,7 +1061,7 @@ export class MockComplianceServer {
   }
 
   async submitTier2(authorization: string | undefined): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const v = this.state(user.id);
     if (v.tier < 1) return err(409, 'INVALID_STATE', 'Verify your BVN or NIN first.');
@@ -1233,6 +1245,7 @@ export class MockComplianceServer {
     const { user, error } = await this.user(authorization);
     if (error) return error;
     const seller = user.roles.includes('seller');
+    const paid = await this.mayBePaid(user);
     return ok({
       waitingPeriodDays: DATA_DELETION_WAITING_DAYS,
       deleted: [
@@ -1242,7 +1255,7 @@ export class MockComplianceServer {
       ],
       kept: [
         'Orders and payment records (kept by law)',
-        ...(seller ? ['Earnings, payout and identity-check records (kept by law)'] : []),
+        ...(paid ? ['Earnings, payout and identity-check records (kept by law)'] : []),
         'What you accepted and when (Terms, Privacy policy)',
       ],
       blockers: await this.blockersOf(user.id),

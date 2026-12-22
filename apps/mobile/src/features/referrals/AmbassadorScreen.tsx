@@ -102,6 +102,15 @@ export function AmbassadorScreen() {
                 <Badge label={copy.refer.payHold} variant="warning" />
               </View>
               <Text className="text-body-sm text-text">{programme.data.payNote}</Text>
+              {programme.data.payNoteAction === 'verify' ? (
+                <Button
+                  label={copy.refer.verify}
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => router.push('/seller/verification')}
+                  testID="ambassador-pay-note-verify"
+                />
+              ) : null}
             </Card>
           ) : null}
 

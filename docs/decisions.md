@@ -42,10 +42,16 @@ the mock server (`packages/mocks/src/referrals/rules.ts`).
     the flag is off is dropped quietly.
 19. **"Invite a seller"** in the setup guide is `optional`: not counted in the progress or steps left.
 
+20. **Buyers who refer can verify and be paid** (owner, 2026-12-22). Earnings, payouts, the payout
+    account and identity checks (`/v1/earnings/*`, `/v1/payouts*`, `/v1/payout-account*`,
+    `/v1/me/verification*`) open to sellers **and to anyone with referral or ambassador pay**.
+    Other buyers still get `NOT_SELLER`, so no BVN or NIN is collected without a need. The same
+    rules apply as for sellers: Tier 1, 18+, one identity per account, account in their own name,
+    the step-up code, tier limits, ₦1,000 minimum. They do not become sellers. New payout reasons
+    `identity_required` and `age_required`; `payNoteAction` says when "Verify" can help.
+
 Known gaps, for the owner to decide:
 
-- **Buyers who refer can't be paid yet.** Tier 1 is for sellers only, so a buyer's referral money
-  waits until they start selling and verify. Their totals show in Refer and earn.
 - If the flags are switched off later, entries already earned stay in Earnings (it is the person's
   money); only the filter goes.
 - The programme terms are DRAFT until the lawyer delivers them.

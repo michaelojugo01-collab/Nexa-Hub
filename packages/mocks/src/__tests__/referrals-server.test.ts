@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  ApiError,
-  createAdminClient,
-  createApiClient,
-  type AdminClient,
-} from '@nexa/api-contract';
+import { ApiError, createAdminClient, createApiClient, type AdminClient } from '@nexa/api-contract';
 
 import { createMockBackend, type MockBackend } from '../backend';
 import { MOCK_OTP_CODE } from '../fixtures';
@@ -642,6 +637,108 @@ describe('F7 and the payout run (decision 16)', () => {
     const next = await backend.earnings.runPayout('usr_tunde', 'paid');
     expect(next.payout?.amount.amountKobo).toBe(250_000);
     void referredSeller;
+  });
+});
+
+describe('buyers who refer can verify and be paid (owner, 2026-12-22)', () => {
+  const DOB = '1996-04-12';
+  /** A buyer whose code brought one approved seller with one sale: ₦2,500 commission. */
+  async function buyerReferrer(s: ReturnType<typeof setup>) {
+    const buyer = await s.user(newPhone(), 'd-buyer');
+    await buyer.updateMe({ username: 'payme', displayName: 'Bisi Lawal' });
+    const { user } = s;
+    const seller = await user(newPhone(), 'd-seller');
+    await seller.attachReferral({ code: 'PAYME', source: 'link', deviceId: 'd-seller' });
+    await seller.becomeSeller({
+      acceptances: [
+        { documentId: 'seller_agreement', version: 1 },
+        { documentId: 'prohibited_items', version: 1 },
+      ],
+      appVersion: '1.0.0',
+    });
+    await s.approve(seller.id);
+    await s.backend.earnings.addTestSale(seller.id, 20_000_000, { emit: true });
+    await s.backend.earnings.advanceDays(4);
+    return buyer;
+  }
+
+  it('from held to paid through the same checks as a seller, without becoming one', async () => {
+    const s = setup();
+    const buyer = await buyerReferrer(s);
+    const held = await buyer.getEarningsSummary();
+    expect(held.available.amountKobo).toBe(250_000);
+    expect(held).toMatchObject({ nextPayout: null, noPayoutReason: 'identity_required' });
+    expect(held.tierLimit).toBeNull(); // ₦50,000 unverified is for sales money only
+    expect(await buyer.getMyReferrals()).toMatchObject({ payNoteAction: 'verify' });
+    expect((await buyer.getVerification()).allows).toMatch(/referral and ambassador pay/);
+
+    await buyer.startTier1Verification({ idType: 'nin', number: '22200000001', dateOfBirth: DOB });
+    expect(await buyer.getMyReferrals()).toMatchObject({ payNote: null, payNoteAction: null });
+    expect((await buyer.getEarningsSummary()).noPayoutReason).toBe('no_payout_account');
+
+    // The bank account still needs the step-up code.
+    const bank = (await buyer.listBanks()).data[0]!;
+    const { resolveId } = await buyer.resolvePayoutAccount({
+      bankCode: bank.code,
+      accountNumber: '0123456781',
+    });
+    expect(await code(buyer.putPayoutAccount({ resolveId }))).toBe('STEP_UP_REQUIRED');
+    const { challengeId } = await buyer.requestStepUpOtp('sms');
+    const { stepUpToken } = await buyer.verifyStepUpOtp({
+      challengeId,
+      code: MOCK_OTP_CODE,
+      deviceId: 'd-buyer',
+    });
+    await buyer.putPayoutAccount({ resolveId }, stepUpToken);
+
+    expect((await buyer.getEarningsSummary()).nextPayout?.amount.amountKobo).toBe(250_000);
+    const run = await s.backend.earnings.runPayout(buyer.id, 'paid');
+    expect(run.payout?.amount.amountKobo).toBe(250_000);
+    expect((await buyer.getMyReferrals()).totals.paid.amountKobo).toBe(250_000);
+    expect((await buyer.getMe()).roles).not.toContain('seller');
+    expect((await buyer.getDeletion()).kept.join()).toMatch(/identity-check records/);
+  });
+
+  it('under 18: the pay waits, with nothing to press', async () => {
+    const s = setup();
+    const buyer = await buyerReferrer(s);
+    await s.backend.earnings.addTestAccount(buyer.id, 'BISI LAWAL');
+    await s.backend.compliance.seedTier1(buyer.id, false);
+    expect(await buyer.getMyReferrals()).toMatchObject({ payNoteAction: null });
+    expect((await buyer.getEarningsSummary()).noPayoutReason).toBe('age_required');
+    expect((await s.backend.earnings.runPayout(buyer.id, 'paid')).payout).toBeNull();
+  });
+
+  it('other buyers are still refused, and no BVN or NIN is taken from them', async () => {
+    const { user } = setup();
+    const chidi = await user('+2348055550000');
+    for (const call of [
+      chidi.getEarningsSummary(),
+      chidi.getVerification(),
+      chidi.listPayouts(),
+      chidi.getPayoutAccount(),
+      chidi.startTier1Verification({ idType: 'nin', number: '22200000001', dateOfBirth: DOB }),
+    ]) {
+      expect(await code(call)).toBe('NOT_SELLER');
+    }
+  });
+
+  it('an ambassador can verify before the first month is paid, only while the flag is on', async () => {
+    const flags: Record<string, boolean> = { ambassadors: true };
+    const { backend, user } = setup(flags);
+    const chidi = await user('+2348055550000');
+    await chidi.getMyReferrals();
+    backend.referrals.seedAmbassador({
+      userId: chidi.id,
+      campusId: 'cmp_unilag',
+      since: Date.now(),
+      active: true,
+      version: 1,
+    });
+    expect(await chidi.getVerification()).toMatchObject({ tier: 0, limit: null });
+    expect((await chidi.getEarningsSummary()).noPayoutReason).toBe('identity_required');
+    flags.ambassadors = false;
+    expect(await code(chidi.getVerification())).toBe('NOT_SELLER');
   });
 });
 

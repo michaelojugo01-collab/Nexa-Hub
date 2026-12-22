@@ -1,7 +1,10 @@
+import { isApiError } from '@nexa/api-contract';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { queryKeys } from '@/lib/api/query-keys';
+import { isSeller } from '@/features/profile/is-seller';
+import { useAuthStore } from '@/stores/auth-store';
 
 export type TxFilter = 'all' | 'sale' | 'refund' | 'payout' | 'referral';
 
@@ -12,6 +15,19 @@ export function useEarningsSummary(enabled = true) {
     queryFn: () => api.getEarningsSummary(),
     enabled,
   });
+}
+
+/**
+ * Who has earnings, payouts and identity checks: sellers, and buyers with referral or ambassador
+ * pay (R8). The server decides (NOT_SELLER = no); `unknown` while asking or offline.
+ */
+export function usePayAccess(enabled = true): 'yes' | 'no' | 'unknown' {
+  const user = useAuthStore((s) => s.user);
+  const seller = isSeller(user);
+  const summary = useEarningsSummary(enabled && !!user && !seller);
+  if (seller) return 'yes';
+  if (isApiError(summary.error) && summary.error.code === 'NOT_SELLER') return 'no';
+  return summary.data ? 'yes' : 'unknown';
 }
 
 /** GET /v1/earnings/transactions */

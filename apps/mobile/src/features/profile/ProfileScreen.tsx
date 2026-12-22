@@ -21,6 +21,8 @@ import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useThemePreference } from '@/theme/theme-preference';
 import { useHapticsPreference } from '@/lib/haptics';
+import { copy as earningsCopy } from '@/features/earnings/copy';
+import { usePayAccess } from '@/features/earnings/use-earnings';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
@@ -63,6 +65,7 @@ export function ProfileScreen() {
   const referrals = useFeatureFlag('referrals');
   const leaderboard = useFeatureFlag('affiliateLeaderboard');
   const ambassador = useIsAmbassador();
+  const payAccess = usePayAccess();
   // The setup guide was hidden: offer it back (the server still decides whether it shows).
   const guideHidden =
     !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
@@ -208,7 +211,17 @@ export function ProfileScreen() {
             testID="profile-leaderboard"
           />
         ) : null}
-        {seller ? (
+        {!seller && payAccess === 'yes' ? (
+          // R8: a buyer with referral or ambassador pay.
+          <ListItem
+            icon="cash-outline"
+            title={earningsCopy.dashboard.title}
+            subtitle={earningsCopy.dashboard.payeeBody}
+            onPress={() => router.push('/seller/earnings')}
+            testID="profile-earnings"
+          />
+        ) : null}
+        {payAccess === 'yes' ? (
           <ListItem
             icon="shield-checkmark-outline"
             title={verificationCopy.hub.title}

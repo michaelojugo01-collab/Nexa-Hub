@@ -39,6 +39,8 @@ export const copy = {
     error: 'We couldn’t load your referrals.',
     payHold: 'Pay on hold',
     verify: 'Verify your identity',
+    getPaid: 'Get paid',
+    getPaidBody: 'Payouts and bank account',
     inReview: 'In review',
   },
   kit: {

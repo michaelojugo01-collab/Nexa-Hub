@@ -75,3 +75,15 @@ no dark theme.
 | `45-admin-reviews-empty`              | Nothing waiting                                               |
 | `46-admin-ambassador-second-approval` | First approval given: a different admin must give the second  |
 | `47-admin-ledger-referral-payable`    | The ledger, with the referral payable account                 |
+
+## Buyers who refer can verify and be paid
+
+| Image                        | What it shows                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| `48-buyer-profile-earnings`  | Profile: Earnings and Identity verification, for a buyer with referral or ambassador pay |
+| `49-buyer-earnings`          | A buyer's Earnings: verify first                                                         |
+| `50-buyer-verification`      | Identity verification, with the buyer's own wording                                      |
+| `51-buyer-tier1`             | The BVN or NIN check (the same as for sellers)                                           |
+| `52-buyer-verified`          | Verified                                                                                 |
+| `53-buyer-earnings-verified` | Next step: the bank account                                                              |
+| `54-refer-get-paid`          | Refer and earn: the way to payouts                                                       |

@@ -4,6 +4,7 @@ import type {
   LedgerAccountKey,
   EarningsSummary,
   EarningsTransaction,
+  Me,
   NoPayoutReason,
   Payout,
   PayoutAccount,
@@ -20,6 +21,7 @@ import type { MockOrderServer } from '../orders/server';
 import { platformFeeKobo } from '../orders/fees';
 import type { MockPersistence } from '../persistence';
 import { refundOrderFixtures } from '../fixtures/refunds';
+import { R8_AGE_NOTE, R8_IDENTITY_NOTE } from '../referrals/rules';
 import type { MockStoreServer } from '../stores/server';
 import { directoryUsers } from '../admin/directory';
 import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord } from './ledger';
@@ -722,11 +724,27 @@ export class MockEarningsServer {
     return new Date(ms).toISOString();
   }
 
-  private async seller(authorization: string | undefined) {
+  /** Sellers, and (R8) anyone with referral or ambassador pay: buyers can be paid too. */
+  async mayBePaid(user: Pick<Me, 'id' | 'roles'>) {
+    await this.ensureLoaded();
+    return (
+      user.roles.includes('seller') ||
+      this.entriesOf(user.id).some((e) => e.r8) ||
+      (await this.r8Payee(user.id))
+    );
+  }
+
+  /** R8: someone who will earn (an ambassador) before their first entry exists. */
+  private r8Payee: (userId: string) => Promise<boolean> = async () => false;
+  setR8PayeeLookup(lookup: (userId: string) => Promise<boolean>) {
+    this.r8Payee = lookup;
+  }
+
+  private async payee(authorization: string | undefined) {
     await this.ensureLoaded();
     const { user, error } = await this.options.auth.resolveUser(authorization);
     if (error) return { error };
-    if (!user.roles.includes('seller')) {
+    if (!(await this.mayBePaid(user))) {
       return { error: err(403, 'NOT_SELLER', 'Start selling to see your earnings.') };
     }
     await this.advancePayouts(user.id);
@@ -798,8 +816,11 @@ export class MockEarningsServer {
     return this.tierLimitOf(sellerId);
   }
 
-  /** Why there is no next payout, or the next payout. */
-  private plan(sellerId: string): {
+  /** Why there is no next payout, or the next payout. `buyer`: only R8 pay is possible. */
+  private plan(
+    sellerId: string,
+    buyer = false,
+  ): {
     next: { date: number; amountKobo: number; entryIds: string[]; notice?: string | null } | null;
     reason: NoPayoutReason | null;
     message: string | null;
@@ -833,6 +854,15 @@ export class MockEarningsServer {
         reason: null,
         message: null,
       };
+    }
+    // R8: when referral or ambassador pay is all there is, say what it is waiting for.
+    if (!this.r8PayAllowed(sellerId) && this.due(sellerId).length === 0) {
+      const waiting = this.entriesOf(sellerId).filter((e) => e.r8 && !e.payoutId);
+      if (buyer || this.sum(waiting) > 0) {
+        return this.tierOf(sellerId) >= 1
+          ? none('age_required', R8_AGE_NOTE)
+          : none('identity_required', R8_IDENTITY_NOTE);
+      }
     }
     const account = this.db.accounts[sellerId];
     if (!account) {
@@ -1006,7 +1036,7 @@ export class MockEarningsServer {
 
   /** GET /v1/earnings/summary */
   async summary(authorization: string | undefined): Promise<MockResult<EarningsSummary>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const entries = this.entriesOf(user.id);
     const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid');
@@ -1016,8 +1046,10 @@ export class MockEarningsServer {
     const paidToDate = this.payoutsOf(user.id)
       .filter((p) => p.status === 'paid')
       .reduce((total, p) => total + p.amountKobo, 0);
-    const plan = this.plan(user.id);
-    const tier = this.tierLimitOf(user.id);
+    const buyer = !user.roles.includes('seller');
+    const plan = this.plan(user.id, buyer);
+    // The Tier 0 limit is for sales money; a buyer's R8 pay waits for Tier 1 altogether.
+    const tier = buyer && this.tierOf(user.id) === 0 ? null : this.tierLimitOf(user.id);
     const lagosDay = (ms: number) => new Date(ms + HOUR).toISOString().slice(0, 10); // WAT = UTC+1
     const today = entries.filter(
       (e) => e.type === 'sale' && lagosDay(e.createdAt) === lagosDay(this.now()),
@@ -1062,7 +1094,7 @@ export class MockEarningsServer {
     authorization: string | undefined,
     type: string | undefined,
   ): Promise<MockResult<EarningsTransaction[]>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     if (type && !['sale', 'refund', 'payout', 'referral'].includes(type)) {
       return err(400, 'VALIDATION_ERROR', 'type must be sale, refund, payout or referral.');
@@ -1086,14 +1118,14 @@ export class MockEarningsServer {
 
   /** GET /v1/payouts (unpaginated here) */
   async payouts(authorization: string | undefined): Promise<MockResult<Payout[]>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     return ok(this.payoutsOf(user.id).map((p) => this.payoutView(p)));
   }
 
   /** GET /v1/payouts/{id} (proposed) */
   async payout(authorization: string | undefined, id: string): Promise<MockResult<PayoutDetail>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const p = this.db.payouts[id];
     if (!p || p.sellerId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that payout.');
@@ -1115,7 +1147,7 @@ export class MockEarningsServer {
     authorization: string | undefined,
     body: { bankCode?: string; accountNumber?: string },
   ): Promise<MockResult<AccountResolution>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const number = body.accountNumber ?? '';
     if (!/^\d{10}$/.test(number)) {
@@ -1187,7 +1219,7 @@ export class MockEarningsServer {
 
   /** GET /v1/payout-account (proposed) */
   async getAccount(authorization: string | undefined): Promise<MockResult<PayoutAccount>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const a = this.db.accounts[user.id];
     return a ? ok(this.accountView(a)) : err(404, 'NOT_FOUND', 'No payout account yet.');
@@ -1199,7 +1231,7 @@ export class MockEarningsServer {
     body: { resolveId?: string; acceptNameWarning?: boolean },
     stepUpToken: string | undefined,
   ): Promise<MockResult<PayoutAccount>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const r = body.resolveId ? this.resolutions.get(body.resolveId) : undefined;
     if (!r || r.sellerId !== user.id || r.expiresAt < this.realNow()) {
@@ -1255,7 +1287,7 @@ export class MockEarningsServer {
     authorization: string | undefined,
     body: { from?: string; to?: string; format?: string },
   ): Promise<MockResult<StatementFile>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const valid = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
     if (!valid(body.from) || !valid(body.to) || body.from! > body.to!) {

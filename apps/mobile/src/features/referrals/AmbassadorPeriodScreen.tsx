@@ -5,10 +5,8 @@ import { View } from 'react-native';
 import { Button, Card, ErrorState, ListItem, Screen, Skeleton, Text } from '@/components';
 import { longDate } from '@/features/earnings/earnings-ui';
 import { downloadStatement, shareStatement } from '@/features/earnings/statement-file';
-import { isSeller } from '@/features/profile/is-seller';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
-import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 
 import { copy } from './copy';
@@ -18,7 +16,6 @@ import { useAmbassadorPeriod } from './use-referrals';
 /** /account/ambassador/periods/[id] — a finished month: pay, payout and the statement. */
 export function AmbassadorPeriodScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const seller = isSeller(useAuthStore((s) => s.user));
   const period = useAmbassadorPeriod(id);
   const statement = useMutation({
     mutationFn: async (format: 'pdf' | 'csv') => {
@@ -60,11 +57,9 @@ export function AmbassadorPeriodScreen() {
               <ListItem
                 icon="cash-outline"
                 title={copy.ambassador.paidOn(longDate(p.paidAt))}
-                subtitle={payoutId && seller ? copy.ambassador.payout : undefined}
+                subtitle={payoutId ? copy.ambassador.payout : undefined}
                 onPress={
-                  payoutId && seller
-                    ? () => router.push(`/seller/payout-history/${payoutId}`)
-                    : undefined
+                  payoutId ? () => router.push(`/seller/payout-history/${payoutId}`) : undefined
                 }
                 testID="ambassador-period-payout"
                 last

@@ -17,6 +17,7 @@ import {
   Text,
 } from '@/components';
 import { Amount } from '@/features/earnings/Amount';
+import { usePayAccess } from '@/features/earnings/use-earnings';
 import { shortDate } from '@/features/earnings/earnings-ui';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { isSeller } from '@/features/profile/is-seller';
@@ -35,6 +36,7 @@ const PREVIEW = 5;
 export function ReferScreen() {
   const { colors } = useTheme();
   const seller = isSeller(useAuthStore((s) => s.user));
+  const payAccess = usePayAccess();
   const programme = useReferralProgramme();
   const people = useReferredPeople(PREVIEW);
   const leaderboard = useFeatureFlag('affiliateLeaderboard');
@@ -124,7 +126,7 @@ export function ReferScreen() {
                 <Badge label={copy.refer.payHold} variant="warning" />
               </View>
               <Text className="text-body-sm text-text">{p.payNote}</Text>
-              {seller ? (
+              {p.payNoteAction === 'verify' ? (
                 <Button
                   label={copy.refer.verify}
                   variant="ghost"
@@ -239,8 +241,19 @@ export function ReferScreen() {
               subtitle={copy.refer.earningsBody}
               onPress={() => router.push('/account/refer/earnings')}
               testID="refer-earnings"
-              last={!leaderboard && !ambassador}
+              last={!leaderboard && !ambassador && (seller || payAccess !== 'yes')}
             />
+            {!seller && payAccess === 'yes' ? (
+              // Sellers reach payouts from their store; a buyer who refers needs a way in here.
+              <ListItem
+                icon="card-outline"
+                title={copy.refer.getPaid}
+                subtitle={copy.refer.getPaidBody}
+                onPress={() => router.push('/seller/earnings')}
+                testID="refer-get-paid"
+                last={!leaderboard && !ambassador}
+              />
+            ) : null}
             {ambassador ? (
               <ListItem
                 icon="school-outline"

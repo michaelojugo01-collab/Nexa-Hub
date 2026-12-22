@@ -109,3 +109,9 @@ export function shiftMonth(key: string, n: number) {
 
 export const naira = (kobo: number) =>
   `₦${(kobo / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
+
+/** Why R8 pay waits (decision 16). The same words in Refer and earn, Earnings and the hub. */
+export const R8_IDENTITY_NOTE =
+  'Verify your identity to receive referral pay. You need to be 18 or older.';
+export const R8_AGE_NOTE =
+  'Referral pay can be received from age 18. We’ll keep your referral earnings until then.';

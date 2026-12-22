@@ -150,6 +150,8 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   money is earnings entries (`referral`, `ambassador`), so F7, payouts and the ledger agree. A
   blocked referral gets a neutral message that never names the signal. Terms before the first
   share. A refused code never blocks sign-up. Demo data only with `seedReferrals`.
+  Buyers with R8 pay get Earnings, payouts and identity checks too: the server decides
+  (`mayBePaid`), the app asks through `usePayAccess()`; never gate these on `isSeller`.
 - KYC, legal, privacy (F13): the server decides tiers, limits, verification results and which
   documents must be accepted; the app only shows them. **BVN/NIN**: only in the Tier 1 screen's
   state (cleared on blur, background and send), sent through `tier1-request.ts` (no TanStack

@@ -67,13 +67,18 @@ export function SaleDetailScreen() {
             {t.order ? (
               <Text className="text-base font-display text-text">{t.order.productTitle}</Text>
             ) : null}
-            <Row label={copy.sale.gross}>
-              <Amount value={t.gross} testID="sale-detail-gross" />
-            </Row>
-            <Row label={t.feeLabel ? `${copy.sale.fee} (${t.feeLabel})` : copy.sale.fee}>
-              <Amount value={t.fee} testID="sale-detail-fee" />
-            </Row>
-            <View className="h-px bg-border" />
+            {/* Referral and ambassador pay (R8) has no sale price or fee. */}
+            {t.type === 'referral' || t.type === 'ambassador' ? null : (
+              <>
+                <Row label={copy.sale.gross}>
+                  <Amount value={t.gross} testID="sale-detail-gross" />
+                </Row>
+                <Row label={t.feeLabel ? `${copy.sale.fee} (${t.feeLabel})` : copy.sale.fee}>
+                  <Amount value={t.fee} testID="sale-detail-fee" />
+                </Row>
+                <View className="h-px bg-border" />
+              </>
+            )}
             <Row label={copy.sale.net}>
               <Amount value={t.net} size="lg" testID="sale-detail-net" />
             </Row>

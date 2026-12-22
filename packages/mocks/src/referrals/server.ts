@@ -63,6 +63,8 @@ import {
   naira,
   referralCommissionKobo,
   shiftMonth,
+  R8_AGE_NOTE,
+  R8_IDENTITY_NOTE,
 } from './rules';
 
 /**
@@ -261,6 +263,11 @@ export class MockReferralServer {
   constructor(private readonly options: MockReferralServerOptions) {
     options.auth.onReset(() => this.reset());
     options.auth.onSignIn((userId, deviceId) => this.noteDevice(userId, deviceId));
+    options.earnings.setR8PayeeLookup(async (userId) => {
+      if (!options.flagOn('ambassadors')) return false;
+      await this.ensureLoaded();
+      return !!this.db.ambassadors[userId];
+    });
     options.earnings.onEvent(async (e) => {
       if (e.type === 'sale') await this.onSale(e.entryId);
       if (e.type === 'refund') await this.onRefund(e.orderId);
@@ -939,17 +946,15 @@ export class MockReferralServer {
     return r;
   }
 
-  private async payNote(user: Me) {
+  private async payNote(user: Me): Promise<Pick<ReferralProgramme, 'payNote' | 'payNoteAction'>> {
+    const none = { payNote: null, payNoteAction: null };
     // Shown once there is R8 money, or to an ambassador before their first month is paid.
     const mine = await this.options.earnings.r8EntriesOf(user.id);
-    if (mine.length === 0 && !this.db.ambassadors[user.id]?.active) return null;
-    if (await this.options.compliance.isVerifiedAdult(user.id)) return null;
-    if ((await this.options.compliance.tierOf(user.id)) >= 1) {
-      return 'Referral pay can be received from age 18. We’ll keep your referral earnings until then.';
-    }
-    return user.roles.includes('seller')
-      ? 'Verify your identity to receive referral pay. You need to be 18 or older.'
-      : 'To receive referral pay, start selling and verify your identity. You need to be 18 or older.';
+    if (mine.length === 0 && !this.db.ambassadors[user.id]?.active) return none;
+    if (await this.options.compliance.isVerifiedAdult(user.id)) return none;
+    return (await this.options.compliance.tierOf(user.id)) >= 1
+      ? { payNote: R8_AGE_NOTE, payNoteAction: null }
+      : { payNote: R8_IDENTITY_NOTE, payNoteAction: 'verify' };
   }
 
   private async programme(user: Me): Promise<ReferralProgramme> {
@@ -998,7 +1003,7 @@ export class MockReferralServer {
       reviewNote: reviewing
         ? 'Some referrals are being checked. Their earnings show as “Under review” until they’re approved.'
         : null,
-      payNote: await this.payNote(user),
+      ...(await this.payNote(user)),
     };
   }
 
