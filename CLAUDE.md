@@ -84,9 +84,12 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 `docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
-**R12 (Earner system) being built dark**: Part A (levels, badges, level-up moment, Earner card,
-admin Levels with fraud reset) behind `earnerLevels`; `docs/decisions.md` 2026-12-22, screenshots
-`docs/screenshots/r12/`. One server `reached` event per level drives everything; volume is private.
+**R12 (Earner system) built dark**: Part A (levels, badges, level-up moment, Earner card, admin
+Levels with fraud reset) behind `earnerLevels`; Part B (Discover → Leaderboards with privacy,
+challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLeaderboards`,
+`challenges`, `rewards`, `airdrops`. `docs/decisions.md` 2026-12-22, screenshots
+`docs/screenshots/r12/`. One server `reached` event per level drives everything; volume is private;
+a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
 **Awaiting the owner's money review.** Needs a new development build (expo-media-library).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,

@@ -299,6 +299,9 @@ describe('challenges and rewards', () => {
       });
     };
     await expect(act('ship', 'GIG 123')).rejects.toEqual(code('INVALID_STATE'));
+    const queue = JSON.stringify(await bisi.listRewardClaims({ limit: 50 }));
+    expect(queue).toContain('+234 ••• ••• ');
+    expect(queue).not.toMatch(/\+234\d{6,}/);
     await act('confirm-address');
     await expect(act('ship')).rejects.toEqual(code('VALIDATION_ERROR'));
     await act('ship', 'GIG 123, two days');

@@ -11,7 +11,7 @@ import type { MockResult } from '../auth/server';
 import { categories } from '../fixtures';
 import type { StoreRecord } from '../fixtures/stores';
 import { monthKey, monthRange, monthView, recentMonths } from './months';
-import { err, GrowthServer, money, naira, ok } from './shared';
+import { err, GrowthServer, money, ok } from './shared';
 
 /**
  * R12 Part B leaderboards (M2; all proposed).
@@ -235,7 +235,7 @@ export class MockLeaderboardServer extends GrowthServer<Db> {
         ? 'Nobody sees you on any leaderboard, past months included.'
         : p.hideEarnings
           ? 'People see your rank, name and level. Never your sales.'
-          : `People also see your completed sales for the month${amountKobo ? ` (${naira(amountKobo)} so far)` : ''}.`,
+          : 'People also see your completed sales for the month.',
     };
   }
 

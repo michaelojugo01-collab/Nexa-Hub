@@ -21,7 +21,7 @@ import {
 import type { MockLeaderboardServer } from '../earner/leaderboards';
 import { err, money, naira, ok } from '../earner/shared';
 import { categories } from '../fixtures';
-import type { Account, MockAdminServer } from './server';
+import { maskPhoneAdmin, type Account, type MockAdminServer } from './server';
 
 export type GrowthServers = {
   leaderboards: MockLeaderboardServer;
@@ -369,7 +369,8 @@ export class AdminEarnerGrowthPart {
       title: c.rewardTitle,
       status: r.status,
       size: r.size,
-      address: r.address,
+      // The address is needed to send it; the phone stays masked, like everywhere in the panel.
+      address: r.address && { ...r.address, phone: maskPhoneAdmin(r.address.phone) },
       trackingNote: r.trackingNote,
       steps: this.servers.challenges.stepsOf(r),
       can: {

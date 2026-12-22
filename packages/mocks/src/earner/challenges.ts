@@ -665,6 +665,27 @@ export class MockChallengeServer extends GrowthServer<Db> {
     }
   }
 
+  /** Dev settings: end every running challenge this person joined. */
+  async devEndMine(userId: string) {
+    await this.adminReady();
+    for (const c of this.all()) {
+      if (c.published && this.statusOf(c) === 'active' && this.db.participants[c.id]?.[userId]) {
+        await this.end(c);
+      }
+    }
+  }
+
+  /** Dev settings: the admin queue's next step for this person's latest claimed reward. */
+  async devMoveReward(userId: string) {
+    await this.adminReady();
+    const r = this.claims().find(
+      (x) => x.userId === userId && x.status !== 'to_claim' && x.status !== 'delivered',
+    );
+    if (!r) throw new Error('No claimed reward to move');
+    const next = CLAIM_STEPS[CLAIM_STEPS.findIndex((s) => s.key === r.status) + 1]!.key;
+    await this.moveClaim(r, next, next === 'shipped' ? 'GIG Logistics, GIG-004821' : undefined);
+  }
+
   stock() {
     return {
       items: HOODIE_SIZES.map((size) => ({ size, stock: this.db.stock[size] })),

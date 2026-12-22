@@ -295,6 +295,14 @@ linked-account order** never counts. Profile → Earner → Share your Earner ca
 until you turn it on. In the panel, as Femi or Ola, **Earner levels** shows volume and events and has
 the fraud reset. Saving the card to photos needs a new development build.
 
+**Leaderboards, challenges, rewards and airdrops (R12 Part B) with mocks:** Dev settings → Earner
+(R12) → turn on `earnerLeaderboards`, `challenges`, `rewards` or `airdrops`; each works alone.
+Leaderboards: Discover → Leaderboards → What people see. Challenges: as Adaeze, Store → Challenges
+(one running, one won with a hoodie to claim); "End my challenges" and "Move my reward on" play
+Nexa's side. Airdrops: "Send me an airdrop", then Store → Earnings. In the admin panel (turn the
+flags on there first): Challenges, Reward claims, Airdrops (propose as Femi, approve as Ifeoma or
+Ola) and Leaderboards.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

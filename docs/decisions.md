@@ -2,6 +2,61 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R12: the Earner system (Part B: leaderboards, challenges, rewards, airdrops)
+
+Built dark after Part A, on the owner's word. Four flags, each hiding only its own part:
+`earnerLeaderboards`, `challenges`, `rewards`, `airdrops`. The older `leaderboards` flag stays with
+R10 (now "Leaderboards (discovery)" in the panel). All endpoints are **proposed** (tag `Earner`).
+
+**Endpoints.** App: `GET /v1/leaderboards`, `/v1/leaderboards/earners`; `GET/PUT
+/v1/me/leaderboard-privacy`; `GET /v1/challenges(/{id}(/results))`, `POST
+/v1/challenges/{id}/join`; `GET /v1/me/rewards(/{id})`, `POST /v1/me/rewards/{id}/claim`; `GET
+/v1/me/airdrops`, `POST /v1/me/airdrops/{id}/seen`. Admin: `/admin/v1/challenges`,
+`/reward-claims`, `/reward-stock`, `/airdrops`, `/leaderboard-exclusions`.
+
+**Leaderboards**
+
+- R12-14 Earnings are hidden by default; the rank, name and level show. A hidden amount is never
+  sent, not even as "hidden". Privacy is applied when a page is read, so it covers past months.
+- R12-15 Ranks close up when someone opts out or Nexa leaves them out: a gap would give it away.
+- R12-16 Ranked by completed sales in a Lagos calendar month, by the level rules. A finished month
+  is a snapshot, so later refunds don't rewrite it. The hub offers this month and three before.
+- R12-17 The hub's tabs come from the server. Only Top earners exists; with one tab there is no
+  tab bar. The R7, R8 and R10 tabs join when those modules do. Guests can look.
+
+**Challenges and rewards**
+
+- R12-18 Joining is a choice; sales count from the challenge's start, even for a late joiner.
+  Everyone at the goal wins, unless the challenge has a winner limit (then the first to get there).
+- R12-19 50% and 90% are each announced once. Winners are named once, when it ends; a refund after
+  that doesn't undo a win.
+- R12-20 Sellers hidden from leaderboards aren't shown in the winners list either.
+- R12-21 The hoodie is a challenge reward only, not automatic at Gold. One claim per win; the size
+  leaves the stock with the claim; the address comes from the R5 address book (which therefore
+  also works with `rewards` on and `physicalOrders` off). After that the admin queue is by hand.
+- R12-21b The claims queue shows the address (needed to send it) but only the last 4 digits of the
+  phone, like the rest of the panel. **Open:** couriers usually need the full number; decide who may
+  reveal it.
+- R12-22 A featured slot reward is placed by hand in the panel's Featured section. A badge reward is
+  shown on the challenge; it isn't added to the store page.
+- R12-23 Campus eligibility is refused until R7 exists. Publishing needs the matching flag on. A
+  published challenge can't be edited, only ended early. Saving a draft takes no reason (nobody
+  sees it); publishing and ending do.
+
+**Airdrops (money)**
+
+- R12-24 One admin proposes, a **different** one approves; approving sends at once. Proposals
+  expire after 7 days. 1–200 sellers each; for a challenge, only its winners.
+- R12-25 Caps are **placeholders**: ₦50,000 each, ₦100,000 per seller a month, ₦1,000,000 a month
+  in all. Checked when proposed and again just before sending.
+- R12-26 One balanced posting per seller (marketing budget → seller available), idempotent on
+  airdrop + seller. It is its own entry type, so it can't count toward levels, leaderboards or
+  challenges. Undoing one is a ledger adjustment.
+- R12-27 The moment on Earnings shows once, on any phone. "Hide amounts" leaves the figure out.
+
+**For the owner:** the money review of airdrops; the three caps; the wording of the notifications
+and explainers; who holds the hoodie stock.
+
 ## 2026-12-22 — R12: the Earner system (Part A: levels)
 
 Owner's brief (M1–M4), plan approved 2026-12-22: "Approved go with all your defaults start with

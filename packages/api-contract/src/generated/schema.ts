@@ -13490,7 +13490,7 @@ export interface components {
       title: string;
       status: components['schemas']['RewardClaimStatus'];
       size: components['schemas']['HoodieSize'] | null;
-      /** @description Only once claimed; needed to ship. */
+      /** @description Only once claimed; needed to ship. `phone` is masked (last 4 digits). */
       address: components['schemas']['Address'] | null;
       trackingNote: string | null;
       steps: components['schemas']['RewardStep'][];

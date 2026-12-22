@@ -24807,7 +24807,7 @@ components:
             - $ref: '#/components/schemas/HoodieSize'
             - type: 'null'
         address:
-          description: "Only once claimed; needed to ship."
+          description: "Only once claimed; needed to ship. `phone` is masked (last 4 digits)."
           oneOf:
             - $ref: '#/components/schemas/Address'
             - type: 'null'

@@ -34,6 +34,15 @@ export const queryKeys = {
   /** R12 Earner levels (support, finance, super-admin). */
   earners: (query: object) => ['admin', 'earners', 'list', query] as const,
   earner: (id: string) => ['admin', 'earners', 'detail', id] as const,
+  /** R12 Part B: the rest of the Earner system. */
+  leaderboardExclusions: (query: object) => ['admin', 'leaderboards', 'exclusions', query] as const,
+  challenges: (query: object) => ['admin', 'challenges', 'list', query] as const,
+  challenge: (id: string) => ['admin', 'challenges', 'detail', id] as const,
+  storeCategories: ['admin', 'store-categories'] as const,
+  rewardClaims: (query: object) => ['admin', 'reward-claims', 'list', query] as const,
+  rewardStock: ['admin', 'reward-claims', 'stock'] as const,
+  airdrops: (query: object) => ['admin', 'airdrops', 'list', query] as const,
+  airdrop: (id: string) => ['admin', 'airdrops', 'detail', id] as const,
   /** R3 memberships (support, finance, super-admin). */
   userMemberships: (userId: string) => ['admin', 'memberships', 'user', userId] as const,
   subscription: (id: string) => ['admin', 'memberships', 'subscription', id] as const,
