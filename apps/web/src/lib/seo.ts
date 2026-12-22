@@ -1,5 +1,6 @@
 import type {
   Bundle,
+  Collection,
   Product,
   ProductSummary,
   PublicProfile,
@@ -351,6 +352,55 @@ export function bundleJsonLd(bundle: Bundle) {
       priceCurrency: bundle.price.currency,
       availability: 'https://schema.org/InStock',
       seller: { '@type': 'Organization', name: bundle.store.name },
+    },
+  };
+}
+
+// ── R10 featured collections ─────────────────────────────────────────────────
+
+/** R10: the collection's public path (the app maps /c/{slug} to its collection screen). */
+export function collectionPath(collection: Pick<Collection, 'slug'>) {
+  return `/c/${collection.slug}`;
+}
+
+export function collectionMetadata(collection: Collection): Metadata {
+  const title = `${collection.title} – picked by ${collection.curator}`;
+  const description = clip(
+    `${collection.description} ${collection.itemCount} items on ${site.name}. ${collection.scheduleLabel}.`,
+  );
+  return shared(
+    collectionPath(collection),
+    title,
+    description,
+    collection.coverUrl
+      ? { url: collection.coverUrl, alt: collection.title }
+      : { url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name },
+  );
+}
+
+/** schema.org CollectionPage with the items as an ItemList, in the server's order. */
+export function collectionJsonLd(collection: Collection) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: collection.title,
+    description: collection.description,
+    url: canonicalUrl(collectionPath(collection)),
+    image: collection.coverUrl ?? undefined,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: collection.items.length,
+      itemListElement: collection.items.map((product, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'Product',
+          name: product.title,
+          image: product.imageUrl ?? undefined,
+          url: canonicalUrl(productPath(product)),
+          offers: offer(product, product.store.name),
+        },
+      })),
     },
   };
 }

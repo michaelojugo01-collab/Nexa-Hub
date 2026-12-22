@@ -528,7 +528,7 @@ describe('featured slots', () => {
   it('seeds live slots from the featured fixtures and drives Home’s Featured section', async () => {
     const { as, backend } = setup();
     const kemi = await as('moderator');
-    const page = await kemi.listFeatured();
+    const page = await kemi.listFeatured({ placement: 'home_row' });
     expect(page.positions).toBe(6);
     expect(page.maxDays).toBe(30);
     const live = page.data.filter((s) => s.status === 'live');
@@ -543,7 +543,7 @@ describe('featured slots', () => {
   it('enforces positions, 30 days, live products; removal is early and audited', async () => {
     const { as, backend } = setup();
     const kemi = await as('moderator');
-    const page = await kemi.listFeatured();
+    const page = await kemi.listFeatured({ placement: 'home_row' });
     const featured = new Set(page.data.map((s) => s.product.id));
     const candidate = (await backend.products.listedRecords()).find((p) => !featured.has(p.id))!;
     const start = new Date(Date.now() + 60_000).toISOString();
@@ -590,7 +590,7 @@ describe('featured slots', () => {
   it('a suspended seller’s product drops off Home automatically', async () => {
     const { as, backend } = setup();
     const ola = await as('super_admin');
-    const live = (await ola.listFeatured()).data.filter((s) => s.status === 'live');
+    const live = (await ola.listFeatured({ placement: 'home_row' })).data.filter((s) => s.status === 'live');
     const records = await backend.products.allRecords();
     const stores = await backend.stores.allStoreRecords();
     const target = live[0]!;
@@ -601,7 +601,7 @@ describe('featured slots', () => {
       reason: REASON,
       expectedVersion: u.version,
     } as never);
-    const after = (await ola.listFeatured()).data.find((s) => s.id === target.id)!;
+    const after = (await ola.listFeatured({ placement: 'home_row' })).data.find((s) => s.id === target.id)!;
     expect(after.hiddenReason).toBeTruthy();
     expect(await backend.admin.partC.homeFeaturedIds()).not.toContain(target.product.id);
   });

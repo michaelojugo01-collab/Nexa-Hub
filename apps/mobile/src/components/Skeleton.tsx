@@ -109,7 +109,7 @@ export function SkeletonText({ lines = 2, className }: { lines?: number; classNa
       {Array.from({ length: lines }, (_, i) => (
         <Skeleton
           key={i}
-          className={cn('h-3.5 rounded-sm', i === lines - 1 && lines > 1 ? 'w-2/3' : 'w-full')}
+          className={cn('h-3 rounded-sm', i === lines - 1 && lines > 1 ? 'w-2/3' : 'w-full')}
         />
       ))}
     </View>

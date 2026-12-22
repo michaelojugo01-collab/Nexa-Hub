@@ -121,7 +121,7 @@ describe('discovery over a large catalogue', () => {
     await signInAs(CHIDI);
     await open('/discover');
     expect(await screen.findByTestId('discover-entry-leaderboards')).toHaveTextContent(
-      /Coming soon/,
+      /Top creators and trending products/,
     );
     expect(screen.queryByTestId('discover-entry-studentMarketplace')).not.toBeOnTheScreen();
   });

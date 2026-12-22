@@ -54,6 +54,8 @@ export function useUpdateLeaderboardPrivacy() {
     onSuccess: (privacy) => {
       queryClient.setQueryData(queryKeys.leaderboardPrivacy, privacy);
       void queryClient.invalidateQueries({ queryKey: queryKeys.earnerLeaderboards });
+      // R10's Top and trending uses the same choice.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.leaderboards });
     },
   });
 }

@@ -68,6 +68,90 @@ topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
   marketing budget posting and its monthly cap.
 - **Owed:** the app's screenshots on the Android emulator; R7's rule; the lawyer's texts.
 
+## 2026-12-22 — Merge: R10 beside R6, R11 and R12
+
+R10 and R12 each built a "leaderboards" area. Both are kept, each behind its own flag.
+
+- **Names.** R12's earner boards keep `/leaderboards` and the name "Leaderboards". R10's
+  (`leaderboards` flag: top creators and trending products by sales count) become **"Top and
+  trending"** at `/discover/leaderboards`, code in `features/discovery-leaderboards`. In the
+  contract R10's admin schemas are `DiscoveryExclusion*`; R10's endpoints did not change.
+- **One "don't show me" choice.** R12 promises "Nobody sees you on any leaderboard", so R10's
+  switch and R12's privacy screen now change the same server setting.
+- **Admin exclusions stay two lists**: Leaderboards (a person, R12) and Discovery (a store, R10).
+  Excluding someone from one does not exclude them from the other.
+- **R8's referral board** (`/account/leaderboard`, flag `affiliateLeaderboard`) is a third one,
+  with its own opt-out. It keeps its own names and setting. R12's words "any leaderboard" don't
+  cover it yet.
+- **Open, for the owner:** which boards should launch, whether one choice should hide a person from
+  all three, and whether the two exclusion lists
+  should become one.
+
+## 2026-12-22 — Design clean-up: missing sizes and dark mode switches
+
+Owner's go-ahead. Tailwind silently drops a size class with no token, and 28 places used one.
+Placeholders and icon circles moved to the nearest step of the scale (or `aspect-4/3`); no
+steps were added. The four lists in sheets (legal text, states and LGAs, product ideas, delivery
+areas) had no height limit at all: new tokens `max-h-sheet-list` (384) and `max-h-sheet-search`
+(320). Switches: new colour `switchKnob`, light in both themes, for a switch that is off (it was
+near-black on dark); "Your data choices" now uses the shared `Toggle`. Tests in
+`design-rules.test.ts` refuse any size class without a token and any switch that isn't `Toggle`;
+the contrast test covers the knob. Screenshots: `docs/screenshots/design-cleanup/`.
+
+## 2026-12-22 — OPEN: paid ("Sponsored") placement
+
+Not built and not decided. R10 only has **Featured** items, picked by the Nexa team for free.
+The label's space on the card is kept so a "Sponsored" label could fit later. Before any paid
+placement, the owner decides: whether to sell it, the price and refund rules, how it is
+labelled, advertising rules that apply in Nigeria (lawyer), and whether it can ever touch
+ranking. The explainer line "Nobody can pay to be in your feed without it being labelled" is
+draft copy: change or drop it if the answer is "never sold".
+
+## 2026-12-22 — R10: For You feed, leaderboards and featured collections
+
+Plan approved: "Approved with all your recommendations, use Expo cloud simulators". Built dark
+behind `forYouFeed`, `leaderboards` (moved from R12 to R10) and `featuredCollections`. All
+endpoints are **proposed**. The server scores, orders, labels and explains; the app never ranks,
+filters or counts (`app-tests/r10-no-ranking.test.ts` scans for it).
+
+**Score (mock, `packages/mocks/src/discovery/config.ts`, not final):**
+`(0.25 recency + 0.30 velocity + 0.10 rating + 0.15 trust + 0.20 match) × feedback`. Recency
+halves every 14 days. Pages of 20, at most 2 items per seller per page (featured items don't
+count). Rating is a neutral 0.5 for everyone until reviews exist (R11).
+
+**Decisions:**
+
+1. The feed comes after F10's Home sections; it does not replace them.
+2. Personalisation stays **off by default** (F13 consent). Off means trending and new. An admin
+   preview can force it off but never on against the person's choice.
+3. Not interested hides an item for good; Show fewer from this seller (×0.5) and like this
+   (×0.6) last 30 days. Undo removes the effect.
+4. Featured slots reuse F12 Part C with `placement: home_row | feed`: feed positions 3, 12 and
+   24, a product or a collection, always labelled.
+5. Leaderboards show rank, movement and a Top 1/5/10% badge from sales counts, with at least 3
+   sales in the period. Never earnings or counts. Sellers can opt out (`leaderboardOptOut`, for
+   R8 to reuse); admins can exclude a store with a reason.
+6. Collections: `/c/{slug}` on the web, shared with `src=collection`. An ended one is gone.
+7. Left out until their modules exist: campus filter (R7), services (R9). Members-only post
+   teasers stay out of the feed. Sold-out physical items are excluded; low stock shows.
+8. Changing the weights is super-admin only, needs a reason, is audited, and must add up to 1.
+9. `EXPO_PUBLIC_MOCK_FLAGS` switches flags on in a mock build (ignored without
+   `EXPO_PUBLIC_USE_MOCKS=true`); the EAS profile `screenshots` uses it.
+10. New token `w-rail` (224): the spacing scale stops at 160, so larger `w-*` classes do nothing.
+
+**Card widths (owner's go-ahead, 2026-12-22):** the chat photo, product and order cards and the
+post cards on Home used width classes that don't exist (`w-56`, `w-72`). They now use the tokens
+`w-chat-card` (224) and `w-post-card` (288).
+
+**Feed unavailable:** the server's note says "Here's what's trending", so the app now shows its
+trending list under the note (it showed nothing before).
+
+**Screenshots:** web build, accepted by the owner on 2026-12-22. Expo refused the cloud builds
+("No repository found") until the GitHub repository is linked to the Expo project.
+
+**Owed:** a look on real Android and iOS, and the owner's review of the draft copy
+(`features/{feed,leaderboards,collections}/copy.ts`, the explainer) and of the weights.
+
 ## 2026-12-22 — R8: referrals, ambassadors and the leaderboard
 
 Built, **awaiting the owner's review (it touches money)**. Flags `referrals`, `ambassadors` and

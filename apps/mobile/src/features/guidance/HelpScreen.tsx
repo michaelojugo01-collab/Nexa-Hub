@@ -58,7 +58,7 @@ export function HelpScreen() {
       {explainers.isPending ? (
         <View className="gap-3 px-5 pt-4" testID="help-loading">
           <Skeleton className="h-6 w-1/3" />
-          <Skeleton className="h-40 w-full" />
+          <Skeleton className="aspect-4/3 w-full" />
         </View>
       ) : explainers.isError ? (
         <ErrorState

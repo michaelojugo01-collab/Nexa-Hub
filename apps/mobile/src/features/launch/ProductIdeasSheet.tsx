@@ -84,7 +84,7 @@ export function ProductIdeasSheet({ visible, onClose, onUse, testID = 'ideas-she
             />
           ))}
         </ScrollView>
-        <ScrollView className="max-h-96">{body}</ScrollView>
+        <ScrollView className="max-h-sheet-list">{body}</ScrollView>
       </View>
     </Sheet>
   );

@@ -16,7 +16,11 @@ export function useUpdateConsent() {
   return useMutation({
     mutationFn: ({ key, granted }: { key: ConsentKey; granted: boolean }) =>
       api.updateConsents({ consents: { [key]: granted } }),
-    onSuccess: (list) => queryClient.setQueryData(queryKeys.consents, list),
+    onSuccess: (list, { key }) => {
+      queryClient.setQueryData(queryKeys.consents, list);
+      // R10: the For You feed changes with this choice; ask the server again (old pages go).
+      if (key === 'personalisation') void queryClient.resetQueries({ queryKey: queryKeys.feedAll });
+    },
   });
 }
 

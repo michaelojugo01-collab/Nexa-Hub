@@ -281,6 +281,20 @@ export class MockLeaderboardServer extends GrowthServer<Db> {
     return this.barred(userId) || this.privacyOf(userId).hideFromLeaderboards;
   }
 
+  /** The seller's own "don't show me" choice. One choice for every leaderboard, R10's included. */
+  async hiddenSellers(): Promise<Set<string>> {
+    await this.ensureLoaded();
+    return new Set(
+      Object.keys(this.db.privacy).filter((id) => this.privacyOf(id).hideFromLeaderboards),
+    );
+  }
+
+  async setHidden(userId: string, hidden: boolean) {
+    await this.ensureLoaded();
+    this.db.privacy[userId] = { ...this.privacyOf(userId), hideFromLeaderboards: hidden };
+    await this.persist();
+  }
+
   // ── Admin (the caller checks the role and reason, and audits) ─────────────
 
   async exclusions() {

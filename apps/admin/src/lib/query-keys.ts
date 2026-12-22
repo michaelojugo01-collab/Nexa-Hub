@@ -69,6 +69,12 @@ export const queryKeys = {
   /** R4: a physical listing's stock (read only). */
   productInventory: (id: string) => ['admin', 'products', 'inventory', id] as const,
   prohibitedCategories: ['admin', 'lists', 'categories'] as const,
+  /** R10 discovery: collections, feed weights, preview, leaderboard exclusions. */
+  collections: ['admin', 'discovery', 'collections'] as const,
+  feedWeights: ['admin', 'discovery', 'weights'] as const,
+  feedPreview: (userId: string, forceOff: boolean) =>
+    ['admin', 'discovery', 'preview', userId, forceOff] as const,
+  discoveryExclusions: ['admin', 'discovery', 'exclusions'] as const,
   keywords: ['admin', 'lists', 'keywords'] as const,
   reservedNames: (query: ReservedNamesQuery) => ['admin', 'lists', 'reserved', query] as const,
   nameClaims: (query: NameClaimsQuery) => ['admin', 'lists', 'claims', query] as const,

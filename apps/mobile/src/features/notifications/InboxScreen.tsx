@@ -219,7 +219,7 @@ function InboxRow({ n }: { n: AppNotification }) {
       accessibilityLabel={`${n.read ? '' : `${copy.inbox.unread}. `}${n.title}. ${n.body}`}
       testID={`inbox-item-${n.id}`}
       className="flex-row gap-3 border-b border-border px-5 py-3 active:opacity-80">
-      <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-muted">
+      <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-muted">
         <Ionicons name={icons[n.category]} size={18} color={colors.text} />
       </View>
       <View className="flex-1 gap-0.5">

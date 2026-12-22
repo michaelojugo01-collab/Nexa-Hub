@@ -620,6 +620,33 @@ export type VerificationUploadRequest = Schemas['VerificationUploadRequest'];
 export type VerificationDocumentAttach = Schemas['VerificationDocumentAttach'];
 export type DeletionBlocker = Schemas['DeletionBlocker'];
 export type DeletionInfo = Schemas['DeletionInfo'];
+// R10 discovery feed, leaderboards and collections (proposed)
+export type FeedItemKind = Schemas['FeedItemKind'];
+export type FeedReasonCode = Schemas['FeedReasonCode'];
+export type FeedReason = Schemas['FeedReason'];
+export type FeedFeatured = Schemas['FeedFeatured'];
+export type FeedFeedbackAction = Schemas['FeedFeedbackAction'];
+export type FeedItem = Schemas['FeedItem'];
+export type FeedPage = Schemas['FeedPage'];
+export type FeedFeedbackCreate = Schemas['FeedFeedbackCreate'];
+export type FeedFeedback = Schemas['FeedFeedback'];
+export type FeedFeedbackUndo = Schemas['FeedFeedbackUndo'];
+export type CollectionSummary = Schemas['CollectionSummary'];
+export type CollectionPage = Schemas['CollectionPage'];
+export type Collection = Schemas['Collection'];
+export type HomeCollectionSection = Schemas['HomeCollectionSection'];
+export type LeaderboardPeriod = Schemas['LeaderboardPeriod'];
+export type LeaderboardChange = Schemas['LeaderboardChange'];
+export type LeaderboardBadge = Schemas['LeaderboardBadge'];
+export type LeaderboardMe = Schemas['LeaderboardMe'];
+export type CreatorLeaderboardRow = Schemas['CreatorLeaderboardRow'];
+export type ProductLeaderboardRow = Schemas['ProductLeaderboardRow'];
+export type CreatorLeaderboardPage = Schemas['CreatorLeaderboardPage'];
+export type ProductLeaderboardPage = Schemas['ProductLeaderboardPage'];
+export type LeaderboardSettings = Schemas['LeaderboardSettings'];
+export type LeaderboardSettingsResult = Schemas['LeaderboardSettingsResult'];
+export type LeaderboardQuery = NonNullable<operations['listTopCreators']['parameters']['query']>;
+export type FeedQuery = NonNullable<operations['getFeed']['parameters']['query']>;
 export type ReferralPerson = Schemas['ReferralPerson'];
 export type ReferralCodeLookup = Schemas['ReferralCodeLookup'];
 export type ReferralCodeRequest = Schemas['ReferralCodeRequest'];
@@ -927,6 +954,23 @@ export function createApiClient(options: ApiClientOptions) {
       request<DiscoverHome>('GET', '/v1/discover/home', call),
     listTrending: (query: ListTrendingQuery = {}, call: CallOptions = {}) =>
       request<ProductPage>('GET', '/v1/discover/trending', { query, ...call }),
+    // R10 (proposed)
+    getFeed: (query: FeedQuery = {}, call: CallOptions = {}) =>
+      request<FeedPage>('GET', '/v1/feed', { query, ...call }),
+    sendFeedFeedback: (body: FeedFeedbackCreate) =>
+      request<FeedFeedback>('POST', '/v1/feed/feedback', { body }),
+    undoFeedFeedback: (id: string) =>
+      request<FeedFeedbackUndo>('DELETE', `/v1/feed/feedback/${encodeURIComponent(id)}`),
+    listTopCreators: (query: LeaderboardQuery = {}, call: CallOptions = {}) =>
+      request<CreatorLeaderboardPage>('GET', '/v1/leaderboards/creators', { query, ...call }),
+    listProductLeaderboard: (query: LeaderboardQuery = {}, call: CallOptions = {}) =>
+      request<ProductLeaderboardPage>('GET', '/v1/leaderboards/products', { query, ...call }),
+    updateLeaderboardSettings: (body: LeaderboardSettings) =>
+      request<LeaderboardSettingsResult>('PATCH', '/v1/me/store/leaderboard', { body }),
+    listCollections: (query: FeedQuery = {}, call: CallOptions = {}) =>
+      request<CollectionPage>('GET', '/v1/collections', { query, ...call }),
+    getCollection: (slug: string, call: CallOptions = {}) =>
+      request<Collection>('GET', `/v1/collections/${encodeURIComponent(slug)}`, call),
     /** GET /v1/search with kind=products. */
     searchProducts: (query: Omit<SearchQuery, 'kind'>, call: CallOptions = {}) =>
       request<ProductSearchPage>('GET', '/v1/search', {

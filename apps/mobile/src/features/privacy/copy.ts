@@ -5,6 +5,7 @@ export const copy = {
   consents: {
     title: 'Your data choices',
     profileSubtitle: 'Marketing and personalisation',
+    howFeedWorks: 'How your feed works',
     intro:
       'Choose how we use your data beyond running your account. You can change these at any time.',
     updated: (date: string) => `Last changed ${date}`,

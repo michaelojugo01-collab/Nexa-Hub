@@ -59,10 +59,12 @@ export const defaultFlags = {
   brandAccounts: false,
   /** Checking accounts and views through a platform's API (R14 Part B). Needs `campaigns`. */
   campaignApiVerification: false,
-  /** Discovery leaderboards (R10): trending creators and products. */
+  /** Leaderboards on Discover (R10): top creators and trending products, seller opt-out. */
   leaderboards: false,
-  /** Featured collections on Discover (R10). */
+  /** Featured collections (R10): Discover rail, Home section, collection pages. */
   featuredCollections: false,
+  /** For You feed on Home (R10): rule-based, labelled featured items, feedback and undo. */
+  forYouFeed: false,
   /** Student marketplace on Discover (R7). */
   studentMarketplace: false,
   /** Physical products and delivery (R4/R5): their analytics (stock-outs, delivery times). */
@@ -87,9 +89,25 @@ type FlagOverrides = {
   setOverride: (key: FlagKey, value: boolean | undefined) => void;
 };
 
-/** Dev-only overrides (Dev settings screen). Not persisted. */
+/**
+ * Mock mode only: release-module flags that start on, e.g. a screenshots build with
+ * EXPO_PUBLIC_MOCK_FLAGS=forYouFeed,leaderboards. Ignored with the real server.
+ */
+export function mockFlagsFrom(value: string | undefined, useMocks: boolean) {
+  const on: Partial<Record<FlagKey, boolean>> = {};
+  if (!useMocks) return on;
+  for (const name of (value ?? '').split(',').map((f) => f.trim())) {
+    if (Object.hasOwn(defaultFlags, name)) on[name as FlagKey] = true;
+  }
+  return on;
+}
+
+/** Dev-only overrides (Dev settings screen, or EXPO_PUBLIC_MOCK_FLAGS). Not persisted. */
 export const useFlagOverrides = create<FlagOverrides>((set) => ({
-  overrides: {},
+  overrides: mockFlagsFrom(
+    process.env.EXPO_PUBLIC_MOCK_FLAGS,
+    process.env.EXPO_PUBLIC_USE_MOCKS === 'true',
+  ),
   setOverride: (key, value) =>
     set((s) => {
       const overrides = { ...s.overrides };

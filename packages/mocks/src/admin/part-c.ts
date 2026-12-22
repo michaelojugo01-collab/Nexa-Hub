@@ -25,6 +25,8 @@ import {
   FEATURED_MAX_DAYS,
   FEATURED_POSITIONS,
 } from './catalogue';
+import { FEED_FEATURED_POSITIONS } from '../discovery/config';
+import type { MockDiscoveryServer } from '../discovery/server';
 import { directoryUsers } from './directory';
 import type { Account, AccountRecord, MockAdminServer } from './server';
 
@@ -98,6 +100,10 @@ type AdjustmentRecord = {
 
 type SlotRecord = {
   id: string;
+  /** R10: Home's Featured row (default) or a fixed For You position. */
+  placement?: 'home_row' | 'feed';
+  /** R10: a feed slot can hold a collection (then productId is the collection id). */
+  itemKind?: 'product' | 'collection';
   position: number;
   productId: string;
   startsAt: number;
@@ -117,6 +123,8 @@ type ProductInfo = {
   imageUrl: string | null;
   ownerId: string | null;
   listed: boolean;
+  /** R10: a featured collection (feed slots only). */
+  collection?: boolean;
 };
 
 /**
@@ -128,6 +136,14 @@ type ProductInfo = {
 export class AdminPartC {
   private adjustments = new Map<string, AdjustmentRecord>();
   private slots: SlotRecord[] | null = null;
+  /** R10: the discovery mock (collections in feed slots) and the clock "Advance time" moves. */
+  private discovery: MockDiscoveryServer | null = null;
+  private clock: () => number = () => this.core.now();
+
+  setDiscovery(discovery: MockDiscoveryServer, clock: () => number) {
+    this.discovery = discovery;
+    this.clock = clock;
+  }
 
   constructor(private readonly core: MockAdminServer) {}
 
@@ -702,13 +718,25 @@ export class AdminPartC {
         listed: listed.has(p.id),
       });
     }
+    // R10: collections can sit in feed slots (keyed by their id).
+    for (const c of (await this.discovery?.collections()) ?? []) {
+      out.set(c.id, {
+        id: c.id,
+        title: c.title,
+        storeName: 'Collection',
+        imageUrl: c.coverUrl,
+        ownerId: null,
+        listed: this.discovery!.collectionStatus(c) === 'live',
+        collection: true,
+      });
+    }
     return out;
   }
 
   /** The fixtures: the products marked featured, live from two days ago for two weeks. */
   private async slotsNow() {
     if (!this.slots) {
-      const now = this.core.now();
+      const now = this.clock();
       const listed = (await this.core.options.products?.listedRecords()) ?? [];
       this.slots = listed
         .filter((p) => p.featured)
@@ -726,12 +754,49 @@ export class AdminPartC {
           removedAt: null,
           version: 1,
         }));
+      // R10 feed slots: a collection at 3, a product at 12 and one scheduled for 24.
+      const sales = [...listed]
+        .filter((p) => !p.featured && p.contentMode !== 'PHYSICAL')
+        .sort((a, b) => b.salesCount - a.salesCount || a.id.localeCompare(b.id));
+      const feedFixture = (
+        n: number,
+        position: number,
+        itemKind: 'product' | 'collection',
+        id: string | undefined,
+        startsAt: number,
+        endsAt: number,
+      ): SlotRecord[] =>
+        id
+          ? [
+              {
+                id: `fsl_fx_feed_${n}`,
+                placement: 'feed',
+                itemKind,
+                position,
+                productId: id,
+                startsAt,
+                endsAt,
+                createdBy: { id: 'adm_ola', name: 'Ola Danjuma', role: 'super_admin' as const },
+                createdAt: lagosDayStart(now) - 3 * DAY,
+                removedBy: null,
+                removedReason: null,
+                removedAt: null,
+                version: 1,
+              },
+            ]
+          : [];
+      const day = lagosDayStart(now);
+      this.slots.push(
+        ...feedFixture(1, 3, 'collection', 'col_fx_school', day - 2 * DAY, day + 12 * DAY),
+        ...feedFixture(2, 12, 'product', sales[0]?.id, day - DAY, day + 9 * DAY),
+        ...feedFixture(3, 24, 'product', sales[1]?.id, day + 2 * DAY, day + 9 * DAY),
+      );
     }
     return this.slots;
   }
 
   private slotStatus(s: SlotRecord): FeaturedSlot['status'] {
-    const now = this.core.now();
+    const now = this.clock();
     if (s.removedAt) return 'removed';
     if (now < s.startsAt) return 'scheduled';
     if (now >= s.endsAt) return 'ended';
@@ -739,6 +804,7 @@ export class AdminPartC {
   }
 
   private hiddenReason(info: ProductInfo | undefined) {
+    if (info?.collection && !info.listed) return 'The collection isn’t live.';
     if (!info?.listed) return 'The product isn’t public and live any more.';
     if (info.ownerId && this.core.statusOf(info.ownerId) === 'suspended') {
       return 'The seller is suspended.';
@@ -750,6 +816,8 @@ export class AdminPartC {
     const status = this.slotStatus(s);
     return {
       id: s.id,
+      placement: s.placement ?? 'home_row',
+      itemKind: s.itemKind ?? 'product',
       position: s.position,
       product: {
         id: s.productId,
@@ -778,10 +846,12 @@ export class AdminPartC {
     const auth = this.core.guard(authorization, 'featured.view');
     if ('error' in auth) return auth.error;
     const status = query.get('status');
+    const placement = query.get('placement');
     const info = await this.products();
     const order = { live: 0, scheduled: 1, ended: 2, removed: 3 };
     const rows = (await this.slotsNow())
       .filter((s) => !status || this.slotStatus(s) === status)
+      .filter((s) => !placement || (s.placement ?? 'home_row') === placement)
       .sort(
         (a, b) =>
           order[this.slotStatus(a)] - order[this.slotStatus(b)] ||
@@ -794,6 +864,7 @@ export class AdminPartC {
       ...page,
       data: page.data.map((s) => this.slotView(s, info.get(s.productId), auth.account)),
       positions: FEATURED_POSITIONS,
+      feedPositions: [...FEED_FEATURED_POSITIONS],
       maxDays: FEATURED_MAX_DAYS,
     });
   }
@@ -802,7 +873,23 @@ export class AdminPartC {
     const auth = this.core.guard(authorization, 'featured.edit');
     if ('error' in auth) return auth.error;
     const position = body.position;
+    const placement = body.placement === 'feed' ? 'feed' : 'home_row';
     if (
+      body.placement !== undefined &&
+      body.placement !== 'feed' &&
+      body.placement !== 'home_row'
+    ) {
+      return err(400, 'VALIDATION_ERROR', 'Choose Home or the For You feed.');
+    }
+    if (placement === 'feed') {
+      if (!(FEED_FEATURED_POSITIONS as readonly unknown[]).includes(position)) {
+        return err(
+          400,
+          'VALIDATION_ERROR',
+          `Choose one of the feed positions: ${FEED_FEATURED_POSITIONS.join(', ')}.`,
+        );
+      }
+    } else if (
       typeof position !== 'number' ||
       !Number.isInteger(position) ||
       position < 1 ||
@@ -815,7 +902,7 @@ export class AdminPartC {
     if (Number.isNaN(startsAt) || Number.isNaN(endsAt)) {
       return err(400, 'VALIDATION_ERROR', 'Choose a start and an end.');
     }
-    const now = this.core.now();
+    const now = this.clock();
     if (startsAt < now - 5 * 60_000) {
       return err(400, 'VALIDATION_ERROR', 'The start can’t be in the past.');
     }
@@ -827,10 +914,26 @@ export class AdminPartC {
         `A product can be featured for at most ${FEATURED_MAX_DAYS} days at a time.`,
       );
     }
-    const productId = typeof body.productId === 'string' ? body.productId : '';
+    const collectionId = typeof body.collectionId === 'string' ? body.collectionId : '';
+    const itemKind = collectionId ? 'collection' : 'product';
+    if (itemKind === 'collection' && placement !== 'feed') {
+      return err(400, 'VALIDATION_ERROR', 'Collections can only be featured in the feed.');
+    }
+    const productId =
+      itemKind === 'collection'
+        ? collectionId
+        : typeof body.productId === 'string'
+          ? body.productId
+          : '';
     const info = await this.products();
     const product = info.get(productId);
-    if (!product || this.hiddenReason(product)) {
+    if (itemKind === 'collection') {
+      const c = (await this.discovery?.collections())?.find((x) => x.id === collectionId);
+      const status = c ? this.discovery!.collectionStatus(c) : null;
+      if (!c || (status !== 'live' && status !== 'scheduled')) {
+        return err(400, 'VALIDATION_ERROR', 'Only a live or scheduled collection can be featured.');
+      }
+    } else if (!product || product.collection || this.hiddenReason(product)) {
       return err(
         400,
         'VALIDATION_ERROR',
@@ -842,7 +945,8 @@ export class AdminPartC {
     const slots = await this.slotsNow();
     const overlaps = (s: SlotRecord) =>
       !s.removedAt && s.endsAt > now && s.startsAt < endsAt && startsAt < s.endsAt;
-    const taken = slots.find((s) => s.position === position && overlaps(s));
+    const samePlacement = (s: SlotRecord) => (s.placement ?? 'home_row') === placement;
+    const taken = slots.find((s) => samePlacement(s) && s.position === position && overlaps(s));
     if (taken) {
       return err(
         409,
@@ -850,12 +954,14 @@ export class AdminPartC {
         `Position ${position} is already taken until ${lagosDate(taken.endsAt)}. Pick another position or other dates.`,
       );
     }
-    if (slots.some((s) => s.productId === productId && overlaps(s))) {
-      return err(409, 'INVALID_STATE', 'This product is already featured at those dates.');
+    if (slots.some((s) => samePlacement(s) && s.productId === productId && overlaps(s))) {
+      return err(409, 'INVALID_STATE', 'This item is already featured here at those dates.');
     }
     const slot: SlotRecord = {
       id: this.core.id('fsl'),
-      position,
+      placement,
+      itemKind,
+      position: position as number,
       productId,
       startsAt,
       endsAt,
@@ -870,12 +976,22 @@ export class AdminPartC {
     this.core.audit(
       auth.account,
       'featured.create',
-      { type: 'featured_slot', id: slot.id, label: `${product.title} · position ${position}` },
+      {
+        type: 'featured_slot',
+        id: slot.id,
+        label: `${product?.title ?? productId} · ${placement === 'feed' ? 'feed' : 'Home'} position ${position}`,
+      },
       null,
-      { position, productId, startsAt: this.core.iso(startsAt), endsAt: this.core.iso(endsAt) },
+      {
+        placement,
+        position,
+        itemId: productId,
+        startsAt: this.core.iso(startsAt),
+        endsAt: this.core.iso(endsAt),
+      },
       reason.reason,
     );
-    return ok(this.slotView(slot, product, auth.account), 201);
+    return ok(this.slotView(slot, info.get(productId), auth.account), 201);
   }
 
   async removeFeatured(
@@ -895,7 +1011,7 @@ export class AdminPartC {
     if (status !== 'live' && status !== 'scheduled') {
       return err(409, 'INVALID_STATE', 'This slot has already ended or been removed.');
     }
-    slot.removedAt = this.core.now();
+    slot.removedAt = this.clock();
     slot.removedBy = this.core.actor(auth.account);
     slot.removedReason = reason.reason;
     slot.version += 1;
@@ -915,9 +1031,22 @@ export class AdminPartC {
   async homeFeaturedIds() {
     const info = await this.products();
     return (await this.slotsNow())
-      .filter((s) => this.slotStatus(s) === 'live' && !this.hiddenReason(info.get(s.productId)))
+      .filter(
+        (s) =>
+          (s.placement ?? 'home_row') === 'home_row' &&
+          this.slotStatus(s) === 'live' &&
+          !this.hiddenReason(info.get(s.productId)),
+      )
       .sort((a, b) => a.position - b.position)
       .map((s) => s.productId);
+  }
+
+  /** R10: live feed slots (the discovery mock checks the items again when it merges them). */
+  async feedSlots() {
+    return (await this.slotsNow())
+      .filter((s) => s.placement === 'feed' && this.slotStatus(s) === 'live')
+      .sort((a, b) => a.position - b.position)
+      .map((s) => ({ position: s.position, kind: s.itemKind ?? 'product', id: s.productId }));
   }
 
   // ── Platform metrics ──────────────────────────────────────────────────────

@@ -141,7 +141,7 @@ export function EarnerCardScreen() {
     body = (
       <View className="items-center gap-5 py-5" testID="earner-card-loading">
         <Skeleton className="h-12 w-full rounded-lg" />
-        <Skeleton className="h-80 w-1/2 rounded-lg" />
+        <Skeleton className="aspect-9/16 w-1/2 rounded-lg" />
         <Skeleton className="h-32 w-full rounded-lg" />
       </View>
     );

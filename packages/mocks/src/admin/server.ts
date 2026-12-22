@@ -1,5 +1,6 @@
 import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
+import { AdminDiscovery } from './discovery';
 import { AdminPartC } from './part-c';
 import { AdminPartR8 } from './part-r8';
 import type { MockReferralServer } from '../referrals/server';
@@ -220,6 +221,8 @@ export class MockAdminServer {
   readonly kyc: AdminKyc;
   /** Payouts, ledger, adjustments, featured, metrics, admin accounts (Part C). */
   readonly partC: AdminPartC;
+  /** R10: collections, feed weights and preview, leaderboard exclusions. */
+  readonly discovery: AdminDiscovery;
   /** R8: referral reviews, campus ambassadors, monthly ambassador pay. */
   readonly partR8: AdminPartR8;
   /** R5 Part B: physical orders, couriers, WhatsApp log. */
@@ -241,6 +244,7 @@ export class MockAdminServer {
     this.partB = new AdminPartB(this);
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
+    this.discovery = new AdminDiscovery(this);
     this.partR8 = new AdminPartR8(this);
     this.physical = new AdminPhysical(this);
     this.earner = new AdminEarnerPart(this);
@@ -305,7 +309,7 @@ export class MockAdminServer {
     };
   }
 
-  /** R11: the seller's strikes (badge criteria and automatic removal). */
+  /** Strikes keep a seller out of the feed and collections (R10) and off the badges (R11). */
   strikesOf(userId: string) {
     return this.db.strikes.get(userId) ?? 0;
   }

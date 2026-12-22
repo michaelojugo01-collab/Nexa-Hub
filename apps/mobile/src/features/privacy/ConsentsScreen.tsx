@@ -1,11 +1,13 @@
 import { router, Stack } from 'expo-router';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
+import { Button, Card, ErrorState, Screen, Skeleton, Text, Toggle } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { formatLegalDate } from '@/features/legal/use-legal';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
-import { useTheme } from '@/theme/ThemeProvider';
+import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
+import { useFeatureFlag } from '@/lib/flags';
+import { useState } from 'react';
 
 import { copy } from './copy';
 import { useConsents, useUpdateConsent } from './use-privacy';
@@ -14,11 +16,17 @@ import { useConsents, useUpdateConsent } from './use-privacy';
 export function ConsentsScreen() {
   const consents = useConsents();
   const update = useUpdateConsent();
-  const { colors } = useTheme();
+  const feedOn = useFeatureFlag('forYouFeed');
+  const [explainer, setExplainer] = useState(false);
 
   return (
     <Screen scroll padded={false} edges={[]} testID="consents-screen">
       <Stack.Screen options={{ title: copy.consents.title }} />
+      <ExplainerSheet
+        id={explainer ? 'feed' : null}
+        onClose={() => setExplainer(false)}
+        testID="consent-feed-explainer-sheet"
+      />
       {!consents.data ? (
         consents.isError ? (
           <ErrorState
@@ -43,17 +51,25 @@ export function ConsentsScreen() {
               <Card key={c.key} className="gap-2" testID={`consent-${c.key}`}>
                 <View className="flex-row items-center gap-3">
                   <Text className="flex-1 text-base font-display text-text">{c.title}</Text>
-                  <Switch
+                  <Toggle
                     value={pending ? update.variables!.granted : c.granted}
                     disabled={update.isPending}
                     onValueChange={(granted) => update.mutate({ key: c.key, granted })}
-                    trackColor={{ true: colors.primary, false: colors.borderStrong }}
-                    thumbColor={colors.surface}
                     accessibilityLabel={c.title}
                     testID={`consent-${c.key}-switch`}
                   />
                 </View>
                 <Text className="text-sm text-text-muted">{c.description}</Text>
+                {c.key === 'personalisation' && feedOn ? (
+                  <Button
+                    label={copy.consents.howFeedWorks}
+                    variant="ghost"
+                    size="sm"
+                    className="self-start"
+                    onPress={() => setExplainer(true)}
+                    testID="consent-feed-explainer"
+                  />
+                ) : null}
                 {c.updatedAt ? (
                   <Text className="text-xs text-text-subtle" testID={`consent-${c.key}-updated`}>
                     {copy.consents.updated(formatLegalDate(c.updatedAt))}

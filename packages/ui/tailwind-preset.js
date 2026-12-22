@@ -5,6 +5,7 @@ const {
   colorVar,
   darkColors,
   spacing,
+  layout,
   radius,
   fontSize,
   fontFamily,
@@ -52,7 +53,18 @@ module.exports = {
     fontWeight: {},
     extend: {
       // The few shapes screens need, as tokens (arbitrary values like aspect-[4/3] are linted).
-      aspectRatio: { '4/3': '4 / 3', '3/1': '3 / 1' },
+      aspectRatio: { '4/3': '4 / 3', '3/1': '3 / 1', '9/16': '9 / 16' },
+      // Cards with a fixed width (the spacing scale stops at 160).
+      width: {
+        rail: `${layout.railCardWidth}px`,
+        'chat-card': `${layout.chatCardWidth}px`,
+        'post-card': `${layout.postCardWidth}px`,
+      },
+      // Long lists in a sheet scroll instead of growing past the screen.
+      maxHeight: {
+        'sheet-list': `${layout.sheetListMaxHeight}px`,
+        'sheet-search': `${layout.sheetSearchMaxHeight}px`,
+      },
       // Chat bubbles and notes: at most 4/5 of the row.
       maxWidth: { '1/2': '50%', '4/5': '80%' },
     },

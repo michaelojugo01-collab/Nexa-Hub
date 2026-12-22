@@ -201,8 +201,8 @@ export function EarnerScreen() {
   } else {
     body = (
       <View className="gap-5 py-5" testID="earner-loading">
-        <Skeleton className="h-64 w-full rounded-lg" />
-        <Skeleton className="h-48 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-lg" />
+        <Skeleton className="h-40 w-full rounded-lg" />
       </View>
     );
   }

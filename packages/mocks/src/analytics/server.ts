@@ -111,6 +111,9 @@ const SOURCE_LABELS: Record<EventSource, string> = {
   notification: 'Notifications',
   ref_code: 'Referral codes',
   other: 'Other',
+  feed: 'For you',
+  leaderboard: 'Leaderboards',
+  collection: 'Collections',
 };
 const PLATFORM_LABELS: Record<WebPlatform, string> = {
   whatsapp: 'WhatsApp',
@@ -2057,6 +2060,10 @@ export class MockAnalyticsServer {
       'unfollow',
       'open_in_app',
       'search',
+      // R10 feed events (props: item id, position, dwell band; never personal data).
+      'feed_impression',
+      'feed_click',
+      'item_dwell',
     ];
     if (!e || !TYPES.includes(e.type)) return 'unknown type';
     if (!e.anonymousId || Number.isNaN(Date.parse(e.at))) return 'missing id or time';

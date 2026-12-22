@@ -1,5 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
-import { join } from 'path';
+import { join, relative } from 'path';
+
+import { spacing } from '@nexa/ui';
 
 // Black Ops One only through AccentText, and AccentText only in approved places.
 const SRC = join(__dirname, '..');
@@ -33,6 +35,29 @@ it('sets no font weights', () => {
       ),
   );
   expect(offenders).toEqual([]);
+});
+
+it('uses the shared Toggle, so every switch gets readable colours', () => {
+  const offenders = sources
+    .filter((f) =>
+      /import \{[^}]*\bSwitch\b[^}]*\} from 'react-native'/.test(readFileSync(f, 'utf8')),
+    )
+    .map((f) => relative(SRC, f));
+  expect(offenders).toEqual(['components/Toggle.tsx']);
+});
+
+// Tailwind drops a size class that has no token (w-56, h-28) without a word, so the element
+// silently loses its size. Use a step from the scale, or add a named token (w-rail).
+it('uses only size classes that exist as tokens', () => {
+  const found = new Set<string>();
+  for (const f of sources.filter((s) => s.endsWith('.tsx'))) {
+    for (const m of readFileSync(f, 'utf8').matchAll(
+      /(?<![\w-])(?:(?:min-|max-)?[wh]|gap(?:-[xy])?|[pm][xytblr]?)-(\d+(?:\.\d+)?)(?![\w/.-])/g,
+    )) {
+      if (!(m[1]! in spacing)) found.add(`${relative(SRC, f)} ${m[0]}`);
+    }
+  }
+  expect([...found]).toEqual([]);
 });
 
 describe('design lint rules (packages/config/eslint-design.js)', () => {

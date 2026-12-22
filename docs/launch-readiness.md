@@ -74,6 +74,15 @@ UPDATE` or an atomic `UPDATE … SET reserved = reserved + n WHERE stock - reser
   `expectedStock` and an Idempotency-Key.
 - Run the same 100-buyers test against staging before the flag is turned on.
 
+### Before the For You feed goes on (R10, `forYouFeed`)
+
+The mock's 400 ms check runs in memory; it says nothing about a real database. The real API must:
+
+- Answer `GET /v1/feed` in under 400 ms at p95, measured on staging with a realistic catalogue.
+- Score with precomputed sales, trust and recency figures, not by reading orders per request.
+- Fall back to trending when scoring is slow or down.
+- Use viewing history only while the person's personalisation consent is on.
+
 ## 3. Start now: lead times (spec Part 9)
 
 | Item                                                                                       | Why                                             | Lead time (verify)    | Owner        | Status      |

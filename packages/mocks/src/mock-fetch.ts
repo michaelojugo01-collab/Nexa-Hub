@@ -28,6 +28,7 @@ import type { MockReviewServer } from './reviews/server';
 import type { MockCampaignServer } from './campaigns/server';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
+import type { MockDiscoveryServer } from './discovery/server';
 
 export type MockFetchOptions = {
   /** Artificial latency per request, so loading states are visible. */
@@ -73,6 +74,7 @@ export type MockFetchOptions = {
   memberships?: MockMembershipServer;
   /** R5 physical orders (proposed). */
   physicalOrders?: MockPhysicalOrderServer;
+  discovery?: MockDiscoveryServer;
   /** R12 Earner (proposed). */
   earner?: MockEarnerServer;
   /** R12 Part B (proposed). */
@@ -142,6 +144,7 @@ export function createMockFetch({
   referrals,
   memberships,
   physicalOrders,
+  discovery,
   earner,
   leaderboards,
   challenges,
@@ -213,6 +216,7 @@ export function createMockFetch({
         referrals,
         memberships,
         physicalOrders,
+        discovery,
         earner,
         leaderboards,
         challenges,
