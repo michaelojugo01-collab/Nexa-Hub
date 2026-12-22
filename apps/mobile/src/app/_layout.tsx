@@ -14,6 +14,7 @@ import { ToastHost } from '@/components';
 import { queryClient, wireQueryManagers } from '@/lib/api/query-client';
 import { restoreSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/auth-store';
+import { CrashBoundary, RootCrashScreen } from '@/features/crash/CrashBoundary';
 import { LegalGate } from '@/features/legal/LegalGate';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
@@ -38,6 +39,8 @@ import { hydrateAttribution } from '@/features/attribution/attribution-store';
 
 wireQueryManagers();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+export { RootCrashScreen as ErrorBoundary };
 
 export default function RootLayout() {
   const status = useAuthStore((s) => s.status);
@@ -74,6 +77,7 @@ export default function RootLayout() {
             <StatusBar style={themeName === 'dark' ? 'light' : 'dark'} />
             <GuidanceHost>
               <Stack
+                screenLayout={({ children }) => <CrashBoundary>{children}</CrashBoundary>}
                 screenOptions={{
                   ...stackOptions(themes[themeName]),
                   headerShown: false,
