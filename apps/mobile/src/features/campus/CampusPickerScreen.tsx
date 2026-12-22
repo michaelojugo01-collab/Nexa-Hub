@@ -54,6 +54,39 @@ export function CampusPickerScreen() {
 }
 
 function Picker() {
+  const mine = useMyCampus();
+  const choose = useChooseCampus();
+  const pick = (campus: Campus) =>
+    choose.mutate(campus, {
+      onSuccess: () =>
+        router.canGoBack() ? router.back() : router.replace('/student-marketplace'),
+      onError: (e) => toast.show(errorMessage(e), 'error'),
+    });
+  return (
+    <Screen padded={false} testID="campus-picker">
+      <TopBar title={copy.title} testID="campus-picker-bar" />
+      <CampusList
+        note={copy.note}
+        selectedId={mine.campus?.id ?? null}
+        busy={choose.isPending}
+        onPick={pick}
+      />
+    </Screen>
+  );
+}
+
+/** Search, type chips, recent, nearby and every campus. Also the student ID form's first step. */
+export function CampusList({
+  note,
+  selectedId,
+  busy = false,
+  onPick,
+}: {
+  note: string;
+  selectedId: string | null;
+  busy?: boolean;
+  onPick: (campus: Campus) => void;
+}) {
   const { colors } = useTheme();
   const online = useOnline();
   const [text, setText] = useState('');
@@ -62,7 +95,6 @@ function Picker() {
   const list = useCampuses(q, type);
   const paged = usePagedList(list);
   const mine = useMyCampus();
-  const choose = useChooseCampus();
   const browsing = !q && !type;
 
   const rows = useMemo<Row[]>(
@@ -73,13 +105,6 @@ function Picker() {
     ],
     [browsing, mine.recent, mine.nearby, paged.items],
   );
-
-  const pick = (campus: Campus) =>
-    choose.mutate(campus, {
-      onSuccess: () =>
-        router.canGoBack() ? router.back() : router.replace('/student-marketplace'),
-      onError: (e) => toast.show(errorMessage(e), 'error'),
-    });
 
   let body: React.ReactNode;
   if (list.isPending) {
@@ -150,7 +175,7 @@ function Picker() {
               title={item.campus.shortName}
               subtitle={`${item.campus.name} · ${item.campus.city}`}
               right={
-                item.campus.id === mine.campus?.id ? (
+                item.campus.id === selectedId ? (
                   <Ionicons
                     name="checkmark-circle"
                     size={22}
@@ -159,8 +184,8 @@ function Picker() {
                   />
                 ) : undefined
               }
-              disabled={choose.isPending}
-              onPress={() => pick(item.campus)}
+              disabled={busy}
+              onPress={() => onPick(item.campus)}
               testID={`campus-${item.key}`}
             />
           )
@@ -170,10 +195,9 @@ function Picker() {
   }
 
   return (
-    <Screen padded={false} testID="campus-picker">
-      <TopBar title={copy.title} testID="campus-picker-bar" />
+    <View className="flex-1">
       <View className="gap-3 px-5 pb-3 pt-1">
-        <Text className="text-body-sm text-text-muted">{copy.note}</Text>
+        <Text className="text-body-sm text-text-muted">{note}</Text>
         <Input
           label="Campus"
           value={text}
@@ -204,6 +228,6 @@ function Picker() {
         </ScrollView>
       </View>
       <View className="flex-1">{body}</View>
-    </Screen>
+    </View>
   );
 }

@@ -79,3 +79,61 @@ Web build of the app (react-native-web, 360×800), mock data, `studentMarketplac
 **13** Home: the campus-first section
 
 <img src="13-home-student-section.png" width="300" alt="Home: the campus-first section">
+
+## Step 4: student verification
+
+**20** Student verification: choose how
+
+<img src="20-verify-start.png" width="300" alt="Student verification: choose how">
+
+**20** The same, dark
+
+<img src="20-verify-start-dark.png" width="300" alt="The same, dark">
+
+**21** School email: the age question, answered "under 18"
+
+<img src="21-email-under-18.png" width="300" alt="School email: the age question, answered 'under 18'">
+
+**22** A school email the server doesn't know, with the ID way out
+
+<img src="22-email-not-recognised.png" width="300" alt="A school email the server doesn't know, with the ID way out">
+
+**23** The code step (masked address)
+
+<img src="23-email-code.png" width="300" alt="The code step (masked address)">
+
+**24** Student ID, step 1: campus
+
+<img src="24-id-choose-campus.png" width="300" alt="Student ID, step 1: campus">
+
+**25** Step 2: the ID photo is added
+
+<img src="25-id-photo-added.png" width="300" alt="Step 2: the ID photo is added">
+
+**26** Step 2: ready to send
+
+<img src="26-id-age-question.png" width="300" alt="Step 2: ready to send">
+
+**27** Waiting for our team
+
+<img src="27-id-pending.png" width="300" alt="Waiting for our team">
+
+**28** Turned down, with the reason
+
+<img src="28-id-turned-down.png" width="300" alt="Turned down, with the reason">
+
+**29** Verified, with the badge and end date
+
+<img src="29-verified.png" width="300" alt="Verified, with the badge and end date">
+
+**29** The same, dark
+
+<img src="29-verified-dark.png" width="300" alt="The same, dark">
+
+**30** The yearly check has run out
+
+<img src="30-check-run-out.png" width="300" alt="The yearly check has run out">
+
+**31** Student marketplace: "Are you a student?"
+
+<img src="31-marketplace-verify-card.png" width="300" alt="Student marketplace: 'Are you a student?'">

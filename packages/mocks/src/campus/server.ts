@@ -546,7 +546,7 @@ export class MockCampusServer {
       return err(
         409,
         'VERIFICATION_PENDING',
-        'We’re still checking your student ID. We’ll let you know soon.',
+        'We’re still checking your student ID. Check back in a day or two.',
       );
     }
     if (view.status === 'verified' && !view.can.renew) {

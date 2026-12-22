@@ -58,6 +58,7 @@ export const queryKeys = {
   campusList: (q: string, type: string | null) => ['campus', 'list', q, type] as const,
   campusOne: (id: string) => ['campus', 'one', id] as const,
   myCampus: ['campus', 'mine'] as const,
+  studentVerification: ['campus', 'verification'] as const,
   studentMarketplace: (campusId: string) => ['campus', 'marketplace', campusId] as const,
   usernameAvailability: (username: string) => ['usernames', username] as const,
   dataExport: ['me', 'data-export'] as const,

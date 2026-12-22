@@ -6,10 +6,14 @@ import { TopBar } from '@/features/discover/TopBar';
 import { campusCopy } from './copy';
 
 /** A link to an R7 screen while `studentMarketplace` is off. */
-export function CampusUnavailable() {
+export function CampusUnavailable({
+  bar = true,
+}: {
+  /** False under a native header. */ bar?: boolean;
+}) {
   return (
     <Screen padded={false} testID="campus-unavailable">
-      <TopBar />
+      {bar ? <TopBar /> : null}
       <EmptyState
         icon="school-outline"
         title={campusCopy.marketplace.offTitle}

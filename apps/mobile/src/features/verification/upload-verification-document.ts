@@ -25,19 +25,43 @@ export async function uploadVerificationDocument(
   doc: PickedDocument,
   onProgress?: (fraction: number) => void,
 ) {
+  return sendDocument(
+    doc,
+    async () => {
+      const ticket = await api.requestVerificationUpload({
+        kind,
+        contentType: doc.contentType,
+        sizeBytes: Math.max(1, doc.sizeBytes),
+      });
+      return { ...ticket, id: ticket.uploadId };
+    },
+    onProgress,
+    mockCompliance ? (id) => mockCompliance!.receiveUpload(id, doc.uri) : undefined,
+  );
+}
+
+type SendTicket = Pick<UploadTicket, 'uploadUrl' | 'method' | 'headers'> & { id: string };
+
+/**
+ * R7 also sends student IDs this way: `start` gets the ticket, `mockReceive` stands in for the
+ * storage in mock mode. Never logs the URL or the file.
+ */
+export async function sendDocument(
+  doc: PickedDocument,
+  start: () => Promise<SendTicket>,
+  onProgress?: (fraction: number) => void,
+  mockReceive?: (id: string) => boolean,
+) {
   try {
     if (doc.sizeBytes > MAX_BYTES) {
       // Same answer the server gives; checked first so nobody waits for a refused upload.
       throw new ApiError(400, { code: 'FILE_TOO_LARGE', message: 'Documents can be up to 10 MB.' });
     }
-    const ticket = await api.requestVerificationUpload({
-      kind,
-      contentType: doc.contentType,
-      sizeBytes: Math.max(1, doc.sizeBytes),
-    });
-    await (mockCompliance ? simulatePut : put)(ticket, doc, onProgress);
+    const ticket = await start();
+    if (mockReceive) await simulatePut(() => mockReceive(ticket.id), onProgress);
+    else await put(ticket, doc, onProgress);
     onProgress?.(1);
-    return ticket.uploadId;
+    return ticket.id;
   } finally {
     if (doc.fromCamera) {
       try {
@@ -50,7 +74,7 @@ export async function uploadVerificationDocument(
 }
 
 async function put(
-  ticket: UploadTicket,
+  ticket: SendTicket,
   doc: PickedDocument,
   onProgress?: (fraction: number) => void,
 ) {
@@ -68,11 +92,7 @@ async function put(
 }
 
 /** Mock mode: a short upload with progress; the Dev settings switch makes it fail. */
-async function simulatePut(
-  ticket: UploadTicket,
-  doc: PickedDocument,
-  onProgress?: (fraction: number) => void,
-) {
+async function simulatePut(receive: () => boolean, onProgress?: (fraction: number) => void) {
   const durationMs = config.mockDelayMs * 2;
   const steps = durationMs > 0 ? 10 : 0;
   for (let i = 1; i <= steps; i++) {
@@ -81,5 +101,5 @@ async function simulatePut(
   }
   const control = useMockControl.getState();
   if (control.uploadsFail || control.offline) throw uploadFailed();
-  if (!mockCompliance!.receiveUpload(ticket.uploadId, doc.uri)) throw uploadFailed();
+  if (!receive()) throw uploadFailed();
 }

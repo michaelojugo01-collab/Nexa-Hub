@@ -2,6 +2,22 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7 step 4: student verification (app)
+
+- **Screens:** `/account/student-verification` (status), `/email` (address, age question, code),
+  `/id` (campus, front of the ID, optional admission letter, age question). Entry points: Profile,
+  the setup checklist and a card in the Student marketplace. Every status, date and allowed action
+  is the server's (`can.*`, `expectedBy`, `expiresAt`).
+- **Privacy:** the school email lives only in the screen's state, is never logged or tracked, and
+  isn't kept in the query or mutation caches (a test checks); afterwards only the masked address
+  shows. ID files go straight to private storage like the KYC documents; camera copies are deleted.
+- **Age question** (R7-1): yes or no, no date of birth. Answering "under 18" explains that payouts
+  wait. The front of the ID is required; an admission letter alone isn't accepted (contract).
+- **No notification** is sent when an ID is decided (no event in the catalogue yet), so the pending
+  screen says "Come back here to see it". **Open question for the owner:** add one?
+- The document picking code is shared with F13 (`use-document-pick.tsx`, `sendDocument`); the KYC
+  screens behave as before.
+
 ## 2026-12-22 — R7 step 3: campus picker, Student marketplace, student badge (app)
 
 Behind `studentMarketplace` (off: links say it isn't open yet; nothing else shows).
@@ -25,7 +41,7 @@ Behind `studentMarketplace` (off: links say it isn't open yet; nothing else show
 What the mock does now (all proposed, `studentMarketplace`; defaults, not final):
 
 - **Campus mock** (`packages/mocks/src/campus/`): 31 campuses (every school email domain
-  *unconfirmed* until the admin team checks it), public pickup points (gates, faculties,
+  _unconfirmed_ until the admin team checks it), public pickup points (gates, faculties,
   libraries; never a hostel, hall, room or block), "my campus", verification by school email
   (code `123456`, 10 minutes, resend after 60 s) or student ID (2 working days, admin review),
   12 months then `expired`. Other mocks read its facts: badge, campus, minor, delivery context.
@@ -47,7 +63,7 @@ What the mock does now (all proposed, `studentMarketplace`; defaults, not final)
   packages of ₦100 or more; the listing price is the server's lowest package price. While R9
   is off every service says "Booking opens soon" and has no way to pay.
 - **Campus delivery** reuses the R5 methods, so no money path changes: one `pickup` quote per
-  *approved* point; hostel delivery is `seller_delivery` with the seller's fee and no address.
+  _approved_ point; hostel delivery is `seller_delivery` with the seller's fee and no address.
   Checkout needs `hostelDelivery` (`HOSTEL_REQUIRED`; the hostel must be on the seller's list,
   room up to 20 characters). The hostel and room go to the buyer and that order's seller only;
   the admin order view masks them (`•••`); public product pages leave hostel names out (buyers
