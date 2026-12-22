@@ -10,6 +10,7 @@ import { TopBar } from '@/features/discover/TopBar';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { ProductResults } from '@/features/search/ProductResults';
 import {
+  clearedParams,
   emptyFilters,
   parseSearchParams,
   toRouteParams,
@@ -72,7 +73,8 @@ export function CategoryScreen() {
 
   const setRoute = (next: SearchFilters) => {
     const { category: _c, q: _q, ...rest } = toRouteParams({ ...next, q: '', category: null });
-    router.setParams({ type: '', min: '', max: '', sort: '', ...rest });
+    const { category: _k, q: _t, kind: _i, ...cleared } = clearedParams;
+    router.setParams({ ...cleared, ...rest });
   };
 
   let body: React.ReactNode;

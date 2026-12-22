@@ -197,6 +197,7 @@ function Details({ campaign: c }: { campaign: Campaign }) {
       </Section>
 
       <Section title={words.how}>
+        {c.payNote ? <Notice body={c.payNote} testID="campaign-pay-note" /> : null}
         {c.howItPays.map((step, i) => (
           <View key={step.title} className="flex-row gap-3">
             <Text className="w-6 font-display text-heading text-text-muted">{i + 1}</Text>

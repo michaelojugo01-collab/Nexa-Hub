@@ -12,6 +12,8 @@ export const DEV_PEOPLE = [
   { id: 'amaka', label: 'Amaka (seller, no sales)', phone: '+2348077770000' },
   { id: 'adaeze', label: 'Adaeze (busy seller)', phone: '+2348031234567' },
   { id: 'chidi', label: 'Chidi (buyer)', phone: '+2348055550000' },
+  { id: 'temi', label: 'Temi (UNILAG student seller)', phone: '+2348081110000' },
+  { id: 'dayo', label: 'Dayo (student seller, under 18)', phone: '+2348099990000' },
 ] as const;
 
 /** A fresh mock number (+234 809 …) that no fixture uses: a brand-new account. */

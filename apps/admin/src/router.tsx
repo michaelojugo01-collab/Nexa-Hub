@@ -11,6 +11,7 @@ import { AuditLogPage } from '@/pages/AuditLogPage';
 import { CampaignDetailPage } from '@/pages/CampaignDetailPage';
 import { CampaignPostPage } from '@/pages/CampaignPostPage';
 import { CampaignsPage } from '@/pages/CampaignsPage';
+import { CampusDetailPage, CampusesPage } from '@/pages/CampusesPage';
 import { ChallengeFormPage } from '@/pages/ChallengeFormPage';
 import { ChallengeDetailPage, ChallengesPage } from '@/pages/ChallengesPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
@@ -28,6 +29,7 @@ import { SubscriptionDetailPage } from '@/pages/MembershipsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
 import { EarnerDetailPage, EarnersPage } from '@/pages/EarnersPage';
 import { PhysicalOrderDetailPage, PhysicalOrdersPage } from '@/pages/PhysicalOrdersPage';
+import { StudentCheckPage, StudentsPage } from '@/pages/StudentsPage';
 import { TipMessagesPage } from '@/pages/TipMessagesPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
 import { AmbassadorsPage } from '@/pages/AmbassadorsPage';
@@ -101,6 +103,10 @@ export const routes: RouteObject[] = [
       { path: 'ambassadors', element: section('ambassadors', <AmbassadorsPage />) },
       { path: 'imports', element: section('imports', <ImportsPage />) },
       { path: 'imports/:id', element: section('imports', <ImportDetailPage />) },
+      { path: 'students', element: section('students', <StudentsPage />) },
+      { path: 'students/:id', element: section('students', <StudentCheckPage />) },
+      { path: 'campuses', element: section('campuses', <CampusesPage />) },
+      { path: 'campuses/:id', element: section('campuses', <CampusDetailPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },

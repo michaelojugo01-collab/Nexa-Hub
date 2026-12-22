@@ -37,7 +37,7 @@ describe('product types come from data', () => {
     for (const t of productTypes) {
       expect(t.modes.length).toBeGreaterThan(0);
       expect(t.defaultCategorySlug).toBeTruthy();
-      if (t.modes.some((m) => m !== 'LINK' && m !== 'PHYSICAL'))
+      if (t.modes.some((m) => m !== 'LINK' && m !== 'PHYSICAL' && m !== 'SERVICE'))
         expect(t.files?.extensions.length).toBeGreaterThan(0);
     }
     expect(productTypes.map((t) => t.code).sort()).toEqual(
@@ -56,6 +56,7 @@ describe('product types come from data', () => {
         'A12',
         'I4',
         'H1',
+        'E9',
       ].sort(),
     );
   });

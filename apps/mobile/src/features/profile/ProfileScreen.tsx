@@ -24,7 +24,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { useThemePreference } from '@/theme/theme-preference';
 import { useHapticsPreference } from '@/lib/haptics';
 import { copy as earningsCopy } from '@/features/earnings/copy';
-import { usePayAccess } from '@/features/earnings/use-earnings';
+import { usePayAccess, usePayoutGuard } from '@/features/earnings/use-earnings';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as notificationCopy } from '@/features/notifications/copy';
@@ -36,12 +36,14 @@ import { IntentSheet } from '@/features/onboarding/IntentSheet';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
 import { EarnerSummary } from '@/features/earner/EarnerSummary';
 import { launchCopy } from '@/features/launch/copy';
+import { campusCopy } from '@/features/campus/copy';
+import { useMyCampus } from '@/features/campus/use-campus';
+import { useFeatureFlag } from '@/lib/flags';
 import { guidanceCopy } from '@/features/guidance/copy';
 import { copy as referralCopy } from '@/features/referrals/copy';
 import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { useIsAmbassador } from '@/features/referrals/use-referrals';
 import { copy as reviewCopy } from '@/features/reviews/copy';
-import { useFeatureFlag } from '@/lib/flags';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { isSeller } from './is-seller';
@@ -70,6 +72,8 @@ export function ProfileScreen() {
   const leaderboard = useFeatureFlag('affiliateLeaderboard');
   const ambassador = useIsAmbassador();
   const payAccess = usePayAccess();
+  // R7: under 18, identity checks unlock nothing yet (the server's payoutGuard says so).
+  const { guard } = usePayoutGuard(payAccess === 'yes');
   // The setup guide was hidden: offer it back (the server still decides whether it shows).
   const guideHidden =
     !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
@@ -77,6 +81,8 @@ export function ProfileScreen() {
   const hapticsOn = useHapticsPreference((s) => s.enabled);
   const setHapticsOn = useHapticsPreference((s) => s.setEnabled);
   const [loggingOut, setLoggingOut] = useState(false);
+  const studentOn = useFeatureFlag('studentMarketplace');
+  const myCampus = useMyCampus();
   const reviewsOn = useFeatureFlag('reviews');
   const campaignsOn = useFeatureFlag('campaigns');
   const user = me.data;
@@ -247,13 +253,31 @@ export function ProfileScreen() {
             testID="profile-earnings"
           />
         ) : null}
-        {payAccess === 'yes' ? (
+        {payAccess === 'yes' && !guard ? (
           <ListItem
             icon="shield-checkmark-outline"
             title={verificationCopy.hub.title}
             subtitle={verificationCopy.hub.profileSubtitle}
             onPress={() => router.push('/seller/verification')}
             testID="profile-verification"
+          />
+        ) : null}
+        {studentOn ? (
+          <ListItem
+            icon="school-outline"
+            title={campusCopy.verify.title}
+            subtitle={campusCopy.verify.profileBody}
+            onPress={() => router.push('/account/student-verification')}
+            testID="profile-student-verification"
+          />
+        ) : null}
+        {studentOn ? (
+          <ListItem
+            icon="map-outline"
+            title={campusCopy.settings.title}
+            subtitle={myCampus.campus?.name ?? campusCopy.settings.none}
+            onPress={() => router.push('/student-marketplace/campus')}
+            testID="profile-campus"
           />
         ) : null}
         {guideHidden ? (

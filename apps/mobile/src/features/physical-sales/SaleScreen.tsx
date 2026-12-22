@@ -28,6 +28,7 @@ import { InlineNotice } from '@/features/auth/InlineNotice';
 import { dateTime } from '@/features/checkout/order-ui';
 import { newIdempotencyKey } from '@/features/checkout/keys';
 import { Timeline } from '@/features/disputes/Timeline';
+import { campusCopy } from '@/features/campus/copy';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { ChoiceRow } from '@/features/physical-checkout/ChoiceRow';
 import { ReturnCard } from '@/features/physical-checkout/ReturnCard';
@@ -270,6 +271,18 @@ function SaleView({ sale }: { sale: SellerOrder }) {
               {sale.address.notes ? (
                 <Text className="text-body-sm text-text-muted">{sale.address.notes}</Text>
               ) : null}
+            </View>
+          ) : f.campus?.hostelDelivery ? (
+            <View className="gap-1" testID="sale-hostel">
+              <Text className="font-display text-label uppercase text-text-muted">
+                {words.deliverTo}
+              </Text>
+              <Text className="text-body text-text">
+                {campusCopy.checkout.deliverTo(
+                  f.campus.hostelDelivery.hostel,
+                  f.campus.hostelDelivery.room,
+                )}
+              </Text>
             </View>
           ) : sale.buyerArea ? (
             <Text className="text-body-sm text-text-muted">{sale.buyerArea}</Text>

@@ -16,6 +16,7 @@ import {
   Text,
   Toggle,
 } from '@/components';
+import { useMyCampus } from '@/features/campus/use-campus';
 import { shortDate } from '@/features/earnings/earnings-ui';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
@@ -127,6 +128,10 @@ function FilterForm({
   onApply: (filters: CampaignFilters) => void;
 }) {
   const options = useCampaignOptions().data;
+  // R7: the campus they browse; null while the student marketplace is off.
+  const students = useFeatureFlag('studentMarketplace');
+  const mine = useMyCampus().campus;
+  const campus = students ? mine : null;
   const [draft, setDraft] = useState(value);
   const set = (patch: Partial<CampaignFilters>) => setDraft((d) => ({ ...d, ...patch }));
   const naira = (kobo: number) => ({ value: kobo, label: formatKobo(kobo) });
@@ -167,6 +172,15 @@ function FilterForm({
         onChange={(category) => set({ category })}
         testID="campaign-filter-category"
       />
+      {campus ? (
+        <Choice
+          title={copy.filters.campus}
+          options={[{ value: campus.id, label: campus.shortName }]}
+          value={draft.campus}
+          onChange={(id) => set({ campus: id })}
+          testID="campaign-filter-campus"
+        />
+      ) : null}
       <View className="min-h-12 flex-row items-center justify-between gap-3">
         <Text className="flex-1 text-body text-text">{copy.filters.eligible}</Text>
         <Toggle

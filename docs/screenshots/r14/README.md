@@ -31,6 +31,9 @@ the reason · 20 with Nexa · 21 withdrawn · 22 my accounts (L, D) · 23 add an
 **Part B, as Ngozi (brand, `brandAccounts` on):** 95 brand details (L, D) · 96 waiting · 97 verify identity ·
 98 approved · 99 not approved
 
+**With R7 (`studentMarketplace` on):** 140 as Dayo, a campaign with the under-18 note (L, D) · 141 before you
+join, with the note · 142 as Adaeze, choosing campuses (L, D) · 143 the campus filter
+
 ## Admin panel (Part B)
 
 Taken from the running panel on the mock server (the panel has one theme, light).

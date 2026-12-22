@@ -29,6 +29,12 @@ export const modeWords: Record<ContentMode, { short: string; buyer: string; you:
     buyer: 'You send the item to the buyer.',
     you: 'The seller sends it to you.',
   },
+  // R7: campus services (booked through R9).
+  SERVICE: {
+    short: 'Service',
+    buyer: 'You do the work for the buyer, in person or online.',
+    you: 'The seller does this for you.',
+  },
 };
 
 export const stateBadge: Record<ProductState, { label: string; variant: BadgeVariant }> = {

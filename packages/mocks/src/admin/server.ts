@@ -62,6 +62,8 @@ import {
 } from './catalogue';
 import { directoryUsers, type DirectoryUser } from './directory';
 import { AdminPartB } from './part-b';
+import { AdminCampusPart } from './campus';
+import type { MockCampusServer } from '../campus/server';
 
 export type MockAdminServerOptions = {
   auth: MockAuthServer;
@@ -247,10 +249,18 @@ export class MockAdminServer {
     this.discovery = new AdminDiscovery(this);
     this.partR8 = new AdminPartR8(this);
     this.physical = new AdminPhysical(this);
+    this.campus = new AdminCampusPart(this);
     this.earner = new AdminEarnerPart(this);
     this.growth = new AdminEarnerGrowthPart(this);
     this.campaigns = new AdminCampaigns(this);
     this.reviews = new AdminReviews(this);
+  }
+
+  /** R7: student verification queue and campus management (proposed). */
+  readonly campus: AdminCampusPart;
+
+  setCampus(campus: MockCampusServer) {
+    this.campus.attach(campus);
   }
 
   /** Wired after construction (R11). */
@@ -415,7 +425,10 @@ export class MockAdminServer {
       name: a.name,
       email: a.email,
       role: a.role,
-      sections: [...ROLE_SECTIONS[a.role]],
+      // R7: the student sections show only while the student marketplace is on.
+      sections: ROLE_SECTIONS[a.role].filter(
+        (s) => (s !== 'students' && s !== 'campuses') || this.campus.on(),
+      ),
       permissions: [...ROLE_PERMISSIONS[a.role]],
       idleTimeoutSec: ADMIN_IDLE_TIMEOUT_SEC,
       environment: this.options.environment ?? 'mock',

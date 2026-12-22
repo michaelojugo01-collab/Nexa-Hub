@@ -18,6 +18,13 @@ import type {
 
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockEarningsServer } from '../earnings/server';
+import {
+  CAMPUS_SERVICE_CATEGORIES,
+  CAMPUS_SERVICES_CATEGORY,
+  CAMPUS_SERVICES_GROUP,
+} from '../campus/data';
+import type { MockCampusServer } from '../campus/server';
+import { CAMPUS_FIXTURE_STORES } from '../fixtures/campus';
 import { categories } from '../fixtures/categories';
 import { findProductType, productTypes } from '../fixtures/product-types';
 import type { ProductRecord } from '../fixtures/products';
@@ -98,6 +105,11 @@ type Params = {
   productKind: 'digital' | 'physical' | null;
   inStock: boolean;
   deliveryArea: string | null;
+  /** R7 (proposed, `studentMarketplace`): ignored while the flag is off. */
+  campus: string | null;
+  campusScope: 'campus' | 'nearby' | 'everywhere';
+  verifiedStudents: boolean;
+  campusDelivery: 'campus_pickup' | 'hostel_delivery' | null;
   /** R11 (proposed, `reviews`): the cached average at least this. */
   minRating: number | null;
   sort: SearchSort;
@@ -136,6 +148,16 @@ export class MockSearchServer {
   private readonly listSnapshots: SnapshotStore<null>;
 
   private featuredSource: (() => Promise<string[]>) | null = null;
+  private campus: MockCampusServer | null = null;
+
+  /** R7: campus-first ranking, student filters and Home's Student marketplace section. */
+  setCampus(campus: MockCampusServer) {
+    this.campus = campus;
+  }
+
+  private studentOn() {
+    return !!this.campus && this.options.products.studentOn();
+  }
 
   /** R11: the reviews mock's cached average (null below the minimum or with the flag off). */
   private ratingSource: (productId: string) => number | null = () => null;
@@ -158,7 +180,6 @@ export class MockSearchServer {
   setCollectionsSource(source: () => Promise<HomeCollectionSection | null>) {
     this.collectionsSource = source;
   }
-
 
   /** R3: Home's "From creators you support" (posts from the memberships mock). */
   setSupportedPostsSource(source: (userId: string) => Promise<HomePostSection['items']>) {
@@ -188,7 +209,11 @@ export class MockSearchServer {
     const { products, stores } = this.options;
     // listedRecords() also loads saved data, so read the versions after it.
     const records = await products.listedRecords();
-    const storeRecords = (await stores.allStoreRecords()).filter((s) => s.visibility === 'public');
+    // R7: the student fixture stores only exist for buyers while `studentMarketplace` is on.
+    const studentOn = products.studentOn();
+    const storeRecords = (await stores.allStoreRecords()).filter(
+      (s) => s.visibility === 'public' && (studentOn || !(s.slug in CAMPUS_FIXTURE_STORES)),
+    );
     if (
       this.index &&
       this.index.productsVersion === products.dataVersion &&
@@ -210,7 +235,9 @@ export class MockSearchServer {
         tags: searchable(record.tags.join(' ').replace(/-/g, ' ')),
         store: searchable(storeNames.get(record.storeSlug) ?? record.storeSlug),
         category: searchable(
-          allCategories().find((c) => c.slug === record.categorySlug)?.name ?? '',
+          [...allCategories(), ...CAMPUS_SERVICE_CATEGORIES].find(
+            (c) => c.slug === record.categorySlug,
+          )?.name ?? '',
         ),
         type: searchable(findProductType(record.typeCode)?.name ?? ''),
         description: searchable(record.description),
@@ -345,7 +372,7 @@ export class MockSearchServer {
       return err(400, 'INVALID_FILTER', 'That product type doesn’t exist.');
     }
     const category = query.get('category') || null;
-    if (category && !allCategories().some((c) => c.slug === category)) {
+    if (category && !this.knownCategories().some((c) => c.slug === category)) {
       return err(400, 'INVALID_FILTER', 'That category doesn’t exist.');
     }
     const productKind = query.get('productKind') || null;
@@ -390,7 +417,31 @@ export class MockSearchServer {
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
       return err(400, 'VALIDATION_ERROR', `limit must be between 1 and ${MAX_LIMIT}.`);
     }
-    const browsing = !!category || !!type || productKind === 'physical';
+    const studentOn = this.studentOn();
+    const campus = (studentOn && query.get('campus')) || null;
+    if (campus && !this.campus!.campus(campus)) {
+      return err(400, 'INVALID_FILTER', 'That campus doesn’t exist.');
+    }
+    const campusScope = (query.get('campusScope') || 'everywhere') as Params['campusScope'];
+    if (studentOn && !['campus', 'nearby', 'everywhere'].includes(campusScope)) {
+      return err(400, 'INVALID_FILTER', 'Choose this campus, nearby or everywhere.');
+    }
+    const campusDelivery = (studentOn && query.get('campusDelivery')) || null;
+    if (
+      campusDelivery &&
+      campusDelivery !== 'campus_pickup' &&
+      campusDelivery !== 'hostel_delivery'
+    ) {
+      return err(400, 'INVALID_FILTER', 'Choose campus pickup or hostel delivery.');
+    }
+    const verifiedStudents = studentOn && query.get('verifiedStudents') === 'true';
+    const browsing =
+      !!category ||
+      !!type ||
+      productKind === 'physical' ||
+      !!campus ||
+      verifiedStudents ||
+      !!campusDelivery;
     if (normalize(q).replace(/ /g, '').length < 2 && !(browsing && q === '')) {
       return err(400, 'QUERY_TOO_SHORT', 'Type at least 2 letters to search.');
     }
@@ -404,6 +455,10 @@ export class MockSearchServer {
       productKind: productKind as Params['productKind'],
       inStock: query.get('inStock') === 'true',
       deliveryArea,
+      campus,
+      campusScope: campus ? campusScope : 'everywhere',
+      verifiedStudents,
+      campusDelivery: campusDelivery as Params['campusDelivery'],
       minRating,
       sort,
       exact: query.get('exact') === 'true',
@@ -426,6 +481,44 @@ export class MockSearchServer {
     return true;
   }
 
+  /** R7: campus scope, verified student sellers and campus delivery options. */
+  private campusOk(
+    doc: ProductDoc,
+    p: Pick<Params, 'campus' | 'campusScope' | 'verifiedStudents' | 'campusDelivery'>,
+  ) {
+    const campus = this.campus;
+    if (!campus) return true;
+    const r = doc.record;
+    if (p.verifiedStudents && !campus.verifiedStore(r.storeSlug)) return false;
+    if (
+      p.campusDelivery &&
+      !r.physical?.delivery.options.some((o) => o.kind === p.campusDelivery)
+    ) {
+      return false;
+    }
+    if (p.campus && p.campusScope !== 'everywhere') {
+      const rank = campus.rankFor(p.campus, r.storeSlug);
+      if (p.campusScope === 'campus' ? rank !== 0 : rank !== 1) return false;
+    }
+    return true;
+  }
+
+  /** The category filter: the campus services group matches its sub-categories (R7). */
+  private inCategory(slug: string | null, wanted: string | null) {
+    if (!wanted) return true;
+    if (wanted === CAMPUS_SERVICES_GROUP) {
+      return CAMPUS_SERVICE_CATEGORIES.some((c) => c.slug === slug);
+    }
+    return slug === wanted;
+  }
+
+  /** Categories a search may name (the campus services ones only while the flag is on). */
+  private knownCategories(): Category[] {
+    return this.studentOn()
+      ? [...allCategories(), CAMPUS_SERVICES_CATEGORY, ...CAMPUS_SERVICE_CATEGORIES]
+      : allCategories();
+  }
+
   private inPrice(doc: ProductDoc, min: number | null, max: number | null) {
     return (min === null || doc.priceKobo >= min) && (max === null || doc.priceKobo <= max);
   }
@@ -434,13 +527,14 @@ export class MockSearchServer {
     matched: { doc: ProductDoc }[],
     p: Pick<Params, 'type' | 'category' | 'min' | 'max'>,
   ): SearchFacets {
+    // (campus categories are counted like any other)
     const types = new Map<string, number>();
     const cats = new Map<string, number>();
     const prices = PRICE_RANGES.map(() => 0);
     for (const { doc } of matched) {
       const r = doc.record;
       const typeOk = !p.type || r.typeCode === p.type;
-      const catOk = !p.category || r.categorySlug === p.category;
+      const catOk = this.inCategory(r.categorySlug, p.category);
       const priceOk = this.inPrice(doc, p.min, p.max);
       // Each facet counts with the other filters applied (not its own).
       if (catOk && priceOk) types.set(r.typeCode, (types.get(r.typeCode) ?? 0) + 1);
@@ -458,7 +552,7 @@ export class MockSearchServer {
         .filter((t) => types.has(t.code))
         .map((t) => ({ value: t.code, label: t.name, count: types.get(t.code)! }))
         .sort((a, b) => b.count - a.count),
-      categories: allCategories()
+      categories: this.knownCategories()
         .filter((c) => cats.has(c.slug))
         .map((c) => ({ value: c.slug, label: c.name, count: cats.get(c.slug)! }))
         .sort((a, b) => b.count - a.count),
@@ -522,21 +616,42 @@ export class MockSearchServer {
       }
     }
     // R4: kind, stock and delivery filters narrow everything (facets included).
-    found = { ...found, products: found.products.filter(({ doc }) => this.physicalOk(doc, p)) };
+    found = {
+      ...found,
+      products: found.products.filter(
+        ({ doc }) => this.physicalOk(doc, p) && (!this.studentOn() || this.campusOk(doc, p)),
+      ),
+    };
     const facets = this.facets(found.products, p);
     const products = found.products.filter(
       ({ doc }) =>
         (!p.type || doc.record.typeCode === p.type) &&
-        (!p.category || doc.record.categorySlug === p.category) &&
+        this.inCategory(doc.record.categorySlug, p.category) &&
         this.inPrice(doc, p.min, p.max) &&
         (p.minRating === null || (this.ratingSource(doc.record.id) ?? 0) >= p.minRating),
     );
     const stores = found.stores.filter(
       ({ doc }) => !p.category || doc.record.category?.slug === p.category,
     );
+    const sorted = this.sortProducts(products, p.sort, sales);
+    if (p.campus && this.campus) {
+      // R7: campus-first (same campus, same city, other students, everyone); stable within.
+      const rank = new Map(
+        sorted.map(({ doc }) => [
+          doc.record.id,
+          this.campus!.rankFor(p.campus!, doc.record.storeSlug),
+        ]),
+      );
+      const pos = new Map(sorted.map(({ doc }, i) => [doc.record.id, i]));
+      sorted.sort(
+        (a, b) =>
+          rank.get(a.doc.record.id)! - rank.get(b.doc.record.id)! ||
+          pos.get(a.doc.record.id)! - pos.get(b.doc.record.id)!,
+      );
+    }
     const ids =
       p.kind === 'products'
-        ? this.sortProducts(products, p.sort, sales).map(({ doc }) => doc.record.id)
+        ? sorted.map(({ doc }) => doc.record.id)
         : this.sortStores(stores, p.sort).map(({ doc }) => doc.record.id);
     const meta: SearchSnapshotMeta = {
       query: p.q,
@@ -750,6 +865,10 @@ export class MockSearchServer {
         });
       }
     }
+    if (this.studentOn()) {
+      const student = await this.campus!.homeSection(viewer.viewerId);
+      if (student) sections.push(student);
+    }
     if (this.options.products.physicalOn()) {
       // R4: physical items, sold-out ones left out (the server decides what is in stock).
       const inStock = (id: string) =>
@@ -883,6 +1002,7 @@ function isUnknown(section: HomeSection) {
     'from_creators_you_support',
     'physical_new',
     'physical_trending',
+    'student_marketplace',
   ].includes(section.type);
 }
 

@@ -1,8 +1,19 @@
 import type { components, operations } from './generated/schema';
-import { createRequester, type FetchLike } from './client';
+import {
+  createRequester,
+  type AdminCampus,
+  type AdminCampusCreate,
+  type AdminCampusPage,
+  type AdminCampusUpdate,
+  type AdminStudentRejectRequest,
+  type AdminStudentVerification,
+  type AdminStudentVerificationPage,
+  type DeliveryAreaPage,
+  type FetchLike,
+} from './client';
 
 type S = components['schemas'];
-type Campus = S['Campus'];
+type AmbassadorCampus = S['AmbassadorCampus'];
 
 export type AdminRole = S['AdminRole'];
 export type AdminSection = S['AdminSection'];
@@ -193,6 +204,9 @@ export type ReservedNamesQuery = Q<'adminListReservedNames'>;
 export type NameClaimsQuery = Q<'adminListNameClaims'>;
 export type AdminDisputesQuery = Q<'adminListDisputes'>;
 export type KycQuery = Q<'adminListKyc'>;
+export type KeywordsQuery = Q<'adminListKeywords'>;
+export type StudentVerificationsQuery = Q<'adminListStudentVerifications'>;
+export type AdminCampusesQuery = Q<'adminListCampuses'>;
 export type AdminReferralSignal = S['AdminReferralSignal'];
 export type AdminReferralParty = S['AdminReferralParty'];
 export type AdminReferralReview = S['AdminReferralReview'];
@@ -386,7 +400,8 @@ export function createAdminClient(options: AdminClientOptions) {
       request<ProhibitedCategory>('PATCH', `/admin/v1/lists/prohibited-categories/${enc(id)}`, {
         body,
       }),
-    listKeywords: () => request<ScreeningKeywordPage>('GET', '/admin/v1/lists/keywords'),
+    listKeywords: (query: KeywordsQuery = {}) =>
+      request<ScreeningKeywordPage>('GET', '/admin/v1/lists/keywords', { query }),
     addKeyword: (body: ScreeningKeywordCreate) =>
       request<ScreeningKeyword>('POST', '/admin/v1/lists/keywords', { body }),
     updateKeyword: (id: string, body: ListEntryUpdate) =>
@@ -429,6 +444,42 @@ export function createAdminClient(options: AdminClientOptions) {
       ),
     revealKycNumber: (id: string, body: AdminReasonOnly) =>
       request<AdminRevealedValue>('POST', `/admin/v1/kyc/${enc(id)}/reveal`, { body }),
+
+    // R7 (proposed): student checks and campuses. School emails arrive masked.
+    listStudentVerifications: (query: StudentVerificationsQuery = {}, call: Call = {}) =>
+      request<AdminStudentVerificationPage>('GET', '/admin/v1/student-verifications', {
+        query,
+        ...call,
+      }),
+    getStudentVerification: (id: string) =>
+      request<AdminStudentVerification>('GET', `/admin/v1/student-verifications/${enc(id)}`),
+    studentDocumentUrl: (id: string, documentId: string, body: AdminReasonOnly) =>
+      request<KycDocumentLink>(
+        'POST',
+        `/admin/v1/student-verifications/${enc(id)}/documents/${enc(documentId)}/url`,
+        { body },
+      ),
+    approveStudent: (id: string, body: AdminActionRequest) =>
+      request<AdminStudentVerification>(
+        'POST',
+        `/admin/v1/student-verifications/${enc(id)}/approve`,
+        { body },
+      ),
+    rejectStudent: (id: string, body: AdminStudentRejectRequest) =>
+      request<AdminStudentVerification>(
+        'POST',
+        `/admin/v1/student-verifications/${enc(id)}/reject`,
+        { body },
+      ),
+    listCampuses: (query: AdminCampusesQuery = {}, call: Call = {}) =>
+      request<AdminCampusPage>('GET', '/admin/v1/campuses', { query, ...call }),
+    getCampus: (id: string) => request<AdminCampus>('GET', `/admin/v1/campuses/${enc(id)}`),
+    createCampus: (body: AdminCampusCreate) =>
+      request<AdminCampus>('POST', '/admin/v1/campuses', { body }),
+    updateCampus: (id: string, body: AdminCampusUpdate) =>
+      request<AdminCampus>('PATCH', `/admin/v1/campuses/${enc(id)}`, { body }),
+    /** Public list of states (a campus names one). */
+    listStates: () => request<DeliveryAreaPage>('GET', '/v1/delivery-areas'),
 
     // R12 Earner (proposed)
     listEarners: (
@@ -638,7 +689,8 @@ export function createAdminClient(options: AdminClientOptions) {
       request<AdminAmbassadorMonth>('POST', `/admin/v1/ambassador-months/${enc(month)}/approvals`, {
         body,
       }),
-    listCampuses: () => request<Campus[]>('GET', '/admin/v1/campuses'),
+    listAmbassadorCampuses: () =>
+      request<AmbassadorCampus[]>('GET', '/admin/v1/ambassador-campuses'),
   };
 }
 

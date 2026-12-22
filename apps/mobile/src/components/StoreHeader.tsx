@@ -25,6 +25,8 @@ type StoreHeaderProps = {
   followerCount: number;
   productCount: number;
   verified?: boolean;
+  /** R7: the verified student badge (server-decided), shown under the name. */
+  studentBadge?: ReactNode;
   /** Next to Verified (e.g. the Top referrer badge). */
   badge?: ReactNode;
   /** R12: the owner's Earner level (null: none, or the module is off). */
@@ -59,6 +61,7 @@ export function StoreHeader({
   followerCount,
   productCount,
   verified = false,
+  studentBadge,
   badge,
   level,
   badges,
@@ -113,6 +116,7 @@ export function StoreHeader({
           </View>
           {badges}
           <Text className="text-sm text-text-muted">@{slug}</Text>
+          {studentBadge ?? null}
         </View>
 
         {location ? (

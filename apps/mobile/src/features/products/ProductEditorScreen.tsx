@@ -39,6 +39,11 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import { campusCopy } from '@/features/campus/copy';
+import { OriginalWorkTick } from '@/features/campus/OriginalWorkTick';
+import { servicePackagesProblem } from '@/features/campus/service-form';
+import { ServicePackagesStep } from '@/features/campus/ServicePackagesStep';
+import { CAMPUS_SERVICES_GROUP } from '@/features/campus/use-campus';
 import {
   PHYSICAL_STEPS,
   PhysicalEditor,
@@ -56,7 +61,7 @@ import {
   useProductDraft,
   type DraftValues,
 } from './use-product-draft';
-import { useFeePreview } from './use-fee-preview';
+import { FeeLine } from './FeeLine';
 import { useOwnProduct } from './use-own-product';
 import { typeOf, useProductPricing, useProductTypes } from './use-product-types';
 import { useTagSuggestions } from './use-tags';
@@ -80,6 +85,8 @@ const STEP_FOR_ERROR: Record<string, Step> = {
   LINK_INVALID: 'content',
   COVER_REQUIRED: 'cover',
   RIGHTS_DECLARATION_REQUIRED: 'publish',
+  ORIGINAL_WORK_REQUIRED: 'publish',
+  LISTING_BLOCKED_ACADEMIC: 'details',
 };
 
 /** Create (steps 2–5) and edit, for every product type. */
@@ -167,6 +174,15 @@ function Editor({
   const index = STEPS.indexOf(step);
   const isDraft = product.state === 'draft';
   const review = reviewText(product);
+  // R7: a campus service has packages where other products have a file.
+  const isService = product.kind === 'service';
+  const titleOf = (s: Step) =>
+    isService && s === 'content'
+      ? campusCopy.service.step
+      : isService && s === 'cover'
+        ? campusCopy.service.coverStep
+        : STEP_TITLES[s];
+  const { refetch } = useOwnProduct(product.id);
 
   async function leave() {
     await draft.flush();
@@ -174,8 +190,25 @@ function Editor({
     else router.replace('/store');
   }
 
+  /** An unfinished package stays on the phone, so say so before moving on. */
+  function packagesProblem() {
+    const problem = values.service ? servicePackagesProblem(values.service) : null;
+    if (problem) {
+      setStep('content');
+      setNotice(problem);
+    }
+    return !!problem;
+  }
+
+  function onNext() {
+    setNotice(null);
+    if (step === 'content' && packagesProblem()) return;
+    setStep(STEPS[index + 1]!);
+  }
+
   async function onPublish() {
     setNotice(null);
+    if (values.visibility !== 'draft' && packagesProblem()) return;
     await draft.flush();
     if (values.visibility === 'draft') {
       await leave();
@@ -195,6 +228,13 @@ function Editor({
         onError: (error) => {
           const target = STEP_FOR_ERROR[errorCode(error) ?? ''];
           if (target) setStep(target);
+          if (errorCode(error) === 'LISTING_BLOCKED_ACADEMIC') {
+            // The server marked it not approved: that note is the explanation.
+            void refetch().then((r) => {
+              if (!r.data?.review) setNotice(errorMessage(error));
+            });
+            return;
+          }
           setNotice(
             isOfflineError(error)
               ? 'You’re offline. Publish again when you’re connected.'
@@ -212,12 +252,7 @@ function Editor({
       footer={
         <View className="gap-2">
           {step !== 'publish' ? (
-            <Button
-              label="Next"
-              onPress={() => setStep(STEPS[index + 1]!)}
-              fullWidth
-              testID="editor-next"
-            />
+            <Button label="Next" onPress={onNext} fullWidth testID="editor-next" />
           ) : isDraft ? (
             <Button
               label={values.visibility === 'draft' ? 'Save draft' : 'Publish'}
@@ -249,7 +284,7 @@ function Editor({
           {inLaunch && isDraft ? (
             <LaunchHeader
               step={2}
-              detail={STEP_TITLES[step]}
+              detail={titleOf(step)}
               beforeLeave={() => draft.flush()}
               testID="editor-launch"
             />
@@ -257,14 +292,14 @@ function Editor({
             <StepProgress
               step={index + 2}
               total={5}
-              label={STEP_TITLES[step]}
+              label={titleOf(step)}
               labelTestID="editor-step-label"
             />
           ) : (
             <Text
               className="font-display text-overline uppercase text-text-muted"
               testID="editor-step-label">
-              {STEP_TITLES[step]}
+              {titleOf(step)}
             </Text>
           )}
         </View>
@@ -295,9 +330,16 @@ function Editor({
         ) : null}
         {notice ? <InlineNotice tone="error" message={notice} testID="editor-notice" /> : null}
         {step === 'details' ? (
-          <DetailsStep values={values} update={update} pwywAvailable={!!product.pricing} />
+          <DetailsStep
+            values={values}
+            update={update}
+            pwywAvailable={!!product.pricing}
+            isService={isService}
+          />
         ) : null}
-        {step === 'content' ? (
+        {step === 'content' && values.service ? (
+          <ServicePackagesStep value={values.service} onChange={(service) => update({ service })} />
+        ) : step === 'content' ? (
           <ContentStep product={product} type={type} values={values} update={update} />
         ) : null}
         {step === 'cover' ? (
@@ -339,7 +381,12 @@ type StepProps = { values: DraftValues; update: (patch: Partial<DraftValues>) =>
 
 // ── Step 2: details ─────────────────────────────────────────────────────────
 
-function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvailable: boolean }) {
+function DetailsStep({
+  values,
+  update,
+  pwywAvailable,
+  isService,
+}: StepProps & { pwywAvailable: boolean; isService: boolean }) {
   const pwywFlag = useFeatureFlag('payWhatYouWant');
   // R1: the choice shows only while the flag is on AND the server returns `pricing`.
   const pwywOn = pwywFlag && pwywAvailable;
@@ -375,7 +422,11 @@ function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvaila
       />
       <Input
         label="Description"
-        placeholder="What’s inside, who it’s for, what they’ll get"
+        placeholder={
+          isService
+            ? campusCopy.service.descriptionPlaceholder
+            : 'What’s inside, who it’s for, what they’ll get'
+        }
         multiline
         textAlignVertical="top"
         value={values.description}
@@ -391,6 +442,8 @@ function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvaila
       <CategoryPicker
         value={values.categorySlug}
         onChange={(categorySlug) => update({ categorySlug })}
+        group={isService ? CAMPUS_SERVICES_GROUP : undefined}
+        exclude={isService ? undefined : CAMPUS_SERVICES_GROUP}
         testID="product-category"
       />
       <TagsField tags={values.tags} onChange={(tags) => update({ tags })} />
@@ -409,7 +462,7 @@ function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvaila
           />
         </>
       ) : null}
-      {pwywOn && values.pricingMode === 'pwyw' ? (
+      {isService ? null : pwywOn && values.pricingMode === 'pwyw' ? (
         <PwywFields values={values} update={update} />
       ) : (
         <View className="gap-1">
@@ -509,31 +562,6 @@ function PwywFields({ values, update }: StepProps) {
         testID="product-pwyw-explainer"
       />
     </View>
-  );
-}
-
-/** "You'll receive about ₦X per sale": the server's number, never computed here. */
-function FeeLine({
-  priceKobo,
-  suffix = 'per sale',
-}: {
-  priceKobo: number | null;
-  suffix?: string;
-}) {
-  const online = useOnline();
-  const fee = useFeePreview(priceKobo);
-  if (priceKobo === null || priceKobo <= 0) return null;
-  let text: string;
-  if (!online) text = 'We’ll show what you receive when you’re online.';
-  else if (fee.isError) text = 'Couldn’t work out what you receive. Try again in a moment.';
-  else if (!fee.data || fee.data.price.amountKobo !== priceKobo)
-    text = 'Working out what you receive…';
-  else
-    text = `You’ll receive about ${formatKobo(fee.data.youReceive.amountKobo)} ${suffix} (fee: ${fee.data.label}).`;
-  return (
-    <Text className="text-sm text-text-muted" accessibilityLiveRegion="polite" testID="product-fee">
-      {text}
-    </Text>
   );
 }
 
@@ -673,45 +701,47 @@ function CoverStep({
   return (
     <View className="gap-5" testID="step-cover">
       <CoverField product={product} />
-      <View className="gap-2">
-        <Text accessibilityRole="header" className="text-base font-display text-text">
-          Free preview (optional)
-        </Text>
-        {type.preview === 'pages' && values.contentMode !== 'LINK' ? (
-          <>
-            <Text className="text-sm text-text-muted">
-              Show the first pages of your file as a sample.
-            </Text>
-            <View className="flex-row flex-wrap gap-2">
-              {[0, 1, 2, 3, 4, 5].map((n) => (
-                <InterestChip
-                  key={n}
-                  label={n === 0 ? 'None' : `${n} page${n > 1 ? 's' : ''}`}
-                  selected={values.previewPages === n}
-                  onPress={() => update({ previewPages: n })}
-                  testID={`preview-pages-${n}`}
-                />
-              ))}
-            </View>
-            {product.preview.pages.length ? (
-              <PreviewPages pages={product.preview.pages} />
-            ) : values.previewPages > 0 ? (
-              <Text className="text-xs text-text-muted">
-                Pages appear here once your file is processed.
-              </Text>
-            ) : null}
-          </>
-        ) : type.preview === 'video_clip' || type.preview === 'audio_clip' ? (
-          <PreviewClipField
-            product={product}
-            kind={type.preview === 'video_clip' ? 'video' : 'audio'}
-          />
-        ) : (
-          <Text className="text-sm text-text-muted">
-            Buyers see your cover and description for this type.
+      {values.service ? null : (
+        <View className="gap-2">
+          <Text accessibilityRole="header" className="text-base font-display text-text">
+            Free preview (optional)
           </Text>
-        )}
-      </View>
+          {type.preview === 'pages' && values.contentMode !== 'LINK' ? (
+            <>
+              <Text className="text-sm text-text-muted">
+                Show the first pages of your file as a sample.
+              </Text>
+              <View className="flex-row flex-wrap gap-2">
+                {[0, 1, 2, 3, 4, 5].map((n) => (
+                  <InterestChip
+                    key={n}
+                    label={n === 0 ? 'None' : `${n} page${n > 1 ? 's' : ''}`}
+                    selected={values.previewPages === n}
+                    onPress={() => update({ previewPages: n })}
+                    testID={`preview-pages-${n}`}
+                  />
+                ))}
+              </View>
+              {product.preview.pages.length ? (
+                <PreviewPages pages={product.preview.pages} />
+              ) : values.previewPages > 0 ? (
+                <Text className="text-xs text-text-muted">
+                  Pages appear here once your file is processed.
+                </Text>
+              ) : null}
+            </>
+          ) : type.preview === 'video_clip' || type.preview === 'audio_clip' ? (
+            <PreviewClipField
+              product={product}
+              kind={type.preview === 'video_clip' ? 'video' : 'audio'}
+            />
+          ) : (
+            <Text className="text-sm text-text-muted">
+              Buyers see your cover and description for this type.
+            </Text>
+          )}
+        </View>
+      )}
     </View>
   );
 }
@@ -768,6 +798,13 @@ function PublishStep({
           </Pressable>
         ))}
       </View>
+      {product.originalWork?.required ? (
+        <OriginalWorkTick
+          rule={product.originalWork.rule}
+          checked={values.originalWork}
+          onChange={(originalWork) => update({ originalWork })}
+        />
+      ) : null}
       {type.rightsRequired ? (
         <Pressable
           onPress={() => update({ rightsDeclared: !values.rightsDeclared })}
@@ -814,7 +851,13 @@ function PreviewAsBuyer({
         title: values.title,
         typeName: type.name,
         contentMode: values.contentMode,
-        price: kobo !== null ? { amountKobo: kobo, currency: 'NGN' } : null,
+        // A service's "from" price is the server's lowest package price.
+        price: values.service
+          ? product.price
+          : kobo !== null
+            ? { amountKobo: kobo, currency: 'NGN' }
+            : null,
+        service: product.service ?? null,
         compareAtPrice: null,
         coverUrl: product.coverUrl,
         description: values.description || null,

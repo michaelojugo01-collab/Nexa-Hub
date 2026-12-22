@@ -17,13 +17,14 @@ import { useGuideScreen } from '@/features/guidance/guide';
 import { ProductResults } from './ProductResults';
 import { useRecentSearches } from './recent-searches';
 import {
+  clearedParams,
   parseSearchParams,
   toRouteParams,
   type SearchFilters,
   type SearchRouteParams,
 } from './search-params';
 import { StoreResults } from './StoreResults';
-import { useProductSearch, useSearchSuggestions, useStoreSearch } from './use-search';
+import { canSearch, useProductSearch, useSearchSuggestions, useStoreSearch } from './use-search';
 
 /** About 300 ms after the last key press, the query goes to the route (and the server). */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -145,14 +146,7 @@ export function SearchScreen() {
   const setRoute = (next: SearchFilters, nextKind: SearchKind = kind) =>
     router.setParams({
       // Every key is sent so a removed filter is cleared ('' = not set).
-      q: '',
-      kind: '',
-      type: '',
-      category: '',
-      min: '',
-      max: '',
-      sort: '',
-      exact: '',
+      ...clearedParams,
       ...toRouteParams(next, nextKind),
     });
 
@@ -198,8 +192,15 @@ export function SearchScreen() {
   const storePages = useStoreSearch(filters, kind === 'stores');
   const counts = (kind === 'products' ? productPages : storePages).data?.pages[0]?.counts;
 
-  const browsing = !!filters.category || !!filters.type;
+  const browsing =
+    !!filters.category ||
+    !!filters.type ||
+    !!filters.campus ||
+    !!filters.verifiedStudents ||
+    !!filters.campusDelivery;
   const showStart = !text.trim() && !browsing;
+  // R7: browsing by campus alone lists products only (stores can't be filtered by campus).
+  const productsOnly = kind === 'products' && !canSearch(filters, 'stores');
   const onOpened = () => addRecent(filters.q);
 
   const label = (name: string, n: number | undefined) =>
@@ -268,28 +269,30 @@ export function SearchScreen() {
         <StartPanel onPick={commit} />
       ) : (
         <View className="flex-1">
-          <View className="flex-row gap-2 px-3 pb-2" accessibilityRole="tablist">
-            {tabs.map((t) => (
-              <Pressable
-                key={t.key}
-                onPress={() => setRoute(filters, t.key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: kind === t.key }}
-                testID={`search-tab-${t.key}`}
-                className={cn(
-                  'h-10 flex-1 items-center justify-center rounded-full border',
-                  kind === t.key ? 'border-primary bg-primary' : 'border-border bg-surface',
-                )}>
-                <Text
+          {productsOnly ? null : (
+            <View className="flex-row gap-2 px-3 pb-2" accessibilityRole="tablist">
+              {tabs.map((t) => (
+                <Pressable
+                  key={t.key}
+                  onPress={() => setRoute(filters, t.key)}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: kind === t.key }}
+                  testID={`search-tab-${t.key}`}
                   className={cn(
-                    'text-sm font-display',
-                    kind === t.key ? 'text-text-inverse' : 'text-text',
+                    'h-10 flex-1 items-center justify-center rounded-full border',
+                    kind === t.key ? 'border-primary bg-primary' : 'border-border bg-surface',
                   )}>
-                  {t.label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
+                  <Text
+                    className={cn(
+                      'text-sm font-display',
+                      kind === t.key ? 'text-text-inverse' : 'text-text',
+                    )}>
+                    {t.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
           {kind === 'products' ? (
             <ProductResults
               guideVisit={guideVisit}

@@ -93,6 +93,8 @@ function seeAllFor(section: HomeSection): (() => void) | undefined {
       return () => router.push({ pathname: '/discover/[list]', params: { list: 'new' } });
     case 'categories':
       return () => router.push('/discover');
+    case 'student_marketplace':
+      return () => router.push('/student-marketplace');
     default:
       return undefined;
   }

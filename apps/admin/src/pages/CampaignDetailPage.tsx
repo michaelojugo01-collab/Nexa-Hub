@@ -146,6 +146,7 @@ export function CampaignDetailPage() {
             {row('Hashtag', c.brief.hashtag ?? '—')}
             {row('Mention', c.brief.mention ?? '—')}
             {row('Platforms', c.platforms.map((p) => PLATFORM_LABEL[p]).join(', '))}
+            {row('Who can join', c.whoCanJoin.join(' · ') || 'Everyone')}
             {row(
               'Files',
               c.assets.length

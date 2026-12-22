@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
 import { AlsoInBundles } from '@/features/bundles/BundleLists';
 import { BuySheet } from '@/features/checkout/BuySheet';
+import { FollowSeller } from '@/features/campus/FollowSeller';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
 import { setAttributionEntry } from '@/features/attribution/attribution-store';
@@ -153,6 +154,8 @@ export function ProductScreen() {
     );
   } else {
     const p = query.data;
+    // R7-5: services are browsed only; Follow takes Buy's place until booking exists (R9).
+    const isService = p.kind === 'service';
     body = (
       <ProductBuyerView
         product={{
@@ -162,6 +165,9 @@ export function ProductScreen() {
           price: p.price,
           compareAtPrice: p.compareAtPrice,
           priceLabel: p.pricing?.mode === 'pwyw' ? p.pricing.label : null,
+          service: p.service ?? null,
+          priceFrom: !!p.priceFrom,
+          bookingMessage: p.booking?.message ?? null,
           coverUrl: p.images[0] ?? p.imageUrl,
           description: p.description,
           preview: p.preview,
@@ -170,7 +176,7 @@ export function ProductScreen() {
           content: p.content,
           store: p.storeInfo,
         }}
-        onBuy={() => buy(p.id)}
+        onBuy={isService ? undefined : () => buy(p.id)}
         footer={
           <>
             <AlsoInBundles productId={p.id} />
@@ -207,6 +213,8 @@ export function ProductScreen() {
               fullWidth
               testID="product-open-library"
             />
+          ) : isService ? (
+            <FollowSeller storeSlug={p.storeInfo.slug} storeName={p.storeInfo.name} />
           ) : undefined
         }
         testID="product-view"
@@ -219,7 +227,7 @@ export function ProductScreen() {
       testID="product-screen"
       right={query.data?.kind === 'physical' ? <CartButton testID="product-cart" /> : undefined}>
       {body}
-      {query.data && signedIn ? (
+      {query.data && signedIn && query.data.kind !== 'service' ? (
         <TrustSheet
           visible={trusting || (autoBuy && trust.needed)}
           onContinue={continueToBuy}
@@ -231,7 +239,7 @@ export function ProductScreen() {
           }}
         />
       ) : null}
-      {query.data && signedIn ? (
+      {query.data && signedIn && query.data.kind !== 'service' ? (
         <BuySheet
           visible={(buying || autoBuy) && !trusting && !(autoBuy && trust.needed)}
           onClose={() => {

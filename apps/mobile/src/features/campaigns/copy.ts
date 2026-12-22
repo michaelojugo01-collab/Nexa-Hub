@@ -28,6 +28,7 @@ export const copy = {
     title: 'Filter campaigns',
     type: 'Type',
     platform: 'Platform',
+    campus: 'For students of',
     rate: 'Pays at least',
     budget: 'Budget left at least',
     category: 'Category',

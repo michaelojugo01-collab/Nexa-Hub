@@ -24,9 +24,12 @@ import {
   findProductType,
   reservedSlugs,
   reservedUsernames,
+  CAMPUS_FIXTURE_STORES,
+  CAMPUS_MODERATION_FIXTURES,
   type ProductRecord,
 } from '../fixtures';
 import type { Account, Fail, MockAdminServer } from './server';
+import { CAMPUS_BLOCK_KEYWORDS, CAMPUS_FLAG_KEYWORDS } from '../campus/data';
 
 const err = (status: number, code: string, message: string): MockResult<never> => ({
   status,
@@ -144,8 +147,13 @@ export class AdminPartB {
             .filter((c) => c.status === 'active')
             .map((c) => ({ slug: c.slug, name: c.name })),
         keywordHits: (text) => this.keywordHits(text),
+        campusHits: (text) => ({
+          block: this.keywordHits(text, 'campus', 'block'),
+          flag: this.keywordHits(text, 'campus', 'flag'),
+        }),
       },
-      (productId, matched) => this.hold(productId, 'keyword', matched),
+      (productId, matched, source) => this.hold(productId, source, matched),
+      (productId, matched) => this.hold(productId, 'academic_block', matched),
     );
     // R1: tip messages and thank-you notes use the same screening keywords.
     core.options.tips?.setScreening((text) => this.keywordHits(text));
@@ -188,6 +196,39 @@ export class AdminPartB {
         version: 1,
       });
     });
+    // R7-4: the campus list (PLACEHOLDER until the owner confirms).
+    const campusTerms = [
+      ...CAMPUS_BLOCK_KEYWORDS.map((term) => ({ term, action: 'block' as const })),
+      ...CAMPUS_FLAG_KEYWORDS.map((term) => ({ term, action: 'flag' as const })),
+    ];
+    campusTerms.forEach(({ term, action }, i) => {
+      const id = `kwc_${i + 1}`;
+      keywords.set(id, {
+        id,
+        term,
+        list: 'campus',
+        action,
+        status: 'active',
+        needsOwnerApproval: true,
+        addedBy: null,
+        addedAt: SEED_AT,
+        version: 1,
+      });
+    });
+    const items = new Map<string, ItemState>();
+    CAMPUS_MODERATION_FIXTURES.forEach((f, i) => {
+      const id = `modc_${i + 1}`;
+      items.set(id, {
+        id,
+        productId: f.productId,
+        source: f.source,
+        matched: f.matched,
+        status: 'pending',
+        decision: null,
+        createdAt: Date.parse(SEED_AT),
+        version: 1,
+      });
+    });
     const reserved = new Map<string, ReservedName>();
     for (const name of [...new Set([...reservedSlugs, ...reservedUsernames])].sort()) {
       reserved.set(name, {
@@ -203,7 +244,7 @@ export class AdminPartB {
       keywords,
       reserved,
       claims: new Map(),
-      items: new Map(),
+      items,
       reports: new Map(),
       disputeNotes: new Map(),
       seq: 1,
@@ -237,10 +278,16 @@ export class AdminPartB {
     return this.keywordHits(text);
   }
 
-  private keywordHits(text: string) {
+  /** General keywords by default; R7 campus keywords by list and action. */
+  private keywordHits(
+    text: string,
+    list: 'general' | 'campus' = 'general',
+    action: 'flag' | 'block' = 'flag',
+  ) {
     const hits: string[] = [];
     for (const k of this.state.keywords.values()) {
       if (k.status !== 'active') continue;
+      if ((k.list ?? 'general') !== list || (k.action ?? 'flag') !== action) continue;
       const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(k.term)}([^a-z0-9]|$)`, 'i');
       if (re.test(text)) hits.push(k.term);
     }
@@ -274,7 +321,7 @@ export class AdminPartB {
 
   private async nameOf(userId: string) {
     const row = await this.core.findRow(userId);
-    return row?.displayName ?? row?.username ?? userId;
+    return row?.displayName ?? row?.username ?? this.core.campus.studentName(userId) ?? userId;
   }
 
   private async storeOwners() {
@@ -310,10 +357,18 @@ export class AdminPartB {
       const p = byId.get(item.productId);
       const gone =
         !p ||
-        (item.source === 'keyword'
-          ? p.state !== 'pending_review'
-          : p.state !== 'live' && p.state !== 'pending_review');
+        (item.source === 'academic_block'
+          ? !p.academicBlock
+          : item.source === 'keyword' || item.source === 'academic_flag'
+            ? p.state !== 'pending_review'
+            : p.state !== 'live' && p.state !== 'pending_review');
       if (gone) this.state.items.delete(item.id);
+    }
+    // R7: campus listings stay out of the panel while the student marketplace is off.
+    if (!this.core.options.products?.studentOn()) {
+      for (const p of products) {
+        if (p.contentMode === 'SERVICE' || p.storeSlug in CAMPUS_FIXTURE_STORES) byId.delete(p.id);
+      }
     }
     return byId;
   }
@@ -951,16 +1006,27 @@ export class AdminPartB {
     return ok(await this.categoryView(c));
   }
 
-  async listKeywords(authorization: string | undefined) {
+  async listKeywords(authorization: string | undefined, query?: Map<string, string>) {
     const auth = this.core.guard(authorization, 'lists.view');
     if ('error' in auth) return auth.error;
-    const all = [...this.state.keywords.values()].sort((a, b) =>
-      a.status === b.status ? a.term.localeCompare(b.term) : a.status === 'active' ? -1 : 1,
-    );
+    const list = query?.get('list');
+    if (list && list !== 'general' && list !== 'campus') {
+      return err(400, 'VALIDATION_ERROR', 'list is general or campus.');
+    }
+    const all = [...this.state.keywords.values()]
+      .filter((k) => !list || (k.list ?? 'general') === list)
+      // R7: campus words show only while the student marketplace is on.
+      .filter((k) => k.list !== 'campus' || this.core.campus.on())
+      .sort((a, b) =>
+        a.status === b.status ? a.term.localeCompare(b.term) : a.status === 'active' ? -1 : 1,
+      );
     return ok({ data: all });
   }
 
-  async addKeyword(authorization: string | undefined, body: { term?: unknown; reason?: unknown }) {
+  async addKeyword(
+    authorization: string | undefined,
+    body: { term?: unknown; reason?: unknown; list?: unknown; action?: unknown },
+  ) {
     const auth = this.core.guard(authorization, 'lists.edit');
     if ('error' in auth) return auth.error;
     const term =
@@ -968,14 +1034,27 @@ export class AdminPartB {
     if (term.length < 2 || term.length > 40) {
       return err(400, 'VALIDATION_ERROR', 'A keyword is 2–40 characters.');
     }
+    const list = body.list ?? 'general';
+    const action = body.action ?? 'flag';
+    if ((list !== 'general' && list !== 'campus') || (action !== 'flag' && action !== 'block')) {
+      return err(400, 'VALIDATION_ERROR', 'list is general or campus; action is flag or block.');
+    }
+    if (list === 'general' && action === 'block') {
+      return err(400, 'VALIDATION_ERROR', 'Only campus keywords can block publishing.');
+    }
     const reason = this.reasonOr(body);
     if ('error' in reason) return reason.error;
-    if ([...this.state.keywords.values()].some((k) => k.term === term)) {
+    if (
+      [...this.state.keywords.values()].some(
+        (k) => k.term === term && (k.list ?? 'general') === list,
+      )
+    ) {
       return err(409, 'INVALID_STATE', 'That keyword is already on the list.');
     }
     const k: ScreeningKeyword = {
       id: this.id('kw'),
       term,
+      ...(list === 'campus' ? { list: 'campus' as const, action } : {}),
       status: 'active',
       needsOwnerApproval: false,
       addedBy: this.core.actor(auth.account),
@@ -988,7 +1067,7 @@ export class AdminPartB {
       'lists.keyword.add',
       { type: 'keyword', id: k.id, label: term },
       null,
-      { status: 'active' },
+      list === 'campus' ? { status: 'active', list, action } : { status: 'active' },
       reason.reason,
     );
     return ok(k, 201);

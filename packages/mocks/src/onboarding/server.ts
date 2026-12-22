@@ -44,6 +44,7 @@ type CoreChecklistItemId = Exclude<
   | 'import_products'
   | 'membership_tier'
   | 'first_campaign'
+  | 'student_verify'
 >;
 const CHECKLIST_ITEMS: CoreChecklistItemId[] = [
   'account',
@@ -89,6 +90,8 @@ export type MockOnboardingServerOptions = {
   importsDone?: (storeSlug: string) => Promise<boolean>;
   /** R3: has this creator a live membership tier? (optional checklist item) */
   membershipTierDone?: (storeSlug: string) => Promise<boolean>;
+  /** R7: is this seller a verified student? (optional checklist item) */
+  studentVerified?: (userId: string) => boolean;
   persistence: MockPersistence;
   /** R14: has this seller funded a campaign? (optional checklist item) */
   campaignFunded?: (userId: string) => Promise<boolean>;
@@ -246,7 +249,11 @@ export class MockOnboardingServer {
       invite: !!(await this.referrals?.hasReferred(userId)),
     };
     const limit = payoutLimitFor(tier);
-    const items: SellerChecklist['items'] = CHECKLIST_ITEMS.map((id) => ({
+    // R7-1: under 18, verifying their own identity unlocks nothing yet, so it isn't asked for.
+    const minor = await o.earnings.isMinor(userId);
+    const items: SellerChecklist['items'] = CHECKLIST_ITEMS.filter(
+      (id) => !(minor && id === 'verify'),
+    ).map((id) => ({
       id,
       done: done[id],
       limit:
@@ -290,6 +297,14 @@ export class MockOnboardingServer {
         items.push({
           id: 'membership_tier',
           done: await o.membershipTierDone(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('studentMarketplace') && o.studentVerified) {
+        items.push({
+          id: 'student_verify',
+          done: o.studentVerified(userId),
           limit: null,
           optional: true,
         });

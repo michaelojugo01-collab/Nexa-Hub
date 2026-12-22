@@ -101,7 +101,7 @@ function ListSection({
   );
 }
 
-/** R7 (not built): student marketplace, a "coming soon" card while its flag is on. */
+/** R7 (`studentMarketplace`): the way into the student marketplace. */
 function StudentEntry() {
   const { colors } = useTheme();
   if (!useFeatureFlag('studentMarketplace')) return null;
@@ -109,15 +109,17 @@ function StudentEntry() {
     <View className="px-5 pt-5">
       <Card
         testID="discover-entry-studentMarketplace"
-        accessibilityLabel="Student marketplace, coming soon">
+        onPress={() => router.push('/student-marketplace')}
+        accessibilityLabel="Student marketplace. Notes, books, thrift and services from students near you.">
         <View className="flex-row items-center gap-3">
           <Ionicons name="school-outline" size={22} color={colors.text} accessible={false} />
           <View className="flex-1">
             <Text className="text-base font-display text-text">Student marketplace</Text>
             <Text className="text-sm text-text-muted">
-              Buy and sell on your campus. Coming soon.
+              Notes, books, thrift and services from students near you.
             </Text>
           </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} accessible={false} />
         </View>
       </Card>
     </View>

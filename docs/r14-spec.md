@@ -129,7 +129,7 @@ approves, Nexa is the backup and handles fraud; manual verification first; no sc
 | D11 | A post deleted before the lock is void                                                                                                                |
 | D12 | Submit within 24 hours of posting, inside the campaign's dates                                                                                        |
 | D13 | A campaign lasts at most 90 days                                                                                                                      |
-| D14 | Eligibility: Earner level, minimum followers (recorded by the reviewer); campus with R7                                                               |
+| D14 | Eligibility: Earner level, minimum followers (recorded by the reviewer), campus (R7 on)                                                               |
 | D15 | Brands: verified contact plus CAC number or the contact's ID, approved before funding                                                                 |
 | D16 | UGC licence: creator keeps ownership; 12 months, worldwide, non-exclusive, own channels and paid ads; no resale, no AI training; approved videos only |
 | D17 | One R6 tracking link per campaign, owners with a store; total sales, not per clipper                                                                  |
@@ -172,4 +172,4 @@ impersonating a person or brand. The server's word check only catches the obviou
 ## Not built
 
 Real social APIs, scraping, real payments, a real backend, a video editor, budget top-ups, editing a
-live campaign, automatic clawback after a payout, the guardian flow for under-18s (owed by R7).
+live campaign, automatic clawback after a payout, the adult-details flow for under-18s (owed by R7, F13o).

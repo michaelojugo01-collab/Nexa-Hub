@@ -10,7 +10,7 @@ import type {
   AmbassadorPeriod,
   AmbassadorPeriodStatus,
   AmbassadorSignup,
-  Campus,
+  AmbassadorCampus,
   Me,
   ReferralAttachResult,
   ReferralCodeLookup,
@@ -982,13 +982,21 @@ export class MockReferralServer {
     return r;
   }
 
+  /** Verified but not 18 yet, or (R7-1) a student who told us so: identity won't unlock pay. */
+  private async keptUntil18(userId: string) {
+    return (
+      (await this.options.compliance.tierOf(userId)) >= 1 ||
+      (await this.options.earnings.isMinor(userId))
+    );
+  }
+
   private async payNote(user: Me): Promise<Pick<ReferralProgramme, 'payNote' | 'payNoteAction'>> {
     const none = { payNote: null, payNoteAction: null };
     // Shown once there is R8 money, or to an ambassador before their first month is paid.
     const mine = await this.options.earnings.r8EntriesOf(user.id);
     if (mine.length === 0 && !this.db.ambassadors[user.id]?.active) return none;
     if (await this.options.compliance.isVerifiedAdult(user.id)) return none;
-    return (await this.options.compliance.tierOf(user.id)) >= 1
+    return (await this.keptUntil18(user.id))
       ? { payNote: R8_AGE_NOTE, payNoteAction: null }
       : { payNote: R8_IDENTITY_NOTE, payNoteAction: 'verify' };
   }
@@ -1417,7 +1425,7 @@ export class MockReferralServer {
 
   // ── Ambassadors ───────────────────────────────────────────────────────────
 
-  private campus(id: string): Campus {
+  private campus(id: string): AmbassadorCampus {
     return CAMPUSES.find((c) => c.id === id) ?? CAMPUSES[0]!;
   }
 
@@ -1482,10 +1490,9 @@ export class MockReferralServer {
       } else if (e) {
         payoutId = e.payoutId;
         if (!(await this.options.compliance.isVerifiedAdult(userId))) {
-          note =
-            (await this.options.compliance.tierOf(userId)) >= 1
-              ? 'Ambassador pay can be received from age 18. We’ll keep it until then.'
-              : 'Verify your identity to receive this pay. You need to be 18 or older.';
+          note = (await this.keptUntil18(userId))
+            ? 'Ambassador pay can be received from age 18. We’ll keep it until then.'
+            : 'Verify your identity to receive this pay. You need to be 18 or older.';
         }
       }
     }

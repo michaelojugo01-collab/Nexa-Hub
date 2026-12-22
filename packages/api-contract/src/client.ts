@@ -665,7 +665,7 @@ export type ReferralSettingsUpdate = Schemas['ReferralSettingsUpdate'];
 export type ReferralLeaderboardEntry = Schemas['ReferralLeaderboardEntry'];
 export type ReferralLeaderboard = Schemas['ReferralLeaderboard'];
 export type AffiliateBadge = Schemas['AffiliateBadge'];
-export type Campus = Schemas['Campus'];
+export type AmbassadorCampus = Schemas['AmbassadorCampus'];
 export type AmbassadorPeriodStatus = Schemas['AmbassadorPeriodStatus'];
 export type AmbassadorPeriod = Schemas['AmbassadorPeriod'];
 export type AmbassadorDashboard = Schemas['AmbassadorDashboard'];
@@ -740,6 +740,50 @@ export type AuthHandlers = {
   /** Called once when a refresh is refused. The app signs the user out. */
   onSessionEnded: () => void;
 };
+
+// R7: student marketplace and campus services (proposed).
+export type Campus = Schemas['Campus'];
+export type CampusType = Schemas['CampusType'];
+export type CampusPage = Schemas['CampusPage'];
+export type CampusRef = Schemas['CampusRef'];
+export type CampusEmailDomain = Schemas['CampusEmailDomain'];
+export type CampusScope = Schemas['CampusScope'];
+export type PickupPoint = Schemas['PickupPoint'];
+export type PickupPointKind = Schemas['PickupPointKind'];
+export type PickupPointPage = Schemas['PickupPointPage'];
+export type PickupPointSuggestion = Schemas['PickupPointSuggestion'];
+export type MyCampus = Schemas['MyCampus'];
+export type MyCampusUpdate = Schemas['MyCampusUpdate'];
+export type StudentVerification = Schemas['StudentVerification'];
+export type StudentVerificationStatus = Schemas['StudentVerificationStatus'];
+export type StudentBadge = Schemas['StudentBadge'];
+export type StudentEmailStart = Schemas['StudentEmailStart'];
+export type StudentEmailChallenge = Schemas['StudentEmailChallenge'];
+export type StudentEmailVerify = Schemas['StudentEmailVerify'];
+export type StudentIdUploadStart = Schemas['StudentIdUploadStart'];
+export type StudentIdUpload = Schemas['StudentIdUpload'];
+export type StudentIdSubmit = Schemas['StudentIdSubmit'];
+export type StudentMarketplace = Schemas['StudentMarketplace'];
+export type StudentMarketplaceSection = Schemas['StudentMarketplaceSection'];
+export type StudentMarketplaceSectionType = Schemas['StudentMarketplaceSectionType'];
+export type HomeStudentSection = Schemas['HomeStudentSection'];
+export type ServiceFormat = Schemas['ServiceFormat'];
+export type ServicePackage = Schemas['ServicePackage'];
+export type ServicePackageInput = Schemas['ServicePackageInput'];
+export type ServiceDetails = Schemas['ServiceDetails'];
+export type ServiceDetailsInput = Schemas['ServiceDetailsInput'];
+export type ServiceBooking = Schemas['ServiceBooking'];
+export type OriginalWork = Schemas['OriginalWork'];
+export type CampusDeliveryHostels = Schemas['CampusDeliveryHostels'];
+export type HostelDeliveryDetails = Schemas['HostelDeliveryDetails'];
+export type PayoutGuard = Schemas['PayoutGuard'];
+export type AdminStudentVerification = Schemas['AdminStudentVerification'];
+export type AdminStudentVerificationPage = Schemas['AdminStudentVerificationPage'];
+export type AdminStudentRejectRequest = Schemas['AdminStudentRejectRequest'];
+export type AdminCampus = Schemas['AdminCampus'];
+export type AdminCampusPage = Schemas['AdminCampusPage'];
+export type AdminCampusCreate = Schemas['AdminCampusCreate'];
+export type AdminCampusUpdate = Schemas['AdminCampusUpdate'];
 
 export type ApiClientOptions = {
   /** e.g. https://api.nexahub.ng — no trailing slash */
@@ -987,6 +1031,41 @@ export function createApiClient(options: ApiClientOptions) {
       request<SearchSuggestionPage>('GET', '/v1/search/suggestions', { query: { q }, ...call }),
     listCategories: (query: ListCategoriesQuery = {}) =>
       request<CategoryPage>('GET', '/v1/discover/categories', { query }),
+
+    // R7 student marketplace (proposed, `studentMarketplace`; 404 while it is off)
+    listCampuses: (
+      query: {
+        q?: string;
+        state?: string;
+        type?: CampusType;
+        cursor?: string;
+        limit?: number;
+      } = {},
+      call: CallOptions = {},
+    ) => request<CampusPage>('GET', '/v1/campuses', { query, ...call }),
+    getCampus: (id: string) => request<Campus>('GET', `/v1/campuses/${encodeURIComponent(id)}`),
+    listPickupPoints: (campusId: string) =>
+      request<PickupPointPage>('GET', `/v1/campuses/${encodeURIComponent(campusId)}/pickup-points`),
+    suggestPickupPoint: (campusId: string, body: PickupPointSuggestion) =>
+      request<PickupPoint>(
+        'POST',
+        `/v1/campuses/${encodeURIComponent(campusId)}/pickup-point-suggestions`,
+        { body },
+      ),
+    getMyCampus: () => request<MyCampus>('GET', '/v1/me/campus'),
+    setMyCampus: (body: MyCampusUpdate) => request<MyCampus>('PUT', '/v1/me/campus', { body }),
+    getStudentVerification: () =>
+      request<StudentVerification>('GET', '/v1/me/student-verification'),
+    startStudentEmailVerification: (body: StudentEmailStart) =>
+      request<StudentEmailChallenge>('POST', '/v1/me/student-verification/email', { body }),
+    verifyStudentEmail: (body: StudentEmailVerify) =>
+      request<StudentVerification>('POST', '/v1/me/student-verification/email/verify', { body }),
+    requestStudentIdUpload: (body: StudentIdUploadStart) =>
+      request<StudentIdUpload>('POST', '/v1/me/student-verification/uploads', { body }),
+    submitStudentId: (body: StudentIdSubmit) =>
+      request<StudentVerification>('POST', '/v1/me/student-verification/id', { body }),
+    getStudentMarketplace: (query: { campusId?: string } = {}) =>
+      request<StudentMarketplace>('GET', '/v1/student-marketplace', { query }),
 
     // Stores
     getStore: (slug: string) => request<Store>('GET', `/v1/stores/${encodeURIComponent(slug)}`),

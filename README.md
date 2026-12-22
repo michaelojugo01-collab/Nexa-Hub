@@ -245,6 +245,16 @@ shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approv
 sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
 the seller or Refund the buyer in full (the shared mock server needs the flags on).
 
+**Student marketplace (R7) with mocks:** off by default. Dev settings → **Flag:
+studentMarketplace** (add physicalProducts and physicalOrders for campus delivery). As **Temi**
+(`0808 111 0000`, verified UNILAG student, store `temistudyhub`): list a campus service, or add
+campus pickup and hostel delivery to an item. As **Chidi** (`0805 555 0000`): Discover → Student
+Marketplace, choose UNILAG, buy an item and collect it at a pickup point with the code. As
+**Dayo** (`0809 999 0000`, under 18): Earnings explains why payouts wait. Services can be listed
+but not booked until R9. Admin (`pnpm mock:server` and `pnpm --filter @nexa/admin dev`): turn the
+flag on under Feature flags, then Student checks (support), Campuses (super-admin) and Lists →
+Campus words. Screenshots: `docs/screenshots/r7/`.
+
 **For You, leaderboards and collections (R10) with mocks:** off by default. Turn on
 `forYouFeed`, `leaderboards` and `featuredCollections` in Dev settings, or start the app with
 `EXPO_PUBLIC_MOCK_FLAGS=forYouFeed,leaderboards,featuredCollections`. As **Chidi**: scroll Home to
@@ -342,7 +352,8 @@ reject a campaign, decide posts sent to Nexa, check accounts, record views and p
 record them, and the pay shows in Earnings as "Campaign"; end a campaign early to see the statement and the
 refund. Turn on `brandAccounts` and sign in as **Ngozi** for a brand without a store. In the admin panel,
 **Campaigns** has the queues, the money held, brands and Nexa's own campaigns (two admins). **Keep `campaigns`
-off for real users** until R7's under-18 rule is merged and the money and legal reviews are done.
+off for real users** until the money and legal reviews are done. With `studentMarketplace` on too: **Dayo** (`0809 999 0000`,
+under 18) can join but is told the pay waits, and an owner can limit a campaign to campuses.
 
 ### Testing store links (deep links)
 

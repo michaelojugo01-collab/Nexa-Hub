@@ -232,8 +232,8 @@ function CampusDialog({
 }) {
   const queryClient = useQueryClient();
   const campuses = useQuery({
-    queryKey: queryKeys.campuses,
-    queryFn: () => adminApi.listCampuses(),
+    queryKey: queryKeys.ambassadorCampuses,
+    queryFn: () => adminApi.listAmbassadorCampuses(),
   });
   const [picked, setPicked] = useState<string | null>(null);
   const campusId = picked ?? person.campus?.id ?? campuses.data?.[0]?.id ?? '';

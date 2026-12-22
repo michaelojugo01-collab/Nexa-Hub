@@ -22,6 +22,12 @@ import type { MockReviewServer } from './reviews/server';
 import type { MockCampaignServer } from './campaigns/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
+import type { MockCampusServer } from './campus/server';
+import {
+  CAMPUS_SERVICE_CATEGORIES,
+  CAMPUS_SERVICES_CATEGORY,
+  CAMPUS_SERVICES_GROUP,
+} from './campus/data';
 import type { MockPhysicalOrderServer } from './physical/orders';
 import type { MockDiscoveryServer } from './discovery/server';
 import type { MockAirdropServer } from './earner/airdrops';
@@ -82,6 +88,7 @@ type Ctx = {
   referrals?: MockReferralServer | undefined;
   memberships: MockMembershipServer | undefined;
   physicalOrders: MockPhysicalOrderServer | undefined;
+  campus: MockCampusServer | undefined;
   discovery: MockDiscoveryServer | undefined;
   earner: MockEarnerServer | undefined;
   leaderboards: MockLeaderboardServer | undefined;
@@ -156,6 +163,11 @@ const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onb
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
+const noCampus = () =>
+  error(404, {
+    code: 'STUDENT_MARKETPLACE_UNAVAILABLE',
+    message: 'The student marketplace isn’t available yet.',
+  });
 const noEarner = () => error(404, { code: 'NOT_FOUND', message: 'No mock Earner' });
 const noCampaigns = () => error(404, { code: 'NOT_FOUND', message: 'No mock campaigns' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
@@ -487,9 +499,20 @@ const routes = [
     if (scenario === 'empty') return ok({ data: [], nextCursor: null });
     return search.suggestions(query.get('q') ?? '');
   }),
-  route('GET', '/v1/discover/categories', ({ query, scenario }) =>
-    paginate(scenario === 'empty' ? [] : categories, query, 50),
-  ),
+  route('GET', '/v1/discover/categories', ({ query, scenario, products }) => {
+    if (scenario === 'empty') return paginate([], query, 50);
+    // R7: the campus services group (and its sub-categories by ?group=) while the flag is on.
+    const student = products.studentOn();
+    const group = query.get('group');
+    if (group) {
+      return paginate(
+        student && group === CAMPUS_SERVICES_GROUP ? CAMPUS_SERVICE_CATEGORIES : [],
+        query,
+        50,
+      );
+    }
+    return paginate(student ? [...categories, CAMPUS_SERVICES_CATEGORY] : categories, query, 50);
+  }),
   route(
     'GET',
     '/v1/products',
@@ -2026,8 +2049,8 @@ const routes = [
         ? admin.partB.updateProhibitedCategory(authorization, params.id ?? '', body as never)
         : noAdmin(),
   ),
-  route('GET', '/admin/v1/lists/keywords', ({ admin, authorization }) =>
-    admin ? admin.partB.listKeywords(authorization) : noAdmin(),
+  route('GET', '/admin/v1/lists/keywords', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listKeywords(authorization, query) : noAdmin(),
   ),
   route('POST', '/admin/v1/lists/keywords', ({ admin, authorization, body }) =>
     admin ? admin.partB.addKeyword(authorization, body as never) : noAdmin(),
@@ -2070,6 +2093,84 @@ const routes = [
   ),
   route('POST', '/admin/v1/disputes/{id}/notes', ({ admin, authorization, params, body }) =>
     admin ? admin.partB.addDisputeNote(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  // ── R7 student marketplace (proposed, `studentMarketplace`) ──
+  route('GET', '/v1/campuses', ({ campus, query }) =>
+    campus ? campus.listCampuses(query) : noCampus(),
+  ),
+  route('GET', '/v1/campuses/{campusId}', ({ campus, params }) =>
+    campus ? campus.getCampus(params.campusId ?? '') : noCampus(),
+  ),
+  route('GET', '/v1/campuses/{campusId}/pickup-points', ({ campus, authorization, params }) =>
+    campus ? campus.listPickupPoints(authorization, params.campusId ?? '') : noCampus(),
+  ),
+  route(
+    'POST',
+    '/v1/campuses/{campusId}/pickup-point-suggestions',
+    ({ campus, authorization, params, body }) =>
+      campus ? campus.suggestPickupPoint(authorization, params.campusId ?? '', body) : noCampus(),
+  ),
+  route('GET', '/v1/me/campus', ({ campus, authorization }) =>
+    campus ? campus.getMyCampus(authorization) : noCampus(),
+  ),
+  route('PUT', '/v1/me/campus', ({ campus, authorization, body }) =>
+    campus ? campus.setMyCampus(authorization, body) : noCampus(),
+  ),
+  route('GET', '/v1/me/student-verification', ({ campus, authorization }) =>
+    campus ? campus.getVerification(authorization) : noCampus(),
+  ),
+  route('POST', '/v1/me/student-verification/email', ({ campus, authorization, body }) =>
+    campus ? campus.startEmail(authorization, body) : noCampus(),
+  ),
+  route('POST', '/v1/me/student-verification/email/verify', ({ campus, authorization, body }) =>
+    campus ? campus.verifyEmail(authorization, body) : noCampus(),
+  ),
+  route('POST', '/v1/me/student-verification/uploads', ({ campus, authorization, body }) =>
+    campus ? campus.startUpload(authorization, body) : noCampus(),
+  ),
+  route('POST', '/v1/me/student-verification/id', ({ campus, authorization, body }) =>
+    campus ? campus.submitId(authorization, body) : noCampus(),
+  ),
+  route('GET', '/v1/student-marketplace', ({ campus, authorization, query }) =>
+    campus ? campus.marketplace(authorization, query) : noCampus(),
+  ),
+  route('GET', '/admin/v1/student-verifications', ({ admin, authorization, query }) =>
+    admin ? admin.campus.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/student-verifications/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.campus.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/student-verifications/{id}/documents/{documentId}/url',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.campus.documentUrl(authorization, params.id ?? '', params.documentId ?? '', body)
+        : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/student-verifications/{id}/approve',
+    ({ admin, authorization, params, body }) =>
+      admin ? admin.campus.decide(authorization, params.id ?? '', 'approve', body) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/student-verifications/{id}/reject',
+    ({ admin, authorization, params, body }) =>
+      admin ? admin.campus.decide(authorization, params.id ?? '', 'reject', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campuses', ({ admin, authorization, query }) =>
+    admin ? admin.campus.listCampuses(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/campuses', ({ admin, authorization, body }) =>
+    admin ? admin.campus.createCampus(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/campuses/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.campus.getCampus(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/campuses/{id}', ({ admin, authorization, params, body }) =>
+    admin ? admin.campus.updateCampus(authorization, params.id ?? '', body) : noAdmin(),
   ),
   route('GET', '/admin/v1/kyc', ({ admin, authorization, query }) =>
     admin ? admin.kyc.list(authorization, query) : noAdmin(),
@@ -2125,7 +2226,7 @@ const routes = [
     ({ admin, authorization, params, body }) =>
       admin ? admin.partR8.approveMonth(authorization, params.month ?? '', body) : noAdmin(),
   ),
-  route('GET', '/admin/v1/campuses', ({ admin, authorization }) =>
+  route('GET', '/admin/v1/ambassador-campuses', ({ admin, authorization }) =>
     admin ? admin.partR8.campuses(authorization) : noAdmin(),
   ),
   // Admin panel Part C (F12): payouts, ledger, adjustments, featured, metrics, admin users.
@@ -2469,6 +2570,7 @@ export async function handleMockRequest(
     referrals?: MockReferralServer;
     memberships?: MockMembershipServer;
     physicalOrders?: MockPhysicalOrderServer;
+    campus?: MockCampusServer;
     discovery?: MockDiscoveryServer;
     earner?: MockEarnerServer;
     leaderboards?: MockLeaderboardServer;
@@ -2525,6 +2627,7 @@ export async function handleMockRequest(
       referrals: options.referrals,
       memberships: options.memberships,
       physicalOrders: options.physicalOrders,
+      campus: options.campus,
       discovery: options.discovery,
       earner: options.earner,
       leaderboards: options.leaderboards,

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
+import { mockProducts } from '@/lib/api/client';
 import { config } from '@/lib/config';
 import { useFlagOverrides, type FlagKey } from '@/lib/flags';
 
@@ -13,8 +14,14 @@ export function exposeWebNavigation() {
   const g = globalThis as {
     __nexaNavigate?: (path: string) => void;
     __nexaSetFlag?: (key: FlagKey, value: boolean) => void;
+    __nexaSetCover?: (productId: string, uri: string) => void;
   };
   g.__nexaNavigate = (path) => router.push(path as never);
   // Same as the Dev settings switches (which exist only in development builds).
   g.__nexaSetFlag = (key, value) => useFlagOverrides.getState().setOverride(key, value);
+  // The cover upload needs a phone's file system, which the browser doesn't have.
+  g.__nexaSetCover = (productId, uri) =>
+    void mockProducts?.record(productId).then((p) => {
+      if (p) p.coverUrl = uri;
+    });
 }

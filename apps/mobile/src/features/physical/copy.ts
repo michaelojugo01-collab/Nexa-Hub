@@ -79,6 +79,7 @@ export const copy = {
   delivery: {
     title: 'How buyers get it',
     intro: 'Buyers see these on the item. Ordering and delivery arrive in a later update.',
+    introOrders: 'Buyers choose one of these when they order.',
     useDefaults: 'Use my usual delivery options',
     defaultsNone: 'You haven’t saved your usual options yet. Add them once and reuse them.',
     saveAsDefaults: 'Save these as my usual options',
@@ -89,6 +90,9 @@ export const copy = {
       pickup: 'Pickup',
       local_delivery: 'Delivery in my area',
       nationwide: 'Nationwide',
+      // R7 (verified student sellers).
+      campus_pickup: 'Campus pickup point',
+      hostel_delivery: 'Hostel delivery',
     } satisfies Record<DeliveryOptionKind, string>,
     areas: 'Where',
     chooseAreas: 'Choose states',

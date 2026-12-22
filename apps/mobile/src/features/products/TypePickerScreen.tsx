@@ -5,10 +5,22 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, SectionList, View } from 'react-native';
 
-import { EmptyState, ErrorState, Input, Screen, Skeleton, StepProgress, Text } from '@/components';
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Input,
+  Screen,
+  Skeleton,
+  StepProgress,
+  Text,
+} from '@/components';
 import { api } from '@/lib/api/client';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { InlineNotice } from '@/features/auth/InlineNotice';
+
+import { campusCopy } from '@/features/campus/copy';
+import { VerifyCard } from '@/features/campus/VerifyCard';
 
 import { modeWords } from './product-ui';
 import { applyOwnProduct } from './use-own-product';
@@ -58,8 +70,17 @@ export function TypePickerScreen() {
                 ? 'You’re offline. Connect to start a product; after that, your work is saved on this phone too.'
                 : errorMessage(create.error)
             }
-            testID="type-create-error"
-          />
+            testID="type-create-error">
+            {errorCode(create.error) === 'NOT_A_STUDENT' ? (
+              <Button
+                label={campusCopy.verify.cardAction}
+                size="sm"
+                variant="secondary"
+                onPress={() => router.push('/account/student-verification')}
+                testID="type-verify-student"
+              />
+            ) : null}
+          </InlineNotice>
         ) : null}
       </View>
 
@@ -97,6 +118,15 @@ export function TypePickerScreen() {
             paddingBottom: spacing[8],
           }}
           keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={
+            q ? undefined : (
+              <VerifyCard
+                className="mt-3"
+                body={campusCopy.verify.listingBody}
+                testID="type-verify-card"
+              />
+            )
+          }
           stickySectionHeadersEnabled={false}
           renderSectionHeader={({ section }) => (
             <Text
@@ -118,9 +148,11 @@ export function TypePickerScreen() {
               className="mb-2 gap-1 rounded-lg border border-border bg-surface p-4 active:bg-surface-muted">
               <Text className="font-display text-subheading uppercase text-text">{item.name}</Text>
               <Text className="text-body-sm text-text-muted">{item.description}</Text>
-              <Text className="text-caption text-text-muted" testID={`type-${item.code}-mode`}>
-                Delivery: {item.modes.map((m) => modeWords[m].short).join(' or ')}
-              </Text>
+              {item.kind === 'service' ? null : (
+                <Text className="text-caption text-text-muted" testID={`type-${item.code}-mode`}>
+                  Delivery: {item.modes.map((m) => modeWords[m].short).join(' or ')}
+                </Text>
+              )}
             </Pressable>
           )}
         />

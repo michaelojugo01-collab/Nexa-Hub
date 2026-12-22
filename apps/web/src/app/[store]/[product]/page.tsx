@@ -21,10 +21,16 @@ import {
   storePath,
 } from '@/lib/seo';
 
+const SERVICE_FORMATS = {
+  in_person: 'In person',
+  online: 'Online',
+  either: 'In person or online',
+} as const;
+
 type Props = { params: Promise<{ store: string; product: string }> };
 
 function productFacts(product: Awaited<ReturnType<typeof load>>) {
-  if (product.kind === 'physical')
+  if (product.kind === 'physical' || product.kind === 'service')
     return [product.typeName, product.category?.name].filter(Boolean);
   const mb = product.content.fileSizeBytes ? product.content.fileSizeBytes / (1024 * 1024) : null;
   const minutes = product.content.durationSeconds
@@ -64,6 +70,8 @@ export default async function ProductPage({ params }: Props) {
   const physical = product.kind === 'physical' ? product.physical : undefined;
   const cover = physical?.photos[0]?.large ?? product.images[0] ?? product.imageUrl;
   const store = product.storeInfo;
+  // R7: campus services are browsed only until booking opens (R9).
+  const service = product.kind === 'service' ? product.service : undefined;
 
   return (
     <PageShell path={path} type="product" storeId={store.id} productId={product.id}>
@@ -128,6 +136,36 @@ export default async function ProductPage({ params }: Props) {
           </dl>
         ) : null}
         {product.description ? <p className="text-base text-text">{product.description}</p> : null}
+        {service ? (
+          <div className="flex flex-col gap-3" data-testid="product-packages">
+            {product.booking?.message ? (
+              <p className="rounded-md bg-surface-muted p-3 text-sm text-text">
+                {product.booking.message}
+              </p>
+            ) : null}
+            <span className="font-display text-label uppercase text-text-muted">
+              Packages · {SERVICE_FORMATS[service.format]}
+            </span>
+            {service.packages.map((p) => (
+              <div key={p.id} className="flex flex-col gap-1 rounded-lg border border-border p-3">
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="font-display text-label uppercase text-text">{p.name}</span>
+                  <Price price={p.price} />
+                </span>
+                <ul className="list-disc pl-5 text-sm text-text">
+                  {p.includes.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+                <span className="text-xs text-text-muted">
+                  {p.deliveryDays === 0
+                    ? 'Same day'
+                    : `Ready in ${p.deliveryDays} ${p.deliveryDays === 1 ? 'day' : 'days'}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : null}
         {product.preview.pages.length ? (
           <div className="flex gap-3 overflow-x-auto pb-1" aria-label="Sample pages">
             {product.preview.pages.map((page, i) => (
@@ -160,12 +198,20 @@ export default async function ProductPage({ params }: Props) {
         <RefCodeBox path={path} />
         <AppActions
           path={path}
-          primaryLabel={physical ? 'Message the seller in the app' : 'Buy in the app'}
+          primaryLabel={
+            service
+              ? 'Follow the seller in the app'
+              : physical
+                ? 'Message the seller in the app'
+                : 'Buy in the app'
+          }
         />
         <p className="text-xs text-text-subtle">
-          {physical
-            ? 'Ordering physical items in the app comes in a later update. Message the seller to buy it.'
-            : 'Payment happens securely in the Nexa Hub app. This page never asks for card details.'}
+          {service
+            ? 'Booking and paying will happen in the Nexa Hub app. Never pay a seller outside it.'
+            : physical
+              ? 'Ordering physical items in the app comes in a later update. Message the seller to buy it.'
+              : 'Payment happens securely in the Nexa Hub app. This page never asks for card details.'}
         </p>
       </section>
 

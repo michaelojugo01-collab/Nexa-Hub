@@ -451,6 +451,23 @@ describe('adjustments (two-person)', () => {
     expect(ok.status).toBe('approved');
   });
 
+  it('an adjustment is one posting, available at once, even when the clock ticks on every read', async () => {
+    const { as, backend } = setup();
+    const femi = await as('finance');
+    const ifeoma = await as('finance2');
+    const a = await femi.proposeAdjustment(credit(250_000, 'adj-test-tick'));
+    let t = Date.now();
+    vi.spyOn(Date, 'now').mockImplementation(() => t++);
+    await ifeoma.decideAdjustment(a.id, 'approve', {
+      reason: REASON,
+      expectedVersion: a.version,
+    });
+    const postings = await ifeoma.ledgerEntries({ adjustmentId: a.id });
+    vi.restoreAllMocks();
+    expect(postings.data.map((p) => p.kind)).toEqual(['adjustment']);
+    expect((await backend.earnings.ledger()).totals().balanced).toBe(true);
+  });
+
   it('refuses a debit that would take the seller below zero, and accounts that can’t be adjusted', async () => {
     const { as } = setup();
     const femi = await as('finance');
@@ -590,7 +607,9 @@ describe('featured slots', () => {
   it('a suspended seller’s product drops off Home automatically', async () => {
     const { as, backend } = setup();
     const ola = await as('super_admin');
-    const live = (await ola.listFeatured({ placement: 'home_row' })).data.filter((s) => s.status === 'live');
+    const live = (await ola.listFeatured({ placement: 'home_row' })).data.filter(
+      (s) => s.status === 'live',
+    );
     const records = await backend.products.allRecords();
     const stores = await backend.stores.allStoreRecords();
     const target = live[0]!;
@@ -601,7 +620,9 @@ describe('featured slots', () => {
       reason: REASON,
       expectedVersion: u.version,
     } as never);
-    const after = (await ola.listFeatured({ placement: 'home_row' })).data.find((s) => s.id === target.id)!;
+    const after = (await ola.listFeatured({ placement: 'home_row' })).data.find(
+      (s) => s.id === target.id,
+    )!;
     expect(after.hiddenReason).toBeTruthy();
     expect(await backend.admin.partC.homeFeaturedIds()).not.toContain(target.product.id);
   });

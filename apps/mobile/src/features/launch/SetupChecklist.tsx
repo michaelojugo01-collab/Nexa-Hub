@@ -37,6 +37,8 @@ const ROUTES: Partial<Record<ChecklistItemId, Href>> = {
   // R3 optional item (only while `memberships` is on).
   membership_tier: '/seller/memberships/tier' as Href,
   first_campaign: '/seller/campaigns' as Href,
+  // R7 optional item (only while `studentMarketplace` is on).
+  student_verify: '/account/student-verification' as Href,
   invite: '/account/refer',
 };
 

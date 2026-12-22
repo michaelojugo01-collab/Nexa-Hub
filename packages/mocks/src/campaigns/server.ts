@@ -39,11 +39,12 @@ import {
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
+import type { MockCampusServer } from '../campus/server';
 import type { MockComplianceServer } from '../compliance/server';
 import { CAMPAIGN_DOCUMENTS } from '../compliance/legal-documents';
 import { err, iso, money, naira, ok } from '../earner/shared';
 import type { MockEarnerServer } from '../earner/server';
-import type { MockEarningsServer } from '../earnings/server';
+import { CAMPAIGN_UNDER_18_NOTE, type MockEarningsServer } from '../earnings/server';
 import { categories } from '../fixtures';
 import type { PublishedEvent } from '../notifications/server';
 import type { MockOrderServer } from '../orders/server';
@@ -261,12 +262,8 @@ type Options = {
     storeSlug: string,
     url: string,
   ) => Promise<{ visits: number; orders: number; salesKobo: number } | null>;
-  /**
-   * R7 SEAM. When the student marketplace is merged, its campus and under-18 (guardian) rule goes
-   * here: return a block to stop someone joining and posting. Until then nobody is blocked, and
-   * the 18+ check happens before any payout (D1).
-   */
-  studentRule?: (userId: string) => Promise<CampaignBlock | null>;
+  /** R7: campuses and verified students (campus eligibility, D14). */
+  campus: MockCampusServer;
   verifier?: ViewVerifier;
 };
 
@@ -318,7 +315,7 @@ export const emptyInput = (type: CampaignType): CampaignInput => ({
   maxPerCreator: null,
   startsAt: null,
   endsAt: null,
-  eligibility: { minimumLevel: null, minimumFollowers: null },
+  eligibility: { minimumLevel: null, minimumFollowers: null, campuses: [] },
   useTrackingLink: false,
 });
 
@@ -955,10 +952,37 @@ export class MockCampaignServer {
     };
   }
 
+  /** Campuses an owner chose, by id; the names are ours. Undefined while R7 is off or not sent. */
+  private campusesOf(value: unknown) {
+    if (!Array.isArray(value) || !this.options.flagOn('studentMarketplace')) return undefined;
+    const ids = new Set(
+      value.map((x) => (x as { id?: unknown })?.id).filter((x) => typeof x === 'string'),
+    );
+    return [...ids]
+      .map((id) => this.options.campus.campus(id as string))
+      .filter((x) => !!x)
+      .slice(0, 5)
+      .map((x) => ({ id: x.id, shortName: x.shortName }));
+  }
+
+  /** What a creator needs, in words (the admin's review). */
+  whoCanJoin(c: CampaignRecord) {
+    return this.eligibility(c, null).map((r) => r.label);
+  }
+
   /** The eligibility rows for this person. `met` null = signed out, or checked later. */
   private eligibility(c: CampaignRecord, userId: string | null) {
     const rows: Campaign['eligibility'] = [];
-    const { minimumLevel, minimumFollowers } = c.input.eligibility;
+    const { minimumLevel, minimumFollowers, campuses } = c.input.eligibility;
+    if (campuses?.length) {
+      const { campus } = this.options;
+      const mine = userId && campus.isVerified(userId) ? campus.campusOfUser(userId) : null;
+      rows.push({
+        key: 'campus',
+        label: `Verified student at ${campuses.map((x) => x.shortName).join(' or ')}`,
+        met: userId ? campuses.some((x) => x.id === mine) : null,
+      });
+    }
     if (minimumLevel) {
       const need = EARNER_LEVELS.find((l) => l.key === minimumLevel)!;
       const has = userId ? this.options.earner.currentLevel(userId) : null;
@@ -1033,6 +1057,10 @@ export class MockCampaignServer {
           (c) =>
             is('type', c.type) &&
             is('category', c.category.slug) &&
+            (!query.get('campus') ||
+              !!this.db.campaigns[c.id]!.input.eligibility.campuses?.some(
+                (x) => x.id === query.get('campus'),
+              )) &&
             (!query.get('platform') ||
               c.platforms.includes(query.get('platform') as CampaignPlatform)) &&
             c.pay.rate.amountKobo >= min('minRateKobo') &&
@@ -1069,8 +1097,6 @@ export class MockCampaignServer {
         'NOT_ALLOWED',
         'You can’t join campaigns right now. Contact us to talk about it.',
       );
-    const student = await this.options.studentRule?.(userId);
-    if (student) return student;
     const unmet = this.eligibility(c, userId).find((r) => r.met === false);
     return unmet ? block('NOT_ELIGIBLE', `This campaign needs: ${unmet.label}.`) : null;
   }
@@ -1143,6 +1169,9 @@ export class MockCampaignServer {
     const submitBlock = await this.submitBlock(c, userId, documents.length);
     return {
       ...summary,
+      // R7: an under-18 can join and earn; the pay waits (owner's brief: "payouts follow R7").
+      payNote:
+        userId && (await this.options.earnings.isMinor(userId)) ? CAMPAIGN_UNDER_18_NOTE : null,
       description: c.input.description,
       brief: c.input.brief,
       requirements: this.requirements({
@@ -2118,6 +2147,7 @@ export class MockCampaignServer {
               ? (e.minimumLevel as EarnerLevelKey)
               : null,
             minimumFollowers: count(e.minimumFollowers) || null,
+            campuses: this.campusesOf(e.campuses) ?? old.eligibility.campuses ?? [],
           }
         : old.eligibility,
       useTrackingLink: has('useTrackingLink') ? b.useTrackingLink === true : old.useTrackingLink,

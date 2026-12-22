@@ -3,20 +3,17 @@ import type {
   VerificationDocumentKind,
   VerificationDocumentStatus,
 } from '@nexa/api-contract';
-import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
 import type { BadgeVariant } from '@/components/Badge';
 import { InlineNotice } from '@/features/auth/InlineNotice';
-import { PermissionPrimer } from '@/features/guidance/PermissionPrimer';
-import { cameraStanding, type PermissionStanding } from '@/features/guidance/permissions';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 
 import { copy } from './copy';
-import { chooseDocumentFile, takeDocumentPhoto, type PickDocumentResult } from './pick-document';
 import { uploadVerificationDocument } from './upload-verification-document';
+import { DocumentPickControls, useDocumentPick } from './use-document-pick';
 import { useAttachDocument, useSubmitTier2, useVerification } from './use-verification';
 
 const docBadge: Record<VerificationDocumentStatus, BadgeVariant> = {
@@ -107,41 +104,16 @@ export function DocumentsScreen() {
 
 function DocumentCard({ doc, editable }: { doc: VerificationDocument; editable: boolean }) {
   const attach = useAttachDocument();
-  const [progress, setProgress] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [primer, setPrimer] = useState<Exclude<PermissionStanding, 'granted'> | null>(null);
+  const pick = useDocumentPick(async (file, onProgress) => {
+    const uploadId = await uploadVerificationDocument(
+      doc.kind as VerificationDocumentKind,
+      file,
+      onProgress,
+    );
+    await attach.mutateAsync({ kind: doc.kind, uploadId, fileName: file.name });
+  });
   const testID = `document-${doc.kind}`;
 
-  const run = async (pick: () => Promise<PickDocumentResult>) => {
-    setError(null);
-    const picked = await pick();
-    if (picked.status === 'cancelled') return;
-    if (picked.status === 'denied') return setError(copy.docs.cameraDenied);
-    if (picked.status === 'unsupported') return setError(copy.docs.unsupported);
-    setProgress(0);
-    try {
-      const uploadId = await uploadVerificationDocument(
-        doc.kind as VerificationDocumentKind,
-        picked.document,
-        setProgress,
-      );
-      await attach.mutateAsync({ kind: doc.kind, uploadId, fileName: picked.document.name });
-    } catch (e) {
-      setError(isOfflineError(e) ? copy.common.offline : errorMessage(e, copy.docs.uploadFailed));
-    } finally {
-      setProgress(null);
-    }
-  };
-
-  // Camera: our card first; the OS prompt only after Continue (F9 pattern).
-  const takePhoto = async () => {
-    setError(null);
-    const standing = await cameraStanding();
-    if (standing === 'granted') return run(takeDocumentPhoto);
-    setPrimer(standing);
-  };
-
-  const busy = progress !== null;
   return (
     <Card className="gap-2" testID={testID}>
       <View className="flex-row items-center justify-between gap-2">
@@ -164,42 +136,11 @@ function DocumentCard({ doc, editable }: { doc: VerificationDocument; editable: 
           {doc.rejectionReason}
         </Text>
       ) : null}
-      {busy ? (
-        <View className="gap-1" testID={`${testID}-uploading`}>
-          <Text className="text-xs text-text-muted">{copy.docs.uploading}</Text>
-          <View className="h-1 w-full overflow-hidden rounded-full bg-surface-muted">
-            <View className="h-1 bg-primary" style={{ width: `${Math.round(progress * 100)}%` }} />
-          </View>
-        </View>
-      ) : null}
-      {error ? <InlineNotice tone="error" message={error} testID={`${testID}-error`} /> : null}
-      {editable ? (
-        <View className="flex-row flex-wrap gap-2">
-          <Button
-            label={copy.docs.takePhoto}
-            size="sm"
-            variant="secondary"
-            disabled={busy || attach.isPending}
-            onPress={() => void takePhoto()}
-            testID={`${testID}-camera`}
-          />
-          <Button
-            label={copy.docs.chooseFile}
-            size="sm"
-            variant="secondary"
-            disabled={busy || attach.isPending}
-            onPress={() => void run(chooseDocumentFile)}
-            testID={`${testID}-file-pick`}
-          />
-        </View>
-      ) : null}
-      <PermissionPrimer
-        standing={primer}
-        words={copy.docs.cameraPrimer}
-        onContinue={() => void run(takeDocumentPhoto)}
-        onInstead={() => void run(chooseDocumentFile)}
-        onClose={() => setPrimer(null)}
-        testID={`${testID}-camera-primer`}
+      <DocumentPickControls
+        pick={pick}
+        editable={editable}
+        disabled={attach.isPending}
+        testID={testID}
       />
     </Card>
   );

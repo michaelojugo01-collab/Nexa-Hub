@@ -486,6 +486,12 @@ export class MockComplianceServer {
     return !!v && v.tier >= 1 && v.tier1.adult === true;
   }
 
+  /** R7-1: 18 or over by a verified date of birth; undefined when none has been verified. */
+  verifiedAdultOf(userId: string): boolean | undefined {
+    const v = this.db.verification[userId];
+    return v && v.tier >= 1 ? v.tier1.adult : undefined;
+  }
+
   async isVerifiedAdult(userId: string) {
     await this.ensureLoaded();
     return this.isVerifiedAdultNow(userId);
@@ -1189,7 +1195,8 @@ export class MockComplianceServer {
         v.tier1.status = 'verified';
         v.tier1.message = null;
         const dob = this.sealed.get(id)?.dateOfBirth;
-        v.tier1.adult = dob ? isAdult(dob, this.now()) : false;
+        // A lost date is "not known": referral pay still waits (it needs a yes).
+        v.tier1.adult = dob ? isAdult(dob, this.now()) : undefined;
         v.tier = Math.max(v.tier, 1) as VerificationTier;
         if (k.numberKey) this.db.usedNumbers[k.numberKey] = k.userId;
         this.event(v, 'tier1_verified', 'Approved after review');

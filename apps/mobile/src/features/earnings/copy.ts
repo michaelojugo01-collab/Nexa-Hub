@@ -68,6 +68,8 @@ export const copy = {
     frozen: 'Payouts paused',
     payouts_disabled: 'Payouts paused for now',
     account_change_hold: 'New bank account: short safety wait',
+    // R7: under-18 sellers (the server's payoutGuard carries the full explanation).
+    adult_details_required: 'Payouts need an adult’s details',
     identity_required: 'Verify your identity to get paid',
     age_required: 'Payouts start at 18',
   } satisfies Record<NoPayoutReason, string>,

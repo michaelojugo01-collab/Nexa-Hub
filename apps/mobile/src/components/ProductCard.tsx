@@ -23,6 +23,8 @@ type ProductCardProps = {
   priceFrom?: boolean;
   /** R4: the server's stock words for physical items ("Sold out", "Only 2 left"). */
   availability?: { state: 'in_stock' | 'low_stock' | 'sold_out'; label: string } | null;
+  /** R7: the server's words for a verified student seller ("UNILAG student"). */
+  studentLabel?: string | null;
   /** R11: the server's cached rating; shows only once the server has an average. */
   rating?: { average: number | null; count: number; label: string } | null;
   /** e.g. "Ebook", "Course" — shown as a small label */
@@ -44,6 +46,7 @@ export function ProductCard({
   imageUrl,
   priceFrom = false,
   availability,
+  studentLabel,
   rating,
   typeLabel,
   featured = false,
@@ -57,7 +60,7 @@ export function ProductCard({
   // Only the server's words; in stock says nothing (the card stays quiet).
   const stockWords = availability && availability.state !== 'in_stock' ? availability : null;
   const rated = rating && rating.average !== null ? rating : null;
-  const a11yLabel = `${title} by ${storeName}, ${spokenPrice}${rated ? `, rated ${rated.average} out of 5 from ${rated.count} reviews` : ''}${stockWords ? `, ${stockWords.label}` : ''}${featured ? ', featured' : ''}`;
+  const a11yLabel = `${title} by ${storeName}, ${spokenPrice}${rated ? `, rated ${rated.average} out of 5 from ${rated.count} reviews` : ''}${stockWords ? `, ${stockWords.label}` : ''}${studentLabel ? `, verified ${studentLabel}` : ''}${featured ? ', featured' : ''}`;
 
   const image = imageUrl ? (
     <Image
@@ -113,6 +116,14 @@ export function ProductCard({
         <Text className="text-xs text-text-muted" numberOfLines={1}>
           {storeName}
         </Text>
+        {studentLabel ? (
+          <Badge
+            label={studentLabel}
+            icon="school-outline"
+            className="self-start"
+            testID={testID ? `${testID}-student` : undefined}
+          />
+        ) : null}
         {rated ? (
           <View
             className="flex-row items-center gap-1"

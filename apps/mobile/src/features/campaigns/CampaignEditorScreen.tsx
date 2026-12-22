@@ -1,6 +1,7 @@
 import type {
   CampaignFieldProblem,
   CampaignOptions,
+  CampusRef,
   CampaignPlatform,
   CampaignUpdate,
   EarnerLevelKey,
@@ -40,6 +41,7 @@ import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 
 import { pickVideo } from './asset-upload';
+import { CampusChoice } from './CampusChoice';
 import { CampaignDocuments, Fact, Loaded, Notice, Platforms } from './campaign-ui';
 import { ownerCopy } from './owner-copy';
 import { useCampaignOptions } from './use-campaigns';
@@ -95,6 +97,7 @@ type Draft = {
   endsAt: string | null;
   level: EarnerLevelKey | null;
   followers: string;
+  campuses: CampusRef[];
   useTrackingLink: boolean;
 };
 
@@ -133,6 +136,7 @@ function draftOf({ input: i }: MyCampaign): Draft {
     level: i.eligibility.minimumLevel,
     followers:
       i.eligibility.minimumFollowers === null ? '' : String(i.eligibility.minimumFollowers),
+    campuses: i.eligibility.campuses,
     useTrackingLink: i.useTrackingLink,
   };
 }
@@ -162,7 +166,11 @@ function patchOf(d: Draft, fixed: boolean): Omit<CampaignUpdate, 'expectedVersio
     maxPerCreator: money(d.perCreator),
     startsAt: d.startsAt,
     endsAt: d.endsAt,
-    eligibility: { minimumLevel: d.level, minimumFollowers: whole(d.followers) },
+    eligibility: {
+      minimumLevel: d.level,
+      minimumFollowers: whole(d.followers),
+      campuses: d.campuses,
+    },
     useTrackingLink: d.useTrackingLink,
   };
 }
@@ -545,6 +553,7 @@ function PeopleStep({ options: o, draft: d, set, problem }: StepProps) {
   // A tracking link leads to a store, so a brand without one has none.
   const seller = isSeller(useAuthStore((s) => s.user));
   const tracking = useFeatureFlag('vendorAnalytics') && seller;
+  const students = useFeatureFlag('studentMarketplace');
   const [startIn, setStartIn] = useState<number | null>(d.startsAt ? null : 0);
   const [runs, setRuns] = useState<number | null>(null);
   const choose = (start: number | null, days: number | null) => {
@@ -624,6 +633,9 @@ function PeopleStep({ options: o, draft: d, set, problem }: StepProps) {
         kind="number"
         testID="editor-followers"
       />
+      {students ? (
+        <CampusChoice value={d.campuses} onChange={(campuses) => set({ campuses })} />
+      ) : null}
       {tracking ? (
         <View className="min-h-12 flex-row items-center gap-3">
           <View className="flex-1">

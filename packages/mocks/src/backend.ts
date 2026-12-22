@@ -25,6 +25,7 @@ import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
+import { MockCampusServer } from './campus/server';
 import { MockDiscoveryServer } from './discovery/server';
 import { MockAirdropServer } from './earner/airdrops';
 import { MockChallengeServer } from './earner/challenges';
@@ -97,6 +98,17 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     ...options.library,
   });
   products.setFlagSource(flagOn);
+  // R7 student marketplace: campuses, verification and badges (other mocks read its facts).
+  const campus = new MockCampusServer({
+    auth,
+    stores,
+    products,
+    persistence: persist('nexa-mock-campus-v1.json'),
+    flagOn,
+  });
+  products.attachCampus(campus);
+  stores.setStudentBadgeSource((ownerId) => campus.badgeOfUser(ownerId));
+  search.setCampus(campus);
   const orders = new MockOrderServer({
     auth,
     stores,
@@ -262,6 +274,18 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     await notifications.publish(e);
   });
   admin.setPhysicalOrders(physicalOrders);
+  admin.setCampus(campus);
+  physicalOrders.setCampus(campus);
+  campus.setVerifiedAgeLookup((id) => compliance.verifiedAdultOf(id));
+  campus.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  earnings.setCampus({
+    isMinor: (id) => campus.isMinor(id),
+    ready: async () => {
+      await Promise.all([campus.ensureLoaded(), compliance.ready()]);
+    },
+  });
 
   // R12 Earner levels: read-only over earnings; one level-up event per line, ever.
   const earner = new MockEarnerServer({
@@ -358,6 +382,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     orders,
     earnings,
     earner,
+    campus,
     compliance,
     persistence: persist('nexa-mock-campaigns-v1.json'),
     flagOn,
@@ -382,6 +407,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     importsDone: (storeSlug) => imports.hasFinishedProductImport(storeSlug),
     membershipTierDone: (storeSlug) => memberships.hasLiveTier(storeSlug),
     campaignFunded: (userId) => campaigns.hasFunded(userId),
+    studentVerified: (userId) => campus.isVerified(userId),
     persistence: persist('nexa-mock-onboarding-v1.json'),
     flagOn,
   });
@@ -443,6 +469,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     referrals,
     memberships,
     physicalOrders,
+    campus,
     discovery,
     earner,
     leaderboards,

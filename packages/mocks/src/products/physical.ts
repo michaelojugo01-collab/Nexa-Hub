@@ -323,11 +323,15 @@ function areaWords(slugs: string[]) {
 /** The server's one line for buyers. */
 export function deliveryLabel(o: DeliveryOption) {
   const where =
-    o.kind === 'pickup'
-      ? `Pickup in ${areaWords(o.areas)}`
-      : o.kind === 'local_delivery'
-        ? `Delivery in ${areaWords(o.areas)}`
-        : 'Delivery anywhere in Nigeria';
+    o.kind === 'campus_pickup'
+      ? `Campus pickup point${(o.pickupPointIds?.length ?? 0) > 1 ? 's' : ''}`
+      : o.kind === 'hostel_delivery'
+        ? 'Hostel delivery on campus'
+        : o.kind === 'pickup'
+          ? `Pickup in ${areaWords(o.areas)}`
+          : o.kind === 'local_delivery'
+            ? `Delivery in ${areaWords(o.areas)}`
+            : 'Delivery anywhere in Nigeria';
   const fee = o.fee ? naira(o.fee.amountKobo) : 'Free';
   const days = o.etaDays
     ? o.etaDays.min === o.etaDays.max
@@ -341,13 +345,71 @@ export function withLabel(o: DeliveryOption): DeliveryOption {
   return { ...o, label: deliveryLabel(o) };
 }
 
+/** R7: where a verified student seller may offer campus options (null: not a student). */
+export type CampusDeliveryContext = { campusId: string; pointIds: Set<string> } | null;
+
+export const NOT_A_STUDENT_MESSAGE =
+  'Verify your student status first to offer campus pickup or hostel delivery.';
+
 /** Checks delivery options as a seller sent them; returns the message or null. */
-export function deliveryProblem(options: unknown): string | null {
+export function deliveryProblem(options: unknown, campus?: CampusDeliveryContext): string | null {
+  return deliveryIssue(options, campus)?.message ?? null;
+}
+
+const CAMPUS_KINDS = ['campus_pickup', 'hostel_delivery'];
+
+/** Like deliveryProblem, with the error code (NOT_A_STUDENT for campus options). */
+export function deliveryIssue(
+  options: unknown,
+  campus?: CampusDeliveryContext,
+): { code: string; message: string } | null {
+  const problem = (message: string) => ({ code: 'VALIDATION_ERROR', message });
   if (!Array.isArray(options) || options.length < 1 || options.length > 3) {
-    return 'Add 1 to 3 delivery options.';
+    return problem('Add 1 to 3 delivery options.');
   }
   const areaSlugs = new Set(DELIVERY_AREAS.map((a) => a.slug));
   for (const raw of options as DeliveryOption[]) {
+    if (raw && CAMPUS_KINDS.includes(raw.kind)) {
+      if (!campus) return { code: 'NOT_A_STUDENT', message: NOT_A_STUDENT_MESSAGE };
+      const campusIssue = campusOptionProblem(raw, campus);
+      if (campusIssue) return problem(campusIssue);
+      continue;
+    }
+    const msg = plainOptionProblem(raw, areaSlugs);
+    if (msg) return problem(msg);
+  }
+  return null;
+}
+
+function campusOptionProblem(
+  raw: DeliveryOption,
+  campus: NonNullable<CampusDeliveryContext>,
+): string | null {
+  if (raw.kind === 'campus_pickup') {
+    const ids = raw.pickupPointIds ?? [];
+    if (!Array.isArray(ids) || ids.length < 1 || ids.length > 6) {
+      return 'Choose 1 to 6 pickup points.';
+    }
+    if (ids.some((id) => !campus.pointIds.has(id))) {
+      return 'Choose pickup points on your campus from the list.';
+    }
+  } else {
+    const h = raw.hostels;
+    if (!h || h.campusId !== campus.campusId) return 'Choose hostels on your own campus.';
+    if (
+      !Array.isArray(h.hostels) ||
+      h.hostels.length < 1 ||
+      h.hostels.length > 30 ||
+      h.hostels.some((n) => typeof n !== 'string' || !n.trim() || n.length > 60)
+    ) {
+      return 'Add 1 to 30 hostel names (no room numbers).';
+    }
+  }
+  return feeAndNoteProblem(raw);
+}
+
+function plainOptionProblem(raw: DeliveryOption, areaSlugs: Set<string>): string | null {
+  {
     if (!raw || !['pickup', 'local_delivery', 'nationwide'].includes(raw.kind)) {
       return 'Choose pickup, local delivery or nationwide.';
     }
@@ -357,6 +419,12 @@ export function deliveryProblem(options: unknown): string | null {
     if (raw.kind !== 'nationwide' && raw.areas.length === 0) {
       return raw.kind === 'pickup' ? 'Say where buyers pick up.' : 'Choose where you deliver.';
     }
+  }
+  return feeAndNoteProblem(raw);
+}
+
+function feeAndNoteProblem(raw: DeliveryOption): string | null {
+  {
     if (
       raw.fee !== null &&
       (raw.fee === undefined ||
@@ -392,6 +460,18 @@ export function cleanDelivery(options: DeliveryOption[]): DeliveryOption[] {
       fee: o.fee ? { amountKobo: o.fee.amountKobo, currency: 'NGN' } : null,
       etaDays: o.etaDays ? { min: o.etaDays.min, max: o.etaDays.max } : null,
       note: o.note?.trim() || null,
+      ...(o.kind === 'campus_pickup'
+        ? { pickupPointIds: [...new Set(o.pickupPointIds ?? [])] }
+        : {}),
+      ...(o.kind === 'hostel_delivery' && o.hostels
+        ? {
+            hostels: {
+              campusId: o.hostels.campusId,
+              hostels: [...new Set(o.hostels.hostels.map((n) => n.trim()))],
+              fee: o.fee ? { amountKobo: o.fee.amountKobo, currency: 'NGN' as const } : null,
+            },
+          }
+        : {}),
     }),
   );
 }
@@ -399,6 +479,7 @@ export function cleanDelivery(options: DeliveryOption[]): DeliveryOption[] {
 /** Does the product deliver to (or offer pickup in) this area? */
 export function deliversTo(phys: PhysicalRecord, area: string) {
   return phys.delivery.options.some((o) => o.kind === 'nationwide' || o.areas.includes(area));
+  // R7: campus options have no areas; the quotes offer them by campus instead.
 }
 
 // ── Variants ─────────────────────────────────────────────────────────────────
@@ -610,7 +691,13 @@ export function publicDetails(
       price: { amountKobo: v.priceKobo ?? basePriceKobo, currency: 'NGN' },
       availability: availability(available(v.id, v.stock), phys.lowStockThreshold),
     })),
-    delivery: phys.delivery.options,
+    // R7: hostel names stay off public pages (buyers choose one at checkout); the label says
+    // "Hostel delivery on campus".
+    delivery: phys.delivery.options.map((o) => {
+      if (o.kind !== 'hostel_delivery') return o;
+      const { hostels: _hidden, ...rest } = o;
+      return rest;
+    }),
     ...(restockAlert === undefined ? {} : { restockAlert }),
   };
 }

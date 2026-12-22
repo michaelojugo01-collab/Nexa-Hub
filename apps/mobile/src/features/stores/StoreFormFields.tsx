@@ -86,14 +86,20 @@ export function CategoryPicker({
   value,
   onChange,
   error,
+  group,
+  exclude,
   testID = 'store-category',
 }: {
   value: string;
   onChange: (slug: string) => void;
   error?: string;
+  /** Only this group's sub-categories (R7 campus services). */
+  group?: 'campus-services';
+  /** A category that isn't a choice here. */
+  exclude?: string;
   testID?: string;
 }) {
-  const categories = useCategories();
+  const categories = useCategories(group);
 
   if (categories.isPending) {
     return (
@@ -126,15 +132,17 @@ export function CategoryPicker({
     <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel="Category">
       <Text className="font-display text-label uppercase text-text-muted">Category</Text>
       <View className="flex-row flex-wrap gap-2" testID={testID}>
-        {categories.data.map((c) => (
-          <InterestChip
-            key={c.slug}
-            label={c.name}
-            selected={value === c.slug}
-            onPress={() => onChange(c.slug)}
-            testID={`${testID}-${c.slug}`}
-          />
-        ))}
+        {categories.data
+          .filter((c) => c.slug !== exclude)
+          .map((c) => (
+            <InterestChip
+              key={c.slug}
+              label={c.name}
+              selected={value === c.slug}
+              onPress={() => onChange(c.slug)}
+              testID={`${testID}-${c.slug}`}
+            />
+          ))}
       </View>
       {error ? <Text className="text-xs text-error">{error}</Text> : null}
     </View>

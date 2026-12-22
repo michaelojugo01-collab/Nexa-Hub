@@ -103,6 +103,7 @@ export class AdminCampaigns {
       examples: c.input.examples,
       assets: view.assets,
       platforms: c.input.platforms,
+      whoCanJoin: this.server.whoCanJoin(c),
       payLabel: pay.label,
       capLabel: `Up to ${naira(pay.maxPerSubmission.amountKobo)} a post, ${naira(pay.maxPerCreator.amountKobo)} a creator`,
       categoryName: categories.find((x) => x.slug === c.input.categorySlug)?.name ?? '',

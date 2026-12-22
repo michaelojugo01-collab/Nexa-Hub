@@ -8,6 +8,7 @@ import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';
 import { ImportDevTools } from './ImportDevTools';
 import { MembershipDevTools } from './MembershipDevTools';
+import { CampusDevTools } from './CampusDevTools';
 import { PhysicalOrderDevTools } from './PhysicalOrderDevTools';
 import { CampaignDevTools } from './CampaignDevTools';
 import { EarnerDevTools } from './EarnerDevTools';
@@ -172,6 +173,7 @@ export function DevSettingsScreen() {
         {user ? <EarnerDevTools userId={user.id} /> : null}
         <CampaignDevTools />
         <PhysicalOrderDevTools />
+        {user ? <CampusDevTools userId={user.id} /> : null}
         <ReviewDevTools />
         {user ? <DisputeDevTools /> : null}
         {user ? <LegalDevTools /> : null}

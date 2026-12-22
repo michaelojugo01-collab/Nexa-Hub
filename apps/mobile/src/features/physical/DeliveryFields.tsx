@@ -1,4 +1,5 @@
 import type {
+  Campus,
   DeliveryArea,
   DeliveryOption,
   DeliveryOptionKind,
@@ -20,9 +21,18 @@ import {
   Toggle,
 } from '@/components';
 
+import { HostelsField, PickupPointsField } from '@/features/campus/CampusDeliveryFields';
+import { campusCopy } from '@/features/campus/copy';
+
+import { useFeatureFlag } from '@/lib/flags';
+
 import { copy } from './copy';
 
 const KINDS: DeliveryOptionKind[] = ['pickup', 'local_delivery', 'nationwide'];
+/** R7: only for a verified student seller; the server checks again (NOT_A_STUDENT). */
+const CAMPUS_KINDS = ['campus_pickup', 'hostel_delivery'] as const;
+const isCampusKind = (kind: DeliveryOptionKind) =>
+  kind === 'campus_pickup' || kind === 'hostel_delivery';
 const SIZES: SizeClass[] = ['small', 'medium', 'large', 'bulky'];
 const MAX_OPTIONS = 3;
 
@@ -34,6 +44,10 @@ export type OptionForm = {
   etaMinText: string;
   etaMaxText: string;
   note: string;
+  /** R7 campus options: the points chosen, or the hostels (names only) and whose campus. */
+  pickupPointIds: string[];
+  hostels: string[];
+  campusId: string | null;
 };
 
 export type DeliveryForm = {
@@ -44,7 +58,17 @@ export type DeliveryForm = {
 };
 
 function blankOption(kind: DeliveryOptionKind = 'pickup'): OptionForm {
-  return { kind, areas: [], feeText: '', etaMinText: '', etaMaxText: '', note: '' };
+  return {
+    kind,
+    areas: [],
+    feeText: '',
+    etaMinText: '',
+    etaMaxText: '',
+    note: '',
+    pickupPointIds: [],
+    hostels: [],
+    campusId: null,
+  };
 }
 
 function toForm(option: DeliveryOption): OptionForm {
@@ -56,6 +80,9 @@ function toForm(option: DeliveryOption): OptionForm {
     etaMinText: option.etaDays ? String(option.etaDays.min) : '',
     etaMaxText: option.etaDays ? String(option.etaDays.max) : '',
     note: option.note ?? '',
+    pickupPointIds: option.pickupPointIds ?? [],
+    hostels: option.hostels?.hostels ?? [],
+    campusId: option.hostels?.campusId ?? null,
   };
 }
 
@@ -73,9 +100,25 @@ export function deliveryFormFrom(physical: PhysicalDetails | null | undefined): 
 /** The options to send, or the first thing to fix (the server checks everything again). */
 export function optionsFromForm(
   form: DeliveryForm,
+  campusId: string | null = null,
 ): { options: DeliveryOption[] } | { error: string } {
   const options: DeliveryOption[] = [];
   for (const o of form.options) {
+    if (o.kind === 'campus_pickup') {
+      if (o.pickupPointIds.length === 0) return { error: campusCopy.delivery.missingPoints };
+      options.push({
+        kind: o.kind,
+        areas: [],
+        fee: null,
+        etaDays: null,
+        note: o.note.trim() === '' ? null : o.note.trim(),
+        pickupPointIds: o.pickupPointIds,
+      });
+      continue;
+    }
+    if (o.kind === 'hostel_delivery' && o.hostels.length === 0) {
+      return { error: campusCopy.delivery.missingHostels };
+    }
     let fee: DeliveryOption['fee'] = null;
     if (o.feeText.trim() !== '') {
       const kobo = parseNairaToKobo(o.feeText);
@@ -93,10 +136,13 @@ export function optionsFromForm(
     }
     options.push({
       kind: o.kind,
-      areas: o.kind === 'nationwide' ? [] : o.areas,
+      areas: o.kind === 'nationwide' || o.kind === 'hostel_delivery' ? [] : o.areas,
       fee,
       etaDays,
       note: o.note.trim() === '' ? null : o.note.trim(),
+      ...(o.kind === 'hostel_delivery'
+        ? { hostels: { campusId: campusId ?? o.campusId ?? '', hostels: o.hostels, fee } }
+        : {}),
     });
   }
   return { options };
@@ -108,6 +154,7 @@ export function DeliveryFields({
   onChange,
   defaults,
   areas,
+  campus = null,
   testID = 'delivery-fields',
 }: {
   form: DeliveryForm;
@@ -115,8 +162,11 @@ export function DeliveryFields({
   /** The store's usual options from the server (labels included). */
   defaults: DeliveryOption[];
   areas: DeliveryArea[];
+  /** R7: the verified student seller's campus (null: no campus options). */
+  campus?: Campus | null;
   testID?: string;
 }) {
+  const ordersOn = useFeatureFlag('physicalOrders');
   const hasDefaults = defaults.length > 0;
   const usingDefaults = hasDefaults && form.useStoreDefaults;
   const set = (patch: Partial<DeliveryForm>) => onChange({ ...form, ...patch });
@@ -131,7 +181,9 @@ export function DeliveryFields({
           accessibilityRole="header">
           {copy.delivery.title}
         </Text>
-        <Text className="text-body-sm text-text-muted">{copy.delivery.intro}</Text>
+        <Text className="text-body-sm text-text-muted">
+          {ordersOn ? copy.delivery.introOrders : copy.delivery.intro}
+        </Text>
       </View>
 
       {hasDefaults ? (
@@ -166,6 +218,7 @@ export function DeliveryFields({
               key={i}
               option={o}
               areas={areas}
+              campus={campus}
               canRemove={form.options.length > 1}
               onChange={(patch) => setOption(i, patch)}
               onRemove={() => set({ options: form.options.filter((_, j) => j !== i) })}
@@ -222,6 +275,7 @@ export function DeliveryFields({
 function OptionEditor({
   option,
   areas,
+  campus,
   canRemove,
   onChange,
   onRemove,
@@ -229,12 +283,14 @@ function OptionEditor({
 }: {
   option: OptionForm;
   areas: DeliveryArea[];
+  campus: Campus | null;
   canRemove: boolean;
   onChange: (patch: Partial<OptionForm>) => void;
   onRemove: () => void;
   testID: string;
 }) {
   const [picking, setPicking] = useState(false);
+  const onCampus = isCampusKind(option.kind);
   const names = option.areas.map((slug) => areas.find((a) => a.slug === slug)?.name ?? slug);
   return (
     <View className="gap-3 rounded-lg border border-border p-3" testID={testID}>
@@ -251,14 +307,44 @@ function OptionEditor({
           />
         ) : null}
       </View>
-      <SegmentedControl
-        options={KINDS.map((kind) => ({ value: kind, label: copy.delivery.kinds[kind] }))}
-        value={option.kind}
-        onChange={(kind) => onChange({ kind })}
-        accessibilityLabel={copy.delivery.kind}
-        testID={`${testID}-kind`}
-      />
-      {option.kind !== 'nationwide' ? (
+      {campus || onCampus ? (
+        // Five choices don't fit a segmented control.
+        <View className="flex-row flex-wrap gap-2">
+          {[...CAMPUS_KINDS, ...KINDS].map((kind) => (
+            <Chip
+              key={kind}
+              label={copy.delivery.kinds[kind]}
+              selected={option.kind === kind}
+              onPress={() => onChange({ kind })}
+              testID={`${testID}-kind-${kind}`}
+            />
+          ))}
+        </View>
+      ) : (
+        <SegmentedControl
+          options={KINDS.map((kind) => ({ value: kind, label: copy.delivery.kinds[kind] }))}
+          value={option.kind}
+          onChange={(kind) => onChange({ kind })}
+          accessibilityLabel={copy.delivery.kind}
+          testID={`${testID}-kind`}
+        />
+      )}
+      {option.kind === 'campus_pickup' && campus ? (
+        <PickupPointsField
+          campus={campus}
+          value={option.pickupPointIds}
+          onChange={(pickupPointIds) => onChange({ pickupPointIds })}
+          testID={`${testID}-points`}
+        />
+      ) : null}
+      {option.kind === 'hostel_delivery' ? (
+        <HostelsField
+          value={option.hostels}
+          onChange={(hostels) => onChange({ hostels })}
+          testID={`${testID}-hostels`}
+        />
+      ) : null}
+      {option.kind !== 'nationwide' && !onCampus ? (
         <View className="gap-1">
           <Text className="font-display text-label uppercase text-text-muted">
             {copy.delivery.areas}
@@ -279,16 +365,20 @@ function OptionEditor({
           />
         </View>
       ) : null}
-      <Input
-        label={copy.delivery.fee}
-        prefix="₦"
-        placeholder="0"
-        keyboardType="decimal-pad"
-        value={option.feeText}
-        onChangeText={(feeText) => onChange({ feeText: feeText.replace(/[^\d.,]/g, '') })}
-        testID={`${testID}-fee`}
-      />
-      {option.kind !== 'pickup' ? (
+      {option.kind === 'campus_pickup' ? (
+        <Text className="text-caption text-text-muted">{campusCopy.delivery.pickupFree}</Text>
+      ) : (
+        <Input
+          label={copy.delivery.fee}
+          prefix="₦"
+          placeholder="0"
+          keyboardType="decimal-pad"
+          value={option.feeText}
+          onChangeText={(feeText) => onChange({ feeText: feeText.replace(/[^\d.,]/g, '') })}
+          testID={`${testID}-fee`}
+        />
+      )}
+      {option.kind !== 'pickup' && option.kind !== 'campus_pickup' ? (
         <View className="gap-1">
           <Text className="font-display text-label uppercase text-text-muted">
             {copy.delivery.days}

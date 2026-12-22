@@ -1,4 +1,5 @@
 import { CAMPAIGN_RULES } from '../campaigns/rules';
+import { CAMPUS_SAFETY_TIPS, ORIGINAL_WORK_RULE } from '../campus/data';
 import {
   PRODUCT_MIN_PRICE_KOBO,
   RETURN_WINDOW_DAYS,
@@ -180,6 +181,37 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
           'You still own the video you make. The licence says what the campaign’s owner may do with it, and for how long.',
           'You read and accept it once, before you join your first campaign. If it changes, we ask again.',
           'Only use music, footage and people you have permission to use.',
+        ],
+      },
+    );
+  }
+  if (flagOn('studentMarketplace')) {
+    // R7 (PROPOSED copy, not final).
+    out.push(
+      {
+        id: 'student_badge',
+        title: 'The student badge',
+        paragraphs: [
+          'A seller gets the badge after we check they study at that campus, with a school email code or a student ID our team reviews.',
+          'It lasts 12 months. Sellers re-check once a year, and the badge goes away if a check is turned down or runs out.',
+          'The badge shows the campus, never the seller’s school email, hostel or room.',
+        ],
+      },
+      {
+        id: 'original_work',
+        title: 'The original-work rule',
+        paragraphs: [
+          ORIGINAL_WORK_RULE,
+          'Notes, guides and past questions you made or have the right to share are welcome.',
+          'Writing assignments, projects or theses for others, and selling exam questions or “expo”, aren’t allowed. Listings like that are refused or sent to our team.',
+        ],
+      },
+      {
+        id: 'campus_safety',
+        title: 'Staying safe on campus',
+        paragraphs: [
+          ...CAMPUS_SAFETY_TIPS,
+          'Pay only in the app. For services, booking and paying always happen on Nexa, never on WhatsApp.',
         ],
       },
     );
@@ -716,7 +748,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     flag: 'studentMarketplace',
     screen: 'discover',
     title: 'The student marketplace',
-    body: 'Notes, past questions and guides from students, for students.',
-    action: { label: 'Browse exam prep', href: '/category/education' },
+    body: 'Notes, books, thrift and services from students, starting with your campus.',
+    action: { label: 'Open the marketplace', href: '/student-marketplace' },
   },
 ];

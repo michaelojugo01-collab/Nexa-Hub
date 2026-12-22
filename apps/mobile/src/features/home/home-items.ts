@@ -6,6 +6,7 @@ import type {
   HomeProductSection,
   HomeSection,
   HomeStoreSection,
+  HomeStudentSection,
 } from '@nexa/api-contract';
 
 /**
@@ -25,13 +26,15 @@ export const KNOWN_SECTION_TYPES = [
   // R4: physical items (only while physicalProducts is on; the server decides).
   'physical_trending',
   'physical_new',
+  // R7: student listings, campus first (only while studentMarketplace is on).
+  'student_marketplace',
   // R10: featured collections (only while featuredCollections is on; the server decides).
   'featured_collections',
 ] as const;
 
 export type HomeRow =
   | { kind: 'heading'; key: string; section: HomeSection }
-  | { kind: 'products'; key: string; section: HomeProductSection }
+  | { kind: 'products'; key: string; section: HomeProductSection | HomeStudentSection }
   | { kind: 'stores'; key: string; section: HomeStoreSection }
   | { kind: 'categories'; key: string; section: HomeCategorySection }
   | { kind: 'posts'; key: string; section: HomePostSection }

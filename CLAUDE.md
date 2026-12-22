@@ -118,9 +118,18 @@ accounts, posts, owner review queue. `docs/decisions.md` 2026-12-22 (R14); serve
 `packages/mocks/src/campaigns/`, app in `features/campaigns/`. **Never switch Part A on alone**: it takes
 money but can't pay out or refund. Not merged; **awaiting the owner's review** (money review included).
 **R14 Part B (checked views, hold and pay, disputes, end early, statement and refund, brands, Top clippers,
-admin Campaigns section) built dark** too, before R7 on the owner's word. **When R7 is merged, fill
-`studentRule`** in `packages/mocks/src/campaigns/server.ts` (campus, guardian); keep `campaigns` off until
-then. Owed: the app screenshots on Android (`docs/screenshots/r14/README.md` has the list).
+admin Campaigns section) built dark** too, and joined with R7: under-18s can
+post and earn but aren't paid out (`payNote`), campaigns can be limited to campuses. Keep `campaigns` off
+until the money and legal reviews are done. Owed: the app screenshots on Android (`docs/screenshots/r14/README.md` has the list).
+**R7 (student marketplace: campuses, student verification by school email or ID, badge, campus
+services, campus pickup and hostel delivery, under-18 payout block, admin student checks,
+campuses and campus words) built dark** behind `studentMarketplace` (`docs/decisions.md`
+2026-12-22, screenshots `docs/screenshots/r7/`); services can be listed, not booked, until R9
+(`servicesTab`). **Merged to the default branch on the owner's word (2026-12-22)**, still dark;
+**the money review stands** (payout block, campus delivery, order and bundle refusals); owed: confirmed
+school email domains, the campus word list, the
+adult-details flow (lawyer, F13o), a re-check when someone turns 18. A verified date of birth wins
+over the student's own answer (sales and referral pay). Hostel and room go only to that order's seller, after accepting.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,

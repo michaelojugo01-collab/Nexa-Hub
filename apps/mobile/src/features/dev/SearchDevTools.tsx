@@ -151,7 +151,7 @@ export function SearchDevTools() {
       <FlagToggle
         flag="studentMarketplace"
         title="Flag: Student marketplace"
-        subtitle="Discover entry for R7 (off by default)"
+        subtitle="R7: campuses, student badge, campus services and delivery (off by default)"
       />
       <FlagToggle
         flag="tips"

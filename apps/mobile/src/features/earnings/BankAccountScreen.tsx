@@ -24,7 +24,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
 import { longDate } from './earnings-ui';
-import { useBanks, usePayoutAccount } from './use-earnings';
+import { PayoutGuardCard } from './PayoutGuardCard';
+import { useBanks, usePayoutAccount, usePayoutGuard } from './use-earnings';
 
 type Step = 'view' | 'bank' | 'number' | 'confirm' | 'otp' | 'saved';
 
@@ -37,6 +38,8 @@ type Step = 'view' | 'bank' | 'number' | 'confirm' | 'otp' | 'saved';
 export function BankAccountScreen() {
   const { colors } = useTheme();
   const account = usePayoutAccount();
+  // R7: an under-18 seller sees what payouts need instead of a form the server would refuse.
+  const { guard, waiting } = usePayoutGuard();
   const [step, setStep] = useState<Step>('view');
   const [bank, setBank] = useState<Bank | null>(null);
   const [number, setNumber] = useState('');
@@ -93,36 +96,42 @@ export function BankAccountScreen() {
 
   let body;
   if (step === 'view') {
-    body = account.isPending ? (
-      <View className="px-5 py-4" testID="bank-loading">
-        <Skeleton className="h-24 w-full" />
-      </View>
-    ) : account.isError ? (
-      <ErrorState
-        variant={isOfflineError(account.error) ? 'offline' : 'error'}
-        onRetry={() => void account.refetch()}
-        testID="bank-error"
-      />
-    ) : (
-      <View className="gap-4 px-5 py-4">
-        {account.data ? (
-          <CurrentAccount account={account.data} />
-        ) : (
-          <Card className="gap-1" testID="bank-none">
-            <Text className="text-base font-display text-text">{copy.bank.none}</Text>
-            <Text className="text-sm text-text-muted">{copy.bank.noneBody}</Text>
-          </Card>
-        )}
-        <Button
-          label={account.data ? copy.bank.change : copy.bank.add}
-          onPress={restart}
-          testID="bank-start"
+    body =
+      account.isPending || waiting ? (
+        <View className="px-5 py-4" testID="bank-loading">
+          <Skeleton className="h-24 w-full" />
+        </View>
+      ) : account.isError ? (
+        <ErrorState
+          variant={isOfflineError(account.error) ? 'offline' : 'error'}
+          onRetry={() => void account.refetch()}
+          testID="bank-error"
         />
-        {account.data ? (
-          <Text className="text-xs text-text-muted">{copy.bank.changeNotice}</Text>
-        ) : null}
-      </View>
-    );
+      ) : guard ? (
+        <View className="gap-4 px-5 py-4">
+          <PayoutGuardCard guard={guard} testID="bank-payout-guard" />
+          {account.data ? <CurrentAccount account={account.data} /> : null}
+        </View>
+      ) : (
+        <View className="gap-4 px-5 py-4">
+          {account.data ? (
+            <CurrentAccount account={account.data} />
+          ) : (
+            <Card className="gap-1" testID="bank-none">
+              <Text className="text-base font-display text-text">{copy.bank.none}</Text>
+              <Text className="text-sm text-text-muted">{copy.bank.noneBody}</Text>
+            </Card>
+          )}
+          <Button
+            label={account.data ? copy.bank.change : copy.bank.add}
+            onPress={restart}
+            testID="bank-start"
+          />
+          {account.data ? (
+            <Text className="text-xs text-text-muted">{copy.bank.changeNotice}</Text>
+          ) : null}
+        </View>
+      );
   } else if (step === 'bank') {
     body = (
       <BankPicker

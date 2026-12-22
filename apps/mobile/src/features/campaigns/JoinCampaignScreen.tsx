@@ -61,6 +61,7 @@ function Form({ campaign: c }: { campaign: Campaign }) {
             {c.documents.length ? copy.join.body : copy.join.again}
           </Text>
         </View>
+        {c.payNote ? <Notice body={c.payNote} testID="join-pay-note" /> : null}
         {c.documents.length ? (
           <CampaignDocuments
             documents={c.documents}

@@ -91,7 +91,11 @@ describe('generated catalogue', () => {
     );
     expect(new Set(a.products.map((p) => p.typeCode))).toEqual(
       // The generated catalogue is digital (R4 physical items are hand-written fixtures).
-      new Set(productTypes.filter((t) => t.kind !== 'physical').map((t) => t.code)),
+      new Set(
+        productTypes
+          .filter((t) => t.kind !== 'physical' && t.kind !== 'service')
+          .map((t) => t.code),
+      ),
     );
     // Hidden content is mixed in on purpose.
     expect(a.stores.some((s) => s.visibility === 'private')).toBe(true);

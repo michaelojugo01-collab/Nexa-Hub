@@ -227,6 +227,7 @@ export type CatalogueEntry = {
     | 'broadcast'
     | 'reviews'
     | 'sellerBadges'
+    | 'studentMarketplace'
     | 'earnerLevels'
     | 'challenges'
     | 'rewards'
@@ -313,6 +314,8 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     flag: 'reviews',
   },
   badge_update: { ...money('updates', 'R11', 'sellerBadges'), locked: ['in_app'] },
+  // R7 (proposed): a person approved or rejected a student ID. Never the reason, never SMS.
+  student_id_decided: { ...money('updates', 'R7', 'studentMarketplace'), locked: ['in_app'] },
   level_up: {
     category: 'updates',
     channels: ['push', 'in_app'],

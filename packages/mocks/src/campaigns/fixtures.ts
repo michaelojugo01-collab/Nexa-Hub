@@ -53,7 +53,7 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
       maxPerCreator: null,
       startsAt: null,
       endsAt: iso(now + endsInDays * DAY),
-      eligibility: { minimumLevel: null, minimumFollowers: null },
+      eligibility: { minimumLevel: null, minimumFollowers: null, campuses: [] },
       useTrackingLink: false,
       ...input,
     });
@@ -207,7 +207,7 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
     budget: N(300_000),
     maxPerSubmission: N(30_000),
     maxPerCreator: N(60_000),
-    eligibility: { minimumLevel: null, minimumFollowers: 1_000 },
+    eligibility: { minimumLevel: null, minimumFollowers: 1_000, campuses: [] },
   });
   add(
     'cmp_fx_nexa_fixed',
@@ -254,7 +254,7 @@ export function campaignFixtures(now: number, newRecord: NewRecord) {
       ratePerThousand: N(350),
       budget: N(150_000),
       maxPerSubmission: N(10_000),
-      eligibility: { minimumLevel: 'silver', minimumFollowers: null },
+      eligibility: { minimumLevel: 'silver', minimumFollowers: null, campuses: [] },
     },
     {
       ownerKind: 'brand',
