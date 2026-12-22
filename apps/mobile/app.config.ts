@@ -10,6 +10,11 @@ import { site } from '@nexa/config/site';
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...(config as ExpoConfig),
   scheme: site.scheme,
+  // Updates only reach builds with the same native code (app.json: `fingerprint`). Expo Go is the
+  // exception: it loads updates by SDK version, so its publish command sets EXPO_GO_UPDATE=true.
+  ...(process.env.EXPO_GO_UPDATE === 'true'
+    ? { runtimeVersion: { policy: 'sdkVersion' as const } }
+    : {}),
   ios: {
     ...config.ios,
     associatedDomains: [`applinks:${site.domain}`, `webcredentials:${site.domain}`],

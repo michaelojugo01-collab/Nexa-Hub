@@ -107,7 +107,7 @@
       "reactCompiler": true
     },
     "runtimeVersion": {
-      "policy": "sdkVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/92724958-8837-411c-84a2-b3ad75f70315"

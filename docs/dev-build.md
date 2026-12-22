@@ -12,13 +12,14 @@ release, which loads JavaScript from `pnpm dev`.
 ## Publishing to Expo Go (EAS Update)
 
 The app is linked to the Expo project `@nexa_007/nexa-hub` (`owner`, `extra.eas.projectId` and
-`updates.url` in `apps/mobile/app.json`). The runtime version uses the `sdkVersion` policy
-(`exposdk:58.0.0`), which is what Expo Go loads; when real builds ship, move to `appVersion` or
-`fingerprint`. To publish the current code with the mocks on:
+`updates.url` in `apps/mobile/app.json`). The runtime version uses the `fingerprint`
+policy: an update only reaches builds with the same native code, so it can't crash an older one.
+Expo Go loads updates by SDK version instead (`exposdk:58.0.0`), so the command below sets
+`EXPO_GO_UPDATE=true`; never set it for a build or an update for real builds. To publish the current code with the mocks on:
 
 ```bash
 cd apps/mobile
-EXPO_PUBLIC_USE_MOCKS=true npx eas-cli@latest update --branch preview --environment preview --message "<what changed>"
+EXPO_GO_UPDATE=true EXPO_PUBLIC_USE_MOCKS=true npx eas-cli@latest update --branch preview --environment preview --message "<what changed>"
 ```
 
 Open it in Expo Go with `exp://u.expo.dev/<projectId>/group/<update group ID>` (as a QR code),
