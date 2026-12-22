@@ -1,3 +1,4 @@
 import { NewBundleScreen } from '@/features/bundles/BundleBuilderScreen';
+import { flagRoute } from '@/features/flags/FlagRoute';
 
-export default NewBundleScreen;
+export default flagRoute('bundles', NewBundleScreen);

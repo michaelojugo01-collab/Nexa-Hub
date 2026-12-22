@@ -7,6 +7,7 @@ import { Button, Card, Chip, Input, Screen, Text } from '@/components';
 import { newIdempotencyKey } from '@/features/checkout/keys';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { TickBox } from '@/features/legal/TickBox';
+import { GuestGate } from '@/features/guest/GuestGate';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { track } from '@/lib/analytics';
 import { errorMessage } from '@/lib/api/error-message';
@@ -14,7 +15,13 @@ import { toast } from '@/stores/toast-store';
 
 import { Loaded, Notice, Points, Section } from './campaign-ui';
 import { copy } from './copy';
-import { useCampaign, useCampaignOptions, useSocialAccounts, useSubmitPost } from './use-campaigns';
+import {
+  useCampaign,
+  useCampaignOptions,
+  useSocialAccounts,
+  useSubmitPost,
+  useSignedIn,
+} from './use-campaigns';
 
 const words = copy.submit;
 
@@ -206,6 +213,12 @@ export function SubmitPostScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const campaign = useCampaign(id);
   const accounts = useSocialAccounts();
+  const signedIn = useSignedIn();
+  if (!signedIn) {
+    return (
+      <GuestGate reason="campaign" returnTo={`/campaigns/${id}/submit`} testID="guest-submit" />
+    );
+  }
   if (campaign.data && accounts.data) {
     // A newly verified account preselects itself: the form restarts with the accounts it has.
     const key = accounts.data.data.map((a) => `${a.id}${a.status}`).join();

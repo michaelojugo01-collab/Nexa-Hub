@@ -9,6 +9,7 @@ import { dateTime } from '@/features/checkout/order-ui';
 import { Amount } from '@/features/earnings/Amount';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import { GuestGate } from '@/features/guest/GuestGate';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
@@ -22,6 +23,7 @@ import {
   useDisputePost,
   useMySubmission,
   useWithdrawSubmission,
+  useSignedIn,
 } from './use-campaigns';
 
 const words = copy.posts;
@@ -293,6 +295,10 @@ export function MyPostScreen() {
   const post = useMySubmission(id);
   const loadHidden = useHideAmounts((s) => s.load);
   useEffect(() => void loadHidden(), [loadHidden]);
+  const signedIn = useSignedIn();
+  if (on && !signedIn) {
+    return <GuestGate reason="campaign" returnTo={`/campaigns/posts/${id}`} testID="guest-post" />;
+  }
   return (
     <Screen scroll padded={false} edges={['top', 'bottom']} testID="my-post-screen">
       <ItemHeader title={words.header} testID="my-post-header" />

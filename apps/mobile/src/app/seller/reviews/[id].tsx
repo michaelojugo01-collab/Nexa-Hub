@@ -1,1 +1,4 @@
-export { SellerReviewDetailScreen as default } from '@/features/reviews/SellerReviewDetailScreen';
+import { flagRoute } from '@/features/flags/FlagRoute';
+import { SellerReviewDetailScreen } from '@/features/reviews/SellerReviewDetailScreen';
+
+export default flagRoute('reviews', SellerReviewDetailScreen);

@@ -47,7 +47,10 @@ describe('R8 flags off', () => {
       ['/account/leaderboard', 'leaderboard-screen'],
     ] as const) {
       await act(async () => appRouter.push(path));
-      await waitFor(() => expect(screen.getByTestId('home-screen')).toBeOnTheScreen());
+      // The shared page never names the module.
+      await waitFor(() => expect(screen.getByTestId('not-available')).toBeOnTheScreen());
+      expect(screen.queryByText(/refer|ambassador|leaderboard/i)).not.toBeOnTheScreen();
+      await act(async () => appRouter.back());
       expect(screen.queryByTestId(id)).not.toBeOnTheScreen();
     }
   });

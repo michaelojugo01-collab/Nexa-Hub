@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { Button, Screen, Text } from '@/components';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import { GuestGate } from '@/features/guest/GuestGate';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { track } from '@/lib/analytics';
 import { errorMessage } from '@/lib/api/error-message';
@@ -12,7 +13,7 @@ import { toast } from '@/stores/toast-store';
 
 import { CampaignDocuments, Loaded, Notice } from './campaign-ui';
 import { copy } from './copy';
-import { useCampaign, useJoinCampaign } from './use-campaigns';
+import { useCampaign, useJoinCampaign, useSignedIn } from './use-campaigns';
 
 function Form({ campaign: c }: { campaign: Campaign }) {
   // A newer version arriving means reading again: the tick belongs to these versions.
@@ -79,6 +80,10 @@ function Form({ campaign: c }: { campaign: Campaign }) {
 export function JoinCampaignScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const campaign = useCampaign(id);
+  const signedIn = useSignedIn();
+  if (!signedIn) {
+    return <GuestGate reason="campaign" returnTo={`/campaigns/${id}`} testID="guest-join" />;
+  }
   if (campaign.data) return <Form campaign={campaign.data} />;
   return (
     <Screen padded={false} testID="join-screen">
