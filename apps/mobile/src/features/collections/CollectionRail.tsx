@@ -28,7 +28,7 @@ export function CollectionRail({
       contentContainerStyle={{ paddingHorizontal: spacing[4] }}
       testID={testID}
       renderItem={({ item, index }) => (
-        <View className="w-64 px-1">
+        <View className="w-rail px-1">
           <PressableScale
             onPress={() => onPress(item, index)}
             accessibilityRole="button"

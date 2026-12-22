@@ -40,6 +40,8 @@ export const layout = {
   minTapTarget: 48,
   /** Space between neighbouring tap targets */
   tapTargetGap: 8,
+  /** Width of a wide card in a sideways rail (featured collections): w-rail */
+  railCardWidth: 224,
 } as const;
 
 /** Buttons and chips are pills; cards lg; sheets xl at the top corners. */

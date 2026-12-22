@@ -25,7 +25,7 @@ export function DialogContent({
       <DialogPrimitive.Content
         data-testid={testId}
         className={cn(
-          'fixed left-1/2 top-1/2 flex w-dialog max-w-dialog -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-lg border border-border bg-surface p-6 shadow-lg focus:outline-none',
+          'fixed left-1/2 top-1/2 flex max-h-screen w-dialog max-w-dialog -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto rounded-lg border border-border bg-surface p-6 shadow-lg focus:outline-none',
           className,
         )}>
         <div className="flex flex-col gap-1">

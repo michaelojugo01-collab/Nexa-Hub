@@ -53,7 +53,8 @@ export function FeedItemSheet({ item, onClose }: { item: FeedItem | null; onClos
                 key={a.action}
                 title={a.title}
                 icon={a.icon}
-                right={null}
+                // These act at once: no arrow, which would promise another screen.
+                right={<View />}
                 onPress={() => send(a.action)}
                 testID={`feed-sheet-${a.action}`}
               />
