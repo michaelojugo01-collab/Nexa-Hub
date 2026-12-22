@@ -17,11 +17,11 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 | Stage | What                                                    | Status                                  |
 | ----- | ------------------------------------------------------- | --------------------------------------- |
 | 0     | Baseline (`baseline.md`, screenshots)                   | Done, 2026-12-22                        |
-| 1     | Audit (`audit-report.md`)                               | Done, 2026-12-22: waiting for the owner |
-| 2     | Fix P0 and P1, with regression tests                    | In progress, approved 2026-12-22        |
-| 3     | Approved clean-up and merges                            | Not started: needs approval             |
-| 4     | UI/UX pass, navigation, copy, flows timed again         | Not started: needs approval             |
-| 5     | Approved additions                                      | Not started: needs approval             |
+| 1     | Audit (`audit-report.md`)                               | Done, 2026-12-22                        |
+| 2     | Fix P0 and P1, with regression tests                    | Done, 2026-12-22: waiting for the owner |
+| 3     | Approved clean-up and merges                            | Approved, not started                   |
+| 4     | UI/UX pass, navigation, copy, flows timed again         | Approved, not started                   |
+| 5     | Approved additions                                      | Approved, not started                   |
 | 6     | Final QA, after screenshots, final report, Phase 0 list | Not started                             |
 
 ## How the checks were run
@@ -43,15 +43,15 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 
 ## Stage 2 list
 
-- [ ] B-01, B-02 offline screens and taps
-- [ ] S-01, S-02, S-03 app lock
-- [ ] S-04 what stays after signing out
-- [ ] M-01 one payment key per attempt
-- [ ] B-03, B-04 screens stuck when a module is off, or for guests
-- [ ] B-05, B-06 links and reserved names
-- [ ] B-07 crash screen and "page not found"
-- [ ] S-05 update safety
-- [ ] M-02 idempotency keys in the contract, mock and app
+- [x] B-01, B-02 offline screens and taps
+- [x] S-01, S-02, S-03 app lock
+- [x] S-04 what stays after signing out
+- [x] M-01 one payment key per attempt
+- [x] B-03, B-04 screens stuck when a module is off, or for guests
+- [x] B-05, B-06 links and reserved names
+- [x] B-07 crash screen and "page not found"
+- [x] S-05 update safety
+- [x] M-02 idempotency keys in the contract, mock and app
 
 ## Waiting for the owner
 

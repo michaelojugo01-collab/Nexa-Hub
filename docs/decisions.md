@@ -2,6 +2,37 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — Final front-end pass, Stage 2 (owner: "go with all your recommendations")
+
+Findings and reasons are in `docs/audit/audit-report.md`; the plan and what waits for the owner in
+`docs/audit/progress.md`.
+
+- **Offline (B-01, B-02):** a request made while the phone is offline fails at once, for reading and
+  for writing. Screens show their offline state or the saved data; a tap says it wasn't sent and is
+  never sent later. Only the chat outbox and product uploads wait and retry.
+- **App lock (S-01 to S-03):** signing out removes the lock and its PIN. The app reads the lock before
+  the first screen shows. Sheets, previews and other pop-ups close while locked and come back after
+  unlocking; messages (toasts) wait too. Text typed inside an open sheet may be lost when it locks.
+- **Signing out (S-04):** everything a person leaves on the phone goes (drafts, uploads, statements,
+  exports, imports, share images, waiting events, link tags). An unsent draft is lost: that is the
+  price of leaving nothing behind. Only the display settings, the random install ids, "Hide amounts"
+  and when we last asked about notifications stay.
+- **Paying (M-01):** one key per payment attempt. Trying again after a lost answer returns the same
+  payment; a new way to pay, or paying after a failed attempt, is a new one.
+- **A part of the app that is closed (B-03):** one page, "This page isn’t available", that doesn't name
+  the part. It replaces the redirect to Home used by R8.
+- **Reserved store names (B-06):** every route of the app and the web, plus `earner` and `feed`.
+- **Crash page (B-07):** an error while drawing a screen shows "Something went wrong" with Try again
+  and Go to Home. Reporting crashes comes in Stage 5.
+- **Updates (S-05):** `runtimeVersion` is `fingerprint`, so an update only reaches builds with the same
+  native code. Publishing for Expo Go needs `EXPO_GO_UPDATE=true` (`docs/dev-build.md`).
+- **Idempotency keys (M-02):** required on every action that moves money or stock. The list is
+  `KEYED_ACTIONS` in `packages/api-contract/src/attempts.ts`; a test compares it with the contract. The
+  client adds the key itself and keeps it until the server answers. The server does the action once and
+  answers a repeat with the first answer; the same key with other details is 409
+  `IDEMPOTENCY_CONFLICT`; no key is 400. What an action does hasn't changed. Admin actions that already
+  send `expectedVersion` keep that instead.
+
 ## 2026-12-22 — Referrers earn on services (owner's answer)
 
 "Referrers should earn money on services." **Money rule approved by the owner and merged to the

@@ -168,6 +168,8 @@ Dev settings → Onboarding: reset, jump, switch person, guidance queue, funnel 
 Phases 2–5 are on the default branch; **Phase 5 merged on the owner's word (2026-12-18)**; still
 owed by the owner: timing the targets on a real phone, and the Library menu copy ("Report a
 problem" / "Refund or help with this order").
+**Final front-end pass** (audit, fixes, polish before the backend): read `docs/audit/progress.md`
+first; Stages 0–2 done (2026-12-22), Stage 3 next.
 No real backend yet (`apps/api` not started): everything runs
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
 `claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
@@ -260,7 +262,15 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   `IdentityVerifier` (no vendor code in the app). Deletion and payout account changes use
   `features/auth/StepUpOtp.tsx`. Hosted checkout opens only on `site.paymentCheckoutHosts`.
 - Every list endpoint is cursor-paginated: `{ data, nextCursor }`.
-- Every screen handles **loading, empty, error and offline** states.
+- Every screen handles **loading, empty, error and offline** states. Offline requests fail at once
+  (`lib/api/query-client.ts`): every mutation shows its error; only the chat outbox and uploads retry.
+- Pop-ups use `Sheet` or `AppModal`, never React Native's `Modal` (they close while the app is
+  locked). Anything new kept on the phone goes on the list in `lib/auth/local-files.ts` or
+  `clearSession()` (tests check). A route of a closed module goes through `flagRoute`; a new top-level
+  route goes in `lib/incoming-link.ts` and the reserved names (a test checks).
+- An action that moves money or stock needs the `Idempotency-Key` in the contract and in
+  `KEYED_ACTIONS` (`packages/api-contract/src/attempts.ts`); the client adds it. Pay only through
+  `features/checkout/pay.ts`.
 - **Build for iOS and Android equally.** Check every change on both: tests run per platform
   (`jest-expo/ios` + `jest-expo/android`), both bundles must build, and platform-specific code uses
   `Platform.select` or `.ios.tsx`/`.android.tsx` files with both sides implemented.
