@@ -403,7 +403,7 @@ export function explainers(flagOn: (flag: string) => boolean = () => false): Exp
               steps: [
                 'Share your link or code from Profile → Refer and earn.',
                 `Your friend adds the code when they join, or within ${days(REFERRAL_ATTACH_WINDOW_DAYS)}. It can’t be changed later.`,
-                `You earn ${REFERRAL_COMMISSION_PERCENT}% of the percentage part of Nexa’s fee on each of their sales. If a sale is refunded, that earning is taken back.`,
+                `You earn ${REFERRAL_COMMISSION_PERCENT}% of the percentage part of Nexa’s fee each time they sell a product, bundle or physical item, or a member pays them. Tips and delivery don’t count. If a sale is refunded, that earning is taken back.`,
                 'Referring yourself, or making extra accounts, doesn’t count.',
                 'We check some referrals first. Their earnings are held until they’re approved.',
               ],

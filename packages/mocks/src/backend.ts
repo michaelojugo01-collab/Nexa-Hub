@@ -394,6 +394,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     compliance,
     notifications,
     persistence: persist('nexa-mock-referrals-v1.json'),
+    deliveryFeeKoboOf: (orderId) => physicalOrders.deliveryFeeKoboOf(orderId),
     // The app passes its own flag reader (Dev settings overrides); otherwise the admin flags.
     flagOn,
     seed: options.seedReferrals,

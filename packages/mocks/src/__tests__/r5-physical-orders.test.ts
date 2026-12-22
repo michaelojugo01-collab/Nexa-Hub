@@ -578,3 +578,64 @@ describe('R5 physical orders: buyer lists and samples', () => {
     expect((await chidi.getOrder('ord_px_confirmed')).physical?.release.state).toBe('released');
   });
 });
+
+describe('R8 referral commission on physical orders', () => {
+  const AMAKA_ID = 'usr_amaka';
+  async function referred() {
+    const t = setup();
+    const amaka = await t.as(AMAKA);
+    await amaka.listReferralEarnings(); // loads the referral mock
+    t.backend.referrals.seedReferral({
+      referrerId: AMAKA_ID,
+      referredId: 'usr_adaeze',
+      code: 'AMAKA',
+      source: 'link',
+      createdAt: t.backend.earnings.now(),
+      deviceId: null,
+      signals: [],
+      review: 'approved',
+      blocked: false,
+      verifiedAt: null,
+    });
+    return { ...t, amaka, chidi: await t.as(CHIDI), adaeze: await t.as(ADAEZE) };
+  }
+
+  it('counts the items, never delivery, and waits for the buyer to confirm', async () => {
+    const t = await referred();
+    const o = await t.order(t.chidi);
+    const paid = await t.pay(t.chidi, o.id);
+    expect(paid.physical!.deliveryFee!.amountKobo).toBeGreaterThan(0);
+    const [row] = (await t.amaka.listReferralEarnings()).data;
+    // ₦8,500 × 5% × 25%, whatever delivery cost.
+    expect(row).toMatchObject({ status: 'pending', availableAt: null });
+    expect(row!.amount.amountKobo).toBe(10_625);
+    expect(row!.basisLabel).toContain('delivery not counted');
+    const tx = (await t.amaka.listEarningsTransactions({ type: 'referral' })).data[0]!;
+    expect(tx).toMatchObject({
+      availableAt: null,
+      releaseLabel: expect.stringMatching(/confirms/),
+    });
+
+    await t.adaeze.acceptPhysicalSale(o.id);
+    await t.adaeze.packPhysicalSale(o.id);
+    await t.adaeze.dispatchPhysicalSale(o.id, {
+      method: 'self',
+      rider: { name: 'Musa', phone: '0803 000 1111' },
+    });
+    await t.adaeze.markPhysicalSaleDelivered(o.id);
+    expect((await t.amaka.listReferralEarnings()).data[0]!.status).toBe('pending');
+    await t.chidi.confirmReceived(o.id);
+    const after = (await t.amaka.listReferralEarnings()).data[0]!;
+    expect(after.status).toBe('available');
+    expect(after.availableAt).toBeTruthy();
+  });
+
+  it('a declined order leaves nothing', async () => {
+    const t = await referred();
+    const o = await t.order(t.chidi);
+    await t.pay(t.chidi, o.id);
+    await t.adaeze.declinePhysicalSale(o.id, { reason: 'out_of_stock', note: null });
+    const s = await t.amaka.getEarningsSummary();
+    expect([s.pending.amountKobo, s.available.amountKobo]).toEqual([0, 0]);
+  });
+});

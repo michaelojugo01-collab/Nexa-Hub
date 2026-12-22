@@ -197,8 +197,8 @@ export class MockNotificationServer {
           amountKobo: e.netKobo,
         });
       }
-      // Refunds are told through the disputes events; the referral mock listens to this one.
-      if (e.type === 'refund') return;
+      // Refunds are told through the disputes events; the referral mock listens to these.
+      if (e.type === 'refund' || e.type === 'other_sale' || e.type === 'sale_released') return;
       if (e.type === 'bank_account_changed') {
         return this.send({
           event: 'security_bank_account_changed',
