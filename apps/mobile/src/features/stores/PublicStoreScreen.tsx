@@ -162,6 +162,7 @@ function StoreSkeleton() {
 
 function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
   const { colors } = useTheme();
+  const levels = useFeatureFlag('earnerLevels');
   const servicesEnabled = useFeatureFlag('servicesTab');
   const signedIn = useAuthStore((s) => s.status === 'signedIn');
   const postsOn = useFeatureFlag('memberships');
@@ -277,6 +278,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     followerCount={store.followerCount}
                     productCount={store.productCount}
                     verified={store.verified}
+                    level={levels ? store.earnerLevel : null}
                     following={store.isFollowing}
                     onFollowPress={store.isOwner ? undefined : onFollow}
                     wrapFollow={(b) => <GuideTarget name="store-follow">{b}</GuideTarget>}

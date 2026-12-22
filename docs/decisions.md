@@ -2,6 +2,57 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R12: the Earner system (Part A: levels)
+
+Owner's brief (M1–M4), plan approved 2026-12-22: "Approved go with all your defaults start with
+part a then once done start part b". Built dark: `earnerLevels` (Part A); `earnerLeaderboards`,
+`challenges`, `rewards`, `airdrops` (Part B). The existing `leaderboards` flag stays with R10's
+tabs. All endpoints are **proposed** (tag `Earner`). The server works out every volume, level,
+progress figure and distance; the app only formats (`app-tests/no-earner-maths.test.ts`).
+
+**Endpoints.** `GET /v1/me/earner`, `/history`, `/card?show=`, `POST
+/v1/me/earner/level-ups/{id}/seen`; `StoreSummary.earnerLevel` (the level only, never the
+volume); admin `GET /admin/v1/earners(/{id})`, `POST /admin/v1/earners/{id}/fraud-reset`.
+
+**One trigger.** The first time a seller crosses a line, one `reached` event is written with a
+fixed key (seller + level). History, badge, notification and the full-screen moment all read
+that event, so a refund and re-cross, a retry or two sales at once can't make a second one. The
+moment stays pending on the server until the app shows it, so it also shows after reopening. It
+appears only on calm screens (tabs, Earner, Earnings), never over checkout, codes, identity
+checks or uploads.
+
+**Defaults (approved with the plan; the owner can change any):**
+
+- R12-1 A sale is complete when its hold ends (digital, bundles, tips, memberships) or the buyer
+  confirms, by hand or automatically (physical). Services: when R9 releases the money.
+- R12-2 Volume is what buyers paid for the items: before our fee, without delivery. Airdrops,
+  adjustments and referral earnings never count.
+- R12-3 Refunds lower the volume, never the level. Only a fraud reset lowers a level; earning it
+  back restores the badge with no second celebration.
+- R12-4 One sale over several lines: all in the history, one moment and one notification for the
+  highest.
+- R12-5 When the flag is switched on, sellers get the levels they already earned without a push,
+  and one moment the next time they open the app.
+- R12-6 Sellers only (_Ways To Earn_ says "seller or buyer").
+- R12-7 Linked accounts: same account, phone, device or bank account. Checked again on every
+  order, so a link found later also removes older orders. R8 isn't merged; when it is, use its
+  signals. In the app's mock every login shares one phone, so its device check is a Dev switch,
+  off by default.
+- R12-8 Badges are black and white: one to four chevrons and the level's name. No bronze, silver
+  or gold colours. Chrome stays for Verified and Featured (and the big emblem and the card).
+- R12-9 Badge order: Verified, Level, Student, 100+ sold; two at most on small cards.
+- R12-10 The card is drawn on the phone (react-native-svg, 1080 × 1920 or 1080 × 1080). Every
+  figure is off each time it opens, and the server sends only the figures asked for. Sharing uses
+  the phone's share sheet (WhatsApp status, Instagram stories).
+- R12-11 New library **expo-media-library** (approved), for "Save to photos": it asks only to add
+  pictures. It has native code, so **a new development build is needed**; older builds show an
+  error message on Save instead of crashing.
+- R12-12 "Level-up" is the fifth approved place for Black Ops One.
+- R12-13 Admin: support sees Earner levels; finance and super-admins can do a fraud reset (choose
+  the orders, reason, typed store name, audited). There is no "set level".
+
+**Not built:** a real backend, buyer levels, posting straight to Instagram.
+
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
 Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and

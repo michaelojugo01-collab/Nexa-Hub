@@ -70,6 +70,13 @@ export default async function StorePage({ params }: Props) {
                 Verified
               </span>
             ) : null}
+            {store.earnerLevel ? (
+              <span
+                className="rounded-full border border-border-strong px-2 py-0.5 font-display text-overline uppercase text-text"
+                data-testid="store-level">
+                {store.earnerLevel.name} Earner
+              </span>
+            ) : null}
           </h1>
           <p className="text-sm text-text-muted">@{store.slug}</p>
         </div>

@@ -22,6 +22,7 @@ const TYPES: NotificationTarget['type'][] = [
   'inventory',
   'product',
   'physical_sale',
+  'earner',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -76,6 +77,9 @@ export function hrefFor(target: unknown): Href {
     case 'physical_sale':
       // R5: a new physical order, the accept reminder, money released: the seller's order.
       return id ? (`/seller/orders/${id}` as Href) : ('/seller/orders' as Href);
+    case 'earner':
+      // R12: "You're Gold": the Earner screen (the full-screen moment shows over it once).
+      return '/seller/earner' as Href;
     default:
       return '/notifications';
   }

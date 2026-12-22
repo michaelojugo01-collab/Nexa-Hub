@@ -30,6 +30,7 @@ import { copy as verificationCopy } from '@/features/verification/copy';
 import { onboardingCopy } from '@/features/onboarding/copy';
 import { IntentSheet } from '@/features/onboarding/IntentSheet';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
+import { EarnerSummary } from '@/features/earner/EarnerSummary';
 import { launchCopy } from '@/features/launch/copy';
 import { guidanceCopy } from '@/features/guidance/copy';
 
@@ -135,6 +136,8 @@ export function ProfileScreen() {
           </Text>
         </Card>
       ) : null}
+
+      {seller ? <EarnerSummary className="mb-4" testID="profile-earner" /> : null}
 
       <Card flush className="mb-4 px-5">
         <ListItem

@@ -21,6 +21,7 @@ import { NotificationHost } from '@/features/notifications/NotificationHost';
 import { FlagsSync } from '@/features/flags/FlagsSync';
 import { GuidanceHost } from '@/features/guidance/GuidanceHost';
 import { useGuestStore } from '@/features/guest/guest-store';
+import { LevelUpHost } from '@/features/earner/LevelUpHost';
 import { ReturnToHandler } from '@/features/guest/ReturnToHandler';
 import { SignUpPromptSheet } from '@/features/guest/SignUpPromptSheet';
 import { LibrarySync } from '@/features/library/LibrarySync';
@@ -146,6 +147,7 @@ export default function RootLayout() {
             {signedIn && !onboarding ? <LibrarySync /> : null}
             {signedIn && !onboarding ? <OrderWatcher /> : null}
             {signedIn && !onboarding ? <NotificationHost /> : null}
+            {signedIn && !onboarding ? <LevelUpHost /> : null}
             {signedIn && !onboarding ? <LegalGate /> : null}
             {signedIn && locked ? <LockScreen /> : null}
             <ToastHost />

@@ -49,6 +49,8 @@ type MockControlState = {
   homeUnknownSection: boolean;
   /** F11: analytics answers DATA_NOT_READY (rollups still processing). */
   analyticsProcessing: boolean;
+  /** R12: accounts used on this phone count as linked (off: all mock logins share it). */
+  linkSharedDevices: boolean;
   set: (patch: Partial<Omit<MockControlState, 'set'>>) => void;
 };
 
@@ -58,6 +60,7 @@ export const useMockControl = create<MockControlState>((set) => ({
   offline: false,
   uploadsFail: false,
   networkDrops: false,
+  linkSharedDevices: false,
   filesRejected: false,
   shortSignedUrls: false,
   actAsNewDevice: false,

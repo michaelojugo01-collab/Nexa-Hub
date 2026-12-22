@@ -22,12 +22,13 @@ import { useMotion } from '@/lib/motion/use-motion';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /**
- * The ONLY places Black Ops One may appear (owner's approval, 2026-12-03). Adding a place
+ * The ONLY places Black Ops One may appear (owner's approval, 2026-12-03; 'level-up' with
+ * R12, 2026-12-22). Adding a place
  * needs the owner's yes: keep it under about five.
  * 'design-preview' is the Design tab on the dev-only Components screen.
  */
 export type AccentPlace =
-  'wordmark' | 'welcome' | 'purchase-success' | 'first-sale' | 'design-preview';
+  'wordmark' | 'welcome' | 'purchase-success' | 'first-sale' | 'level-up' | 'design-preview';
 
 export type AccentTextProps = Omit<RNTextProps, 'style' | 'children'> & {
   place: AccentPlace;
@@ -69,6 +70,25 @@ export function AccentText({
       {...rest}>
       {children}
     </RNText>
+  );
+}
+
+/** The wordmark inside a picture we draw (R12 Earner card): place `wordmark`, flat colour. */
+export function WordmarkSvgText({
+  x,
+  y,
+  size,
+  fill,
+}: {
+  x: number;
+  y: number;
+  size: number;
+  fill: string;
+}) {
+  return (
+    <SvgText x={x} y={y} fill={fill} fontFamily={fontFamily.accent} fontSize={size}>
+      NEXA HUB
+    </SvgText>
   );
 }
 

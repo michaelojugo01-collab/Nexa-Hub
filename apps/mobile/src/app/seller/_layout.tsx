@@ -28,6 +28,8 @@ export default function SellerLayout() {
       <Stack.Screen name="verification/index" options={{ headerShown: false }} />
       <Stack.Screen name="verification/tier1" options={{ headerShown: false }} />
       <Stack.Screen name="verification/documents" options={{ headerShown: false }} />
+      <Stack.Screen name="earner/index" options={{ headerShown: false }} />
+      <Stack.Screen name="earner/card" options={{ headerShown: false }} />
       <Stack.Screen name="statement" options={{ headerShown: false }} />
       <Stack.Screen name="requests" options={{ headerShown: false }} />
       <Stack.Screen name="analytics/index" options={{ headerShown: false }} />

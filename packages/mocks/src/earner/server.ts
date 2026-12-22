@@ -564,6 +564,12 @@ export class MockEarnerServer {
     return orderId;
   }
 
+  /** After the shared-phone switch changes: look at every order again. */
+  async devRecheck() {
+    this.syncedKey = '';
+    await this.tick();
+  }
+
   /** Refund the newest completed sale that still counts. */
   async devRefundLast(sellerId: string) {
     await this.tick();

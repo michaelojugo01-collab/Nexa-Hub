@@ -62,6 +62,8 @@ const backend =
             (useMockControl.getState().fastTransfers ? 15 : config.mockTransferConfirmSec) * 1000,
         },
         flagOn: (flag) => readFlag(flag),
+        // R12: every mock login signs in on this one phone, so the device check is a Dev switch.
+        linkSharedDevices: () => useMockControl.getState().linkSharedDevices,
         // R2: an import job takes a few seconds so its progress shows (tests: at once).
         importJobMs: process.env.NODE_ENV === 'test' ? 0 : config.mockDelayMs * 10,
       })
@@ -104,6 +106,9 @@ export const mockOnboarding = backend?.onboarding ?? null;
 export const mockMemberships = backend?.memberships ?? null;
 /** R5 physical orders (cart, delivery, holds, the order state machine). */
 export const mockPhysicalOrders = backend?.physicalOrders ?? null;
+
+/** R12 Earner levels (Dev settings sale tools, tests). */
+export const mockEarner = backend?.earner ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

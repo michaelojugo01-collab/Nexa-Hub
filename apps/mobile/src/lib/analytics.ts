@@ -51,6 +51,12 @@ export type AnalyticsEvent =
   | { event: 'onboarding_finished'; props: { next: 'launch' | 'home' } }
   | { event: 'product_published'; props: { productId: string; inLaunch: boolean } }
   | { event: 'explainer_opened'; props: { explainerId: string; screen: string } }
+  // R12: which figures were on, by key; never an amount.
+  | { event: 'level_up_shown'; props: { level: string } }
+  | {
+      event: 'earner_card_shared';
+      props: { shape: string; how: 'share' | 'save'; figures: string[] };
+    }
   | { event: 'tip_shown'; props: { tipId: string; kind: string } }
   | { event: 'tip_dismissed'; props: { tipId: string } }
   | { event: 'report_problem_started'; props: { orderId: string; entry: ReportEntry } }

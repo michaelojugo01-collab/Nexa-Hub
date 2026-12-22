@@ -31,7 +31,7 @@ export const defaultFlags = {
   referrals: false,
   /** Reviews (R11): review notifications. */
   reviews: false,
-  /** Earner levels (R12): level-up notifications. */
+  /** Earner levels (R12): levels, badges, the level-up moment and the Earner card. */
   earnerLevels: false,
   /** Leaderboards on Discover (R12): top creators and trending products. */
   leaderboards: false,

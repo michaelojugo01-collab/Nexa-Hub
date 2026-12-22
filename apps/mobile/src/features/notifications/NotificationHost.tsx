@@ -10,6 +10,8 @@ import { toast } from '@/stores/toast-store';
 
 import { refreshChat, useOpenChat } from '@/features/chat/use-chat';
 
+import { refreshEarner } from '@/features/earner/use-earner';
+
 import { setUpChannels } from './channels';
 import { copy } from './copy';
 import { registerPushDevice, watchPushToken } from './push-device';
@@ -85,6 +87,8 @@ export function NotificationHost() {
         if (useOpenChat.getState().id === target.id) return;
       } else {
         refreshNotifications();
+        // R12: a level-up arrived while the app is open: the moment asks the server again.
+        if (target?.type === 'earner') refreshEarner();
       }
       toast.show([title, body].filter(Boolean).join(' — '), 'info', () =>
         opened(data as PushData, 'foreground'),

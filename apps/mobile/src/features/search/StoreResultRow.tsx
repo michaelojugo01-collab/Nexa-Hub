@@ -1,7 +1,8 @@
 import type { StoreResult } from '@nexa/api-contract';
 import { Pressable, View } from 'react-native';
 
-import { Avatar, Badge, FollowButton, Text } from '@/components';
+import { useFeatureFlag } from '@/lib/flags';
+import { Avatar, Badge, FollowButton, LevelBadge, Text } from '@/components';
 
 type Props = {
   store: StoreResult;
@@ -16,13 +17,15 @@ const count = (n: number, one: string) =>
 
 /** A store in search results: avatar, name, category and Follow (fixed height for the list). */
 export function StoreResultRow({ store, onPress, onFollow, following, testID }: Props) {
+  const levels = useFeatureFlag('earnerLevels');
+  const level = levels ? store.earnerLevel : null;
   const isFollowing = following ?? store.isFollowing;
   return (
     <View className="h-20 flex-row items-center gap-3 px-5" testID={testID}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.verified ? ', verified' : ''}`}
+        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.verified ? ', verified' : ''}${level ? `, ${level.name} Earner` : ''}`}
         className="flex-1 flex-row items-center gap-3 active:opacity-80"
         testID={`${testID}-open`}>
         <Avatar
@@ -37,6 +40,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
               {store.name}
             </Text>
             {store.verified ? <Badge label="Verified" variant="chrome" /> : null}
+            {level ? <LevelBadge level={level} testID={`${testID}-level`} /> : null}
           </View>
           <Text className="text-xs text-text-muted" numberOfLines={1}>
             {[store.category?.name, count(store.productCount, 'product')]

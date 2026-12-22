@@ -163,6 +163,11 @@ export const queryKeys = {
     ['memberships', 'broadcasts', 'audience', minTierId] as const,
   channels: ['memberships', 'channels'] as const,
   channelMessages: (slug: string) => ['memberships', 'channels', slug] as const,
+  /** R12 Earner. Prefix ['earner'] refreshes the level, history and card. */
+  earnerAll: ['earner'] as const,
+  earner: ['earner', 'me'] as const,
+  earnerHistory: ['earner', 'history'] as const,
+  earnerCard: (show: string) => ['earner', 'card', show] as const,
   /** R4 physical products. Prefix ['physical'] refreshes stock reads. */
   physicalCategories: ['physical', 'categories'] as const,
   deliveryAreas: ['physical', 'areas'] as const,

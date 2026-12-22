@@ -3,7 +3,8 @@ import type { StoreSummary } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
 import { View } from 'react-native';
 
-import { Avatar, Badge, Card, Text } from '@/components';
+import { useFeatureFlag } from '@/lib/flags';
+import { Avatar, Badge, Card, LevelBadge, Text } from '@/components';
 
 type Props = {
   stores: StoreSummary[];
@@ -13,6 +14,8 @@ type Props = {
 
 /** A horizontal row of store cards (Home's "Stores to explore"). */
 export function StoreRail({ stores, onPress, testID }: Props) {
+  const levels = useFeatureFlag('earnerLevels');
+  const level = (s: StoreSummary) => (levels ? s.earnerLevel : null);
   return (
     <FlashList
       horizontal
@@ -27,7 +30,7 @@ export function StoreRail({ stores, onPress, testID }: Props) {
             className="w-40"
             testID={`store-card-${item.slug}`}
             onPress={() => onPress(item, index)}
-            accessibilityLabel={`${item.name}${item.location ? `, ${item.location}` : ''}${item.verified ? ', verified' : ''}`}>
+            accessibilityLabel={`${item.name}${item.location ? `, ${item.location}` : ''}${item.verified ? ', verified' : ''}${level(item) ? `, ${level(item)!.name} Earner` : ''}`}>
             <View className="items-start gap-2">
               <Avatar name={item.name} uri={item.avatarUrl} size="md" ring={item.verified} />
               <Text className="text-sm font-display text-text" numberOfLines={1}>
@@ -38,7 +41,14 @@ export function StoreRail({ stores, onPress, testID }: Props) {
                   {item.location}
                 </Text>
               ) : null}
-              {item.verified ? <Badge label="Verified" variant="chrome" /> : null}
+              {item.verified || level(item) ? (
+                <View className="flex-row flex-wrap gap-1">
+                  {item.verified ? <Badge label="Verified" variant="chrome" /> : null}
+                  {level(item) ? (
+                    <LevelBadge level={level(item)!} testID={`store-card-${item.slug}-level`} />
+                  ) : null}
+                </View>
+              ) : null}
             </View>
           </Card>
         </View>
