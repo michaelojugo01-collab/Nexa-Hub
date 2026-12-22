@@ -9213,6 +9213,250 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/admin/v1/campaigns': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Campaigns, what is waiting, and the money held (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.view`.
+     */
+    get: operations['adminListCampaigns'];
+    put?: never;
+    /**
+     * Propose a Nexa campaign (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.propose`. Paid from the marketing budget once a different admin approves it. Same `idempotencyKey` = the same proposal.
+     */
+    post: operations['adminProposeCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaigns/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One campaign (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.view`.
+     */
+    get: operations['adminGetCampaign'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaigns/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide on, pause or end a campaign (proposed)
+     * @description PROPOSED (R14 Part B). approve, changes, reject: `campaigns.review` (Nexa campaigns: `campaigns.fund`, never by the proposer). pause, resume: `campaigns.review`. end: `campaigns.money`. Audited. The owner sees `ownerNote`, never the reason.
+     */
+    post: operations['adminActOnCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Social accounts to check (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.view`. Oldest first. A person opens the profile and looks for the code.
+     */
+    get: operations['adminListSocialAccounts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-accounts/{id}/{decision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Verify a social account, or not (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.review`. Audited.
+     */
+    post: operations['adminDecideSocialAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-posts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Posts (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.view`. `decide` = with Nexa, `views` = locked and ready to check, `hold` = in the hold.
+     */
+    get: operations['adminListCampaignPosts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-posts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One post (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.view`.
+     */
+    get: operations['adminGetCampaignPost'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-posts/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decide on a post, check its views, or void it (proposed)
+     * @description PROPOSED (R14 Part B). approve, reject: `campaigns.review`. check: `campaigns.verify` (the final views decide the pay). void: `campaigns.money`, until the hold ends. Audited.
+     */
+    post: operations['adminActOnCampaignPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-people/{userId}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stop someone from joining campaigns, or let them back (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.money`. Posts already approved are not changed: void those one by one. Audited.
+     */
+    post: operations['adminBlockClipper'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-limit': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set the monthly limit for Nexa’s own campaigns (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.limit` (super-admin). Applies from now; campaigns already paid for keep running. Audited.
+     */
+    put: operations['adminUpdateCampaignLimit'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-brands': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Brand accounts (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.view`.
+     */
+    get: operations['adminListBrands'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/campaign-brands/{id}/{decision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a brand account, or not (proposed)
+     * @description PROPOSED (R14 Part B). `campaigns.review`. Audited.
+     */
+    post: operations['adminDecideBrand'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/admin/v1/airdrops': {
     parameters: {
       query?: never;
@@ -9315,6 +9559,686 @@ export interface paths {
      * @description PROPOSED (R12 Part B). `leaderboards.exclude`. Audited.
      */
     post: operations['adminIncludeInLeaderboards'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campaigns/options': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Labels, limits and choices (proposed)
+     * @description PROPOSED (R14 Part A). For the filters and the forms.
+     */
+    get: operations['getCampaignOptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campaigns': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Campaigns that take posts (proposed)
+     * @description PROPOSED (R14 Part A). Live campaigns only, best match first (the server’s order).
+     */
+    get: operations['listCampaigns'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campaigns/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One campaign (proposed)
+     * @description PROPOSED (R14 Part A). Also after it ended, for people who joined.
+     */
+    get: operations['getCampaign'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campaigns/{id}/join': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join a campaign (proposed)
+     * @description PROPOSED (R14 Part A). Free, and can be repeated safely. Records the terms.
+     */
+    post: operations['joinCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campaigns/{id}/assets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Files and links to use (proposed)
+     * @description PROPOSED (R14 Part A). For people who joined. Fresh signed URLs each time; never store them.
+     */
+    get: operations['listCampaignAssets'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/campaigns/{id}/submissions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit a post (proposed)
+     * @description PROPOSED (R14 Part A). The server checks the link’s shape, the account, the time, eligibility and room in the budget. It never opens or scrapes the platform.
+     */
+    post: operations['submitCampaignPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/submissions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My submissions (proposed)
+     * @description PROPOSED (R14 Part A). Newest first.
+     */
+    get: operations['listMySubmissions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/submissions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One of my submissions (proposed)
+     * @description PROPOSED (R14 Part A). With its history. After the lock, BELOW_MIN_VIEWS explains a ₦0 result in `stateLine` (Part B).
+     */
+    get: operations['getMySubmission'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/submissions/{id}/withdraw': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Withdraw before a decision (proposed)
+     * @description PROPOSED (R14 Part A). Only while the owner hasn’t decided.
+     */
+    post: operations['withdrawSubmission'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/social-accounts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My social accounts (proposed)
+     * @description PROPOSED (R14 Part A). Newest first.
+     */
+    get: operations['listSocialAccounts'];
+    put?: never;
+    /**
+     * Claim an account (proposed)
+     * @description PROPOSED (R14 Part A). Gives a one-time code for the bio (30 minutes).
+     */
+    post: operations['addSocialAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/social-accounts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove an account (proposed)
+     * @description PROPOSED (R14 Part A). Not while a post from it is still being decided or tracked.
+     */
+    delete: operations['removeSocialAccount'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/social-accounts/{id}/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The code is in my bio (proposed)
+     * @description PROPOSED (R14 Part A). Sends it to the ViewVerifier provider. Manual: a person at Nexa looks at the bio.
+     */
+    post: operations['checkSocialAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/social-accounts/{id}/code': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A new code (proposed)
+     * @description PROPOSED (R14 Part A). The old code stops working.
+     */
+    post: operations['renewSocialAccountCode'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My campaigns (proposed)
+     * @description PROPOSED (R14 Part A). Newest first, every state.
+     */
+    get: operations['listMyCampaigns'];
+    put?: never;
+    /**
+     * Start a draft (proposed)
+     * @description PROPOSED (R14 Part A). Sellers now; brands with `brandAccounts` (Part B).
+     */
+    post: operations['createCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/estimate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Fee, total and estimated reach (proposed)
+     * @description PROPOSED (R14 Part A). Called while typing. Nothing is saved.
+     */
+    post: operations['estimateCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One of my campaigns (proposed)
+     * @description PROPOSED (R14 Part A).
+     */
+    get: operations['getMyCampaign'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a draft (proposed)
+     * @description PROPOSED (R14 Part A). Drafts only.
+     */
+    delete: operations['deleteCampaign'];
+    options?: never;
+    head?: never;
+    /**
+     * Edit a draft (proposed)
+     * @description PROPOSED (R14 Part A). Drafts only.
+     */
+    patch: operations['updateCampaign'];
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/assets': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a file or link (proposed)
+     * @description PROPOSED (R14 Part A). Drafts only, up to 10. Videos go to a pre-signed URL.
+     */
+    post: operations['addCampaignAsset'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/assets/{assetId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a file or link (proposed)
+     * @description PROPOSED (R14 Part A). Drafts only.
+     */
+    delete: operations['removeCampaignAsset'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/submit': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send to Nexa for review (proposed)
+     * @description PROPOSED (R14 Part A). Everything must be filled in and the documents accepted. Obvious blocked topics are refused here; a person reads the rest.
+     */
+    post: operations['submitCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/fund': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make the funding order (proposed)
+     * @description PROPOSED (R14 Part A). An F6 order of type `campaign` for budget + fee; pay it with POST /v1/orders/{id}/pay. Only a payment the server verified makes the campaign live. A second call returns the open order.
+     */
+    post: operations['fundCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/end': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * End a campaign early (proposed)
+     * @description PROPOSED (R14 Part B). No new posts. Posts already sent are still decided, tracked and paid. What is left goes back once every post is final.
+     */
+    post: operations['endCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/statement': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where the budget went (proposed)
+     * @description PROPOSED (R14 Part B). Every amount is from the ledger. Creators show by handle only.
+     */
+    get: operations['getCampaignStatement'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/submissions/{id}/insights': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add the insights screenshot (proposed)
+     * @description PROPOSED (R14 Part B). After the views lock, for 72 hours. Send the file to `upload`. Without it a person at Nexa decides from the post alone.
+     */
+    post: operations['addSubmissionInsights'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/submissions/{id}/dispute': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask Nexa to look at a rejection (proposed)
+     * @description PROPOSED (R14 Part B). Once, within 3 days, for a rejection by the owner. Nexa’s decision is final.
+     */
+    post: operations['disputeSubmission'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/brand': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My brand account (proposed)
+     * @description PROPOSED (R14 Part B). Behind `brandAccounts`. For companies without a store.
+     */
+    get: operations['getBrand'];
+    /**
+     * Apply for a brand account, or change the application (proposed)
+     * @description PROPOSED (R14 Part B). Needs a contact, plus a CAC number or the contact’s verified identity (D15). Nexa approves it before a campaign can be sent for review.
+     */
+    put: operations['applyBrand'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/leaderboards/clippers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Top clippers of a month (proposed)
+     * @description PROPOSED (R14 Part B). Behind `campaigns` and `earnerLeaderboards`. Ranked by checked views; amounts are never sent (D18). Opted-out people leave no gap.
+     */
+    get: operations['listTopClippers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/leaderboards/clippers/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Show or hide me on Top clippers (proposed)
+     * @description PROPOSED (R14 Part B). Works on past months too.
+     */
+    put: operations['setClipperPrivacy'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/pause': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stop new posts (proposed)
+     * @description PROPOSED (R14 Part A). Posts already sent are still decided, tracked and paid.
+     */
+    post: operations['pauseCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/resume': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Take new posts again (proposed)
+     * @description PROPOSED (R14 Part A). Not when Nexa paused it.
+     */
+    post: operations['resumeCampaign'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/submissions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Posts to decide, and decided (proposed)
+     * @description PROPOSED (R14 Part A). waiting: the nearest deadline first.
+     */
+    get: operations['listCampaignSubmissions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/submissions/{submissionId}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve a post (proposed)
+     * @description PROPOSED (R14 Part A). Reserves the most it can earn. Can’t be undone. Never reserves more than the budget.
+     */
+    post: operations['approveSubmission'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/submissions/{submissionId}/reject': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject a post (proposed)
+     * @description PROPOSED (R14 Part A). The clipper sees the reason.
+     */
+    post: operations['rejectSubmission'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/campaigns/{id}/submissions/{submissionId}/escalate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask Nexa to decide (proposed)
+     * @description PROPOSED (R14 Part A).
+     */
+    post: operations['escalateSubmission'];
     delete?: never;
     options?: never;
     head?: never;
@@ -11286,6 +12210,8 @@ export interface components {
       dispute: components['schemas']['DisputeRef'] | null;
       /** @description R5 (proposed). Physical orders only (then `item` is null and `price` is the total). */
       physical?: components['schemas']['PhysicalOrderInfo'] | null;
+      /** @description R14 (proposed). Campaign funding orders only (then `item` is null). */
+      campaign?: components['schemas']['OrderCampaign'] | null;
       /** @description R9 (proposed). Service orders only (then `item` is null and `price` is the package price). */
       service?: components['schemas']['ServiceOrderInfo'] | null;
     };
@@ -11607,6 +12533,18 @@ export interface components {
       | 'challenge_won'
       | 'reward_shipped'
       | 'airdrop_received'
+      | 'campaign_reviewed'
+      | 'campaign_live'
+      | 'campaign_submission'
+      | 'campaign_deadline'
+      | 'submission_decided'
+      | 'social_account_checked'
+      | 'campaign_budget_low'
+      | 'campaign_budget_exhausted'
+      | 'campaign_ended'
+      | 'submission_update'
+      | 'campaign_settled'
+      | 'brand_reviewed'
       | 'message_received'
       | 'draft_waiting'
       | 'setup_left'
@@ -11664,7 +12602,6 @@ export interface components {
         | 'inventory'
         | 'product'
         | 'physical_sale'
-        | 'service_sale'
         | 'earner'
         | 'challenge'
         | 'reward'
@@ -11672,9 +12609,16 @@ export interface components {
         | 'my_review'
         | 'review_order'
         | 'badges'
+        | 'campaign'
+        | 'my_campaign'
+        | 'campaign_queue'
+        | 'submission'
+        | 'social_accounts'
+        | 'brand'
         | 'referrals'
         | 'ambassador'
-        | 'student_verification';
+        | 'student_verification'
+        | 'service_sale';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
@@ -11690,6 +12634,9 @@ export interface components {
        *     R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
        *     buyer's review id (the seller replied); `review_order` = the order id to review (the
        *     neutral "How was it?"); `badges` = null (the seller's Badges screen).
+       *     R14 (proposed): `campaign` = campaign id (clippers), `my_campaign` = campaign id (owner),
+       *     `campaign_queue` = campaign id (posts to decide), `submission` = my submission id,
+       *     `social_accounts` = null, `brand` = null.
        *     R7 (proposed): `student_verification` = null (my student verification screen).
        */
       id: string | null;
@@ -11922,7 +12869,8 @@ export interface components {
       | 'adjustment'
       | 'airdrop'
       | 'referral'
-      | 'ambassador';
+      | 'ambassador'
+      | 'campaign';
     /**
      * @description identity_required and age_required (R8, proposed): the only money waiting is referral or
      *     ambassador pay, which needs a verified identity showing 18 or over.
@@ -12192,9 +13140,6 @@ export interface components {
       | 'admin_users'
       | 'imports'
       | 'physical_orders'
-      | 'students'
-      | 'campuses'
-      | 'service_orders'
       | 'earners'
       | 'leaderboards'
       | 'challenges'
@@ -12204,7 +13149,11 @@ export interface components {
       | 'badges'
       | 'referrals'
       | 'ambassadors'
-      | 'discovery';
+      | 'campaigns'
+      | 'discovery'
+      | 'students'
+      | 'campuses'
+      | 'service_orders';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -12281,7 +13230,14 @@ export interface components {
       | 'referrals.decide'
       | 'ambassadors.view'
       | 'ambassadors.manage'
-      | 'ambassadors.approve_pay';
+      | 'ambassadors.approve_pay'
+      | 'campaigns.view'
+      | 'campaigns.review'
+      | 'campaigns.verify'
+      | 'campaigns.money'
+      | 'campaigns.propose'
+      | 'campaigns.fund'
+      | 'campaigns.limit';
     AdminActor: {
       id: string;
       name: string;
@@ -12764,9 +13720,18 @@ export interface components {
       payoutBatchLabel: string | null;
       version: number;
     };
-    /** @enum {string} */
+    /**
+     * @description R14 (proposed) added campaign_terms and ugc_licence (listed only while `campaigns` is on).
+     * @enum {string}
+     */
     LegalDocumentId:
-      'terms' | 'privacy' | 'seller_agreement' | 'prohibited_items' | 'referral_terms';
+      | 'terms'
+      | 'privacy'
+      | 'seller_agreement'
+      | 'prohibited_items'
+      | 'campaign_terms'
+      | 'ugc_licence'
+      | 'referral_terms';
     LegalDocumentSummary: {
       id: components['schemas']['LegalDocumentId'];
       title: string;
@@ -12908,7 +13873,9 @@ export interface components {
       restore?: string[];
     };
     /**
-     * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
+     * @description `first_campaign` (R14, proposed: done once the seller's first campaign is funded) is
+     *     optional too, only while `campaigns` is on.
+     *     `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
      *     proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
      *     done once the creator has a live tier) and `invite` ("Invite a seller", R8, proposed:
      *     while `referrals` is on) and `first_service` (R9, proposed: done once the
@@ -12931,9 +13898,10 @@ export interface components {
       | 'bundles'
       | 'import_products'
       | 'membership_tier'
-      | 'first_service'
+      | 'first_campaign'
+      | 'invite'
       | 'student_verify'
-      | 'invite';
+      | 'first_service';
     SellerChecklist: {
       show: boolean;
       /** @description Every item is done (the card shrinks until the first payout). */
@@ -12969,7 +13937,9 @@ export interface components {
       nextCursor: string | null;
     };
     /**
-     * @description `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
+     * @description `campaign_payments` ("How clipping pays"), `views_lock` ("Why views lock") and
+     *     `ugc_licence` only while `campaigns` is on (R14, proposed).
+     *     `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
      *     while their release flag is on; their worked examples use the server's fee.
      *     `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
      *     `memberships` is on; the grace days and retry days are the server's.
@@ -12998,19 +13968,23 @@ export interface components {
       | 'membership_renewals'
       | 'grace_period'
       | 'drip_content'
-      | 'service_escrow'
-      | 'service_approval'
-      | 'service_revisions'
-      | 'student_badge'
-      | 'original_work'
-      | 'campus_safety'
       | 'earner_levels'
       | 'leaderboard_privacy'
       | 'challenges'
       | 'airdrops'
       | 'reviews'
       | 'verified_badge'
-      | 'feed';
+      | 'campaign_payments'
+      | 'views_lock'
+      | 'campaign_settlement'
+      | 'ugc_licence'
+      | 'feed'
+      | 'student_badge'
+      | 'original_work'
+      | 'campus_safety'
+      | 'service_escrow'
+      | 'service_approval'
+      | 'service_revisions';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -13414,12 +14388,15 @@ export interface components {
       | 'adjustment'
       | 'featured_slot'
       | 'admin_user'
+      | 'campaign'
+      | 'campaign_limit'
+      | 'campaign_post'
+      | 'social_account'
+      | 'brand'
       | 'tip_message'
       | 'import'
       | 'subscription'
       | 'order'
-      | 'student_verification'
-      | 'campus'
       | 'earner'
       | 'challenge'
       | 'reward_claim'
@@ -13434,7 +14411,9 @@ export interface components {
       | 'ambassador_month'
       | 'collection'
       | 'feed_weights'
-      | 'leaderboard_exclusion';
+      | 'leaderboard_exclusion'
+      | 'student_verification'
+      | 'campus';
     AuditEntry: {
       id: string;
       /** Format: date-time */
@@ -13571,7 +14550,8 @@ export interface components {
       | 'processor_fees'
       | 'refunds'
       | 'payouts_clearing'
-      | 'marketing_budget';
+      | 'marketing_budget'
+      | 'campaign_escrow';
     LedgerAccount: {
       key: components['schemas']['LedgerAccountKey'];
       name: string;
@@ -13616,8 +14596,11 @@ export interface components {
       | 'payout_paid'
       | 'adjustment'
       | 'airdrop'
+      | 'campaign_funding'
       | 'referral'
-      | 'ambassador';
+      | 'ambassador'
+      | 'campaign'
+      | 'campaign_refund';
     LedgerLine: {
       account: components['schemas']['LedgerAccountKey'];
       seller: components['schemas']['AdminSellerRef'] | null;
@@ -14251,14 +15234,15 @@ export interface components {
       expectedVersion: number;
     };
     /**
-     * @description R9 (proposed) added `service` (one package of a service, held in escrow; see `service`).
+     * @description R14 (proposed) added `campaign` (funding a campaign: budget + fee; see `campaign`).
+     *     R9 (proposed) added `service` (one package of a service, held in escrow; see `service`).
      *     R5 (proposed) added `physical` (a cart from one seller, with delivery; see `physical`).
      *     R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
      *     R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
      *     (K1: no product). All three use the same checkout, idempotency and status screens.
      * @enum {string}
      */
-    OrderType: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical' | 'service';
+    OrderType: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical' | 'campaign' | 'service';
     /**
      * @description Public tips can appear in Top Supporters; private ones never do.
      * @enum {string}
@@ -18016,7 +19000,7 @@ export interface components {
     };
     LeaderboardTab: {
       /** @enum {string} */
-      key: 'earners';
+      key: 'earners' | 'clippers';
       label: string;
     };
     LeaderboardMonth: {
@@ -18204,6 +19188,889 @@ export interface components {
       sentAt: string;
       /** @description The one-time celebration was shown. */
       seen: boolean;
+    };
+    /**
+     * @description R14 (proposed). clipping = edits of the owner’s content, per 1,000 views; ugc_views = original videos, per 1,000 views; ugc_fixed = original videos, one fee per approved video.
+     * @enum {string}
+     */
+    CampaignType: 'clipping' | 'ugc_views' | 'ugc_fixed';
+    /**
+     * @description R14 (proposed). TikTok, Instagram Reels, YouTube Shorts, X.
+     * @enum {string}
+     */
+    CampaignPlatform: 'tiktok' | 'instagram' | 'youtube' | 'x';
+    /**
+     * @description R14 (proposed). The transitions and timers are in docs/r14-spec.md. rejected and settled are final.
+     * @enum {string}
+     */
+    CampaignState:
+      | 'draft'
+      | 'in_review'
+      | 'rejected'
+      | 'awaiting_funding'
+      | 'scheduled'
+      | 'live'
+      | 'paused'
+      | 'budget_exhausted'
+      | 'ended'
+      | 'settled';
+    /**
+     * @description R14 (proposed). The transitions and timers are in docs/r14-spec.md. From views_locked on: Part B.
+     * @enum {string}
+     */
+    SubmissionState:
+      | 'submitted'
+      | 'pending_owner'
+      | 'approved_tracking'
+      | 'rejected'
+      | 'escalated'
+      | 'withdrawn'
+      | 'views_locked'
+      | 'verified'
+      | 'not_qualified'
+      | 'earnings_pending'
+      | 'paid'
+      | 'voided';
+    /**
+     * @description R14 (proposed). checking = a person at Nexa is looking for the code in the bio (manual provider).
+     * @enum {string}
+     */
+    SocialAccountStatus: 'code_pending' | 'checking' | 'verified' | 'failed' | 'expired';
+    CampaignOwner: {
+      /** @enum {string} */
+      kind: 'seller' | 'brand' | 'nexa';
+      name: string;
+      avatarUrl: string | null;
+      storeSlug: string | null;
+    };
+    /** @description The full advertised rate; Nexa’s fee is never taken from it. `rate` is per 1,000 views, or per approved video. */
+    CampaignPay: {
+      /** @enum {string} */
+      kind: 'per_view' | 'fixed';
+      rate: components['schemas']['Money'];
+      /** @example ₦500 per 1,000 views */
+      label: string;
+      minimumViews: number | null;
+      minimumLabel: string | null;
+      maxPerSubmission: components['schemas']['Money'];
+      maxPerCreator: components['schemas']['Money'];
+    };
+    /** @description Worked out by the server. remaining = budget less what is reserved and paid. */
+    CampaignBudgetLeft: {
+      budget: components['schemas']['Money'];
+      remaining: components['schemas']['Money'];
+      remainingPercent: number;
+      /** @example ₦320,000 of ₦500,000 left */
+      label: string;
+    };
+    /** @description Why something isn’t possible right now, in words to show. */
+    CampaignBlock: {
+      /** @example NOT_ELIGIBLE */
+      code: string;
+      message: string;
+    };
+    CampaignSummary: {
+      id: string;
+      type: components['schemas']['CampaignType'];
+      typeLabel: string;
+      title: string;
+      owner: components['schemas']['CampaignOwner'];
+      coverUrl: string | null;
+      platforms: components['schemas']['CampaignPlatform'][];
+      category: {
+        slug: string;
+        name: string;
+      };
+      pay: components['schemas']['CampaignPay'];
+      budgetLeft: components['schemas']['CampaignBudgetLeft'];
+      state: components['schemas']['CampaignState'];
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      eligible: boolean;
+      joined: boolean;
+    };
+    CampaignPage: {
+      data: components['schemas']['CampaignSummary'][];
+      nextCursor: string | null;
+    };
+    /** @description caption, hashtag and mention are required in the post when set. */
+    CampaignBrief: {
+      dos: string[];
+      donts: string[];
+      caption: string | null;
+      hashtag: string | null;
+      mention: string | null;
+    };
+    CampaignExample: {
+      title: string;
+      /** Format: uri */
+      url: string;
+    };
+    CampaignStep: {
+      title: string;
+      body: string;
+    };
+    /** @description met is null when signed out or when a person checks it. */
+    CampaignRequirement: {
+      key: string;
+      label: string;
+      met: boolean | null;
+    };
+    /** @description documents = what is still to accept before joining (empty when done). trackingUrl only after joining. */
+    CampaignDetailFields: {
+      /** @description Why this person's pay would wait (R7, under 18), said before they join. Null for everyone else. */
+      payNote: string | null;
+      description: string;
+      brief: components['schemas']['CampaignBrief'];
+      requirements: components['schemas']['CampaignStep'][];
+      trackingUrl: string | null;
+      examples: components['schemas']['CampaignExample'][];
+      assetCount: number;
+      eligibility: components['schemas']['CampaignRequirement'][];
+      howItPays: components['schemas']['CampaignStep'][];
+      viewWindowDays: number;
+      submitWithinHours: number;
+      documents: components['schemas']['LegalDocumentSummary'][];
+      canJoin: boolean;
+      joinBlock: components['schemas']['CampaignBlock'] | null;
+      canSubmit: boolean;
+      submitBlock: components['schemas']['CampaignBlock'] | null;
+      mySubmissionCount: number;
+    };
+    Campaign: components['schemas']['CampaignSummary'] &
+      components['schemas']['CampaignDetailFields'];
+    CampaignAsset: {
+      id: string;
+      /** @enum {string} */
+      kind: 'video' | 'link';
+      title: string;
+      /**
+       * Format: uri
+       * @description A signed URL (a few minutes) or the owner’s link. Null while an upload isn’t finished.
+       */
+      url: string | null;
+      sizeBytes: number | null;
+      /** Format: date-time */
+      expiresAt: string | null;
+    };
+    CampaignAssetList: {
+      data: components['schemas']['CampaignAsset'][];
+    };
+    /** @description link: `url` (https). video: `contentType` (MP4 or MOV) and `sizeBytes` (up to 200 MB). */
+    CampaignAssetCreate: {
+      /** @enum {string} */
+      kind: 'video' | 'link';
+      title: string;
+      /** Format: uri */
+      url?: string;
+      contentType?: string;
+      sizeBytes?: number;
+    };
+    /** @description upload: PUT the file here, for a video. Null for a link. */
+    CampaignAssetCreated: {
+      asset: components['schemas']['CampaignAsset'];
+      upload: components['schemas']['UploadTicket'] | null;
+    };
+    /** @description Labels, limits and choices for the forms: the app never holds them itself. */
+    CampaignOptions: {
+      types: {
+        type: components['schemas']['CampaignType'];
+        label: string;
+        description: string;
+        /** @enum {string} */
+        pay: 'per_view' | 'fixed';
+      }[];
+      platforms: {
+        platform: components['schemas']['CampaignPlatform'];
+        label: string;
+        postExample: string;
+        profileExample: string;
+      }[];
+      categories: {
+        slug: string;
+        name: string;
+      }[];
+      levels: {
+        level: components['schemas']['EarnerLevelKey'];
+        label: string;
+      }[];
+      minimumBudget: components['schemas']['Money'];
+      minimumRate: components['schemas']['Money'];
+      maximumRate: components['schemas']['Money'];
+      minimumFixedFee: components['schemas']['Money'];
+      maximumDays: number;
+      approvalHours: number;
+      viewWindowDays: number;
+      feeLabel: string;
+      blockedTopics: string[];
+      rejectReasons: {
+        code: components['schemas']['SubmissionRejectReason'];
+        label: string;
+      }[];
+      canApplyAsBrand: boolean;
+      canCreate: boolean;
+      createBlock: components['schemas']['CampaignBlock'] | null;
+    };
+    /**
+     * @description `campuses` (R7, only while `studentMarketplace` is on; at most 5): only verified students of
+     *     these campuses can join. Empty: everyone. The server reads the id and answers with its own name.
+     */
+    CampaignEligibilityInput: {
+      campuses: components['schemas']['CampusRef'][];
+      minimumLevel: components['schemas']['EarnerLevelKey'] | null;
+      minimumFollowers: number | null;
+    };
+    /** @description A draft may be incomplete: the server lists what is missing in `missing`. */
+    CampaignInput: {
+      type: components['schemas']['CampaignType'];
+      title: string;
+      description: string;
+      categorySlug: string;
+      brief: components['schemas']['CampaignBrief'];
+      examples: components['schemas']['CampaignExample'][];
+      platforms: components['schemas']['CampaignPlatform'][];
+      ratePerThousand: components['schemas']['Money'] | null;
+      fixedFee: components['schemas']['Money'] | null;
+      budget: components['schemas']['Money'] | null;
+      minimumViews: number | null;
+      maxPerSubmission: components['schemas']['Money'] | null;
+      maxPerCreator: components['schemas']['Money'] | null;
+      /** Format: date-time */
+      startsAt: string | null;
+      /** Format: date-time */
+      endsAt: string | null;
+      eligibility: components['schemas']['CampaignEligibilityInput'];
+      useTrackingLink: boolean;
+    };
+    CampaignCreate: {
+      type: components['schemas']['CampaignType'];
+    };
+    /** @description Any of the CampaignInput fields, plus expectedVersion. Drafts only. */
+    CampaignUpdate: {
+      expectedVersion: number;
+      type?: components['schemas']['CampaignType'];
+      title?: string;
+      description?: string;
+      categorySlug?: string;
+      brief?: components['schemas']['CampaignBrief'];
+      examples?: components['schemas']['CampaignExample'][];
+      platforms?: components['schemas']['CampaignPlatform'][];
+      ratePerThousand?: components['schemas']['Money'] | null;
+      fixedFee?: components['schemas']['Money'] | null;
+      budget?: components['schemas']['Money'] | null;
+      minimumViews?: number | null;
+      maxPerSubmission?: components['schemas']['Money'] | null;
+      maxPerCreator?: components['schemas']['Money'] | null;
+      /** Format: date-time */
+      startsAt?: string | null;
+      /** Format: date-time */
+      endsAt?: string | null;
+      eligibility?: components['schemas']['CampaignEligibilityInput'];
+      useTrackingLink?: boolean;
+    };
+    CampaignFieldProblem: {
+      field: string;
+      message: string;
+    };
+    /** @description The fee is on top of the budget. Every figure is the server’s; reach is an estimate. */
+    CampaignQuote: {
+      budget: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      /** @example 10% of the budget */
+      feeLabel: string;
+      total: components['schemas']['Money'];
+      estimatedViews: number | null;
+      /** @example About 2.5M views at this budget */
+      reachLabel: string | null;
+      /** @example Room for 25 videos at the full payout */
+      fullPayoutsLabel: string | null;
+      paymentMethods: components['schemas']['PaymentMethod'][];
+      paymentNote: string | null;
+      problems: components['schemas']['CampaignFieldProblem'][];
+    };
+    CampaignEstimateRequest: {
+      type: components['schemas']['CampaignType'];
+      budget: components['schemas']['Money'] | null;
+      ratePerThousand: components['schemas']['Money'] | null;
+      fixedFee: components['schemas']['Money'] | null;
+      maxPerSubmission: components['schemas']['Money'] | null;
+      maxPerCreator: components['schemas']['Money'] | null;
+    };
+    /** @description spent = paid to clippers; committed = reserved for approved posts; remaining = what is left. */
+    CampaignMoney: {
+      budget: components['schemas']['Money'];
+      spent: components['schemas']['Money'];
+      committed: components['schemas']['Money'];
+      remaining: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      total: components['schemas']['Money'];
+      spentPercent: number;
+      committedPercent: number;
+    };
+    CampaignCounts: {
+      waiting: number;
+      approved: number;
+      rejected: number;
+      withNexa: number;
+    };
+    CampaignActions: {
+      edit: boolean;
+      submit: boolean;
+      fund: boolean;
+      pause: boolean;
+      resume: boolean;
+      end: boolean;
+      review: boolean;
+      delete: boolean;
+    };
+    /** @description What goes back to the owner: the unused budget and the same share of the fee (D3). An estimate until sentAt is set. */
+    CampaignRefund: {
+      budget: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      total: components['schemas']['Money'];
+      methodLabel: string;
+      note: string;
+      /** Format: date-time */
+      sentAt: string | null;
+    };
+    /** @description From the R6 link of this campaign, for all clippers together (D17). Visits are an estimate; orders and sales are records. */
+    CampaignTracking: {
+      visits: number;
+      orders: number;
+      sales: components['schemas']['Money'];
+      note: string;
+    };
+    CampaignStatementLine: {
+      id: string;
+      /** @enum {string} */
+      kind: 'funded' | 'fee' | 'post' | 'refund' | 'fee_refund';
+      label: string;
+      detail: string | null;
+      amount: components['schemas']['Money'];
+      /** @enum {string} */
+      direction: 'in' | 'out';
+      /** Format: date-time */
+      at: string;
+    };
+    /** @description paidIn = paidToCreators + nexaFee + refunded + held, always. */
+    CampaignStatement: {
+      campaignId: string;
+      title: string;
+      stateLabel: string;
+      final: boolean;
+      note: string;
+      paidIn: components['schemas']['Money'];
+      paidToCreators: components['schemas']['Money'];
+      nexaFee: components['schemas']['Money'];
+      refunded: components['schemas']['Money'];
+      held: components['schemas']['Money'];
+      lines: components['schemas']['CampaignStatementLine'][];
+    };
+    SubmissionInsightsCreate: {
+      contentType: string;
+      sizeBytes: number;
+    };
+    SubmissionInsightsCreated: {
+      submission: components['schemas']['CampaignSubmission'];
+      upload: components['schemas']['UploadTicket'];
+    };
+    SubmissionDisputeRequest: {
+      message: string;
+    };
+    /** @enum {string} */
+    BrandState: 'none' | 'pending' | 'approved' | 'rejected';
+    /** @description identityVerified = the contact passed the F13 check. note = Nexa’s words when it said no. */
+    BrandAccount: {
+      state: components['schemas']['BrandState'];
+      stateLabel: string;
+      stateLine: string;
+      name: string;
+      website: string | null;
+      about: string;
+      contactName: string;
+      contactRole: string;
+      cacNumber: string | null;
+      identityVerified: boolean;
+      note: string | null;
+      can: {
+        apply: boolean;
+        verifyIdentity: boolean;
+        createCampaigns: boolean;
+      };
+    };
+    BrandApplication: {
+      name: string;
+      website: string | null;
+      about: string;
+      contactName: string;
+      contactRole: string;
+      cacNumber: string | null;
+    };
+    ClipperEntry: {
+      rank: number;
+      name: string;
+      username: string;
+      avatarUrl: string | null;
+      viewsLabel: string;
+      isMe: boolean;
+    };
+    ClipperRank: {
+      /** @enum {string} */
+      state: 'ranked' | 'unranked' | 'hidden';
+      rank: number | null;
+      label: string;
+      viewsLabel: string | null;
+      hidden: boolean;
+    };
+    ClipperPrivacyUpdate: {
+      hidden: boolean;
+    };
+    ClipperBoard: {
+      data: components['schemas']['ClipperEntry'][];
+      nextCursor: string | null;
+      month: components['schemas']['LeaderboardMonth'];
+      final: boolean;
+      note: string;
+      me: components['schemas']['ClipperRank'] | null;
+    };
+    AdminCampaignQueues: {
+      campaigns: number;
+      accounts: number;
+      decide: number;
+      views: number;
+      brands: number;
+    };
+    /** @description held = the ledger’s campaign escrow; kept = reserved for approved posts; marketingLeft = what the marketing budget may still spend on campaigns this month, out of marketingLimit. */
+    AdminCampaignEscrow: {
+      held: components['schemas']['Money'];
+      kept: components['schemas']['Money'];
+      spent: components['schemas']['Money'];
+      refunded: components['schemas']['Money'];
+      marketingLeft: components['schemas']['Money'];
+      marketingLimit: components['schemas']['Money'];
+      marketingLimitVersion: number;
+    };
+    AdminCampaign: {
+      /** @description What a creator needs, in words. Empty = everyone. */
+      whoCanJoin: string[];
+      id: string;
+      title: string;
+      description: string;
+      state: components['schemas']['CampaignState'];
+      stateLabel: string;
+      typeLabel: string;
+      owner: {
+        /** @enum {string} */
+        kind: 'seller' | 'brand' | 'nexa';
+        name: string;
+        userId: string | null;
+      };
+      brief: components['schemas']['CampaignBrief'];
+      examples: components['schemas']['CampaignExample'][];
+      assets: components['schemas']['CampaignAsset'][];
+      platforms: components['schemas']['CampaignPlatform'][];
+      payLabel: string;
+      capLabel: string;
+      categoryName: string;
+      quote: components['schemas']['CampaignQuote'];
+      money: components['schemas']['CampaignMoney'] | null;
+      refund: components['schemas']['CampaignRefund'] | null;
+      counts: components['schemas']['CampaignCounts'];
+      /** Format: date-time */
+      startsAt: string | null;
+      /** Format: date-time */
+      endsAt: string | null;
+      ownerNote: string | null;
+      proposedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      createdAt: string;
+      can: {
+        approve: boolean;
+        changes: boolean;
+        reject: boolean;
+        pause: boolean;
+        resume: boolean;
+        end: boolean;
+      };
+      version: number;
+    };
+    AdminCampaignPage: {
+      data: components['schemas']['AdminCampaign'][];
+      nextCursor: string | null;
+      queues: components['schemas']['AdminCampaignQueues'];
+      escrow: components['schemas']['AdminCampaignEscrow'];
+    };
+    AdminCampaignLimitUpdate: {
+      /** @description Whole naira, in kobo. 0 stops new Nexa campaigns. */
+      limitKobo: number;
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminCampaignAction: {
+      reason: string;
+      expectedVersion: number;
+      ownerNote?: string | null;
+    };
+    AdminReasonRequest: {
+      reason: string;
+    };
+    /** @description rateKobo = per 1,000 views, or the fee per video for ugc_fixed. */
+    AdminCampaignCreate: {
+      type: components['schemas']['CampaignType'];
+      title: string;
+      description: string;
+      categorySlug: string;
+      dos: string[];
+      hashtag: string | null;
+      assetUrl: string | null;
+      platforms: components['schemas']['CampaignPlatform'][];
+      rateKobo: number;
+      maxPerSubmissionKobo: number | null;
+      budgetKobo: number;
+      days: number;
+      reason: string;
+      idempotencyKey: string;
+    };
+    AdminSocialAccount: {
+      id: string;
+      person: string;
+      platformLabel: string;
+      handle: string;
+      profileUrl: string;
+      code: string | null;
+      status: components['schemas']['SocialAccountStatus'];
+      followers: number | null;
+      /** Format: date-time */
+      createdAt: string;
+      version: number;
+    };
+    AdminSocialAccountPage: {
+      data: components['schemas']['AdminSocialAccount'][];
+      nextCursor: string | null;
+    };
+    AdminSocialAccountDecision: {
+      reason: string;
+      expectedVersion: number;
+      followers?: number | null;
+    };
+    AdminClipper: {
+      userId: string;
+      name: string;
+      blocked: boolean;
+    };
+    /** @description signals = plain-words fraud hints for a person to weigh; never shown to the clipper or the owner. */
+    AdminCampaignPost: {
+      id: string;
+      campaign: {
+        id: string;
+        title: string;
+        payLabel: string;
+        ownerName: string;
+      };
+      person: components['schemas']['AdminClipper'];
+      account: components['schemas']['SubmissionAccountRef'];
+      url: string;
+      caption: string | null;
+      state: components['schemas']['SubmissionState'];
+      stateLabel: string;
+      /** Format: date-time */
+      postedAt: string;
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      locksAt: string | null;
+      /** Format: date-time */
+      heldUntil: string | null;
+      checks: components['schemas']['SubmissionCheck'][];
+      signals: string[];
+      disputeMessage: string | null;
+      rejection: components['schemas']['SubmissionRejection'] | null;
+      views: components['schemas']['SubmissionViews'] | null;
+      insightsUrl: string | null;
+      insightsNote: string | null;
+      needsViews: boolean;
+      reserve: components['schemas']['Money'];
+      earnings: components['schemas']['Money'] | null;
+      events: components['schemas']['SubmissionEvent'][];
+      can: {
+        approve: boolean;
+        reject: boolean;
+        check: boolean;
+        void: boolean;
+      };
+      version: number;
+    };
+    AdminCampaignPostPage: {
+      data: components['schemas']['AdminCampaignPost'][];
+      nextCursor: string | null;
+    };
+    /** @description reason is for the audit log. message is what the clipper reads. check needs stillUp, and views unless the pay is fixed; stillUp false voids the post (D11). */
+    AdminCampaignPostAction: {
+      reason: string;
+      expectedVersion: number;
+      message?: string | null;
+      views?: number | null;
+      stillUp?: boolean;
+    };
+    AdminBrand: {
+      id: string;
+      userId: string;
+      state: components['schemas']['BrandState'];
+      name: string;
+      website: string | null;
+      about: string;
+      contactName: string;
+      contactRole: string;
+      cacNumber: string | null;
+      identityVerified: boolean;
+      note: string | null;
+      /** Format: date-time */
+      appliedAt: string;
+      version: number;
+    };
+    AdminBrandPage: {
+      data: components['schemas']['AdminBrand'][];
+      nextCursor: string | null;
+    };
+    /** @description The owner’s view. money is null until the campaign is funded. reviewNote = Nexa’s words when it asked for changes, rejected or paused. */
+    MyCampaign: {
+      id: string;
+      state: components['schemas']['CampaignState'];
+      stateLabel: string;
+      stateLine: string;
+      version: number;
+      typeLabel: string;
+      coverUrl: string | null;
+      input: components['schemas']['CampaignInput'];
+      assets: components['schemas']['CampaignAsset'][];
+      quote: components['schemas']['CampaignQuote'];
+      money: components['schemas']['CampaignMoney'] | null;
+      counts: components['schemas']['CampaignCounts'];
+      missing: components['schemas']['CampaignFieldProblem'][];
+      documents: components['schemas']['LegalDocumentSummary'][];
+      reviewNote: string | null;
+      /** Format: date-time */
+      fundBy: string | null;
+      orderId: string | null;
+      trackingUrl: string | null;
+      /** Format: date-time */
+      nextDecisionBy: string | null;
+      tracking: components['schemas']['CampaignTracking'] | null;
+      refund: components['schemas']['CampaignRefund'] | null;
+      can: components['schemas']['CampaignActions'];
+      /** Format: date-time */
+      createdAt: string;
+    };
+    MyCampaignPage: {
+      data: components['schemas']['MyCampaign'][];
+      nextCursor: string | null;
+    };
+    CampaignSubmitRequest: {
+      expectedVersion: number;
+      acceptances: components['schemas']['LegalAcceptanceItem'][];
+      appVersion: string;
+    };
+    CampaignJoinRequest: {
+      acceptances: components['schemas']['LegalAcceptanceItem'][];
+      appVersion: string;
+    };
+    /** @description The total the owner saw; TOTAL_CHANGED when it differs. */
+    CampaignFundRequest: {
+      expectedTotal: components['schemas']['Money'];
+    };
+    CampaignVersionRequest: {
+      expectedVersion: number;
+    };
+    SocialAccount: {
+      id: string;
+      platform: components['schemas']['CampaignPlatform'];
+      platformLabel: string;
+      handle: string;
+      profileUrl: string;
+      status: components['schemas']['SocialAccountStatus'];
+      statusLabel: string;
+      statusLine: string;
+      code: string | null;
+      /** Format: date-time */
+      codeExpiresAt: string | null;
+      /** @description Recorded by the reviewer, never scraped. */
+      followers: number | null;
+      /** Format: date-time */
+      verifiedAt: string | null;
+      can: {
+        check: boolean;
+        newCode: boolean;
+        remove: boolean;
+      };
+    };
+    SocialAccountList: {
+      data: components['schemas']['SocialAccount'][];
+    };
+    SocialAccountCreate: {
+      platform: components['schemas']['CampaignPlatform'];
+      handle: string;
+    };
+    /** @enum {string} */
+    SubmissionRejectReason:
+      | 'missing_requirement'
+      | 'wrong_content'
+      | 'low_quality'
+      | 'brand_unsafe'
+      | 'not_original'
+      | 'other';
+    /** @description estimated until the views lock. Only locked, checked views are paid for. */
+    SubmissionViews: {
+      count: number;
+      /** @example 12,400 views */
+      label: string;
+      estimated: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    SubmissionEvent: {
+      /** Format: date-time */
+      at: string;
+      label: string;
+      detail: string | null;
+    };
+    SubmissionCampaignRef: {
+      id: string;
+      title: string;
+      typeLabel: string;
+      ownerName: string;
+      coverUrl: string | null;
+      payLabel: string;
+    };
+    SubmissionAccountRef: {
+      id: string;
+      platform: components['schemas']['CampaignPlatform'];
+      platformLabel: string;
+      handle: string;
+      followers: number | null;
+    };
+    SubmissionRejection: {
+      reason: components['schemas']['SubmissionRejectReason'] | null;
+      label: string;
+      message: string | null;
+      /** @enum {string} */
+      by: 'owner' | 'nexa';
+    };
+    /** @description The clipper’s view. earnings is null until the views are locked and checked (Part B). */
+    CampaignSubmission: {
+      id: string;
+      campaign: components['schemas']['SubmissionCampaignRef'];
+      account: components['schemas']['SubmissionAccountRef'];
+      /** Format: uri */
+      url: string;
+      caption: string | null;
+      state: components['schemas']['SubmissionState'];
+      stateLabel: string;
+      stateLine: string;
+      /** Format: date-time */
+      postedAt: string;
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      decideBy: string | null;
+      /** Format: date-time */
+      locksAt: string | null;
+      views: components['schemas']['SubmissionViews'] | null;
+      earnings: components['schemas']['Money'] | null;
+      maxEarnings: components['schemas']['Money'];
+      rejection: components['schemas']['SubmissionRejection'] | null;
+      /** Format: date-time */
+      disputeBy: string | null;
+      /** Format: date-time */
+      insightsBy: string | null;
+      /** Format: date-time */
+      insightsSentAt: string | null;
+      /** Format: date-time */
+      heldUntil: string | null;
+      transactionId: string | null;
+      payNote: string | null;
+      keepUpNote: string | null;
+      events: components['schemas']['SubmissionEvent'][];
+      can: {
+        withdraw: boolean;
+        dispute: boolean;
+        addInsights: boolean;
+      };
+    };
+    CampaignSubmissionPage: {
+      data: components['schemas']['CampaignSubmission'][];
+      nextCursor: string | null;
+    };
+    CampaignSubmissionCreate: {
+      /** Format: uri */
+      url: string;
+      accountId: string;
+      /** @description Hours since posting (0 = just now). Hours, not a time, so a wrong phone clock can't move the views window; whoever checks the post sees the real time. */
+      postedHoursAgo: number;
+      caption?: string | null;
+      /** @description The clipper ticked the requirements and that the post stays up until the views lock. */
+      confirmed: boolean;
+    };
+    /** @description look = the server can’t tell; open the post and check. */
+    SubmissionCheck: {
+      key: string;
+      label: string;
+      /** @enum {string} */
+      result: 'ok' | 'missing' | 'look';
+      detail: string | null;
+    };
+    /** @description The owner’s view: the public handle only, never the clipper’s name or contact. */
+    OwnerSubmission: {
+      id: string;
+      campaignId: string;
+      account: components['schemas']['SubmissionAccountRef'];
+      url: string;
+      caption: string | null;
+      state: components['schemas']['SubmissionState'];
+      stateLabel: string;
+      /** Format: date-time */
+      postedAt: string;
+      /** Format: date-time */
+      submittedAt: string;
+      /** Format: date-time */
+      decideBy: string | null;
+      deadlineNear: boolean;
+      checks: components['schemas']['SubmissionCheck'][];
+      /** @description The most this post can cost: what approving reserves. */
+      reserve: components['schemas']['Money'];
+      approveBlock: components['schemas']['CampaignBlock'] | null;
+      views: components['schemas']['SubmissionViews'] | null;
+      rejection: components['schemas']['SubmissionRejection'] | null;
+      version: number;
+      can: {
+        approve: boolean;
+        reject: boolean;
+        escalate: boolean;
+      };
+    };
+    OwnerSubmissionPage: {
+      data: components['schemas']['OwnerSubmission'][];
+      nextCursor: string | null;
+    };
+    SubmissionRejectRequest: {
+      expectedVersion: number;
+      reason: components['schemas']['SubmissionRejectReason'];
+      message?: string | null;
+    };
+    SubmissionEscalateRequest: {
+      expectedVersion: number;
+      message: string;
+    };
+    /** @description R14 (proposed). Campaign funding orders only. price = budget + fee. */
+    OrderCampaign: {
+      campaignId: string;
+      title: string;
+      budget: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      feeLabel: string;
+      paymentMethods: components['schemas']['PaymentMethod'][];
+      paymentNote: string | null;
     };
     MyAirdropPage: {
       data: components['schemas']['MyAirdrop'][];
@@ -23492,7 +25359,7 @@ export interface operations {
     parameters: {
       query?: {
         /** @description sale; refund (refunds and reversals); payout. Omit for all. */
-        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral';
+        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral' | 'campaign';
         cursor?: string;
         limit?: number;
       };
@@ -34301,6 +36168,545 @@ export interface operations {
       };
     };
   };
+  adminListCampaigns: {
+    parameters: {
+      query?: {
+        state?: components['schemas']['CampaignState'];
+        owner?: 'seller' | 'brand' | 'nexa';
+        q?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Campaigns, what is waiting, and the money held */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaignPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminProposeCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampaignCreate'];
+      };
+    };
+    responses: {
+      /** @description Propose a Nexa campaign */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaign'];
+        };
+      };
+      /** @description VALIDATION_ERROR, REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One campaign */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaign'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminActOnCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        action: 'approve' | 'changes' | 'reject' | 'pause' | 'resume' | 'end';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampaignAction'];
+      };
+    };
+    responses: {
+      /** @description Decide on, pause or end a campaign */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaign'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      /** @description SELF_APPROVAL_NOT_ALLOWED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE, INSUFFICIENT_BALANCE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListSocialAccounts: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Social accounts to check */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSocialAccountPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideSocialAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        decision: 'verify' | 'fail';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminSocialAccountDecision'];
+      };
+    };
+    responses: {
+      /** @description Verify a social account, or not */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSocialAccount'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListCampaignPosts: {
+    parameters: {
+      query?: {
+        queue?: 'decide' | 'views' | 'hold';
+        campaignId?: string;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Posts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaignPostPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetCampaignPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaignPost'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminActOnCampaignPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        action: 'approve' | 'reject' | 'check' | 'void';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampaignPostAction'];
+      };
+    };
+    responses: {
+      /** @description Decide on a post, check its views, or void it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaignPost'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE, BUDGET_EXHAUSTED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminBlockClipper: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+        action: 'block' | 'unblock';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminReasonRequest'];
+      };
+    };
+    responses: {
+      /** @description Stop someone from joining campaigns, or let them back */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminClipper'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminUpdateCampaignLimit: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampaignLimitUpdate'];
+      };
+    };
+    responses: {
+      /** @description The money held for campaigns, with the new limit */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCampaignEscrow'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListBrands: {
+    parameters: {
+      query?: {
+        state?: components['schemas']['BrandState'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Brand accounts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminBrandPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideBrand: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        decision: 'approve' | 'reject';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminCampaignAction'];
+      };
+    };
+    responses: {
+      /** @description Approve a brand account, or not */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminBrand'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
   adminListAirdrops: {
     parameters: {
       query?: {
@@ -34591,6 +36997,1635 @@ export interface operations {
         };
       };
       /** @description STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getCampaignOptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Labels, limits and choices */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignOptions'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listCampaigns: {
+    parameters: {
+      query?: {
+        type?: components['schemas']['CampaignType'];
+        platform?: components['schemas']['CampaignPlatform'];
+        category?: string;
+        /** @description A campus id (R7). Only campaigns for that campus's students. */
+        campus?: string;
+        minRateKobo?: number;
+        minBudgetLeftKobo?: number;
+        eligible?: boolean;
+        joined?: boolean;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Campaigns that take posts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignPage'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One campaign */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Campaign'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  joinCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignJoinRequest'];
+      };
+    };
+    responses: {
+      /** @description Join a campaign */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Campaign'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description TERMS_REQUIRED, CAMPAIGN_NOT_LIVE, NOT_ELIGIBLE, SELF_CAMPAIGN_NOT_ALLOWED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listCampaignAssets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Files and links to use */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignAssetList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_JOINED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  submitCampaignPost: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignSubmissionCreate'];
+      };
+    };
+    responses: {
+      /** @description Submit a post */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignSubmission'];
+        };
+      };
+      /** @description VALIDATION_ERROR, POST_NOT_FOUND, POSTED_OUTSIDE_WINDOW */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description CAMPAIGN_NOT_LIVE, BUDGET_EXHAUSTED, NOT_ELIGIBLE, PLATFORM_NOT_ALLOWED, ACCOUNT_NOT_VERIFIED, DUPLICATE_SUBMISSION, PER_CREATOR_CAP, TERMS_REQUIRED, SELF_CAMPAIGN_NOT_ALLOWED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listMySubmissions: {
+    parameters: {
+      query?: {
+        campaignId?: string;
+        group?: 'active' | 'done';
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My submissions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignSubmissionPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getMySubmission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One of my submissions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignSubmission'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  withdrawSubmission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Withdraw before a decision */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignSubmission'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listSocialAccounts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My social accounts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SocialAccountList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  addSocialAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SocialAccountCreate'];
+      };
+    };
+    responses: {
+      /** @description Claim an account */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SocialAccount'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description ACCOUNT_TAKEN */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  removeSocialAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Remove an account */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SocialAccountList'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  checkSocialAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The code is in my bio */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SocialAccount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description CODE_EXPIRED, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  renewSocialAccountCode: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description A new code */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SocialAccount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listMyCampaigns: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My campaigns */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaignPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  createCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignCreate'];
+      };
+    };
+    responses: {
+      /** @description Start a draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_ALLOWED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  estimateCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignEstimateRequest'];
+      };
+    };
+    responses: {
+      /** @description Fee, total and estimated reach */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignQuote'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getMyCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One of my campaigns */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  deleteCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delete a draft */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  updateCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignUpdate'];
+      };
+    };
+    responses: {
+      /** @description Edit a draft */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  addCampaignAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignAssetCreate'];
+      };
+    };
+    responses: {
+      /** @description Add a file or link */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignAssetCreated'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  removeCampaignAsset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        assetId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Remove a file or link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  submitCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignSubmitRequest'];
+      };
+    };
+    responses: {
+      /** @description Send to Nexa for review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description TERMS_REQUIRED, CAMPAIGN_TOPIC_BLOCKED, STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  fundCampaign: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignFundRequest'];
+      };
+    };
+    responses: {
+      /** @description Make the funding order */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description TOTAL_CHANGED, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  endCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description End a campaign early */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getCampaignStatement: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where the budget went */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignStatement'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  addSubmissionInsights: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubmissionInsightsCreate'];
+      };
+    };
+    responses: {
+      /** @description Add the insights screenshot */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubmissionInsightsCreated'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  disputeSubmission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubmissionDisputeRequest'];
+      };
+    };
+    responses: {
+      /** @description Ask Nexa to look at a rejection */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignSubmission'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getBrand: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My brand account */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BrandAccount'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  applyBrand: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BrandApplication'];
+      };
+    };
+    responses: {
+      /** @description Apply for a brand account, or change the application */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BrandAccount'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listTopClippers: {
+    parameters: {
+      query?: {
+        month?: string;
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Top clippers of a month */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClipperBoard'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  setClipperPrivacy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ClipperPrivacyUpdate'];
+      };
+    };
+    responses: {
+      /** @description Show or hide me on Top clippers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClipperRank'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  pauseCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description Stop new posts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  resumeCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description Take new posts again */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyCampaign'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listCampaignSubmissions: {
+    parameters: {
+      query?: {
+        group?: 'waiting' | 'approved' | 'rejected' | 'with_nexa';
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Posts to decide, and decided */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnerSubmissionPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  approveSubmission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        submissionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CampaignVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description Approve a post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnerSubmission'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description BUDGET_EXHAUSTED, STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  rejectSubmission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        submissionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubmissionRejectRequest'];
+      };
+    };
+    responses: {
+      /** @description Reject a post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnerSubmission'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  escalateSubmission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        submissionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SubmissionEscalateRequest'];
+      };
+    };
+    responses: {
+      /** @description Ask Nexa to decide */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnerSubmission'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
       409: {
         headers: {
           [name: string]: unknown;

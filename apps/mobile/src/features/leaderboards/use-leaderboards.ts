@@ -59,3 +59,25 @@ export function useUpdateLeaderboardPrivacy() {
     },
   });
 }
+
+/** GET /v1/leaderboards/clippers (R14): checked views only, never an amount. */
+export function useTopClippers(month: string | null) {
+  const on = useFeatureFlag('earnerLeaderboards');
+  return useInfiniteQuery({
+    queryKey: queryKeys.topClippers(month),
+    queryFn: ({ pageParam }) =>
+      api.listTopClippers({ month: month ?? undefined, cursor: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    enabled: on,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** PUT /v1/leaderboards/clippers/me: on or off the board. */
+export function useClipperPrivacy() {
+  return useMutation({
+    mutationFn: (hidden: boolean) => api.setClipperPrivacy(hidden),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.topClippersAll }),
+  });
+}

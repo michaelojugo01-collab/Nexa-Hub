@@ -3,7 +3,7 @@ import { CheckoutErrorCode, isApiError, type Order, type PaymentMethod } from '@
 import { site } from '@nexa/config/site';
 import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Share, View } from 'react-native';
 
@@ -175,6 +175,8 @@ export function OrderStatusScreen() {
         <TipThanks order={order} />
       ) : order.type === 'subscription' ? (
         <MembershipWelcome order={order} />
+      ) : order.type === 'campaign' ? (
+        <CampaignFunded order={order} />
       ) : order.type === 'physical' ? (
         <PhysicalPlaced order={order} />
       ) : order.type === 'service' ? (
@@ -324,6 +326,45 @@ function Success({ order }: { order: Order }) {
             testID="order-success-share"
           />
         ) : null}
+      </View>
+    </View>
+  );
+}
+
+/** R14: a campaign's budget is paid. What happens next is on the campaign (live or scheduled). */
+function CampaignFunded({ order }: { order: Order }) {
+  const c = order.campaign;
+  return (
+    <View className="flex-1 justify-between pb-4">
+      <View className="gap-3 px-6 pt-6" testID="campaign-success">
+        <Celebration
+          place="purchase-success"
+          headline="Budget paid!"
+          testID="campaign-success-moment"
+        />
+        {c ? (
+          <Text className="text-center text-body-lg text-text">
+            {c.title} is funded with {formatKobo(c.budget.amountKobo)}. Nexa holds it and pays
+            clippers from it.
+          </Text>
+        ) : null}
+      </View>
+      <View className="gap-3 px-5">
+        <Button
+          label="See my campaign"
+          onPress={() =>
+            router.replace((c ? `/seller/campaigns/${c.campaignId}` : '/seller/campaigns') as Href)
+          }
+          fullWidth
+          testID="campaign-success-open"
+        />
+        <Button
+          label="View receipt"
+          variant="ghost"
+          onPress={() => router.push(`/orders/${order.id}/receipt`)}
+          fullWidth
+          testID="campaign-success-receipt"
+        />
       </View>
     </View>
   );
@@ -511,7 +552,9 @@ function Pending({ order, offline }: { order: Order; offline: boolean }) {
           <Text className="flex-1 text-sm text-text" testID="order-pending-promise">
             {order.type === 'physical' || order.type === 'service'
               ? 'We’ll tell the seller as soon as it’s confirmed, and let you know.'
-              : 'We’ll add it to your library as soon as it’s confirmed, and let you know.'}
+              : order.type === 'campaign'
+                ? 'Your campaign goes live as soon as it’s confirmed, and we’ll let you know.'
+                : 'We’ll add it to your library as soon as it’s confirmed, and let you know.'}
           </Text>
         </View>
         {offline ? (
@@ -588,7 +631,7 @@ function Failed({ order }: { order: Order }) {
           />
         ) : unavailable ? null : choosing ? (
           <View className="gap-2" testID="order-failed-methods">
-            {PAYMENT_METHODS.map((m) => (
+            {(order.campaign?.paymentMethods ?? PAYMENT_METHODS).map((m) => (
               <Pressable
                 key={m}
                 onPress={() => payAgain.mutate(m)}

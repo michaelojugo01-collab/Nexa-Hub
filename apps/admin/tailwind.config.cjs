@@ -9,7 +9,7 @@ module.exports = {
       width: { sidebar: '240px', dialog: '480px', search: '360px' },
       maxWidth: { content: '1280px', dialog: '480px' },
       minWidth: { menu: '200px' },
-      maxHeight: { menu: '320px' },
+      maxHeight: { menu: '320px', 'dialog-form': '70vh' },
     },
   },
 };

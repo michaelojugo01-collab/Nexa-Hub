@@ -46,6 +46,7 @@ tags:
   - name: Refunds
     description: Refund requests, disputes (an order timeline, not a chat) and chargebacks.
   - name: Earner
+  - name: Campaigns
     description: Earner levels, leaderboards, challenges, rewards and airdrops (R12; all proposed).
   - name: Notifications
     description: Inbox, devices and preferences. The server's worker picks channels.
@@ -4655,7 +4656,7 @@ paths:
           description: sale; refund (refunds and reversals); payout. Omit for all.
           schema:
             type: string
-            enum: [sale, tip, refund, payout, referral]
+            enum: [sale, tip, refund, payout, referral, campaign]
         - name: cursor
           in: query
           required: false
@@ -15565,6 +15566,539 @@ paths:
                 STALE_VERSION:
                   value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
 
+  /admin/v1/campaigns:
+    get:
+      tags: [Admin]
+      operationId: adminListCampaigns
+      security:
+      - adminBearer: []
+      summary: Campaigns, what is waiting, and the money held (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.view`.'
+      parameters:
+      - name: state
+        in: query
+        schema: {$ref: '#/components/schemas/CampaignState'}
+      - name: owner
+        in: query
+        schema: {type: string, enum: [seller, brand, nexa]}
+      - name: q
+        in: query
+        schema: {type: string}
+      - $ref: '#/components/parameters/AdminCursor'
+      - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Campaigns, what is waiting, and the money held
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaignPage'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+    post:
+      tags: [Admin]
+      operationId: adminProposeCampaign
+      security:
+      - adminBearer: []
+      summary: Propose a Nexa campaign (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.propose`. Paid from the marketing budget once a different admin approves it. Same `idempotencyKey` = the same proposal.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminCampaignCreate'}
+      responses:
+        '201':
+          description: Propose a Nexa campaign
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaign'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '400':
+          description: VALIDATION_ERROR, REASON_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+                REASON_REQUIRED:
+                  value: {code: REASON_REQUIRED, message: 'Write a reason (10–500 characters).'}
+
+  /admin/v1/campaigns/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetCampaign
+      security:
+      - adminBearer: []
+      summary: One campaign (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.view`.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One campaign
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaign'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+
+  /admin/v1/campaigns/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminActOnCampaign
+      security:
+      - adminBearer: []
+      summary: Decide on, pause or end a campaign (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). approve, changes, reject: `campaigns.review` (Nexa campaigns: `campaigns.fund`, never by the proposer). pause, resume: `campaigns.review`. end: `campaigns.money`. Audited. The owner sees `ownerNote`, never the reason.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: action
+        in: path
+        required: true
+        schema: {type: string, enum: [approve, changes, reject, pause, resume, end]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminCampaignAction'}
+      responses:
+        '200':
+          description: Decide on, pause or end a campaign
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaign'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                REASON_REQUIRED:
+                  value: {code: REASON_REQUIRED, message: 'Write a reason (10–500 characters).'}
+        '403':
+          description: SELF_APPROVAL_NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                SELF_APPROVAL_NOT_ALLOWED:
+                  value: {code: SELF_APPROVAL_NOT_ALLOWED, message: 'Someone other than the person who proposed it has to decide this.'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE, INSUFFICIENT_BALANCE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+                INSUFFICIENT_BALANCE:
+                  value: {code: INSUFFICIENT_BALANCE, message: 'The marketing budget can’t cover this campaign.'}
+
+  /admin/v1/campaign-accounts:
+    get:
+      tags: [Admin]
+      operationId: adminListSocialAccounts
+      security:
+      - adminBearer: []
+      summary: Social accounts to check (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.view`. Oldest first. A person opens the profile and looks for the code.'
+      parameters:
+      - $ref: '#/components/parameters/AdminCursor'
+      - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Social accounts to check
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSocialAccountPage'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+
+  /admin/v1/campaign-accounts/{id}/{decision}:
+    post:
+      tags: [Admin]
+      operationId: adminDecideSocialAccount
+      security:
+      - adminBearer: []
+      summary: Verify a social account, or not (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.review`. Audited.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: decision
+        in: path
+        required: true
+        schema: {type: string, enum: [verify, fail]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminSocialAccountDecision'}
+      responses:
+        '200':
+          description: Verify a social account, or not
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSocialAccount'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                REASON_REQUIRED:
+                  value: {code: REASON_REQUIRED, message: 'Write a reason (10–500 characters).'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /admin/v1/campaign-posts:
+    get:
+      tags: [Admin]
+      operationId: adminListCampaignPosts
+      security:
+      - adminBearer: []
+      summary: Posts (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.view`. `decide` = with Nexa, `views` = locked and ready to check, `hold` = in the hold.'
+      parameters:
+      - name: queue
+        in: query
+        schema: {type: string, enum: [decide, views, hold]}
+      - name: campaignId
+        in: query
+        schema: {type: string}
+      - $ref: '#/components/parameters/AdminCursor'
+      - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Posts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaignPostPage'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+
+  /admin/v1/campaign-posts/{id}:
+    get:
+      tags: [Admin]
+      operationId: adminGetCampaignPost
+      security:
+      - adminBearer: []
+      summary: One post (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.view`.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One post
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaignPost'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+
+  /admin/v1/campaign-posts/{id}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminActOnCampaignPost
+      security:
+      - adminBearer: []
+      summary: Decide on a post, check its views, or void it (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). approve, reject: `campaigns.review`. check: `campaigns.verify` (the final views decide the pay). void: `campaigns.money`, until the hold ends. Audited.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: action
+        in: path
+        required: true
+        schema: {type: string, enum: [approve, reject, check, void]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminCampaignPostAction'}
+      responses:
+        '200':
+          description: Decide on a post, check its views, or void it
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaignPost'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                REASON_REQUIRED:
+                  value: {code: REASON_REQUIRED, message: 'Write a reason (10–500 characters).'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE, BUDGET_EXHAUSTED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+                BUDGET_EXHAUSTED:
+                  value: {code: BUDGET_EXHAUSTED, message: 'What’s left in the budget can’t cover this post.'}
+
+  /admin/v1/campaign-people/{userId}/{action}:
+    post:
+      tags: [Admin]
+      operationId: adminBlockClipper
+      security:
+      - adminBearer: []
+      summary: Stop someone from joining campaigns, or let them back (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.money`. Posts already approved are not changed: void those one by one. Audited.'
+      parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: {type: string}
+      - name: action
+        in: path
+        required: true
+        schema: {type: string, enum: [block, unblock]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminReasonRequest'}
+      responses:
+        '200':
+          description: Stop someone from joining campaigns, or let them back
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminClipper'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                REASON_REQUIRED:
+                  value: {code: REASON_REQUIRED, message: 'Write a reason (10–500 characters).'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /admin/v1/campaign-limit:
+    put:
+      tags: [Admin]
+      operationId: adminUpdateCampaignLimit
+      security:
+      - adminBearer: []
+      summary: Set the monthly limit for Nexa’s own campaigns (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.limit` (super-admin). Applies from now; campaigns already paid for keep running. Audited.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminCampaignLimitUpdate'}
+      responses:
+        '200':
+          description: The money held for campaigns, with the new limit
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminCampaignEscrow'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Enter the limit in whole naira.'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '409':
+          description: STALE_VERSION
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'Someone changed this since you opened it.'}
+
+  /admin/v1/campaign-brands:
+    get:
+      tags: [Admin]
+      operationId: adminListBrands
+      security:
+      - adminBearer: []
+      summary: Brand accounts (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.view`.'
+      parameters:
+      - name: state
+        in: query
+        schema: {$ref: '#/components/schemas/BrandState'}
+      - $ref: '#/components/parameters/AdminCursor'
+      - $ref: '#/components/parameters/AdminLimit'
+      responses:
+        '200':
+          description: Brand accounts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminBrandPage'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+
+  /admin/v1/campaign-brands/{id}/{decision}:
+    post:
+      tags: [Admin]
+      operationId: adminDecideBrand
+      security:
+      - adminBearer: []
+      summary: Approve a brand account, or not (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). `campaigns.review`. Audited.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: decision
+        in: path
+        required: true
+        schema: {type: string, enum: [approve, reject]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AdminCampaignAction'}
+      responses:
+        '200':
+          description: Approve a brand account, or not
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminBrand'}
+        '401': {$ref: '#/components/responses/AdminUnauthenticated'}
+        '403': {$ref: '#/components/responses/AdminForbidden'}
+        '400':
+          description: REASON_REQUIRED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                REASON_REQUIRED:
+                  value: {code: REASON_REQUIRED, message: 'Write a reason (10–500 characters).'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
   /admin/v1/airdrops:
     get:
       tags: [Admin]
@@ -15883,6 +16417,1534 @@ paths:
               examples:
                 STALE_VERSION:
                   value: { code: STALE_VERSION, message: "Someone changed this since you opened it. Refresh and try again." }
+
+  # ── Campaigns (R14, proposed; Part A) ─────────────────────────────────────
+  /v1/campaigns/options:
+    get:
+      tags: [Campaigns]
+      operationId: getCampaignOptions
+      summary: Labels, limits and choices (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). For the filters and the forms.
+      security:
+      - {}
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Labels, limits and choices
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignOptions'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/campaigns:
+    get:
+      tags: [Campaigns]
+      operationId: listCampaigns
+      summary: Campaigns that take posts (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Live campaigns only, best match first (the server’s order).
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - name: type
+        in: query
+        schema: {$ref: '#/components/schemas/CampaignType'}
+      - name: platform
+        in: query
+        schema: {$ref: '#/components/schemas/CampaignPlatform'}
+      - name: category
+        in: query
+        schema: {type: string}
+      - name: campus
+        in: query
+        description: A campus id (R7). Only campaigns for that campus's students.
+        schema: {type: string}
+      - name: minRateKobo
+        in: query
+        schema: {type: integer}
+      - name: minBudgetLeftKobo
+        in: query
+        schema: {type: integer}
+      - name: eligible
+        in: query
+        schema: {type: boolean}
+      - name: joined
+        in: query
+        schema: {type: boolean}
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Campaigns that take posts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignPage'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/campaigns/{id}:
+    get:
+      tags: [Campaigns]
+      operationId: getCampaign
+      summary: One campaign (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Also after it ended, for people who joined.
+      security:
+      - {}
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One campaign
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Campaign'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/campaigns/{id}/join:
+    post:
+      tags: [Campaigns]
+      operationId: joinCampaign
+      summary: Join a campaign (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Free, and can be repeated safely. Records the terms.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignJoinRequest'}
+      responses:
+        '200':
+          description: Join a campaign
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Campaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: TERMS_REQUIRED, CAMPAIGN_NOT_LIVE, NOT_ELIGIBLE, SELF_CAMPAIGN_NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                TERMS_REQUIRED:
+                  value: {code: TERMS_REQUIRED, message: Read and accept the Campaign terms and the UGC content licence
+                      first.}
+                CAMPAIGN_NOT_LIVE:
+                  value: {code: CAMPAIGN_NOT_LIVE, message: This campaign isn’t taking posts right now.}
+                NOT_ELIGIBLE:
+                  value: {code: NOT_ELIGIBLE, message: 'This campaign needs at least 1,000 followers.'}
+                SELF_CAMPAIGN_NOT_ALLOWED:
+                  value: {code: SELF_CAMPAIGN_NOT_ALLOWED, message: You can’t earn from this campaign.}
+
+  /v1/campaigns/{id}/assets:
+    get:
+      tags: [Campaigns]
+      operationId: listCampaignAssets
+      summary: Files and links to use (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). For people who joined. Fresh signed URLs each time; never store them.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Files and links to use
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignAssetList'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403':
+          description: NOT_JOINED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_JOINED:
+                  value: {code: NOT_JOINED, message: Join the campaign first.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/campaigns/{id}/submissions:
+    post:
+      tags: [Campaigns]
+      operationId: submitCampaignPost
+      summary: Submit a post (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). The server checks the link’s shape, the account, the time, eligibility and
+        room in the budget. It never opens or scrapes the platform.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignSubmissionCreate'}
+      responses:
+        '201':
+          description: Submit a post
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignSubmission'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR, POST_NOT_FOUND, POSTED_OUTSIDE_WINDOW
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+                POST_NOT_FOUND:
+                  value: {code: POST_NOT_FOUND, message: That link doesn’t look like a TikTok post. Copy it from the
+                      post’s Share menu.}
+                POSTED_OUTSIDE_WINDOW:
+                  value: {code: POSTED_OUTSIDE_WINDOW, message: Submit within 24 hours of posting.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: CAMPAIGN_NOT_LIVE, BUDGET_EXHAUSTED, NOT_ELIGIBLE, PLATFORM_NOT_ALLOWED, ACCOUNT_NOT_VERIFIED,
+            DUPLICATE_SUBMISSION, PER_CREATOR_CAP, TERMS_REQUIRED, SELF_CAMPAIGN_NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                CAMPAIGN_NOT_LIVE:
+                  value: {code: CAMPAIGN_NOT_LIVE, message: This campaign isn’t taking posts right now.}
+                BUDGET_EXHAUSTED:
+                  value: {code: BUDGET_EXHAUSTED, message: This campaign’s budget is fully committed.}
+                NOT_ELIGIBLE:
+                  value: {code: NOT_ELIGIBLE, message: 'This campaign needs at least 1,000 followers.'}
+                PLATFORM_NOT_ALLOWED:
+                  value: {code: PLATFORM_NOT_ALLOWED, message: This campaign doesn’t take posts from X.}
+                ACCOUNT_NOT_VERIFIED:
+                  value: {code: ACCOUNT_NOT_VERIFIED, message: Verify this account before you submit.}
+                DUPLICATE_SUBMISSION:
+                  value: {code: DUPLICATE_SUBMISSION, message: This post was already submitted.}
+                PER_CREATOR_CAP:
+                  value: {code: PER_CREATOR_CAP, message: You’ve reached the most one creator can earn here.}
+                TERMS_REQUIRED:
+                  value: {code: TERMS_REQUIRED, message: Read and accept the Campaign terms and the UGC content licence
+                      first.}
+                SELF_CAMPAIGN_NOT_ALLOWED:
+                  value: {code: SELF_CAMPAIGN_NOT_ALLOWED, message: You can’t earn from this campaign.}
+
+  /v1/me/submissions:
+    get:
+      tags: [Campaigns]
+      operationId: listMySubmissions
+      summary: My submissions (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Newest first.
+      parameters:
+      - name: campaignId
+        in: query
+        schema: {type: string}
+      - name: group
+        in: query
+        schema:
+          type: string
+          enum: [active, done]
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: My submissions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignSubmissionPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/me/submissions/{id}:
+    get:
+      tags: [Campaigns]
+      operationId: getMySubmission
+      summary: One of my submissions (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). With its history. After the lock, BELOW_MIN_VIEWS explains a ₦0 result in
+        `stateLine` (Part B).
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One of my submissions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignSubmission'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/me/submissions/{id}/withdraw:
+    post:
+      tags: [Campaigns]
+      operationId: withdrawSubmission
+      summary: Withdraw before a decision (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Only while the owner hasn’t decided.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Withdraw before a decision
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignSubmission'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/social-accounts:
+    get:
+      tags: [Campaigns]
+      operationId: listSocialAccounts
+      summary: My social accounts (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Newest first.
+      responses:
+        '200':
+          description: My social accounts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SocialAccountList'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+    post:
+      tags: [Campaigns]
+      operationId: addSocialAccount
+      summary: Claim an account (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Gives a one-time code for the bio (30 minutes).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SocialAccountCreate'}
+      responses:
+        '201':
+          description: Claim an account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SocialAccount'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: ACCOUNT_TAKEN
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                ACCOUNT_TAKEN:
+                  value: {code: ACCOUNT_TAKEN, message: This account is already connected to another Nexa account.}
+
+  /v1/me/social-accounts/{id}:
+    delete:
+      tags: [Campaigns]
+      operationId: removeSocialAccount
+      summary: Remove an account (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Not while a post from it is still being decided or tracked.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Remove an account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SocialAccountList'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/social-accounts/{id}/check:
+    post:
+      tags: [Campaigns]
+      operationId: checkSocialAccount
+      summary: The code is in my bio (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part A). Sends it to the ViewVerifier provider. Manual: a person at Nexa looks at
+        the bio.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: The code is in my bio
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SocialAccount'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: CODE_EXPIRED, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                CODE_EXPIRED:
+                  value: {code: CODE_EXPIRED, message: That code has expired. Get a new one.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/social-accounts/{id}/code:
+    post:
+      tags: [Campaigns]
+      operationId: renewSocialAccountCode
+      summary: A new code (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). The old code stops working.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: A new code
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SocialAccount'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns:
+    get:
+      tags: [Campaigns]
+      operationId: listMyCampaigns
+      summary: My campaigns (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Newest first, every state.
+      parameters:
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: My campaigns
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaignPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+    post:
+      tags: [Campaigns]
+      operationId: createCampaign
+      summary: Start a draft (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Sellers now; brands with `brandAccounts` (Part B).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignCreate'}
+      responses:
+        '201':
+          description: Start a draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+        '403':
+          description: NOT_ALLOWED
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_ALLOWED:
+                  value: {code: NOT_ALLOWED, message: Create a store to run a campaign.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/me/campaigns/estimate:
+    post:
+      tags: [Campaigns]
+      operationId: estimateCampaign
+      summary: Fee, total and estimated reach (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Called while typing. Nothing is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignEstimateRequest'}
+      responses:
+        '200':
+          description: Fee, total and estimated reach
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignQuote'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/me/campaigns/{id}:
+    get:
+      tags: [Campaigns]
+      operationId: getMyCampaign
+      summary: One of my campaigns (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part A). '
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: One of my campaigns
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+    patch:
+      tags: [Campaigns]
+      operationId: updateCampaign
+      summary: Edit a draft (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Drafts only.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignUpdate'}
+      responses:
+        '200':
+          description: Edit a draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: This changed since you opened it. Refresh and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+    delete:
+      tags: [Campaigns]
+      operationId: deleteCampaign
+      summary: Delete a draft (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Drafts only.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '204': {description: Delete a draft}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/assets:
+    post:
+      tags: [Campaigns]
+      operationId: addCampaignAsset
+      summary: Add a file or link (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Drafts only, up to 10. Videos go to a pre-signed URL.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignAssetCreate'}
+      responses:
+        '201':
+          description: Add a file or link
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignAssetCreated'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/assets/{assetId}:
+    delete:
+      tags: [Campaigns]
+      operationId: removeCampaignAsset
+      summary: Remove a file or link (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Drafts only.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: assetId
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Remove a file or link
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/submit:
+    post:
+      tags: [Campaigns]
+      operationId: submitCampaign
+      summary: Send to Nexa for review (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Everything must be filled in and the documents accepted. Obvious blocked
+        topics are refused here; a person reads the rest.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignSubmitRequest'}
+      responses:
+        '200':
+          description: Send to Nexa for review
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: TERMS_REQUIRED, CAMPAIGN_TOPIC_BLOCKED, STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                TERMS_REQUIRED:
+                  value: {code: TERMS_REQUIRED, message: Read and accept the Campaign terms and the UGC content licence
+                      first.}
+                CAMPAIGN_TOPIC_BLOCKED:
+                  value: {code: CAMPAIGN_TOPIC_BLOCKED, message: Campaigns can’t promote betting.}
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: This changed since you opened it. Refresh and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/fund:
+    post:
+      tags: [Campaigns]
+      operationId: fundCampaign
+      summary: Make the funding order (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). An F6 order of type `campaign` for budget + fee; pay it with POST /v1/orders/{id}/pay.
+        Only a payment the server verified makes the campaign live. A second call returns the open order.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignFundRequest'}
+      responses:
+        '201':
+          description: Make the funding order
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: TOTAL_CHANGED, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                TOTAL_CHANGED:
+                  value: {code: TOTAL_CHANGED, message: The total changed. Check it and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/end:
+    post:
+      tags: [Campaigns]
+      operationId: endCampaign
+      summary: End a campaign early (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). No new posts. Posts already sent are still decided, tracked and paid. What is left goes back once every post is final.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignVersionRequest'}
+      responses:
+        '200':
+          description: End a campaign early
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: 'This changed since you opened it. Refresh and try again.'}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/campaigns/{id}/statement:
+    get:
+      tags: [Campaigns]
+      operationId: getCampaignStatement
+      summary: Where the budget went (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). Every amount is from the ledger. Creators show by handle only.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      responses:
+        '200':
+          description: Where the budget went
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignStatement'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+
+  /v1/me/submissions/{id}/insights:
+    post:
+      tags: [Campaigns]
+      operationId: addSubmissionInsights
+      summary: Add the insights screenshot (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). After the views lock, for 72 hours. Send the file to `upload`. Without it a person at Nexa decides from the post alone.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubmissionInsightsCreate'}
+      responses:
+        '201':
+          description: Add the insights screenshot
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SubmissionInsightsCreated'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/submissions/{id}/dispute:
+    post:
+      tags: [Campaigns]
+      operationId: disputeSubmission
+      summary: Ask Nexa to look at a rejection (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). Once, within 3 days, for a rejection by the owner. Nexa’s decision is final.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubmissionDisputeRequest'}
+      responses:
+        '200':
+          description: Ask Nexa to look at a rejection
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CampaignSubmission'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/me/brand:
+    get:
+      tags: [Campaigns]
+      operationId: getBrand
+      summary: My brand account (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). Behind `brandAccounts`. For companies without a store.'
+      responses:
+        '200':
+          description: My brand account
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BrandAccount'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+    put:
+      tags: [Campaigns]
+      operationId: applyBrand
+      summary: Apply for a brand account, or change the application (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). Needs a contact, plus a CAC number or the contact’s verified identity (D15). Nexa approves it before a campaign can be sent for review.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/BrandApplication'}
+      responses:
+        '200':
+          description: Apply for a brand account, or change the application
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BrandAccount'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+        '409':
+          description: INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: 'That isn’t possible any more. Refresh to see what changed.'}
+
+  /v1/leaderboards/clippers:
+    get:
+      tags: [Campaigns]
+      operationId: listTopClippers
+      summary: Top clippers of a month (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). Behind `campaigns` and `earnerLeaderboards`. Ranked by checked views; amounts are never sent (D18). Opted-out people leave no gap.'
+      parameters:
+      - name: month
+        in: query
+        schema: {type: string}
+      - name: cursor
+        in: query
+        schema: {type: string}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      responses:
+        '200':
+          description: Top clippers of a month
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClipperBoard'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: 'Check the highlighted fields.'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+
+  /v1/leaderboards/clippers/me:
+    put:
+      tags: [Campaigns]
+      operationId: setClipperPrivacy
+      summary: Show or hide me on Top clippers (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part B). Works on past months too.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClipperPrivacyUpdate'}
+      responses:
+        '200':
+          description: Show or hide me on Top clippers
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClipperRank'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: 'We couldn’t find that.'}
+
+  /v1/me/campaigns/{id}/pause:
+    post:
+      tags: [Campaigns]
+      operationId: pauseCampaign
+      summary: Stop new posts (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Posts already sent are still decided, tracked and paid.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignVersionRequest'}
+      responses:
+        '200':
+          description: Stop new posts
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: This changed since you opened it. Refresh and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/resume:
+    post:
+      tags: [Campaigns]
+      operationId: resumeCampaign
+      summary: Take new posts again (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Not when Nexa paused it.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignVersionRequest'}
+      responses:
+        '200':
+          description: Take new posts again
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MyCampaign'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: This changed since you opened it. Refresh and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/submissions:
+    get:
+      tags: [Campaigns]
+      operationId: listCampaignSubmissions
+      summary: Posts to decide, and decided (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part A). waiting: the nearest deadline first.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: group
+        in: query
+        schema:
+          type: string
+          enum: [waiting, approved, rejected, with_nexa]
+      - {$ref: '#/components/parameters/Cursor'}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 50}
+      responses:
+        '200':
+          description: Posts to decide, and decided
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnerSubmissionPage'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+
+  /v1/me/campaigns/{id}/submissions/{submissionId}/approve:
+    post:
+      tags: [Campaigns]
+      operationId: approveSubmission
+      summary: Approve a post (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). Reserves the most it can earn. Can’t be undone. Never reserves more than
+        the budget.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: submissionId
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CampaignVersionRequest'}
+      responses:
+        '200':
+          description: Approve a post
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnerSubmission'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: BUDGET_EXHAUSTED, STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                BUDGET_EXHAUSTED:
+                  value: {code: BUDGET_EXHAUSTED, message: This campaign’s budget is fully committed.}
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: This changed since you opened it. Refresh and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/submissions/{submissionId}/reject:
+    post:
+      tags: [Campaigns]
+      operationId: rejectSubmission
+      summary: Reject a post (proposed)
+      x-status: proposed
+      description: PROPOSED (R14 Part A). The clipper sees the reason.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: submissionId
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubmissionRejectRequest'}
+      responses:
+        '200':
+          description: Reject a post
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnerSubmission'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: This changed since you opened it. Refresh and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
+
+  /v1/me/campaigns/{id}/submissions/{submissionId}/escalate:
+    post:
+      tags: [Campaigns]
+      operationId: escalateSubmission
+      summary: Ask Nexa to decide (proposed)
+      x-status: proposed
+      description: 'PROPOSED (R14 Part A). '
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string}
+      - name: submissionId
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubmissionEscalateRequest'}
+      responses:
+        '200':
+          description: Ask Nexa to decide
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OwnerSubmission'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '400':
+          description: VALIDATION_ERROR
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                VALIDATION_ERROR:
+                  value: {code: VALIDATION_ERROR, message: Check the highlighted fields.}
+        '404':
+          description: NOT_FOUND
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                NOT_FOUND:
+                  value: {code: NOT_FOUND, message: We couldn’t find that campaign.}
+        '409':
+          description: STALE_VERSION, INVALID_STATE
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+              examples:
+                STALE_VERSION:
+                  value: {code: STALE_VERSION, message: This changed since you opened it. Refresh and try again.}
+                INVALID_STATE:
+                  value: {code: INVALID_STATE, message: That isn’t possible any more. Refresh to see what changed.}
 
 components:
   securitySchemes:
@@ -19490,6 +21552,11 @@ components:
           oneOf:
             - $ref: '#/components/schemas/PhysicalOrderInfo'
             - type: 'null'
+        campaign:
+          description: R14 (proposed). Campaign funding orders only (then `item` is null).
+          oneOf:
+            - $ref: '#/components/schemas/OrderCampaign'
+            - type: 'null'
         service:
           description: R9 (proposed). Service orders only (then `item` is null and `price` is the package price).
           oneOf:
@@ -20009,6 +22076,18 @@ components:
         - challenge_won
         - reward_shipped
         - airdrop_received
+        - campaign_reviewed
+        - campaign_live
+        - campaign_submission
+        - campaign_deadline
+        - submission_decided
+        - social_account_checked
+        - campaign_budget_low
+        - campaign_budget_exhausted
+        - campaign_ended
+        - submission_update
+        - campaign_settled
+        - brand_reviewed
         - message_received
         - draft_waiting
         - setup_left
@@ -20075,6 +22154,18 @@ components:
         challenge_won: { category: updates, channels: [push, in_app], locked: [in_app], module: R12, flag: challenges }
         reward_shipped: { category: updates, channels: [push, in_app], locked: [in_app], module: R12, flag: rewards }
         airdrop_received: { category: updates, channels: [push, in_app], locked: [in_app], module: R12, flag: airdrops }
+        campaign_reviewed: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        campaign_live: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        campaign_submission: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        campaign_deadline: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        submission_decided: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        social_account_checked: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        campaign_budget_low: { category: updates, channels: [push, in_app], locked: [], module: R14, flag: campaigns }
+        campaign_budget_exhausted: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        campaign_ended: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        submission_update: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        campaign_settled: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
+        brand_reviewed: { category: updates, channels: [push, in_app], locked: [in_app], module: R14, flag: campaigns }
         message_received: { category: messages, channels: [push], locked: [], module: CHAT }
         draft_waiting: { category: updates, channels: [push, in_app], locked: [], module: ONBOARDING }
         setup_left: { category: updates, channels: [in_app], locked: [], module: ONBOARDING }
@@ -20114,7 +22205,7 @@ components:
       properties:
         type:
           type: string
-          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, service_sale, earner, challenge, reward, review, my_review, review_order, badges, referrals, ambassador, student_verification]
+          enum: [order, dispute, earnings, sale, payout, library, store, inbox, conversation, setup, tip, import, subscription, channel, post, inventory, product, physical_sale, earner, challenge, reward, review, my_review, review_order, badges, campaign, my_campaign, campaign_queue, submission, social_accounts, brand, referrals, ambassador, student_verification, service_sale]
         id:
           type: [string, 'null']
           description: |
@@ -20132,6 +22223,9 @@ components:
             R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
             buyer's review id (the seller replied); `review_order` = the order id to review (the
             neutral "How was it?"); `badges` = null (the seller's Badges screen).
+            R14 (proposed): `campaign` = campaign id (clippers), `my_campaign` = campaign id (owner),
+            `campaign_queue` = campaign id (posts to decide), `submission` = my submission id,
+            `social_accounts` = null, `brand` = null.
             R7 (proposed): `student_verification` = null (my student verification screen).
 
     Notification:
@@ -20561,7 +22655,7 @@ components:
 
     EarningsEntryType:
       type: string
-      enum: [sale, tip, subscription, refund, reversal, payout, adjustment, airdrop, referral, ambassador]
+      enum: [sale, tip, subscription, refund, reversal, payout, adjustment, airdrop, referral, ambassador, campaign]
       description: R8 (proposed) added `referral` (commission from Nexa's fee) and `ambassador` (monthly ambassador pay). R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9 #9 default, not final).
 
     NoPayoutReason:
@@ -21032,9 +23126,7 @@ components:
         discovery (collections, feed weights and preview, stores kept off the discovery leaderboards).
       enum:
         [home, users, moderation, reports, lists, disputes, kyc, payouts, ledger, adjustments,
-         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders,
-         students, campuses, service_orders,
-         earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, discovery]
+         featured, metrics, flags, kill_switches, audit_log, admin_users, imports, physical_orders, earners, leaderboards, challenges, reward_claims, airdrops, reviews, badges, referrals, ambassadors, campaigns, discovery, students, campuses, service_orders]
 
     AdminPermission:
       type: string
@@ -21112,6 +23204,13 @@ components:
         - ambassadors.view
         - ambassadors.manage
         - ambassadors.approve_pay
+        - campaigns.view
+        - campaigns.review
+        - campaigns.verify
+        - campaigns.money
+        - campaigns.propose
+        - campaigns.fund
+        - campaigns.limit
 
     AdminActor:
       type: object
@@ -22034,7 +24133,8 @@ components:
 
     LegalDocumentId:
       type: string
-      enum: [terms, privacy, seller_agreement, prohibited_items, referral_terms]
+      enum: [terms, privacy, seller_agreement, prohibited_items, campaign_terms, ugc_licence, referral_terms]
+      description: R14 (proposed) added campaign_terms and ugc_licence (listed only while `campaigns` is on).
 
     LegalDocumentSummary:
       type: object
@@ -22334,8 +24434,10 @@ components:
 
     ChecklistItemId:
       type: string
-      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_service, student_verify, invite]
+      enum: [account, store, product, share, bank, alerts, verify, first_sale, tips, pay_what_you_want, bundles, import_products, membership_tier, first_campaign, invite, student_verify, first_service]
       description: |
+        `first_campaign` (R14, proposed: done once the seller's first campaign is funded) is
+        optional too, only while `campaigns` is on.
         `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
         proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
         done once the creator has a live tier) and `invite` ("Invite a seller", R8, proposed:
@@ -22415,9 +24517,10 @@ components:
 
     ExplainerId:
       type: string
-      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, service_escrow, service_approval, service_revisions, student_badge, original_work, campus_safety,
-         earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, feed]
+      enum: [fee, earnings_pending, payouts, refunds, tiers, estimated, visibility, watermark, pay_what_you_want, bundles, tips_and_fees, membership_renewals, grace_period, drip_content, earner_levels, leaderboard_privacy, challenges, airdrops, reviews, verified_badge, campaign_payments, views_lock, campaign_settlement, ugc_licence, feed, student_badge, original_work, campus_safety, service_escrow, service_approval, service_revisions]
       description: |
+        `campaign_payments` ("How clipping pays"), `views_lock` ("Why views lock") and
+        `ugc_licence` only while `campaigns` is on (R14, proposed).
         `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
         while their release flag is on; their worked examples use the server's fee.
         `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
@@ -23210,9 +25313,10 @@ components:
       enum:
         [user, flag, kill_switch, export, admin_session, product, report, prohibited_category,
          keyword, reserved_name, name_claim, dispute, kyc_case, payout, adjustment,
-         featured_slot, admin_user, tip_message, import, subscription, order,
-         student_verification, campus,
-         earner, challenge, reward_claim, reward_stock, airdrop, review, review_alert, badge, badge_criteria, referral_review, ambassador, ambassador_month, collection, feed_weights, leaderboard_exclusion]
+         featured_slot, admin_user, campaign, campaign_limit, campaign_post, social_account, brand, tip_message, import, subscription, order, earner, challenge, reward_claim, reward_stock, airdrop,
+         review, review_alert, badge, badge_criteria,
+         referral_review, ambassador, ambassador_month, collection, feed_weights,
+         leaderboard_exclusion, student_verification, campus]
 
     AuditEntry:
       type: object
@@ -23432,7 +25536,8 @@ components:
       description: Spec F7 accounts. Seller accounts are kept per seller.
       enum:
         [payments_clearing, seller_pending, seller_available, escrow_hold, platform_revenue,
-         referral_payable, processor_fees, refunds, payouts_clearing, marketing_budget]
+         referral_payable, processor_fees, refunds, payouts_clearing, marketing_budget,
+         campaign_escrow]
 
     LedgerAccount:
       type: object
@@ -23489,7 +25594,7 @@ components:
       description: R3 (proposed) added `subscription` (a membership payment, posted like a sale).
       enum:
         [sale, tip, subscription, release, hold, hold_release, refund, reversal, payout_sent,
-         payout_paid, adjustment, airdrop, referral, ambassador]
+         payout_paid, adjustment, airdrop, campaign_funding, referral, ambassador, campaign, campaign_refund]
 
     LedgerLine:
       type: object
@@ -24761,8 +26866,9 @@ components:
     # ── R1: tips, pay-what-you-want and bundles (PROPOSED) ─────────────────
     OrderType:
       type: string
-      enum: [product, bundle, tip, subscription, physical, service]
+      enum: [product, bundle, tip, subscription, physical, campaign, service]
       description: |
+        R14 (proposed) added `campaign` (funding a campaign: budget + fee; see `campaign`).
         R9 (proposed) added `service` (one package of a service, held in escrow; see `service`).
         R5 (proposed) added `physical` (a cart from one seller, with delivery; see `physical`).
         R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
@@ -32266,7 +34372,7 @@ components:
       properties:
         key:
           type: string
-          enum: [earners]
+          enum: [earners, clippers]
         label:
           type: string
 
@@ -32672,6 +34778,1362 @@ components:
         seen:
           description: "The one-time celebration was shown."
           type: boolean
+
+    # ── Campaigns (R14, proposed) ─────────────────────────────────────────
+    CampaignType:
+      type: string
+      description: R14 (proposed). clipping = edits of the owner’s content, per 1,000 views; ugc_views = original videos,
+        per 1,000 views; ugc_fixed = original videos, one fee per approved video.
+      enum: [clipping, ugc_views, ugc_fixed]
+
+    CampaignPlatform:
+      type: string
+      description: R14 (proposed). TikTok, Instagram Reels, YouTube Shorts, X.
+      enum: [tiktok, instagram, youtube, x]
+
+    CampaignState:
+      type: string
+      description: R14 (proposed). The transitions and timers are in docs/r14-spec.md. rejected and settled are final.
+      enum: [draft, in_review, rejected, awaiting_funding, scheduled, live, paused, budget_exhausted, ended, settled]
+
+    SubmissionState:
+      type: string
+      description: 'R14 (proposed). The transitions and timers are in docs/r14-spec.md. From views_locked on: Part B.'
+      enum: [submitted, pending_owner, approved_tracking, rejected, escalated, withdrawn, views_locked, verified, not_qualified,
+        earnings_pending, paid, voided]
+
+    SocialAccountStatus:
+      type: string
+      description: R14 (proposed). checking = a person at Nexa is looking for the code in the bio (manual provider).
+      enum: [code_pending, checking, verified, failed, expired]
+
+    CampaignOwner:
+      type: object
+      required: [kind, name, avatarUrl, storeSlug]
+      properties:
+        kind:
+          type: string
+          enum: [seller, brand, nexa]
+        name: {type: string}
+        avatarUrl:
+          type: [string, 'null']
+        storeSlug:
+          type: [string, 'null']
+
+    CampaignPay:
+      type: object
+      description: The full advertised rate; Nexa’s fee is never taken from it. `rate` is per 1,000 views, or per approved
+        video.
+      required: [kind, rate, label, minimumViews, minimumLabel, maxPerSubmission, maxPerCreator]
+      properties:
+        kind:
+          type: string
+          enum: [per_view, fixed]
+        rate: {$ref: '#/components/schemas/Money'}
+        label: {type: string, example: '₦500 per 1,000 views'}
+        minimumViews:
+          type: [integer, 'null']
+        minimumLabel:
+          type: [string, 'null']
+        maxPerSubmission: {$ref: '#/components/schemas/Money'}
+        maxPerCreator: {$ref: '#/components/schemas/Money'}
+
+    CampaignBudgetLeft:
+      type: object
+      description: Worked out by the server. remaining = budget less what is reserved and paid.
+      required: [budget, remaining, remainingPercent, label]
+      properties:
+        budget: {$ref: '#/components/schemas/Money'}
+        remaining: {$ref: '#/components/schemas/Money'}
+        remainingPercent: {type: integer, minimum: 0, maximum: 100}
+        label: {type: string, example: '₦320,000 of ₦500,000 left'}
+
+    CampaignBlock:
+      type: object
+      description: Why something isn’t possible right now, in words to show.
+      required: [code, message]
+      properties:
+        code: {type: string, example: NOT_ELIGIBLE}
+        message: {type: string}
+
+    CampaignSummary:
+      type: object
+      required: [id, type, typeLabel, title, owner, coverUrl, platforms, category, pay, budgetLeft, state, startsAt,
+        endsAt, eligible, joined]
+      properties:
+        id: {type: string}
+        type: {$ref: '#/components/schemas/CampaignType'}
+        typeLabel: {type: string}
+        title: {type: string}
+        owner: {$ref: '#/components/schemas/CampaignOwner'}
+        coverUrl:
+          type: [string, 'null']
+        platforms:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignPlatform'}
+        category:
+          type: object
+          required: [slug, name]
+          properties:
+            slug: {type: string}
+            name: {type: string}
+        pay: {$ref: '#/components/schemas/CampaignPay'}
+        budgetLeft: {$ref: '#/components/schemas/CampaignBudgetLeft'}
+        state: {$ref: '#/components/schemas/CampaignState'}
+        startsAt: {type: string, format: date-time}
+        endsAt: {type: string, format: date-time}
+        eligible: {type: boolean}
+        joined: {type: boolean}
+
+    CampaignPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignSummary'}
+        nextCursor:
+          type: [string, 'null']
+
+    CampaignBrief:
+      type: object
+      description: caption, hashtag and mention are required in the post when set.
+      required: [dos, donts, caption, hashtag, mention]
+      properties:
+        dos:
+          type: array
+          items: {type: string}
+          maxItems: 10
+        donts:
+          type: array
+          items: {type: string}
+          maxItems: 10
+        caption:
+          type: [string, 'null']
+        hashtag:
+          type: [string, 'null']
+        mention:
+          type: [string, 'null']
+
+    CampaignExample:
+      type: object
+      required: [title, url]
+      properties:
+        title: {type: string}
+        url: {type: string, format: uri}
+
+    CampaignStep:
+      type: object
+      required: [title, body]
+      properties:
+        title: {type: string}
+        body: {type: string}
+
+    CampaignRequirement:
+      type: object
+      description: met is null when signed out or when a person checks it.
+      required: [key, label, met]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        met:
+          type: [boolean, 'null']
+
+    CampaignDetailFields:
+      type: object
+      description: documents = what is still to accept before joining (empty when done). trackingUrl only after joining.
+      required: [payNote, description, brief, requirements, trackingUrl, examples, assetCount, eligibility, howItPays, viewWindowDays,
+        submitWithinHours, documents, canJoin, joinBlock, canSubmit, submitBlock, mySubmissionCount]
+      properties:
+        payNote:
+          type: [string, 'null']
+          description: Why this person's pay would wait (R7, under 18), said before they join. Null for everyone else.
+        description: {type: string}
+        brief: {$ref: '#/components/schemas/CampaignBrief'}
+        requirements:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignStep'}
+        trackingUrl:
+          type: [string, 'null']
+        examples:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignExample'}
+        assetCount: {type: integer}
+        eligibility:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignRequirement'}
+        howItPays:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignStep'}
+        viewWindowDays: {type: integer}
+        submitWithinHours: {type: integer}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/LegalDocumentSummary'}
+        canJoin: {type: boolean}
+        joinBlock:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignBlock'}
+          - {type: 'null'}
+        canSubmit: {type: boolean}
+        submitBlock:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignBlock'}
+          - {type: 'null'}
+        mySubmissionCount: {type: integer}
+
+    Campaign:
+      allOf:
+      - {$ref: '#/components/schemas/CampaignSummary'}
+      - {$ref: '#/components/schemas/CampaignDetailFields'}
+
+    CampaignAsset:
+      type: object
+      required: [id, kind, title, url, sizeBytes, expiresAt]
+      properties:
+        id: {type: string}
+        kind:
+          type: string
+          enum: [video, link]
+        title: {type: string}
+        url:
+          type: [string, 'null']
+          format: uri
+          description: A signed URL (a few minutes) or the owner’s link. Null while an upload isn’t finished.
+        sizeBytes:
+          type: [integer, 'null']
+        expiresAt:
+          type: [string, 'null']
+          format: date-time
+
+    CampaignAssetList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignAsset'}
+
+    CampaignAssetCreate:
+      type: object
+      description: 'link: `url` (https). video: `contentType` (MP4 or MOV) and `sizeBytes` (up to 200 MB).'
+      required: [kind, title]
+      properties:
+        kind:
+          type: string
+          enum: [video, link]
+        title: {type: string, maxLength: 80}
+        url: {type: string, format: uri}
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+
+    CampaignAssetCreated:
+      type: object
+      description: 'upload: PUT the file here, for a video. Null for a link.'
+      required: [asset, upload]
+      properties:
+        asset: {$ref: '#/components/schemas/CampaignAsset'}
+        upload:
+          oneOf:
+          - {$ref: '#/components/schemas/UploadTicket'}
+          - {type: 'null'}
+
+    CampaignOptions:
+      type: object
+      description: 'Labels, limits and choices for the forms: the app never holds them itself.'
+      required: [types, platforms, categories, levels, minimumBudget, minimumRate, maximumRate, minimumFixedFee, maximumDays,
+        approvalHours, viewWindowDays, feeLabel, blockedTopics, rejectReasons, canCreate, createBlock, canApplyAsBrand]
+      properties:
+        types:
+          type: array
+          items:
+            type: object
+            required: [type, label, description, pay]
+            properties:
+              type: {$ref: '#/components/schemas/CampaignType'}
+              label: {type: string}
+              description: {type: string}
+              pay:
+                type: string
+                enum: [per_view, fixed]
+        platforms:
+          type: array
+          items:
+            type: object
+            required: [platform, label, postExample, profileExample]
+            properties:
+              platform: {$ref: '#/components/schemas/CampaignPlatform'}
+              label: {type: string}
+              postExample: {type: string}
+              profileExample: {type: string}
+        categories:
+          type: array
+          items:
+            type: object
+            required: [slug, name]
+            properties:
+              slug: {type: string}
+              name: {type: string}
+        levels:
+          type: array
+          items:
+            type: object
+            required: [level, label]
+            properties:
+              level: {$ref: '#/components/schemas/EarnerLevelKey'}
+              label: {type: string}
+        minimumBudget: {$ref: '#/components/schemas/Money'}
+        minimumRate: {$ref: '#/components/schemas/Money'}
+        maximumRate: {$ref: '#/components/schemas/Money'}
+        minimumFixedFee: {$ref: '#/components/schemas/Money'}
+        maximumDays: {type: integer}
+        approvalHours: {type: integer}
+        viewWindowDays: {type: integer}
+        feeLabel: {type: string}
+        blockedTopics:
+          type: array
+          items: {type: string}
+        rejectReasons:
+          type: array
+          items:
+            type: object
+            required: [code, label]
+            properties:
+              code: {$ref: '#/components/schemas/SubmissionRejectReason'}
+              label: {type: string}
+        canApplyAsBrand: {type: boolean}
+        canCreate: {type: boolean}
+        createBlock:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignBlock'}
+          - {type: 'null'}
+
+    CampaignEligibilityInput:
+      type: object
+      description: |
+        `campuses` (R7, only while `studentMarketplace` is on; at most 5): only verified students of
+        these campuses can join. Empty: everyone. The server reads the id and answers with its own name.
+      required: [minimumLevel, minimumFollowers, campuses]
+      properties:
+        campuses:
+          type: array
+          maxItems: 5
+          items: {$ref: '#/components/schemas/CampusRef'}
+        minimumLevel:
+          oneOf:
+          - {$ref: '#/components/schemas/EarnerLevelKey'}
+          - {type: 'null'}
+        minimumFollowers:
+          type: [integer, 'null']
+
+    CampaignInput:
+      type: object
+      description: 'A draft may be incomplete: the server lists what is missing in `missing`.'
+      required: [type, title, description, categorySlug, brief, examples, platforms, ratePerThousand, fixedFee, budget,
+        minimumViews, maxPerSubmission, maxPerCreator, startsAt, endsAt, eligibility, useTrackingLink]
+      properties:
+        type: {$ref: '#/components/schemas/CampaignType'}
+        title: {type: string, maxLength: 80}
+        description: {type: string, maxLength: 1000}
+        categorySlug: {type: string}
+        brief: {$ref: '#/components/schemas/CampaignBrief'}
+        examples:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignExample'}
+          maxItems: 5
+        platforms:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignPlatform'}
+        ratePerThousand:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        fixedFee:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        budget:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        minimumViews:
+          type: [integer, 'null']
+        maxPerSubmission:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        maxPerCreator:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+        eligibility: {$ref: '#/components/schemas/CampaignEligibilityInput'}
+        useTrackingLink: {type: boolean}
+
+    CampaignCreate:
+      type: object
+      required: [type]
+      properties:
+        type: {$ref: '#/components/schemas/CampaignType'}
+
+    CampaignUpdate:
+      type: object
+      description: Any of the CampaignInput fields, plus expectedVersion. Drafts only.
+      required: [expectedVersion]
+      properties:
+        expectedVersion: {type: integer}
+        type: {$ref: '#/components/schemas/CampaignType'}
+        title: {type: string, maxLength: 80}
+        description: {type: string, maxLength: 1000}
+        categorySlug: {type: string}
+        brief: {$ref: '#/components/schemas/CampaignBrief'}
+        examples:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignExample'}
+          maxItems: 5
+        platforms:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignPlatform'}
+        ratePerThousand:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        fixedFee:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        budget:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        minimumViews:
+          type: [integer, 'null']
+        maxPerSubmission:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        maxPerCreator:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        startsAt:
+          type: [string, 'null']
+          format: date-time
+        endsAt:
+          type: [string, 'null']
+          format: date-time
+        eligibility: {$ref: '#/components/schemas/CampaignEligibilityInput'}
+        useTrackingLink: {type: boolean}
+
+    CampaignFieldProblem:
+      type: object
+      required: [field, message]
+      properties:
+        field: {type: string}
+        message: {type: string}
+
+    CampaignQuote:
+      type: object
+      description: The fee is on top of the budget. Every figure is the server’s; reach is an estimate.
+      required: [budget, fee, feeLabel, total, estimatedViews, reachLabel, fullPayoutsLabel, paymentMethods, paymentNote,
+        problems]
+      properties:
+        budget: {$ref: '#/components/schemas/Money'}
+        fee: {$ref: '#/components/schemas/Money'}
+        feeLabel: {type: string, example: 10% of the budget}
+        total: {$ref: '#/components/schemas/Money'}
+        estimatedViews:
+          type: [integer, 'null']
+        reachLabel:
+          type: [string, 'null']
+          example: About 2.5M views at this budget
+        fullPayoutsLabel:
+          type: [string, 'null']
+          example: Room for 25 videos at the full payout
+        paymentMethods:
+          type: array
+          items: {$ref: '#/components/schemas/PaymentMethod'}
+        paymentNote:
+          type: [string, 'null']
+        problems:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignFieldProblem'}
+
+    CampaignEstimateRequest:
+      type: object
+      required: [type, budget, ratePerThousand, fixedFee, maxPerSubmission, maxPerCreator]
+      properties:
+        type: {$ref: '#/components/schemas/CampaignType'}
+        budget:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        ratePerThousand:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        fixedFee:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        maxPerSubmission:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        maxPerCreator:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+
+    CampaignMoney:
+      type: object
+      description: spent = paid to clippers; committed = reserved for approved posts; remaining = what is left.
+      required: [budget, spent, committed, remaining, fee, total, spentPercent, committedPercent]
+      properties:
+        budget: {$ref: '#/components/schemas/Money'}
+        spent: {$ref: '#/components/schemas/Money'}
+        committed: {$ref: '#/components/schemas/Money'}
+        remaining: {$ref: '#/components/schemas/Money'}
+        fee: {$ref: '#/components/schemas/Money'}
+        total: {$ref: '#/components/schemas/Money'}
+        spentPercent: {type: integer}
+        committedPercent: {type: integer}
+
+    CampaignCounts:
+      type: object
+      required: [waiting, approved, rejected, withNexa]
+      properties:
+        waiting: {type: integer}
+        approved: {type: integer}
+        rejected: {type: integer}
+        withNexa: {type: integer}
+
+    CampaignActions:
+      type: object
+      required: [edit, submit, fund, pause, resume, end, review, delete]
+      properties:
+        edit: {type: boolean}
+        submit: {type: boolean}
+        fund: {type: boolean}
+        pause: {type: boolean}
+        resume: {type: boolean}
+        end: {type: boolean}
+        review: {type: boolean}
+        delete: {type: boolean}
+
+    CampaignRefund:
+      type: object
+      description: 'What goes back to the owner: the unused budget and the same share of the fee (D3). An estimate until sentAt is set.'
+      required: [budget, fee, total, methodLabel, note, sentAt]
+      properties:
+        budget: {$ref: '#/components/schemas/Money'}
+        fee: {$ref: '#/components/schemas/Money'}
+        total: {$ref: '#/components/schemas/Money'}
+        methodLabel: {type: string}
+        note: {type: string}
+        sentAt: {type: [string, 'null'], format: date-time}
+
+    CampaignTracking:
+      type: object
+      description: 'From the R6 link of this campaign, for all clippers together (D17). Visits are an estimate; orders and sales are records.'
+      required: [visits, orders, sales, note]
+      properties:
+        visits: {type: integer}
+        orders: {type: integer}
+        sales: {$ref: '#/components/schemas/Money'}
+        note: {type: string}
+
+    CampaignStatementLine:
+      type: object
+      required: [id, kind, label, detail, amount, direction, at]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [funded, fee, post, refund, fee_refund]}
+        label: {type: string}
+        detail: {type: [string, 'null']}
+        amount: {$ref: '#/components/schemas/Money'}
+        direction: {type: string, enum: [in, out]}
+        at: {type: string, format: date-time}
+
+    CampaignStatement:
+      type: object
+      description: 'paidIn = paidToCreators + nexaFee + refunded + held, always.'
+      required: [campaignId, title, stateLabel, final, note, paidIn, paidToCreators, nexaFee, refunded, held, lines]
+      properties:
+        campaignId: {type: string}
+        title: {type: string}
+        stateLabel: {type: string}
+        final: {type: boolean}
+        note: {type: string}
+        paidIn: {$ref: '#/components/schemas/Money'}
+        paidToCreators: {$ref: '#/components/schemas/Money'}
+        nexaFee: {$ref: '#/components/schemas/Money'}
+        refunded: {$ref: '#/components/schemas/Money'}
+        held: {$ref: '#/components/schemas/Money'}
+        lines:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignStatementLine'}
+
+    SubmissionInsightsCreate:
+      type: object
+      required: [contentType, sizeBytes]
+      properties:
+        contentType: {type: string}
+        sizeBytes: {type: integer}
+
+    SubmissionInsightsCreated:
+      type: object
+      required: [submission, upload]
+      properties:
+        submission: {$ref: '#/components/schemas/CampaignSubmission'}
+        upload: {$ref: '#/components/schemas/UploadTicket'}
+
+    SubmissionDisputeRequest:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string, minLength: 10, maxLength: 500}
+
+    BrandState:
+      type: string
+      enum: [none, pending, approved, rejected]
+
+    BrandAccount:
+      type: object
+      description: 'identityVerified = the contact passed the F13 check. note = Nexa’s words when it said no.'
+      required: [state, stateLabel, stateLine, name, website, about, contactName, contactRole, cacNumber, identityVerified, note, can]
+      properties:
+        state: {$ref: '#/components/schemas/BrandState'}
+        stateLabel: {type: string}
+        stateLine: {type: string}
+        name: {type: string}
+        website: {type: [string, 'null']}
+        about: {type: string}
+        contactName: {type: string}
+        contactRole: {type: string}
+        cacNumber: {type: [string, 'null']}
+        identityVerified: {type: boolean}
+        note: {type: [string, 'null']}
+        can: {type: object, required: [apply, verifyIdentity, createCampaigns], properties: {apply: {type: boolean}, verifyIdentity: {type: boolean}, createCampaigns: {type: boolean}}}
+
+    BrandApplication:
+      type: object
+      required: [name, website, about, contactName, contactRole, cacNumber]
+      properties:
+        name: {type: string, maxLength: 80}
+        website: {type: [string, 'null']}
+        about: {type: string, maxLength: 300}
+        contactName: {type: string, maxLength: 80}
+        contactRole: {type: string, maxLength: 60}
+        cacNumber: {type: [string, 'null']}
+
+    ClipperEntry:
+      type: object
+      required: [rank, name, username, avatarUrl, viewsLabel, isMe]
+      properties:
+        rank: {type: integer}
+        name: {type: string}
+        username: {type: string}
+        avatarUrl: {type: [string, 'null']}
+        viewsLabel: {type: string}
+        isMe: {type: boolean}
+
+    ClipperRank:
+      type: object
+      required: [state, rank, label, viewsLabel, hidden]
+      properties:
+        state: {type: string, enum: [ranked, unranked, hidden]}
+        rank: {type: [integer, 'null']}
+        label: {type: string}
+        viewsLabel: {type: [string, 'null']}
+        hidden: {type: boolean}
+
+    ClipperPrivacyUpdate:
+      type: object
+      required: [hidden]
+      properties:
+        hidden: {type: boolean}
+
+    ClipperBoard:
+      type: object
+      required: [data, nextCursor, month, final, note, me]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/ClipperEntry'}
+        nextCursor: {type: [string, 'null']}
+        month: {$ref: '#/components/schemas/LeaderboardMonth'}
+        final: {type: boolean}
+        note: {type: string}
+        me:
+          oneOf:
+          - {$ref: '#/components/schemas/ClipperRank'}
+          - {type: 'null'}
+
+    AdminCampaignQueues:
+      type: object
+      required: [campaigns, accounts, decide, views, brands]
+      properties:
+        campaigns: {type: integer}
+        accounts: {type: integer}
+        decide: {type: integer}
+        views: {type: integer}
+        brands: {type: integer}
+
+    AdminCampaignEscrow:
+      type: object
+      description: 'held = the ledger’s campaign escrow; kept = reserved for approved posts; marketingLeft = what the marketing budget may still spend on campaigns this month, out of marketingLimit.'
+      required: [held, kept, spent, refunded, marketingLeft, marketingLimit, marketingLimitVersion]
+      properties:
+        held: {$ref: '#/components/schemas/Money'}
+        kept: {$ref: '#/components/schemas/Money'}
+        spent: {$ref: '#/components/schemas/Money'}
+        refunded: {$ref: '#/components/schemas/Money'}
+        marketingLeft: {$ref: '#/components/schemas/Money'}
+        marketingLimit: {$ref: '#/components/schemas/Money'}
+        marketingLimitVersion: {type: integer}
+
+    AdminCampaign:
+      type: object
+      required: [id, title, description, state, stateLabel, typeLabel, owner, brief, examples, assets, platforms, payLabel, capLabel, categoryName, quote, money, refund, counts, startsAt, endsAt, ownerNote, proposedBy, createdAt, can, version, whoCanJoin]
+      properties:
+        whoCanJoin:
+          type: array
+          description: What a creator needs, in words. Empty = everyone.
+          items: {type: string}
+        id: {type: string}
+        title: {type: string}
+        description: {type: string}
+        state: {$ref: '#/components/schemas/CampaignState'}
+        stateLabel: {type: string}
+        typeLabel: {type: string}
+        owner: {type: object, required: [kind, name, userId], properties: {kind: {type: string, enum: [seller, brand, nexa]}, name: {type: string}, userId: {type: [string, 'null']}}}
+        brief: {$ref: '#/components/schemas/CampaignBrief'}
+        examples:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignExample'}
+        assets:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignAsset'}
+        platforms:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignPlatform'}
+        payLabel: {type: string}
+        capLabel: {type: string}
+        categoryName: {type: string}
+        quote: {$ref: '#/components/schemas/CampaignQuote'}
+        money:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignMoney'}
+          - {type: 'null'}
+        refund:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignRefund'}
+          - {type: 'null'}
+        counts: {$ref: '#/components/schemas/CampaignCounts'}
+        startsAt: {type: [string, 'null'], format: date-time}
+        endsAt: {type: [string, 'null'], format: date-time}
+        ownerNote: {type: [string, 'null']}
+        proposedBy:
+          oneOf:
+          - {$ref: '#/components/schemas/AdminActor'}
+          - {type: 'null'}
+        createdAt: {type: string, format: date-time}
+        can: {type: object, required: [approve, changes, reject, pause, resume, end], properties: {approve: {type: boolean}, changes: {type: boolean}, reject: {type: boolean}, pause: {type: boolean}, resume: {type: boolean}, end: {type: boolean}}}
+        version: {type: integer}
+
+    AdminCampaignPage:
+      type: object
+      required: [data, nextCursor, queues, escrow]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/AdminCampaign'}
+        nextCursor: {type: [string, 'null']}
+        queues: {$ref: '#/components/schemas/AdminCampaignQueues'}
+        escrow: {$ref: '#/components/schemas/AdminCampaignEscrow'}
+
+    AdminCampaignLimitUpdate:
+      type: object
+      required: [limitKobo, reason, expectedVersion]
+      properties:
+        limitKobo: {type: integer, description: 'Whole naira, in kobo. 0 stops new Nexa campaigns.'}
+        reason: {type: string}
+        expectedVersion: {type: integer}
+
+    AdminCampaignAction:
+      type: object
+      required: [reason, expectedVersion]
+      properties:
+        reason: {type: string}
+        expectedVersion: {type: integer}
+        ownerNote: {type: [string, 'null']}
+
+    AdminReasonRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string}
+
+    AdminCampaignCreate:
+      type: object
+      description: 'rateKobo = per 1,000 views, or the fee per video for ugc_fixed.'
+      required: [type, title, description, categorySlug, dos, hashtag, assetUrl, platforms, rateKobo, maxPerSubmissionKobo, budgetKobo, days, reason, idempotencyKey]
+      properties:
+        type: {$ref: '#/components/schemas/CampaignType'}
+        title: {type: string}
+        description: {type: string}
+        categorySlug: {type: string}
+        dos:
+          type: array
+          items: {type: string}
+        hashtag: {type: [string, 'null']}
+        assetUrl: {type: [string, 'null']}
+        platforms:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignPlatform'}
+        rateKobo: {type: integer}
+        maxPerSubmissionKobo: {type: [integer, 'null']}
+        budgetKobo: {type: integer}
+        days: {type: integer}
+        reason: {type: string}
+        idempotencyKey: {type: string}
+
+    AdminSocialAccount:
+      type: object
+      required: [id, person, platformLabel, handle, profileUrl, code, status, followers, createdAt, version]
+      properties:
+        id: {type: string}
+        person: {type: string}
+        platformLabel: {type: string}
+        handle: {type: string}
+        profileUrl: {type: string}
+        code: {type: [string, 'null']}
+        status: {$ref: '#/components/schemas/SocialAccountStatus'}
+        followers: {type: [integer, 'null']}
+        createdAt: {type: string, format: date-time}
+        version: {type: integer}
+
+    AdminSocialAccountPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/AdminSocialAccount'}
+        nextCursor: {type: [string, 'null']}
+
+    AdminSocialAccountDecision:
+      type: object
+      required: [reason, expectedVersion]
+      properties:
+        reason: {type: string}
+        expectedVersion: {type: integer}
+        followers: {type: [integer, 'null']}
+
+    AdminClipper:
+      type: object
+      required: [userId, name, blocked]
+      properties:
+        userId: {type: string}
+        name: {type: string}
+        blocked: {type: boolean}
+
+    AdminCampaignPost:
+      type: object
+      description: 'signals = plain-words fraud hints for a person to weigh; never shown to the clipper or the owner.'
+      required: [id, campaign, person, account, url, caption, state, stateLabel, postedAt, submittedAt, locksAt, heldUntil, checks, signals, disputeMessage, rejection, views, insightsUrl, insightsNote, needsViews, reserve, earnings, events, can, version]
+      properties:
+        id: {type: string}
+        campaign: {type: object, required: [id, title, payLabel, ownerName], properties: {id: {type: string}, title: {type: string}, payLabel: {type: string}, ownerName: {type: string}}}
+        person: {$ref: '#/components/schemas/AdminClipper'}
+        account: {$ref: '#/components/schemas/SubmissionAccountRef'}
+        url: {type: string}
+        caption: {type: [string, 'null']}
+        state: {$ref: '#/components/schemas/SubmissionState'}
+        stateLabel: {type: string}
+        postedAt: {type: string, format: date-time}
+        submittedAt: {type: string, format: date-time}
+        locksAt: {type: [string, 'null'], format: date-time}
+        heldUntil: {type: [string, 'null'], format: date-time}
+        checks:
+          type: array
+          items: {$ref: '#/components/schemas/SubmissionCheck'}
+        signals:
+          type: array
+          items: {type: string}
+        disputeMessage: {type: [string, 'null']}
+        rejection:
+          oneOf:
+          - {$ref: '#/components/schemas/SubmissionRejection'}
+          - {type: 'null'}
+        views:
+          oneOf:
+          - {$ref: '#/components/schemas/SubmissionViews'}
+          - {type: 'null'}
+        insightsUrl: {type: [string, 'null']}
+        insightsNote: {type: [string, 'null']}
+        needsViews: {type: boolean}
+        reserve: {$ref: '#/components/schemas/Money'}
+        earnings:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/SubmissionEvent'}
+        can: {type: object, required: [approve, reject, check, void], properties: {approve: {type: boolean}, reject: {type: boolean}, check: {type: boolean}, void: {type: boolean}}}
+        version: {type: integer}
+
+    AdminCampaignPostPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/AdminCampaignPost'}
+        nextCursor: {type: [string, 'null']}
+
+    AdminCampaignPostAction:
+      type: object
+      description: 'reason is for the audit log. message is what the clipper reads. check needs stillUp, and views unless the pay is fixed; stillUp false voids the post (D11).'
+      required: [reason, expectedVersion]
+      properties:
+        reason: {type: string}
+        expectedVersion: {type: integer}
+        message: {type: [string, 'null']}
+        views: {type: [integer, 'null']}
+        stillUp: {type: boolean}
+
+    AdminBrand:
+      type: object
+      required: [id, userId, state, name, website, about, contactName, contactRole, cacNumber, identityVerified, note, appliedAt, version]
+      properties:
+        id: {type: string}
+        userId: {type: string}
+        state: {$ref: '#/components/schemas/BrandState'}
+        name: {type: string}
+        website: {type: [string, 'null']}
+        about: {type: string}
+        contactName: {type: string}
+        contactRole: {type: string}
+        cacNumber: {type: [string, 'null']}
+        identityVerified: {type: boolean}
+        note: {type: [string, 'null']}
+        appliedAt: {type: string, format: date-time}
+        version: {type: integer}
+
+    AdminBrandPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/AdminBrand'}
+        nextCursor: {type: [string, 'null']}
+
+    MyCampaign:
+      type: object
+      description: The owner’s view. money is null until the campaign is funded. reviewNote = Nexa’s words when it asked
+        for changes, rejected or paused.
+      required: [id, state, stateLabel, stateLine, version, typeLabel, coverUrl, input, assets, quote, money, counts,
+        missing, documents, reviewNote, fundBy, orderId, trackingUrl, tracking, refund, nextDecisionBy, can, createdAt]
+      properties:
+        id: {type: string}
+        state: {$ref: '#/components/schemas/CampaignState'}
+        stateLabel: {type: string}
+        stateLine: {type: string}
+        version: {type: integer}
+        typeLabel: {type: string}
+        coverUrl:
+          type: [string, 'null']
+        input: {$ref: '#/components/schemas/CampaignInput'}
+        assets:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignAsset'}
+        quote: {$ref: '#/components/schemas/CampaignQuote'}
+        money:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignMoney'}
+          - {type: 'null'}
+        counts: {$ref: '#/components/schemas/CampaignCounts'}
+        missing:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignFieldProblem'}
+        documents:
+          type: array
+          items: {$ref: '#/components/schemas/LegalDocumentSummary'}
+        reviewNote:
+          type: [string, 'null']
+        fundBy:
+          type: [string, 'null']
+          format: date-time
+        orderId:
+          type: [string, 'null']
+        trackingUrl:
+          type: [string, 'null']
+        nextDecisionBy:
+          type: [string, 'null']
+          format: date-time
+        tracking:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignTracking'}
+          - {type: 'null'}
+        refund:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignRefund'}
+          - {type: 'null'}
+        can: {$ref: '#/components/schemas/CampaignActions'}
+        createdAt: {type: string, format: date-time}
+
+    MyCampaignPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/MyCampaign'}
+        nextCursor:
+          type: [string, 'null']
+
+    CampaignSubmitRequest:
+      type: object
+      required: [expectedVersion, acceptances, appVersion]
+      properties:
+        expectedVersion: {type: integer}
+        acceptances:
+          type: array
+          items: {$ref: '#/components/schemas/LegalAcceptanceItem'}
+        appVersion: {type: string}
+
+    CampaignJoinRequest:
+      type: object
+      required: [acceptances, appVersion]
+      properties:
+        acceptances:
+          type: array
+          items: {$ref: '#/components/schemas/LegalAcceptanceItem'}
+        appVersion: {type: string}
+
+    CampaignFundRequest:
+      type: object
+      description: The total the owner saw; TOTAL_CHANGED when it differs.
+      required: [expectedTotal]
+      properties:
+        expectedTotal: {$ref: '#/components/schemas/Money'}
+
+    CampaignVersionRequest:
+      type: object
+      required: [expectedVersion]
+      properties:
+        expectedVersion: {type: integer}
+
+    SocialAccount:
+      type: object
+      required: [id, platform, platformLabel, handle, profileUrl, status, statusLabel, statusLine, code, codeExpiresAt,
+        followers, verifiedAt, can]
+      properties:
+        id: {type: string}
+        platform: {$ref: '#/components/schemas/CampaignPlatform'}
+        platformLabel: {type: string}
+        handle: {type: string}
+        profileUrl: {type: string}
+        status: {$ref: '#/components/schemas/SocialAccountStatus'}
+        statusLabel: {type: string}
+        statusLine: {type: string}
+        code:
+          type: [string, 'null']
+        codeExpiresAt:
+          type: [string, 'null']
+          format: date-time
+        followers:
+          type: [integer, 'null']
+          description: Recorded by the reviewer, never scraped.
+        verifiedAt:
+          type: [string, 'null']
+          format: date-time
+        can:
+          type: object
+          required: [check, newCode, remove]
+          properties:
+            check: {type: boolean}
+            newCode: {type: boolean}
+            remove: {type: boolean}
+
+    SocialAccountList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/SocialAccount'}
+
+    SocialAccountCreate:
+      type: object
+      required: [platform, handle]
+      properties:
+        platform: {$ref: '#/components/schemas/CampaignPlatform'}
+        handle: {type: string, minLength: 1, maxLength: 60}
+
+    SubmissionRejectReason:
+      type: string
+      enum: [missing_requirement, wrong_content, low_quality, brand_unsafe, not_original, other]
+
+    SubmissionViews:
+      type: object
+      description: estimated until the views lock. Only locked, checked views are paid for.
+      required: [count, label, estimated, updatedAt]
+      properties:
+        count: {type: integer}
+        label: {type: string, example: '12,400 views'}
+        estimated: {type: boolean}
+        updatedAt: {type: string, format: date-time}
+
+    SubmissionEvent:
+      type: object
+      required: [at, label, detail]
+      properties:
+        at: {type: string, format: date-time}
+        label: {type: string}
+        detail:
+          type: [string, 'null']
+
+    SubmissionCampaignRef:
+      type: object
+      required: [id, title, typeLabel, ownerName, coverUrl, payLabel]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        typeLabel: {type: string}
+        ownerName: {type: string}
+        coverUrl:
+          type: [string, 'null']
+        payLabel: {type: string}
+
+    SubmissionAccountRef:
+      type: object
+      required: [id, platform, platformLabel, handle, followers]
+      properties:
+        id: {type: string}
+        platform: {$ref: '#/components/schemas/CampaignPlatform'}
+        platformLabel: {type: string}
+        handle: {type: string}
+        followers:
+          type: [integer, 'null']
+
+    SubmissionRejection:
+      type: object
+      required: [reason, label, message, by]
+      properties:
+        reason:
+          oneOf:
+          - {$ref: '#/components/schemas/SubmissionRejectReason'}
+          - {type: 'null'}
+        label: {type: string}
+        message:
+          type: [string, 'null']
+        by:
+          type: string
+          enum: [owner, nexa]
+
+    CampaignSubmission:
+      type: object
+      description: The clipper’s view. earnings is null until the views are locked and checked (Part B).
+      required: [id, campaign, account, url, caption, state, stateLabel, stateLine, postedAt, submittedAt, decideBy,
+        locksAt, views, earnings, maxEarnings, rejection, disputeBy, insightsBy, insightsSentAt, heldUntil, transactionId,
+          payNote, keepUpNote, events, can]
+      properties:
+        id: {type: string}
+        campaign: {$ref: '#/components/schemas/SubmissionCampaignRef'}
+        account: {$ref: '#/components/schemas/SubmissionAccountRef'}
+        url: {type: string, format: uri}
+        caption:
+          type: [string, 'null']
+        state: {$ref: '#/components/schemas/SubmissionState'}
+        stateLabel: {type: string}
+        stateLine: {type: string}
+        postedAt: {type: string, format: date-time}
+        submittedAt: {type: string, format: date-time}
+        decideBy:
+          type: [string, 'null']
+          format: date-time
+        locksAt:
+          type: [string, 'null']
+          format: date-time
+        views:
+          oneOf:
+          - {$ref: '#/components/schemas/SubmissionViews'}
+          - {type: 'null'}
+        earnings:
+          oneOf:
+          - {$ref: '#/components/schemas/Money'}
+          - {type: 'null'}
+        maxEarnings: {$ref: '#/components/schemas/Money'}
+        rejection:
+          oneOf:
+          - {$ref: '#/components/schemas/SubmissionRejection'}
+          - {type: 'null'}
+        disputeBy:
+          type: [string, 'null']
+          format: date-time
+        insightsBy:
+          type: [string, 'null']
+          format: date-time
+        insightsSentAt:
+          type: [string, 'null']
+          format: date-time
+        heldUntil:
+          type: [string, 'null']
+          format: date-time
+        transactionId:
+          type: [string, 'null']
+        payNote:
+          type: [string, 'null']
+        keepUpNote:
+          type: [string, 'null']
+        events:
+          type: array
+          items: {$ref: '#/components/schemas/SubmissionEvent'}
+        can:
+          type: object
+          required: [withdraw, dispute, addInsights]
+          properties:
+            withdraw: {type: boolean}
+            dispute: {type: boolean}
+            addInsights: {type: boolean}
+
+    CampaignSubmissionPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/CampaignSubmission'}
+        nextCursor:
+          type: [string, 'null']
+
+    CampaignSubmissionCreate:
+      type: object
+      required: [url, accountId, postedHoursAgo, confirmed]
+      properties:
+        url: {type: string, format: uri}
+        accountId: {type: string}
+        postedHoursAgo:
+          type: integer
+          minimum: 0
+          description: Hours since posting (0 = just now). Hours, not a time, so a wrong phone clock
+            can't move the views window; whoever checks the post sees the real time.
+        caption:
+          type: [string, 'null']
+          maxLength: 2200
+        confirmed: {type: boolean, description: The clipper ticked the requirements and that the post stays up until
+            the views lock.}
+
+    SubmissionCheck:
+      type: object
+      description: look = the server can’t tell; open the post and check.
+      required: [key, label, result, detail]
+      properties:
+        key: {type: string}
+        label: {type: string}
+        result:
+          type: string
+          enum: [ok, missing, look]
+        detail:
+          type: [string, 'null']
+
+    OwnerSubmission:
+      type: object
+      description: 'The owner’s view: the public handle only, never the clipper’s name or contact.'
+      required: [id, campaignId, account, url, caption, state, stateLabel, postedAt, submittedAt, decideBy, deadlineNear,
+        checks, reserve, approveBlock, views, rejection, version, can]
+      properties:
+        id: {type: string}
+        campaignId: {type: string}
+        account: {$ref: '#/components/schemas/SubmissionAccountRef'}
+        url: {type: string}
+        caption:
+          type: [string, 'null']
+        state: {$ref: '#/components/schemas/SubmissionState'}
+        stateLabel: {type: string}
+        postedAt: {type: string, format: date-time}
+        submittedAt: {type: string, format: date-time}
+        decideBy:
+          type: [string, 'null']
+          format: date-time
+        deadlineNear: {type: boolean}
+        checks:
+          type: array
+          items: {$ref: '#/components/schemas/SubmissionCheck'}
+        reserve: {$ref: '#/components/schemas/Money', description: 'The most this post can cost: what approving reserves.'}
+        approveBlock:
+          oneOf:
+          - {$ref: '#/components/schemas/CampaignBlock'}
+          - {type: 'null'}
+        views:
+          oneOf:
+          - {$ref: '#/components/schemas/SubmissionViews'}
+          - {type: 'null'}
+        rejection:
+          oneOf:
+          - {$ref: '#/components/schemas/SubmissionRejection'}
+          - {type: 'null'}
+        version: {type: integer}
+        can:
+          type: object
+          required: [approve, reject, escalate]
+          properties:
+            approve: {type: boolean}
+            reject: {type: boolean}
+            escalate: {type: boolean}
+
+    OwnerSubmissionPage:
+      type: object
+      required: [data, nextCursor]
+      properties:
+        data:
+          type: array
+          items: {$ref: '#/components/schemas/OwnerSubmission'}
+        nextCursor:
+          type: [string, 'null']
+
+    SubmissionRejectRequest:
+      type: object
+      required: [expectedVersion, reason]
+      properties:
+        expectedVersion: {type: integer}
+        reason: {$ref: '#/components/schemas/SubmissionRejectReason'}
+        message:
+          type: [string, 'null']
+          maxLength: 300
+
+    SubmissionEscalateRequest:
+      type: object
+      required: [expectedVersion, message]
+      properties:
+        expectedVersion: {type: integer}
+        message: {type: string, minLength: 10, maxLength: 300}
+
+    OrderCampaign:
+      type: object
+      description: R14 (proposed). Campaign funding orders only. price = budget + fee.
+      required: [campaignId, title, budget, fee, feeLabel, paymentMethods, paymentNote]
+      properties:
+        campaignId: {type: string}
+        title: {type: string}
+        budget: {$ref: '#/components/schemas/Money'}
+        fee: {$ref: '#/components/schemas/Money'}
+        feeLabel: {type: string}
+        paymentMethods:
+          type: array
+          items: {$ref: '#/components/schemas/PaymentMethod'}
+        paymentNote:
+          type: [string, 'null']
 
     MyAirdropPage:
       type: object

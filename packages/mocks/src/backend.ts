@@ -32,6 +32,7 @@ import { MockAirdropServer } from './earner/airdrops';
 import { MockChallengeServer } from './earner/challenges';
 import { MockLeaderboardServer } from './earner/leaderboards';
 import { MockEarnerServer } from './earner/server';
+import { MockCampaignServer } from './campaigns/server';
 import { MockReviewServer } from './reviews/server';
 
 export type MockBackendOptions = {
@@ -376,6 +377,26 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     () => reviews.reviewsOn(),
   );
 
+  // R14 campaigns: budgets are F6 orders; approvals reserve from the campaign escrow.
+  const campaigns = new MockCampaignServer({
+    auth,
+    stores,
+    orders,
+    earnings,
+    earner,
+    campus,
+    compliance,
+    persistence: persist('nexa-mock-campaigns-v1.json'),
+    flagOn,
+    prohibitedCategory: (slug) => admin!.partB.prohibitedCategoryName(slug),
+    trackingLink: (storeSlug, name) => attribution.campaignLink(storeSlug, name),
+    trackingResults: (storeSlug, url) => analytics.campaignLinkResults(storeSlug, url),
+  });
+  admin.campaigns.attach(campaigns);
+  campaigns.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+
   // R9 services and escrow (proposed): service orders, the brief, deliveries and the timers.
   const services = new MockServiceServer({
     auth,
@@ -408,6 +429,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     bundles,
     importsDone: (storeSlug) => imports.hasFinishedProductImport(storeSlug),
     membershipTierDone: (storeSlug) => memberships.hasLiveTier(storeSlug),
+    campaignFunded: (userId) => campaigns.hasFunded(userId),
     studentVerified: (userId) => campus.isVerified(userId),
     persistence: persist('nexa-mock-onboarding-v1.json'),
     flagOn,
@@ -478,6 +500,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     challenges,
     airdrops,
     reviews,
+    campaigns,
   };
   return {
     ...servers,

@@ -653,7 +653,8 @@ export class MockReviewServer {
       completedAt: null,
       existing,
     };
-    if (f.type === 'tip' || f.type === 'subscription') return { ...base, code: 'NOT_REVIEWABLE' };
+    if (f.type === 'tip' || f.type === 'subscription' || f.type === 'campaign')
+      return { ...base, code: 'NOT_REVIEWABLE' };
     if (f.status === 'refunded' || f.status === 'returned')
       return { ...base, code: 'ORDER_REFUNDED' };
     if (existing || deleted) return { ...base, code: 'ALREADY_REVIEWED' };

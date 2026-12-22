@@ -14,6 +14,11 @@ export const copy = {
   off: 'Leaderboards aren’t available yet.',
   row: (rank: number, name: string) => `Number ${rank}, ${name}`,
   you: 'You',
+  clippers: {
+    hide: 'Hide me from Top clippers',
+    hideBody: 'People won’t see your name or your views here.',
+    emptyBody: 'Views count once Nexa has checked them.',
+  },
   privacy: {
     title: 'Leaderboard privacy',
     hideEarnings: 'Hide my earnings',

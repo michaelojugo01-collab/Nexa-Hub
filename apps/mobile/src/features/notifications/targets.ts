@@ -32,6 +32,12 @@ const TYPES: NotificationTarget['type'][] = [
   'my_review',
   'review_order',
   'badges',
+  'campaign',
+  'my_campaign',
+  'campaign_queue',
+  'submission',
+  'social_accounts',
+  'brand',
   'service_sale',
   'student_verification',
 ];
@@ -111,6 +117,22 @@ export function hrefFor(target: unknown): Href {
     case 'badges':
       // R11: badge awarded, approved, or removed: the seller's Badges screen.
       return '/seller/badges' as Href;
+    case 'campaign':
+      // R14: a campaign, as clippers see it.
+      return id ? (`/campaigns/${id}` as Href) : ('/campaigns' as Href);
+    case 'my_campaign':
+      // R14: reviewed, live, low budget, ended: the owner's dashboard.
+      return id ? (`/seller/campaigns/${id}` as Href) : ('/seller/campaigns' as Href);
+    case 'campaign_queue':
+      // R14: "New post to review", and the reminder before Nexa decides.
+      return id ? (`/seller/campaigns/${id}/review` as Href) : ('/seller/campaigns' as Href);
+    case 'submission':
+      return id ? (`/campaigns/posts/${id}` as Href) : ('/campaigns/posts' as Href);
+    case 'social_accounts':
+      return '/campaigns/accounts' as Href;
+    case 'brand':
+      // R14: Nexa's answer on a brand account.
+      return '/campaigns/brand' as Href;
     case 'service_sale':
       // R9: a new service order, the brief, changes, money released: the seller's order.
       return id ? (`/seller/services/${id}` as Href) : ('/seller/services' as Href);

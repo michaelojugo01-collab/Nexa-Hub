@@ -12,18 +12,21 @@ export function MethodChoice({
   value,
   onChange,
   hints,
+  methods = PAYMENT_METHODS,
   testID,
 }: {
   value: PaymentMethod;
   onChange: (method: PaymentMethod) => void;
   /** Other words under a method (e.g. how a membership renews with it). */
   hints?: Partial<Record<PaymentMethod, string>>;
+  /** R14: only the methods the server allows for this order. */
+  methods?: PaymentMethod[];
   testID: string;
 }) {
   const { colors } = useTheme();
   return (
     <View accessibilityRole="radiogroup" className="gap-2">
-      {PAYMENT_METHODS.map((m) => {
+      {methods.map((m) => {
         const selected = value === m;
         return (
           <Pressable

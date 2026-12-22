@@ -7,6 +7,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card, ErrorState, RefreshControl, Skeleton, Text } from '@/components';
 import { useCategories } from '@/features/onboarding/use-categories';
+import { copy as campaignCopy } from '@/features/campaigns/copy';
 import { copy as leaderboardCopy } from '@/features/leaderboards/copy';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
@@ -119,6 +120,29 @@ function StudentEntry() {
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} accessible={false} />
+        </View>
+      </Card>
+    </View>
+  );
+}
+
+/** R14 (`campaigns`): the way into Get paid to post. */
+function CampaignsEntry() {
+  const { colors } = useTheme();
+  if (!useFeatureFlag('campaigns')) return null;
+  return (
+    <View className="px-5 pt-5">
+      <Card
+        onPress={() => router.push('/campaigns')}
+        accessibilityLabel={campaignCopy.title}
+        testID="discover-campaigns">
+        <View className="flex-row items-center gap-3">
+          <Ionicons name="megaphone-outline" size={22} color={colors.text} />
+          <View className="flex-1">
+            <Text className="text-base font-display text-text">{campaignCopy.title}</Text>
+            <Text className="text-sm text-text-muted">{campaignCopy.body}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </View>
       </Card>
     </View>
@@ -251,6 +275,7 @@ export function DiscoverScreen() {
             />
           ) : null}
         </View>
+        <CampaignsEntry />
         <EarnerLeaderboardsEntry />
         <TopAndTrendingEntry />
         <CollectionsSection />

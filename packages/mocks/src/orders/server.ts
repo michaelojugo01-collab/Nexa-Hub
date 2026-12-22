@@ -7,6 +7,7 @@ import {
   type OrderCreate,
   type OrderFilter,
   type OrderStatus,
+  type OrderCampaign,
   type OrderSubscription,
   type OrderType,
   type PhysicalOrderInfo,
@@ -123,6 +124,8 @@ export type OrderRecord = {
   };
   /** R3 memberships: the invoice this order pays (first month, renewal or upgrade). */
   subscription?: OrderSubscription;
+  /** R14 campaigns: what is funded (priceKobo = budget + fee, sellerNetKobo = the budget). */
+  campaign?: OrderCampaign;
   priceKobo: number;
   feeKobo: number;
   sellerNetKobo: number;
@@ -182,6 +185,8 @@ export type FulfilledOrder = {
   tip?: { visibility: TipVisibility };
   /** R3 memberships only. */
   subscription?: OrderSubscription;
+  /** R14 campaign funding only: never a sale (Earnings, levels, analytics skip it). */
+  campaign?: { campaignId: string };
   /** The seller's store when the order was placed (F7 finds the seller from it). */
   storeSlug: string;
   priceKobo: number;
@@ -218,6 +223,11 @@ export type TipPolicy = {
  */
 export type SubscriptionPolicy = {
   stillPayable(invoiceId: string): Promise<MockResult<never> | null>;
+};
+
+/** R14: the campaigns mock answers whether a funding order can still be paid. */
+export type CampaignPolicy = {
+  stillPayable(campaignId: string, orderId: string): Promise<MockResult<never> | null>;
 };
 
 /** R3: how a saved card charge (renewal) ends in the mock. */
@@ -467,6 +477,7 @@ export class MockOrderServer {
 
   private memberships: SubscriptionPolicy | null = null;
   private physical: PhysicalOrderPolicy | null = null;
+  private campaigns: CampaignPolicy | null = null;
   /** R6: the attribution rule (the attribution mock, on its own clock), set by the backend. */
   private decideSource: ((input: unknown, storeSlug: string) => Promise<OrderAttribution>) | null =
     null;
@@ -484,6 +495,10 @@ export class MockOrderServer {
   async attributionOf(orderId: string) {
     await this.ensureLoaded();
     return this.db.orders[orderId]?.attribution ?? null;
+  }
+
+  setCampaignPolicy(policy: CampaignPolicy) {
+    this.campaigns = policy;
   }
 
   setPhysicalPolicy(policy: PhysicalOrderPolicy) {
@@ -511,6 +526,7 @@ export class MockOrderServer {
   }
 
   private storeNameOfOrder(o: OrderRecord) {
+    if (o.campaign) return 'Nexa Hub';
     return (
       o.tip?.storeName ?? o.subscription?.storeName ?? o.item?.store.name ?? this.storeOfOrder(o)
     );
@@ -519,6 +535,7 @@ export class MockOrderServer {
   /** What the order is for, in words (checkout page, earnings). */
   private titleOf(o: OrderRecord) {
     if (o.item) return o.item.title;
+    if (o.campaign) return `Campaign: ${o.campaign.title}`;
     if (o.subscription) return `${o.subscription.tierName} membership`;
     return `Tip for ${this.storeNameOfOrder(o)}`;
   }
@@ -569,6 +586,15 @@ export class MockOrderServer {
     return `NXH-${part()}-${part()}`;
   }
 
+  /** R14: how a paid order was paid, in words ("your card"), for the refund line. */
+  async paidMethodLabel(orderId: string): Promise<string | null> {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    if (!o?.paidAt || !o.paymentIds.length) return null;
+    const method = this.db.payments[o.paymentIds.at(-1)!]?.method;
+    return method === 'card' ? 'your card' : method ? 'your bank account' : null;
+  }
+
   // ── F11 hook (analytics) ──────────────────────────────────────────────────
 
   /** A store's orders with their latest payment method and status (no buyer details). */
@@ -593,17 +619,20 @@ export class MockOrderServer {
   /** R6: every order of a store with its stored attribution (copies; any type). */
   async attributedOrders(storeSlug: string) {
     await this.ensureLoaded();
-    return Object.values(this.db.orders)
-      .filter((o) => this.storeOfOrder(o) === storeSlug)
-      .map((o) => ({
-        id: o.id,
-        type: this.typeOf(o),
-        status: o.status,
-        priceKobo: o.priceKobo,
-        createdAt: Date.parse(o.createdAt),
-        paidAt: o.paidAt ? Date.parse(o.paidAt) : null,
-        attribution: o.attribution ? { ...o.attribution } : null,
-      }));
+    return (
+      Object.values(this.db.orders)
+        // R14: funding a campaign is the owner paying, not a sale of the store.
+        .filter((o) => this.storeOfOrder(o) === storeSlug && this.typeOf(o) !== 'campaign')
+        .map((o) => ({
+          id: o.id,
+          type: this.typeOf(o),
+          status: o.status,
+          priceKobo: o.priceKobo,
+          createdAt: Date.parse(o.createdAt),
+          paidAt: o.paidAt ? Date.parse(o.paidAt) : null,
+          attribution: o.attribution ? { ...o.attribution } : null,
+        }))
+    );
   }
 
   // ── F10 hook (trending) ───────────────────────────────────────────────────
@@ -665,6 +694,7 @@ export class MockOrderServer {
       ...(this.typeOf(o) === 'physical'
         ? { physical: (await this.physical?.info(o.id)) ?? null }
         : {}),
+      ...(o.campaign ? { campaign: { ...o.campaign } } : {}),
       ...(this.typeOf(o) === 'service'
         ? { service: (await this.service?.info(o.id)) ?? null }
         : {}),
@@ -727,7 +757,8 @@ export class MockOrderServer {
     });
     const events = [event(1, o.createdAt, 'buyer', 'order_placed')];
     if (o.paidAt) events.push(event(2, o.paidAt, 'system', 'payment_received'));
-    if (o.fulfilledAt) events.push(event(3, o.fulfilledAt, 'system', 'added_to_library'));
+    if (o.fulfilledAt && !o.campaign)
+      events.push(event(3, o.fulfilledAt, 'system', 'added_to_library'));
     return events;
   }
 
@@ -1123,6 +1154,13 @@ export class MockOrderServer {
     if (!['card', 'bank_transfer', 'ussd'].includes(method ?? '')) {
       return err(400, 'VALIDATION_ERROR', 'Choose card, bank transfer or USSD.');
     }
+    if (order.campaign && !order.campaign.paymentMethods.includes(method as PaymentMethod)) {
+      return err(
+        400,
+        'PAYMENT_METHOD_NOT_ALLOWED',
+        order.campaign.paymentNote ?? 'Choose another way to pay for this campaign.',
+      );
+    }
     await this.advance();
     if (!AWAITING_PAYMENT.includes(order.status)) {
       return err(409, 'ORDER_ALREADY_PAID', 'This order is already paid.');
@@ -1162,6 +1200,12 @@ export class MockOrderServer {
     if (type === 'physical') {
       if (!this.physical) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
       return this.physical.stillPayable(order.id);
+    }
+    if (type === 'campaign') {
+      if (!order.campaign || !this.campaigns) {
+        return err(410, 'PRODUCT_UNAVAILABLE', 'This campaign can’t be paid for.');
+      }
+      return this.campaigns.stillPayable(order.campaign.campaignId, order.id);
     }
     if (type === 'service') {
       if (!this.service) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
@@ -1383,6 +1427,7 @@ export class MockOrderServer {
         productTitle: this.titleOf(order),
         ...(order.tip ? { tip: { visibility: order.tip.visibility } } : {}),
         ...(order.subscription ? { subscription: { ...order.subscription } } : {}),
+        ...(order.campaign ? { campaign: { campaignId: order.campaign.campaignId } } : {}),
         storeSlug: this.storeOfOrder(order),
         priceKobo: order.priceKobo,
         feeKobo: order.feeKobo,
@@ -1597,6 +1642,58 @@ export class MockOrderServer {
     this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
     await this.persist();
     return this.view(order);
+  }
+
+  // ── R14: campaign funding ─────────────────────────────────────────────────
+
+  /**
+   * Funding a campaign becomes an order of type `campaign` (POST /v1/me/campaigns/{id}/fund; the
+   * campaigns mock checks everything first). Idempotent per key.
+   */
+  async createCampaignOrder(input: {
+    userId: string;
+    storeSlug: string;
+    campaign: OrderCampaign;
+    key: string;
+  }): Promise<Order> {
+    await this.ensureLoaded();
+    const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
+    if (existingId) return this.view(this.db.orders[existingId]!);
+    const budgetKobo = input.campaign.budget.amountKobo;
+    const feeKobo = input.campaign.fee.amountKobo;
+    const order: OrderRecord = {
+      id: this.id('ord'),
+      type: 'campaign',
+      userId: input.userId,
+      productId: '',
+      item: null,
+      storeSlug: input.storeSlug,
+      campaign: { ...input.campaign },
+      priceKobo: budgetKobo + feeKobo,
+      feeKobo,
+      sellerNetKobo: budgetKobo,
+      status: 'pending',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey: input.key,
+      requestFingerprint: JSON.stringify(['campaign', input.campaign.campaignId]),
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
+    await this.persist();
+    return this.view(order);
+  }
+
+  /** R14: a payment for this order has started and hasn't ended (a transfer on its way). */
+  async paymentInFlight(orderId: string) {
+    await this.ensureLoaded();
+    await this.advance();
+    const o = this.db.orders[orderId];
+    return !!o?.paymentIds.some((id) => !FINAL.includes(this.db.payments[id]!.status));
   }
 
   // ── R5: physical orders ───────────────────────────────────────────────────
@@ -1916,7 +2013,7 @@ export class MockOrderServer {
       title:
         type === 'tip'
           ? `Tip to ${o.tip?.storeName ?? ''}`
-          : (o.bundle?.title ?? o.item?.title ?? ''),
+          : (o.bundle?.title ?? o.item?.title ?? (o.campaign ? this.titleOf(o) : '')),
       storeName: o.tip?.storeName ?? o.item?.store.name ?? '',
       bundle: o.bundle
         ? {

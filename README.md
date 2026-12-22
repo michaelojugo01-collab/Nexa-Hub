@@ -363,6 +363,18 @@ Nexa's side. Airdrops: "Send me an airdrop", then Store → Earnings. In the adm
 flags on there first): Challenges, Reward claims, Airdrops (propose as Femi, approve as Ifeoma or
 Ola) and Leaderboards.
 
+**Clipping and UGC campaigns (R14) with mocks:** Dev settings → Campaigns (R14) → turn on
+`campaigns`. As **Chidi**: Discover → Get paid to post → join a campaign, submit a post; Profile has the
+same entry. Accounts: add a handle, then "check" it in Dev settings. As **Adaeze**: Store → Campaigns has
+one live (posts to review), one waiting for payment, one with changes asked, one in review and one
+rejected; New campaign walks the seven steps. Dev settings plays Nexa: approve, ask for changes or
+reject a campaign, decide posts sent to Nexa, check accounts, record views and pause. Part B: advance the time to lock views,
+record them, and the pay shows in Earnings as "Campaign"; end a campaign early to see the statement and the
+refund. Turn on `brandAccounts` and sign in as **Ngozi** for a brand without a store. In the admin panel,
+**Campaigns** has the queues, the money held, brands and Nexa's own campaigns (two admins). **Keep `campaigns`
+off for real users** until the money and legal reviews are done. With `studentMarketplace` on too: **Dayo** (`0809 999 0000`,
+under 18) can join but is told the pay waits, and an owner can limit a campaign to campuses.
+
 ### Testing store links (deep links)
 
 The app scheme is `nexahub`. With the app running on a simulator, emulator or USB device:

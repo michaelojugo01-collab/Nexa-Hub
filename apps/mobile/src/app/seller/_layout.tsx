@@ -3,6 +3,7 @@ import { Stack, useSegments } from 'expo-router';
 import { isSeller } from '@/features/profile/is-seller';
 import { SellerOnly } from '@/features/profile/SellerOnly';
 import { usePayAccess } from '@/features/earnings/use-earnings';
+import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { useStackOptions } from '@/theme/stack-options';
 
@@ -19,6 +20,12 @@ const PAY_SCREENS = new Set([
   'statement',
 ]);
 
+/**
+ * R14: a brand runs campaigns without a store, and may have to verify its contact. The server
+ * decides whether this person may do either; these screens show its answer.
+ */
+const BRAND_SCREENS = new Set(['campaigns', 'verification']);
+
 export default function SellerLayout() {
   const options = useStackOptions();
   const segments = useSegments() as string[];
@@ -27,7 +34,12 @@ export default function SellerLayout() {
   const payScreen = PAY_SCREENS.has(screen);
   const payAccess = usePayAccess(payScreen);
   // While the server hasn't answered, the screen itself shows loading or offline.
-  const allowed = seller || OPEN_TO_ALL.has(screen) || (payScreen && payAccess !== 'no');
+  const brands = [useFeatureFlag('campaigns'), useFeatureFlag('brandAccounts')].every(Boolean);
+  const allowed =
+    seller ||
+    (brands && BRAND_SCREENS.has(screen)) ||
+    OPEN_TO_ALL.has(screen) ||
+    (payScreen && payAccess !== 'no');
   if (!allowed) return <SellerOnly />;
   return (
     <Stack screenOptions={{ ...options, headerShown: true, headerBackTitle: 'Back' }}>
@@ -46,6 +58,13 @@ export default function SellerLayout() {
       <Stack.Screen name="verification/documents" options={{ headerShown: false }} />
       <Stack.Screen name="earner/index" options={{ headerShown: false }} />
       <Stack.Screen name="earner/card" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/index" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/new" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/edit" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/pay" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/review" options={{ headerShown: false }} />
+      <Stack.Screen name="campaigns/[id]/statement" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/index" options={{ headerShown: false }} />
       <Stack.Screen name="challenges/[id]/results" options={{ headerShown: false }} />

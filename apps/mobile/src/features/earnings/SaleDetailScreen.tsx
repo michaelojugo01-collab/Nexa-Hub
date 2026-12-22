@@ -77,8 +77,8 @@ export function SaleDetailScreen() {
                   <Text className="text-sm text-text">{copy.airdrop.nexa}</Text>
                 </Row>
               </>
-            ) : t.type === 'referral' || t.type === 'ambassador' ? (
-              // R8: referral and ambassador pay has no sale price or fee.
+            ) : t.type === 'referral' || t.type === 'ambassador' || t.type === 'campaign' ? (
+              // R8 and R14: referral, ambassador and campaign pay has no sale price or fee.
               <Row label={copy.sale.net}>
                 <Amount value={t.net} size="lg" testID="sale-detail-net" />
               </Row>

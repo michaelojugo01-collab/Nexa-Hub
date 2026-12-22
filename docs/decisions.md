@@ -4,8 +4,8 @@ Newest first. Each entry: what was decided, why, and what would change it.
 
 ## 2026-12-22 — Referrers earn on services (owner's answer)
 
-"Referrers should earn money on services." **Awaiting the owner's money review** before it goes to
-the default branch.
+"Referrers should earn money on services." **Money rule approved by the owner and merged to the
+default branch (2026-12-22).**
 
 - **Same rule as every other sale** (R8 decision 1): 25% of the 5% part of Nexa's fee, never of the
   ₦10. It comes out of Nexa's fee; the seller's share doesn't change. A ₦15,000 service pays the
@@ -19,6 +19,80 @@ the default branch.
 - Buying from your own referred seller earns nothing and goes to review, as before. A service
   bought before its seller was referred earns nothing.
 - The "Refer and earn" help guide mentions services while the `services` flag is on.
+
+## 2026-12-22 — R14: clipping and UGC campaigns (new module, plan approved)
+
+**R14 is not in the spec PDF**; the owner added it and approved the plan. The module card is
+`docs/r14-spec.md`: state diagrams, timers, rules D1–D18 (every number a default, not final), blocked
+topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
+`campaignApiVerification`. All endpoints are **proposed** (tag `Campaigns`).
+
+- **Two parts.** A: creation to approval. B: locking, pay, settlement, brands, admin. **Part A must not
+  be switched on alone**: it takes money but can't pay it out or refund it.
+- R7 (campus, under 18), R8 and R9 are still on their own branches. Part A needs none of them; linked
+  accounts use R12's `LinkedAccounts`. (R7 is merged since; see Part B.)
+- Added to the owner's lists: campaign state `scheduled`; submission states `withdrawn` and
+  `not_qualified`.
+- **For the lawyer:** disclosure rules (#ad, paid partnership) and pay-per-view posting on each
+  platform; ARCON approval of ads; under-18s; holding campaign money; rights to clips; the DRAFT
+  "Campaign terms" and "UGC content licence".
+
+**Part A as built** (contract, mock server, app; Dev settings plays Nexa)
+
+- Funding is an F6 order of type `campaign`: budget plus fee, one order per approval. The budget goes to
+  `campaign_escrow`; it never reaches Earnings, levels or analytics. A campaign is live only when the
+  server confirms the payment.
+- Approving a post keeps its highest possible pay aside. When a new post no longer fits, the campaign
+  shows as "budget used" by itself, so it can never owe more than was paid.
+- Money warnings, limits, reach, fee, reserves, deadlines and what is allowed are all served
+  (`no-campaign-maths.test.ts` scans for sums).
+- A clipper says when they posted with quick choices (`postedHoursAgo`), not a date picker. It is
+  approximate; a person checks it in Part B.
+- Owners pick a start (when paid, 3, 7 or 14 days) and a length (7 to 90 days): no date picker library.
+- The editor saves the draft at every step. Problems show after a step has been left once.
+- The review queue shows one post at a time with two large buttons, never a swipe.
+- **Known gap:** a short link and the full link of the same post aren't recognised as one post. Short
+  links are marked "Take a look" for the owner, and Part B's check by a person must catch the rest.
+- **Not in the contract yet (Part B):** ending early, statement, insights, disputes, brand accounts and
+  every admin endpoint.
+- **For the owner's money review:** the escrow posting, the reserve on approval, the fee on top, and the
+  card limit (D8).
+
+**Part B as built** (contract, mock server, app, admin panel; the owner asked to start before R7)
+
+- **R7's rules, added once R7 was merged (2026-12-22; money review).** Under-18s **can join, post and earn**;
+  R7's payout block keeps the money until an adult's details are there or they turn 18. That is the brief
+  ("payouts follow R7"), not a ban on joining. They read it before joining (`payNote`), and Earnings says
+  "Campaign pay", never "keep selling". **The owner decided
+  (2026-12-22): under-18s can accept the Campaign terms and the content licence.** The lawyer still reads the
+  texts (DRAFT).
+- **Campus eligibility (D14):** while `studentMarketplace` is on, an owner can limit a campaign to verified
+  students of up to 5 campuses, and creators can filter by their campus. If R7 is switched off later, the
+  limit stays: a student campaign never opens to everyone by itself.
+- **The reserve is released when the count is checked**, not at the lock: the count is only known then.
+- `verified` is skipped: the check goes straight to "on hold" (3 days) or "not qualified".
+- **A rejection that can still be disputed keeps its money aside**, so a won dispute can always be paid.
+- **Cancelling a post** (fraud, deleted) puts its pay back in the budget, but only until the hold ends. After
+  that the money is the clipper's: use a two-person ledger adjustment.
+- **Ending** stops new posts only. The refund goes out once every post is final; with no posts, at once. It
+  is the unused budget plus its share of the fee, to the original payment method.
+- **Nexa's own campaigns** come from the marketing budget, ₦1,000,000 a month to start (agreed by the owner,
+  2026-12-22, who wants it adjustable: a super-admin changes it in Campaigns, `campaigns.limit`, with a reason,
+  audited, at once; ₦0 stops new ones; at most ₦100,000,000 as a guard against typos). One admin
+  proposes, a different one approves; no fee; what is left returns to the budget.
+- **Brands (D15)** can apply without a CAC number, then verify the contact's identity. Nexa can't approve a
+  brand until one of the two is there. A brand may draft campaigns while waiting, not send them.
+- **Views** are checked by a person, once, in the admin panel. Signals (short links, account age, linked
+  accounts, odd counts) are hints for the admins; clippers and owners never see them.
+- Blocking someone stops joining and posting. Pay they already have isn't touched, and they are never told why.
+- **Top clippers** (D18) ranks checked views only and never sends an amount. Opting out hides the name.
+- Admin roles: support looks; moderators review campaigns, brands, accounts and views; finance also proposes
+  and approves Nexa campaigns, cancels posts and blocks people.
+- Copy that changed because buyers can now be paid: "Payouts start at 18", "What you’re paid through Nexa
+  shows up here.", "Your pay, payouts and bank account".
+- **For the owner's money review:** the check, hold and payout postings, the refund, cancelling a post, the
+  marketing budget posting and its monthly cap.
+- **Owed:** the app's screenshots on the Android emulator; the lawyer's texts; R7's adult-details flow.
 
 ## 2026-12-22 — R7 and R9 joined: one service listing
 
@@ -130,6 +204,7 @@ address) replaces `galleryAssetIds` in responses (`ServiceUpdate.galleryAssetIds
 `service_approval`, `service_revisions`; checklist item `first_service`; announcement `ann-services`.
 
 **Defaults (not final).**
+
 - The gallery reuses R4's photo manager over the listing's cover uploads; a picture joins the gallery
   once the server has checked it.
 - An unfinished package or question stays on the phone until it is complete; everything else saves as
@@ -209,6 +284,7 @@ server's `releaseLabel`; released service money is available at once (spec: "ser
 confirmation"), paid in the next weekly payout.
 
 **Decisions (approved defaults, not final):**
+
 - R9-D1 A new delivery after a revision starts a fresh 72-hour timer.
 - R9-D2 Delivered files can be downloaded in full as soon as they're delivered (signed URLs, 10
   minutes, never stored), not previewed only.

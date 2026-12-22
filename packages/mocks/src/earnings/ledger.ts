@@ -101,6 +101,14 @@ export const LEDGER_ACCOUNTS: LedgerAccountDef[] = [
     perSeller: true,
     inUse: true,
   },
+  {
+    key: 'campaign_escrow',
+    name: 'Campaign escrow',
+    description: 'Campaign budgets paid up front, kept for clippers until each campaign settles.',
+    normalSide: 'credit',
+    perSeller: true,
+    inUse: true,
+  },
 ];
 
 export const accountDef = (key: LedgerAccountKey) => LEDGER_ACCOUNTS.find((a) => a.key === key)!;

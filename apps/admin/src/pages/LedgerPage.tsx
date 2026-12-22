@@ -49,6 +49,9 @@ export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   referral: 'Referral commission',
   ambassador: 'Ambassador pay',
   airdrop: 'Airdrop',
+  campaign_funding: 'Campaign funded',
+  campaign: 'Campaign pay',
+  campaign_refund: 'Campaign refund',
 };
 
 /** R1: what kind of order a posting came from. */
@@ -58,6 +61,7 @@ const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   tip: 'Tip',
   subscription: 'Membership payment',
   physical: 'Physical order',
+  campaign: 'Campaign budget',
   service: 'Service order',
 };
 

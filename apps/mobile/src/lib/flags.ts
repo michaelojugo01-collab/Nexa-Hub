@@ -59,6 +59,12 @@ export const defaultFlags = {
   rewards: false,
   /** Airdrops (R12): money from Nexa in Earnings, with its own icon and a small moment. */
   airdrops: false,
+  /** Clipping and UGC campaigns (R14): Get paid to post, and a seller's own campaigns. */
+  campaigns: false,
+  /** Brand accounts running campaigns (R14 Part B). Needs `campaigns`. */
+  brandAccounts: false,
+  /** Checking accounts and views through a platform's API (R14 Part B). Needs `campaigns`. */
+  campaignApiVerification: false,
   /** Leaderboards on Discover (R10): top creators and trending products, seller opt-out. */
   leaderboards: false,
   /** Featured collections (R10): Discover rail, Home section, collection pages. */

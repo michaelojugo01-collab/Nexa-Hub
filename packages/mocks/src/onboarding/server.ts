@@ -43,6 +43,7 @@ type CoreChecklistItemId = Exclude<
   | 'bundles'
   | 'import_products'
   | 'membership_tier'
+  | 'first_campaign'
   | 'student_verify'
   | 'first_service'
 >;
@@ -93,6 +94,8 @@ export type MockOnboardingServerOptions = {
   /** R7: is this seller a verified student? (optional checklist item) */
   studentVerified?: (userId: string) => boolean;
   persistence: MockPersistence;
+  /** R14: has this seller funded a campaign? (optional checklist item) */
+  campaignFunded?: (userId: string) => Promise<boolean>;
   /** Release-module flags (R1): explainers and optional checklist items follow them. */
   flagOn?: (flag: string) => boolean;
 };
@@ -318,6 +321,14 @@ export class MockOnboardingServer {
       if (this.flagOn('referrals') && this.referrals) {
         items.push({ id: 'invite', done: done.invite, limit: null, optional: true });
       }
+    }
+    if (this.flagOn('campaigns') && this.options.campaignFunded && store) {
+      items.push({
+        id: 'first_campaign',
+        done: await this.options.campaignFunded(userId),
+        limit: null,
+        optional: true,
+      });
     }
     const required = items.filter((i) => !i.optional);
     const count = required.filter((i) => i.done).length;

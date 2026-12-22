@@ -515,6 +515,13 @@ export class MockDisputeServer {
         'Tips can’t be refunded in the app. If you were charged twice, get help and our team will sort it out.',
       );
     }
+    if (facts.type === 'campaign') {
+      // R14: unused budget comes back when the campaign settles, not through a refund request.
+      return no(
+        'ORDER_NOT_ELIGIBLE',
+        'Campaign budgets aren’t refunded here. What isn’t used comes back when the campaign ends.',
+      );
+    }
     if (facts.type === 'service') {
       // R9-D8: only after delivery, until the automatic approval, once per delivery.
       const answer = await this.serviceCases?.check(facts.id);

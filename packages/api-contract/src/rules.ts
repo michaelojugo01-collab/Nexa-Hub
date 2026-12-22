@@ -232,6 +232,7 @@ export type CatalogueEntry = {
     | 'challenges'
     | 'rewards'
     | 'airdrops'
+    | 'campaigns'
     | 'imports'
     | 'physicalProducts'
     | 'physicalOrders'
@@ -262,6 +263,15 @@ const earner = (flag: CatalogueEntry['flag'], keep = false) =>
     locked: keep ? ['in_app'] : [],
     module: 'R12',
     flag,
+  }) satisfies CatalogueEntry;
+/** R14: push and inbox only, never SMS or email. */
+const campaign = (keep = true) =>
+  ({
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: keep ? ['in_app'] : [],
+    module: 'R14',
+    flag: 'campaigns',
   }) satisfies CatalogueEntry;
 const alert = (category: NotificationCategory, module: string) =>
   ({
@@ -327,6 +337,18 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   challenge_won: earner('challenges', true),
   reward_shipped: earner('rewards', true),
   airdrop_received: earner('airdrops', true),
+  campaign_reviewed: campaign(),
+  campaign_live: campaign(),
+  campaign_submission: campaign(),
+  campaign_deadline: campaign(),
+  submission_decided: campaign(),
+  social_account_checked: campaign(),
+  campaign_budget_low: campaign(false),
+  campaign_budget_exhausted: campaign(),
+  campaign_ended: campaign(),
+  submission_update: campaign(),
+  campaign_settled: campaign(),
+  brand_reviewed: campaign(),
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.

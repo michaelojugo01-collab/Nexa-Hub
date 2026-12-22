@@ -1,6 +1,14 @@
 /** Why we ask a guest to sign up, by what they tapped. One line each, plain and warm. */
 export type SignUpReason =
-  'buy' | 'follow' | 'sell' | 'library' | 'messages' | 'profile' | 'restock' | 'report';
+  | 'buy'
+  | 'follow'
+  | 'sell'
+  | 'library'
+  | 'messages'
+  | 'profile'
+  | 'restock'
+  | 'report'
+  | 'campaign';
 
 export const guestCopy = {
   welcome: {
@@ -34,6 +42,10 @@ export const guestCopy = {
     restock: {
       title: 'Create an account to be told',
       body: 'We’ll let you know when this item is back in stock.',
+    },
+    campaign: {
+      title: 'Create an account to earn',
+      body: 'Join campaigns, submit your posts and get paid for the views you bring.',
     },
     report: {
       title: 'Sign in to report',

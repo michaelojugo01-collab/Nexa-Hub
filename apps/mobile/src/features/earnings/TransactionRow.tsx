@@ -31,7 +31,9 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
         tx.type === 'adjustment' ||
           tx.type === 'referral' ||
           tx.type === 'ambassador' ||
-          tx.type === 'airdrop'
+          tx.type === 'airdrop' ||
+          // R14: which campaign, and why if it was taken back.
+          tx.type === 'campaign'
         ? tx.note
         : copy.entryTypes[tx.type],
     tx.buyerFirstName ? copy.row.from(tx.buyerFirstName) : null,
@@ -57,6 +59,13 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
             size={18}
             color={colors.text}
             testID={`tx-row-${tx.id}-airdrop`}
+          />
+        ) : tx.type === 'campaign' ? (
+          <Ionicons
+            name="megaphone-outline"
+            size={18}
+            color={colors.text}
+            testID={`tx-row-${tx.id}-campaign`}
           />
         ) : null}
         <View className="flex-1">

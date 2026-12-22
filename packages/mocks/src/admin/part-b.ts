@@ -261,6 +261,11 @@ export class AdminPartB {
 
   // ── Screening (used by the products server) ───────────────────────────────
 
+  /** R14: a campaign can't be in a prohibited category either. */
+  prohibitedCategoryName(slug: string) {
+    return this.prohibitedName(slug);
+  }
+
   private prohibitedName(slug: string) {
     for (const c of this.state.categories.values()) {
       if (c.status === 'active' && c.slug === slug) return c.name;

@@ -94,8 +94,8 @@ declined problem (F8's rule). **Joined with R7 and merged to the default branch 
 owner's word (2026-12-22)**, still dark behind its flags: one service listing and editor (R9's) for
 every service; campus services (type `E9`, campus categories, behind `studentMarketplace`) only for
 verified students, everything else open to all sellers behind `services`. Referral
-commission on services is posted when the money leaves escrow (owner, 2026-12-22; **awaiting money
-review**). Open: reviews of service orders. Owed: a check on a real phone. App code in `features/services`, mock in
+commission on services is posted when the money leaves escrow (money rule
+approved by the owner, 2026-12-22). Open: reviews of service orders. Owed: a check on a real phone. App code in `features/services`, mock in
 `packages/mocks/src/services/`, `docs/decisions.md` 2026-12-21 and 2026-12-22, screenshots
 `docs/screenshots/r9/`. Service money sits in the
 ledger's `escrow_hold` and moves to the seller only on approval, the 72-hour timer, a decided problem
@@ -127,6 +127,16 @@ challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLea
 a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
 **Merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flags; the
 money review stands. Needs a new development build (expo-media-library). Owed: the app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
+**R14 (clipping and UGC campaigns, not in the spec PDF; card `docs/r14-spec.md`) Part A built dark**
+behind `campaigns` (`brandAccounts` and `campaignApiVerification` reserved for Part B): creation, Nexa
+review (played by Dev settings), budget paid up front through F6 into `campaign_escrow`, discovery, social
+accounts, posts, owner review queue. `docs/decisions.md` 2026-12-22 (R14); server in
+`packages/mocks/src/campaigns/`, app in `features/campaigns/`. **Never switch Part A on alone**: it takes
+money but can't pay out or refund. **Merged to the default branch on the owner's word (2026-12-22)**, still dark; **the money review stands**.
+**R14 Part B (checked views, hold and pay, disputes, end early, statement and refund, brands, Top clippers,
+admin Campaigns section) built dark** too, and joined with R7: under-18s can
+post and earn but aren't paid out (`payNote`), campaigns can be limited to campuses. Keep `campaigns` off
+until the money and legal reviews are done. Owed: the app screenshots on Android (`docs/screenshots/r14/README.md` has the list).
 **R7 (student marketplace: campuses, student verification by school email or ID, badge, campus
 services, campus pickup and hostel delivery, under-18 payout block, admin student checks,
 campuses and campus words) built dark** behind `studentMarketplace` (`docs/decisions.md`
