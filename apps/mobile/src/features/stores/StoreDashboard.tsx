@@ -17,6 +17,8 @@ import { useFeatureFlag } from '@/lib/flags';
 
 import { salesCopy } from '@/features/physical-sales/copy';
 import { copy as physicalCopy } from '@/features/physical/copy';
+import { copy as reviewCopy } from '@/features/reviews/copy';
+import { StoreBadges } from '@/features/reviews/StoreBadges';
 import { PayoutReminder } from './PayoutReminder';
 import { ShareStoreSheet } from './ShareStoreSheet';
 import { useUpdateStore } from './use-update-store';
@@ -37,7 +39,11 @@ function ReleaseModuleCards() {
   const physical = useFeatureFlag('physicalProducts');
   const physicalOrders = useFeatureFlag('physicalOrders');
   const whatsapp = useFeatureFlag('whatsappOrderMessages');
-  if (!tips && !bundles && !imports && !memberships && !physical) return null;
+  const reviews = useFeatureFlag('reviews');
+  const badges = useFeatureFlag('sellerBadges');
+  if (!tips && !bundles && !imports && !memberships && !physical && !reviews && !badges) {
+    return null;
+  }
   const link = (
     path:
       | '/seller/tips'
@@ -46,7 +52,9 @@ function ReleaseModuleCards() {
       | '/seller/memberships'
       | '/seller/inventory'
       | '/seller/orders'
-      | '/seller/whatsapp',
+      | '/seller/whatsapp'
+      | '/seller/reviews'
+      | '/seller/badges',
     title: string,
     body: string,
     id: string,
@@ -63,6 +71,22 @@ function ReleaseModuleCards() {
   );
   return (
     <>
+      {reviews
+        ? link(
+            '/seller/reviews',
+            reviewCopy.seller.title,
+            reviewCopy.seller.dashboardBody,
+            'dashboard-reviews',
+          )
+        : null}
+      {badges
+        ? link(
+            '/seller/badges',
+            reviewCopy.badges.title,
+            reviewCopy.badges.dashboardBody,
+            'dashboard-badges',
+          )
+        : null}
       {tips
         ? link('/seller/tips', 'Tips', 'Tip button and thank-you note', 'dashboard-tips')
         : null}
@@ -153,6 +177,7 @@ export function StoreDashboard({ store }: Props) {
           followerCount={store.followerCount}
           productCount={store.productCount}
           verified={store.verified}
+          badges={store.badges ? <StoreBadges badges={store.badges} /> : undefined}
           className="pb-4"
           testID="dashboard-header"
         />

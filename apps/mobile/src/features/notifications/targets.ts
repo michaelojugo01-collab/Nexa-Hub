@@ -22,6 +22,10 @@ const TYPES: NotificationTarget['type'][] = [
   'inventory',
   'product',
   'physical_sale',
+  'review',
+  'my_review',
+  'review_order',
+  'badges',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -76,6 +80,18 @@ export function hrefFor(target: unknown): Href {
     case 'physical_sale':
       // R5: a new physical order, the accept reminder, money released: the seller's order.
       return id ? (`/seller/orders/${id}` as Href) : ('/seller/orders' as Href);
+    case 'review':
+      // R11: "New review" for the seller: the review with the reply box.
+      return id ? (`/seller/reviews/${id}` as Href) : ('/seller/reviews' as Href);
+    case 'my_review':
+      // R11: "The seller replied": the buyer's own reviews.
+      return '/account/reviews' as Href;
+    case 'review_order':
+      // R11: "How was it?": My reviews opens the review sheet for that order.
+      return id ? (`/account/reviews?write=${id}` as Href) : ('/account/reviews' as Href);
+    case 'badges':
+      // R11: badge awarded, approved, or removed: the seller's Badges screen.
+      return '/seller/badges' as Href;
     default:
       return '/notifications';
   }

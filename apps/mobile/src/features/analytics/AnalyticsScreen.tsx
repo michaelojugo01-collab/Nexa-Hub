@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { FlashList } from '@shopify/flash-list';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -18,6 +18,10 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { AddMetricSheet } from './AddMetricSheet';
 import { CustomRangeSheet } from './CustomRangeSheet';
 import { ExportSheet } from './ExportSheet';
+import { copy as reviewCopy } from '@/features/reviews/copy';
+import { RatingTrendCard } from '@/features/reviews/RatingTrendCard';
+import { useFeatureFlag } from '@/lib/flags';
+
 import { InsightsStrip } from './InsightsStrip';
 import { MetricWidget, WidgetSkeleton } from './MetricWidget';
 import { RangeBar } from './RangeBar';
@@ -63,6 +67,7 @@ export function HideAmountsButton() {
  */
 export function AnalyticsScreen() {
   const { colors } = useTheme();
+  const reviewsOn = useFeatureFlag('reviews');
   const online = useOnline();
   const range = useRangeQuery();
   const hidden = useHideAmounts((s) => s.hidden);
@@ -185,6 +190,18 @@ export function AnalyticsScreen() {
           <Text accessibilityRole="header" className="text-lg font-display text-text">
             Sections
           </Text>
+          {reviewsOn ? (
+            <>
+              <RatingTrendCard />
+              <Button
+                label={reviewCopy.seller.seeReviews}
+                variant="secondary"
+                size="sm"
+                onPress={() => router.push('/seller/reviews' as Href)}
+                testID="analytics-reviews"
+              />
+            </>
+          ) : null}
           {visibleSections(catalogue.data).map((s) => (
             <Pressable
               key={s.key}

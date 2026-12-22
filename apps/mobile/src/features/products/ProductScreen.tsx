@@ -20,6 +20,8 @@ import { StartChatButton } from '@/features/chat/StartChatButton';
 import { PhysicalBuyerView } from '@/features/physical/PhysicalBuyerView';
 import { CartButton } from '@/features/cart/CartButton';
 
+import { ReviewsSection } from '@/features/reviews/ReviewsSection';
+
 import { ProductBuyerView } from './ProductBuyerView';
 
 /**
@@ -166,7 +168,12 @@ export function ProductScreen() {
           store: p.storeInfo,
         }}
         onBuy={() => buy(p.id)}
-        footer={<AlsoInBundles productId={p.id} />}
+        footer={
+          <>
+            <AlsoInBundles productId={p.id} />
+            <ReviewsSection kind="product" id={p.id} summary={p.ratingSummary} />
+          </>
+        }
         secondary={
           signedIn && p.viewer && !p.viewer.isOwnProduct ? (
             <StartChatButton

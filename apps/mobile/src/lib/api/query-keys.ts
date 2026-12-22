@@ -200,4 +200,17 @@ export const queryKeys = {
   importTodo: (id: string) => ['imports', 'one', id, 'todo'] as const,
   importInvite: (id: string) => ['imports', 'one', id, 'invite'] as const,
   importConsentText: (purpose: string) => ['imports', 'consent-text', purpose] as const,
+  /** R11 reviews. Prefix ['reviews'] refreshes every review read (lists, summaries, mine). */
+  reviews: ['reviews'] as const,
+  reviewEligibility: (orderId: string) => ['reviews', 'eligibility', orderId] as const,
+  productReviews: (id: string, sort: string, stars: number | null) =>
+    ['reviews', 'product', id, sort, stars] as const,
+  storeReviews: (slug: string, sort: string, stars: number | null) =>
+    ['reviews', 'store', slug, sort, stars] as const,
+  myReviews: ['reviews', 'mine'] as const,
+  sellerReviews: (filter: string) => ['reviews', 'seller', filter] as const,
+  sellerReview: (id: string) => ['reviews', 'seller', 'one', id] as const,
+  reviewAnalytics: ['reviews', 'analytics'] as const,
+  /** R11 badges. */
+  myBadges: ['badges', 'mine'] as const,
 };

@@ -91,6 +91,7 @@ export function ProductGrid({
             imageUrl={smallImage(item)}
             priceFrom={item.priceFrom}
             availability={item.availability}
+            rating={item.rating}
             typeLabel={item.typeName}
             featured={item.featured}
             onPress={() => onPress(item, index)}

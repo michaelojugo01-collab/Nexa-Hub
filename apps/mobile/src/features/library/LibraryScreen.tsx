@@ -36,6 +36,8 @@ import {
 import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
 import { SubscriptionsList } from '@/features/memberships/SubscriptionsList';
 import { LibraryItemRow } from './LibraryItemRow';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
+import { WaitingReviewPrompt } from '@/features/reviews/ReviewPromptCard';
 import { LibraryItemSheet } from './LibraryItemSheet';
 import { ReportSheet } from './ReportSheet';
 import { startTiming } from './timing';
@@ -315,6 +317,12 @@ export function LibraryScreen() {
                   </Text>
                 </Pressable>
               ))}
+            </View>
+          ) : null}
+          {tab === 'products' ? (
+            <View className="px-5">
+              <AnnouncementCard screen="library" className="pb-3" />
+              <WaitingReviewPrompt className="pb-3" />
             </View>
           ) : null}
           {tab === 'products' ? (

@@ -1,6 +1,7 @@
 import type { StoreResult } from '@nexa/api-contract';
 import { Pressable, View } from 'react-native';
 
+import { StoreBadges } from '@/features/reviews/StoreBadges';
 import { Avatar, Badge, FollowButton, Text } from '@/components';
 
 type Props = {
@@ -22,7 +23,7 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.verified ? ', verified' : ''}`}
+        accessibilityLabel={`${store.name}${store.category ? `, ${store.category.name}` : ''}${store.badges ? store.badges.map((b) => `, ${b.label}`).join('') : store.verified ? ', verified' : ''}`}
         className="flex-1 flex-row items-center gap-3 active:opacity-80"
         testID={`${testID}-open`}>
         <Avatar
@@ -36,7 +37,11 @@ export function StoreResultRow({ store, onPress, onFollow, following, testID }: 
             <Text className="shrink text-base font-display text-text" numberOfLines={1}>
               {store.name}
             </Text>
-            {store.verified ? <Badge label="Verified" variant="chrome" /> : null}
+            {store.badges ? (
+              <StoreBadges badges={store.badges} interactive={false} />
+            ) : store.verified ? (
+              <Badge label="Verified" variant="chrome" />
+            ) : null}
           </View>
           <Text className="text-xs text-text-muted" numberOfLines={1}>
             {[store.category?.name, count(store.productCount, 'product')]
