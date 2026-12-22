@@ -5,6 +5,7 @@ import type {
   OwnStore,
   SlugAvailability,
   Store,
+  StoreSummary,
   StoreCreate,
   StoreUpdate,
   UploadRequest,
@@ -117,6 +118,27 @@ export class MockStoreServer {
 
   setVerifiedLookup(lookup: (ownerId: string) => Promise<boolean | undefined>) {
     this.verifiedLookup = lookup;
+  }
+
+  /**
+   * R11: the reviews mock adds the cached rating and the badges (at most two) to every summary,
+   * the rating summary to the store page, and (with `sellerBadges` on) decides `verified`.
+   * Synchronous: it reads the reviews mock's cache, never recalculates.
+   */
+  private summaryHook: ((record: StoreRecord) => Partial<StoreSummary>) | null = null;
+  private storeHook: ((record: StoreRecord) => Partial<Store>) | null = null;
+
+  setReviewHooks(hooks: {
+    summary: (record: StoreRecord) => Partial<StoreSummary>;
+    store: (record: StoreRecord) => Partial<Store>;
+  }) {
+    this.summaryHook = hooks.summary;
+    this.storeHook = hooks.store;
+  }
+
+  private decorated(record: StoreRecord): StoreSummary {
+    const base = toSummary({ ...record, followerCount: this.followerCount(record) });
+    return this.summaryHook ? { ...base, ...this.summaryHook(record) } : base;
   }
 
   /** Compliance calls this after an owner's tier changes. */
@@ -245,6 +267,8 @@ export class MockStoreServer {
       isOwner: viewerId === record.ownerId,
       redirectTo: requestedSlug && requestedSlug !== record.slug ? record.slug : null,
       productCount: this.productCounter ? this.productCounter(record.slug) : record.productCount,
+      ...(this.summaryHook ? this.summaryHook(record) : {}),
+      ...(this.storeHook ? this.storeHook(record) : {}),
     };
   }
 
@@ -472,7 +496,7 @@ export class MockStoreServer {
       record.banner = banner.images;
       record.coverUrl = banner.images?.large ?? null;
     }
-    user.store = toSummary({ ...record, followerCount: this.followerCount(record) });
+    user.store = this.decorated(record);
     await Promise.all([this.persist(), this.auth.saveUsers()]);
     return ok(this.ownView(record));
   }
@@ -557,7 +581,7 @@ export class MockStoreServer {
   }
 
   storeSummary(record: StoreRecord) {
-    return toSummary({ ...record, followerCount: this.followerCount(record) });
+    return this.decorated(record);
   }
 
   /** Viewer id from an optional token (null when signed out), or the 401 to send. */
@@ -584,7 +608,7 @@ export class MockStoreServer {
       bio: person.bio,
       store:
         store && store.visibility === 'public'
-          ? toSummary({ ...store, followerCount: this.followerCount(store) })
+          ? this.decorated(store)
           : null,
       createdAt: person.createdAt,
     });

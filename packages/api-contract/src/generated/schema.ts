@@ -10092,7 +10092,11 @@ export interface components {
       | 'tip_message'
       | 'import'
       | 'subscription'
-      | 'order';
+      | 'order'
+      | 'review'
+      | 'review_alert'
+      | 'badge'
+      | 'badge_criteria';
     AuditEntry: {
       id: string;
       /** Format: date-time */

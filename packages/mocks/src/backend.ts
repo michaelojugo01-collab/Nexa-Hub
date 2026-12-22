@@ -21,6 +21,7 @@ import { MockMemberContentServer } from './memberships/content';
 import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
+import { MockReviewServer } from './reviews/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -41,6 +42,8 @@ export type MockBackendOptions = {
   seedInbox?: boolean;
   /** R2: how long an import job takes (0 = at once; the app uses a few seconds). */
   importJobMs?: number;
+  /** R11: how long after a change the cached rating averages are rebuilt (default 20 s). */
+  reviewAggregateDelayMs?: number;
 };
 
 /**
@@ -241,6 +244,35 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   admin.setPhysicalOrders(physicalOrders);
 
+  // R11 reviews and badges (proposed): cached aggregates, the nightly badge job, admin queues.
+  const reviews = new MockReviewServer({
+    auth,
+    stores,
+    products,
+    orders,
+    library,
+    earnings,
+    disputes,
+    persistence: persist('nexa-mock-reviews-v1.json'),
+    flagOn,
+    now: () => earnings.now(),
+    aggregateDelayMs: options.reviewAggregateDelayMs,
+  });
+  reviews.setPhysicalOrders(physicalOrders);
+  reviews.setScreening((text) => admin!.partB.keywordHitsOf(text));
+  reviews.setSellerFacts({
+    strikesOf: (id) => admin!.strikesOf(id),
+    tierOf: (id) => compliance.tierOf(id),
+  });
+  reviews.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  admin.setReviews(reviews);
+  search.setRatingSource(
+    (id) => reviews.averageOf(id),
+    () => reviews.reviewsOn(),
+  );
+
   const onboarding = new MockOnboardingServer({
     auth,
     stores,
@@ -276,6 +308,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     onboarding,
     memberships,
     physicalOrders,
+    reviews,
   };
   return {
     ...servers,
