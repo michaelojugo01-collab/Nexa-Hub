@@ -218,3 +218,10 @@ describe('Reduce Motion preview', () => {
     expect(onPress).toHaveBeenCalled();
   });
 });
+
+describe('disabled buttons', () => {
+  it('look dimmed (the press animation must not reset the opacity)', async () => {
+    await renderWithProviders(<Button label="Save" disabled testID="off" />);
+    expect(screen.getByTestId('off')).toHaveStyle({ opacity: 0.4 });
+  });
+});

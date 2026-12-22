@@ -197,6 +197,8 @@ export class MockNotificationServer {
           amountKobo: e.netKobo,
         });
       }
+      // Refunds are told through the disputes events; the referral mock listens to this one.
+      if (e.type === 'refund') return;
       if (e.type === 'bank_account_changed') {
         return this.send({
           event: 'security_bank_account_changed',
@@ -618,6 +620,29 @@ export class MockNotificationServer {
         return {
           title: `${e.detail ?? 'A few'} steps left`,
           body: 'Finish setting up your store.',
+        };
+      // Referrals and ambassadors (R8, proposed).
+      case 'referral_signed_up':
+        return {
+          title: 'Someone joined with your code',
+          body: `${e.senderName ?? 'Someone'} just joined Nexa with your referral code.`,
+        };
+      case 'referral_verified':
+        return {
+          title: 'Your referral is verified',
+          body: `${e.senderName ?? 'Your referral'} listed a product or made a purchase.`,
+        };
+      case 'referral_rejected':
+        return {
+          title: 'A referral couldn’t be counted',
+          body: 'One of your referrals didn’t meet the programme terms.',
+        };
+      case 'ambassador_statement':
+        return {
+          title: 'Your ambassador statement is ready',
+          body: e.detail
+            ? `Your ${e.detail} statement is ready.`
+            : 'Your monthly statement is ready.',
         };
       // R2 (proposed): `detail` is the import's server summary ("47 drafts, 3 skipped").
       case 'import_finished':
@@ -1123,6 +1148,10 @@ export class MockNotificationServer {
       },
       draft_waiting: { target: { type: 'setup', id: null }, productTitle: 'Adire pattern pack' },
       setup_left: { target: { type: 'setup', id: null }, detail: '2' },
+      referral_signed_up: { target: { type: 'referrals', id: null }, senderName: 'Emeka' },
+      referral_verified: { target: { type: 'referrals', id: null }, senderName: 'Emeka' },
+      referral_rejected: { target: { type: 'referrals', id: null } },
+      ambassador_statement: { target: { type: 'ambassador', id: null }, detail: 'November 2026' },
       import_finished: {
         target: { type: 'import', id: 'imp_dev' },
         detail: '47 drafts, 3 skipped',

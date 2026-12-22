@@ -1,5 +1,5 @@
-/** Referral codes from `?ref=CODE`: letters, numbers, - and _, 2–32 characters. */
-const REF = /^[A-Za-z0-9_-]{2,32}$/;
+/** Referral codes from `?ref=CODE`: 4–20 letters and numbers (R8, as the server and the app). */
+const REF = /^[A-Za-z0-9]{4,20}$/;
 
 export function parseRefCode(search: string): string | null {
   const value = new URLSearchParams(search).get('ref')?.trim();

@@ -12,6 +12,8 @@ import { MockLibraryServer, type MockLibraryServerOptions } from './library/serv
 import { createMockFetch, type MockFetchOptions } from './mock-fetch';
 import { MockNotificationServer } from './notifications/server';
 import { MockOnboardingServer } from './onboarding/server';
+import { R8_SEED_USERS } from './referrals/fixtures';
+import { MockReferralServer } from './referrals/server';
 import { MockOrderServer, type MockOrderServerOptions } from './orders/server';
 import { memoryPersistence, type MockPersistence } from './persistence';
 import type { MockProductServerOptions } from './products/server';
@@ -47,6 +49,11 @@ export type MockBackendOptions = {
   environment?: 'mock' | 'staging' | 'production';
   /** Start fixture users' inboxes with their fixture history (the app; tests leave it off). */
   seedInbox?: boolean;
+  /**
+   * R8 demo history: Adaeze's referrals, two campus ambassadors (two more logins), fraud cases
+   * and a leaderboard month (the app and the shared mock server; tests opt in).
+   */
+  seedReferrals?: boolean;
   /** R2: how long an import job takes (0 = at once; the app uses a few seconds). */
   importJobMs?: number;
   /** R12: whether accounts used on one phone count as linked (the app's Dev switch). */
@@ -71,6 +78,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   const auth = new MockAuthServer({
     persistence: options.authPersistence ?? persist('auth'),
     accessTokenTtlSec: options.accessTokenTtlSec ?? 900,
+    extraUsers: options.seedReferrals ? R8_SEED_USERS : undefined,
   });
   const size = options.catalogueSize ?? 0;
   const { stores, products, search } = createSearchBackend({
@@ -372,6 +380,22 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     flagOn,
   });
 
+  const referrals = new MockReferralServer({
+    auth,
+    stores,
+    products,
+    orders,
+    earnings,
+    compliance,
+    notifications,
+    persistence: persist('nexa-mock-referrals-v1.json'),
+    // The app passes its own flag reader (Dev settings overrides); otherwise the admin flags.
+    flagOn,
+    seed: options.seedReferrals,
+  });
+  onboarding.setReferrals(referrals);
+  admin.attachReferrals(referrals);
+
   const servers = {
     server: auth,
     stores,
@@ -390,6 +414,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     bundles,
     imports,
     onboarding,
+    referrals,
     memberships,
     physicalOrders,
     campus,

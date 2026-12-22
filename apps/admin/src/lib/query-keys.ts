@@ -13,6 +13,7 @@ import type {
   KycQuery,
   ModerationQuery,
   NameClaimsQuery,
+  ReferralReviewsQuery,
   ReservedNamesQuery,
   StudentVerificationsQuery,
 } from '@nexa/api-contract';
@@ -85,6 +86,12 @@ export const queryKeys = {
   adjustments: (query: AdjustmentsQuery) => ['admin', 'adjustments', 'list', query] as const,
   adjustment: (id: string) => ['admin', 'adjustments', 'detail', id] as const,
   featured: (query: FeaturedQuery) => ['admin', 'featured', query] as const,
+  referralReviews: (query: ReferralReviewsQuery) => ['admin', 'referrals', 'list', query] as const,
+  referralReview: (id: string) => ['admin', 'referrals', 'detail', id] as const,
+  ambassadors: (cursor: string | undefined) =>
+    ['admin', 'ambassadors', 'list', cursor ?? ''] as const,
+  ambassadorMonth: (month: string) => ['admin', 'ambassadors', 'month', month] as const,
+  ambassadorCampuses: ['admin', 'ambassador-campuses'] as const,
   metrics: (query: MetricsQuery) => ['admin', 'metrics', query] as const,
   adminAccounts: (query: AdminAccountsQuery) => ['admin', 'admin-users', query] as const,
 };

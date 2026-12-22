@@ -189,7 +189,7 @@ export function ReceiptScreen() {
       {!o ? (
         order.isPending ? (
           <View className="px-5 py-4" testID="receipt-loading">
-            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-40 w-full" />
           </View>
         ) : (
           <ErrorState

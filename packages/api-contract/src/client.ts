@@ -562,6 +562,32 @@ export type VerificationUploadRequest = Schemas['VerificationUploadRequest'];
 export type VerificationDocumentAttach = Schemas['VerificationDocumentAttach'];
 export type DeletionBlocker = Schemas['DeletionBlocker'];
 export type DeletionInfo = Schemas['DeletionInfo'];
+export type ReferralPerson = Schemas['ReferralPerson'];
+export type ReferralCodeLookup = Schemas['ReferralCodeLookup'];
+export type ReferralCodeRequest = Schemas['ReferralCodeRequest'];
+export type ReferralSource = Schemas['ReferralSource'];
+export type ReferralAttachRequest = Schemas['ReferralAttachRequest'];
+export type ReferralAttachResult = Schemas['ReferralAttachResult'];
+export type ReferralProgramme = Schemas['ReferralProgramme'];
+export type ReferralStatus = Schemas['ReferralStatus'];
+export type ReferredPerson = Schemas['ReferredPerson'];
+export type ReferredPersonPage = Schemas['ReferredPersonPage'];
+export type ReferredPersonDetail = Schemas['ReferredPersonDetail'];
+export type ReferralEarningStatus = Schemas['ReferralEarningStatus'];
+export type ReferralEarning = Schemas['ReferralEarning'];
+export type ReferralEarningPage = Schemas['ReferralEarningPage'];
+export type ReferralSettingsUpdate = Schemas['ReferralSettingsUpdate'];
+export type ReferralLeaderboardEntry = Schemas['ReferralLeaderboardEntry'];
+export type ReferralLeaderboard = Schemas['ReferralLeaderboard'];
+export type AffiliateBadge = Schemas['AffiliateBadge'];
+export type AmbassadorCampus = Schemas['AmbassadorCampus'];
+export type AmbassadorPeriodStatus = Schemas['AmbassadorPeriodStatus'];
+export type AmbassadorPeriod = Schemas['AmbassadorPeriod'];
+export type AmbassadorDashboard = Schemas['AmbassadorDashboard'];
+export type AmbassadorSignup = Schemas['AmbassadorSignup'];
+export type AmbassadorSignupPage = Schemas['AmbassadorSignupPage'];
+export type AmbassadorPeriodPage = Schemas['AmbassadorPeriodPage'];
+export type AmbassadorStatementRequest = Schemas['AmbassadorStatementRequest'];
 export type ApiErrorDetails = NonNullable<ApiErrorBody['details']>;
 export type ListLibraryQuery = NonNullable<operations['listLibrary']['parameters']['query']>;
 export type ListProductsQuery = NonNullable<operations['listProducts']['parameters']['query']>;
@@ -1043,7 +1069,11 @@ export function createApiClient(options: ApiClientOptions) {
     // Earnings and payouts (F7)
     getEarningsSummary: () => request<EarningsSummary>('GET', '/v1/earnings/summary'),
     listEarningsTransactions: (
-      query: { type?: 'sale' | 'tip' | 'refund' | 'payout'; cursor?: string; limit?: number } = {},
+      query: {
+        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral';
+        cursor?: string;
+        limit?: number;
+      } = {},
     ) => request<EarningsTransactionPage>('GET', '/v1/earnings/transactions', { query }),
     createStatement: (body: StatementRequest) =>
       request<StatementFile>('POST', '/v1/earnings/statements', { body }),
@@ -1092,8 +1122,7 @@ export function createApiClient(options: ApiClientOptions) {
     listAnalyticsInsights: (
       range: AnalyticsRangeQuery & { section?: AnalyticsSection },
       call: CallOptions = {},
-    ) =>
-      request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
+    ) => request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
     // R6 vendor analytics and attribution (proposed)
     /** Public (use `publicApi`): a tagged link opened; the clickId goes with the cart/order. */
     recordLinkClick: (body: LinkClickRequest) =>
@@ -1685,6 +1714,35 @@ export function createApiClient(options: ApiClientOptions) {
       request<Dispute>('POST', `/v1/disputes/${encodeURIComponent(id)}/cancel`),
     requestEvidenceUpload: (body: EvidenceUploadRequest) =>
       request<UploadTicket>('POST', '/v1/evidence/uploads', { body }),
+    // Referrals and ambassadors (R8, proposed). Every amount, rank and status is the server's.
+    getMyReferrals: () => request<ReferralProgramme>('GET', '/v1/referrals/me'),
+    setReferralCode: (body: ReferralCodeRequest) =>
+      request<ReferralProgramme>('PUT', '/v1/referrals/me/code', { body }),
+    lookupReferralCode: (code: string) =>
+      request<ReferralCodeLookup>('GET', `/v1/referrals/codes/${encodeURIComponent(code)}`),
+    attachReferral: (body: ReferralAttachRequest) =>
+      request<ReferralAttachResult>('POST', '/v1/referrals/attach', { body }),
+    listReferredPeople: (query: { cursor?: string; limit?: number } = {}) =>
+      request<ReferredPersonPage>('GET', '/v1/referrals/referred', { query }),
+    getReferredPerson: (id: string) =>
+      request<ReferredPersonDetail>('GET', `/v1/referrals/referred/${encodeURIComponent(id)}`),
+    listReferralEarnings: (query: { cursor?: string; limit?: number; referredId?: string } = {}) =>
+      request<ReferralEarningPage>('GET', '/v1/referrals/earnings', { query }),
+    updateReferralSettings: (body: ReferralSettingsUpdate) =>
+      request<ReferralProgramme>('PATCH', '/v1/referrals/settings', { body }),
+    getReferralLeaderboard: (query: { month?: string; cursor?: string; limit?: number } = {}) =>
+      request<ReferralLeaderboard>('GET', '/v1/referrals/leaderboard', { query }),
+    getAmbassador: () => request<AmbassadorDashboard>('GET', '/v1/ambassador/me'),
+    listAmbassadorSignups: (query: { period?: string; cursor?: string; limit?: number } = {}) =>
+      request<AmbassadorSignupPage>('GET', '/v1/ambassador/signups', { query }),
+    listAmbassadorPeriods: (query: { cursor?: string } = {}) =>
+      request<AmbassadorPeriodPage>('GET', '/v1/ambassador/periods', { query }),
+    getAmbassadorPeriod: (id: string) =>
+      request<AmbassadorPeriod>('GET', `/v1/ambassador/periods/${encodeURIComponent(id)}`),
+    createAmbassadorStatement: (id: string, body: AmbassadorStatementRequest) =>
+      request<StatementFile>('POST', `/v1/ambassador/periods/${encodeURIComponent(id)}/statement`, {
+        body,
+      }),
   };
 }
 

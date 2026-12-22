@@ -104,6 +104,12 @@ export const launchCopy = {
         why: 'Get the student badge and show up first for buyers on your campus.',
         action: 'Verify',
       },
+      // R8: optional, only while `referrals` is on.
+      invite: {
+        title: 'Invite a seller (optional)',
+        why: 'Earn a share of Nexa’s fee when they sell.',
+        action: 'Refer and earn',
+      },
     },
   },
   share: {

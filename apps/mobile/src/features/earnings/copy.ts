@@ -35,11 +35,20 @@ export const copy = {
       bank: 'Bank account',
       analytics: 'Analytics',
     },
-    filters: { all: 'All', sale: 'Sales', tip: 'Tips', refund: 'Refunds', payout: 'Payouts' },
+    filters: {
+      all: 'All',
+      sale: 'Sales',
+      tip: 'Tips',
+      refund: 'Refunds',
+      payout: 'Payouts',
+      referral: 'Referrals',
+    },
     emptyTitle: 'No sales yet',
     emptyBody:
       'Share your store so buyers can find you. Your sales show up here the moment they happen.',
     emptyAction: 'Share your store',
+    payeeEmptyTitle: 'No earnings yet',
+    payeeEmptyBody: 'Your referral and ambassador pay shows up here.',
     emptyFilter: 'Nothing here yet',
     error: 'We couldn’t load your earnings.',
     offline: 'You’re offline. Connect to see your latest earnings.',
@@ -49,6 +58,7 @@ export const copy = {
     no_payout_account: 'Add bank account',
     tier_limit: 'Verify your identity',
     frozen: 'Get help',
+    identity_required: 'Verify your identity',
   } as Partial<Record<NoPayoutReason, string>>,
   reasonTitles: {
     below_minimum: 'Below the minimum payout',
@@ -59,6 +69,8 @@ export const copy = {
     account_change_hold: 'New bank account: short safety wait',
     // R7: under-18 sellers (the server's payoutGuard carries the full explanation).
     adult_details_required: 'Payouts need an adult’s details',
+    identity_required: 'Verify your identity to get paid',
+    age_required: 'Referral pay starts at 18',
   } satisfies Record<NoPayoutReason, string>,
   tier: {
     /** The tier is the server's; the app only picks the words for it. */
@@ -93,6 +105,8 @@ export const copy = {
     reversal: 'Reversal',
     payout: 'Payout',
     adjustment: 'Adjustment',
+    referral: 'Referral earning',
+    ambassador: 'Ambassador pay',
     airdrop: 'Airdrop',
   } satisfies Record<EarningsEntryType, string>,
   entryStatus: {
@@ -125,6 +139,7 @@ export const copy = {
   dashboard: {
     title: 'Earnings',
     body: 'Sales, fees, payouts and statements',
+    payeeBody: 'Referral pay, payouts and bank account',
   },
   home: {
     title: 'Today',

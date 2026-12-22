@@ -25,6 +25,7 @@ export const LEGAL_TITLES: Record<LegalDocumentId, string> = {
   privacy: 'Privacy policy',
   seller_agreement: 'Seller agreement',
   prohibited_items: 'Prohibited items policy',
+  referral_terms: 'Referral programme terms',
 };
 
 /** Everyone accepts these; sellers also accept SELLER_DOCUMENTS. */
@@ -112,6 +113,27 @@ export const LEGAL_V1: Record<LegalDocumentId, LegalVersion> = {
         heading: 'What you can’t sell',
         paragraphs: [
           'Placeholder: the categories the owner approves (the admin panel’s list is still a placeholder too).',
+        ],
+      },
+    ],
+  }, // R8 (proposed): accepted before the first share, not at sign-up.
+  referral_terms: {
+    version: 1,
+    effectiveDate: '2026-12-21',
+    draft: true,
+    changeSummary: null,
+    sections: [
+      placeholder('referral programme terms'),
+      {
+        heading: '1. How referrals work',
+        paragraphs: [
+          'Placeholder: who can refer, what counts as a referral, when a referral earning is paid and when it is reversed.',
+        ],
+      },
+      {
+        heading: '2. Fair use',
+        paragraphs: [
+          'Placeholder: referring yourself, duplicate accounts and other abuse, and what Nexa does about them.',
         ],
       },
     ],

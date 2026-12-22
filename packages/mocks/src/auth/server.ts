@@ -68,6 +68,8 @@ export type MockServerOptions = {
   now?: () => number;
   /** Injected so tests can pick ids; default uses Math.random (not security-sensitive: mock). */
   random?: () => string;
+  /** More returning users (the R8 demo people, app and mock server only). */
+  extraUsers?: Me[];
 };
 
 const err = (status: number, code: string, message: string): MockResult<never> => ({
@@ -93,9 +95,11 @@ export function maskEmail(email: string) {
   return `${name.slice(0, 1)}***@${domain}`;
 }
 
-function freshDb(): Db {
+function freshDb(extraUsers: Me[] = []): Db {
   const users: Record<string, UserRecord> = {};
-  for (const u of fixtureUsers) users[u.id] = { ...u, deactivatedAt: null, deletesAt: null };
+  for (const u of [...fixtureUsers, ...extraUsers]) {
+    users[u.id] = { ...u, deactivatedAt: null, deletesAt: null };
+  }
   return { users, refreshTokens: {}, exports: {}, seq: 1 };
 }
 
@@ -106,7 +110,7 @@ function publicUser(u: UserRecord): Me {
 }
 
 export class MockAuthServer {
-  private db: Db = freshDb();
+  private db: Db;
   private challenges = new Map<string, Challenge>();
   private loaded: Promise<void> | null = null;
   private readonly now: () => number;
@@ -115,6 +119,11 @@ export class MockAuthServer {
   constructor(private readonly options: MockServerOptions) {
     this.now = options.now ?? (() => Date.now());
     this.random = options.random ?? (() => Math.random().toString(36).slice(2, 12));
+    this.db = this.base();
+  }
+
+  private base() {
+    return freshDb(this.options.extraUsers);
   }
 
   private ensureLoaded() {
@@ -123,10 +132,10 @@ export class MockAuthServer {
       .then((json) => {
         if (!json) return;
         const saved = JSON.parse(json) as Db;
-        this.db = { ...freshDb(), ...saved, users: { ...freshDb().users, ...saved.users } };
+        this.db = { ...this.base(), ...saved, users: { ...this.base().users, ...saved.users } };
       })
       .catch(() => {
-        this.db = freshDb();
+        this.db = this.base();
       });
     return this.loaded;
   }
@@ -134,7 +143,7 @@ export class MockAuthServer {
   private async persist() {
     // Keep the payload small (some iOS versions reject keychain values over ~2KB):
     // only users that differ from the fixtures, and only unused refresh tokens.
-    const fixtures = freshDb().users;
+    const fixtures = this.base().users;
     const users = Object.fromEntries(
       Object.entries(this.db.users).filter(
         ([id, u]) => JSON.stringify(u) !== JSON.stringify(fixtures[id]),
@@ -160,13 +169,20 @@ export class MockAuthServer {
     this.signInListeners.push(listener);
   }
 
+  private anySignInListeners: ((userId: string, deviceId: string) => Promise<void> | void)[] = [];
+
+  /** R8: every sign-in (new or returning), for the referral mock's same-device check. */
+  onSignIn(listener: (userId: string, deviceId: string) => Promise<void> | void) {
+    this.anySignInListeners.push(listener);
+  }
+
   /** Other mock services (stores) reset with the auth server. */
   onReset(listener: () => Promise<void>) {
     this.resetListeners.push(listener);
   }
 
   async reset() {
-    this.db = freshDb();
+    this.db = this.base();
     this.challenges.clear();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
@@ -526,6 +542,7 @@ export class MockAuthServer {
     if (!isNewUser && !knownDevice) {
       for (const listener of this.signInListeners) await listener(user.id, deviceId);
     }
+    for (const listener of this.anySignInListeners) await listener(user.id, deviceId);
     return ok({ ...tokens, user: publicUser(user), isNewUser });
   }
 

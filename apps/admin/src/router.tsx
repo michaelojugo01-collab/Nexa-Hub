@@ -28,6 +28,8 @@ import { PhysicalOrderDetailPage, PhysicalOrdersPage } from '@/pages/PhysicalOrd
 import { StudentCheckPage, StudentsPage } from '@/pages/StudentsPage';
 import { TipMessagesPage } from '@/pages/TipMessagesPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
+import { AmbassadorsPage } from '@/pages/AmbassadorsPage';
+import { ReferralReviewPage, ReferralReviewsPage } from '@/pages/ReferralReviewsPage';
 import { ReviewsPage } from '@/pages/ReviewsPage';
 import { BadgesPage } from '@/pages/BadgesPage';
 import { RewardClaimsPage } from '@/pages/RewardClaimsPage';
@@ -88,6 +90,9 @@ export const routes: RouteObject[] = [
       { path: 'adjustments', element: section('adjustments', <AdjustmentsPage />) },
       { path: 'adjustments/:id', element: section('adjustments', <AdjustmentDetailPage />) },
       { path: 'featured', element: section('featured', <FeaturedPage />) },
+      { path: 'referrals', element: section('referrals', <ReferralReviewsPage />) },
+      { path: 'referrals/:id', element: section('referrals', <ReferralReviewPage />) },
+      { path: 'ambassadors', element: section('ambassadors', <AmbassadorsPage />) },
       { path: 'imports', element: section('imports', <ImportsPage />) },
       { path: 'imports/:id', element: section('imports', <ImportDetailPage />) },
       { path: 'students', element: section('students', <StudentsPage />) },

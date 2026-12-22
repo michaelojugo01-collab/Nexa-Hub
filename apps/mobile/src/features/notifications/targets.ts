@@ -15,6 +15,8 @@ const TYPES: NotificationTarget['type'][] = [
   'conversation',
   'tip',
   'setup',
+  'referrals',
+  'ambassador',
   'import',
   'subscription',
   'post',
@@ -58,6 +60,10 @@ export function hrefFor(target: unknown): Href {
       return id ? (`/seller/tips/${id}` as Href) : '/seller/earnings';
     case 'setup':
       return id ? `/seller/products/${id}` : '/store';
+    case 'referrals':
+      return '/account/refer';
+    case 'ambassador':
+      return '/account/ambassador';
     case 'import':
       // R2: "Your import is ready" opens its report.
       return id ? (`/seller/imports/${id}` as Href) : ('/seller/imports' as Href);

@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { lightColors } from '@nexa/ui';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
-import { lightColors } from '@nexa/ui';
 import { router } from 'expo-router';
 import { Linking, Platform, Pressable, Share, View } from 'react-native';
 import { shareTag, tagLink, type LinkTagSource } from '@nexa/api-contract';

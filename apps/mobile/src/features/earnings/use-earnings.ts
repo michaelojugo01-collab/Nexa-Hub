@@ -1,10 +1,13 @@
+import { isApiError } from '@nexa/api-contract';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { api } from '@/lib/api/client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useFeatureFlag } from '@/lib/flags';
+import { isSeller } from '@/features/profile/is-seller';
+import { useAuthStore } from '@/stores/auth-store';
 
-export type TxFilter = 'all' | 'sale' | 'tip' | 'refund' | 'payout';
+export type TxFilter = 'all' | 'sale' | 'tip' | 'refund' | 'payout' | 'referral';
 
 /** GET /v1/earnings/summary */
 export function useEarningsSummary(enabled = true) {
@@ -23,6 +26,19 @@ export function usePayoutGuard() {
   const on = useFeatureFlag('studentMarketplace');
   const summary = useEarningsSummary(on);
   return { guard: summary.data?.payoutGuard ?? null, waiting: on && summary.isPending };
+}
+
+/**
+ * Who has earnings, payouts and identity checks: sellers, and buyers with referral or ambassador
+ * pay (R8). The server decides (NOT_SELLER = no); `unknown` while asking or offline.
+ */
+export function usePayAccess(enabled = true): 'yes' | 'no' | 'unknown' {
+  const user = useAuthStore((s) => s.user);
+  const seller = isSeller(user);
+  const summary = useEarningsSummary(enabled && !!user && !seller);
+  if (seller) return 'yes';
+  if (isApiError(summary.error) && summary.error.code === 'NOT_SELLER') return 'no';
+  return summary.data ? 'yes' : 'unknown';
 }
 
 /** GET /v1/earnings/transactions */
