@@ -21,6 +21,7 @@ import { NotificationHost } from '@/features/notifications/NotificationHost';
 import { FlagsSync } from '@/features/flags/FlagsSync';
 import { GuidanceHost } from '@/features/guidance/GuidanceHost';
 import { useGuestStore } from '@/features/guest/guest-store';
+import { LevelUpHost } from '@/features/earner/LevelUpHost';
 import { ReturnToHandler } from '@/features/guest/ReturnToHandler';
 import { SignUpPromptSheet } from '@/features/guest/SignUpPromptSheet';
 import { LibrarySync } from '@/features/library/LibrarySync';
@@ -33,6 +34,7 @@ import { useAppFonts } from '@/theme/use-app-fonts';
 import { config } from '@/lib/config';
 import { exposeWebNavigation } from '@/mocks/web-navigate';
 import { startEventQueue } from '@/lib/events/queue';
+import { hydrateAttribution } from '@/features/attribution/attribution-store';
 
 wireQueryManagers();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -52,6 +54,8 @@ export default function RootLayout() {
 
   // F11: behaviour events go out in batches (and wait on the phone while offline).
   useEffect(() => startEventQueue(), []);
+  // R6: the last tagged link click, kept across restarts.
+  useEffect(() => void hydrateAttribution(), []);
   useEffect(() => exposeWebNavigation(), []);
 
   useEffect(() => {
@@ -101,12 +105,16 @@ export default function RootLayout() {
                   {/* R1: bundle pages and Top supporters (behind their flags). */}
                   <Stack.Screen name="bundle/[store]/[bundle]" />
                   <Stack.Screen name="supporters/[slug]" />
+                  {/* R11: every review of a product or store (behind `reviews`). */}
+                  <Stack.Screen name="reviews/[kind]/[id]" />
                   <Stack.Screen name="user/[username]" />
                   <Stack.Screen name="search" />
                   <Stack.Screen name="category/[slug]" />
                   <Stack.Screen name="discover/[list]" />
                   {/* R3: a post; the server decides what this viewer sees (public ones for guests). */}
                   <Stack.Screen name="posts" />
+                  {/* R12: leaderboards (behind `earnerLeaderboards`); guests can look too. */}
+                  <Stack.Screen name="leaderboards" />
                 </Stack.Protected>
                 {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
                 <Stack.Screen name="legal/[id]" />
@@ -123,7 +131,7 @@ export default function RootLayout() {
                     options={{ headerShown: true, title: 'List benchmark' }}
                   />
                 </Stack.Protected>
-                <Stack.Protected guard={__DEV__}>
+                <Stack.Protected guard={config.devTools}>
                   <Stack.Screen
                     name="dev/components"
                     options={{ headerShown: true, title: 'Components' }}
@@ -146,6 +154,7 @@ export default function RootLayout() {
             {signedIn && !onboarding ? <LibrarySync /> : null}
             {signedIn && !onboarding ? <OrderWatcher /> : null}
             {signedIn && !onboarding ? <NotificationHost /> : null}
+            {signedIn && !onboarding ? <LevelUpHost /> : null}
             {signedIn && !onboarding ? <LegalGate /> : null}
             {signedIn && locked ? <LockScreen /> : null}
             <ToastHost />

@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton, Text } from '@/components';
+import { ReviewPromptCard } from '@/features/reviews/ReviewPromptCard';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { copy as disputeCopy } from '@/features/disputes/copy';
@@ -99,6 +100,7 @@ export function OrderDetailScreen() {
             <Text className="text-sm text-error">{p.failureMessage}</Text>
           ) : null}
         </Card>
+        <ReviewPromptCard orderId={o.id} testID="order-detail-review" />
         {phase === 'paid' && isReady(o) ? (
           <Button
             label="View receipt"

@@ -206,6 +206,19 @@ left), and "Report this listing" under the store card; search "adire" → Filter
 Feature flags): a Counterfeit report → Remove and strike; the seller's page shows Strikes.
 Screenshots: `docs/screenshots/r4/`; listing time: `docs/r4-listing-timing.md`.
 
+**Reviews and badges (R11) with mocks:** off by default. Dev settings → Reviews and badges (R11)
+→ **Flag: reviews** and **Flag: sellerBadges**. As **Chidi** (`0805 555 0000`): Profile → My
+reviews → Aso-Ebi Colour Palette Guide → stars, a few words, Post review; the review of the
+refunded order shows as Hidden. Open `/product/adaezeprints/adire-textile-mockups` for the
+summary, See all, sorts, stars and Report; search → Filters → 4★ & up, sort Highest rated. As
+**Adaeze** (`0803 123 4567`): Store → Reviews → Reply (editable) or Report; Store → Badges for
+her progress; Analytics → Rating over time. Dev settings also refreshes averages now, sends
+review requests, runs the badge job and simulates review bombing. Web:
+`USE_MOCKS=true MOCK_FLAGS=reviews,sellerBadges pnpm --filter @nexa/web dev` →
+`/adaezeprints/adire-textile-mockups` and `/kolacreates`. Admin (moderator `kemi@nexahub.ng`):
+Reviews (keep, hide, remove, restore; Hide all on a burst) and Badges (approve Beats by Tobi);
+criteria need the super-admin `ola@nexahub.ng`. Screenshots: `docs/screenshots/r11/`.
+
 **Physical orders (R5 Part A) with mocks:** off by default. Dev settings → Physical orders
 (R5) → **Flag: physicalOrders** (with Flag: Physical items). As **Chidi** (`0805 555 0000`):
 `/product/adaezeprints/ankara-tote-bag` → Add to cart or Buy now → the bag (Home or product)
@@ -250,6 +263,13 @@ Monthly coaching → Start monthly, then Dev settings → Memberships: Renew now
 grace. **Campus**: flag `studentMarketplace` with `services` off, then on:
 `/product/adaezeprints/braids-on-campus`. **Library → Services**. **Admin**: Service orders and
 Disputes (support), on a shared mock server with the flags on.
+
+**Vendor analytics (R6) with mocks:** off by default. Dev settings → Seller analytics → **Flag:
+vendorAnalytics**, with physicalProducts, physicalOrders and courierDelivery on. As **Kemi**
+(`0809 888 0000`): Store → Analytics → the seven "Physical orders" sections; Sources & links →
+Tracking links → New tracking link. Share your store → each app's button copies or opens a tagged
+link. Dev settings → **Forget the saved link** clears the link a buyer came from. Screenshots:
+`docs/screenshots/r6/`.
 
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
@@ -305,6 +325,22 @@ why each tip on the last screen shows or waits; the **Funnel timer** lists the o
 events with seconds since the first (Clear, then sign up, to time the 90 s and 5-minute
 targets). As Chidi, Library → ⋯ on a bought item → **Report a problem** opens that order's
 report.
+
+**Earner levels (R12 Part A) with mocks:** off by default. Dev settings → Earner (R12) → turn on
+**earnerLevels**. As **Amaka** (`0807 777 0000`, no sales): **Add completed sale of ₦X** with
+480000, go to Profile: the level-up moment shows once, then "₦20,000 to Gold". **Refund last sale**
+lowers the total and keeps the level; add it again and nothing is celebrated twice. **Simulate
+linked-account order** never counts. Profile → Earner → Share your Earner card: every figure is off
+until you turn it on. In the panel, as Femi or Ola, **Earner levels** shows volume and events and has
+the fraud reset. Saving the card to photos needs a new development build.
+
+**Leaderboards, challenges, rewards and airdrops (R12 Part B) with mocks:** Dev settings → Earner
+(R12) → turn on `earnerLeaderboards`, `challenges`, `rewards` or `airdrops`; each works alone.
+Leaderboards: Discover → Leaderboards → What people see. Challenges: as Adaeze, Store → Challenges
+(one running, one won with a hoodie to claim); "End my challenges" and "Move my reward on" play
+Nexa's side. Airdrops: "Send me an airdrop", then Store → Earnings. In the admin panel (turn the
+flags on there first): Challenges, Reward claims, Airdrops (propose as Femi, approve as Ifeoma or
+Ola) and Leaderboards.
 
 ### Testing store links (deep links)
 
@@ -438,6 +474,7 @@ Profiles in `apps/mobile/eas.json`:
 | `development-simulator` | —                     | iOS Simulator on a Mac, with dev tools          |
 | `preview`               | Installable APK       | Registered iPhones (ad hoc)                     |
 | `preview-simulator`     | —                     | iOS Simulator on a Mac, no Apple account needed |
+| `screenshots`           | APK with Dev settings | `screenshots-simulator`: iOS Simulator          |
 | `production`            | Play Store app bundle | App Store / TestFlight                          |
 
 Development and preview builds use the mock API; production points at the real API.

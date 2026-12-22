@@ -15,6 +15,8 @@ export type CourierService = {
   label: string;
   feeKobo: number;
   etaLabel: string;
+  /** R6: the last day of the quoted ETA (days after payment; 0 = the same day). */
+  etaDaysMax: number;
 };
 
 export type CourierTrackingStep = {
@@ -68,6 +70,7 @@ export class MockExpressCourier implements CourierProvider {
         label: `${this.name} · Standard`,
         feeKobo: same ? 300_000 : 650_000,
         etaLabel: same ? '1–2 days' : '3–5 days',
+        etaDaysMax: same ? 2 : 5,
       },
     ];
     if (same) {
@@ -76,6 +79,7 @@ export class MockExpressCourier implements CourierProvider {
         label: `${this.name} · Express`,
         feeKobo: 450_000,
         etaLabel: 'Same day',
+        etaDaysMax: 0,
       });
     }
     return services;

@@ -28,6 +28,13 @@ export default function SellerLayout() {
       <Stack.Screen name="verification/index" options={{ headerShown: false }} />
       <Stack.Screen name="verification/tier1" options={{ headerShown: false }} />
       <Stack.Screen name="verification/documents" options={{ headerShown: false }} />
+      <Stack.Screen name="earner/index" options={{ headerShown: false }} />
+      <Stack.Screen name="earner/card" options={{ headerShown: false }} />
+      <Stack.Screen name="challenges/index" options={{ headerShown: false }} />
+      <Stack.Screen name="challenges/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="challenges/[id]/results" options={{ headerShown: false }} />
+      <Stack.Screen name="rewards/index" options={{ headerShown: false }} />
+      <Stack.Screen name="rewards/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="statement" options={{ headerShown: false }} />
       <Stack.Screen name="requests" options={{ headerShown: false }} />
       <Stack.Screen name="analytics/index" options={{ headerShown: false }} />
@@ -51,6 +58,9 @@ export default function SellerLayout() {
       <Stack.Screen name="products/[id]/variants" options={{ headerShown: false }} />
       <Stack.Screen name="inventory/index" options={{ headerShown: false }} />
       <Stack.Screen name="inventory/[id]" options={{ headerShown: false }} />
+      {/* R6: tracking links */}
+      <Stack.Screen name="links/index" options={{ headerShown: false }} />
+      <Stack.Screen name="links/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="orders/index" options={{ headerShown: false }} />
       <Stack.Screen name="orders/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="services/index" options={{ headerShown: false }} />

@@ -187,6 +187,22 @@ const seeds: Seed[] = [
     createdAt: '2026-11-25T12:00:00Z',
     visibility: 'private',
   },
+  {
+    // R6: a busy physical vendor (fixtures/kemi.ts), a year of orders for vendor analytics.
+    id: 'str_kemi',
+    slug: 'kemithreads',
+    name: 'Kemi Threads',
+    ownerId: 'usr_kemi',
+    location: 'Surulere, Lagos',
+    verified: true,
+    followerCount: 4210,
+    bio: 'Wrap dresses, adire kaftans and leather slides, made in Lagos.',
+    category: 'fashion',
+    avatar: 'kemi',
+    banner: null,
+    productCount: 6,
+    createdAt: '2025-12-01T10:00:00Z',
+  },
 ];
 
 function toRecord(seed: Seed): StoreRecord {
@@ -234,8 +250,18 @@ export function toPublicStore(record: StoreRecord): Store {
 export const stores: Store[] = storeRecords().map(toPublicStore);
 
 export function toSummary(store: Pick<Store, keyof StoreSummary>): StoreSummary {
-  const { id, slug, name, avatarUrl, location, verified, followerCount } = store;
-  return { id, slug, name, avatarUrl, location, verified, followerCount };
+  const { id, slug, name, avatarUrl, location, verified, followerCount, earnerLevel } = store;
+  return {
+    id,
+    slug,
+    name,
+    avatarUrl,
+    location,
+    verified,
+    followerCount,
+    // R12: only there with a level (and only while the flag is on).
+    ...(earnerLevel ? { earnerLevel } : {}),
+  };
 }
 
 export function findStore(slug: string) {

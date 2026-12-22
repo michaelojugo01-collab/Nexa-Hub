@@ -3,6 +3,11 @@ import { AdminKyc } from './kyc';
 import { AdminPartC } from './part-c';
 import { AdminPhysical } from './physical';
 import { AdminServices } from './services';
+import { AdminEarnerPart } from './earner';
+import { AdminEarnerGrowthPart, type GrowthServers } from './earner-growth';
+import type { MockEarnerServer } from '../earner/server';
+import { AdminReviews } from './reviews';
+import type { MockReviewServer } from '../reviews/server';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -78,6 +83,12 @@ export type MockAdminServerOptions = {
   physicalOrders?: MockPhysicalOrderServer;
   /** R9 Part B: service orders and their escrow. */
   services?: MockServiceServer;
+  /** R12: Earner levels. */
+  earner?: MockEarnerServer;
+  /** R12 Part B: leaderboards, challenges, rewards and airdrops. */
+  earnerGrowth?: GrowthServers;
+  /** R11: reviews and badges. */
+  reviews?: MockReviewServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -214,6 +225,12 @@ export class MockAdminServer {
   readonly physical: AdminPhysical;
   /** R9 Part B: service orders. */
   readonly services: AdminServices;
+  /** R12: levels and fraud resets. */
+  readonly earner: AdminEarnerPart;
+  /** R12 Part B. */
+  readonly growth: AdminEarnerGrowthPart;
+  /** R11: review moderation, bombing alerts, Verified approvals, badge criteria. */
+  readonly reviews: AdminReviews;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -225,6 +242,14 @@ export class MockAdminServer {
     this.partC = new AdminPartC(this);
     this.physical = new AdminPhysical(this);
     this.services = new AdminServices(this);
+    this.earner = new AdminEarnerPart(this);
+    this.growth = new AdminEarnerGrowthPart(this);
+    this.reviews = new AdminReviews(this);
+  }
+
+  /** Wired after construction (R11). */
+  setReviews(reviews: MockReviewServer) {
+    this.options.reviews = reviews;
   }
 
   /** Wired after construction (the physical orders mock needs disputes and earnings first). */
@@ -234,6 +259,14 @@ export class MockAdminServer {
 
   setServices(services: MockServiceServer) {
     this.options.services = services;
+  }
+
+  setEarnerGrowth(servers: GrowthServers) {
+    this.options.earnerGrowth = servers;
+  }
+
+  setEarner(earner: MockEarnerServer) {
+    this.options.earner = earner;
   }
 
   private fresh(): Db {
@@ -266,6 +299,11 @@ export class MockAdminServer {
       })),
       strikes: new Map(),
     };
+  }
+
+  /** R11: the seller's strikes (badge criteria and automatic removal). */
+  strikesOf(userId: string) {
+    return this.db.strikes.get(userId) ?? 0;
   }
 
   /** @internal Part B: a removed listing adds a strike to the seller. */

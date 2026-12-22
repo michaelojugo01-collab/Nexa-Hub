@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { Avatar, Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
+import { Avatar, Button, EmptyState, ErrorState, LevelBadge, Skeleton, Text } from '@/components';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
+import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 
 import { LinkScreenFrame } from './LinkScreenFrame';
@@ -15,6 +16,7 @@ import { usePublicProfile } from './use-public-profile';
 export function UserProfilePlaceholderScreen() {
   const params = useLocalSearchParams<{ username: string }>();
   const username = (params.username ?? '').toLowerCase();
+  const levels = useFeatureFlag('earnerLevels');
   const query = usePublicProfile(username);
   const signedIn = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
   const me = useAuthStore((s) => s.user?.username ?? null);
@@ -60,6 +62,13 @@ export function UserProfilePlaceholderScreen() {
         </Text>
         <Text className="text-sm text-text-muted">@{profile.username}</Text>
         {profile.bio ? <Text className="text-base text-text">{profile.bio}</Text> : null}
+        {levels && profile.store?.earnerLevel ? (
+          <LevelBadge
+            level={profile.store.earnerLevel}
+            className="self-start"
+            testID="user-level"
+          />
+        ) : null}
         {profile.store ? (
           <Button
             label={`Visit ${profile.store.name}`}

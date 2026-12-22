@@ -178,7 +178,14 @@ describe('admin permission matrix (server enforced)', () => {
       'disputes',
       'physical_orders',
       'service_orders',
+      'reviews',
+      'badges',
       'payouts',
+      'earners',
+      'leaderboards',
+      'challenges',
+      'reward_claims',
+      'airdrops',
       'imports',
       'flags',
       'kill_switches',
@@ -274,7 +281,7 @@ describe('admin rules', () => {
     const c = await as('support');
     const first = await c.listUsers({ limit: 10, sort: 'name' });
     expect(first.data).toHaveLength(10);
-    expect(first.total).toBe(145);
+    expect(first.total).toBe(146); // R6 added Kemi (usr_kemi);
     const names = first.data.map((u) => u.displayName ?? '');
     expect([...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))).toEqual(
       names,

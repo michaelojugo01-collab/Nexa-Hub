@@ -137,7 +137,7 @@ describe('announcements (proposed)', () => {
     const first = await me.listAnnouncements({ limit: 2 });
     expect(first.data).toHaveLength(2);
     expect(first.nextCursor).not.toBeNull();
-    const rest = await me.listAnnouncements({ cursor: first.nextCursor!, limit: 10 });
+    const rest = await me.listAnnouncements({ cursor: first.nextCursor!, limit: 50 });
     const all = [...first.data, ...rest.data];
     expect(rest.nextCursor).toBeNull();
     expect(

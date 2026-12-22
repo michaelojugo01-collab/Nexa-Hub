@@ -1,5 +1,7 @@
 import { MockAdminServer } from './admin/server';
+import { kemiHistory } from './fixtures/kemi';
 import { MockAnalyticsServer } from './analytics/server';
+import { MockAttributionServer } from './attribution/server';
 import { MockAuthServer } from './auth/server';
 import { MockChatServer } from './chat/server';
 import { MockComplianceServer } from './compliance/server';
@@ -22,6 +24,11 @@ import { MockMembershipServer } from './memberships/server';
 import { MockPhysicalServer } from './physical/server';
 import { MockPhysicalOrderServer } from './physical/orders';
 import { MockServiceServer } from './services/server';
+import { MockAirdropServer } from './earner/airdrops';
+import { MockChallengeServer } from './earner/challenges';
+import { MockLeaderboardServer } from './earner/leaderboards';
+import { MockEarnerServer } from './earner/server';
+import { MockReviewServer } from './reviews/server';
 
 export type MockBackendOptions = {
   /** Where each server keeps its state (by name). Default: memory. */
@@ -42,6 +49,10 @@ export type MockBackendOptions = {
   seedInbox?: boolean;
   /** R2: how long an import job takes (0 = at once; the app uses a few seconds). */
   importJobMs?: number;
+  /** R12: whether accounts used on one phone count as linked (the app's Dev switch). */
+  linkSharedDevices?: () => boolean;
+  /** R11: how long after a change the cached rating averages are rebuilt (default 20 s). */
+  reviewAggregateDelayMs?: number;
 };
 
 /**
@@ -129,6 +140,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     earnings,
     orders,
     persistence: persist('nexa-mock-analytics-v1.json'),
+    flagOn: (flag) => flagOn(flag),
   });
   search.attachSales({ orders, earnings });
   const compliance = new MockComplianceServer({
@@ -243,6 +255,94 @@ export function createMockBackend(options: MockBackendOptions = {}) {
   });
   admin.setPhysicalOrders(physicalOrders);
 
+  // R12 Earner levels: read-only over earnings; one level-up event per line, ever.
+  const earner = new MockEarnerServer({
+    auth,
+    stores,
+    earnings,
+    persistence: persist('nexa-mock-earner-v1.json'),
+    flagOn,
+    deliveryFeeKoboOf: (orderId) => physicalOrders.deliveryFeeKoboOf(orderId),
+    storeWhatsappOf: (slug) => physicalOrders.storeWhatsappOf(slug),
+    linkSharedDevices: options.linkSharedDevices,
+  });
+  earner.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  admin.setEarner(earner);
+
+  // R12 Part B: leaderboards, challenges with rewards, airdrops. All read the same orders.
+  const growth = {
+    auth,
+    stores,
+    earner,
+    flagOn,
+    suspended: (userId: string) => admin!.statusOf(userId) === 'suspended',
+  };
+  const leaderboards = new MockLeaderboardServer({
+    ...growth,
+    persistence: persist('nexa-mock-leaderboards-v1.json'),
+  });
+  const challenges = new MockChallengeServer({
+    ...growth,
+    leaderboards,
+    addressOf: (userId, id) => physicalOrders.addressOf(userId, id),
+    persistence: persist('nexa-mock-challenges-v1.json'),
+  });
+  const airdrops = new MockAirdropServer({
+    ...growth,
+    earnings,
+    persistence: persist('nexa-mock-airdrops-v1.json'),
+  });
+  for (const s of [challenges, airdrops]) {
+    s.setNotifier(async (e) => {
+      await notifications.publish(e);
+    });
+  }
+  admin.setEarnerGrowth({ leaderboards, challenges, airdrops });
+
+  // R6: link clicks, tracking links and the attribution rule (stored on orders at creation).
+  const attribution = new MockAttributionServer({
+    auth,
+    stores,
+    products,
+    persistence: persist('nexa-mock-attribution-v1.json'),
+    now: () => earnings.now(),
+    flagOn,
+  });
+  orders.setAttribution((input, storeSlug) => attribution.decide(input, storeSlug, earnings.now()));
+  attribution.setHistory(() => kemiHistory(earnings.now()));
+  analytics.setAttribution(attribution);
+  analytics.setPhysicalOrders((slug) => physicalOrders.analyticsRecords(slug));
+  // R11 reviews and badges (proposed): cached aggregates, the nightly badge job, admin queues.
+  const reviews = new MockReviewServer({
+    auth,
+    stores,
+    products,
+    orders,
+    library,
+    earnings,
+    disputes,
+    persistence: persist('nexa-mock-reviews-v1.json'),
+    flagOn,
+    now: () => earnings.now(),
+    aggregateDelayMs: options.reviewAggregateDelayMs,
+  });
+  reviews.setPhysicalOrders(physicalOrders);
+  reviews.setScreening((text) => admin!.partB.keywordHitsOf(text));
+  reviews.setSellerFacts({
+    strikesOf: (id) => admin!.strikesOf(id),
+    tierOf: (id) => compliance.tierOf(id),
+  });
+  reviews.setNotifier(async (e) => {
+    await notifications.publish(e);
+  });
+  admin.setReviews(reviews);
+  search.setRatingSource(
+    (id) => reviews.averageOf(id),
+    () => reviews.reviewsOn(),
+  );
+
   // R9 services and escrow (proposed): service orders, the brief, deliveries and the timers.
   const services = new MockServiceServer({
     auth,
@@ -300,12 +400,19 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     memberships,
     physicalOrders,
     services,
+    earner,
+    leaderboards,
+    challenges,
+    airdrops,
+    reviews,
   };
   return {
     ...servers,
     auth,
     /** R4: inventory, reservations and restock alerts (also reachable as `products.physical`). */
     physical,
+    /** R6: clicks, tracking links and the attribution rule (also `analytics.attribution`). */
+    attribution,
     /** A fetch that answers from these servers (delay, failures and flags as options). */
     fetch: (fetchOptions: Omit<MockFetchOptions, keyof typeof servers> = {}) =>
       createMockFetch({ ...fetchOptions, ...servers }),

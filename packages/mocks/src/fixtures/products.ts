@@ -10,6 +10,7 @@ import type {
 
 import type { PhysicalRecord } from '../products/physical';
 import type { ServiceRecord } from '../services/listing';
+import { kemiProductRecords } from './kemi-records';
 import { physicalRecordsFresh } from './physical';
 import { serviceRecordsFresh } from './services';
 
@@ -711,8 +712,14 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 /** Fresh copies each call, so the mock server can change its own. */
 export function productRecordsFresh(): ProductRecord[] {
   // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
+  // R6: Kemi Threads' six physical products with a year of stock movements.
   // R9: service fixtures (hidden unless `services` is on).
-  return [...seeds.map(toRecord), ...physicalRecordsFresh(), ...serviceRecordsFresh()];
+  return [
+    ...seeds.map(toRecord),
+    ...physicalRecordsFresh(),
+    ...kemiProductRecords(),
+    ...serviceRecordsFresh(),
+  ];
 }
 
 /** The fixture records as first loaded (read-only use: tests and static data). */

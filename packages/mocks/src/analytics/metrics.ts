@@ -28,6 +28,318 @@ const m = (
 
 const money: AnalyticsDimension[] = ['product', 'source', 'payment_method', 'content_type'];
 
+/**
+ * R6 vendor analytics (proposed; docs/decisions.md 2026-12-21 R6). Listed only for stores with
+ * physical products; the app drops them while `vendorAnalytics` is off.
+ */
+const px = (
+  key: string,
+  name: string,
+  section: MetricDef['section'],
+  unit: MetricDef['unit'],
+  kind: MetricDef['kind'],
+  description: string,
+  extra: Partial<Pick<MetricDef, 'higherIsBetter' | 'breakdowns'>> = {},
+) =>
+  m(key, name, section, unit, kind, description, {
+    ...extra,
+    module: 'R6',
+    flag: 'vendorAnalytics',
+  });
+
+const pxOrderDims: AnalyticsDimension[] = [
+  'delivery_method',
+  'attributed_source',
+  'tracking_link',
+  'state',
+  'buyer_type',
+];
+
+export const PHYSICAL_METRICS: MetricDef[] = [
+  // Sales (physical)
+  px(
+    'px_gross_sales',
+    'Gross sales (physical)',
+    'physical_sales',
+    'kobo',
+    'money',
+    'What buyers paid for physical orders in this period, items and delivery, before Nexa fees and refunds. The same payments as on your Earnings screen.',
+    { breakdowns: pxOrderDims },
+  ),
+  px(
+    'px_item_sales',
+    'Item sales',
+    'physical_sales',
+    'kobo',
+    'money',
+    'What buyers paid for the items only, without delivery fees.',
+    { breakdowns: ['product', 'variant', 'attributed_source'] },
+  ),
+  px(
+    'px_net_earnings',
+    'Net earnings (physical)',
+    'physical_sales',
+    'kobo',
+    'money',
+    'Physical sales after Nexa fees, minus refunds. Money from an order stays held until the buyer confirms they got it.',
+  ),
+  px(
+    'px_orders',
+    'Orders (physical)',
+    'physical_sales',
+    'count',
+    'record',
+    'Paid physical orders in this period.',
+    {
+      breakdowns: ['product', ...pxOrderDims, 'courier'],
+    },
+  ),
+  px(
+    'px_units',
+    'Units sold',
+    'physical_sales',
+    'count',
+    'record',
+    'Items sold in paid orders (a dress bought twice is 2 units).',
+    {
+      breakdowns: ['product', 'variant'],
+    },
+  ),
+  px(
+    'px_aov',
+    'Average order value',
+    'physical_sales',
+    'kobo',
+    'money',
+    'Item sales divided by orders. Delivery fees are left out so the figure shows what buyers spend on your items.',
+  ),
+  px(
+    'px_items_per_order',
+    'Items per order',
+    'physical_sales',
+    'decimal',
+    'record',
+    'Units sold divided by orders.',
+  ),
+  px(
+    'px_delivery_fees',
+    'Delivery fees',
+    'physical_sales',
+    'kobo',
+    'money',
+    'Delivery fees buyers paid, part of gross sales. Your own delivery fees are yours; courier fees go to the courier.',
+    { breakdowns: ['delivery_method'] },
+  ),
+  px(
+    'px_top_product',
+    'Top seller',
+    'physical_sales',
+    'count',
+    'record',
+    'Your product with the most units sold in this period, and how many.',
+  ),
+  // Products and stock
+  px(
+    'px_stock_outs',
+    'Stock-outs',
+    'stock',
+    'count',
+    'record',
+    'Times a product or size ran out of stock in this period.',
+    { higherIsBetter: false },
+  ),
+  px(
+    'px_low_stock',
+    'Low on stock',
+    'stock',
+    'count',
+    'record',
+    'Products and sizes at or below their low-stock level now (not tied to the range).',
+    { higherIsBetter: false },
+  ),
+  px(
+    'px_sell_through',
+    'Sell-through',
+    'stock',
+    'percent',
+    'record',
+    'Units sold as a share of the stock you had at the start of the period plus what you added.',
+  ),
+  px(
+    'px_lost_sales',
+    'Sales missed while sold out',
+    'stock',
+    'kobo',
+    'estimated',
+    'What you might have sold while items were out of stock, at their usual pace. Estimated: not money you earned.',
+    { higherIsBetter: false },
+  ),
+  // Customers and areas
+  px(
+    'px_buyers',
+    'Buyers (physical)',
+    'areas',
+    'count',
+    'record',
+    'Different people who paid for a physical order.',
+    {
+      breakdowns: ['state', 'buyer_type'],
+    },
+  ),
+  px(
+    'px_repeat_buyers',
+    'Repeat buyers',
+    'areas',
+    'count',
+    'record',
+    'Buyers in this period who had bought a physical order from you before it started.',
+  ),
+  px(
+    'px_repeat_rate',
+    'Repeat rate',
+    'areas',
+    'percent',
+    'record',
+    'Repeat buyers as a share of buyers in this period.',
+  ),
+  px(
+    'px_top_state',
+    'Top state',
+    'areas',
+    'count',
+    'record',
+    'The state most orders went to (from delivery addresses), and how many orders.',
+  ),
+  // Sources and links
+  px(
+    'px_tagged_orders',
+    'Orders from your links',
+    'sources_links',
+    'count',
+    'record',
+    'Orders whose buyer opened one of your shared or tracking links in the 7 days before paying.',
+    { breakdowns: ['attributed_source', 'tracking_link'] },
+  ),
+  px(
+    'px_tagged_share',
+    'Share from your links',
+    'sources_links',
+    'percent',
+    'record',
+    'Orders from your links as a share of all physical orders.',
+  ),
+  px(
+    'px_link_clicks',
+    'Link clicks',
+    'sources_links',
+    'count',
+    'estimated',
+    'Times people opened your shared and tracking links. Estimated: repeat opens within 30 minutes count once.',
+    { breakdowns: ['attributed_source', 'tracking_link'] },
+  ),
+  px(
+    'px_link_conversion',
+    'Link click to order',
+    'sources_links',
+    'percent',
+    'estimated',
+    'Orders from your links as a share of link clicks. Estimated (clicks are estimated).',
+  ),
+  // Returns
+  px(
+    'px_returns',
+    'Returns requested',
+    'returns',
+    'count',
+    'record',
+    'Return requests buyers opened in this period.',
+    {
+      higherIsBetter: false,
+      breakdowns: ['return_reason', 'product'],
+    },
+  ),
+  px(
+    'px_return_rate',
+    'Return rate',
+    'returns',
+    'percent',
+    'record',
+    'Return requests in this period as a share of orders delivered in this period.',
+    { higherIsBetter: false },
+  ),
+  px(
+    'px_refunded',
+    'Refunded (physical)',
+    'returns',
+    'kobo',
+    'money',
+    'Money returned to buyers of physical orders in this period (returns, declined and expired orders).',
+    { higherIsBetter: false, breakdowns: ['product'] },
+  ),
+  // Delivery
+  px(
+    'px_time_to_dispatch',
+    'Time to dispatch',
+    'delivery',
+    'seconds',
+    'record',
+    'From payment to handing the order to your rider or the courier, for the middle order (median). Pickup orders are left out.',
+    { higherIsBetter: false },
+  ),
+  px(
+    'px_on_time_rate',
+    'Delivered on time',
+    'delivery',
+    'percent',
+    'record',
+    'Deliveries that arrived by the last day of the time quoted at checkout, counted from dispatch.',
+  ),
+  px(
+    'px_failed_attempts',
+    'Failed delivery attempts',
+    'delivery',
+    'count',
+    'record',
+    'Times a rider or courier couldn’t deliver on the first try.',
+    { higherIsBetter: false, breakdowns: ['delivery_method', 'courier'] },
+  ),
+  px(
+    'px_buyer_confirm_rate',
+    'Confirmed by buyers',
+    'delivery',
+    'percent',
+    'record',
+    'Delivered orders the buyer confirmed themselves, as a share of all confirmed (the rest confirmed automatically).',
+  ),
+  // Cart and checkout
+  px(
+    'px_add_to_cart',
+    'Add to cart',
+    'cart',
+    'count',
+    'estimated',
+    'Times buyers added your items to a cart. Estimated.',
+  ),
+  px(
+    'px_cart_abandonment',
+    'Carts not checked out',
+    'cart',
+    'percent',
+    'estimated',
+    'Carts with your items that never reached checkout. Estimated.',
+    { higherIsBetter: false },
+  ),
+  px(
+    'px_checkout_abandonment',
+    'Checkouts not paid',
+    'cart',
+    'percent',
+    'record',
+    'Checkouts started (items held for 15 minutes) that weren’t paid in time.',
+    { higherIsBetter: false },
+  ),
+];
+
 export const METRICS: MetricDef[] = [
   // Revenue (money: the same entries as the Earnings screens)
   m(
@@ -386,15 +698,6 @@ export const METRICS: MetricDef[] = [
     { module: 'R8', flag: 'referrals' },
   ),
   m(
-    'stock_outs',
-    'Stock-outs',
-    'physical',
-    'count',
-    'record',
-    'Products that ran out of stock in this period.',
-    { module: 'R4', flag: 'physicalProducts', higherIsBetter: false },
-  ),
-  m(
     'service_income',
     'Service income',
     'services',
@@ -430,13 +733,34 @@ export const METRICS: MetricDef[] = [
     'First deliveries in this period that arrived by their due date.',
     { module: 'R9', flag: 'services' },
   ),
+  ...PHYSICAL_METRICS,
 ];
 
 export const METRIC_KEYS = new Set(METRICS.map((d) => d.key));
 export const metricDef = (key: string) => METRICS.find((d) => d.key === key);
 
 /** Not tied to the range (a snapshot of F7's figures). */
-export const SNAPSHOT_METRICS = new Set(['pending_earnings', 'available_earnings', 'next_payout']);
+export const SNAPSHOT_METRICS = new Set([
+  'pending_earnings',
+  'available_earnings',
+  'next_payout',
+  'px_low_stock',
+]);
+
+/** R6: metrics only stores with physical products see. */
+export const PHYSICAL_KEYS = new Set(PHYSICAL_METRICS.map((d) => d.key));
+
+/** R6: the Overview's first dashboard for a physical seller. */
+export const PHYSICAL_DEFAULT_LAYOUT = [
+  'px_gross_sales',
+  'px_orders',
+  'px_units',
+  'px_aov',
+  'px_repeat_rate',
+  'px_tagged_share',
+  'px_return_rate',
+  'px_on_time_rate',
+];
 
 /** A sensible first dashboard for a new seller. */
 export const DEFAULT_LAYOUT = [

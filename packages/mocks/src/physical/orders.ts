@@ -54,6 +54,7 @@ import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { CourierAdapter, hours, MockExpressCourier } from './courier';
 import type { MockPhysicalServer } from './server';
+import { kemiPhysicalRecords } from '../fixtures/kemi-records';
 
 /**
  * Fake physical orders backend (R5 Part A, proposed; docs/decisions.md 2026-12-21).
@@ -130,6 +131,8 @@ type CartRecord = {
   lines: CartLineRecord[];
   /** Words for lines the server changed since the buyer last looked (line id → words). */
   warnings: Record<string, string>;
+  /** R6: the attribution the app sent with the last add (used if checkout sends none). */
+  attribution?: unknown;
 };
 
 type AddressRecord = Omit<Address, 'summary' | 'stateName'> & { userId: string; createdAt: string };
@@ -143,6 +146,8 @@ type QuoteRecord = {
   label: string;
   feeKobo: number | null;
   etaLabel: string | null;
+  /** R6: the last day of the quoted ETA (days after payment), for the on-time rate. */
+  etaDaysMax?: number | null;
   /** Days for self-delivery ETA, kept for the order. */
   pickup: { location: string; hours: string } | null;
   expiresAt: number;
@@ -155,7 +160,7 @@ type QuoteRecord = {
   orderId?: string | null;
 };
 
-type ReturnRecord = {
+export type ReturnRecord = {
   id: string;
   status: ReturnInfo['status'];
   reason: ReturnReason;
@@ -170,7 +175,7 @@ type ReturnRecord = {
   declinedAt: number | null;
 };
 
-type ProblemRecord = {
+export type ProblemRecord = {
   kind: PhysicalProblemKind;
   note: string | null;
   status: PhysicalProblem['status'];
@@ -196,7 +201,7 @@ type StoreWhatsappRecord = {
   tries: number;
 };
 
-type PhysicalState =
+export type PhysicalState =
   | 'pending'
   | 'paid'
   | 'accepted'
@@ -206,7 +211,7 @@ type PhysicalState =
   | 'returned'
   | 'refunded';
 
-type OrderRecordR5 = {
+export type OrderRecordR5 = {
   orderId: string;
   number: string;
   userId: string;
@@ -264,7 +269,17 @@ type OrderRecordR5 = {
   /** Where the order was when the return opened (delivered or confirmed). */
   stateBeforeReturn?: 'delivered' | 'confirmed' | null;
   problem?: ProblemRecord | null;
+  // R6 (optional: orders saved before R6 lack them).
+  /** The last day of the quoted ETA, in days after dispatch (null for pickup or no ETA). */
+  etaDaysMax?: number | null;
+  /** Who confirmed: the buyer, automatically, or Nexa (admin). */
+  confirmedBy?: 'buyer' | 'auto' | 'admin' | null;
+  /** Generated history: the buyer's first name (history buyers have no account). */
+  buyerFirstName?: string | null;
 };
+
+/** R6: what analytics reads of a physical order (the server's record; read only, never changed). */
+export type PhysicalOrderFact = Readonly<OrderRecordR5>;
 
 type Db = {
   carts: Record<string, CartRecord>;
@@ -285,11 +300,15 @@ type Db = {
   whatsappDown: boolean;
 };
 
-const freshDb = (): Db => ({
+/** R6: Kemi's generated physical orders (fixtures/kemi.ts), by order id. */
+const historyOrders = (now: number): Record<string, OrderRecordR5> =>
+  Object.fromEntries(kemiPhysicalRecords(now).map((o) => [o.orderId, o]));
+
+const freshDb = (now = Date.now()): Db => ({
   carts: {},
   addresses: {},
   quotes: {},
-  orders: {},
+  orders: historyOrders(now),
   keys: {},
   seq: 1,
   numberSeq: 4820,
@@ -366,7 +385,7 @@ const TRACKING_WORDS = {
 } as const;
 
 export class MockPhysicalOrderServer {
-  private db: Db = freshDb();
+  private db: Db;
   private loaded: Promise<void> | null = null;
   private notify: Notify = async () => {};
   private readonly random: () => number;
@@ -375,6 +394,7 @@ export class MockPhysicalOrderServer {
 
   constructor(private readonly options: MockPhysicalOrderServerOptions) {
     this.random = options.random ?? Math.random;
+    this.db = freshDb(options.earnings.now());
     options.auth.onReset(() => this.reset());
     options.products.setWhatsappLookup((slug) => this.storeWhatsappOf(slug));
     options.orders.setPhysicalPolicy({
@@ -413,10 +433,17 @@ export class MockPhysicalOrderServer {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...freshDb(), ...(JSON.parse(json) as Partial<Db>) };
+        if (!json) return;
+        const saved = JSON.parse(json) as Partial<Db>;
+        // R6: history orders missing from older saved data come from the seed.
+        this.db = {
+          ...freshDb(this.options.earnings.now()),
+          ...saved,
+          orders: { ...historyOrders(this.options.earnings.now()), ...saved.orders },
+        };
       })
       .catch(() => {
-        this.db = freshDb();
+        this.db = freshDb(this.options.earnings.now());
       });
     return this.loaded;
   }
@@ -428,7 +455,7 @@ export class MockPhysicalOrderServer {
   }
 
   async reset() {
-    this.db = freshDb();
+    this.db = freshDb(this.now());
     this.couriers.reset();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
@@ -441,6 +468,21 @@ export class MockPhysicalOrderServer {
     if (!this.on()) return { error: off() };
     await this.tick();
     return { user };
+  }
+
+  /** The address book also serves R12 reward claims, without the rest of physical orders. */
+  private async addressUser(authorization: string | undefined) {
+    if (this.on() || !this.options.flagOn?.('rewards')) return this.user(authorization);
+    await this.ensureLoaded();
+    const { user, error } = await this.options.auth.resolveUser(authorization);
+    return error ? { error } : { user };
+  }
+
+  /** R12: one of this person's own addresses, or null. */
+  async addressOf(userId: string, addressId: string): Promise<Address | null> {
+    await this.ensureLoaded();
+    const a = this.db.addresses[addressId];
+    return a?.userId === userId ? this.addressView(a) : null;
   }
 
   private async storeOf(slug: string) {
@@ -640,6 +682,9 @@ export class MockPhysicalOrderServer {
     if (existing) existing.quantity = wanted;
     else cart.lines.push({ id: this.id('cl'), productId, variantId, quantity: wanted });
     cart.storeSlug = product.storeSlug;
+    if (body.attribution && typeof body.attribution === 'object') {
+      cart.attribution = body.attribution;
+    }
     cart.version++;
     await this.persist();
     return ok(await this.cartView(cart));
@@ -745,7 +790,7 @@ export class MockPhysicalOrderServer {
 
   /** GET /v1/me/addresses */
   async listAddresses(authorization: string | undefined) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     return ok({
       data: this.addressesOf(user.id).map((a) => this.addressView(a)),
@@ -755,7 +800,7 @@ export class MockPhysicalOrderServer {
 
   /** POST /v1/me/addresses */
   async createAddress(authorization: string | undefined, body: Partial<AddressInput>) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     const problem = this.addressProblem(body);
     if (problem) return problem;
@@ -785,7 +830,7 @@ export class MockPhysicalOrderServer {
 
   /** PATCH /v1/me/addresses/{id} */
   async updateAddress(authorization: string | undefined, id: string, body: Partial<AddressInput>) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     const a = this.db.addresses[id];
     if (!a || a.userId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that address.');
@@ -809,7 +854,7 @@ export class MockPhysicalOrderServer {
 
   /** DELETE /v1/me/addresses/{id} */
   async deleteAddress(authorization: string | undefined, id: string) {
-    const { user, error } = await this.user(authorization);
+    const { user, error } = await this.addressUser(authorization);
     if (error) return error;
     const a = this.db.addresses[id];
     if (!a || a.userId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that address.');
@@ -893,6 +938,7 @@ export class MockPhysicalOrderServer {
             : `Seller delivery in ${o.areas.map(areaName).join(', ')}`,
         feeKobo: o.fee?.amountKobo ?? null,
         etaLabel: eta(o),
+        etaDaysMax: o.etaDays?.max ?? null,
         pickup: null,
         available: serves,
         unavailableCode: serves ? null : 'ADDRESS_NOT_SERVICEABLE',
@@ -934,6 +980,7 @@ export class MockPhysicalOrderServer {
         label: c.label,
         feeKobo: c.feeKobo,
         etaLabel: c.etaLabel,
+        etaDaysMax: c.etaDaysMax,
         pickup: null,
         available: true,
         unavailableCode: null,
@@ -1122,6 +1169,8 @@ export class MockPhysicalOrderServer {
         platformFeeKobo(subtotalKobo) + (quote.method === 'courier' ? (quote.feeKobo ?? 0) : 0),
       key,
       fingerprint,
+      // R6: the app's attribution (checkout's, else the cart's); the orders mock decides.
+      attribution: body.attribution ?? this.cartOf(user.id).attribution ?? null,
     });
     if ('conflict' in created) {
       for (const h of holds) await this.options.physical.release(h.ref);
@@ -1151,6 +1200,7 @@ export class MockPhysicalOrderServer {
       deliveryFeeKobo: quote.feeKobo,
       totalKobo,
       delivery: { method: quote.method, label: quote.label, etaLabel: quote.etaLabel },
+      etaDaysMax: quote.method === 'pickup' ? null : (quote.etaDaysMax ?? null),
       address: quote.method === 'pickup' || !address ? null : this.addressView(address),
       pickup: quote.pickup,
       holds,
@@ -1442,6 +1492,7 @@ export class MockPhysicalOrderServer {
   private async confirm(o: OrderRecordR5, how: 'buyer' | 'auto' | 'admin', at = this.now()) {
     o.state = 'confirmed';
     o.confirmedAt = at;
+    o.confirmedBy = how;
     o.release = 'released';
     o.autoConfirmAt = null;
     if (how === 'buyer') this.event(o, 'confirmed_received', 'buyer', null, at);
@@ -2104,13 +2155,14 @@ export class MockPhysicalOrderServer {
   private async sellerView(o: OrderRecordR5): Promise<SellerOrder> {
     const m = (await this.options.orders.physicalMoney(o.orderId))!;
     const buyer = await this.options.auth.findUserById(o.userId);
-    const first = buyer?.displayName?.split(' ')[0] ?? 'The buyer';
+    const first = buyer?.displayName?.split(' ')[0] ?? o.buyerFirstName ?? 'The buyer';
     // R5-10: the full address and the buyer's phone only after accepting (and while the
     // order is open); before, the first name and area only.
     const accepted = ['accepted', 'dispatched', 'delivered'].includes(o.state);
     const area = o.address ? `${o.address.lga}, ${o.address.stateName}` : null;
     const packed = o.packedAt !== null;
     return {
+      attribution: await this.options.orders.attributionOf(o.orderId),
       id: o.orderId,
       number: o.number,
       status: m.status,
@@ -2519,6 +2571,12 @@ export class MockPhysicalOrderServer {
   }
 
   /** The store's verified number (E.164) for the wa.me link, or null. */
+  /** R12: the delivery part of an order (never sales volume). */
+  async deliveryFeeKoboOf(orderId: string) {
+    await this.ensureLoaded();
+    return this.db.orders[orderId]?.deliveryFeeKobo ?? 0;
+  }
+
   storeWhatsappOf(slug: string): string | null {
     if (!this.whatsappOn()) return null;
     const rec = this.db.storeWhatsapp[slug];
@@ -2669,6 +2727,20 @@ export class MockPhysicalOrderServer {
   // ── Admin (Part B; the admin mock checks roles, reasons, versions and audits) ──
 
   /** The admin's view of one order (no pickup code, no address or phone). */
+  /** R11: what the reviews mock needs to decide eligibility (the first line is the product). */
+  async reviewFacts(orderId: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[orderId];
+    if (!o) return null;
+    const line = o.lines[0];
+    return {
+      state: o.state,
+      confirmedAt: o.confirmedAt,
+      productId: line?.productId ?? null,
+      variantLabel: line?.variantLabel ?? null,
+    };
+  }
+
   async adminView(orderId: string) {
     await this.ensureLoaded();
     await this.tick();
@@ -2842,6 +2914,13 @@ export class MockPhysicalOrderServer {
   }
 
   /** Dev: every physical order (newest first), for the Dev settings list. */
+  /** R6 (analytics): a store's physical order records, as copies (after the timers ran). */
+  async analyticsRecords(storeSlug: string): Promise<PhysicalOrderFact[]> {
+    await this.ensureLoaded();
+    await this.tick();
+    return Object.values(this.db.orders).filter((o) => o.storeSlug === storeSlug);
+  }
+
   async devOrders() {
     await this.ensureLoaded();
     await this.tick();
