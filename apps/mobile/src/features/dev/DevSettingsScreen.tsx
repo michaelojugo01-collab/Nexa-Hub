@@ -10,6 +10,7 @@ import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
 import { GuidanceDevTools } from './GuidanceDevTools';
+import { ReferralDevTools } from './ReferralDevTools';
 import { SearchDevTools } from './SearchDevTools';
 import { Toggle } from './Toggle';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
@@ -212,6 +213,7 @@ export function DevSettingsScreen() {
 
         <SearchDevTools />
         <GuidanceDevTools />
+        <ReferralDevTools />
         <AnalyticsDevTools />
 
         <Card flush className="px-4">

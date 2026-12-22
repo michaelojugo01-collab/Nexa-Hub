@@ -10,21 +10,32 @@ export type PressableScaleProps = Omit<PressableProps, 'style'> & {
   className?: string;
   /** Pressed scale; default from the motion tokens (0.97). Reduce Motion: a quick dim instead. */
   scaleTo?: number;
+  /**
+   * Looks unavailable. The animated style owns opacity, so an `opacity-*` class here would be
+   * overridden: use this instead.
+   */
+  dimmed?: boolean;
 };
+
+const DIMMED = 0.4;
 
 /**
  * Pressable with the app's press feedback: a snappy spring down to 0.97 and back, on the UI
  * thread. With Reduce Motion it dims slightly instead of scaling.
  */
 export const PressableScale = forwardRef<ComponentRef<typeof Pressable>, PressableScaleProps>(
-  function PressableScale({ scaleTo, onPressIn, onPressOut, className, ...rest }, ref) {
+  function PressableScale(
+    { scaleTo, dimmed = false, onPressIn, onPressOut, className, ...rest },
+    ref,
+  ) {
     const m = useMotion();
     const pressed = useSharedValue(0);
+    const restOpacity = dimmed ? DIMMED : 1;
     const target = m.reduced ? 1 : (scaleTo ?? m.pressScale);
 
     const style = useAnimatedStyle(() => ({
       transform: [{ scale: 1 - (1 - target) * pressed.get() }],
-      opacity: m.reduced ? 1 - 0.2 * pressed.get() : 1,
+      opacity: m.reduced ? restOpacity * (1 - 0.2 * pressed.get()) : restOpacity,
     }));
 
     return (

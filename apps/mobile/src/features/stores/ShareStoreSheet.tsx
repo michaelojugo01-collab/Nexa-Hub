@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { lightColors } from '@nexa/ui';
 import * as Clipboard from 'expo-clipboard';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -135,8 +136,9 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
               // F11: scans are counted as the "QR code" traffic source.
               value={`${url}?src=qr`}
               size={QR_SIZE}
-              color={colors.text}
-              backgroundColor={colors.surface}
+              // Always dark on light: many scanners can't read an inverted code.
+              color={lightColors.text}
+              backgroundColor={lightColors.surface}
               quietZone={12}
               ecl="M"
               getRef={(ref: SvgRef | null) => {

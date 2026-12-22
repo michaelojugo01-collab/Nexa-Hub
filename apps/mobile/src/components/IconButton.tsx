@@ -31,6 +31,7 @@ export function IconButton({
   const { colors } = useTheme();
   return (
     <PressableScale
+      dimmed={disabled}
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
@@ -40,7 +41,6 @@ export function IconButton({
       className={cn(
         'h-12 w-12 items-center justify-center rounded-full',
         variant === 'filled' && 'bg-surface-raised',
-        disabled && 'opacity-40',
         className,
       )}>
       <Ionicons name={icon} size={22} color={colors.text} accessible={false} />

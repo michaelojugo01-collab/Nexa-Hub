@@ -61,7 +61,8 @@ export const queryKeys = {
   /** F13 legal. Prefix ['legal'] refreshes all of it (e.g. after a new version). */
   legal: ['legal'] as const,
   legalDocuments: ['legal', 'documents'] as const,
-  legalDocument: (id: string, version: number | null) => ['legal', 'document', id, version] as const,
+  legalDocument: (id: string, version: number | null) =>
+    ['legal', 'document', id, version] as const,
   legalRequired: ['legal', 'required'] as const,
   legalAcceptances: ['legal', 'acceptances'] as const,
   /** F13 verification (tiers, Tier 1, Tier 2 documents): the server's view, never the number. */
@@ -124,6 +125,21 @@ export const queryKeys = {
   disputeList: (role: string, status: string) => ['disputes', 'list', role, status] as const,
   refundEligibility: (orderId: string, reason: string) =>
     ['disputes', 'eligibility', orderId, reason] as const,
+  /** Referrals and ambassadors (R8, proposed). Prefix ['referrals'] refreshes all of R8. */
+  referrals: ['referrals'] as const,
+  referralProgramme: ['referrals', 'me'] as const,
+  referredPeople: ['referrals', 'referred'] as const,
+  referredPerson: (id: string) => ['referrals', 'referred', 'one', id] as const,
+  referralEarnings: (referredId: string | null) =>
+    ['referrals', 'earnings', referredId ?? 'all'] as const,
+  referralCode: (code: string) => ['referrals', 'code', code] as const,
+  referralLeaderboard: (month: string | null) =>
+    ['referrals', 'leaderboard', month ?? 'current'] as const,
+  ambassador: ['referrals', 'ambassador'] as const,
+  ambassadorSignups: (period: string | null) =>
+    ['referrals', 'ambassador', 'signups', period ?? 'current'] as const,
+  ambassadorPeriods: ['referrals', 'ambassador', 'periods'] as const,
+  ambassadorPeriod: (id: string) => ['referrals', 'ambassador', 'periods', id] as const,
   /** Prefix for every public product read (to refresh `viewer` after a purchase). */
   publicProducts: ['products', 'public'] as const,
 };

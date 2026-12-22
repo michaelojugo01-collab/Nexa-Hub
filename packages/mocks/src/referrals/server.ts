@@ -137,7 +137,12 @@ type CommissionRecord = {
   entryId: string;
   state: 'active' | 'reversed' | 'voided';
   /** Reversal, void and recovery entries tied to this commission. */
-  extra: { entryId: string; kind: 'reversal' | 'void' | 'recovered' | 'returned' }[];
+  extra: {
+    entryId: string;
+    kind: 'reversal' | 'void' | 'recovered' | 'returned';
+    /** For a recovery: the refund it repays (the row is named after that referral). */
+    recoveryId?: string;
+  }[];
   /** Recoveries taken out of this commission (undone if it is reversed or voided). */
   recoveries: { recoveryId: string; amountKobo: number }[];
 };
@@ -642,7 +647,7 @@ export class MockReferralServer {
       });
       rec.remainingKobo -= take;
       room -= take;
-      c.extra.push({ entryId, kind: 'recovered' });
+      c.extra.push({ entryId, kind: 'recovered', recoveryId: rec.id });
       c.recoveries.push({ recoveryId: rec.id, amountKobo: take });
     }
   }
@@ -1207,10 +1212,11 @@ export class MockReferralServer {
         if (!xe) continue;
         const status: ReferralEarningStatus =
           x.kind === 'reversal' ? 'reversed' : x.kind === 'void' ? 'voided' : 'recovered';
+        const repays = x.recoveryId ? this.db.recoveries[x.recoveryId] : undefined;
         rows.push({
           id: x.entryId,
           referredId: c.referralId,
-          referredName: name,
+          referredName: repays ? await nameOf(repays.referralId) : name,
           status,
           statusLabel:
             x.kind === 'returned' ? 'Put back' : MockReferralServer.EARNING_LABEL[status],
@@ -1222,7 +1228,9 @@ export class MockReferralServer {
                 ? 'The referral didn’t meet the programme terms'
                 : x.kind === 'returned'
                   ? 'The earning it came from was refunded'
-                  : 'A refund after an earlier payout',
+                  : repays
+                    ? `A refund after an earlier payout, taken from ${name}’s earning`
+                    : 'A refund after an earlier payout',
           createdAt: this.iso(xe.createdAt),
           availableAt: this.iso(xe.availableAt),
           payoutId: xe.payoutId,

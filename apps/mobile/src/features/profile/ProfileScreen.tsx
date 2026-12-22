@@ -32,6 +32,8 @@ import { IntentSheet } from '@/features/onboarding/IntentSheet';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
 import { launchCopy } from '@/features/launch/copy';
 import { guidanceCopy } from '@/features/guidance/copy';
+import { copy as referralCopy } from '@/features/referrals/copy';
+import { useFeatureFlag } from '@/lib/flags';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { isSeller } from './is-seller';
@@ -56,6 +58,7 @@ export function ProfileScreen() {
   const onboarding = useOnboarding();
   const intent = onboarding.data?.intent;
   const restore = useUpdateOnboarding();
+  const referrals = useFeatureFlag('referrals');
   // The setup guide was hidden: offer it back (the server still decides whether it shows).
   const guideHidden =
     !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
@@ -171,6 +174,15 @@ export function ProfileScreen() {
           onPress={() => router.push(seller ? '/store' : '/seller/launch')}
           testID="profile-seller-row"
         />
+        {referrals ? (
+          <ListItem
+            icon="gift-outline"
+            title={referralCopy.profileRow}
+            subtitle={referralCopy.profileRowBody}
+            onPress={() => router.push('/account/refer')}
+            testID="profile-refer"
+          />
+        ) : null}
         {seller ? (
           <ListItem
             icon="shield-checkmark-outline"
