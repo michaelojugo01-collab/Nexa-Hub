@@ -27,7 +27,7 @@ describe('Refer and earn', () => {
     await renderRouter('./src/app', { initialUrl: '/profile' });
     expect(await screen.findByTestId('profile-seller-row')).toBeOnTheScreen();
     expect(screen.queryByTestId('profile-refer')).not.toBeOnTheScreen();
-    act(() => appRouter.push('/account/refer'));
+    await act(async () => appRouter.push('/account/refer'));
     await waitFor(() => expect(screen.queryByTestId('refer-screen')).not.toBeOnTheScreen());
   });
 });

@@ -38,6 +38,9 @@ type Props = {
   link: string;
   /** The server's prefilled message (it already contains the link). */
   message: string;
+  /** The picture's words (an ambassador's campus poster); default: the referral card. */
+  headline?: string;
+  line?: string;
   /** Which kit: the referral programme or an ambassador's campus link. */
   source?: 'referral' | 'ambassador';
   /** Shown under the pictures (e.g. an ambassador's tips). */
@@ -50,6 +53,8 @@ export function ShareKit({
   code,
   link,
   message,
+  headline = copy.kit.cardHeadline,
+  line = copy.kit.cardUse,
   source = 'referral',
   children,
   testID = 'share-kit',
@@ -170,7 +175,7 @@ export function ShareKit({
           <View
             accessible
             accessibilityRole="image"
-            accessibilityLabel={`${copy.kit.cardHeadline}. ${copy.kit.cardUse} ${code}`}
+            accessibilityLabel={`${headline}. ${line} ${code}`}
             testID="share-kit-card">
             <Svg
               ref={(ref) => {
@@ -197,7 +202,7 @@ export function ShareKit({
                 fontFamily={fontFamily.display}
                 fontSize={72}
                 textAnchor="middle">
-                {copy.kit.cardHeadline.toUpperCase()}
+                {headline.toUpperCase()}
               </SvgText>
               <SvgText
                 x={CARD.width / 2}
@@ -206,7 +211,7 @@ export function ShareKit({
                 fontFamily={fontFamily.display}
                 fontSize={48}
                 textAnchor="middle">
-                {copy.kit.cardUse.toUpperCase()}
+                {line.toUpperCase()}
               </SvgText>
               <SvgText
                 x={CARD.width / 2}

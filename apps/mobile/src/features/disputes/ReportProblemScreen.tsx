@@ -90,7 +90,7 @@ export function ReportProblemScreen() {
         {(order.isPending || base.isPending) && !failed ? (
           <View className="gap-3 px-5 py-4" testID="report-problem-loading">
             <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-48 w-full" />
+            <Skeleton className="h-40 w-full" />
           </View>
         ) : (
           <ErrorState

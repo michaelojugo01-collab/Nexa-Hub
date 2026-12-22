@@ -28,7 +28,8 @@ export function ReferralTermsScreen() {
       onSuccess: async () => {
         await refreshReferrals();
         toast.show(copy.refer.terms.accepted, 'success');
-        router.back();
+        if (router.canGoBack()) router.back();
+        else router.replace('/');
       },
       onError: (e) => toast.show(errorMessage(e), 'error'),
     });

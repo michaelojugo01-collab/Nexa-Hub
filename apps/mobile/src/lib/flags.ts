@@ -91,6 +91,13 @@ export function useFeatureFlag(key: FlagKey): boolean {
   return override ?? server ?? defaultFlags[key];
 }
 
+/** True when any of these flags is on (a page or read that several modules share). */
+export function useAnyFlag(keys: FlagKey[]): boolean {
+  const overrides = useFlagOverrides((s) => s.overrides);
+  const server = useServerFlags((s) => s.values);
+  return keys.some((key) => resolve(key, overrides, server));
+}
+
 /** Whether a flag named by the server (e.g. a metric's `flag`) is on. Unknown names: off. */
 export function useFlagByName(): (name: string | null) => boolean {
   const overrides = useFlagOverrides((s) => s.overrides);

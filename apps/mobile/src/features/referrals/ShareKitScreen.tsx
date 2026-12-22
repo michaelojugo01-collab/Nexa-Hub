@@ -30,7 +30,7 @@ export function ShareKitScreen() {
           ) : (
             <View className="gap-4 pt-4" testID="share-kit-loading">
               <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-64 w-full" />
+              <Skeleton className="h-40 w-full" />
             </View>
           )}
         </Screen>

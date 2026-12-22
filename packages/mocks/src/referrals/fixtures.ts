@@ -314,6 +314,7 @@ export async function seedReferralFixtures(s: MockReferralServer, o: MockReferra
   }
 
   // ── Ambassadors on two campuses ───────────────────────────────────────────
+  for (const u of R8_SEED_USERS) await o.compliance.seedAcceptances(u);
   await o.earnings.addTestAccount('usr_tolu', 'Tolu Adeyemi');
   await o.compliance.seedTier1('usr_tolu', true);
   s.seedAmbassador({

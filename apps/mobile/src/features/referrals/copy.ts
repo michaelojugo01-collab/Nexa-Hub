@@ -1,5 +1,9 @@
 import type { BadgeVariant } from '@/components/Badge';
-import type { ReferralEarningStatus, ReferralStatus } from '@nexa/api-contract';
+import type {
+  AmbassadorPeriodStatus,
+  ReferralEarningStatus,
+  ReferralStatus,
+} from '@nexa/api-contract';
 
 /**
  * R8 screen words (proposed, for the owner's review). Amounts, statuses, rules, the headline,
@@ -79,6 +83,47 @@ export const copy = {
     availableOn: (date: string) => `Ready on ${date}`,
     inF7: 'Referral earnings are paid with your weekly payout.',
   },
+  ambassador: {
+    title: 'Campus ambassador',
+    profileRowBody: 'Your sign-ups, pay and campus link',
+    signups: 'Sign-ups',
+    verified: 'Verified',
+    base: 'Base',
+    bonus: 'Bonus',
+    total: 'Total so far',
+    monthTotal: 'Total',
+    each: 'for each verified sign-up',
+    joined: 'People who joined with your code',
+    joinedEmpty: 'No sign-ups yet this month',
+    joinedEmptyBody: 'Share your campus link. People who join with it show here.',
+    months: 'Past months',
+    tips: 'Tips from Nexa',
+    share: 'Share your campus link',
+    kit: 'Campus share kit',
+    statement: 'Statement',
+    pdf: 'PDF',
+    csv: 'Spreadsheet (CSV)',
+    statementFailed: 'We couldn’t get your statement. Please try again.',
+    paidOn: (date: string) => `Paid on ${date}`,
+    payout: 'See the payout',
+    notOne: 'This page is for campus ambassadors',
+    notOneBody: 'Nexa picks ambassadors on each campus. You can still refer sellers and earn.',
+    error: 'We couldn’t load your ambassador page.',
+  },
+  board: {
+    title: 'Top referrers',
+    rowBody: 'See who brought the most sellers this month',
+    yourRank: 'Your rank',
+    count: (n: number) => (n === 1 ? '1 seller' : `${n} sellers`),
+    you: 'You',
+    empty: 'Nobody yet this month',
+    emptyBody: 'The first person to bring an approved seller goes to the top.',
+    hidden: 'You’re hidden from this list',
+    settings: 'Change in Privacy',
+    optOut: 'Hide me from Top referrers',
+    optOutBody: 'Your name won’t show on the monthly list. You still earn the same.',
+    error: 'We couldn’t load the list.',
+  },
 } as const;
 
 /** Status chips: a status always has an icon and words (Badge), never colour alone. */
@@ -98,4 +143,11 @@ export const earningChip: Record<ReferralEarningStatus, BadgeVariant> = {
   reversed: 'error',
   recovered: 'error',
   voided: 'error',
+};
+
+export const periodChip: Record<AmbassadorPeriodStatus, BadgeVariant> = {
+  open: 'neutral',
+  awaiting_approval: 'warning',
+  approved: 'info',
+  paid: 'success',
 };

@@ -23,6 +23,8 @@ type StoreHeaderProps = {
   followerCount: number;
   productCount: number;
   verified?: boolean;
+  /** Next to Verified (e.g. the Top referrer badge). */
+  badge?: ReactNode;
   /** Follow state comes from the server; this component only displays it. */
   following?: boolean;
   onFollowPress?: () => void;
@@ -51,6 +53,7 @@ export function StoreHeader({
   followerCount,
   productCount,
   verified = false,
+  badge,
   following = false,
   onFollowPress,
   wrapFollow,
@@ -92,11 +95,12 @@ export function StoreHeader({
         </View>
 
         <View className="gap-1">
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row flex-wrap items-center gap-2">
             <Text accessibilityRole="header" className="text-2xl font-display text-text">
               {name}
             </Text>
             {verified ? <Badge label="Verified" variant="chrome" /> : null}
+            {badge}
           </View>
           <Text className="text-sm text-text-muted">@{slug}</Text>
         </View>

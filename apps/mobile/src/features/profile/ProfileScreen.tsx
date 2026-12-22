@@ -33,6 +33,7 @@ import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-on
 import { launchCopy } from '@/features/launch/copy';
 import { guidanceCopy } from '@/features/guidance/copy';
 import { copy as referralCopy } from '@/features/referrals/copy';
+import { useIsAmbassador } from '@/features/referrals/use-referrals';
 import { useFeatureFlag } from '@/lib/flags';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
@@ -59,6 +60,8 @@ export function ProfileScreen() {
   const intent = onboarding.data?.intent;
   const restore = useUpdateOnboarding();
   const referrals = useFeatureFlag('referrals');
+  const leaderboard = useFeatureFlag('affiliateLeaderboard');
+  const ambassador = useIsAmbassador();
   // The setup guide was hidden: offer it back (the server still decides whether it shows).
   const guideHidden =
     !!onboarding.data?.checklist && onboarding.data.dismissed.includes('card:checklist');
@@ -181,6 +184,25 @@ export function ProfileScreen() {
             subtitle={referralCopy.profileRowBody}
             onPress={() => router.push('/account/refer')}
             testID="profile-refer"
+          />
+        ) : null}
+        {ambassador ? (
+          <ListItem
+            icon="school-outline"
+            title={referralCopy.ambassador.title}
+            subtitle={referralCopy.ambassador.profileRowBody}
+            onPress={() => router.push('/account/ambassador')}
+            testID="profile-ambassador"
+          />
+        ) : null}
+        {leaderboard && !referrals ? (
+          // With Refer and earn on, the list is reached from there.
+          <ListItem
+            icon="trophy-outline"
+            title={referralCopy.board.title}
+            subtitle={referralCopy.board.rowBody}
+            onPress={() => router.push('/account/leaderboard')}
+            testID="profile-leaderboard"
           />
         ) : null}
         {seller ? (

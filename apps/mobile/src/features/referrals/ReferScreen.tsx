@@ -20,12 +20,13 @@ import { Amount } from '@/features/earnings/Amount';
 import { longDate, shortDate } from '@/features/earnings/earnings-ui';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { isSeller } from '@/features/profile/is-seller';
+import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { CodeSheet } from './CodeSheet';
 import { copy, referredChip } from './copy';
-import { useReferralProgramme, useReferredPeople } from './use-referrals';
+import { useIsAmbassador, useReferralProgramme, useReferredPeople } from './use-referrals';
 
 const PREVIEW = 5;
 
@@ -35,6 +36,8 @@ export function ReferScreen() {
   const seller = isSeller(useAuthStore((s) => s.user));
   const programme = useReferralProgramme();
   const people = useReferredPeople(PREVIEW);
+  const leaderboard = useFeatureFlag('affiliateLeaderboard');
+  const ambassador = useIsAmbassador();
   const [codeSheet, setCodeSheet] = useState(false);
   const p = programme.data;
   const preview = people.data?.pages[0]?.data ?? [];
@@ -235,8 +238,28 @@ export function ReferScreen() {
               subtitle={copy.refer.earningsBody}
               onPress={() => router.push('/account/refer/earnings')}
               testID="refer-earnings"
-              last
+              last={!leaderboard && !ambassador}
             />
+            {ambassador ? (
+              <ListItem
+                icon="school-outline"
+                title={copy.ambassador.title}
+                subtitle={copy.ambassador.profileRowBody}
+                onPress={() => router.push('/account/ambassador')}
+                testID="refer-ambassador"
+                last={!leaderboard}
+              />
+            ) : null}
+            {leaderboard ? (
+              <ListItem
+                icon="trophy-outline"
+                title={copy.board.title}
+                subtitle={copy.board.rowBody}
+                onPress={() => router.push('/account/leaderboard')}
+                testID="refer-leaderboard"
+                last
+              />
+            ) : null}
           </Card>
 
           {p.attach.open && p.attach.closesAt ? (

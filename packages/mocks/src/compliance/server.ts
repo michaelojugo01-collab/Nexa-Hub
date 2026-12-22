@@ -273,20 +273,31 @@ export class MockComplianceServer {
 
   // ── State ─────────────────────────────────────────────────────────────────
 
+  private fixtureAcceptances(u: Pick<Me, 'roles' | 'createdAt'>): AcceptanceRecord[] {
+    const docs = u.roles.includes('seller')
+      ? [...ACCOUNT_DOCUMENTS, ...SELLER_DOCUMENTS]
+      : ACCOUNT_DOCUMENTS;
+    return docs.map((documentId) => ({
+      documentId,
+      version: 1,
+      acceptedAt: u.createdAt,
+      appVersion: '1.0.0',
+      device: 'Fixture phone',
+    }));
+  }
+
+  /** @internal R8 fixtures: an extra mock login that accepted the documents when it joined. */
+  async seedAcceptances(u: Me) {
+    await this.ensureLoaded();
+    this.db.acceptances[u.id] ??= this.fixtureAcceptances(u);
+    await this.persist();
+  }
+
   private fresh(): Db {
     const acceptances: Db['acceptances'] = {};
     const verification: Db['verification'] = {};
     for (const u of fixtureUsers) {
-      const docs = u.roles.includes('seller')
-        ? [...ACCOUNT_DOCUMENTS, ...SELLER_DOCUMENTS]
-        : ACCOUNT_DOCUMENTS;
-      acceptances[u.id] = docs.map((documentId) => ({
-        documentId,
-        version: 1,
-        acceptedAt: u.createdAt,
-        appVersion: '1.0.0',
-        device: 'Fixture phone',
-      }));
+      acceptances[u.id] = this.fixtureAcceptances(u);
     }
     // Adaeze: Tier 1 (BVN), and her Tier 2 documents are with a reviewer.
     const at = '2026-11-20T10:00:00.000Z';

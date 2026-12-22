@@ -22,3 +22,26 @@ exists as `-light.png` and `-dark.png`.
 | `13-earnings-with-reversals`     | Referral earnings: pending, held, reversed, taken back       |
 | `14-refer-loading`               | Loading                                                      |
 | `15-earnings-offline`            | Offline                                                      |
+
+## Ambassador dashboard (flag `ambassadors`)
+
+| Image                       | What it shows                                                     |
+| --------------------------- | ----------------------------------------------------------------- |
+| `16-ambassador-month`       | Tolu's month at UNILAG: progress, sign-ups, base, bonus and total |
+| `17-ambassador-signups`     | People who joined, saying what each one is missing                |
+| `18-ambassador-months-tips` | Past months (being checked, paid) and tips                        |
+| `19-ambassador-paid-month`  | A paid month: the payout and the statement (PDF or spreadsheet)   |
+| `20-ambassador-poster`      | Campus share kit: the QR code and poster                          |
+| `21-ambassador-pay-waiting` | Pay on hold until identity shows 18 or over (Halima, a buyer)     |
+| `22-ambassador-loading`     | Loading                                                           |
+| `23-ambassador-offline`     | Offline                                                           |
+
+## Top referrers (flag `affiliateLeaderboard`)
+
+| Image                      | What it shows                                              |
+| -------------------------- | ---------------------------------------------------------- |
+| `24-leaderboard`           | The month's list and your rank: counts only, never amounts |
+| `25-leaderboard-opt-out`   | Profile → Privacy: "Hide me from Top referrers"            |
+| `26-leaderboard-hidden`    | The list after opting out                                  |
+| `27-store-badge`           | The badge on a store page                                  |
+| `28-store-badge-explainer` | What the badge means                                       |
