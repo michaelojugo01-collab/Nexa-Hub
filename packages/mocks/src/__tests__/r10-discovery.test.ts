@@ -291,6 +291,28 @@ describe('For You feed', () => {
 });
 
 describe('leaderboards', () => {
+  it('shares one "don’t show me" choice with the earner leaderboards (R12)', async () => {
+    const { user, anon } = setup({ flags: [...R10, 'earnerLeaderboards'] });
+    const adaeze = await user(ADAEZE);
+    const listed = async () =>
+      (await anon.listProductLeaderboard({ period: 'month' })).data.some(
+        (r) => r.product.store.slug === 'adaezeprints',
+      );
+    expect((await adaeze.listTopCreators({ period: 'month' })).me?.optedOut).toBe(false);
+
+    await adaeze.updateLeaderboardPrivacy({ hideFromLeaderboards: true });
+    expect((await adaeze.listTopCreators({ period: 'month' })).me?.optedOut).toBe(true);
+    expect(await listed()).toBe(false);
+
+    await adaeze.updateLeaderboardSettings({ optOut: false });
+    expect((await adaeze.getLeaderboardPrivacy()).hideFromLeaderboards).toBe(false);
+    await adaeze.updateLeaderboardSettings({ optOut: true });
+    expect(await adaeze.getLeaderboardPrivacy()).toMatchObject({
+      hideFromLeaderboards: true,
+      hideEarnings: true,
+    });
+  });
+
   it('neutral badges, opt-out and admin exclusions', async () => {
     const { user, admin, anon } = setup({ size: 1500 });
     const week = await anon.listTopCreators({ period: 'week' });

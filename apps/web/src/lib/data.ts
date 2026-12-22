@@ -8,6 +8,7 @@ import {
   type Product,
   type ProductSummary,
   type PublicProfile,
+  ReviewPage,
   type SitemapEntry,
   type Store,
 } from '@nexa/api-contract';
@@ -117,6 +118,24 @@ export const getProductPage = cached(
       return { kind: 'found', data: product };
     } catch (error) {
       return missing(error);
+    }
+  },
+);
+
+/**
+ * R11: the server's rating summary and the latest reviews of a product or store; null while
+ * reviews are off (the server answers 404). Cached for the same time as the pages.
+ */
+export const getReviews = cached(
+  'reviews',
+  async (kind: 'product' | 'store', id: string): Promise<ReviewPage | null> => {
+    try {
+      return kind === 'product'
+        ? await api.listProductReviews(id, { limit: 5 })
+        : await api.listStoreReviews(id, { limit: 5 });
+    } catch (error) {
+      if (isApiError(error) && error.status === 404) return null;
+      throw error;
     }
   },
 );

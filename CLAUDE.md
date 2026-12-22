@@ -25,7 +25,7 @@ expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-q
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
-(only via `lib/haptics.ts`). Local native module:
+(only via `lib/haptics.ts`), expo-media-library (R12, add-only, Save to photos). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
 @tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
@@ -85,9 +85,32 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
 **R10 (For You feed, leaderboards, featured collections, admin Discovery) built dark** behind
-`forYouFeed`, `leaderboards`, `featuredCollections` (`docs/decisions.md` 2026-12-22); **awaiting
-the owner's review** (screenshots `docs/screenshots/r10/`, web build); owed: a look on real
-phones, draft copy, the open "Sponsored" decision.
+`forYouFeed`, `leaderboards`, `featuredCollections` (`docs/decisions.md` 2026-12-22, screenshots
+`docs/screenshots/r10/`, web build). R10's boards are "Top and trending" at
+`/discover/leaderboards` (code `features/discovery-leaderboards`); R12's earner boards are
+`/leaderboards`; one "don't show me" choice covers both. **Merged to the default branch on the
+owner's word (2026-12-22)**, still dark behind its flags; owed: the owner's review of the draft
+copy and feed weights, a look on real phones, the open "Sponsored" decision.
+**R6 (vendor analytics: seven physical sections inside F11 analytics, exact revenue by source
+from tags stored on orders, tagged share sheet, tracking links with QR) built dark** behind
+`vendorAnalytics` (`docs/decisions.md` 2026-12-21, "R6"; screenshots `docs/screenshots/r6/`;
+`r6-consistency.test.ts` proves every exact figure against the R5 records and F7 entries);
+**merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flag;
+the money review (the attribution rule and money figures) stands; owed: a check on a real Android
+or iOS device. Demo seller: Kemi `0809 888 0000`.
+**R11 (reviews and verification badges: app, web, admin, mock) built dark** behind `reviews` and
+`sellerBadges` (`docs/decisions.md` 2026-12-21, R11; Verified seller replaces the public Tier 1
+badge); **awaiting the owner's review**; owed: the app's screenshots on Expo's cloud simulators
+(the owner must link the GitHub repository to the Expo project first; EAS profiles `screenshots`
+and `screenshots-simulator`), `docs/screenshots/r11/` has the web and admin ones.
+**R12 (Earner system) built dark**: Part A (levels, badges, level-up moment, Earner card, admin
+Levels with fraud reset) behind `earnerLevels`; Part B (Discover → Leaderboards with privacy,
+challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLeaderboards`,
+`challenges`, `rewards`, `airdrops`. `docs/decisions.md` 2026-12-22, screenshots
+`docs/screenshots/r12/`. One server `reached` event per level drives everything; volume is private;
+a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
+**Merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flags; the
+money review stands. Needs a new development build (expo-media-library). Owed: the app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
@@ -112,7 +135,7 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
 `README.md`; screenshots in `docs/screenshots/` (F11: `f11/`, F13: `f13/`, F12 Part C: `f12c/`). Mock logins (OTP `123456`): Adaeze
 `0803 123 4567` (busy seller), Chidi `0805 555 0000` (buyer with orders, refunds, chats), Amaka
 `0807 777 0000` (seller, no sales), Tunde `0806 666 0000` (seller, one sale), Ngozi
-`0804 444 0000` (buyer over the refund limit).
+`0804 444 0000` (buyer over the refund limit), Kemi `0809 888 0000` (busy physical seller).
 
 ## Engineering rules
 
@@ -211,8 +234,8 @@ Brand and type
   (`text-title`, `text-heading`, `text-subheading`, `text-label`, `text-overline`). Long and
   user-written text is the system font (`text-body-lg`, `text-body`, `text-body-sm`,
   `text-caption`). Hierarchy comes from size, case, spacing and colour. **No font weights**\*.
-- **Black Ops One only through `AccentText`/`AccentWordmark`**\*, 24 px and up, in four places:
-  wordmark, welcome headline, purchase success, first sale.
+- **Black Ops One only through `AccentText`/`AccentWordmark`**\*, 24 px and up, in five places:
+  wordmark, welcome headline, purchase success, first sale, level-up (R12).
 - **All text through `Text` from `@/components`**\* (React Native's `Text` is lint-blocked): it
   caps the phone's text size per style (`typeScale.maxScale`). Give a `variant`, or size
   classes in `className`.

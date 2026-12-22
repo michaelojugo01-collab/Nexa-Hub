@@ -6,6 +6,7 @@ import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
+import { withAttribution } from '@/features/attribution/attribution-store';
 
 /**
  * R5 cart (proposed endpoints). One hook per endpoint. Every price, total, stock limit and
@@ -32,7 +33,7 @@ export function useCart() {
 /** POST /v1/cart/items (`replace` empties another seller's cart after the buyer agreed). */
 export function useAddToCart() {
   return useMutation({
-    mutationFn: (body: CartItemAdd) => api.addCartItem(body),
+    mutationFn: (body: CartItemAdd) => api.addCartItem(withAttribution(body)),
     onSuccess: applyCart,
   });
 }

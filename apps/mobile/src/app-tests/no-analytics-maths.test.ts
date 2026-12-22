@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
  * tests, not the mock server) for sums, averages, divisions and percentage maths.
  */
 const root = join(__dirname, '..');
-const dirs = ['features/analytics', 'lib/events'].map((d) => join(root, d));
+const dirs = ['features/analytics', 'features/attribution', 'lib/events'].map((d) => join(root, d));
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

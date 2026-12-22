@@ -46,6 +46,8 @@ export function useLeaderboardOptOut() {
     onSuccess: (result) => {
       toast.show(result.message, 'success');
       void client.invalidateQueries({ queryKey: queryKeys.leaderboards });
+      // The same choice as R12's privacy screen.
+      void client.invalidateQueries({ queryKey: queryKeys.leaderboardsAll });
     },
     onError: (e) => toast.show(e.message, 'error'),
   });

@@ -93,7 +93,10 @@ const categoryName = (slug: string | null | undefined) =>
 
 /** "Yaba, Lagos" → "Lagos". */
 const cityOf = (location: string | null) => {
-  const parts = (location ?? '').split(',').map((p) => p.trim()).filter(Boolean);
+  const parts = (location ?? '')
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
   return parts.length ? parts[parts.length - 1]! : null;
 };
 
@@ -151,7 +154,6 @@ type Db = {
   feedback: FeedbackRecord[];
   /** Categories this user looked at (only kept while their personalisation consent is on). */
   views: Record<string, { category: string; at: number }[]>;
-  optOut: Record<string, boolean>;
   collections: CollectionRecord[];
   exclusions: ExclusionRecord[];
   weights: {
@@ -250,7 +252,6 @@ function freshDb(now: number): Db {
   return {
     feedback: [],
     views: {},
-    optOut: {},
     collections: fixtureCollections(now),
     exclusions: [],
     weights: { values: { ...DEFAULT_FEED_WEIGHTS }, version: 1, updatedBy: null, updatedAt: null },
@@ -261,9 +262,30 @@ function freshDb(now: number): Db {
 // ── Feed entries ────────────────────────────────────────────────────────────
 
 type Entry =
-  | { kind: 'product'; id: string; seller: string; reason: FeedReason; breakdown: FeedScoreBreakdown | null; featured: boolean }
-  | { kind: 'store'; id: string; seller: string; reason: FeedReason; breakdown: FeedScoreBreakdown | null; featured: boolean }
-  | { kind: 'collection'; id: string; seller: null; reason: FeedReason; breakdown: null; featured: boolean };
+  | {
+      kind: 'product';
+      id: string;
+      seller: string;
+      reason: FeedReason;
+      breakdown: FeedScoreBreakdown | null;
+      featured: boolean;
+    }
+  | {
+      kind: 'store';
+      id: string;
+      seller: string;
+      reason: FeedReason;
+      breakdown: FeedScoreBreakdown | null;
+      featured: boolean;
+    }
+  | {
+      kind: 'collection';
+      id: string;
+      seller: null;
+      reason: FeedReason;
+      breakdown: null;
+      featured: boolean;
+    };
 
 type FeedContext = {
   userId: string | null;
@@ -296,6 +318,11 @@ export type MockDiscoveryServerOptions = {
   salesLast7Days: () => Promise<Map<string, number>>;
   /** Moderation: a seller with a strike, restriction or suspension is left out everywhere. */
   sellerBlocked?: (ownerId: string) => boolean;
+  /** The seller's "don't show me on leaderboards" choice, shared with R12's privacy screen. */
+  leaderboardPrivacy: {
+    hiddenSellers: () => Promise<Set<string>>;
+    setHidden: (ownerId: string, hidden: boolean) => Promise<void>;
+  };
   /** F13 consent: may this user's feed be personalised? */
   personalisationOn?: (userId: string) => Promise<boolean>;
   /** Live featured slots in the feed (F12 Part C + R10). */
@@ -485,10 +512,7 @@ export class MockDiscoveryServer {
   private activeFeedback(userId: string) {
     const since = this.now() - FEEDBACK_DAYS * DAY;
     return this.db.feedback.filter(
-      (f) =>
-        f.userId === userId &&
-        !f.undone &&
-        (f.action === 'not_interested' || f.at >= since),
+      (f) => f.userId === userId && !f.undone && (f.action === 'not_interested' || f.at >= since),
     );
   }
 
@@ -650,12 +674,15 @@ export class MockDiscoveryServer {
       )
       .map((s) => {
         const velocity =
-          maxStoreSales > 0 ? Math.log1p(storeSales.get(s.slug) ?? 0) / Math.log1p(maxStoreSales) : 0;
+          maxStoreSales > 0
+            ? Math.log1p(storeSales.get(s.slug) ?? 0) / Math.log1p(maxStoreSales)
+            : 0;
         const trust = this.trustOf(s).score;
         const match = ctx.interests.has(s.category?.slug ?? '') ? 1 : 0;
         const multiplier = ctx.fewerSellers.has(s.slug) ? FEWER_FROM_SELLER : 1;
         const score =
-          (weights.velocity * velocity + weights.trust * trust + weights.match * match) * multiplier;
+          (weights.velocity * velocity + weights.trust * trust + weights.match * match) *
+          multiplier;
         return { s, score, velocity, trust, match, multiplier };
       })
       .sort((a, b) => b.score - a.score || a.s.id.localeCompare(b.s.id))
@@ -733,9 +760,13 @@ export class MockDiscoveryServer {
     let pi = 0;
     let si = 0;
     let ci = 0;
-    while (organic.length < FEED_MAX_ITEMS * 2 && (pi < products.length || si < storeEntries.length)) {
+    while (
+      organic.length < FEED_MAX_ITEMS * 2 &&
+      (pi < products.length || si < storeEntries.length)
+    ) {
       const place = organic.length + 1;
-      if (place % 20 === 10 && ci < collectionEntries.length) organic.push(collectionEntries[ci++]!);
+      if (place % 20 === 10 && ci < collectionEntries.length)
+        organic.push(collectionEntries[ci++]!);
       else if (place % 8 === 0 && si < storeEntries.length) organic.push(storeEntries[si++]!);
       else if (pi < products.length) organic.push(products[pi++]!);
       else if (si < storeEntries.length) organic.push(storeEntries[si++]!);
@@ -843,7 +874,10 @@ export class MockDiscoveryServer {
     const cat = await this.catalogue();
     return cat.products
       .filter((p) => (cat.sales.get(p.id) ?? 0) > 0)
-      .sort((a, b) => (cat.sales.get(b.id) ?? 0) - (cat.sales.get(a.id) ?? 0) || a.id.localeCompare(b.id))
+      .sort(
+        (a, b) =>
+          (cat.sales.get(b.id) ?? 0) - (cat.sales.get(a.id) ?? 0) || a.id.localeCompare(b.id),
+      )
       .slice(0, FEED_PAGE_SIZE)
       .map((p) => ({
         id: `fi_${p.id}`,
@@ -1091,16 +1125,19 @@ export class MockDiscoveryServer {
       if (n) totals.set(p.storeSlug, (totals.get(p.storeSlug) ?? 0) + n);
     }
     const excluded = this.excludedSlugs();
+    const hidden = await this.options.leaderboardPrivacy.hiddenSellers();
     return [...cat.stores.values()]
       .filter(
         (s) =>
           !this.blocked(s) &&
-          !this.db.optOut[s.slug] &&
+          !hidden.has(s.ownerId) &&
           !excluded.has(s.slug) &&
           (!category || s.category?.slug === category) &&
           (totals.get(s.slug) ?? 0) >= LEADERBOARD_MIN_SALES,
       )
-      .sort((a, b) => (totals.get(b.slug) ?? 0) - (totals.get(a.slug) ?? 0) || a.id.localeCompare(b.id));
+      .sort(
+        (a, b) => (totals.get(b.slug) ?? 0) - (totals.get(a.slug) ?? 0) || a.id.localeCompare(b.id),
+      );
   }
 
   private async me(
@@ -1114,7 +1151,7 @@ export class MockDiscoveryServer {
     const store = [...cat.stores.values()].find((s) => s.ownerId === viewer.viewerId);
     if (!store) return null;
     const when = period === 'week' ? 'this week' : 'this month';
-    if (this.db.optOut[store.slug]) {
+    if ((await this.options.leaderboardPrivacy.hiddenSellers()).has(store.ownerId)) {
       return {
         rank: null,
         change: null,
@@ -1200,10 +1237,11 @@ export class MockDiscoveryServer {
     const cat = await this.catalogue();
     const sales = await this.periodSales(parsed.period, cat);
     const excluded = this.excludedSlugs();
+    const hidden = await this.options.leaderboardPrivacy.hiddenSellers();
     const ranked = cat.products
       .filter(
         (p) =>
-          !this.db.optOut[p.storeSlug] &&
+          !hidden.has(cat.stores.get(p.storeSlug)?.ownerId ?? '') &&
           !excluded.has(p.storeSlug) &&
           (!parsed.category || p.categorySlug === parsed.category) &&
           (sales.get(p.id) ?? 0) >= LEADERBOARD_MIN_SALES,
@@ -1228,7 +1266,10 @@ export class MockDiscoveryServer {
     });
   }
 
-  async updateLeaderboardSettings(authorization: string | undefined, body: Record<string, unknown>) {
+  async updateLeaderboardSettings(
+    authorization: string | undefined,
+    body: Record<string, unknown>,
+  ) {
     await this.ensureLoaded();
     const viewer = await this.options.stores.viewerOf(authorization);
     if (viewer.error) return viewer.error;
@@ -1240,21 +1281,13 @@ export class MockDiscoveryServer {
       (s) => s.ownerId === viewer.viewerId,
     );
     if (!store) return err(404, 'NOT_FOUND', 'You don’t have a store yet.');
-    if (body.optOut) this.db.optOut[store.slug] = true;
-    else delete this.db.optOut[store.slug];
-    await this.persist();
+    await this.options.leaderboardPrivacy.setHidden(store.ownerId, body.optOut);
     return ok({
       optOut: body.optOut,
       message: body.optOut
         ? 'Your store won’t show on leaderboards.'
         : 'Your store can show on leaderboards again.',
     });
-  }
-
-  /** For the seller's settings: is this store opted out? */
-  async optedOut(storeSlug: string) {
-    await this.ensureLoaded();
-    return !!this.db.optOut[storeSlug];
   }
 
   // ── Collections ───────────────────────────────────────────────────────────
@@ -1342,7 +1375,12 @@ export class MockDiscoveryServer {
       .slice(0, 10)
       .map((c) => this.collectionSummary(c, cat));
     return items.length
-      ? { id: 'sec_collections', type: 'featured_collections', title: 'Featured collections', items }
+      ? {
+          id: 'sec_collections',
+          type: 'featured_collections',
+          title: 'Featured collections',
+          items,
+        }
       : null;
   }
 
@@ -1356,9 +1394,7 @@ export class MockDiscoveryServer {
 
   async adminCollectionItems(c: CollectionRecord): Promise<AdminCollectionItem[]> {
     const cat = await this.catalogue();
-    const all = new Map(
-      (await this.options.products.allRecords()).map((p) => [p.id, p] as const),
-    );
+    const all = new Map((await this.options.products.allRecords()).map((p) => [p.id, p] as const));
     return c.productIds.map((id) => {
       const p = all.get(id);
       const store = p ? cat.stores.get(p.storeSlug) : undefined;

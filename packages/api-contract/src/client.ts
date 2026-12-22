@@ -6,6 +6,38 @@ export type Money = Schemas['Money'];
 export type Me = Schemas['Me'];
 export type MeUpdate = Schemas['MeUpdate'];
 export type Role = Schemas['Role'];
+export type EarnerLevelKey = Schemas['EarnerLevelKey'];
+export type EarnerLevel = Schemas['EarnerLevel'];
+export type MyEarner = Schemas['MyEarner'];
+export type LevelUp = Schemas['LevelUp'];
+export type LevelEvent = Schemas['LevelEvent'];
+export type LevelEventPage = Schemas['LevelEventPage'];
+export type LeaderboardHub = Schemas['LeaderboardHub'];
+export type LeaderboardMonth = Schemas['LeaderboardMonth'];
+export type LeaderboardEntry = Schemas['LeaderboardEntry'];
+export type LeaderboardPage = Schemas['LeaderboardPage'];
+export type LeaderboardPrivacy = Schemas['LeaderboardPrivacy'];
+export type LeaderboardPrivacyUpdate = Schemas['LeaderboardPrivacyUpdate'];
+export type MyRank = Schemas['MyRank'];
+export type Challenge = Schemas['Challenge'];
+export type ChallengeSummary = Schemas['ChallengeSummary'];
+export type ChallengeStatus = Schemas['ChallengeStatus'];
+export type ChallengePage = Schemas['ChallengePage'];
+export type ChallengeMetric = Schemas['ChallengeMetric'];
+export type ChallengeProgress = Schemas['ChallengeProgress'];
+export type ChallengeResult = Schemas['ChallengeResult'];
+export type ChallengeWinner = Schemas['ChallengeWinner'];
+export type ChallengeResultsPage = Schemas['ChallengeResultsPage'];
+export type MyReward = Schemas['MyReward'];
+export type MyRewardPage = Schemas['MyRewardPage'];
+export type RewardClaimStatus = Schemas['RewardClaimStatus'];
+export type RewardClaimRequest = Schemas['RewardClaimRequest'];
+export type RewardType = Schemas['RewardType'];
+export type HoodieSize = Schemas['HoodieSize'];
+export type MyAirdrop = Schemas['MyAirdrop'];
+export type MyAirdropPage = Schemas['MyAirdropPage'];
+export type EarnerCard = Schemas['EarnerCard'];
+export type EarnerCardFigure = Schemas['EarnerCardFigure'];
 export type StoreSummary = Schemas['StoreSummary'];
 export type Store = Schemas['Store'];
 export type OwnStore = Schemas['OwnStore'];
@@ -100,6 +132,36 @@ export type Payment = Schemas['Payment'];
 export type OrderItem = Schemas['OrderItem'];
 export type Receipt = Schemas['Receipt'];
 export type Order = Schemas['Order'];
+// R11: reviews and badges (all proposed)
+export type RatingCompact = Schemas['RatingCompact'];
+export type RatingSummary = Schemas['RatingSummary'];
+export type BadgeCode = Schemas['BadgeCode'];
+export type PublicBadge = Schemas['PublicBadge'];
+export type StoreBadges = Schemas['StoreBadges'];
+export type BadgeCriterion = Schemas['BadgeCriterion'];
+export type BadgeStatus = Schemas['BadgeStatus'];
+export type MyBadge = Schemas['MyBadge'];
+export type MyBadges = Schemas['MyBadges'];
+export type Review = Schemas['Review'];
+export type ReviewReply = Schemas['ReviewReply'];
+export type ReviewProductRef = Schemas['ReviewProductRef'];
+export type ReviewSort = Schemas['ReviewSort'];
+export type ReviewPage = Schemas['ReviewPage'];
+export type ReviewEligibility = Schemas['ReviewEligibility'];
+export type ReviewEligibilityCode = Schemas['ReviewEligibilityCode'];
+export type ReviewCreate = Schemas['ReviewCreate'];
+export type ReviewUpdate = Schemas['ReviewUpdate'];
+export type OwnReview = Schemas['OwnReview'];
+export type OwnReviewStatus = Schemas['OwnReviewStatus'];
+export type ReviewWaiting = Schemas['ReviewWaiting'];
+export type MyReviewPage = Schemas['MyReviewPage'];
+export type ReviewReplyUpsert = Schemas['ReviewReplyUpsert'];
+export type ReviewReportReason = Schemas['ReviewReportReason'];
+export type ReviewReportCreate = Schemas['ReviewReportCreate'];
+export type ReviewReportReceipt = Schemas['ReviewReportReceipt'];
+export type SellerReview = Schemas['SellerReview'];
+export type SellerReviewPage = Schemas['SellerReviewPage'];
+export type ReviewAnalytics = Schemas['ReviewAnalytics'];
 // R1: tips, pay what you want, bundles (all proposed)
 export type OrderType = Schemas['OrderType'];
 export type OrderTip = Schemas['OrderTip'];
@@ -365,6 +427,31 @@ export type AnalyticsInsightPage = Schemas['AnalyticsInsightPage'];
 export type AnalyticsDashboard = Schemas['AnalyticsDashboard'];
 export type AnalyticsDashboardUpdate = Schemas['AnalyticsDashboardUpdate'];
 export type AnalyticsExportRequest = Schemas['AnalyticsExportRequest'];
+// R6 vendor analytics and attribution (proposed)
+export type LinkTagSource = Schemas['LinkTagSource'];
+export type LinkTag = Schemas['LinkTag'];
+export type AttributionEntry = Schemas['AttributionEntry'];
+export type AttributionInput = Schemas['AttributionInput'];
+export type AttributedSource = Schemas['AttributedSource'];
+export type OrderAttribution = Schemas['OrderAttribution'];
+export type LinkClickRequest = Schemas['LinkClickRequest'];
+export type LinkClickResult = Schemas['LinkClickResult'];
+export type TrackingLinkStats = Schemas['TrackingLinkStats'];
+export type TrackingLink = Schemas['TrackingLink'];
+export type TrackingLinkCreate = Schemas['TrackingLinkCreate'];
+export type TrackingLinkPage = Schemas['TrackingLinkPage'];
+export type TrackingLinkDetail = Schemas['TrackingLinkDetail'];
+export type AttributedSourceRow = Schemas['AttributedSourceRow'];
+export type PhysicalVariantStats = Schemas['PhysicalVariantStats'];
+export type PhysicalProductStats = Schemas['PhysicalProductStats'];
+export type RestockItem = Schemas['RestockItem'];
+export type AnalyticsRestock = Schemas['AnalyticsRestock'];
+export type AreaRow = Schemas['AreaRow'];
+export type AnalyticsAreas = Schemas['AnalyticsAreas'];
+export type DeliveryStage = Schemas['DeliveryStage'];
+export type DeliveryGroupRow = Schemas['DeliveryGroupRow'];
+export type AnalyticsDelivery = Schemas['AnalyticsDelivery'];
+export type AnalyticsScope = 'all' | 'physical';
 /** The range every analytics read takes (custom needs from/to, Africa/Lagos dates). */
 export type AnalyticsRangeQuery = {
   range: AnalyticsRangeKey;
@@ -953,10 +1040,12 @@ export function createApiClient(options: ApiClientOptions) {
         query: range,
         ...call,
       }),
-    getAnalyticsCustomers: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
-      request<AnalyticsCustomers>('GET', '/v1/analytics/customers', { query: range, ...call }),
+    getAnalyticsCustomers: (
+      range: AnalyticsRangeQuery & { scope?: AnalyticsScope },
+      call: CallOptions = {},
+    ) => request<AnalyticsCustomers>('GET', '/v1/analytics/customers', { query: range, ...call }),
     getAnalyticsFunnel: (
-      range: AnalyticsRangeQuery & { productId?: string },
+      range: AnalyticsRangeQuery & { productId?: string; funnel?: 'buy' | 'cart' },
       call: CallOptions = {},
     ) => request<AnalyticsFunnel>('GET', '/v1/analytics/funnel', { query: range, ...call }),
     getAnalyticsSources: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
@@ -965,8 +1054,40 @@ export function createApiClient(options: ApiClientOptions) {
       range: AnalyticsRangeQuery & { metric?: 'orders' | 'gross_sales' },
       call: CallOptions = {},
     ) => request<AnalyticsHeatmap>('GET', '/v1/analytics/heatmap', { query: range, ...call }),
-    listAnalyticsInsights: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+    listAnalyticsInsights: (
+      range: AnalyticsRangeQuery & { section?: AnalyticsSection },
+      call: CallOptions = {},
+    ) =>
       request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
+    // R6 vendor analytics and attribution (proposed)
+    /** Public (use `publicApi`): a tagged link opened; the clickId goes with the cart/order. */
+    recordLinkClick: (body: LinkClickRequest) =>
+      request<LinkClickResult>('POST', '/v1/links/clicks', { body }),
+    getAnalyticsRestock: (call: CallOptions = {}) =>
+      request<AnalyticsRestock>('GET', '/v1/analytics/restock', call),
+    getAnalyticsAreas: (
+      query: Omit<AnalyticsRangeQuery, 'compare'> & { state?: string },
+      call: CallOptions = {},
+    ) => request<AnalyticsAreas>('GET', '/v1/analytics/areas', { query, ...call }),
+    getAnalyticsDelivery: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+      request<AnalyticsDelivery>('GET', '/v1/analytics/delivery', { query: range, ...call }),
+    listTrackingLinks: (
+      query: Omit<AnalyticsRangeQuery, 'compare'> & { archived?: boolean; cursor?: string },
+      call: CallOptions = {},
+    ) => request<TrackingLinkPage>('GET', '/v1/tracking-links', { query, ...call }),
+    createTrackingLink: (body: TrackingLinkCreate) =>
+      request<TrackingLink>('POST', '/v1/tracking-links', { body }),
+    getTrackingLink: (
+      id: string,
+      range: Omit<AnalyticsRangeQuery, 'compare'>,
+      call: CallOptions = {},
+    ) =>
+      request<TrackingLinkDetail>('GET', `/v1/tracking-links/${encodeURIComponent(id)}`, {
+        query: range,
+        ...call,
+      }),
+    archiveTrackingLink: (id: string) =>
+      request<TrackingLink>('POST', `/v1/tracking-links/${encodeURIComponent(id)}/archive`),
     dismissAnalyticsInsight: (id: string) =>
       request<void>('POST', `/v1/analytics/insights/${encodeURIComponent(id)}/dismiss`),
     getAnalyticsDashboard: () => request<AnalyticsDashboard>('GET', '/v1/analytics/dashboard'),
@@ -1004,6 +1125,51 @@ export function createApiClient(options: ApiClientOptions) {
       request<OrderPage>('GET', '/v1/orders', { query }),
     resendReceiptEmail: (id: string) =>
       request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
+
+    // R11 reviews and badges (proposed). Every average, count and badge is the server's.
+    getReviewEligibility: (orderId: string) =>
+      request<ReviewEligibility>(
+        'GET',
+        `/v1/orders/${encodeURIComponent(orderId)}/review-eligibility`,
+      ),
+    createReview: (body: ReviewCreate) => request<OwnReview>('POST', '/v1/reviews', { body }),
+    updateReview: (id: string, body: ReviewUpdate) =>
+      request<OwnReview>('PATCH', `/v1/reviews/${encodeURIComponent(id)}`, { body }),
+    deleteReview: (id: string) => request<void>('DELETE', `/v1/reviews/${encodeURIComponent(id)}`),
+    listMyReviews: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyReviewPage>('GET', '/v1/me/reviews', { query }),
+    listProductReviews: (
+      productId: string,
+      query: { sort?: ReviewSort; stars?: number; cursor?: string; limit?: number } = {},
+    ) =>
+      request<ReviewPage>('GET', `/v1/products/${encodeURIComponent(productId)}/reviews`, {
+        query,
+      }),
+    listStoreReviews: (
+      slug: string,
+      query: { sort?: ReviewSort; stars?: number; cursor?: string; limit?: number } = {},
+    ) => request<ReviewPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/reviews`, { query }),
+    replyToReview: (id: string, body: ReviewReplyUpsert) =>
+      request<SellerReview>('PUT', `/v1/reviews/${encodeURIComponent(id)}/reply`, { body }),
+    reportReview: (id: string, body: ReviewReportCreate) =>
+      request<ReviewReportReceipt>('POST', `/v1/reviews/${encodeURIComponent(id)}/reports`, {
+        body,
+      }),
+    listSellerReviews: (
+      query: {
+        filter?: 'all' | 'unreplied' | 'low';
+        stars?: number;
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => request<SellerReviewPage>('GET', '/v1/seller/reviews', { query }),
+    getSellerReview: (id: string) =>
+      request<SellerReview>('GET', `/v1/seller/reviews/${encodeURIComponent(id)}`),
+    getStoreBadges: (slug: string) =>
+      request<StoreBadges>('GET', `/v1/stores/${encodeURIComponent(slug)}/badges`),
+    getMyBadges: () => request<MyBadges>('GET', '/v1/me/badges'),
+    getReviewAnalytics: (query: { range?: '7d' | '30d' | '90d' | '12m' } = {}) =>
+      request<ReviewAnalytics>('GET', '/v1/analytics/reviews', { query }),
 
     // R1 tips (proposed). A tip is an order: createOrder({ type: 'tip', … }), then payOrder.
     getStoreTipSettings: (slug: string) =>
@@ -1354,6 +1520,45 @@ export function createApiClient(options: ApiClientOptions) {
       request<StoreWhatsapp>('POST', '/v1/me/store/whatsapp/verify', {
         body: { challengeId, code },
       }),
+
+    // Earner (R12, proposed). The server works out volume, levels and progress.
+    getMyEarner: () => request<MyEarner>('GET', '/v1/me/earner'),
+    listMyLevelEvents: (query: { cursor?: string; limit?: number } = {}) =>
+      request<LevelEventPage>('GET', '/v1/me/earner/history', { query }),
+    markLevelUpSeen: (id: string) =>
+      request<MyEarner>('POST', `/v1/me/earner/level-ups/${encodeURIComponent(id)}/seen`),
+    getMyEarnerCard: (show: EarnerCardFigure['key'][] = []) =>
+      request<EarnerCard>('GET', '/v1/me/earner/card', {
+        query: { show: show.length ? show.join(',') : undefined },
+      }),
+
+    getLeaderboardHub: () => request<LeaderboardHub>('GET', '/v1/leaderboards'),
+    listEarnerLeaderboard: (
+      query: { month?: string; category?: string; cursor?: string; limit?: number } = {},
+    ) => request<LeaderboardPage>('GET', '/v1/leaderboards/earners', { query }),
+    getLeaderboardPrivacy: () => request<LeaderboardPrivacy>('GET', '/v1/me/leaderboard-privacy'),
+    updateLeaderboardPrivacy: (body: LeaderboardPrivacyUpdate) =>
+      request<LeaderboardPrivacy>('PUT', '/v1/me/leaderboard-privacy', { body }),
+    listChallenges: (query: { status?: ChallengeStatus; cursor?: string; limit?: number } = {}) =>
+      request<ChallengePage>('GET', '/v1/challenges', { query }),
+    getChallenge: (id: string) =>
+      request<Challenge>('GET', `/v1/challenges/${encodeURIComponent(id)}`),
+    joinChallenge: (id: string) =>
+      request<Challenge>('POST', `/v1/challenges/${encodeURIComponent(id)}/join`),
+    listChallengeResults: (id: string, query: { cursor?: string; limit?: number } = {}) =>
+      request<ChallengeResultsPage>('GET', `/v1/challenges/${encodeURIComponent(id)}/results`, {
+        query,
+      }),
+    listMyRewards: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyRewardPage>('GET', '/v1/me/rewards', { query }),
+    getMyReward: (id: string) =>
+      request<MyReward>('GET', `/v1/me/rewards/${encodeURIComponent(id)}`),
+    claimReward: (id: string, body: RewardClaimRequest) =>
+      request<MyReward>('POST', `/v1/me/rewards/${encodeURIComponent(id)}/claim`, { body }),
+    listMyAirdrops: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyAirdropPage>('GET', '/v1/me/airdrops', { query }),
+    markAirdropSeen: (id: string) =>
+      request<MyAirdrop>('POST', `/v1/me/airdrops/${encodeURIComponent(id)}/seen`),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

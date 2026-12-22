@@ -49,7 +49,7 @@ const TRENDING_WINDOW_MS = 7 * DAY;
 const HOME_ITEMS = 10;
 const MAX_LIMIT = 50;
 const QUERY_MAX = 100;
-const SORTS: SearchSort[] = ['relevance', 'newest', 'price_asc', 'price_desc'];
+const SORTS: SearchSort[] = ['relevance', 'newest', 'price_asc', 'price_desc', 'rating_desc'];
 
 /** Quick picks for the price filter (server-chosen, so the app never invents ranges). */
 const PRICE_RANGES: Omit<SearchPriceRange, 'count'>[] = [
@@ -98,6 +98,8 @@ type Params = {
   productKind: 'digital' | 'physical' | null;
   inStock: boolean;
   deliveryArea: string | null;
+  /** R11 (proposed, `reviews`): the cached average at least this. */
+  minRating: number | null;
   sort: SearchSort;
   exact: boolean;
   limit: number;
@@ -134,6 +136,15 @@ export class MockSearchServer {
   private readonly listSnapshots: SnapshotStore<null>;
 
   private featuredSource: (() => Promise<string[]>) | null = null;
+
+  /** R11: the reviews mock's cached average (null below the minimum or with the flag off). */
+  private ratingSource: (productId: string) => number | null = () => null;
+  private reviewsOn: () => boolean = () => false;
+
+  setRatingSource(source: (productId: string) => number | null, on: () => boolean) {
+    this.ratingSource = source;
+    this.reviewsOn = on;
+  }
 
   /** F12 Part C: Home's Featured section comes from the admin's live featured slots. */
   setFeaturedSource(source: () => Promise<string[]>) {
@@ -361,7 +372,18 @@ export class MockSearchServer {
     }
     const sort = (query.get('sort') ?? 'relevance') as SearchSort;
     if (!SORTS.includes(sort)) return err(400, 'INVALID_FILTER', 'That sort order doesn’t exist.');
-    if (kind === 'stores' && (sort === 'price_asc' || sort === 'price_desc')) {
+    if ((sort === 'rating_desc' || query.get('minRating')) && !this.reviewsOn()) {
+      return err(400, 'INVALID_FILTER', 'That sort order doesn’t exist.');
+    }
+    const minRaw = query.get('minRating');
+    const minRating = minRaw ? Number(minRaw) : null;
+    if (minRating !== null && !(Number.isInteger(minRating) && minRating >= 1 && minRating <= 5)) {
+      return err(400, 'INVALID_FILTER', 'Choose a rating from 1 to 5.');
+    }
+    if (
+      kind === 'stores' &&
+      (sort === 'price_asc' || sort === 'price_desc' || sort === 'rating_desc')
+    ) {
       return err(400, 'INVALID_FILTER', 'Stores can be sorted by relevance or newest.');
     }
     const limit = Number(query.get('limit') ?? 20);
@@ -382,6 +404,7 @@ export class MockSearchServer {
       productKind: productKind as Params['productKind'],
       inStock: query.get('inStock') === 'true',
       deliveryArea,
+      minRating,
       sort,
       exact: query.get('exact') === 'true',
       limit,
@@ -460,6 +483,12 @@ export class MockSearchServer {
           return a.doc.priceKobo - b.doc.priceKobo || tie(a.doc, b.doc);
         case 'price_desc':
           return b.doc.priceKobo - a.doc.priceKobo || tie(a.doc, b.doc);
+        case 'rating_desc': {
+          // R11: highest cached average first; below the minimum comes last.
+          const ra = this.ratingSource(a.doc.record.id) ?? 0;
+          const rb = this.ratingSource(b.doc.record.id) ?? 0;
+          return rb - ra || b.score - a.score || tie(a.doc, b.doc);
+        }
         default:
           return b.score - a.score || popularity(b.doc) - popularity(a.doc) || tie(a.doc, b.doc);
       }
@@ -499,7 +528,8 @@ export class MockSearchServer {
       ({ doc }) =>
         (!p.type || doc.record.typeCode === p.type) &&
         (!p.category || doc.record.categorySlug === p.category) &&
-        this.inPrice(doc, p.min, p.max),
+        this.inPrice(doc, p.min, p.max) &&
+        (p.minRating === null || (this.ratingSource(doc.record.id) ?? 0) >= p.minRating),
     );
     const stores = found.stores.filter(
       ({ doc }) => !p.category || doc.record.category?.slug === p.category,

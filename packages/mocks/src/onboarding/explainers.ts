@@ -1,6 +1,7 @@
 import {
   PRODUCT_MIN_PRICE_KOBO,
   RETURN_WINDOW_DAYS,
+  EARNER_LEVELS,
   R1_MIN_AMOUNT_KOBO,
   type Announcement,
   type Explainers,
@@ -60,6 +61,53 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
       ],
     });
   }
+  if (flagOn('earnerLevels')) {
+    const line = (key: 'silver' | 'gold' | 'platinum') =>
+      naira(EARNER_LEVELS.find((l) => l.key === key)!.thresholdKobo!);
+    out.push({
+      id: 'earner_levels',
+      title: 'How levels work',
+      paragraphs: [
+        `Bronze comes with your first completed sale. Silver is ${line('silver')} in completed sales, Gold is ${line('gold')} and Platinum is ${line('platinum')}.`,
+        `A sale is complete when its ${DIGITAL_HOLD_DAYS}-day hold ends. An item you deliver is complete when the buyer confirms it. We count what buyers paid for the items, before our fee and without delivery.`,
+        'Refunds lower your total, but you keep your level. Sales between linked accounts, like two accounts on one phone, don’t count.',
+        'Other people see your level, never how much you’ve sold.',
+      ],
+    });
+  }
+  if (flagOn('earnerLeaderboards')) {
+    out.push({
+      id: 'leaderboard_privacy',
+      title: 'What people see',
+      paragraphs: [
+        'Leaderboards rank sellers by completed sales in a month. People see your rank, store name and level.',
+        'Your sales figures are hidden unless you choose to show them. When they’re hidden, nobody else gets the number.',
+        'You can also leave leaderboards altogether. That covers past months and challenge results too.',
+      ],
+    });
+  }
+  if (flagOn('challenges')) {
+    out.push({
+      id: 'challenges',
+      title: 'How challenges work',
+      paragraphs: [
+        'Join a challenge and your completed sales count from its start date, even if you join later.',
+        'Refunded orders and sales between linked accounts don’t count.',
+        'Winners are confirmed when the challenge ends. We tell you here and in your notifications.',
+      ],
+    });
+  }
+  if (flagOn('airdrops')) {
+    out.push({
+      id: 'airdrops',
+      title: 'What is an airdrop?',
+      paragraphs: [
+        'An airdrop is money Nexa sends you, for example for winning a challenge. There’s no fee.',
+        'It goes straight to your available earnings and is paid out with your next payout.',
+        'It isn’t a sale, so it doesn’t count toward your level, leaderboards or challenges.',
+      ],
+    });
+  }
   if (flagOn('memberships')) {
     const retries = CARD_RETRY_DAYS.map((d) => `day ${d}`).join(' and ');
     out.push(
@@ -102,6 +150,29 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
         `To keep things varied, you see at most ${FEED_MAX_PER_SELLER} items from one seller on each page.`,
         `Items marked Featured were picked by the Nexa team. Nobody can pay to be in your feed without it being labelled.`,
         `Not interested hides an item for good. Show fewer cuts how often you see that seller or kind of item${FEWER_FROM_SELLER < 1 ? ' for 30 days' : ''}. You can undo either straight away.`,
+      ],
+    });
+  }
+  if (flagOn('reviews')) {
+    out.push({
+      id: 'reviews',
+      title: 'How reviews work',
+      paragraphs: [
+        'Only people who bought something can review it, once per order, after the order is complete. Every review shows “Verified purchase”.',
+        'A refunded order can’t be reviewed, and a review is hidden if its order is refunded later.',
+        'Sellers can reply once and report a review, but they can never edit or delete it. Nobody is paid or rewarded for a review.',
+        'The rating is worked out by Nexa from all published reviews and updates within a minute. It shows once a product has 3 reviews.',
+      ],
+    });
+  }
+  if (flagOn('sellerBadges')) {
+    out.push({
+      id: 'verified_badge',
+      title: 'How to get the Verified badge',
+      paragraphs: [
+        'Verified means Nexa checked this seller’s identity and track record. Each night we check your identity, how long you’ve been on Nexa, your completed sales, your disputes and any strikes. Your Badges screen shows the exact numbers and how close you are.',
+        'When everything is met, our team reviews the store and approves the badge. It can be removed if the criteria stop being met.',
+        '“100+ sold” is given automatically once you have enough completed sales.',
       ],
     });
   }
@@ -437,6 +508,46 @@ export const ANNOUNCEMENTS: Announcement[] = [
     action: null,
   },
   {
+    id: 'ann-earner-levels',
+    flag: 'earnerLevels',
+    screen: 'store_tab',
+    title: 'Earner levels are here',
+    body: 'Your completed sales now earn you a level, from Bronze to Platinum. See yours and share your Earner card.',
+    action: { label: 'See my level', href: '/seller/earner' },
+  },
+  {
+    id: 'ann-earner-leaderboards',
+    flag: 'earnerLeaderboards',
+    screen: 'discover',
+    title: 'Leaderboards are here',
+    body: 'See the top earners this month. If you sell, your sales figures stay hidden unless you show them.',
+    action: { label: 'See leaderboards', href: '/leaderboards' },
+  },
+  {
+    id: 'ann-challenges',
+    flag: 'challenges',
+    screen: 'store_tab',
+    title: 'Challenges are here',
+    body: 'Join one, make your sales and win. Your progress updates by itself.',
+    action: { label: 'See challenges', href: '/seller/challenges' },
+  },
+  {
+    id: 'ann-rewards',
+    flag: 'rewards',
+    screen: 'challenges',
+    title: 'Win an Earner hoodie',
+    body: 'Some challenges now come with a hoodie. Win one, pick your size and we send it to you.',
+    action: null,
+  },
+  {
+    id: 'ann-airdrops',
+    flag: 'airdrops',
+    screen: 'earnings',
+    title: 'Airdrops can land here',
+    body: 'Sometimes Nexa sends sellers money, for example for winning a challenge. It shows here as an airdrop.',
+    action: null,
+  },
+  {
     id: 'ann-memberships',
     flag: 'memberships',
     screen: 'store_tab',
@@ -467,6 +578,30 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'Featured collections',
     body: 'Hand-picked sets from the Nexa team, like back-to-school guides and gifts under ₦5,000.',
     action: null,
+  },
+  {
+    id: 'ann-reviews',
+    flag: 'reviews',
+    screen: 'library',
+    title: 'Reviews are here',
+    body: 'Tell others what you thought of things you bought. Only buyers can review, once per order.',
+    action: { label: 'My reviews', href: '/account/reviews' },
+  },
+  {
+    id: 'ann-seller-reviews',
+    flag: 'reviews',
+    screen: 'store_tab',
+    title: 'Buyers can now review',
+    body: 'Reviews from verified buyers show on your products and store. You can reply once to each.',
+    action: { label: 'See reviews', href: '/seller/reviews' },
+  },
+  {
+    id: 'ann-badges',
+    flag: 'sellerBadges',
+    screen: 'store_tab',
+    title: 'Earn the Verified badge',
+    body: 'See what Nexa checks for Verified and 100+ sold, and how close you are.',
+    action: { label: 'See my badges', href: '/seller/badges' },
   },
   {
     id: 'ann-leaderboards',

@@ -44,6 +44,14 @@ export function ProductCard({
         <span className="line-clamp-2 font-display text-label uppercase text-text">
           {product.title}
         </span>
+        {product.rating && product.rating.average !== null ? (
+          <span
+            className="text-xs text-text-muted"
+            aria-label={`Rated ${product.rating.average} out of 5 from ${product.rating.count} reviews`}
+            data-testid="card-rating">
+            ★ {product.rating.label}
+          </span>
+        ) : null}
         <Price
           price={product.price}
           compareAt={product.compareAtPrice}

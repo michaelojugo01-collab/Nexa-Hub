@@ -1,6 +1,9 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+
+import type { Tagging } from '@/lib/app-links';
+import { currentClickId, pageTag, subscribeClickId } from '@/lib/link-clicks';
 
 import { detectPlatform, type Platform } from '@/lib/platform';
 import { parseRefCode } from '@/lib/ref-code';
@@ -26,4 +29,15 @@ export function useRefCode(): string | null {
     () => parseRefCode(window.location.search),
     () => null,
   );
+}
+
+/** R6: the link tag in this page's address and the web click id once posted (else nulls). */
+export function useTagging(): Tagging {
+  const search = useSyncExternalStore(
+    noop,
+    () => window.location.search,
+    () => '',
+  );
+  const clickId = useSyncExternalStore(subscribeClickId, currentClickId, () => null);
+  return useMemo(() => ({ tag: pageTag(search), clickId }), [search, clickId]);
 }

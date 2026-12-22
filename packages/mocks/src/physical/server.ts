@@ -30,6 +30,7 @@ import {
   type PhysicalRecord,
   type VariantRecord,
 } from '../products/physical';
+import { KEMI_DELIVERY, KEMI_STORE } from '../fixtures/kemi';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { coverVariants } from '../fixtures/image-variants';
@@ -100,6 +101,8 @@ const fixtureDefaults = (): Db['defaults'] => ({
       note: null,
     },
   ]),
+  // R6: Kemi Threads (fixtures/kemi.ts).
+  [KEMI_STORE]: cleanDelivery(KEMI_DELIVERY),
 });
 
 const freshDb = (): Db => ({
@@ -817,7 +820,15 @@ export class MockPhysicalServer {
     if (variant) variant.stock = next;
     else phys.stock = next;
     phys.movements.unshift(
-      this.movement(itemId, quantity, next, 'reservation_released', 'Order cancelled', this.iso(), 'An order'),
+      this.movement(
+        itemId,
+        quantity,
+        next,
+        'reservation_released',
+        'Order cancelled',
+        this.iso(),
+        'An order',
+      ),
     );
     await this.options.products.savePhysical(product, before);
   }

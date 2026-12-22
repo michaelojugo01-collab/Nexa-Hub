@@ -4,6 +4,7 @@ import type {
   Product,
   ProductSummary,
   PublicProfile,
+  ReviewPage,
   Store,
 } from '@nexa/api-contract';
 import { site, siteUrl } from '@nexa/config/site';
@@ -204,7 +205,31 @@ function offer(product: ProductSummary, sellerName: string) {
   };
 }
 
-export function productJsonLd(product: Product) {
+/**
+ * R11: AggregateRating and Review only from real, published reviews: the server's average once
+ * it has enough of them, and the reviews shown on the page. Nothing otherwise.
+ */
+function ratingJsonLd(reviews: ReviewPage | null | undefined) {
+  if (!reviews?.data.length || reviews.summary.average === null) return {};
+  return {
+    aggregateRating: {
+      '@type': 'AggregateRating',
+      ratingValue: reviews.summary.average,
+      reviewCount: reviews.summary.count,
+      bestRating: 5,
+      worstRating: 1,
+    },
+    review: reviews.data.map((r) => ({
+      '@type': 'Review',
+      author: { '@type': 'Person', name: r.reviewerName },
+      datePublished: r.createdAt.slice(0, 10),
+      reviewBody: r.text ?? undefined,
+      reviewRating: { '@type': 'Rating', ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+    })),
+  };
+}
+
+export function productJsonLd(product: Product, reviews?: ReviewPage | null) {
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -222,6 +247,7 @@ export function productJsonLd(product: Product) {
     brand: { '@type': 'Brand', name: product.storeInfo.name },
     category: product.category?.name ?? product.typeName,
     offers: offer(product, product.storeInfo.name),
+    ...ratingJsonLd(reviews),
   };
 }
 

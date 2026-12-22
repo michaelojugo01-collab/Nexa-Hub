@@ -225,7 +225,11 @@ export type CatalogueEntry = {
     | 'memberships'
     | 'broadcast'
     | 'reviews'
+    | 'sellerBadges'
     | 'earnerLevels'
+    | 'challenges'
+    | 'rewards'
+    | 'airdrops'
     | 'imports'
     | 'physicalProducts'
     | 'physicalOrders';
@@ -237,6 +241,15 @@ const money = (category: NotificationCategory, module: string, flag?: CatalogueE
     channels: ['push', 'in_app', 'email'],
     locked: ['in_app'],
     module,
+    flag,
+  }) satisfies CatalogueEntry;
+/** R12: push and inbox only; `keep` = the inbox copy can't be turned off. */
+const earner = (flag: CatalogueEntry['flag'], keep = false) =>
+  ({
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: keep ? ['in_app'] : [],
+    module: 'R12',
     flag,
   }) satisfies CatalogueEntry;
 const alert = (category: NotificationCategory, module: string) =>
@@ -272,6 +285,23 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   security_bank_account_changed: alert('security', 'F7'),
   drop: { ...money('updates', 'R3', 'memberships'), locked: [] },
   review: { ...money('updates', 'R11', 'reviews'), locked: [] },
+  // R11 (proposed): the buyer's neutral "How was it?" (at most one reminder) and the seller's
+  // reply; the seller's badge awarded/removed. Never SMS.
+  review_request: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R11',
+    flag: 'reviews',
+  },
+  review_reply: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R11',
+    flag: 'reviews',
+  },
+  badge_update: { ...money('updates', 'R11', 'sellerBadges'), locked: ['in_app'] },
   level_up: {
     category: 'updates',
     channels: ['push', 'in_app'],
@@ -279,6 +309,11 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     module: 'R12',
     flag: 'earnerLevels',
   },
+  challenge_started: earner('challenges'),
+  challenge_progress: earner('challenges'),
+  challenge_won: earner('challenges', true),
+  reward_shipped: earner('rewards', true),
+  airdrop_received: earner('airdrops', true),
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.
@@ -460,3 +495,22 @@ export const TIP_THANK_YOU_MAX = 200;
 /** A bundle holds 2 to 20 of the seller's own live products. */
 export const BUNDLE_MIN_ITEMS = 2;
 export const BUNDLE_MAX_ITEMS = 20;
+
+// ── R12 Earner (proposed) ────────────────────────────────────────────────────
+/** Level thresholds in kobo, server side only (Bronze = the first completed sale). */
+export const EARNER_LEVELS = [
+  { key: 'bronze', name: 'Bronze', rank: 1, thresholdKobo: null },
+  { key: 'silver', name: 'Silver', rank: 2, thresholdKobo: 5_000_000 },
+  { key: 'gold', name: 'Gold', rank: 3, thresholdKobo: 50_000_000 },
+  { key: 'platinum', name: 'Platinum', rank: 4, thresholdKobo: 500_000_000 },
+] as const;
+
+export const EarnerErrorCode = {
+  NOT_ELIGIBLE: 'NOT_ELIGIBLE',
+  CHALLENGE_ENDED: 'CHALLENGE_ENDED',
+  ALREADY_JOINED: 'ALREADY_JOINED',
+  REWARD_ALREADY_CLAIMED: 'REWARD_ALREADY_CLAIMED',
+  REWARD_OUT_OF_STOCK: 'REWARD_OUT_OF_STOCK',
+  ADDRESS_REQUIRED: 'ADDRESS_REQUIRED',
+  AIRDROP_CAP_EXCEEDED: 'AIRDROP_CAP_EXCEEDED',
+} as const;

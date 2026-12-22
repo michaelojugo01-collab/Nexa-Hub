@@ -44,6 +44,8 @@ const APP_ROUTES = new Set([
   'supporters',
   // R10
   'collections',
+  // R12
+  'leaderboards',
 ]);
 
 const PRODUCT_SLUG = /^(?!.*--)[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;

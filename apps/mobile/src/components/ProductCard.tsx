@@ -23,6 +23,8 @@ type ProductCardProps = {
   priceFrom?: boolean;
   /** R4: the server's stock words for physical items ("Sold out", "Only 2 left"). */
   availability?: { state: 'in_stock' | 'low_stock' | 'sold_out'; label: string } | null;
+  /** R11: the server's cached rating; shows only once the server has an average. */
+  rating?: { average: number | null; count: number; label: string } | null;
   /** e.g. "Ebook", "Course" — shown as a small label */
   typeLabel?: string;
   featured?: boolean;
@@ -42,6 +44,7 @@ export function ProductCard({
   imageUrl,
   priceFrom = false,
   availability,
+  rating,
   typeLabel,
   featured = false,
   onPress,
@@ -53,7 +56,8 @@ export function ProductCard({
   const spokenPrice = priceLabel ?? `${priceFrom ? 'from ' : ''}${speakKobo(priceKobo)}`;
   // Only the server's words; in stock says nothing (the card stays quiet).
   const stockWords = availability && availability.state !== 'in_stock' ? availability : null;
-  const a11yLabel = `${title} by ${storeName}, ${spokenPrice}${stockWords ? `, ${stockWords.label}` : ''}${featured ? ', featured' : ''}`;
+  const rated = rating && rating.average !== null ? rating : null;
+  const a11yLabel = `${title} by ${storeName}, ${spokenPrice}${rated ? `, rated ${rated.average} out of 5 from ${rated.count} reviews` : ''}${stockWords ? `, ${stockWords.label}` : ''}${featured ? ', featured' : ''}`;
 
   const image = imageUrl ? (
     <Image
@@ -109,6 +113,16 @@ export function ProductCard({
         <Text className="text-xs text-text-muted" numberOfLines={1}>
           {storeName}
         </Text>
+        {rated ? (
+          <View
+            className="flex-row items-center gap-1"
+            testID={testID ? `${testID}-rating` : undefined}>
+            <Ionicons name="star" size={12} color={colors.text} accessible={false} />
+            <Text className="text-caption text-text-muted" numberOfLines={1}>
+              {rated.label}
+            </Text>
+          </View>
+        ) : null}
         {priceLabel ? (
           <Text
             className="font-display text-sm text-text"

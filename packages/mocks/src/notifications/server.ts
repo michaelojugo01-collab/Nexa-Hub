@@ -572,8 +572,37 @@ export class MockNotificationServer {
         };
       case 'review':
         return { title: 'New review', body: `${buyer} reviewed ${product}.` };
+      // R11: neutral words only; never a rating ask or anything in return.
+      case 'review_request':
+        return { title: 'How was it?', body: `Tell others what you thought of ${product}.` };
+      case 'review_reply':
+        return { title: 'The seller replied', body: `${product} replied to your review.` };
+      case 'badge_update':
+        return { title: 'Your badges', body: e.detail ?? 'Your badges changed.' };
       case 'level_up':
-        return { title: 'You levelled up', body: 'You reached a new Earner level.' };
+        return {
+          title: e.detail ? `You’re ${e.detail}` : 'You levelled up',
+          body: 'Your new Earner level is on your store. Tap to see it and share your card.',
+        };
+      // R12 Part B.
+      case 'challenge_started':
+        return { title: `${product} has started`, body: 'Your sales count from now. Good luck.' };
+      case 'challenge_progress':
+        return { title: product, body: e.detail ?? 'You’re getting closer.' };
+      case 'challenge_won':
+        return { title: `You won ${product}`, body: `Your reward: ${e.detail ?? 'see it now'}.` };
+      case 'reward_shipped':
+        return {
+          title: `Your ${product} is on the way`,
+          body: e.detail ?? 'Tap to follow it.',
+        };
+      case 'airdrop_received':
+        return {
+          title: 'Nexa sent you money',
+          body: amount
+            ? `${amount} for ${e.detail ?? 'being an Earner'}. It’s in your Earnings.`
+            : 'It’s in your Earnings.',
+        };
       // Onboarding nudges (proposed): day 1 and day 3 for a waiting draft, day 2 with no store.
       case 'draft_waiting':
         return e.count && e.count > 1
@@ -1047,11 +1076,46 @@ export class MockNotificationServer {
         preview: 'Live session: printing on cotton',
       },
       review: {
-        target: { type: 'store', id: 'adaezeprints' },
+        target: { type: 'review', id: 'rvw_fx_adire_1' },
         productTitle: 'Adire Textile Mockups',
         buyerFirstName: 'Ngozi',
       },
-      level_up: { target: { type: 'inbox', id: null } },
+      level_up: { target: { type: 'earner', id: null }, detail: 'Gold' },
+      challenge_started: {
+        target: { type: 'challenge', id: 'chl_fx_sprint' },
+        productTitle: 'Year-end sprint',
+      },
+      challenge_progress: {
+        target: { type: 'challenge', id: 'chl_fx_sprint' },
+        productTitle: 'Year-end sprint',
+        detail: 'You’re 50% of the way there.',
+      },
+      challenge_won: {
+        target: { type: 'challenge', id: 'chl_fx_closers' },
+        productTitle: 'November closers',
+        detail: 'Earner hoodie',
+      },
+      reward_shipped: {
+        target: { type: 'reward', id: 'rwd_chl_fx_closers_usr_adaeze' },
+        productTitle: 'Earner hoodie',
+      },
+      airdrop_received: {
+        target: { type: 'earnings', id: null },
+        amountKobo: 1_500_000,
+        detail: 'being an early Earner',
+      },
+      review_request: {
+        target: { type: 'review_order', id: 'ord_fx_c_used' },
+        productTitle: 'Lagos street food guide',
+      },
+      review_reply: {
+        target: { type: 'my_review', id: 'rvw_fx_chidi_1' },
+        productTitle: 'Adaeze Prints',
+      },
+      badge_update: {
+        target: { type: 'badges', id: null },
+        detail: 'You earned the Verified seller badge.',
+      },
       message_received: {
         target: { type: 'conversation', id: 'cnv_fx_adaeze' },
         senderName: 'Chidi',

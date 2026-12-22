@@ -1,4 +1,4 @@
-import { createAdminClient, type FetchLike } from '@nexa/api-contract';
+import { createAdminClient, createApiClient, type FetchLike } from '@nexa/api-contract';
 
 import { config } from './config';
 import { session } from './session';
@@ -19,4 +19,10 @@ export const adminApi = createAdminClient({
   fetch: (url, init) => (fetchImpl ?? fetch)(url, init),
   getToken: () => session.token,
   onSessionEnded: () => session.end('expired'),
+});
+
+/** The few public reads the panel needs (the store categories). Never sends the admin's token. */
+export const publicApi = createApiClient({
+  baseUrl: config.apiUrl,
+  fetch: (url, init) => (fetchImpl ?? fetch)(url, init),
 });

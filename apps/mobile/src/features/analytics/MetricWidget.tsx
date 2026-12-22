@@ -45,7 +45,7 @@ export function MetricWidget({
   const change = value?.change ?? null;
   const tone = change?.good === true ? 'good' : change?.good === false ? 'bad' : 'neutral';
   const label = value
-    ? `${def.name}: ${speakValue(value.value, def.unit, hidden)}${change ? `, ${change.label}` : ''}${isEstimated(def) ? ', estimated' : ''}`
+    ? `${def.name}: ${speakValue(value.value, def.unit, hidden)}${value.label ? `, ${value.label}` : ''}${change ? `, ${change.label}` : ''}${isEstimated(def) ? ', estimated' : ''}`
     : def.name;
   return (
     <Pressable
@@ -79,6 +79,11 @@ export function MetricWidget({
         ) : (
           <Text className="text-xs text-text-subtle">No data</Text>
         )}
+        {value?.label && !error ? (
+          <Text className="text-caption text-text" numberOfLines={2} testID={`${testID}-label`}>
+            {value.label}
+          </Text>
+        ) : null}
         {change ? (
           <Text
             className={cn(

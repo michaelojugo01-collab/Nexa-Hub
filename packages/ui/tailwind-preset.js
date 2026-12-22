@@ -53,7 +53,7 @@ module.exports = {
     fontWeight: {},
     extend: {
       // The few shapes screens need, as tokens (arbitrary values like aspect-[4/3] are linted).
-      aspectRatio: { '4/3': '4 / 3', '3/1': '3 / 1' },
+      aspectRatio: { '4/3': '4 / 3', '3/1': '3 / 1', '9/16': '9 / 16' },
       // Cards with a fixed width (the spacing scale stops at 160).
       width: {
         rail: `${layout.railCardWidth}px`,

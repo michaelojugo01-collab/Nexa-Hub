@@ -867,7 +867,11 @@ export class AdminPartC {
     if ('error' in auth) return auth.error;
     const position = body.position;
     const placement = body.placement === 'feed' ? 'feed' : 'home_row';
-    if (body.placement !== undefined && body.placement !== 'feed' && body.placement !== 'home_row') {
+    if (
+      body.placement !== undefined &&
+      body.placement !== 'feed' &&
+      body.placement !== 'home_row'
+    ) {
       return err(400, 'VALIDATION_ERROR', 'Choose Home or the For You feed.');
     }
     if (placement === 'feed') {
@@ -971,7 +975,13 @@ export class AdminPartC {
         label: `${product?.title ?? productId} · ${placement === 'feed' ? 'feed' : 'Home'} position ${position}`,
       },
       null,
-      { placement, position, itemId: productId, startsAt: this.core.iso(startsAt), endsAt: this.core.iso(endsAt) },
+      {
+        placement,
+        position,
+        itemId: productId,
+        startsAt: this.core.iso(startsAt),
+        endsAt: this.core.iso(endsAt),
+      },
       reason.reason,
     );
     return ok(this.slotView(slot, info.get(productId), auth.account), 201);
