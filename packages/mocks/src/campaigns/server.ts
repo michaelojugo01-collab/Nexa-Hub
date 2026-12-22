@@ -900,7 +900,7 @@ export class MockCampaignServer {
     if (!userId || !this.db.joined[c.id]?.[userId])
       return block('NOT_JOINED', 'Join the campaign first.');
     if (docs > 0)
-      return block('TERMS_REQUIRED', 'The campaign documents changed. Read and accept them first.');
+      return block('TERMS_REQUIRED', 'Read and accept the campaign documents first.');
     const { perPost, perCreator } = payOf(c.input);
     const mine = this.creatorTotals(c, userId);
     if (mine.reserved + mine.waiting * perPost >= perCreator)

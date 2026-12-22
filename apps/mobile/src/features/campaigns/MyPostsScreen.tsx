@@ -22,7 +22,9 @@ function PostCard({ post: p }: { post: CampaignSubmission }) {
       accessibilityLabel={`${p.campaign.title}, ${p.stateLabel}, ${p.stateLine}`}
       className="mx-5 mb-3 gap-3"
       testID={testID}>
-      <PostBadge state={p.state} label={p.stateLabel} testID={`${testID}-state`} />
+      <View className="items-start">
+        <PostBadge state={p.state} label={p.stateLabel} testID={`${testID}-state`} />
+      </View>
       <View className="gap-1">
         <Text variant="subheading" className="text-text" numberOfLines={2}>
           {p.campaign.title}

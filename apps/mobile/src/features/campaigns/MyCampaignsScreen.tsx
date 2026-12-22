@@ -22,7 +22,9 @@ function CampaignRow({ campaign: c }: { campaign: MyCampaign }) {
       accessibilityLabel={`${c.input.title || c.typeLabel}, ${c.stateLabel}, ${c.stateLine}`}
       className="mx-5 mb-3 gap-3"
       testID={testID}>
-      <CampaignBadge state={c.state} label={c.stateLabel} testID={`${testID}-state`} />
+      <View className="items-start">
+        <CampaignBadge state={c.state} label={c.stateLabel} testID={`${testID}-state`} />
+      </View>
       <View className="gap-1">
         <Text variant="subheading" className="text-text" numberOfLines={2}>
           {c.input.title || c.typeLabel}

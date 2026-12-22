@@ -30,7 +30,7 @@ export const platformIcon: Record<CampaignPlatform, IconName> = {
   tiktok: 'logo-tiktok',
   instagram: 'logo-instagram',
   youtube: 'logo-youtube',
-  x: 'logo-twitter',
+  x: 'logo-x',
 };
 
 const PLATFORM_NAME: Record<CampaignPlatform, string> = {

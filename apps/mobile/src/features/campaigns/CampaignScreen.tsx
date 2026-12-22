@@ -67,7 +67,7 @@ function Details({ campaign: c }: { campaign: Campaign }) {
   const { colors } = useTheme();
   const words = copy.detail;
   return (
-    <View className="gap-7 py-5">
+    <View className="gap-6 py-5">
       <View className="gap-3">
         <View className="flex-row items-center gap-3">
           <Avatar name={c.owner.name} uri={c.owner.avatarUrl} size="sm" />
@@ -218,7 +218,7 @@ function Action({ campaign: c }: { campaign: Campaign }) {
   const words = copy.detail;
   const go = (path: '/campaigns/[id]/join' | '/campaigns/[id]/submit') =>
     router.push({ pathname: path, params: { id: c.id } });
-  // The server says the documents changed: accepting them again is the same screen.
+  // The documents are new or changed: accepting them again is the same screen.
   const accept = c.joined && c.submitBlock?.code === 'TERMS_REQUIRED';
   return (
     <View className="gap-2">
