@@ -41,6 +41,7 @@ import {
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
+import type { MockCampusServer } from '../campus/server';
 import type { MockDisputeServer } from '../disputes/server';
 import type { MockEarningsServer } from '../earnings/server';
 import { findProductType } from '../fixtures';
@@ -153,6 +154,14 @@ type QuoteRecord = {
   courier?: { name: string; service: string } | null;
   /** Part B: a seller's re-quote at dispatch is tied to the order. */
   orderId?: string | null;
+  /** R7: campus pickup (one approved point) or hostel delivery (the seller's hostels). */
+  campus?: CampusQuote | null;
+};
+
+type CampusQuote = {
+  kind: 'campus_pickup' | 'hostel_delivery';
+  pointId: string | null;
+  hostels: string[];
 };
 
 type ReturnRecord = {
@@ -264,6 +273,15 @@ type OrderRecordR5 = {
   /** Where the order was when the return opened (delivered or confirmed). */
   stateBeforeReturn?: 'delivered' | 'confirmed' | null;
   problem?: ProblemRecord | null;
+  /**
+   * R7: campus orders. The hostel and room are seen only by the buyer and this order's seller
+   * (masked for admins, never in notifications).
+   */
+  campus?: {
+    kind: CampusQuote['kind'];
+    pointId: string | null;
+    hostelDelivery: { hostel: string; room: string } | null;
+  } | null;
 };
 
 type Db = {
@@ -384,6 +402,17 @@ export class MockPhysicalOrderServer {
       events: (id) => this.buyerEvents(id),
       visible: () => this.on(),
     });
+  }
+
+  private campus: MockCampusServer | null = null;
+
+  /** R7: campus pickup points, hostel delivery and safety tips (`studentMarketplace`). */
+  setCampus(campus: MockCampusServer) {
+    this.campus = campus;
+  }
+
+  private campusOn() {
+    return !!this.campus && this.campus.on();
   }
 
   setNotifier(notify: Notify) {
@@ -845,7 +874,74 @@ export class MockPhysicalOrderServer {
       available: q.available,
       unavailableCode: q.unavailableCode,
       unavailableReason: q.unavailableReason,
+      ...(q.campus && this.campus
+        ? {
+            campus: {
+              kind: q.campus.kind,
+              pickupPoint: this.pointView(q.campus.pointId),
+              hostels: [...q.campus.hostels],
+              safetyTips: this.campus.safetyTips(),
+            },
+          }
+        : {}),
     };
+  }
+
+  private pointView(id: string | null) {
+    const point = id && this.campus ? this.campus.pickupPoint(id) : null;
+    return point ? this.campus!.pointView(point) : null;
+  }
+
+  /** R7: one pickup quote per approved point, and hostel delivery (no address needed). */
+  private campusQuotes(
+    o: DeliveryOption,
+    base: Pick<QuoteRecord, 'userId' | 'cartVersion' | 'addressId' | 'expiresAt'>,
+  ): QuoteRecord[] {
+    const campus = this.campus!;
+    const none = { available: true, unavailableCode: null, unavailableReason: null };
+    if (o.kind === 'campus_pickup') {
+      return (o.pickupPointIds ?? []).flatMap((id) => {
+        const point = campus.pickupPoint(id);
+        if (!point || point.status !== 'approved') return [];
+        const short = campus.campus(point.campusId)?.shortName ?? '';
+        return [
+          {
+            ...base,
+            ...none,
+            id: this.id('dq'),
+            method: 'pickup' as const,
+            label: `Pickup at ${point.name}${short ? `, ${short}` : ''}`,
+            feeKobo: null,
+            etaLabel: 'Ready when the seller says',
+            pickup: {
+              location: `${point.name}${short ? `, ${short}` : ''}`,
+              hours: point.hours ?? 'Arrange a time with the seller.',
+            },
+            campus: { kind: 'campus_pickup' as const, pointId: point.id, hostels: [] },
+          },
+        ];
+      });
+    }
+    const h = o.hostels;
+    if (!h || h.hostels.length === 0) return [];
+    const short = campus.campus(h.campusId)?.shortName ?? 'campus';
+    return [
+      {
+        ...base,
+        ...none,
+        id: this.id('dq'),
+        method: 'seller_delivery' as const,
+        label: `Hostel delivery on ${short}`,
+        feeKobo: o.fee?.amountKobo ?? null,
+        etaLabel: o.etaDays
+          ? o.etaDays.min === o.etaDays.max
+            ? `${o.etaDays.min} day${o.etaDays.min === 1 ? '' : 's'}`
+            : `${o.etaDays.min}–${o.etaDays.max} days`
+          : null,
+        pickup: null,
+        campus: { kind: 'hostel_delivery' as const, pointId: null, hostels: [...h.hostels] },
+      },
+    ];
   }
 
   /** Fresh quotes for the cart and address (pickup always; delivery when an address is given). */
@@ -863,6 +959,10 @@ export class MockPhysicalOrderServer {
     const quotes: QuoteRecord[] = [];
     const base = { userId, cartVersion: cart.version, addressId: address?.id ?? null, expiresAt };
     for (const o of options) {
+      if (o.kind === 'campus_pickup' || o.kind === 'hostel_delivery') {
+        if (this.campusOn()) quotes.push(...this.campusQuotes(o, base));
+        continue;
+      }
       if (o.kind === 'pickup') {
         quotes.push({
           ...base,
@@ -1016,7 +1116,12 @@ export class MockPhysicalOrderServer {
     if (!key || key.length < 16 || key.length > 64) {
       return err(400, 'VALIDATION_ERROR', 'Send an Idempotency-Key (16–64 characters).');
     }
-    const fingerprint = JSON.stringify([body.cartVersion, body.quoteId, body.addressId ?? null]);
+    const fingerprint = JSON.stringify([
+      body.cartVersion,
+      body.quoteId,
+      body.addressId ?? null,
+      ...(body.hostelDelivery ? [body.hostelDelivery] : []),
+    ]);
     // The same key again: the same order (the real server uses a unique constraint).
     const again = this.db.keys[`${user.id}:${key}`];
     if (again) {
@@ -1040,15 +1145,30 @@ export class MockPhysicalOrderServer {
     }
     const addressId = typeof body.addressId === 'string' ? body.addressId : null;
     const address = addressId ? this.db.addresses[addressId] : undefined;
-    if (quote.method !== 'pickup' && (!address || address.userId !== user.id)) {
+    // R7: hostel delivery needs the hostel and room instead of an address.
+    const hostelQuote = quote.campus?.kind === 'hostel_delivery';
+    const needsAddress = quote.method !== 'pickup' && !hostelQuote;
+    if (needsAddress && (!address || address.userId !== user.id)) {
       return err(400, 'VALIDATION_ERROR', 'Choose a delivery address.');
     }
+    let hostelDelivery: { hostel: string; room: string } | null = null;
+    if (hostelQuote) {
+      const raw = (body.hostelDelivery ?? null) as { hostel?: unknown; room?: unknown } | null;
+      const hostel = typeof raw?.hostel === 'string' ? raw.hostel.trim() : '';
+      const room = typeof raw?.room === 'string' ? raw.room.trim() : '';
+      if (!hostel || !room || room.length > 20 || !quote.campus!.hostels.includes(hostel)) {
+        return err(
+          400,
+          'HOSTEL_REQUIRED',
+          !hostel || !quote.campus!.hostels.includes(hostel)
+            ? 'Choose your hostel from the seller’s list.'
+            : 'Add your room number (up to 20 characters).',
+        );
+      }
+      hostelDelivery = { hostel, room };
+    }
     if (quote.expiresAt <= this.now() || quote.cartVersion !== cart.version) {
-      const fresh = await this.makeQuotes(
-        user.id,
-        cart,
-        quote.method === 'pickup' ? null : address!,
-      );
+      const fresh = await this.makeQuotes(user.id, cart, needsAddress ? address! : null);
       await this.persist();
       return err(409, 'QUOTE_EXPIRED', 'Delivery prices were updated. Check the new price.', {
         quotes: fresh.map((q) => this.quoteView(q)),
@@ -1061,7 +1181,7 @@ export class MockPhysicalOrderServer {
         quote.unavailableReason ?? 'That delivery option isn’t available.',
       );
     }
-    if (quote.method !== 'pickup' && quote.addressId !== addressId) {
+    if (needsAddress && quote.addressId !== addressId) {
       return err(409, 'DELIVERY_OPTION_UNAVAILABLE', 'Get delivery prices for this address first.');
     }
 
@@ -1151,7 +1271,7 @@ export class MockPhysicalOrderServer {
       deliveryFeeKobo: quote.feeKobo,
       totalKobo,
       delivery: { method: quote.method, label: quote.label, etaLabel: quote.etaLabel },
-      address: quote.method === 'pickup' || !address ? null : this.addressView(address),
+      address: !needsAddress || !address ? null : this.addressView(address),
       pickup: quote.pickup,
       holds,
       holdExpiresAt,
@@ -1182,6 +1302,9 @@ export class MockPhysicalOrderServer {
       returnRec: null,
       stateBeforeReturn: null,
       problem: null,
+      campus: quote.campus
+        ? { kind: quote.campus.kind, pointId: quote.campus.pointId, hostelDelivery }
+        : null,
     };
     await this.persist();
     return ok((await this.options.orders.orderView(orderId))!, 201);
@@ -1899,8 +2022,23 @@ export class MockPhysicalOrderServer {
     }
   }
 
-  private fulfilment(o: OrderRecordR5, viewer: 'buyer' | 'seller'): Fulfilment {
+  /** R7: the campus part of the fulfilment (the hostel and room only for the buyer and seller). */
+  private campusFulfilment(o: OrderRecordR5, viewer: 'buyer' | 'seller' | 'admin') {
+    if (!o.campus || !this.campus) return {};
+    const h = o.campus.hostelDelivery;
     return {
+      campus: {
+        kind: o.campus.kind,
+        pickupPoint: this.pointView(o.campus.pointId),
+        hostelDelivery: !h ? null : viewer === 'admin' ? { hostel: '•••', room: '•••' } : { ...h },
+        safetyTips: this.campus.safetyTips(),
+      },
+    };
+  }
+
+  private fulfilment(o: OrderRecordR5, viewer: 'buyer' | 'seller' | 'admin'): Fulfilment {
+    return {
+      ...this.campusFulfilment(o, viewer),
       method: o.delivery.method,
       acceptBy: o.state === 'paid' && o.acceptBy ? this.iso(o.acceptBy) : null,
       packedAt: o.packedAt ? this.iso(o.packedAt) : null,
@@ -2689,7 +2827,7 @@ export class MockPhysicalOrderServer {
       sellerId: store?.ownerId ?? null,
       total: money(o.totalKobo),
       delivery: { method: o.delivery.method, label: o.delivery.label },
-      fulfilment: this.fulfilment(o, 'seller'),
+      fulfilment: this.fulfilment(o, 'admin'),
       timeline: o.timeline.map((e) => ({ ...e })),
       return: await this.returnView(o),
       problem: this.problemView(o),

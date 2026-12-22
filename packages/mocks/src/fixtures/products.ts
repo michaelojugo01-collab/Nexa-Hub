@@ -6,9 +6,12 @@ import type {
   ProductState,
   ProductSummary,
   ProductVisibility,
+  ServiceFormat,
+  ServicePackage,
 } from '@nexa/api-contract';
 
 import type { PhysicalRecord } from '../products/physical';
+import { campusRecordsFresh } from './campus';
 import { physicalRecordsFresh } from './physical';
 
 import { coverVariants } from './image-variants';
@@ -84,6 +87,12 @@ export type ProductRecord = {
   imported?: ImportedProductInfo | null;
   /** R4 (proposed): photos, stock, variants and delivery of a physical product. */
   physical?: PhysicalRecord | null;
+  /** R7 (proposed): a campus service's packages and format (contentMode SERVICE). */
+  service?: { format: ServiceFormat; packages: ServicePackage[] } | null;
+  /** R7: when a student seller ticked the original-work rule. */
+  originalWorkAcceptedAt?: string | null;
+  /** R7: the campus block words that refused publishing (cleared by an edit or a decision). */
+  academicBlock?: string[] | null;
   /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
   review?: {
     status: 'in_review' | 'not_approved';
@@ -707,7 +716,8 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 /** Fresh copies each call, so the mock server can change its own. */
 export function productRecordsFresh(): ProductRecord[] {
   // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
-  return [...seeds.map(toRecord), ...physicalRecordsFresh()];
+  // R7: student listings (hidden from buyers unless `studentMarketplace` is on).
+  return [...seeds.map(toRecord), ...physicalRecordsFresh(), ...campusRecordsFresh()];
 }
 
 /** The fixture records as first loaded (read-only use: tests and static data). */

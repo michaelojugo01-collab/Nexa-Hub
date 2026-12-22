@@ -27,12 +27,15 @@ import {
   type ProductTypeDef,
   type ProductUpdate,
   type ProductVisibility,
+  type ServicePackage,
   type SitemapEntry,
+  type StudentBadge,
   type UploadStart,
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
 import {
+  CAMPUS_FIXTURE_STORES,
   categories,
   findProductType,
   isListed,
@@ -52,11 +55,19 @@ import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { platformFeeKobo } from '../orders/fees';
 import { FEE_LABEL } from '../earnings/server';
 import { coverVariants } from '../fixtures/image-variants';
+import {
+  CAMPUS_BLOCK_KEYWORDS,
+  CAMPUS_FLAG_KEYWORDS,
+  CAMPUS_SERVICE_CATEGORIES,
+  ORIGINAL_WORK_RULE,
+  isCampusServiceCategory,
+} from '../campus/data';
+import type { MockCampusServer } from '../campus/server';
 import { effectivePricing, ownPricingView, pricingView, type EffectivePricing } from './pricing';
 import {
   availability as availabilityOf,
   cleanDelivery,
-  deliveryProblem,
+  deliveryIssue,
   freshPhysical,
   ownDetails,
   physicalCategory,
@@ -107,7 +118,30 @@ export type ProductScreening = {
   keywordHits: (text: string) => string[];
   /** R2: every category on the list now (imports match file values against it). */
   prohibitedList?: () => { slug: string; name: string }[];
+  /** R7: the campus keyword list's hits (block refuses publishing, flag sends to review). */
+  campusHits?: (text: string) => { block: string[]; flag: string[] };
 };
+
+/** R7: whole-word, case-insensitive phrase matches. */
+export function phraseHits(text: string, phrases: readonly string[]) {
+  const hay = ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  return phrases.filter((p) =>
+    hay.includes(
+      ` ${p
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim()} `,
+    ),
+  );
+}
+
+export const defaultCampusHits = (text: string) => ({
+  block: phraseHits(text, CAMPUS_BLOCK_KEYWORDS),
+  flag: phraseHits(text, CAMPUS_FLAG_KEYWORDS),
+});
+
+const ACADEMIC_BLOCK_MESSAGE =
+  'We don’t allow writing assignments or projects for others, or selling exam questions. Change the title and description to publish.';
 
 const defaultScreening: ProductScreening = {
   prohibited: (slug) => prohibitedCategories.find((c) => c.slug === slug)?.name ?? null,
@@ -116,6 +150,7 @@ const defaultScreening: ProductScreening = {
     const m = FLAGGED.exec(text);
     return m ? [m[0].toLowerCase()] : [];
   },
+  campusHits: defaultCampusHits,
 };
 
 type UploadSession = {
@@ -235,7 +270,8 @@ export class MockProductServer {
   /** Bumped on every change, so the search mock knows when to rebuild its index (F10). */
   get dataVersion() {
     // R4: turning `physicalProducts` on or off changes what is listed.
-    return this.version * 2 + (this.physicalOn() ? 1 : 0);
+    // R7: so does `studentMarketplace`.
+    return this.version * 4 + (this.physicalOn() ? 1 : 0) + (this.studentOn() ? 2 : 0);
   }
 
   // ── Storage ───────────────────────────────────────────────────────────────
@@ -416,8 +452,63 @@ export class MockProductServer {
     return product.contentMode === 'PHYSICAL' && !!product.physical;
   }
 
-  /** Physical products are hidden from buyers while the flag is off. */
+  /** R7: the campus mock (badges, campuses, verification), once attached. */
+  campus: MockCampusServer | undefined;
+  private onBlocked: (productId: string, matched: string[]) => void = () => {};
+
+  attachCampus(campus: MockCampusServer) {
+    this.campus = campus;
+  }
+
+  /** R7: the campus fields of a summary (badge, campus, service packages and booking). */
+  private campusSummary(product: ProductRecord): Partial<
+    Pick<ProductSummary, 'campus' | 'kind' | 'service' | 'booking'>
+  > & {
+    storeBadge?: StudentBadge | null;
+  } {
+    if (!this.studentOn() || !this.campus) return {};
+    const badge = this.campus.badgeOfStore(product.storeSlug);
+    const campus = this.campus.campusOfStore(product.storeSlug);
+    const service = product.contentMode === 'SERVICE' && product.service;
+    return {
+      campus,
+      ...(service
+        ? {
+            kind: 'service' as const,
+            service: { format: product.service!.format, packages: product.service!.packages },
+            booking: this.campus.bookingOf(),
+          }
+        : {}),
+      storeBadge: badge,
+    };
+  }
+
+  /** R7: student sellers (a campus from verification, flag on) must accept the rule. */
+  private originalWorkRequired(product: ProductRecord) {
+    return this.studentOn() && !!this.campus?.campusOfStore(product.storeSlug);
+  }
+
+  /** R7: the delivery context of a store's owner (verified students only). */
+  private campusDeliveryOf(userId: string) {
+    return this.campus?.deliveryContext(userId) ?? null;
+  }
+
+  /** R7: the student marketplace flag (campus services, student fixtures, badges). */
+  studentOn() {
+    return this.flagSource('studentMarketplace');
+  }
+
+  /**
+   * Physical products are hidden from buyers while the flag is off. R7: campus services and the
+   * student fixture stores' listings are hidden while `studentMarketplace` is off.
+   */
   private visibleKind(product: ProductRecord) {
+    if (
+      !this.studentOn() &&
+      (product.contentMode === 'SERVICE' || product.storeSlug in CAMPUS_FIXTURE_STORES)
+    ) {
+      return false;
+    }
     return product.contentMode !== 'PHYSICAL' || this.physicalOn();
   }
 
@@ -551,6 +642,7 @@ export class MockProductServer {
     const name = this.storeNames.get(product.storeSlug) ?? product.storeSlug;
     const pricing = this.pricingOf(product);
     const pricingField = pricingView(pricing);
+    const { storeBadge, ...campusFields } = this.campusSummary(product);
     return {
       ...(pricingField ? { pricing: pricingField } : {}),
       id: product.id,
@@ -563,9 +655,14 @@ export class MockProductServer {
       compareAtPrice: pricing.pwyw ? null : product.compareAtPrice,
       imageUrl: product.coverUrl,
       image: coverVariants(product.coverUrl),
-      store: { slug: product.storeSlug, name },
+      store: {
+        slug: product.storeSlug,
+        name,
+        ...(storeBadge !== undefined ? { studentBadge: storeBadge } : {}),
+      },
       featured: product.featured,
       ...this.physicalSummary(product, pricing.priceKobo),
+      ...campusFields,
     };
   }
 
@@ -602,6 +699,7 @@ export class MockProductServer {
             ),
           }
         : {}),
+      ...this.ownCampusView(product),
       id: product.id,
       slug: product.slug,
       typeCode: product.typeCode,
@@ -640,6 +738,33 @@ export class MockProductServer {
     };
   }
 
+  /** R7: campusId, the original-work rule and service packages (flag on only). */
+  private ownCampusView(product: ProductRecord) {
+    if (!this.studentOn()) return {};
+    const campus = this.campus?.campusOfStore(product.storeSlug) ?? null;
+    return {
+      campusId: campus?.id ?? null,
+      ...(campus
+        ? {
+            originalWork: {
+              required: true,
+              acceptedAt: product.originalWorkAcceptedAt ?? null,
+              rule: ORIGINAL_WORK_RULE,
+            },
+          }
+        : {}),
+      ...(product.contentMode === 'SERVICE'
+        ? {
+            kind: 'service' as const,
+            service: {
+              format: product.service?.format ?? 'either',
+              packages: product.service?.packages ?? [],
+            },
+          }
+        : {}),
+    };
+  }
+
   // ── Access ────────────────────────────────────────────────────────────────
 
   private async seller(authorization: string | undefined) {
@@ -668,7 +793,9 @@ export class MockProductServer {
   listTypes() {
     const physicalOn = this.physicalOn();
     return ok({
-      data: productTypes.filter((t) => t.kind !== 'physical' || physicalOn),
+      data: productTypes.filter(
+        (t) => (t.kind !== 'physical' || physicalOn) && (t.kind !== 'service' || this.studentOn()),
+      ),
       nextCursor: null,
       // D6: the app shows these, never decides them.
       pricing: {
@@ -733,15 +860,21 @@ export class MockProductServer {
   // ── Screening (F12 Part B: the admin lists drive these) ──────────────────
 
   private screening: ProductScreening = defaultScreening;
-  private onHeld: (productId: string, matched: string[]) => void = () => {};
+  private onHeld: (
+    productId: string,
+    matched: string[],
+    source: 'keyword' | 'academic_flag',
+  ) => void = () => {};
 
   /** The admin server plugs in its prohibited-category and keyword lists. */
   setScreening(
     screening: ProductScreening,
-    onHeld: (productId: string, matched: string[]) => void,
+    onHeld: (productId: string, matched: string[], source: 'keyword' | 'academic_flag') => void,
+    onBlocked?: (productId: string, matched: string[]) => void,
   ) {
     this.screening = screening;
     this.onHeld = onHeld;
+    if (onBlocked) this.onBlocked = onBlocked;
   }
 
   private prohibitedError(slug: string, status: 400 | 409) {
@@ -754,10 +887,21 @@ export class MockProductServer {
     );
   }
 
-  private categoryError(slug: string | undefined | null, physical = false) {
+  private categoryError(slug: string | undefined | null, physical = false, service = false) {
     if (slug === undefined || slug === null) return null;
     const prohibited = this.prohibitedError(slug, 400);
     if (prohibited) return prohibited;
+    // R7: services use a campus service sub-category, and only services use them.
+    const serviceSlug = CAMPUS_SERVICE_CATEGORIES.some((c) => c.slug === slug);
+    if (service || serviceSlug) {
+      return service === serviceSlug
+        ? null
+        : err(
+            400,
+            'CATEGORY_NOT_ALLOWED',
+            service ? 'Choose a campus service category.' : 'That category is for campus services.',
+          );
+    }
     if (physical) {
       // R4-6: the physical allowlist (no food, drugs or adult products).
       return physicalCategoryRefused(slug)
@@ -776,11 +920,15 @@ export class MockProductServer {
 
   /** Publish or republish: held for review when a screening keyword matches. */
   private screenAndPublish(product: ProductRecord) {
-    const matched = this.screening.keywordHits(`${product.title} ${product.description}`);
+    const text = `${product.title} ${product.description}`;
+    const campusFlags = this.studentOn()
+      ? (this.screening.campusHits ?? defaultCampusHits)(text).flag
+      : [];
+    const matched = [...new Set([...this.screening.keywordHits(text), ...campusFlags])];
     if (matched.length > 0) {
       product.state = 'pending_review';
       product.review = { status: 'in_review', note: null, decidedAt: null };
-      this.onHeld(product.id, matched);
+      this.onHeld(product.id, matched, campusFlags.length > 0 ? 'academic_flag' : 'keyword');
     } else {
       product.state = 'live';
       product.review = null;
@@ -800,6 +948,43 @@ export class MockProductServer {
     return slug;
   }
 
+  /**
+   * R7: a blocking campus keyword refuses publishing. The listing stays a draft marked not
+   * approved and goes into the moderation queue (approving it there publishes it).
+   */
+  private academicBlock(product: ProductRecord) {
+    if (!this.studentOn()) return null;
+    const hits = (this.screening.campusHits ?? defaultCampusHits)(
+      `${product.title} ${product.description}`,
+    ).block;
+    if (hits.length === 0) return null;
+    product.review = {
+      status: 'not_approved',
+      note: ACADEMIC_BLOCK_MESSAGE,
+      decidedAt: this.iso(),
+    };
+    product.academicBlock = hits;
+    product.updatedAt = this.iso();
+    this.onBlocked(product.id, hits);
+    return errWith(409, 'LISTING_BLOCKED_ACADEMIC', ACADEMIC_BLOCK_MESSAGE, { matched: hits });
+  }
+
+  /** R7: a service needs 1–3 packages; a student seller needs the original-work tick. */
+  private campusBlocker(product: ProductRecord) {
+    if (product.contentMode === 'SERVICE') {
+      if (!this.studentOn()) {
+        return err(403, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'Campus services aren’t available yet.');
+      }
+      if (!product.service || product.service.packages.length < 1) {
+        return err(409, 'VALIDATION_ERROR', 'Add at least one package.');
+      }
+    }
+    if (this.originalWorkRequired(product) && !product.originalWorkAcceptedAt) {
+      return err(409, 'ORIGINAL_WORK_REQUIRED', 'Tick the original-work box to publish.');
+    }
+    return null;
+  }
+
   /** What still stops publishing, as the error to send (null when ready). */
   private publishBlocker(product: ProductRecord) {
     const type = findProductType(product.typeCode)!;
@@ -808,6 +993,11 @@ export class MockProductServer {
     // The list can change after the draft was saved: check it again at publish.
     const prohibited = this.prohibitedError(product.categorySlug, 409);
     if (prohibited) return prohibited;
+    const campusBlock = this.campusBlocker(product);
+    if (campusBlock) return campusBlock;
+    if (product.contentMode === 'SERVICE') {
+      return product.coverUrl ? null : err(409, 'COVER_REQUIRED', 'Add a cover image.');
+    }
     if (!product.price || product.price.amountKobo < PRODUCT_MIN_PRICE_KOBO) {
       return err(409, 'PRICE_TOO_LOW', 'The minimum price is ₦100.');
     }
@@ -895,6 +1085,17 @@ export class MockProductServer {
     if (physical && !this.physicalOn()) {
       return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
     }
+    const service = type.kind === 'service';
+    if (service && !this.studentOn()) {
+      return err(403, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'Campus services aren’t available yet.');
+    }
+    if (service && !this.campus?.isVerified(ctx.user.id)) {
+      return err(
+        403,
+        'NOT_A_STUDENT',
+        'Verify your student status first to offer a campus service.',
+      );
+    }
     const mode = body.contentMode ?? type.modes[0]!;
     if (!type.modes.includes(mode)) {
       return err(400, 'MODE_NOT_ALLOWED', 'This product type can’t be delivered that way.');
@@ -938,6 +1139,7 @@ export class MockProductServer {
       ...(physical
         ? { physical: freshPhysical(await this.deliveryDefaultsOf(ctx.store.slug)) }
         : {}),
+      ...(service ? { service: { format: 'either' as const, packages: [] } } : {}),
     };
     this.db.products[id] = product;
     await this.persist();
@@ -977,10 +1179,16 @@ export class MockProductServer {
     }
     const pricingError = await this.pricingError(product, body);
     if (pricingError) return pricingError;
-    const categoryError = this.categoryError(body.categorySlug, this.isPhysical(product));
+    const categoryError = this.categoryError(
+      body.categorySlug,
+      this.isPhysical(product),
+      product.contentMode === 'SERVICE',
+    );
     if (categoryError) return categoryError;
-    const physicalError = await this.physicalPatchError(product, body);
+    const physicalError = await this.physicalPatchError(product, body, ctx.user.id);
     if (physicalError) return physicalError;
+    const serviceError = this.servicePatchError(product, body);
+    if (serviceError) return serviceError;
     if (
       body.tags !== undefined &&
       (body.tags.length > PRODUCT_TAGS_MAX || body.tags.some((t) => !t.trim() || t.length > 30))
@@ -1060,6 +1268,17 @@ export class MockProductServer {
       before = this.stockBefore(product);
       await this.applyPhysicalPatch(product, product.physical, body.physical);
     }
+    if (body.service !== undefined) this.applyServicePatch(product, body.service);
+    if (body.originalWorkAccepted !== undefined) {
+      product.originalWorkAcceptedAt = body.originalWorkAccepted
+        ? (product.originalWorkAcceptedAt ?? this.iso())
+        : null;
+    }
+    if (product.academicBlock && (body.title !== undefined || body.description !== undefined)) {
+      // A changed title or description is checked again at the next publish.
+      product.academicBlock = null;
+      if (product.review?.status === 'not_approved') product.review = null;
+    }
     if (body.rightsDeclared !== undefined) {
       // The server records when; the app only sends the tick.
       product.rightsDeclaredAt = body.rightsDeclared
@@ -1072,8 +1291,75 @@ export class MockProductServer {
     return ok(this.ownView(product));
   }
 
+  /** R7: checks a service PATCH (1–3 packages, ₦100 or more each, 1–6 includes). */
+  private servicePatchError(product: ProductRecord, body: ProductUpdate) {
+    const patch = body.service;
+    if (patch === undefined) return null;
+    if (product.contentMode !== 'SERVICE') {
+      return err(400, 'VALIDATION_ERROR', 'Only campus services have packages.');
+    }
+    if (patch.format !== undefined && !['in_person', 'online', 'either'].includes(patch.format)) {
+      return err(400, 'VALIDATION_ERROR', 'Say whether it’s in person, online or either.');
+    }
+    if (patch.packages !== undefined) {
+      if (
+        !Array.isArray(patch.packages) ||
+        patch.packages.length < 1 ||
+        patch.packages.length > 3
+      ) {
+        return err(400, 'VALIDATION_ERROR', 'Add 1 to 3 packages.');
+      }
+      for (const p of patch.packages) {
+        const name = (p?.name ?? '').trim();
+        if (name.length < 2 || name.length > 40) {
+          return err(400, 'VALIDATION_ERROR', 'Package names are 2 to 40 characters.');
+        }
+        if (
+          !p.price ||
+          !Number.isSafeInteger(p.price.amountKobo) ||
+          p.price.currency !== 'NGN' ||
+          p.price.amountKobo < PRODUCT_MIN_PRICE_KOBO
+        ) {
+          return err(400, 'PRICE_TOO_LOW', 'Each package costs at least ₦100.');
+        }
+        if (
+          !Array.isArray(p.includes) ||
+          p.includes.length < 1 ||
+          p.includes.length > 6 ||
+          p.includes.some((i) => typeof i !== 'string' || i.trim().length < 2 || i.length > 80)
+        ) {
+          return err(400, 'VALIDATION_ERROR', 'List 1 to 6 things each package includes.');
+        }
+        if (!Number.isInteger(p.deliveryDays) || p.deliveryDays < 0 || p.deliveryDays > 60) {
+          return err(400, 'VALIDATION_ERROR', 'Delivery time is 0 to 60 days.');
+        }
+      }
+    }
+    return null;
+  }
+
+  private applyServicePatch(product: ProductRecord, patch: NonNullable<ProductUpdate['service']>) {
+    const current = product.service ?? { format: 'either' as const, packages: [] };
+    const packages: ServicePackage[] = patch.packages
+      ? patch.packages.map((p) => ({
+          id: p.id && current.packages.some((q) => q.id === p.id) ? p.id : this.id('pkg'),
+          name: p.name.trim(),
+          price: { amountKobo: p.price.amountKobo, currency: 'NGN' },
+          includes: p.includes.map((i) => i.trim()),
+          deliveryDays: p.deliveryDays,
+        }))
+      : current.packages;
+    product.service = { format: patch.format ?? current.format, packages };
+    // The listing's price is the server's lowest package price ("From ₦X" on cards).
+    const lowest = packages.reduce<number | null>(
+      (min, p) => (min === null || p.price.amountKobo < min ? p.price.amountKobo : min),
+      null,
+    );
+    product.price = lowest === null ? null : { amountKobo: lowest, currency: 'NGN' };
+  }
+
   /** R4: checks the physical fields of a PATCH (photos and variants have their own calls). */
-  private async physicalPatchError(product: ProductRecord, body: ProductUpdate) {
+  private async physicalPatchError(product: ProductRecord, body: ProductUpdate, userId: string) {
     const patch = body.physical;
     if (patch === undefined) return null;
     if (!this.isPhysical(product)) {
@@ -1109,8 +1395,9 @@ export class MockProductServer {
         return err(400, 'VALIDATION_ERROR', 'Say whether to use your usual delivery options.');
       }
       if (!patch.delivery.useStoreDefaults) {
-        const problem = deliveryProblem(patch.delivery.options);
-        if (problem) return err(400, 'VALIDATION_ERROR', problem);
+        const issue = deliveryIssue(patch.delivery.options, this.campusDeliveryOf(userId));
+        if (issue)
+          return err(issue.code === 'NOT_A_STUDENT' ? 403 : 400, issue.code, issue.message);
       }
     }
     return null;
@@ -1223,6 +1510,11 @@ export class MockProductServer {
     }
     const blocker = this.publishBlocker(product);
     if (blocker) return blocker;
+    const academic = this.academicBlock(product);
+    if (academic) {
+      await this.persist();
+      return academic;
+    }
     product.visibility = visibility;
     this.screenAndPublish(product);
     product.publishedAt = this.iso();
@@ -1253,6 +1545,11 @@ export class MockProductServer {
     }
     const blocker = this.publishBlocker(product);
     if (blocker) return blocker;
+    const academic = this.academicBlock(product);
+    if (academic) {
+      await this.persist();
+      return academic;
+    }
     this.screenAndPublish(product);
     product.updatedAt = this.iso();
     await this.persist();
@@ -1396,8 +1693,15 @@ export class MockProductServer {
     const at = this.iso();
     if (outcome === 'approve') {
       if (product.state === 'pending_review') product.state = 'live';
+      if (product.academicBlock && (product.state === 'draft' || product.state === 'unpublished')) {
+        // R7: a moderator overrode the campus block; the listing goes live as the seller asked.
+        product.state = 'live';
+        product.publishedAt ??= at;
+      }
+      product.academicBlock = null;
       product.review = null;
     } else {
+      product.academicBlock = null;
       if (product.state === 'live' || product.state === 'pending_review') {
         product.state = 'unpublished';
       }

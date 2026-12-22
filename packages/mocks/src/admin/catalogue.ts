@@ -27,6 +27,7 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'imports.cancel',
     'memberships.view',
     'memberships.cancel',
+    'students.review',
   ],
   moderator: [
     'users.view',
@@ -122,6 +123,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     'imports.cancel',
     'memberships.view',
     'memberships.cancel',
+    'students.review',
+    'campuses.view',
+    'campuses.manage',
   ],
 };
 
@@ -136,6 +140,7 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'physical_orders',
     'payouts',
     'imports',
+    'students',
     'flags',
     'kill_switches',
     'audit_log',
@@ -179,6 +184,8 @@ export const ROLE_SECTIONS: Record<AdminRole, readonly AdminSection[]> = {
     'adjustments',
     'featured',
     'imports',
+    'students',
+    'campuses',
     'flags',
     'kill_switches',
     'audit_log',

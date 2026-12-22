@@ -9198,7 +9198,8 @@ export interface components {
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
      *     admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
-     *     physical_orders (orders, couriers, WhatsApp log).
+     *     physical_orders (orders, couriers, WhatsApp log). R7 (proposed): students (student
+     *     verification queue), campuses (campuses, email domains, pickup points).
      * @enum {string}
      */
     AdminSection:
@@ -9219,7 +9220,9 @@ export interface components {
       | 'audit_log'
       | 'admin_users'
       | 'imports'
-      | 'physical_orders';
+      | 'physical_orders'
+      | 'students'
+      | 'campuses';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
@@ -9269,7 +9272,10 @@ export interface components {
       | 'imports.view'
       | 'imports.cancel'
       | 'memberships.view'
-      | 'memberships.cancel';
+      | 'memberships.cancel'
+      | 'students.review'
+      | 'campuses.view'
+      | 'campuses.manage';
     AdminActor: {
       id: string;
       name: string;
@@ -9525,7 +9531,8 @@ export interface components {
      * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
      *     proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
      *     done once the creator has a live tier) are optional items the server adds only while
-     *     their release flag is on; they never count towards progress.
+     *     their release flag is on; they never count towards progress. `student_verify` (R7,
+     *     proposed): for sellers who said they are students, done once verified.
      * @enum {string}
      */
     ChecklistItemId:
@@ -9541,7 +9548,8 @@ export interface components {
       | 'pay_what_you_want'
       | 'bundles'
       | 'import_products'
-      | 'membership_tier';
+      | 'membership_tier'
+      | 'student_verify';
     SellerChecklist: {
       show: boolean;
       /** @description Every item is done (the card shrinks until the first payout). */
@@ -9581,6 +9589,8 @@ export interface components {
      *     while their release flag is on; their worked examples use the server's fee.
      *     `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
      *     `memberships` is on; the grace days and retry days are the server's.
+     *     `student_badge`, `original_work` and `campus_safety` (R7, proposed) only while
+     *     `studentMarketplace` is on.
      * @enum {string}
      */
     ExplainerId:
@@ -9597,7 +9607,10 @@ export interface components {
       | 'tips_and_fees'
       | 'membership_renewals'
       | 'grace_period'
-      | 'drip_content';
+      | 'drip_content'
+      | 'student_badge'
+      | 'original_work'
+      | 'campus_safety';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -10001,7 +10014,9 @@ export interface components {
       | 'tip_message'
       | 'import'
       | 'subscription'
-      | 'order';
+      | 'order'
+      | 'student_verification'
+      | 'campus';
     AuditEntry: {
       id: string;
       /** Format: date-time */

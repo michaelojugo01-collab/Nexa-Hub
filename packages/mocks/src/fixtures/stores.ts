@@ -1,5 +1,6 @@
 import type { ImageVariants, Store, StoreSummary } from '@nexa/api-contract';
 
+import { CAMPUS_STORE_SEEDS } from './campus';
 import { categories } from './categories';
 
 const square = (seed: string): ImageVariants => ({
@@ -216,8 +217,16 @@ function toRecord(seed: Seed): StoreRecord {
 
 /** Fresh copies each call, so the mock backend can mutate its own. */
 export function storeRecords(): StoreRecord[] {
-  return seeds.map(toRecord);
+  return [...seeds, ...campusSeeds].map(toRecord);
 }
+
+/** R7 (proposed): student stores (their listings are hidden while `studentMarketplace` is off). */
+const campusSeeds: Seed[] = CAMPUS_STORE_SEEDS.map((s) => ({
+  ...s,
+  verified: false,
+  banner: null,
+  productCount: 0,
+}));
 
 /** Who follows what at the start (user id → store ids). */
 export const fixtureFollows: Record<string, string[]> = {

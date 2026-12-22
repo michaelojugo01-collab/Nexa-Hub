@@ -256,7 +256,13 @@ const naira = (kobo: number) =>
 const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 const PAID: OrderStatus[] = ['paid', 'fulfilled', 'completed'];
 /** R5: a physical order after payment, before any refund (the "Paid" filter). */
-const PHYSICAL_PAID: OrderStatus[] = ['accepted', 'dispatched', 'delivered', 'confirmed', 'returned'];
+const PHYSICAL_PAID: OrderStatus[] = [
+  'accepted',
+  'dispatched',
+  'delivered',
+  'confirmed',
+  'returned',
+];
 
 /** F8 fixture orders (paid and fulfilled), dated relative to now. */
 function refundFixtureOrders(now: number) {

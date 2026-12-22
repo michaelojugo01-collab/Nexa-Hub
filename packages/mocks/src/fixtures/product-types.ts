@@ -212,6 +212,21 @@ export const productTypes: ProductTypeDef[] = [
     preview: 'none',
     kind: 'physical',
   },
+  // R7 (proposed, `studentMarketplace`): campus services (tutoring, typing, CV writing…), with
+  // packages; booked through R9. Only listed for verified student sellers while the flag is on.
+  {
+    code: 'E9',
+    name: 'Campus service',
+    description:
+      'A skill you offer on campus: tutoring, typing, CV writing, photos, tailoring, hair or errands.',
+    group: 'Services',
+    defaultCategorySlug: 'campus-tutoring',
+    modes: ['SERVICE'],
+    rightsRequired: false,
+    files: null,
+    preview: 'none',
+    kind: 'service',
+  },
 ];
 
 export function findProductType(code: string) {

@@ -36,6 +36,21 @@ import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord }
 /** Decision #5 (default): digital earnings become available after 3 days. */
 export const DIGITAL_HOLD_DAYS = 3;
 /** R5: a held physical sale's placeholder release time (it has no date until confirmed). */
+
+/** R7-1 (PROPOSED, not final): why an under-18 seller's payouts wait, in the server's words. */
+const PAYOUT_GUARD = {
+  code: 'PAYOUT_REQUIRES_ADULT' as const,
+  title: 'Payouts need an adult’s details',
+  message:
+    'You can keep selling and your earnings are safe. Because you’re under 18, we can only pay out once a parent or guardian adds their details.',
+  steps: [
+    'A parent or guardian verifies their identity',
+    'Their bank account receives your payouts',
+  ],
+};
+const PAYOUT_ADULT_ACCOUNT_MESSAGE =
+  'Because you’re under 18, payouts go to a parent or guardian’s account once they’ve added their details.';
+
 const PHYSICAL_HELD_PLACEHOLDER_MS = 3650 * 86_400_000;
 const PHYSICAL_HELD_LABEL = 'Releases when the buyer confirms they got it.';
 /** Decision #6 (default): ₦1,000 minimum payout; less carries over to the next week. */
@@ -805,6 +820,12 @@ export class MockEarningsServer {
       .sort((a, b) => a.createdAt - b.createdAt);
   }
 
+  /** R7-1: under-18 student sellers (the campus mock knows; flag off: nobody). */
+  private minor: (sellerId: string) => boolean = () => false;
+  setCampus(campus: { isMinor: (userId: string) => boolean }) {
+    this.minor = (id) => campus.isMinor(id);
+  }
+
   /** F13: the verification server owns tiers; without it, the F7 fixture tiers. */
   private tierOf: (sellerId: string) => number = (id) => this.db.tiers[id] ?? 0;
   setTierLookup(lookup: (sellerId: string) => number) {
@@ -844,6 +865,10 @@ export class MockEarningsServer {
         'payouts_disabled',
         'Payouts are paused for a short while. Your earnings are safe.',
       );
+    }
+    if (this.minor(sellerId)) {
+      // R7-1: earnings keep accruing; payouts wait for a verified adult's details.
+      return none('adult_details_required', PAYOUT_GUARD.message);
     }
     if (open?.status === 'frozen') {
       return none(
@@ -1095,6 +1120,9 @@ export class MockEarningsServer {
       firstSale: first ? { transactionId: first.id, at: this.iso(first.createdAt) } : null,
       feeLabel: FEE_LABEL,
       onHold: held.length ? money(this.sum(held)) : null,
+      ...(plan.reason === 'adult_details_required'
+        ? { payoutGuard: { ...PAYOUT_GUARD, steps: [...PAYOUT_GUARD.steps] } }
+        : {}),
     });
   }
 
@@ -1241,6 +1269,9 @@ export class MockEarningsServer {
   ): Promise<MockResult<PayoutAccount>> {
     const { user, error } = await this.seller(authorization);
     if (error) return error;
+    if (this.minor(user.id)) {
+      return err(403, 'PAYOUT_REQUIRES_ADULT', PAYOUT_ADULT_ACCOUNT_MESSAGE);
+    }
     const r = body.resolveId ? this.resolutions.get(body.resolveId) : undefined;
     if (!r || r.sellerId !== user.id || r.expiresAt < this.realNow()) {
       return err(400, 'VALIDATION_ERROR', 'Look up the account again before saving it.');

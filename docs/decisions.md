@@ -2,6 +2,54 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7 step 2: the mock server (campuses, verification, keywords, delivery, payout guard)
+
+What the mock does now (all proposed, `studentMarketplace`; defaults, not final):
+
+- **Campus mock** (`packages/mocks/src/campus/`): 31 campuses (every school email domain
+  *unconfirmed* until the admin team checks it), public pickup points (gates, faculties,
+  libraries; never a hostel, hall, room or block), "my campus", verification by school email
+  (code `123456`, 10 minutes, resend after 60 s) or student ID (2 working days, admin review),
+  12 months then `expired`. Other mocks read its facts: badge, campus, minor, delivery context.
+- **Badge** only while verified and the flag is on: product cards (`store.studentBadge`), store
+  pages and store results. Pending, rejected and expired owners get none.
+- **Campus-first order**: same campus, then same city (UNILAG, LASU, YABATECH and FCE Akoka
+  count as Lagos), then other students, then everyone. Search takes `campus`, `campusScope`,
+  `verifiedStudents`, `campusDelivery`; `category=campus-services` matches its seven
+  sub-categories. Home gets "Student marketplace" after "From creators you support".
+- **Campus keyword list** sits in the admin lists as `list: campus` with `action: block|flag`
+  (PLACEHOLDER, decision R7-4). Block → 409 `LISTING_BLOCKED_ACADEMIC`, the draft stays a
+  draft marked not approved, and a queue item `academic_block` is opened (approving it there
+  publishes the listing; an edit to the title or description clears the block). Flag →
+  `pending_review` with source `academic_flag`. Campus words apply only while the flag is on.
+  `GET /admin/v1/lists/keywords` without `?list=` returns both lists, as the contract says.
+- **Original-work rule**: every seller with a student record (any status) must tick it before
+  publishing (`ORIGINAL_WORK_REQUIRED`); others are not asked.
+- **Services** (type `E9`): only verified students create them (`NOT_A_STUDENT`); 1–3
+  packages of ₦100 or more; the listing price is the server's lowest package price. While R9
+  is off every service says "Booking opens soon" and has no way to pay.
+- **Campus delivery** reuses the R5 methods, so no money path changes: one `pickup` quote per
+  *approved* point; hostel delivery is `seller_delivery` with the seller's fee and no address.
+  Checkout needs `hostelDelivery` (`HOSTEL_REQUIRED`; the hostel must be on the seller's list,
+  room up to 20 characters). The hostel and room go to the buyer and that order's seller only;
+  the admin order view masks them (`•••`); public product pages leave hostel names out (buyers
+  see them at checkout); notifications never carry them.
+- **Under-18** (R7-1): `noPayoutReason: adult_details_required` with `payoutGuard`; no payout
+  is scheduled and `PUT /v1/payout-account` answers 403 `PAYOUT_REQUIRES_ADULT`. Earnings keep
+  accruing. With the flag off nothing changes for anyone. **Money review**: this guard touches
+  payouts.
+- **Admin**: `students.review` (support, super-admin) for the queue; ID photos open through a
+  5-minute signed link with a reason, audited (`students.document_open`); approve/reject need a
+  reason and `expectedVersion`; a rejection carries a 10–300 character message for the student.
+  `campuses.view`/`campuses.manage` are super-admin only (create, rename, domains confirmed or
+  not, pickup points and suggestions). The `students` and `campuses` sections show only while
+  the flag is on. Audit targets `student_verification` and `campus` were added to the contract.
+- Explainers `student_badge`, `original_work`, `campus_safety` and the optional checklist item
+  `student_verify` appear only while the flag is on.
+- Fixtures: Temi (`0808 111 0000`, verified UNILAG, adult) and Dayo (`0809 999 0000`, verified
+  YABATECH, **under 18**); six more student stores (pending, rejected, expired among them) and
+  18 listings `prd_c01`–`prd_c18`. Two more fixture users moved the admin user total to 147.
+
 ## 2026-12-21 — R7: student marketplace and campus services (contract)
 
 Owner's brief (E9 campus services, H13 campus pickup), plan approved 2026-12-21: "Approved go
