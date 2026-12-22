@@ -34,7 +34,10 @@ export function ServiceSalesScreen() {
   const on = useFeatureFlag('services');
   const [tab, setTab] = useState<ServiceSalesTab>('in_progress');
   const sales = useServiceSales(tab);
-  const counts = sales.data?.pages[0]?.counts;
+  // The counts come with every tab: keep the last ones while another tab loads.
+  const fresh = sales.data?.pages[0]?.counts;
+  const [counts, setCounts] = useState(fresh);
+  if (fresh && fresh !== counts) setCounts(fresh);
   const rows = sales.data?.pages.flatMap((p) => p.data) ?? [];
 
   useEffect(() => {

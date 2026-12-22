@@ -239,6 +239,8 @@ describe('R9 retainers: failure, leaving and lapsing', () => {
     await t.days(GRACE_DAYS);
     const after = await t.chidi.getMySubscription(s.id);
     expect(after.status).toBe('lapsed');
+    expect(after.notice).toMatchObject({ title: 'Retainer ended' });
+    expect(after.notice!.message).toMatch(/your retainer ended/);
     expect(after.can.rejoin).toBe(true);
     const [only, ...none] = await t.cycles(s.id);
     expect(none).toEqual([]);

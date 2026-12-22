@@ -198,7 +198,7 @@ export function ServiceOrderView({ order }: { order: Order }) {
         ) : null}
 
         <MoneyCard money={info.money} title={words.money} testID="service-order-money" />
-        {info.money.state === 'in_escrow' ? (
+        {info.money.state === 'in_escrow' && info.stage !== 'disputed' ? (
           <View className="flex-row gap-3" testID="service-order-protection">
             <Ionicons
               name="shield-checkmark-outline"

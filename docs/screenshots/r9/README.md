@@ -1,4 +1,4 @@
-# R9 Part A screenshots (services and escrow)
+# R9 screenshots (services and escrow)
 
 Web build of the app through the Expo dev server, Playwright at 360×800, light and dark (the owner
 accepted the web build for this module). Mock data; flag `services` on. Buyer: Chidi. Seller: Adaeze.
@@ -361,3 +361,281 @@ Offline: the seller’s order can’t load yet.
 Dev settings: the R9 flags, sample orders and buyer actions.
 
 ![41-dev-tools](41-dev-tools.png)
+
+## Part B
+
+Same web build and phone size; flags `services`, `memberships`, `retainers` and
+`studentMarketplace`. Admin panel: Playwright at 1360 wide, light only (the panel has no dark theme).
+
+Look at these first: 69 (admin dispute), 72 (force refund), 47–48 (late), 52 (on hold),
+57 and 59 (retainer), 42–44 (campus).
+
+### 42-campus-opens-soon
+
+Campus service with `studentMarketplace` on and `services` off: visible, “Booking opens soon”.
+
+![42-campus-opens-soon](42-campus-opens-soon.png)
+
+### 43-campus-book
+
+The same service once services are open: Book.
+
+![43-campus-book](43-campus-book.png)
+
+### 43-campus-book-dark
+
+Dark: the same service once services are open: Book.
+
+![43-campus-book-dark](43-campus-book-dark.png)
+
+### 44-campus-safety-tips
+
+In person: tips for meeting safely (the server’s words, to confirm).
+
+![44-campus-safety-tips](44-campus-safety-tips.png)
+
+### 44-campus-safety-tips-dark
+
+Dark: in person: tips for meeting safely (the server’s words, to confirm).
+
+![44-campus-safety-tips-dark](44-campus-safety-tips-dark.png)
+
+### 45-library-services
+
+Library → Services, Active: stage, what happens next, the delivered files.
+
+![45-library-services](45-library-services.png)
+
+### 45-library-services-dark
+
+Dark: library → Services, Active: stage, what happens next, the delivered files.
+
+![45-library-services-dark](45-library-services-dark.png)
+
+### 46-library-services-past
+
+Library → Services, Past.
+
+![46-library-services-past](46-library-services-past.png)
+
+### 47-order-late
+
+Buyer’s tracker: the seller is late, cancel for a full refund or keep waiting.
+
+![47-order-late](47-order-late.png)
+
+### 47-order-late-dark
+
+Dark: buyer’s tracker: the seller is late, cancel for a full refund or keep waiting.
+
+![47-order-late-dark](47-order-late-dark.png)
+
+### 48-cancel-late-confirm
+
+Confirming a late cancel: the refund is the server’s amount.
+
+![48-cancel-late-confirm](48-cancel-late-confirm.png)
+
+### 49-cancelled-refunded
+
+Cancelled: refunded in full.
+
+![49-cancelled-refunded](49-cancelled-refunded.png)
+
+### 50-report-problem
+
+Starting a dispute: the service reasons, and the money stays held.
+
+![50-report-problem](50-report-problem.png)
+
+### 50-report-problem-dark
+
+Dark: starting a dispute: the service reasons, and the money stays held.
+
+![50-report-problem-dark](50-report-problem-dark.png)
+
+### 51-problem-opened
+
+The problem is with the seller; what happens next.
+
+![51-problem-opened](51-problem-opened.png)
+
+### 52-order-on-hold
+
+The order while a problem is open: no timer, no approve.
+
+![52-order-on-hold](52-order-on-hold.png)
+
+### 53-retainer-package
+
+A monthly package on the service page.
+
+![53-retainer-package](53-retainer-package.png)
+
+### 53-retainer-package-dark
+
+Dark: a monthly package on the service page.
+
+![53-retainer-package-dark](53-retainer-package-dark.png)
+
+### 54-start-retainer
+
+Starting a retainer: price, renewal and escrow in words.
+
+![54-start-retainer](54-start-retainer.png)
+
+### 55-retainer-started
+
+First month paid.
+
+![55-retainer-started](55-retainer-started.png)
+
+### 56-library-retainer
+
+The retainer in Library → Subscriptions.
+
+![56-library-retainer](56-library-retainer.png)
+
+### 57-retainer-months
+
+Monthly tracker: each paid month is its own order. (The Dev “Renew now” button starts month 2 on the same day.)
+
+![57-retainer-months](57-retainer-months.png)
+
+### 57-retainer-months-dark
+
+Dark: monthly tracker: each paid month is its own order. (The Dev “Renew now” button starts month 2 on the same day.)
+
+![57-retainer-months-dark](57-retainer-months-dark.png)
+
+### 59-retainer-payment-failed
+
+A renewal failed: 5 days to pay, no new month until then.
+
+![59-retainer-payment-failed](59-retainer-payment-failed.png)
+
+### 60-retainer-ended
+
+Not paid in time: the retainer ended; paid months carry on.
+
+![60-retainer-ended](60-retainer-ended.png)
+
+### 61a-inbox-needs-requirements
+
+Seller inbox: Needs brief.
+
+![61a-inbox-needs-requirements](61a-inbox-needs-requirements.png)
+
+### 61b-inbox-in-progress
+
+Seller inbox: In progress.
+
+![61b-inbox-in-progress](61b-inbox-in-progress.png)
+
+### 61c-inbox-delivered
+
+Seller inbox: Delivered.
+
+![61c-inbox-delivered](61c-inbox-delivered.png)
+
+### 61c-inbox-delivered-dark
+
+Dark: seller inbox: Delivered.
+
+![61c-inbox-delivered-dark](61c-inbox-delivered-dark.png)
+
+### 61d-inbox-revisions
+
+Seller inbox: Changes.
+
+![61d-inbox-revisions](61d-inbox-revisions.png)
+
+### 61e-inbox-completed
+
+Seller inbox: Completed.
+
+![61e-inbox-completed](61e-inbox-completed.png)
+
+### 61f-inbox-disputed
+
+Seller inbox: Disputed, empty.
+
+![61f-inbox-disputed](61f-inbox-disputed.png)
+
+### 62-decline
+
+Declining within 24 hours of payment.
+
+![62-decline](62-decline.png)
+
+### 62-decline-dark
+
+Dark: declining within 24 hours of payment.
+
+![62-decline-dark](62-decline-dark.png)
+
+### 63-no-brief
+
+No brief after 7 days: the seller may cancel.
+
+![63-no-brief](63-no-brief.png)
+
+### 64-no-brief-confirm
+
+Confirming it.
+
+![64-no-brief-confirm](64-no-brief-confirm.png)
+
+### 65-editor-retainer-switch
+
+Listing editor: the Monthly retainer switch on a package.
+
+![65-editor-retainer-switch](65-editor-retainer-switch.png)
+
+### 66-analytics-services
+
+Analytics → Services: income equals Earnings; bookings, completed, on time.
+
+![66-analytics-services](66-analytics-services.png)
+
+### 66-analytics-services-dark
+
+Dark: analytics → Services: income equals Earnings; bookings, completed, on time.
+
+![66-analytics-services-dark](66-analytics-services-dark.png)
+
+### 67-admin-service-orders
+
+Admin (support): service orders, with stage and late filters.
+
+![67-admin-service-orders](67-admin-service-orders.png)
+
+### 68-admin-service-order
+
+Admin: one order with escrow, timers, declines, timeline, brief and deliveries.
+
+![68-admin-service-order](68-admin-service-order.png)
+
+### 69-admin-service-dispute
+
+Admin dispute: the brief and the deliveries side by side.
+
+![69-admin-service-dispute](69-admin-service-dispute.png)
+
+### 70-admin-dispute-decision
+
+Admin: what “No refund” does to the escrow.
+
+![70-admin-dispute-decision](70-admin-dispute-decision.png)
+
+### 71-admin-open-file
+
+Admin: opening a file needs a reason and is logged.
+
+![71-admin-open-file](71-admin-open-file.png)
+
+### 72-admin-force-refund
+
+Admin: force refund, with a reason and the typed order id.
+
+![72-admin-force-refund](72-admin-force-refund.png)

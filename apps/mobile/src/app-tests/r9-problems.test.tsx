@@ -85,4 +85,18 @@ describe('problems on a service order (R9)', () => {
       T,
     );
   });
+
+  it('while a problem is open, nothing says the money releases after 72 hours', async () => {
+    await signInAs(CHIDI);
+    await openApp('/orders/ord_sv_delivered');
+    expect(await screen.findByTestId('service-order-protection', {}, T)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('service-order-report'));
+    await fireEvent.press(await screen.findByTestId('report-reason-other', {}, T));
+    await waitFor(() => expect(screen.getByTestId('report-problem-send')).toBeEnabled(), T);
+    await fireEvent.press(screen.getByTestId('report-problem-send'));
+    await screen.findByTestId('report-problem-see', {}, T);
+    await act(async () => appRouter.navigate('/orders/ord_sv_delivered'));
+    expect(await screen.findByTestId('service-order-problem', {}, T)).toBeTruthy();
+    expect(screen.queryByTestId('service-order-protection')).toBeNull();
+  });
 });

@@ -617,12 +617,12 @@ export class MockNotificationServer {
         };
       case 'grace_ending':
         return {
-          title: 'Last day to keep your membership',
+          title: `Last day to keep your ${/\bretainer\b/.test(e.detail ?? '') ? 'retainer' : 'membership'}`,
           body: e.detail ?? `Pay today to keep ${product}. It takes a minute.`,
         };
       case 'membership_ended':
         return {
-          title: 'Membership ended',
+          title: /\bretainer\b/.test(e.detail ?? '') ? 'Retainer ended' : 'Membership ended',
           body: e.detail ?? `Your ${product} membership ended. You can re-join any time.`,
         };
       case 'new_member':

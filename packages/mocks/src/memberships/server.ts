@@ -104,6 +104,9 @@ const say = (s: { service?: RetainerService | null }, text: string) =>
   s.service
     ? text
         .replaceAll('membership', 'retainer')
+        .replaceAll('Membership', 'Retainer')
+        .replaceAll('your access ended', 'your retainer ended')
+        .replaceAll('You have access until', 'Your retainer runs until')
         .replaceAll('Re-join', 'Start again')
         .replaceAll('re-join', 'start again')
         .replaceAll('Finish joining', 'Finish starting')
