@@ -280,11 +280,15 @@ describe('challenges and rewards', () => {
     await expect(api.claimReward(reward.id, { size: 'XXL', addressId })).rejects.toEqual(
       code('REWARD_OUT_OF_STOCK'),
     );
-    const two = await Promise.allSettled([
+    // Two phones at once: one claim. A double tap on one phone gets the same answer (M-02).
+    const otherPhone = await t.as(ADAEZE);
+    const [first, second, other] = await Promise.allSettled([
       api.claimReward(reward.id, { size: 'L', addressId }),
       api.claimReward(reward.id, { size: 'L', addressId }),
+      otherPhone.claimReward(reward.id, { size: 'L', addressId }),
     ]);
-    expect(two.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect([first.status, other.status].filter((x) => x === 'fulfilled')).toHaveLength(1);
+    expect(second).toEqual(first);
     await expect(api.claimReward(reward.id, { size: 'M', addressId })).rejects.toEqual(
       code('REWARD_ALREADY_CLAIMED'),
     );

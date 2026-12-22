@@ -32,6 +32,7 @@ function setup(on: string[] = R7) {
     const res = await fetch(`https://t${path}`, {
       method,
       headers: {
+        'Idempotency-Key': key(),
         'content-type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },

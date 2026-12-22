@@ -1,3 +1,4 @@
+import { createAttemptKeys, needsAttemptKey } from './attempts';
 import type { components, operations } from './generated/schema';
 
 export type Schemas = components['schemas'];
@@ -867,6 +868,7 @@ export function createRequester(options: ApiClientOptions) {
   const { baseUrl, auth, timeoutMs = 15_000 } = options;
   const doFetch: FetchLike = options.fetch ?? ((url, init) => fetch(url, init));
 
+  const attempts = createAttemptKeys();
   let refreshing: Promise<string | null> | null = null;
 
   /** One refresh at a time: concurrent 401s wait for the same promise. */
@@ -925,7 +927,28 @@ export function createRequester(options: ApiClientOptions) {
     return body as T;
   }
 
+  /** Money and stock actions (audit M-02): one key per attempt, kept until the server answers. */
   async function request<T>(method: Method, path: string, opts: RequestOptions = {}): Promise<T> {
+    if (opts.headers?.['Idempotency-Key'] || !needsAttemptKey(method, path)) {
+      return exchange<T>(method, path, opts);
+    }
+    const key = attempts.start(method, path, opts.body);
+    try {
+      const answer = await exchange<T>(method, path, {
+        ...opts,
+        headers: { ...opts.headers, 'Idempotency-Key': key },
+      });
+      attempts.done(path);
+      return answer;
+    } catch (error) {
+      if (error instanceof ApiError && !error.isRetryable) {
+        attempts.refused(method, path, opts.body);
+      }
+      throw error;
+    }
+  }
+
+  async function exchange<T>(method: Method, path: string, opts: RequestOptions): Promise<T> {
     const useAuth = !!auth && !opts.skipAuth;
     const token = useAuth ? ((await auth.getAccessToken()) ?? null) : null;
     const response = await send(method, path, opts, token);

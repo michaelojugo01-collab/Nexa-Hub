@@ -3435,9 +3435,9 @@ paths:
         Pay again: send this again for the same order while it is `pending` (after a failed,
         cancelled or expired attempt). It keeps the snapshot price; if the product's price
         changed since, the answer is PRICE_CHANGED and the app starts a new order.
-        An optional `Idempotency-Key` makes a double tap return the same attempt.
+        The `Idempotency-Key` makes a double tap return the same attempt.
       parameters:
-        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -3531,7 +3531,7 @@ paths:
         messaging. The seller has 48 hours to answer (default, not final); after that the
         request goes to Nexa automatically. Nexa (admin) has final authority.
       parameters:
-        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -3711,6 +3711,8 @@ paths:
         Evidence is uploaded first with POST /v1/evidence/uploads (pre-signed PUT), then
         attached here by id. Images only (JPEG, PNG, WebP), 10 MB each, 5 per side per case
         (defaults, not final). Each attachment is a timeline event.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -3747,6 +3749,8 @@ paths:
         seller's earnings, all together. Decline needs a reason; the buyer can then ask Nexa to
         review, and Nexa's decision is final. After the 48-hour deadline the answer is
         RESPONSE_DEADLINE_PASSED (the case already went to Nexa).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -3789,6 +3793,8 @@ paths:
       description: |
         PROPOSED. Either side, while `canAddNote`. A note is a timeline event that Nexa reads
         when deciding; it is not a message to the other side and there are no replies.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -3820,6 +3826,8 @@ paths:
       summary: The buyer asks Nexa to review a declined request (proposed)
       x-status: proposed
       description: PROPOSED. Buyer only, while `canEscalate` (7 days after a decline, default).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: false
         content:
@@ -3849,6 +3857,8 @@ paths:
       summary: The buyer cancels an open request (proposed)
       x-status: proposed
       description: PROPOSED. Buyer only, while `canCancel`. The order goes back to how it was.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The cancelled case
@@ -5617,6 +5627,7 @@ paths:
         STEP_UP_REQUIRED. Changing an existing account holds payouts for 24 hours
         (`payoutsHeldUntil`, PROPOSED). The response is masked.
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
         - name: X-Step-Up-Token
           in: header
           required: false
@@ -7355,6 +7366,7 @@ paths:
         PROPOSED (R8). `referrals.decide`. Approve releases the held commission; reject voids
         it, and the referral never earns. Reason required, audited.
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
         - $ref: '#/components/parameters/AdminItemId'
       requestBody:
         required: true
@@ -9682,6 +9694,8 @@ paths:
       operationId: cancelSubscription
       summary: Cancel; access stays until the end of the paid period (proposed)
       x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The membership, now cancelled_active with `accessEndsAt`
@@ -9704,6 +9718,8 @@ paths:
       operationId: resumeSubscription
       summary: Undo a cancel before the paid period ends (proposed)
       x-status: proposed
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The membership, active again
@@ -9834,6 +9850,8 @@ paths:
         PROPOSED. Returns the provider's hosted page; the app opens it only through
         `payment-browser` (paymentCheckoutHosts) and then asks GET /v1/me/subscriptions/{id}.
         Card details never touch the app.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: Where to enter the new card
@@ -10442,6 +10460,8 @@ paths:
         PROPOSED (R3). Permission `memberships.cancel`. Reason (10–500) and `expectedVersion`;
         `when`: at the end of the paid period, or now (access ends at once, no refund here:
         refunds go through disputes). The fan sees the server's notice, never the reason.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -11139,6 +11159,8 @@ paths:
         PROPOSED (R5). Only while `physical.can.confirmReceived`. Moves the order to `confirmed`
         and releases the seller's money (F7: the sale becomes available). Sending again is fine.
         Without it, the server confirms by itself on `physical.fulfilment.autoConfirmAt`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The order, confirmed
@@ -11183,6 +11205,8 @@ paths:
         default; RETURN_WINDOW_CLOSED after). Reasons: wrong item, damaged, not as described.
         Photos are uploaded first through the uploader (`kind: evidence`). The seller approves or
         declines; Nexa decides if the buyer disagrees (F8).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -11220,6 +11244,8 @@ paths:
         return the seller doesn't answer in 48 hours escalates by itself. Nexa decides in the
         admin panel: release the money to the seller or refund the buyer in full. The money stays
         held until then.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: false
         content:
@@ -11252,6 +11278,8 @@ paths:
         automatic confirm, keeps the money held and puts the order in front of Nexa (admin:
         needsNexa). Not an F8 dispute (F8's reasons are about digital content); the order
         timeline carries the notes.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -11341,7 +11369,7 @@ paths:
       x-status: proposed
       description: PROPOSED (R5). Within `acceptBy` (24 hours by default); ACCEPT_WINDOW_PASSED after, when the server has already cancelled and refunded it.
       parameters:
-        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The order, accepted
@@ -11363,6 +11391,8 @@ paths:
       summary: Decline the order (full refund, stock back) (proposed)
       x-status: proposed
       description: PROPOSED (R5). The buyer is refunded in full (delivery fee included) through F8 and the stock goes back. The reason is shown to the buyer.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -11443,7 +11473,7 @@ paths:
         name and phone (shown to the buyer), then manual updates. `pickup`: the buyer gets a
         6-digit code; the seller enters it when the buyer collects.
       parameters:
-        - $ref: '#/components/parameters/IdempotencyKeyOptional'
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -11513,6 +11543,8 @@ paths:
         PROPOSED (R5). Self-delivery only (couriers report delivery themselves). An optional
         photo (uploaded first, `kind: evidence`). Auto-confirm is 5 days later by default, longer
         than for couriers because there is no carrier proof.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: false
         content:
@@ -11543,6 +11575,8 @@ paths:
         PROPOSED (R5). Pickup only. The right code means the buyer has the item: the order is
         delivered and confirmed in one step and the money is released. INVALID_PICKUP_CODE
         otherwise (the server limits attempts).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -11583,6 +11617,8 @@ paths:
         return delivery by default). decline: a reason; the buyer can ask Nexa (F8). received:
         the seller has the item back; the server refunds through F8 and posts the reversal in
         earnings (the amount comes from the server).
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: false
         content:
@@ -12196,6 +12232,8 @@ paths:
         (`released`; F7: available for the next payout). Sending again returns the order.
         CONFIRM_WINDOW_CLOSED if the 72 hours already passed (the server released it itself);
         ALREADY_RELEASED if it was released another way.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The order (released)
@@ -12223,6 +12261,8 @@ paths:
         revisions left). Back to `paid_in_escrow` (stage `revision`) with a new due date from the
         server; the 72-hour timer stops and starts again from the next delivery (R9-D1).
         NO_REVISIONS_LEFT when the package's revisions are used up.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -12258,6 +12298,8 @@ paths:
         PROPOSED (R9-D4). From `service.cancelableAt` (24 hours after the due date) until the
         seller delivers. Refunds the full price through F7/F8 (`refunded`). SELLER_LATE (409)
         with `details.cancelableAt` when it's too early: the seller still has time.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The order (refunded)
@@ -12478,6 +12520,8 @@ paths:
       description: |
         PROPOSED (R9-D5). Within 24 hours of payment (`service.declineClosesAt`), before
         delivering. Refunds the buyer in full (`refunded`). The decline is counted for admin.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -12508,6 +12552,8 @@ paths:
       summary: The seller cancels when the brief never came (proposed, Part B)
       x-status: proposed
       description: PROPOSED (R9-D9). 7 days after payment with no requirements (`service.can.cancelNoBrief`). Full refund to the buyer.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
       responses:
         '200':
           description: The order (refunded)
@@ -15066,6 +15112,7 @@ paths:
       x-status: proposed
       description: "PROPOSED (R12 Part B). One claim per win. The size is taken from stock at once. The address comes from the address book (R5); it is copied, so later edits do not change the claim."
       parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
         - name: id
           in: path
           required: true
@@ -17488,6 +17535,7 @@ paths:
       x-status: proposed
       description: 'PROPOSED (R14 Part B). Once, within 3 days, for a rejection by the owner. Nexa’s decision is final.'
       parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
       - name: id
         in: path
         required: true
@@ -36725,15 +36773,11 @@ components:
       name: Idempotency-Key
       in: header
       required: true
-      description: One per buy attempt (a UUID). Reused on retries.
-      schema:
-        type: string
-        minLength: 16
-        maxLength: 64
-    IdempotencyKeyOptional:
-      name: Idempotency-Key
-      in: header
-      required: false
+      description: |
+        Required on every action that moves money or stock. One per attempt: the same key on a
+        retry, a new one for a new attempt. The server does the action once and answers a repeat
+        with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+        is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
       schema:
         type: string
         minLength: 16

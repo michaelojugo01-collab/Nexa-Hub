@@ -1,4 +1,4 @@
-import type { FetchLike } from '@nexa/api-contract';
+import { needsAttemptKey, type FetchLike } from '@nexa/api-contract';
 
 import type { MockAdminServer } from './admin/server';
 import { MockAuthServer } from './auth/server';
@@ -124,6 +124,56 @@ function lowerCaseHeaders(init: RequestInit) {
   return Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v]));
 }
 
+/**
+ * The contract's rule for actions that move money or stock (audit M-02): a key is required; a
+ * repeat gets the first answer and does nothing. Paying and refund requests keep their own keys
+ * in their servers, so only the requirement is checked here for them.
+ */
+const OWN_KEYS = /^\/v1\/orders\/[^/]+\/(pay|refund-request)$/;
+
+type Answer = { status: number; body: unknown };
+
+function createReplays() {
+  const seen = new Map<string, { content: string; answer: Promise<Answer> }>();
+  return async (init: RequestInit, url: string, act: () => Promise<Answer>): Promise<Answer> => {
+    const method = init.method ?? 'GET';
+    const path = url.replace(/^[a-z]+:\/\/[^/]+/i, '').split('?')[0]!;
+    const own = method === 'POST' && OWN_KEYS.test(path);
+    if (!needsAttemptKey(method, path)) return act();
+    const key = lowerCaseHeaders(init)['idempotency-key'];
+    if (!key || key.length < 16 || key.length > 64) {
+      return {
+        status: 400,
+        body: {
+          code: 'VALIDATION_ERROR',
+          message: 'Send an Idempotency-Key (16 to 64 characters).',
+        },
+      };
+    }
+    if (own) return act();
+    const slot = `${method} ${path} ${key}`;
+    const content = typeof init.body === 'string' ? init.body : '';
+    const first = seen.get(slot);
+    if (first) {
+      return first.content === content
+        ? first.answer
+        : {
+            status: 409,
+            body: {
+              code: 'IDEMPOTENCY_CONFLICT',
+              message: 'This was already sent with other details. Please try again.',
+            },
+          };
+    }
+    const answer = act();
+    seen.set(slot, { content, answer });
+    // Only what was done is remembered: a refusal can be tried again with the same key.
+    const forget = () => seen.delete(slot);
+    await answer.then((a) => (a.status < 300 ? undefined : forget()), forget);
+    return answer;
+  };
+}
+
 /** A fetch replacement that answers from fixtures and the mock auth server. */
 export function createMockFetch({
   delayMs = 0,
@@ -167,6 +217,7 @@ export function createMockFetch({
   const productServer =
     products ??
     new MockProductServer({ auth: server, stores: storeServer, persistence: memoryPersistence() });
+  const replay = createReplays();
   return async (url, init) => {
     await wait(getDelayMs?.() ?? delayMs, init.signal);
     // Kill switches from the admin panel add to the Dev settings ones (F12).
@@ -195,47 +246,49 @@ export function createMockFetch({
       typeof init.body === 'string'
         ? (JSON.parse(init.body) as Record<string, unknown>)
         : undefined;
-    const { status, body: responseBody } = await handleMockRequest(
-      {
-        method: init.method ?? 'GET',
-        url,
-        body,
-        authorization: header(init, 'Authorization'),
-        headers: lowerCaseHeaders(init),
-      },
-      {
-        server,
-        stores: storeServer,
-        products: productServer,
-        library,
-        orders,
-        earnings,
-        disputes,
-        notifications,
-        chat,
-        search,
-        analytics,
-        admin,
-        compliance,
-        tips,
-        bundles,
-        imports,
-        onboarding,
-        referrals,
-        memberships,
-        physicalOrders,
-        services,
-        campus,
-        discovery,
-        earner,
-        leaderboards,
-        challenges,
-        airdrops,
-        reviews,
-        campaigns,
-        scenario,
-        flags,
-      },
+    const { status, body: responseBody } = await replay(init, url, () =>
+      handleMockRequest(
+        {
+          method: init.method ?? 'GET',
+          url,
+          body,
+          authorization: header(init, 'Authorization'),
+          headers: lowerCaseHeaders(init),
+        },
+        {
+          server,
+          stores: storeServer,
+          products: productServer,
+          library,
+          orders,
+          earnings,
+          disputes,
+          notifications,
+          chat,
+          search,
+          analytics,
+          admin,
+          compliance,
+          tips,
+          bundles,
+          imports,
+          onboarding,
+          referrals,
+          memberships,
+          physicalOrders,
+          services,
+          campus,
+          discovery,
+          earner,
+          leaderboards,
+          challenges,
+          airdrops,
+          reviews,
+          campaigns,
+          scenario,
+          flags,
+        },
+      ),
     );
     return json(status, responseBody);
   };

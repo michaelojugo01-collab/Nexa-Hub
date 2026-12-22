@@ -85,9 +85,9 @@ describe('campus checkout (R7)', () => {
     await mockOrders!.simulateCheckout(paymentId, 'card_success');
     // The seller prepares it; then the buyer gets a code to show at the point.
     await signInAs(TEMI);
-    await api.acceptPhysicalSale(order.id, 'r7-accept-0001');
+    await api.acceptPhysicalSale(order.id, 'r7-accept-0000001');
     await api.packPhysicalSale(order.id);
-    await api.dispatchPhysicalSale(order.id, { method: 'pickup' }, 'r7-dispatch-0001');
+    await api.dispatchPhysicalSale(order.id, { method: 'pickup' }, 'r7-dispatch-0000001');
     await signInAs(CHIDI);
     await openApp(`/orders/${order.id}`);
     expect(await screen.findByTestId('physical-order-code-value', {}, T)).toHaveTextContent(

@@ -1703,7 +1703,7 @@ export interface paths {
      *     Pay again: send this again for the same order while it is `pending` (after a failed,
      *     cancelled or expired attempt). It keeps the snapshot price; if the product's price
      *     changed since, the answer is PRICE_CHANGED and the app starts a new order.
-     *     An optional `Idempotency-Key` makes a double tap return the same attempt.
+     *     The `Idempotency-Key` makes a double tap return the same attempt.
      */
     post: operations['payOrder'];
     delete?: never;
@@ -6192,7 +6192,12 @@ export interface paths {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -20960,9 +20965,13 @@ export interface components {
     /** @description The `nextCursor` from the previous page. Omit for the first page. */
     Cursor: string;
     SearchLimit: number;
-    /** @description One per buy attempt (a UUID). Reused on retries. */
+    /**
+     * @description Required on every action that moves money or stock. One per attempt: the same key on a
+     *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+     *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+     *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+     */
     IdempotencyKey: string;
-    IdempotencyKeyOptional: string;
     OrderId: string;
     ConversationId: string;
     DisputeId: string;
@@ -24078,7 +24087,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path?: never;
@@ -24152,8 +24166,14 @@ export interface operations {
   payOrder: {
     parameters: {
       query?: never;
-      header?: {
-        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
         id: components['parameters']['OrderId'];
@@ -24236,8 +24256,14 @@ export interface operations {
   createRefundRequest: {
     parameters: {
       query?: never;
-      header?: {
-        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
         id: components['parameters']['OrderId'];
@@ -24380,7 +24406,15 @@ export interface operations {
   addDisputeEvidence: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['DisputeId'];
       };
@@ -24410,7 +24444,15 @@ export interface operations {
   respondToDispute: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['DisputeId'];
       };
@@ -24441,7 +24483,15 @@ export interface operations {
   addDisputeNote: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['DisputeId'];
       };
@@ -24471,7 +24521,15 @@ export interface operations {
   escalateDispute: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['DisputeId'];
       };
@@ -24500,7 +24558,15 @@ export interface operations {
   cancelDispute: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['DisputeId'];
       };
@@ -26289,7 +26355,14 @@ export interface operations {
   putPayoutAccount: {
     parameters: {
       query?: never;
-      header?: {
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
         'X-Step-Up-Token'?: string;
       };
       path?: never;
@@ -27932,7 +28005,15 @@ export interface operations {
   adminDecideReferralReview: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['AdminItemId'];
       };
@@ -29336,7 +29417,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path?: never;
@@ -29445,7 +29531,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -29611,7 +29702,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -29667,7 +29763,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -30058,7 +30159,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -30200,7 +30306,15 @@ export interface operations {
   cancelSubscription: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         /** @description The id of the tier, subscription or post in the path (R3). */
         id: components['parameters']['ItemId'];
@@ -30226,7 +30340,15 @@ export interface operations {
   resumeSubscription: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         /** @description The id of the tier, subscription or post in the path (R3). */
         id: components['parameters']['ItemId'];
@@ -30297,7 +30419,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -30331,7 +30458,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -30360,7 +30492,15 @@ export interface operations {
   updateSubscriptionCard: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         /** @description The id of the tier, subscription or post in the path (R3). */
         id: components['parameters']['ItemId'];
@@ -30838,7 +30978,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path?: never;
@@ -31022,7 +31167,15 @@ export interface operations {
   adminCancelSubscription: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['AdminItemId'];
       };
@@ -31299,7 +31452,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -31768,7 +31926,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path?: never;
@@ -31817,7 +31980,15 @@ export interface operations {
   confirmReceived: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -31866,7 +32037,15 @@ export interface operations {
   requestReturn: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -31904,7 +32083,15 @@ export interface operations {
   escalateReturn: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -31932,7 +32119,15 @@ export interface operations {
   reportPhysicalProblem: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -32017,8 +32212,14 @@ export interface operations {
   acceptPhysicalSale: {
     parameters: {
       query?: never;
-      header?: {
-        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
         id: components['parameters']['OrderId'];
@@ -32043,7 +32244,15 @@ export interface operations {
   declinePhysicalSale: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -32126,8 +32335,14 @@ export interface operations {
   dispatchPhysicalSale: {
     parameters: {
       query?: never;
-      header?: {
-        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
         id: components['parameters']['OrderId'];
@@ -32193,7 +32408,15 @@ export interface operations {
   markPhysicalSaleDelivered: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -32221,7 +32444,15 @@ export interface operations {
   confirmPickup: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -32255,7 +32486,15 @@ export interface operations {
   actOnReturn: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
         action: 'approve' | 'decline' | 'received';
@@ -32703,7 +32942,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path?: never;
@@ -32898,7 +33142,15 @@ export interface operations {
   approveServiceOrder: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -32923,7 +33175,15 @@ export interface operations {
   requestServiceRevision: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -32958,7 +33218,15 @@ export interface operations {
   cancelLateServiceOrder: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -33102,7 +33370,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -33179,7 +33452,15 @@ export interface operations {
   declineServiceOrder: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -33215,7 +33496,15 @@ export interface operations {
   cancelServiceOrderNoBrief: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: components['parameters']['OrderId'];
       };
@@ -35698,7 +35987,15 @@ export interface operations {
   claimReward: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: string;
       };
@@ -37199,7 +37496,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -37965,7 +38267,12 @@ export interface operations {
     parameters: {
       query?: never;
       header: {
-        /** @description One per buy attempt (a UUID). Reused on retries. */
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
         'Idempotency-Key': components['parameters']['IdempotencyKey'];
       };
       path: {
@@ -38143,7 +38450,15 @@ export interface operations {
   disputeSubmission: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /**
+         * @description Required on every action that moves money or stock. One per attempt: the same key on a
+         *     retry, a new one for a new attempt. The server does the action once and answers a repeat
+         *     with the first answer. The same key with other content is 409 IDEMPOTENCY_CONFLICT; no key
+         *     is 400 VALIDATION_ERROR. Keys are kept for at least 24 hours.
+         */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
       path: {
         id: string;
       };
