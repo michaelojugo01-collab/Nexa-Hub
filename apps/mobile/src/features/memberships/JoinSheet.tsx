@@ -2,12 +2,11 @@ import { isApiError, type MembershipTier, type PaymentMethod } from '@nexa/api-c
 import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, ErrorState, PriceText, Sheet, Text } from '@/components';
 import { attemptKey } from '@/features/checkout/BuySheet';
-import { newIdempotencyKey } from '@/features/checkout/keys';
 import { MethodChoice } from '@/features/checkout/MethodChoice';
 import { PAYMENT_METHODS } from '@/features/checkout/order-ui';
 import { openCheckoutThenStatus, startPayment } from '@/features/checkout/pay';
@@ -44,7 +43,6 @@ export function JoinSheet({
   const online = useOnline();
   const [expected, setExpected] = useState(tier.price.amountKobo);
   const [method, setMethod] = useState<PaymentMethod>('card');
-  const payKey = useRef<string | null>(null);
   const words = service ? copy.retainer : null;
 
   useEffect(() => {
@@ -60,8 +58,7 @@ export function JoinSheet({
         { expectedPrice: { amountKobo: expected, currency: 'NGN' }, method },
         attemptKey(`tier:${tier.id}:${expected}:${method}`),
       );
-      payKey.current ??= newIdempotencyKey('pay');
-      const start = await startPayment(result.order.id, method, payKey.current);
+      const start = await startPayment(result.order, method);
       return { orderId: result.order.id, start };
     },
     onSuccess: ({ orderId, start }) => {
@@ -72,7 +69,6 @@ export function JoinSheet({
   });
 
   function close() {
-    payKey.current = null;
     join.reset();
     onClose();
   }

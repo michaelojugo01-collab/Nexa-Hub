@@ -35,18 +35,13 @@ export function PayNowSheet({
 }) {
   const [method, setMethod] = useState<PaymentMethod>(subscription.methodType ?? 'card');
   const orderKey = useRef<string | null>(null);
-  const payKey = useRef<string | null>(null);
   const prepare = usePaySubscription();
   const pay = useMutation({
-    mutationFn: (order: Order) => {
-      payKey.current ??= newIdempotencyKey('pay');
-      return startPayment(order.id, method, payKey.current);
-    },
+    mutationFn: (order: Order) => startPayment(order, method),
   });
 
   function ask() {
     orderKey.current ??= newIdempotencyKey('pay');
-    payKey.current = null;
     pay.reset();
     prepare.mutate({ id: subscription.id, key: orderKey.current, method });
   }

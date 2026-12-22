@@ -1,32 +1,56 @@
-import type { Order, PaymentMethod, PaymentStart } from '@nexa/api-contract';
+import type { Order, PaymentMethod, PaymentStart, PaymentStatus } from '@nexa/api-contract';
 import { router } from 'expo-router';
 
 import { api } from '@/lib/api/client';
 import { track } from '@/lib/analytics';
 import { secureStorage } from '@/lib/auth/secure-storage';
+import { onSignOut } from '@/lib/auth/sign-out';
 
 import { newIdempotencyKey } from './keys';
 import { addOpenOrder } from './open-orders';
 import { openHostedCheckout } from './payment-browser';
 
+/** The provider has not finished with these; the other statuses are final. */
+const OPEN_PAYMENT: PaymentStatus[] = ['initiated', 'pending'];
+
+type PayableOrder = Pick<Order, 'id'> & { payment?: Order['payment'] };
+
 /**
- * Starts a payment attempt for an order and opens the hosted checkout. Whatever the browser
- * says on the way back (a "success" redirect, a cancel, the buyer closing it), the next stop is
- * always the order's status screen, which asks the server.
- *
- * `payKey` is one per Pay tap: a double tap or a network retry of the same tap reuses it, so
- * the server returns the same attempt instead of starting a second one.
+ * One idempotency key per payment attempt (audit M-01): the same order, way to pay and last
+ * finished attempt. A double tap or a retry after a lost reply reuses it, so the server returns
+ * the same attempt instead of starting a second one. Once the server has answered, or the
+ * attempt it made has failed, the next Pay is a new attempt.
  */
-/** Starts a payment attempt (POST /pay) and remembers the order on the phone. */
+const keys = new Map<string, string>();
+onSignOut(() => keys.clear());
+
+function payKeyFor(order: PayableOrder, method: PaymentMethod) {
+  const last = order.payment;
+  const finished = last && !OPEN_PAYMENT.includes(last.status) ? last.id : '';
+  const slot = `${order.id}:${method}:${finished}`;
+  let key = keys.get(slot);
+  if (!key) {
+    key = newIdempotencyKey('pay');
+    keys.set(slot, key);
+  }
+  return { slot, key };
+}
+
+/**
+ * Starts a payment attempt (POST /pay) and remembers the order on the phone. Whatever the
+ * browser says on the way back (a "success" redirect, a cancel, the buyer closing it), the next
+ * stop is always the order's status screen, which asks the server.
+ */
 export async function startPayment(
-  orderId: string,
+  order: PayableOrder,
   method: PaymentMethod,
-  payKey: string = newIdempotencyKey('pay'),
 ): Promise<PaymentStart> {
-  const start = await api.payOrder(orderId, method, payKey);
-  await addOpenOrder(orderId);
+  const { slot, key } = payKeyFor(order, method);
+  const start = await api.payOrder(order.id, method, key);
+  keys.delete(slot);
+  await addOpenOrder(order.id);
   void secureStorage.setLastPaymentMethod(method);
-  track('checkout_opened', { orderId, method });
+  track('checkout_opened', { orderId: order.id, method });
   return start;
 }
 
@@ -46,11 +70,10 @@ export async function openCheckoutThenStatus(
 
 /** Pay again from the status screen: a new attempt on the same order. */
 export async function payAndOpenCheckout(
-  order: Pick<Order, 'id'>,
+  order: PayableOrder,
   method: PaymentMethod,
-  payKey: string = newIdempotencyKey('pay'),
   options: { replace?: boolean } = {},
 ) {
-  const start = await startPayment(order.id, method, payKey);
+  const start = await startPayment(order, method);
   return openCheckoutThenStatus(order.id, start, options);
 }

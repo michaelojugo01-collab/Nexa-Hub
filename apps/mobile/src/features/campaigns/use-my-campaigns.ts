@@ -130,7 +130,7 @@ export function useFundCampaign(id: string) {
   return useMutation({
     mutationFn: async (v: { total: Money; method: PaymentMethod; key: string }) => {
       const order = await api.fundCampaign(id, v.total, `fund-${v.key}`);
-      return { orderId: order.id, start: await startPayment(order.id, v.method, v.key) };
+      return { orderId: order.id, start: await startPayment(order, v.method) };
     },
     onSettled: () => refresh(id),
   });

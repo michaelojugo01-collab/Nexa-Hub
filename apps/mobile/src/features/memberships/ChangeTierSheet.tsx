@@ -66,9 +66,14 @@ export function ChangeTierSheet({
             return;
           }
           const order = result.order;
-          const start = await startPayment(order.id, subscription.methodType ?? 'card');
-          close();
-          void openCheckoutThenStatus(order.id, start);
+          try {
+            const start = await startPayment(order, subscription.methodType ?? 'card');
+            close();
+            void openCheckoutThenStatus(order.id, start);
+          } catch (e) {
+            // Confirming again returns the same order (one key per change).
+            toast.show(errorMessage(e), 'error');
+          }
         },
       },
     );

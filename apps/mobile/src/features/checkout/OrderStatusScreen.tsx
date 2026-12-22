@@ -30,7 +30,6 @@ import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { newIdempotencyKey } from './keys';
 import { refreshAfterPaid, removeOpenOrder, watchOrder } from './open-orders';
 import {
   dateTime,
@@ -593,7 +592,7 @@ function Failed({ order }: { order: Order }) {
   const payAgain = useMutation({
     mutationFn: (method: PaymentMethod) => {
       track('pay_again_tapped', { orderId: order.id, method });
-      return payAndOpenCheckout(order, method, newIdempotencyKey('pay'), { replace: true });
+      return payAndOpenCheckout(order, method, { replace: true });
     },
   });
   const err = payAgain.error;

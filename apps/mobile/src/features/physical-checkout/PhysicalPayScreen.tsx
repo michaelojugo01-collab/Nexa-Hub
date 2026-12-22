@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Screen, Skeleton, StepProgress, Text } from '@/components';
-import { newIdempotencyKey } from '@/features/checkout/keys';
 import { MethodChoice } from '@/features/checkout/MethodChoice';
 import { payAndOpenCheckout } from '@/features/checkout/pay';
 import { useOrder } from '@/features/checkout/use-orders';
@@ -21,7 +20,7 @@ import { PhysicalSummary } from './PhysicalSummary';
 
 /**
  * Checkout, step 2 of 2 (R5): the server's order with its total, the hold countdown and Pay
- * (F6: one key per Pay tap, the hosted checkout, then always the status screen). When the hold
+ * (F6: one key per payment attempt, the hosted checkout, then always the status screen). When the hold
  * ends the items go back on sale and the buyer starts again from the cart.
  */
 export function PhysicalPayScreen() {
@@ -51,7 +50,7 @@ export function PhysicalPayScreen() {
     if (!order.data) return;
     setPaying(true);
     try {
-      await payAndOpenCheckout(order.data, method, newIdempotencyKey('pay'), { replace: true });
+      await payAndOpenCheckout(order.data, method, { replace: true });
     } catch (e) {
       if (errorCode(e) === 'RESERVATION_EXPIRED') void order.refetch();
       toast.show(errorMessage(e, words.payError), 'error');

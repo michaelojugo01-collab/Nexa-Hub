@@ -13,11 +13,12 @@ import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, ErrorState, PriceText, Sheet, Skeleton, Text } from '@/components';
 import { api } from '@/lib/api/client';
+import { onSignOut } from '@/lib/auth/sign-out';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { useOnline } from '@/lib/use-online';
@@ -62,10 +63,11 @@ export function attemptKey(slot: string) {
   return key;
 }
 
-/** Tests: forget buy attempts. */
+/** Signing out (and tests): forget buy attempts. */
 export function resetBuyAttempts() {
   attempts.clear();
 }
+onSignOut(resetBuyAttempts);
 
 /** What to ask the server for: the order body and the attempt slot (one key per slot). */
 export type OrderRequest =
@@ -228,7 +230,6 @@ export function CheckoutPanel({
   const online = useOnline();
   const { colors } = useTheme();
   const [method, setMethod] = useState<PaymentMethod>('card');
-  const payKey = useRef<string | null>(null);
 
   const create = useMutation({
     mutationFn: (r: OrderRequest) =>
@@ -238,9 +239,8 @@ export function CheckoutPanel({
   });
   const pay = useMutation({
     mutationFn: (order: Order) => {
-      payKey.current ??= newIdempotencyKey('pay');
       track('checkout_started', { productId: trackId, method });
-      return startPayment(order.id, method, payKey.current);
+      return startPayment(order, method);
     },
   });
   const { mutate: createOrder, reset: resetCreate } = create;
@@ -249,7 +249,6 @@ export function CheckoutPanel({
   // A new request (opening, a new amount, a new price) starts or resumes its own attempt.
   const slot = request.slot;
   const start = useEffectEvent(() => {
-    payKey.current = null;
     resetPay();
     resetCreate();
     createOrder(request);
@@ -265,7 +264,7 @@ export function CheckoutPanel({
   }, []);
 
   function onPay() {
-    // One tap only: the button is disabled while paying, and a repeat reuses the same key.
+    // One tap only: the button is disabled while paying (and `startPayment` reuses its key).
     if (!create.data || pay.isPending) return;
     const order = create.data;
     pay.mutate(order, {
