@@ -17,8 +17,20 @@ export const PAYMENT_METHODS: PaymentMethod[] = ['card', 'bank_transfer', 'ussd'
 
 export const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 
+/** Paid, by the server's status (R5 physical orders move on after payment). */
+const PAID_STATUSES: Order['status'][] = [
+  'paid',
+  'fulfilled',
+  'completed',
+  'accepted',
+  'dispatched',
+  'delivered',
+  'confirmed',
+  'returned',
+];
+
 export function isPaid(order: Pick<Order, 'status'>) {
-  return order.status === 'paid' || order.status === 'fulfilled' || order.status === 'completed';
+  return PAID_STATUSES.includes(order.status);
 }
 
 /** What the order screen should show for the server's answer. */
@@ -90,4 +102,68 @@ export function shortDate(iso: string, now = new Date()) {
     month: 'short',
     ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
   });
+}
+
+/**
+ * R1: what an order is for, whatever its type. A tip has no product (`item` is null): it
+ * shows as "Tip for {store}". Words only; every amount stays the server's.
+ */
+export function orderLine(
+  order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'> & Partial<Pick<Order, 'subscription'>>,
+) {
+  if (order.item) {
+    return {
+      title: order.item.title,
+      imageUrl: order.item.imageUrl,
+      storeName: order.item.store.name,
+      storeSlug: order.item.store.slug,
+      typeName: order.item.typeName,
+      productSlug: order.type === 'product' ? order.item.slug : null,
+      productId: order.type === 'product' ? order.item.productId : null,
+      contentMode: order.item.contentMode,
+    };
+  }
+  // R3: a membership payment names the tier and the creator.
+  if (order.type === 'subscription' && order.subscription) {
+    const s = order.subscription;
+    return {
+      title: `${s.tierName} membership`,
+      imageUrl: null,
+      storeName: s.storeName,
+      storeSlug: s.storeSlug,
+      typeName: 'Membership',
+      productSlug: null,
+      productId: null,
+      contentMode: null,
+    };
+  }
+  const storeName = order.tip?.storeName ?? '';
+  return {
+    title: `Tip for ${storeName}`,
+    imageUrl: order.tip?.storeAvatarUrl ?? null,
+    storeName,
+    storeSlug: order.tip?.storeSlug ?? '',
+    typeName: 'Tip',
+    productSlug: null,
+    productId: null,
+    contentMode: null,
+  };
+}
+
+/**
+ * Paid and ready: a product order once its entitlement exists; a bundle or tip (R1) once the
+ * server says it is fulfilled (a bundle has one entitlement per item, a tip none).
+ */
+export function isReady(order: Pick<Order, 'type' | 'status' | 'entitlementId'>): boolean {
+  if (order.type === 'product') return !!order.entitlementId;
+  // R5: a physical order is never "fulfilled"; the server's paid status is the whole answer.
+  if (order.type === 'physical') return isPaid(order);
+  return order.status === 'fulfilled' || order.status === 'completed';
+}
+
+/** Where "Open" goes after a purchase: the item, or the library for a bundle; none for a tip. */
+export function openPath(order: Pick<Order, 'type' | 'entitlementId'>): string | null {
+  if (order.type === 'tip' || order.type === 'subscription') return null;
+  if (order.type === 'bundle') return '/library';
+  return order.entitlementId ? `/library/${order.entitlementId}` : null;
 }

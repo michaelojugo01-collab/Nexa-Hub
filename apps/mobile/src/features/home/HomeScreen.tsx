@@ -14,6 +14,7 @@ import { SectionHeader } from '@/features/discover/SectionHeader';
 import { StoreRail } from '@/features/discover/StoreRail';
 import { LibraryShortcut } from '@/features/library/LibraryShortcut';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
+import { CartButton } from '@/features/cart/CartButton';
 import { startAuth } from '@/features/auth/start-auth';
 import { guestCopy } from '@/features/guest/copy';
 import { isSeller } from '@/features/profile/is-seller';
@@ -29,6 +30,8 @@ import { isHomeEmpty, toHomeRows, type HomeRow } from './home-items';
 import { HomeSkeleton } from './HomeSkeleton';
 import { SellerStrip } from './SellerStrip';
 import { WelcomeCard } from './WelcomeCard';
+import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
+import { PostRail } from '@/features/memberships/PostRail';
 import { SetupChecklist } from '@/features/launch/SetupChecklist';
 
 function Header() {
@@ -43,7 +46,10 @@ function Header() {
         <Text className="text-sm text-text-muted">Discover Nigerian creators and sellers</Text>
       </View>
       {signedIn ? (
-        <NotificationBell />
+        <View className="flex-row items-center gap-1">
+          <CartButton testID="home-cart" />
+          <NotificationBell />
+        </View>
       ) : (
         <Button
           label={guestCopy.home.signIn}
@@ -119,6 +125,8 @@ function HomeRowView({ row }: { row: HomeRow }) {
           }}
         />
       );
+    case 'posts':
+      return <PostRail posts={row.section.items} testID={`home-rail-${row.section.id}`} />;
     case 'categories':
       return (
         <CategoryTiles
@@ -165,6 +173,7 @@ export function HomeScreen() {
       <SearchBarButton testID="home-search" />
       {!online && data ? <OfflineBanner /> : null}
       <DeletionBanner />
+      {signedIn ? <MembershipAlerts testID="home-membership-alerts" /> : null}
       {signedIn ? <SetupChecklist testID="home-checklist" /> : null}
       {signedIn ? <WelcomeCard /> : null}
       {seller ? <SellerStrip /> : null}

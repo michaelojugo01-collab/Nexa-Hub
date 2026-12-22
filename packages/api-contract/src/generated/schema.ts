@@ -2674,7 +2674,8 @@ export interface paths {
      * Views → buy taps → checkouts → paid (proposed)
      * @description PROPOSED (F11). Estimated (paid comes from real payments). Each step has its count,
      *     the rate from the previous step, its percentage of the first step, and the step with
-     *     the biggest drop-off is named. Optional `productId`.
+     *     the biggest drop-off is named. Optional `productId`. R6: `funnel=cart` is views → add
+     *     to cart → checkouts → paid for physical products.
      */
     get: operations['getAnalyticsFunnel'];
     put?: never;
@@ -2736,7 +2737,8 @@ export interface paths {
     };
     /**
      * Up to 3 short tips written by the server (proposed)
-     * @description PROPOSED (F11). Rule-based on the server; dismissed tips don't come back.
+     * @description PROPOSED (F11). Rule-based on the server; dismissed tips don't come back. R6: `section`
+     *     asks for the tips of one section (plain words for vendors new to analytics).
      */
     get: operations['listAnalyticsInsights'];
     put?: never;
@@ -2805,6 +2807,159 @@ export interface paths {
      *     are never in it.
      */
     post: operations['createAnalyticsExport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/restock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Physical items to restock soon (proposed)
+     * @description PROPOSED (R6, `vendorAnalytics`). Sold-out and low items, fewest days of stock left
+     *     first. Days left are the server's (stock ÷ the last 28 days' daily sales).
+     */
+    get: operations['getAnalyticsRestock'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/areas': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where buyers of physical orders are, by state or LGA (proposed)
+     * @description PROPOSED (R6). From delivery addresses on paid orders, counted per state (or per LGA
+     *     inside `state`). Never a street, landmark, phone or name.
+     */
+    get: operations['getAnalyticsAreas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/delivery': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Delivery performance (proposed)
+     * @description PROPOSED (R6). Time per stage (median and slowest 10%), on-time rate against the quoted
+     *     date, failed attempts, buyer vs automatic confirmation, by delivery method and courier,
+     *     and up to 3 tips written by the server.
+     */
+    get: operations['getAnalyticsDelivery'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tracking-links': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's tracking links with stats for a range (proposed)
+     * @description PROPOSED (R6, `vendorAnalytics`). Newest first; archived links only with
+     *     `archived=true`. Clicks are estimated; orders, units and revenue are exact (from the
+     *     attribution stored on orders).
+     */
+    get: operations['listTrackingLinks'];
+    put?: never;
+    /**
+     * Make a named tracking link for the store or a product (proposed)
+     * @description PROPOSED (R6). The server makes the code and the tagged URL. At most 50 active links
+     *     (TRACKING_LINK_LIMIT); names are unique among active links (TRACKING_LINK_NAME_TAKEN).
+     *     Only the seller's own live products.
+     */
+    post: operations['createTrackingLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tracking-links/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One tracking link with stats and orders over time (proposed) */
+    get: operations['getTrackingLink'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tracking-links/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a tracking link (proposed)
+     * @description PROPOSED (R6). The link keeps working for buyers (people may still have it) and its
+     *     orders keep counting; it leaves the active list and its name can be used again.
+     */
+    post: operations['archiveTrackingLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/links/clicks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A tagged link was opened (proposed)
+     * @description PROPOSED (R6). Public, rate-limited. The web page or the app posts it when a link with
+     *     utm tags (and `nxl` for tracking links) opens. The server records the time and returns
+     *     a clickId the app keeps and sends at checkout (AttributionInput). Clicks are estimated
+     *     (bots and repeats filtered). No personal data.
+     */
+    post: operations['recordLinkClick'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3427,8 +3582,8 @@ export interface paths {
     put?: never;
     /**
      * Act on a report (proposed)
-     * @description dismiss and send_to_moderation are triage (support can); unpublish_product and
-     *     restrict_user need reports.act. The reporter's report becomes `resolved` (dismissed
+     * @description dismiss and send_to_moderation are triage (support can); unpublish_product,
+     *     restrict_user and remove_content (R3: a post or broadcast message) need reports.act. The reporter's report becomes `resolved` (dismissed
      *     or acted on) or `reviewing` (sent to moderation).
      */
     post: operations['adminResolveReport'];
@@ -4295,6 +4450,3639 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/stores/{slug}/tip-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Whether a creator takes tips, and the server's preset amounts (proposed)
+     * @description PROPOSED (R1). Public. The presets, the minimum (₦100, provider minimum) and the cap come
+     *     from the server; the app shows them as they are. `enabled` is false when the creator
+     *     turned tips off or the `tips` flag is off; the app then shows no tip button.
+     */
+    get: operations['getStoreTipSettings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/supporters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Top Supporters for one month (proposed)
+     * @description PROPOSED (R1, K2). A monthly rollup (Africa/Lagos calendar months) of PUBLIC tips only
+     *     (refunded tips leave it). Ranks and names only, no amounts (decision pending). Names
+     *     are a first name or a username: never a phone number or an email. Ties share the
+     *     earlier tipper's place (server order). `months` lists the months the picker offers.
+     */
+    get: operations['listTopSupporters'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/tip-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's own tip settings (proposed) */
+    get: operations['getMyTipSettings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Turn tips on or off, set the thank-you note (proposed)
+     * @description PROPOSED (R1). The thank-you note is screened like tip messages (MESSAGE_NOT_ALLOWED).
+     */
+    patch: operations['updateMyTipSettings'];
+    trace?: never;
+  };
+  '/v1/me/tips/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One tip the seller received (proposed)
+     * @description PROPOSED (R1). Opened from the "New tip" notification and the earnings list. Amount,
+     *     fee and net are the server's (fee on the amount paid); the supporter's name follows the
+     *     privacy rules. A message an admin hid shows `messageHidden: true` and no text.
+     */
+    get: operations['getReceivedTip'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** Live bundles that contain this product ("Also in this bundle") (proposed) */
+    get: operations['listBundlesWithProduct'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    /** A store's live bundles (proposed) */
+    get: operations['listStoreBundles'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{storeSlug}/bundles/{bundleSlug}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        storeSlug: components['schemas']['Slug'];
+        bundleSlug: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * One live bundle with its items, worth and savings (proposed)
+     * @description PROPOSED (R1, A13). `worth` (the sum of the items' current prices) and `savingsLabel`
+     *     are the server's. `viewer` (signed-in only, null otherwise so the web page stays
+     *     cacheable) says how many items the buyer already owns and what that means for the
+     *     price (`viewer.priceNote`); the app shows it as it is.
+     */
+    get: operations['getPublicBundle'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's own bundles, any state (proposed) */
+    get: operations['listMyBundles'];
+    put?: never;
+    /** Start a bundle (a draft) (proposed) */
+    post: operations['createBundle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles/candidates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's products for the builder, each with whether it can go in (proposed)
+     * @description PROPOSED. Own products only. `eligible` and `reason` are the server's (not live, pay what
+     *     you want, …): the builder disables the row and shows the reason.
+     */
+    get: operations['listBundleCandidates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /** One of the seller's bundles (proposed) */
+    get: operations['getOwnBundle'];
+    put?: never;
+    post?: never;
+    /** Delete a draft that was never published (proposed) */
+    delete: operations['deleteBundle'];
+    options?: never;
+    head?: never;
+    /**
+     * Save changes (autosave) (proposed)
+     * @description PROPOSED. Drafts may be incomplete; publish checks the rest. Items are checked on every
+     *     save (own, live, not a bundle, not pay what you want). The answer carries the server's
+     *     `worth` and `savingsLabel` for the new items and price.
+     */
+    patch: operations['updateBundle'];
+    trace?: never;
+  };
+  '/v1/bundles/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Put a bundle on sale (proposed) */
+    post: operations['publishBundle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/bundles/{id}/unpublish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take a bundle off sale; past buyers keep every item (proposed) */
+    post: operations['unpublishBundle'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/tip-messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Reported tip messages (moderation queue) (proposed)
+     * @description PROPOSED (R1). Permission `moderation.view`. Tip messages a seller reported, newest
+     *     first. Supporter identity masked (first name only).
+     */
+    get: operations['adminListTipMessages'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/tip-messages/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide' | 'keep';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Hide a reported tip message, or keep it (proposed)
+     * @description PROPOSED. Permission `moderation.decide`. Reason (10–500) and `expectedVersion`;
+     *     audited. Hiding removes the text everywhere; the tip and its money are untouched.
+     */
+    post: operations['adminDecideTipMessage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/sources': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where a CSV can come from, each with its column preset and help (proposed)
+     * @description PROPOSED (R2). The source only pre-fills the column mapping; nothing connects to another
+     *     platform. `confirmed: false` presets (Selar, Gumroad, Patreon until the owner supplies
+     *     real export files) say so in `note`. The help text is the server's; the app adds none.
+     */
+    get: operations['listImportSources'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/templates/{kind}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components['schemas']['ImportKind'];
+      };
+      cookie?: never;
+    };
+    /** A short-lived link to the CSV template (proposed) */
+    get: operations['getImportTemplate'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/consent-text': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The words the seller confirms before customer data is uploaded or emailed (proposed)
+     * @description PROPOSED (R2, NDPA). Versioned; the confirmation records the version shown. DRAFT until
+     *     the lawyer approves it (`draft: true`).
+     */
+    get: operations['getImportConsentText'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/consents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record the seller's explicit confirmation (proposed)
+     * @description PROPOSED (R2). `customer_upload` before a customer CSV is uploaded; `customer_email` (with
+     *     `importId`) before invites are sent. A consent is used once and expires after 30 minutes.
+     */
+    post: operations['recordImportConsent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/uploads': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A pre-signed URL for the CSV (proposed)
+     * @description PROPOSED (R2). The file goes straight to storage. Checked here: type (FILE_NOT_CSV) and
+     *     size (FILE_TOO_LARGE, 5 MB). A customer CSV needs a `customer_upload` consent
+     *     (CONSENT_REQUIRED) before any upload.
+     */
+    post: operations['requestImportUpload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's imports, newest first (proposed) */
+    get: operations['listImports'];
+    put?: never;
+    /**
+     * Read an uploaded CSV and prepare the preview (proposed)
+     * @description PROPOSED (R2). The server reads the file (encoding, separator, header words, prices as
+     *     written) and suggests a mapping from the `source` preset or by detection. Nothing is
+     *     created until confirm. One open import per kind per seller (IMPORT_IN_PROGRESS).
+     *     Errors: FILE_NOT_CSV, ENCODING_UNSUPPORTED, TOO_MANY_ROWS (500 products, 5,000
+     *     customers), CONSENT_REQUIRED (customers), IMPORTS_DISABLED.
+     */
+    post: operations['startImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /** Status, progress and counts (proposed) */
+    get: operations['getImport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /** Columns, mapping, categories, counts and the first rows as they'll look (proposed) */
+    get: operations['getImportPreview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/mapping': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Save the column and category mapping; returns the new preview (proposed)
+     * @description PROPOSED (R2). REQUIRED_COLUMN_MISSING if a required field has no column. Prohibited
+     *     categories can't be mapped to a Nexa category: their rows are skipped.
+     */
+    put: operations['saveImportMapping'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/confirm': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start creating the drafts (or saving the customers) in the background (proposed)
+     * @description PROPOSED (R2). Every product lands as a DRAFT, never live. When the job ends the server
+     *     sends `import_finished` (or `import_failed`).
+     */
+    post: operations['confirmImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel an import before or while it runs (proposed)
+     * @description PROPOSED (R2). Drafts already created stay (they are drafts, nothing is live); the report
+     *     lists them. Rows not reached are not created.
+     */
+    post: operations['cancelImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/rows': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /** Rows with their outcome and reasons (preview before confirm, report after) (proposed) */
+    get: operations['listImportRows'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/report-link': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** A short-lived link to the report as CSV (proposed) */
+    post: operations['createImportReportLink'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/todo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The imported drafts and what each still needs before it can be published (proposed)
+     * @description PROPOSED (R2). `missing` and `ready` are the server's (the same checks as publish). The
+     *     app shows the server's `progressLabel` ("12 of 47 ready to publish"), never counts.
+     */
+    get: operations['getImportTodo'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/drafts/bulk': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set the naira price or the category on several imported drafts (proposed)
+     * @description PROPOSED (R2). Only this import's drafts. The price is checked like the editor's
+     *     (₦100 minimum); each result says whether it was applied.
+     */
+    post: operations['bulkUpdateImportDrafts'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish selected drafts, each through the normal publish checks (proposed)
+     * @description PROPOSED (R2). Runs exactly what POST /v1/products/{id}/publish runs for each draft:
+     *     prohibited category refused, screening words send it to review, rights declaration,
+     *     asset ready, naira price ≥ ₦100.
+     */
+    post: operations['publishImportDrafts'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/invite': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The invite email preview and, once sent, its result (proposed)
+     * @description PROPOSED (R2, `importInvites` flag). Sent in the seller's name; `unsubscribeLine` is
+     *     always part of the email.
+     */
+    get: operations['getImportInvite'];
+    put?: never;
+    /**
+     * Send the invite email to the imported customers (proposed)
+     * @description PROPOSED (R2). Needs a fresh `customer_email` consent for this import (CONSENT_REQUIRED)
+     *     and the recipient count the seller saw (VERSION_CONFLICT if it changed). Sent once.
+     */
+    post: operations['sendImportInvite'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/imports/{id}/contacts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete the customer list from this import (proposed)
+     * @description PROPOSED (R2, default 4). The seller can delete imported customer data at any time;
+     *     unused data is deleted after 90 days anyway. The import's counts stay; names, emails and
+     *     phone numbers go. Unsubscribes are kept so a later import can't email them again.
+     */
+    delete: operations['deleteImportContacts'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/unsubscribe/{token}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Stop emails from one store (the link in every invite) (proposed)
+     * @description PROPOSED (R2). Public. The page behind the link waits for the email provider; the mock
+     *     answers this call only.
+     */
+    post: operations['unsubscribeImportInvites'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/imports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Every seller's imports (proposed)
+     * @description PROPOSED (R2). Permission `imports.view` (support, super-admin). Customer contact
+     *     details never appear here.
+     */
+    get: operations['adminListImports'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/imports/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One import with its skip reasons and failures (proposed) */
+    get: operations['adminGetImport'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/imports/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a stuck import (proposed)
+     * @description PROPOSED (R2). Permission `imports.cancel`. Reason (10–500) and `expectedVersion`;
+     *     audited. The seller sees the import as cancelled, never the admin's reason.
+     */
+    post: operations['adminCancelImport'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/tiers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A creator's membership tiers and public subscriber count (proposed)
+     * @description PROPOSED (R3, `memberships`). Live tiers in the creator's order. `subscriberCount` is
+     *     null when the creator hides it. `viewer` is the signed-in viewer's membership with this
+     *     creator (null when signed out): the server decides `canAccess`; the app never derives
+     *     access from `status`.
+     */
+    get: operations['listStoreTiers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/membership': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The signed-in viewer's membership with this creator (proposed)
+     * @description PROPOSED (R3). Null `subscription` when the viewer has never joined. Used by the creator
+     *     page (Your tier, past-due banner, Re-join).
+     */
+    get: operations['getStoreMembership'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/tiers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The creator's own tiers, archived included, with member counts (proposed) */
+    get: operations['listMyTiers'];
+    put?: never;
+    /** Create a tier (up to 3 live tiers) (proposed) */
+    post: operations['createTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/tiers/order': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Put the live tiers in a new order (proposed) */
+    put: operations['reorderTiers'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/tiers/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Edit a tier (proposed)
+     * @description PROPOSED. A new price applies to new members only; existing members keep their price
+     *     until they change tier (R3-3). When the tier has members and `confirmPriceChange` is not
+     *     true, the server answers 409 TIER_PRICE_CHANGE_CONFIRM with `details.impact` (its own
+     *     words) and changes nothing. `expectedVersion` guards against two edits at once.
+     */
+    patch: operations['updateTier'];
+    trace?: never;
+  };
+  '/v1/me/store/tiers/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a tier (no new members; current members keep it) (proposed)
+     * @description PROPOSED (R3-9). Tiers are never deleted. With members and no `confirm`, 409
+     *     TIER_ARCHIVE_CONFIRM with `details.impact`.
+     */
+    post: operations['archiveTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/tiers/{id}/subscribe': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join a tier; returns the subscription and its first order (proposed)
+     * @description PROPOSED (R3). Creates the subscription (not active yet) and an order of type
+     *     `subscription` for the first month. The app then pays it like any order (POST
+     *     /v1/orders/{id}/pay, the status screen). The subscription becomes `active` only when the
+     *     server marks the order paid. A card is kept by the provider as a token for renewals
+     *     (never by the app); transfer and USSD members get a reminder and a pay-to-renew link.
+     *     One membership per creator (ALREADY_SUBSCRIBED: change tier instead). Requires an
+     *     `Idempotency-Key`; `expectedPrice` is the price the fan saw (PRICE_CHANGED otherwise).
+     */
+    post: operations['subscribeToTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The fan's memberships, any state (proposed) */
+    get: operations['listMySubscriptions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Memberships that need the fan's attention (past due) (proposed)
+     * @description PROPOSED. The past-due banners for Home, the creator page and the Library: the server's
+     *     words, pay-by date and action. Empty when nothing needs paying.
+     */
+    get: operations['listSubscriptionAlerts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** One membership (proposed) */
+    get: operations['getMySubscription'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel; access stays until the end of the paid period (proposed) */
+    post: operations['cancelSubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/resume': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Undo a cancel before the paid period ends (proposed) */
+    post: operations['resumeSubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/change-tier-preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * What changing tier would charge and when it takes effect (proposed)
+     * @description PROPOSED (R3-4). Upgrade: now, with `chargeNow` worked out by the server for the rest
+     *     of the period. Downgrade: at the next renewal, no charge. The app shows these as given.
+     */
+    get: operations['previewTierChange'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/change-tier': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change tier (upgrade now with a charge, downgrade at renewal) (proposed)
+     * @description PROPOSED. `expectedChargeNow` is what the preview showed (null for a downgrade); if the
+     *     server's charge is different now, 409 PRICE_CHANGED. An upgrade returns an order to pay
+     *     through the normal pay flow; the new tier applies once it is paid.
+     */
+    post: operations['changeSubscriptionTier'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/pay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Pay now (past due, or re-join after lapse) (proposed)
+     * @description PROPOSED. Returns the order for the open invoice (past due) or a new first order
+     *     (lapsed or ended: re-join on the same tier at its current price). The app pays it like
+     *     any order. Paying in grace makes the membership `active` again without losing content.
+     */
+    post: operations['paySubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/update-card': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change the card for renewals (hosted checkout) (proposed)
+     * @description PROPOSED. Returns the provider's hosted page; the app opens it only through
+     *     `payment-browser` (paymentCheckoutHosts) and then asks GET /v1/me/subscriptions/{id}.
+     *     Card details never touch the app.
+     */
+    post: operations['updateSubscriptionCard'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/subscriptions/{id}/invoices': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** Invoice history, newest first (proposed) */
+    get: operations['listSubscriptionInvoices'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/subscribers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The creator's members (first name or username only) (proposed) */
+    get: operations['listMySubscribers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/subscribers/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Member counts in total, by status and by tier (proposed) */
+    get: operations['getSubscriberSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/membership-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Show or hide the public subscriber count (proposed) */
+    patch: operations['updateMembershipSettings'];
+    trace?: never;
+  };
+  '/v1/me/store/posts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The creator's posts, drafts and published (proposed) */
+    get: operations['listMyPosts'];
+    put?: never;
+    /** Start a post (a draft) (proposed) */
+    post: operations['createPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** One of the creator's posts (proposed) */
+    get: operations['getMyPost'];
+    put?: never;
+    post?: never;
+    /** Delete a post (proposed) */
+    delete: operations['deletePost'];
+    options?: never;
+    head?: never;
+    /** Edit a post (draft or published) (proposed) */
+    patch: operations['updatePost'];
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}/publish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Publish a draft; notifies the post's audience (proposed) */
+    post: operations['publishPost'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The post as a given audience sees it (proposed)
+     * @description PROPOSED. `as`: `public`, `follower`, `tier:<tierId>`; `memberDay` says how many days
+     *     the pretend member has been subscribed (drip preview). The server answers with the
+     *     viewer shape, locks and unlock date included.
+     */
+    get: operations['previewPost'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/posts/{id}/attachments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add an attachment (pre-signed upload, like product files) (proposed) */
+    post: operations['startPostAttachment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/posts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A creator's published posts, as this viewer sees them (proposed)
+     * @description PROPOSED. Newest first. Every post says whether it is unlocked for this viewer. Locked
+     *     posts are teasers: no body and no attachments, only the server's words and, for drip,
+     *     `unlocksAt` (member start + N days, worked out at read time).
+     */
+    get: operations['listStorePosts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/posts/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One post, in full if this viewer may see it (proposed)
+     * @description PROPOSED. Asked on every open (like library access): a lapsed member gets 403
+     *     SUBSCRIPTION_LAPSED the moment grace ends, never cached content.
+     */
+    get: operations['getPost'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/posts/{id}/attachments/{attachmentId}/access': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+        attachmentId: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * A short-lived URL to view an attachment (asked on every open) (proposed)
+     * @description PROPOSED (R3-6). View only, through the F5 viewers with the watermark; members-only
+     *     attachments are never downloaded. Same locks as GET /v1/posts/{id}.
+     */
+    get: operations['getPostAttachmentAccess'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/broadcasts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Sent broadcasts with read counts (proposed) */
+    get: operations['listMyBroadcasts'];
+    put?: never;
+    /**
+     * Send a message to all members or a minimum tier (proposed)
+     * @description PROPOSED (`broadcast`). `expectedRecipients` is the count the creator confirmed; if it
+     *     changed, 409 RECIPIENTS_CHANGED with the new count. Recipients: members with access,
+     *     including those in grace (R3-13). Fans can't reply.
+     */
+    post: operations['sendBroadcast'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/broadcasts/audience': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many members a broadcast would reach (proposed) */
+    get: operations['previewBroadcastAudience'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/channels': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The fan's broadcast channels, one per creator they support (proposed) */
+    get: operations['listMyChannels'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/channels/{slug}/messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /** A channel's messages, oldest first (read only) (proposed) */
+    get: operations['listChannelMessages'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/channels/{slug}/read': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark a channel read up to a message (channel_reads) (proposed) */
+    post: operations['markChannelRead'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/users/{id}/memberships': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A user's memberships as fan and as creator (proposed)
+     * @description PROPOSED (R3). Permission `memberships.view`. Names only, no phone or email.
+     */
+    get: operations['adminGetUserMemberships'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/subscriptions/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One subscription with its invoices and history (proposed) */
+    get: operations['adminGetSubscription'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/subscriptions/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a subscription (audited) (proposed)
+     * @description PROPOSED (R3). Permission `memberships.cancel`. Reason (10–500) and `expectedVersion`;
+     *     `when`: at the end of the paid period, or now (access ends at once, no refund here:
+     *     refunds go through disputes). The fan sees the server's notice, never the reason.
+     */
+    post: operations['adminCancelSubscription'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/physical-categories': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The categories a physical item can be listed in (proposed)
+     * @description PROPOSED (R4, `physicalProducts`). The allowlist, as data: the app shows these and the
+     *     server's `notAllowed` lines, and never decides on its own whether a category is allowed.
+     *     The admin prohibited list (F12 Part B) also applies when the product is saved.
+     */
+    get: operations['listPhysicalCategories'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/delivery-areas': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Delivery areas (the states and the FCT) (proposed)
+     * @description PROPOSED (R4). Used by delivery options and the search filter `deliveryArea`.
+     */
+    get: operations['listDeliveryAreas'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/suggestions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A title, category and tags suggested from a photo (proposed)
+     * @description PROPOSED (R4). The server sends one of the product's photos to a vision model and returns
+     *     suggestions; the app never runs a model. Suggestions are only filled in when the seller
+     *     taps Use; the seller can always type their own. SUGGESTION_UNAVAILABLE (503) when the
+     *     model is down or unsure: the listing carries on without it.
+     */
+    post: operations['suggestFromPhoto'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/photos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Order the photos and choose the cover (proposed)
+     * @description PROPOSED (R4). Photos are uploaded through POST /v1/products/{id}/uploads with
+     *     `kind: photo` (the app shrinks them first: 1600 px long edge, JPEG 80%). Up to 5;
+     *     the first is the cover. Send every photo id in the new order; leave one out to remove it.
+     */
+    put: operations['arrangeProductPhotos'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/variants': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace the options and variants of a physical product (proposed)
+     * @description PROPOSED (R4). Up to 2 option types (e.g. Size, Colour), 10 values each and 50
+     *     combinations. Each variant has its own stock and may override the price (at least the
+     *     minimum price). Send an empty `options` list to go back to one stock count. Existing
+     *     variant ids are kept when their options match; stock moves are recorded as
+     *     `correction` movements. `expectedVersion` guards against two editors.
+     */
+    put: operations['setProductVariants'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/inventory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's stock, one row per product or variant (proposed)
+     * @description PROPOSED (R4). The server's truth: `stock`, `status` and `counts` come from the server
+     *     (low = at or below the item's threshold, default 3). Unpublished products keep their
+     *     stock and are listed with `published: false`.
+     */
+    get: operations['listInventory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/inventory/{id}/adjust': {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Set or change one row's stock (proposed)
+     * @description PROPOSED (R4). `set` replaces the count, `delta` adds or removes. `expectedStock` is the
+     *     count the seller saw: if an order or another device changed it, STOCK_CHANGED (409)
+     *     returns the current count and nothing changes. Never below 0 (STOCK_NEGATIVE). Every
+     *     change is a stock movement with a reason.
+     */
+    post: operations['adjustStock'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/inventory/{id}/movements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    /** The history of one row's stock, newest first (proposed) */
+    get: operations['listStockMovements'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/delivery-defaults': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The store's usual delivery options (proposed)
+     * @description PROPOSED (R4). New physical listings start from these. Ordering and delivery are R5.
+     */
+    get: operations['getDeliveryDefaults'];
+    /** Save the store's usual delivery options (proposed) */
+    put: operations['setDeliveryDefaults'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/restock-alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Tell me when this is back in stock (proposed)
+     * @description PROPOSED (R4). Sold-out products stay visible with "Notify me when back". One alert per
+     *     buyer and product (or variant); sending again is fine. The buyer gets one notification
+     *     when the server sees stock again.
+     */
+    post: operations['requestRestockAlert'];
+    /** Stop the back-in-stock alert (proposed) */
+    delete: operations['cancelRestockAlert'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/products/{id}/inventory': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A physical product's stock and movements, read only (proposed)
+     * @description PROPOSED (R4). Permission `moderation.view` (or `reports.view`). Stock is never edited from the panel; the
+     *     seller changes it, and orders (R5) move it.
+     */
+    get: operations['adminGetProductInventory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/cart': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's cart (one seller) (proposed)
+     * @description PROPOSED (R5). One cart per buyer, from one seller only. Every amount (unit prices, line
+     *     totals, subtotal) and each line's stock state come from the server; the app adds
+     *     nothing up. Stock is not held in the cart, only when the order is created. A line whose
+     *     stock dropped carries a `warning` and a lower `maxQuantity`; the server never sells
+     *     more than it has.
+     */
+    get: operations['getCart'];
+    put?: never;
+    post?: never;
+    /** Empty the cart (proposed) */
+    delete: operations['clearCart'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/cart/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add a product (and variant) to the cart (proposed)
+     * @description PROPOSED (R5). Adding the same product and variant again adds to the quantity. A product
+     *     from another seller is CART_DIFFERENT_SELLER (409, `details.storeName` is the seller in
+     *     the cart): the app asks "Replace your cart?" and sends again with `replace: true`.
+     *     OUT_OF_STOCK when nothing is left; a quantity above what is left is lowered and the line
+     *     carries a `warning`.
+     */
+    post: operations['addCartItem'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/cart/items/{lineId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lineId: components['parameters']['CartLineId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a line (proposed) */
+    delete: operations['removeCartItem'];
+    options?: never;
+    head?: never;
+    /** Change a line's quantity or variant (proposed) */
+    patch: operations['updateCartItem'];
+    trace?: never;
+  };
+  '/v1/me/addresses': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's saved addresses (proposed)
+     * @description PROPOSED (R5). The default address first. Nigerian format (state, area/LGA, landmark).
+     */
+    get: operations['listAddresses'];
+    put?: never;
+    /**
+     * Save an address (proposed)
+     * @description PROPOSED (R5). The first address becomes the default. `state` is a slug from
+     *     GET /v1/delivery-areas and `lga` one of that area's `lgas`. The phone is a Nigerian
+     *     number (the rider calls it); it is shown to the seller only after they accept.
+     */
+    post: operations['createAddress'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/addresses/{addressId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        addressId: components['parameters']['AddressId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete an address (proposed) */
+    delete: operations['deleteAddress'];
+    options?: never;
+    head?: never;
+    /** Change an address or make it the default (proposed) */
+    patch: operations['updateAddress'];
+    trace?: never;
+  };
+  '/v1/cart/delivery-quotes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Delivery options and prices for the cart and an address (proposed)
+     * @description PROPOSED (R5). The server works out every option for this cart and address: pickup
+     *     (place and hours), the seller's own delivery (the seller's fee for that area) and, with
+     *     `courierDelivery` on, courier options from the courier adapter (price, delivery days and
+     *     `expiresAt`, 15 minutes by default). An option that can't be used comes back with
+     *     `available: false` and the reason (ADDRESS_NOT_SERVICEABLE, DELIVERY_OPTION_UNAVAILABLE).
+     *     `addressId` may be left out for pickup only. Quotes are never worked out by the app.
+     */
+    post: operations['quoteDelivery'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/checkout/physical': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Turn the cart into an order and hold the stock (proposed)
+     * @description PROPOSED (R5). Creates a `physical` order (status `pending`) from the cart and the chosen
+     *     delivery option, and holds the stock until `physical.reservation.expiresAt` (15 minutes).
+     *     Then the normal F6 flow: POST /v1/orders/{id}/pay, the hosted checkout, the status
+     *     screen. If payment fails or the hold ends, the server releases the stock and the order
+     *     stays `pending` and closed (RESERVATION_EXPIRED on pay). The cart is emptied when the
+     *     order is paid, not before.
+     *
+     *     Requires an `Idempotency-Key` (one per checkout attempt). `cartVersion` is the cart the
+     *     buyer saw: STOCK_CHANGED or OUT_OF_STOCK (409) if it moved. QUOTE_EXPIRED (409) carries
+     *     fresh options in `details.quotes`. `whatsappUpdates` saves the buyer's opt-in (R5 Part B,
+     *     `whatsappOrderMessages`).
+     */
+    post: operations['createPhysicalOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/confirm-received': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The buyer says they got the order (proposed)
+     * @description PROPOSED (R5). Only while `physical.can.confirmReceived`. Moves the order to `confirmed`
+     *     and releases the seller's money (F7: the sale becomes available). Sending again is fine.
+     *     Without it, the server confirms by itself on `physical.fulfilment.autoConfirmAt`.
+     */
+    post: operations['confirmReceived'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/return': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * The order's return request (proposed)
+     * @description PROPOSED (R5 Part B). 404 when there is none.
+     */
+    get: operations['getReturn'];
+    put?: never;
+    /**
+     * Ask to return the order (proposed)
+     * @description PROPOSED (R5 Part B). Only while `physical.can.requestReturn` (7 days after delivery by
+     *     default; RETURN_WINDOW_CLOSED after). Reasons: wrong item, damaged, not as described.
+     *     Photos are uploaded first through the uploader (`kind: evidence`). The seller approves or
+     *     declines; Nexa decides if the buyer disagrees (F8).
+     */
+    post: operations['requestReturn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/return/escalate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask Nexa to decide a declined return (proposed)
+     * @description PROPOSED (R5 Part B). Only while `physical.can.escalateReturn` (the seller declined). A
+     *     return the seller doesn't answer in 48 hours escalates by itself. Nexa decides in the
+     *     admin panel: release the money to the seller or refund the buyer in full. The money stays
+     *     held until then.
+     */
+    post: operations['escalateReturn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/problem': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a problem with a physical order (proposed)
+     * @description PROPOSED (R5 Part B). Only while `physical.can.reportProblem`: the order was sent or says
+     *     delivered but never came, or it came damaged after the return window closed. Pauses the
+     *     automatic confirm, keeps the money held and puts the order in front of Nexa (admin:
+     *     needsNexa). Not an F8 dispute (F8's reasons are about digital content); the order
+     *     timeline carries the notes.
+     */
+    post: operations['reportPhysicalProblem'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The seller's physical orders by tab (proposed)
+     * @description PROPOSED (R5). Tabs: to_accept, to_pack, to_dispatch, in_transit, delivered, returns,
+     *     done. The server puts each order in a tab and counts them (`counts`, for the badges).
+     *     Newest first, except to_accept (soonest deadline first).
+     */
+    get: operations['listPhysicalSales'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One physical order, as the seller sees it (proposed)
+     * @description PROPOSED (R5). The buyer's first name and area always; the full address and phone only
+     *     after the seller accepts (they need them to deliver). `can` says which actions the
+     *     server allows now; the app shows one main action per state.
+     */
+    get: operations['getPhysicalSale'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept the order (proposed)
+     * @description PROPOSED (R5). Within `acceptBy` (24 hours by default); ACCEPT_WINDOW_PASSED after, when the server has already cancelled and refunded it.
+     */
+    post: operations['acceptPhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/decline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Decline the order (full refund, stock back) (proposed)
+     * @description PROPOSED (R5). The buyer is refunded in full (delivery fee included) through F8 and the stock goes back. The reason is shown to the buyer.
+     */
+    post: operations['declinePhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/pack': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark the order packed (proposed)
+     * @description PROPOSED (R5). A step inside `accepted` (not a state); moves the order to the "To dispatch" tab.
+     */
+    post: operations['packPhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/courier-quotes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Courier prices to book now (proposed)
+     * @description PROPOSED (R5 Part B, `courierDelivery`). When the buyer chose courier delivery, the
+     *     server re-quotes through the adapter if the buyer's quote expired. The seller never pays
+     *     more than the buyer paid for delivery unless the server says so (`sellerPays`).
+     */
+    post: operations['quoteCourierForSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/dispatch': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the order (courier, own rider or pickup) (proposed)
+     * @description PROPOSED (R5). `courier` books through the courier adapter and returns a tracking number
+     *     (COURIER_BOOKING_FAILED: the seller can use their own rider instead). `self`: the rider's
+     *     name and phone (shown to the buyer), then manual updates. `pickup`: the buyer gets a
+     *     6-digit code; the seller enters it when the buyer collects.
+     */
+    post: operations['dispatchPhysicalSale'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/tracking-updates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * A manual delivery update (own rider) (proposed)
+     * @description PROPOSED (R5). Self-delivery only. Shown on the buyer's tracker.
+     */
+    post: operations['addTrackingUpdate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/mark-delivered': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The seller's rider delivered it (proposed)
+     * @description PROPOSED (R5). Self-delivery only (couriers report delivery themselves). An optional
+     *     photo (uploaded first, `kind: evidence`). Auto-confirm is 5 days later by default, longer
+     *     than for couriers because there is no carrier proof.
+     */
+    post: operations['markPhysicalSaleDelivered'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/confirm-pickup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The buyer collected it (seller enters the buyer's code) (proposed)
+     * @description PROPOSED (R5). Pickup only. The right code means the buyer has the item: the order is
+     *     delivered and confirmed in one step and the money is released. INVALID_PICKUP_CODE
+     *     otherwise (the server limits attempts).
+     */
+    post: operations['confirmPickup'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/sales/physical/{id}/return/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+        action: 'approve' | 'decline' | 'received';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve, decline or receive a return (proposed)
+     * @description PROPOSED (R5 Part B). approve: the buyer gets return instructions (the seller pays the
+     *     return delivery by default). decline: a reason; the buyer can ask Nexa (F8). received:
+     *     the seller has the item back; the server refunds through F8 and posts the reversal in
+     *     earnings (the amount comes from the server).
+     */
+    post: operations['actOnReturn'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/order-updates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The buyer's WhatsApp order updates setting (proposed)
+     * @description PROPOSED (R5 Part B, `whatsappOrderMessages`). Off until the buyer opts in.
+     */
+    get: operations['getOrderUpdates'];
+    /**
+     * Turn WhatsApp order updates on or off (proposed)
+     * @description PROPOSED (R5 Part B). The server sends pre-approved templates (order confirmation,
+     *     payment receipt, dispatch) through the WhatsApp Cloud API; the app never sends any.
+     */
+    put: operations['setOrderUpdates'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/whatsapp': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The seller's WhatsApp number for Chat with seller (proposed) */
+    get: operations['getStoreWhatsapp'];
+    /**
+     * Set the number and send a code to it (proposed)
+     * @description PROPOSED (R5 Part B). The number shows to buyers (in the wa.me link) only once verified
+     *     with the code (decision R5-8). An empty `phone` removes it.
+     */
+    put: operations['startStoreWhatsapp'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/store/whatsapp/verify': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm the number with the code (proposed) */
+    post: operations['verifyStoreWhatsapp'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/physical-orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Physical orders (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.view`. Filters by state and by "needs Nexa" (disputes about non-delivery or wrong items).
+     */
+    get: operations['adminListPhysicalOrders'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/physical-orders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One physical order with its shipment and tracking events (proposed) */
+    get: operations['adminGetPhysicalOrder'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/physical-orders/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'force-confirm' | 'refund';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Force-confirm (release) or refund an order (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.decide`. A reason (10–500) and `expectedVersion`; audited. Refunds go through F8 (full price).
+     */
+    post: operations['adminActOnPhysicalOrder'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/couriers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Courier adapter status (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.view`. The providers behind the adapter, whether each is up, and the last errors.
+     */
+    get: operations['adminCourierStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/whatsapp-messages': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * WhatsApp template sends (proposed)
+     * @description PROPOSED (R5 Part B). Permission `disputes.view`. Template, masked recipient, order, sent and delivered times, and failures.
+     */
+    get: operations['adminWhatsappLog'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/orders/{id}/review-eligibility': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Can the buyer review this order? (proposed)
+     * @description PROPOSED (R11). The server decides: only the buyer of a completed order (digital: the
+     *     content was opened or the hold period ended; physical: confirmed), one review per order,
+     *     not refunded, within the review window (60 days from completion, not final). The app
+     *     shows `allowed`/`message` and never works this out. The prompt text is the server's and
+     *     always neutral ("How was it?"). Nothing is ever offered in return for a review.
+     */
+    get: operations['getReviewEligibility'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Review a completed order (proposed)
+     * @description PROPOSED (R11). 1–5 stars; text optional (10–1000 characters when present, screened
+     *     against the admin screening words: TEXT_NOT_ALLOWED); up to 3 photos for physical orders
+     *     only (uploaded first through the uploader, `kind: evidence`). Rate limit: 10 reviews per
+     *     buyer per day (RATE_LIMITED). A seller can never review their own store, including from
+     *     a linked account (same phone, device or payout bank account: CANNOT_REVIEW_OWN). The
+     *     averages update within a minute (they are recalculated and cached on the server).
+     */
+    post: operations['createReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete your review (proposed)
+     * @description PROPOSED (R11). The author only, any time. The order can't be reviewed again.
+     */
+    delete: operations['deleteReview'];
+    options?: never;
+    head?: never;
+    /**
+     * Edit your review once, within 7 days (proposed)
+     * @description PROPOSED (R11). The author only, once, within 7 days of posting (EDIT_WINDOW_CLOSED).
+     *     Screened again. Sellers can never edit or delete a buyer's review.
+     */
+    patch: operations['updateReview'];
+    trace?: never;
+  };
+  '/v1/me/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Reviews you wrote, and orders waiting for one (proposed)
+     * @description PROPOSED (R11). Your reviews, newest first, with their status (a review on a refunded
+     *     order is hidden from the public and its average: "Hidden because the order was
+     *     refunded"). `waiting` lists completed orders you can still review (neutral prompt).
+     */
+    get: operations['listMyReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/products/{id}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    /**
+     * A product's public reviews (proposed)
+     * @description PROPOSED (R11). Published reviews only, in the server's order. Reviewer: first name and
+     *     initial, always "Verified purchase". The summary (average, count, distribution) is the
+     *     server's cached aggregate; the app never calculates it.
+     */
+    get: operations['listProductReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * Every public review of a store's products (proposed)
+     * @description PROPOSED (R11). As the product list, with the product on each review.
+     */
+    get: operations['listStoreReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews/{id}/reply': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * The seller's one reply (create or edit) (proposed)
+     * @description PROPOSED (R11). The store owner only; one reply per review, editable. 1–1000
+     *     characters, screened (TEXT_NOT_ALLOWED). The buyer is told (`review_reply`).
+     */
+    put: operations['replyToReview'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/reviews/{id}/reports': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Report a review (proposed)
+     * @description PROPOSED (R11). Anyone signed in, once per review; 5 reports per user per day
+     *     (RATE_LIMITED). Reports go to the admin queue; the review stays up until a moderator
+     *     decides. Sellers report, they never delete or edit.
+     */
+    post: operations['reportReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/seller/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Reviews of your store, unreplied first (proposed)
+     * @description PROPOSED (R11). The store owner's view: every review on their products (hidden ones
+     *     say so), unreplied first by default, with the store summary and the reply guidance.
+     */
+    get: operations['listSellerReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/seller/reviews/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    /**
+     * One review of your store (proposed)
+     * @description PROPOSED (R11). With `canReply`/`canEditReply` and the reply guidance.
+     */
+    get: operations['getSellerReview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/stores/{slug}/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    /**
+     * A store's badges, each with its explainer (proposed)
+     * @description PROPOSED (R11, `sellerBadges`). Awarded by the server (a nightly job checks the
+     *     criteria; Verified also needs an admin's approval; 100+ sold is automatic). In priority
+     *     order. Identity tiers are never a public badge on their own.
+     */
+    get: operations['getStoreBadges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Your badges and the progress towards each (proposed)
+     * @description PROPOSED (R11, `sellerBadges`). Every criterion with the server's met/not-met and its
+     *     progress words ("12 of 20 sales"). The app never works any of these out.
+     */
+    get: operations['getMyBadges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/analytics/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Rating trend and review counts (proposed)
+     * @description PROPOSED (R11). Record metrics (not money): the store's rating per week and reviews per
+     *     week for the range, with the server's summary sentence.
+     */
+    get: operations['getAnalyticsReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reviews': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Review moderation queue (proposed)
+     * @description PROPOSED (R11). Permission `reviews.view`. Reported reviews and reviews held by a
+     *     screening word, oldest first; `status` filters (open, hidden, removed, kept).
+     */
+    get: operations['adminListReviews'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reviews/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'keep' | 'hide' | 'remove' | 'restore';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Keep, hide, remove or restore a review (proposed)
+     * @description PROPOSED (R11). Permission `reviews.moderate`. A reason (10–500) and `expectedVersion`;
+     *     audited. Hidden and removed reviews leave the average (recalculated within a minute).
+     */
+    post: operations['adminActOnReview'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/review-alerts': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Possible review bombing (proposed)
+     * @description PROPOSED (R11). Permission `reviews.view`. Raised when 5 or more one-star reviews reach
+     *     one product within an hour from accounts younger than 14 days (not final).
+     */
+    get: operations['adminListReviewAlerts'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/review-alerts/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide-all' | 'dismiss';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Hide every review in the alert, or dismiss it (proposed)
+     * @description PROPOSED (R11). Permission `reviews.moderate`. A reason and `expectedVersion`; audited.
+     */
+    post: operations['adminActOnReviewAlert'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Verified approval queue and awarded badges (proposed)
+     * @description PROPOSED (R11). Permission `badges.view`. `pending` = sellers the nightly job found
+     *     meeting the Verified criteria, waiting for an admin; `awarded`, `rejected`, `revoked`.
+     */
+    get: operations['adminListBadgeCandidates'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badges/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'approve' | 'reject' | 'revoke';
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve, reject or revoke a Verified badge (proposed)
+     * @description PROPOSED (R11). Permission `badges.decide`. A reason (10–500) and `expectedVersion`; audited. The seller sees the server's notice, never the admin's reason.
+     */
+    post: operations['adminDecideBadge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badges/run': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Run the nightly badge job now (proposed)
+     * @description PROPOSED (R11). Permission `badges.decide`. The same job the server runs nightly; audited.
+     */
+    post: operations['adminRunBadgeJob'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/badge-criteria': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The badge criteria (proposed)
+     * @description PROPOSED (R11). Permission `badges.view`.
+     */
+    get: operations['adminGetBadgeCriteria'];
+    /**
+     * Change the badge criteria (proposed)
+     * @description PROPOSED (R11). Super-admin only (`badges.criteria`). A reason and `expectedVersion`; audited. Applies from the next job run.
+     */
+    put: operations['adminUpdateBadgeCriteria'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/earner': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My Earner level, volume and progress (proposed)
+     * @description PROPOSED (R12 Part A, `earnerLevels` flag; NOT_FOUND while it is off). Sellers only. The
+     *     server works out the lifetime completed volume, the level, the amount left and the
+     *     progress; the app draws them. The volume is never sent to anyone else.
+     */
+    get: operations['getMyEarner'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/earner/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My level history (proposed)
+     * @description PROPOSED (R12 Part A). Newest first (`level_events`).
+     */
+    get: operations['listMyLevelEvents'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/earner/level-ups/{id}/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The level-up moment was shown (proposed)
+     * @description PROPOSED (R12 Part A). Kept on the server, so the moment shows once per level-up on any
+     *     phone, also after a reinstall. Marks earlier waiting level-ups as seen too. Safe to repeat.
+     */
+    post: operations['markLevelUpSeen'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/earner/card': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What goes on my Earner card (proposed)
+     * @description PROPOSED (R12 Part A). The image itself is drawn on the phone. Figures are all off by
+     *     default: a figure carries a value only when it is named in `show`.
+     */
+    get: operations['getMyEarnerCard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/earners': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sellers with their level and volume (proposed)
+     * @description PROPOSED (R12 Part A). Permission `earners.view`. Highest volume first.
+     */
+    get: operations['adminListEarners'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/earners/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    /** One seller's level, volume, orders and level events (proposed) */
+    get: operations['adminGetEarner'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/earners/{id}/fraud-reset': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recalculate a level after a fraud review (proposed)
+     * @description PROPOSED (R12 Part A). Permission `earners.reset`. Leaves the named orders out of the
+     *     volume for good and works the level out again from what is left: the only way a level
+     *     goes down. No other manual level edits exist. Audited; earning a level back never makes
+     *     a second level-up.
+     */
+    post: operations['adminFraudResetEarner'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/leaderboards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The leaderboards hub: enabled tabs, months, categories (proposed)
+     * @description PROPOSED (R12 Part B). `tabs` holds only boards whose flag is on (`earnerLeaderboards`); empty when none is.
+     */
+    get: operations['getLeaderboardHub'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/leaderboards/earners': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Top earners of a month (proposed)
+     * @description PROPOSED (R12 Part B). Ranked by completed sales in the month (R12-2 rules). Privacy is applied before anything leaves the server, to past months too. Sellers who opted out, are suspended or were left out by an admin never appear, and ranks close up.
+     */
+    get: operations['listEarnerLeaderboard'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/leaderboard-privacy': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My leaderboard privacy (proposed)
+     * @description PROPOSED (R12 Part B). With a preview of what others see.
+     */
+    get: operations['getLeaderboardPrivacy'];
+    /**
+     * Change my leaderboard privacy (proposed)
+     * @description PROPOSED (R12 Part B). Applies at once, to every month.
+     */
+    put: operations['updateLeaderboardPrivacy'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Challenges by status (proposed)
+     * @description PROPOSED (R12 Part B). Sellers only. Drafts are never listed.
+     */
+    get: operations['listChallenges'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One challenge, with my progress (proposed)
+     * @description PROPOSED (R12 Part B). The server works out progress, milestones and the result.
+     */
+    get: operations['getChallenge'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges/{id}/join': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join a challenge (proposed)
+     * @description PROPOSED (R12 Part B). Allowed before and during the challenge. Sales count from the start, not from joining.
+     */
+    post: operations['joinChallenge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/challenges/{id}/results': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Winners of an ended challenge (proposed)
+     * @description PROPOSED (R12 Part B). No amounts.
+     */
+    get: operations['listChallengeResults'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/rewards': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My rewards to claim and their status (proposed)
+     * @description PROPOSED (R12 Part B). `rewards` flag. Newest first.
+     */
+    get: operations['listMyRewards'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/rewards/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One reward (proposed)
+     * @description PROPOSED (R12 Part B). `rewards` flag.
+     */
+    get: operations['getMyReward'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/rewards/{id}/claim': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Claim a hoodie (proposed)
+     * @description PROPOSED (R12 Part B). One claim per win. The size is taken from stock at once. The address comes from the address book (R5); it is copied, so later edits do not change the claim.
+     */
+    post: operations['claimReward'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/airdrops': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Money Nexa sent me (proposed)
+     * @description PROPOSED (R12 Part B). Newest first. The same amounts are in Earnings as `airdrop` entries.
+     */
+    get: operations['listMyAirdrops'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/v1/me/airdrops/{id}/seen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The celebration was shown (proposed)
+     * @description PROPOSED (R12 Part B). Repeating it changes nothing.
+     */
+    post: operations['markAirdropSeen'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/challenges': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Challenges, drafts included (proposed)
+     * @description PROPOSED (R12 Part B). `challenges.view`.
+     */
+    get: operations['adminListChallenges'];
+    put?: never;
+    /**
+     * Create a draft (proposed)
+     * @description PROPOSED (R12 Part B). `challenges.edit`. Audited.
+     */
+    post: operations['adminCreateChallenge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/challenges/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One challenge with winners (proposed)
+     * @description PROPOSED (R12 Part B). `challenges.view`.
+     */
+    get: operations['adminGetChallenge'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Edit a draft (proposed)
+     * @description PROPOSED (R12 Part B). Drafts only: a published challenge is a promise.
+     */
+    patch: operations['adminUpdateChallenge'];
+    trace?: never;
+  };
+  '/admin/v1/challenges/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Publish, or end early (proposed)
+     * @description PROPOSED (R12 Part B). `action`: `publish` or `end`. Ending early settles it now with the sales so far.
+     */
+    post: operations['adminActOnChallenge'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reward-claims': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The hoodie queue (proposed)
+     * @description PROPOSED (R12 Part B). `rewards.view`.
+     */
+    get: operations['adminListRewardClaims'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reward-claims/{id}/{action}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move a claim on (proposed)
+     * @description PROPOSED (R12 Part B). `action`: `confirm-address`, `ship` (needs `trackingNote`) or `deliver`, in that order. `rewards.act`. Audited.
+     */
+    post: operations['adminActOnRewardClaim'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/reward-stock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Hoodies left per size (proposed)
+     * @description PROPOSED (R12 Part B). `rewards.view`.
+     */
+    get: operations['adminGetRewardStock'];
+    /**
+     * Set the stock per size (proposed)
+     * @description PROPOSED (R12 Part B). `rewards.act`. Audited.
+     */
+    put: operations['adminUpdateRewardStock'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/airdrops': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Airdrops and the budget left (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.view`. Newest first.
+     */
+    get: operations['adminListAirdrops'];
+    put?: never;
+    /**
+     * Propose an airdrop (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.propose`. Nothing moves until a different admin approves. Same `idempotencyKey` = the same proposal. Expires after 7 days. The caps are checked here and again on approval.
+     */
+    post: operations['adminProposeAirdrop'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/airdrops/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One airdrop (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.view`.
+     */
+    get: operations['adminGetAirdrop'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/airdrops/{id}/{decision}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve or reject an airdrop (proposed)
+     * @description PROPOSED (R12 Part B). `airdrops.approve`, never by the proposer. Approving posts one balanced entry per seller, marketing budget to seller available (idempotent). Undoing one is a ledger adjustment.
+     */
+    post: operations['adminDecideAirdrop'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/leaderboard-exclusions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sellers left out of leaderboards (proposed)
+     * @description PROPOSED (R12 Part B). `leaderboards.view`.
+     */
+    get: operations['adminListLeaderboardExclusions'];
+    put?: never;
+    /**
+     * Leave a seller out (proposed)
+     * @description PROPOSED (R12 Part B). `leaderboards.exclude`. Audited. Works on every month.
+     */
+    post: operations['adminExcludeFromLeaderboards'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/admin/v1/leaderboard-exclusions/{userId}/remove': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Let a seller back in (proposed)
+     * @description PROPOSED (R12 Part B). `leaderboards.exclude`. Audited.
+     */
+    post: operations['adminIncludeInLeaderboards'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4323,6 +8111,47 @@ export interface components {
         entitlementId?: string;
         /** @description DATA_NOT_READY (F11) — when to ask again. */
         retryAfterSec?: number;
+        /** @description AMOUNT_BELOW_MINIMUM (R1, proposed). */
+        minimum?: components['schemas']['Money'];
+        /** @description AMOUNT_TOO_HIGH (R1, proposed). */
+        maximum?: components['schemas']['Money'];
+        /** @description TOO_MANY_ROWS (R2, proposed). */
+        maxRows?: number;
+        rows?: number;
+        /** @description FILE_TOO_LARGE. */
+        maxBytes?: number;
+        /** @description REQUIRED_COLUMN_MISSING (R2, proposed). */
+        fields?: string[];
+        /** @description IMPORT_IN_PROGRESS (R2, proposed). */
+        importId?: string;
+        /**
+         * Format: date-time
+         * @description CONTENT_LOCKED_UNTIL (R3, proposed).
+         */
+        unlocksAt?: string;
+        /** @description TIER_TOO_LOW (R3, proposed). */
+        requiredTier?: components['schemas']['SubscriptionTierRef'];
+        /** @description NOT_A_MEMBER, TIER_TOO_LOW, CONTENT_LOCKED_UNTIL, SUBSCRIPTION_LAPSED on a post (R3, proposed) — whose page to open. */
+        storeSlug?: string;
+        /**
+         * @description The one-tap way past a locked post (R3, proposed); same words as PostAccess.action.
+         * @enum {string}
+         */
+        action?: 'join' | 'follow' | 'rejoin' | 'pay_now' | 'sign_in';
+        /** @description TIER_PRICE_CHANGE_CONFIRM, TIER_ARCHIVE_CONFIRM (R3, proposed). */
+        impact?: components['schemas']['TierImpact'];
+        /** @description ALREADY_SUBSCRIBED, RENEWAL_FAILED, SUBSCRIPTION_LAPSED (R3, proposed). */
+        subscriptionId?: string;
+        /** @description RECIPIENTS_CHANGED (R3, proposed). */
+        recipients?: number;
+        /** @description STOCK_CHANGED (R4, proposed) — the count now. */
+        currentStock?: number;
+        /** @description CART_DIFFERENT_SELLER (R5, proposed) — the seller already in the cart. */
+        storeName?: string;
+        /** @description QUOTE_EXPIRED (R5, proposed) — fresh delivery options. */
+        quotes?: components['schemas']['DeliveryQuote'][];
+        /** @description BUNDLE_ITEM_* (R1, proposed) — the products that can't go in. */
+        productIds?: string[];
       };
     };
     /** @enum {string} */
@@ -4337,7 +8166,9 @@ export interface components {
       | 'follow'
       | 'unfollow'
       | 'open_in_app'
-      | 'search';
+      | 'search'
+      | 'add_to_cart'
+      | 'cart_viewed';
     /** @enum {string} */
     EventSource:
       | 'search'
@@ -4396,15 +8227,23 @@ export interface components {
       /** @example Africa/Lagos */
       timezone: string;
     };
-    /** @enum {string} */
-    MetricUnit: 'kobo' | 'count' | 'percent' | 'seconds';
+    /**
+     * @description decimal (R6) = a plain number with up to 1 decimal (items per order).
+     * @enum {string}
+     */
+    MetricUnit: 'kobo' | 'count' | 'percent' | 'seconds' | 'decimal';
     /**
      * @description money = from the earnings entries, matches F7 to the kobo; record = counted from
      *     orders, follows or payments (exact); estimated = from behaviour events.
      * @enum {string}
      */
     MetricKind: 'money' | 'record' | 'estimated';
-    /** @enum {string} */
+    /**
+     * @description R6 (proposed) added the physical sections (physical_sales … cart), listed only for
+     *     stores with physical products while `vendorAnalytics` is on. `physical` is retired
+     *     (its stock-outs moved to `stock`).
+     * @enum {string}
+     */
     AnalyticsSection:
       | 'revenue'
       | 'sales'
@@ -4417,10 +8256,30 @@ export interface components {
       | 'tips'
       | 'referrals'
       | 'physical'
-      | 'services';
+      | 'services'
+      | 'physical_sales'
+      | 'stock'
+      | 'areas'
+      | 'sources_links'
+      | 'returns'
+      | 'delivery'
+      | 'cart';
     /** @enum {string} */
     AnalyticsDimension:
-      'product' | 'source' | 'content_type' | 'payment_method' | 'payment_status' | 'web_platform';
+      | 'product'
+      | 'source'
+      | 'content_type'
+      | 'payment_method'
+      | 'payment_status'
+      | 'web_platform'
+      | 'variant'
+      | 'delivery_method'
+      | 'courier'
+      | 'attributed_source'
+      | 'tracking_link'
+      | 'state'
+      | 'return_reason'
+      | 'buyer_type';
     /** @enum {string} */
     AnalyticsBucket: 'hour' | 'day' | 'week' | 'month';
     MetricDef: {
@@ -4463,6 +8322,8 @@ export interface components {
       previousValue: number | null;
       change: components['schemas']['MetricChange'] | null;
       sparkline: number[];
+      /** @description R6. Words to show with the value (the top product's name), from the server. */
+      label?: string | null;
     };
     MetricError: {
       key: string;
@@ -4544,6 +8405,8 @@ export interface components {
       tags: components['schemas']['AnalyticsProductTag'][];
       /** @description Why it needs attention, written by the server. */
       reason?: string | null;
+      /** @description R6 (scope=physical). Units, stock, days left, returns, variants. */
+      physical?: components['schemas']['PhysicalProductStats'] | null;
     };
     AnalyticsProductPage: {
       range: components['schemas']['AnalyticsRange'];
@@ -4602,7 +8465,7 @@ export interface components {
     };
     FunnelStep: {
       /** @enum {string} */
-      key: 'views' | 'buy_taps' | 'checkouts' | 'paid';
+      key: 'views' | 'buy_taps' | 'add_to_cart' | 'checkouts' | 'paid';
       label: string;
       value: number;
       rateFromPrevious: number | null;
@@ -4635,6 +8498,11 @@ export interface components {
         droppedOff: number;
         openedAppRate: number | null;
       };
+      /**
+       * @description R6 (`vendorAnalytics`, stores with physical products). Physical orders by the source
+       *     stored on each order (exact), with clicks (estimated).
+       */
+      attributed?: components['schemas']['AttributedSourceRow'][] | null;
     };
     HeatmapCell: {
       /** @description 0 = Monday. */
@@ -4689,6 +8557,259 @@ export interface components {
       /** @enum {string} */
       format: 'csv';
     };
+    /**
+     * @description R6 (proposed). The `utm_source` a shared link carries. The share sheet picks it from the
+     *     target (copying uses copy_link); tracking links use `link`. Never personal data.
+     * @enum {string}
+     */
+    LinkTagSource:
+      'whatsapp' | 'instagram' | 'tiktok' | 'x' | 'qr' | 'copy_link' | 'bio' | 'other' | 'link';
+    /** @description R6 (proposed). The tag read from a link's query string (utm_* and nxl). */
+    LinkTag: {
+      source: components['schemas']['LinkTagSource'];
+      /** @enum {string} */
+      medium: 'share' | 'qr' | 'tracking_link';
+      /** @enum {string} */
+      campaign: 'store' | 'product';
+      /** @description A tracking link's code (`nxl`), 6 characters. */
+      linkCode: string | null;
+    };
+    /**
+     * @description R6 (proposed). The in-app screen the buyer came from (used when no tag counts).
+     * @enum {string}
+     */
+    AttributionEntry: 'search' | 'home' | 'discover' | 'store_page' | 'product_page' | 'other';
+    /**
+     * @description R6 (proposed). What the app knows: the last tagged click it kept (the server's clickId,
+     *     with the tag and time as a fallback when the click could not be posted) and the screen
+     *     the buyer came from. The server applies the attribution rule and stores the result on
+     *     the order; the app never decides the source.
+     */
+    AttributionInput: {
+      clickId: string | null;
+      tag: components['schemas']['LinkTag'] | null;
+      /** Format: date-time */
+      taggedAt: string | null;
+      entry: components['schemas']['AttributionEntry'];
+    };
+    /**
+     * @description R6 (proposed). An order's source after the rule: a tagged source, a direct/in-app entry
+     *     (direct_*), or untracked (orders from before R6).
+     * @enum {string}
+     */
+    AttributedSource:
+      | 'whatsapp'
+      | 'instagram'
+      | 'tiktok'
+      | 'x'
+      | 'qr'
+      | 'copy_link'
+      | 'bio'
+      | 'other'
+      | 'link'
+      | 'direct_search'
+      | 'direct_home'
+      | 'direct_discover'
+      | 'direct_store_page'
+      | 'direct_product_page'
+      | 'direct_other'
+      | 'untracked';
+    /** @description R6 (proposed). Stored on the order by the server at checkout. */
+    OrderAttribution: {
+      source: components['schemas']['AttributedSource'];
+      /** @example WhatsApp */
+      label: string;
+      /** @enum {string} */
+      kind: 'tagged' | 'direct' | 'untracked';
+      trackingLinkId: string | null;
+      trackingLinkName: string | null;
+    };
+    /** @description R6 (proposed). A tagged link was opened (web page or app). No personal data. */
+    LinkClickRequest: {
+      /** @example /kemithreads/ankara-wrap-dress */
+      path: string;
+      tag: components['schemas']['LinkTag'];
+      /** @enum {string} */
+      platform: 'ios' | 'android' | 'web';
+      /** @description The same random per-install id as the events (never a user id). */
+      anonymousId?: string | null;
+    };
+    LinkClickResult: {
+      clickId: string;
+      /**
+       * Format: date-time
+       * @description When the click stops counting for attribution (7 days by default).
+       */
+      expiresAt: string;
+    };
+    /** @description Clicks are estimated; orders, units and revenue come from the orders (exact). */
+    TrackingLinkStats: {
+      clicks: number;
+      orders: number;
+      units: number;
+      revenue: components['schemas']['Money'];
+    };
+    TrackingLink: {
+      id: string;
+      /** @example Instagram bio */
+      name: string;
+      /** @example K7Q2M9 */
+      code: string;
+      target: {
+        /** @enum {string} */
+        kind: 'store' | 'product';
+        productId: string | null;
+        title: string;
+      };
+      /**
+       * Format: uri
+       * @description The link to share (the server builds it, tags included).
+       */
+      url: string;
+      /**
+       * Format: uri
+       * @description The link a QR code should hold (utm_medium=qr).
+       */
+      qrUrl: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      archivedAt: string | null;
+      stats: components['schemas']['TrackingLinkStats'];
+    };
+    TrackingLinkCreate: {
+      name: string;
+      /** @description Null for the store. */
+      productId: string | null;
+    };
+    TrackingLinkPage: {
+      range: components['schemas']['AnalyticsRange'];
+      data: components['schemas']['TrackingLink'][];
+      nextCursor: string | null;
+    };
+    TrackingLinkDetail: {
+      range: components['schemas']['AnalyticsRange'];
+      link: components['schemas']['TrackingLink'];
+      /** @description Orders per bucket (exact), chosen by the server. */
+      series: components['schemas']['SeriesPoint'][];
+      /** @description What the chart shows, in words (for screen readers and the table). */
+      summary: string;
+    };
+    /** @description R6. Orders, units and revenue from order attribution (exact); clicks and conversion estimated. */
+    AttributedSourceRow: {
+      source: components['schemas']['AttributedSource'];
+      label: string;
+      /** @enum {string} */
+      kind: 'tagged' | 'direct' | 'untracked';
+      orders: number;
+      units: number;
+      revenue: components['schemas']['Money'];
+      /** @description Estimated; null for direct and untracked rows. */
+      clicks: number | null;
+      /** @description Estimated, percent. */
+      conversionRate: number | null;
+    };
+    PhysicalVariantStats: {
+      variantId: string;
+      /** @example M · Rust */
+      label: string;
+      units: number;
+      itemSales: components['schemas']['Money'];
+      stock: number;
+      /** @description At the last 28 days' sales rate; null when nothing sold. */
+      daysLeft: number | null;
+      /** @example About 4 days */
+      daysLeftLabel: string;
+      returnRate: number;
+    };
+    /** @description R6 (proposed). Exact, from orders, returns and stock movements. */
+    PhysicalProductStats: {
+      units: number;
+      itemSales: components['schemas']['Money'];
+      stock: number;
+      daysLeft: number | null;
+      daysLeftLabel: string;
+      returnRate: number;
+      sellThrough: number | null;
+      variants: components['schemas']['PhysicalVariantStats'][];
+    };
+    RestockItem: {
+      productId: string;
+      variantId: string | null;
+      title: string;
+      variantLabel: string | null;
+      imageUrl: string | null;
+      stock: number;
+      daysLeft: number | null;
+      /** @example Sold out · was selling 2 a day */
+      label: string;
+      /** @enum {string} */
+      tone: 'critical' | 'warning';
+    };
+    AnalyticsRestock: {
+      data: components['schemas']['RestockItem'][];
+      nextCursor: null;
+      /** @example Based on your sales in the last 28 days. */
+      note: string;
+    };
+    AreaRow: {
+      /** @example lagos */
+      key: string;
+      /** @example Lagos */
+      label: string;
+      buyers: number;
+      orders: number;
+      /** @description Percent of orders (1 decimal), from the server. */
+      share: number;
+    };
+    /** @description R6 (proposed). States, or one state's LGAs. Never finer than an LGA. */
+    AnalyticsAreas: {
+      range: components['schemas']['AnalyticsRange'];
+      state: string | null;
+      stateName: string | null;
+      rows: components['schemas']['AreaRow'][];
+      /** @description Pickup orders have no delivery area. */
+      pickupOrders: number;
+      note: string;
+    };
+    DeliveryStage: {
+      /** @enum {string} */
+      key: 'accept' | 'dispatch' | 'deliver';
+      label: string;
+      count: number;
+      medianSec: number | null;
+      p90Sec: number | null;
+      /** @example 3 h */
+      medianLabel: string;
+      /** @example 1 day 4 h */
+      p90Label: string;
+    };
+    DeliveryGroupRow: {
+      key: string;
+      label: string;
+      delivered: number;
+      medianDeliverLabel: string;
+      onTimeRate: number | null;
+      failedAttempts: number;
+    };
+    /** @description R6 (proposed). Exact, from order times and shipment events. */
+    AnalyticsDelivery: {
+      range: components['schemas']['AnalyticsRange'];
+      stages: components['schemas']['DeliveryStage'][];
+      onTimeRate: number | null;
+      /** @example 41 of 48 deliveries arrived by the date you quoted */
+      onTimeLabel: string;
+      failedAttempts: number;
+      /** @description Confirmed by the buyer. */
+      confirmed: number;
+      autoConfirmed: number;
+      byMethod: components['schemas']['DeliveryGroupRow'][];
+      byCourier: components['schemas']['DeliveryGroupRow'][];
+      tips: {
+        id: string;
+        text: string;
+      }[];
+    };
     /** @description An amount of Nigerian naira as integer kobo (₦1 = 100 kobo). */
     Money: {
       /**
@@ -4710,10 +8831,11 @@ export interface components {
     /**
      * @description How buyers get a digital product. STREAM_ONLY: watched or listened to in the app.
      *     DOWNLOAD_LIMITED: files (PDF first) with a download limit. LINK: an external link
-     *     revealed only after purchase.
+     *     revealed only after purchase. PHYSICAL (R4, proposed): a physical item the seller
+     *     delivers; nothing to open in the Library.
      * @enum {string}
      */
-    ContentMode: 'STREAM_ONLY' | 'DOWNLOAD_LIMITED' | 'LINK';
+    ContentMode: 'STREAM_ONLY' | 'DOWNLOAD_LIMITED' | 'LINK' | 'PHYSICAL';
     /**
      * @description draft → live (or pending_review when flagged) ⇄ unpublished. Unpublished products leave
      *     every public list but are never deleted: past buyers keep access.
@@ -4750,6 +8872,8 @@ export interface components {
        * @enum {string}
        */
       preview: 'pages' | 'video_clip' | 'audio_clip' | 'none';
+      /** @description R4 (proposed). Physical types (modes [PHYSICAL]) are only listed while `physicalProducts` is on. */
+      kind?: components['schemas']['ProductKind'];
     };
     FileRules: {
       /**
@@ -4795,8 +8919,11 @@ export interface components {
       /** @example 5% + ₦10 per sale */
       label: string;
     };
-    /** @enum {string} */
-    AssetKind: 'main' | 'cover' | 'preview';
+    /**
+     * @description photo (R4) — a physical product's photo, up to 5, shrunk by the app before upload.
+     * @enum {string}
+     */
+    AssetKind: 'main' | 'cover' | 'preview' | 'photo';
     /** @enum {string} */
     AssetStatus: 'uploading' | 'scanning' | 'processing' | 'ready' | 'rejected';
     /** @description Owner-only. Never contains a file URL. */
@@ -4837,6 +8964,14 @@ export interface components {
     };
     /** @description The seller's own product, any state. Includes owner-only fields. */
     OwnProduct: {
+      /** @description R4 (proposed). Absent means digital. */
+      kind?: components['schemas']['ProductKind'];
+      /** @description R4 (proposed). Only on physical products. */
+      physical?: components['schemas']['PhysicalDetails'];
+      /** @description R2 (proposed). Set on drafts made by an import. */
+      imported?: components['schemas']['ImportedProductInfo'] | null;
+      /** @description R1 (proposed). The product's pricing as the server stored it. */
+      pricing?: components['schemas']['ProductPricing'];
       id: string;
       slug: components['schemas']['ProductSlug'];
       typeCode: string;
@@ -4901,6 +9036,14 @@ export interface components {
       categorySlug?: string;
       tags?: string[];
       price?: components['schemas']['Money'];
+      /** @description R1 (proposed, `payWhatYouWant` flag). pwyw needs minimumPrice ≥ ₦100. */
+      pricingMode?: components['schemas']['PricingMode'];
+      /** @description R1. Pay what you want only; at least ₦100. */
+      minimumPrice?: components['schemas']['Money'];
+      /** @description R4 (proposed). Physical products only. */
+      physical?: components['schemas']['PhysicalUpdate'];
+      /** @description R1. Pay what you want only; at least the minimum. */
+      suggestedPrice?: components['schemas']['Money'];
       contentMode?: components['schemas']['ContentMode'];
       linkUrl?: string | null;
       previewPages?: number;
@@ -4949,6 +9092,8 @@ export interface components {
       parts: components['schemas']['CompletedPart'][];
     };
     StoreSummary: {
+      /** @description R12 (proposed). Absent or null without a level or while `earnerLevels` is off. */
+      earnerLevel?: components['schemas']['EarnerLevel'] | null;
       id: string;
       slug: components['schemas']['Slug'];
       name: string;
@@ -4958,6 +9103,14 @@ export interface components {
       location: string | null;
       verified: boolean;
       followerCount: number;
+      /** @description R11 (proposed, `reviews`). The store's cached aggregate; absent while the flag is off. */
+      rating?: components['schemas']['RatingCompact'];
+      /**
+       * @description R11 (proposed, `sellerBadges`). At most two, picked by the server in priority order
+       *     (cards). The store page asks GET /v1/stores/{slug}/badges for all of them. With
+       *     `sellerBadges` on, `verified` means the R11 Verified seller badge (not the identity tier).
+       */
+      badges?: components['schemas']['PublicBadge'][];
     };
     Store: components['schemas']['StoreSummary'] & {
       /** @description R8 (proposed, flag affiliateLeaderboard). Absent or null when not earned or the flag is off. */
@@ -4983,6 +9136,8 @@ export interface components {
       isOwner: boolean;
       /** @description Set when the request used an old slug; the store's current slug. */
       redirectTo: components['schemas']['Slug'] | null;
+      /** @description R11 (proposed, `reviews`). Every live product's reviews together; absent while the flag is off. */
+      ratingSummary?: components['schemas']['RatingSummary'];
     };
     /** @description The seller's own store, with owner-only fields. */
     OwnStore: components['schemas']['Store'] & {
@@ -5089,6 +9244,16 @@ export interface components {
         name: string;
       };
       featured: boolean;
+      /** @description R1 (proposed). Absent or `fixed` for fixed-price products. */
+      pricing?: components['schemas']['ProductPricing'];
+      /** @description R4 (proposed). Absent means digital. */
+      kind?: components['schemas']['ProductKind'];
+      /** @description R4. true when variants have different prices; `price` is then the lowest and the app shows "From ₦X". */
+      priceFrom?: boolean;
+      /** @description R4. Physical products only; the server's stock words for cards ("Sold out", "Only 2 left"). */
+      availability?: components['schemas']['Availability'];
+      /** @description R11 (proposed, `reviews`). The cached aggregate; absent while the flag is off. */
+      rating?: components['schemas']['RatingCompact'];
     };
     /**
      * @description A live product as public pages show it (PROPOSED, F3/F4). SECURITY: never contains the
@@ -5105,6 +9270,10 @@ export interface components {
       /** @description Cover first. Empty when the product has no images. */
       images: string[];
       storeInfo: components['schemas']['StoreSummary'];
+      /** @description R4 (proposed). Physical products only. */
+      physical?: components['schemas']['PublicPhysical'];
+      /** @description R11 (proposed, `reviews`). The summary with the distribution; absent while the flag is off. */
+      ratingSummary?: components['schemas']['RatingSummary'];
       /** Format: date-time */
       publishedAt: string;
       /** @description Set when the request used the store's old slug; its current slug. */
@@ -5149,17 +9318,38 @@ export interface components {
     HomeSection:
       | components['schemas']['HomeProductSection']
       | components['schemas']['HomeStoreSection']
-      | components['schemas']['HomeCategorySection'];
+      | components['schemas']['HomeCategorySection']
+      | components['schemas']['HomePostSection'];
+    /**
+     * @description PROPOSED (R3, `memberships`). from_creators_you_support: the newest posts from creators
+     *     the signed-in fan is a member of (access right now), as this viewer sees them (locked
+     *     drip posts are teasers with `unlocksAt`). Only sent when the fan has such a membership.
+     */
+    HomePostSection: {
+      id: string;
+      /** @enum {string} */
+      type: 'from_creators_you_support';
+      /** @example From creators you support */
+      title: string;
+      items: components['schemas']['Post'][];
+    };
     /**
      * @description trending (sales in the last 7 days), new_arrivals (newest live products),
      *     from_stores_you_follow (signed-in users who follow a store), featured (R10, always
-     *     labelled, only when the server sends it).
+     *     labelled, only when the server sends it). R4 (proposed, `physicalProducts`):
+     *     physical_new and physical_trending (physical items only, sold-out ones left out).
      */
     HomeProductSection: {
       /** @description Stable within a response; used for analytics and list keys. */
       id: string;
       /** @enum {string} */
-      type: 'trending' | 'new_arrivals' | 'from_stores_you_follow' | 'featured';
+      type:
+        | 'trending'
+        | 'new_arrivals'
+        | 'from_stores_you_follow'
+        | 'featured'
+        | 'physical_new'
+        | 'physical_trending';
       /** @example Trending this week */
       title: string;
       items: components['schemas']['ProductSummary'][];
@@ -5189,11 +9379,13 @@ export interface components {
     /**
      * @description PROPOSED (F10; the spec lists filters only). relevance is the server's ranking;
      *     newest = most recently published; price_asc / price_desc by the current price.
+     *     rating_desc (R11, `reviews`) = highest rated first, by the server's cached average
+     *     (products below the minimum number of reviews come last).
      *     Stores support relevance and newest only.
      * @default relevance
      * @enum {string}
      */
-    SearchSort: 'relevance' | 'newest' | 'price_asc' | 'price_desc';
+    SearchSort: 'relevance' | 'newest' | 'price_asc' | 'price_desc' | 'rating_desc';
     /** @description A store row in search results (F10). */
     StoreResult: components['schemas']['StoreSummary'] & {
       category: components['schemas']['Category'] | null;
@@ -5473,7 +9665,7 @@ export interface components {
       limit: number;
     };
     /**
-     * @description The first five are for products (F5); spam, scam, harassment and inappropriate for chat.
+     * @description The first five are for products (F5); spam, scam, harassment and inappropriate for chat. R4 (proposed) counterfeit and copied_photos for physical listings.
      * @enum {string}
      */
     ReportReason:
@@ -5485,7 +9677,9 @@ export interface components {
       | 'spam'
       | 'scam'
       | 'harassment'
-      | 'inappropriate';
+      | 'inappropriate'
+      | 'counterfeit'
+      | 'copied_photos';
     /** @enum {string} */
     ReportStatus: 'received' | 'reviewing' | 'resolved';
     Report: {
@@ -5501,8 +9695,11 @@ export interface components {
     ReportCreate: {
       productId?: string;
       target?: {
-        /** @enum {string} */
-        type: 'message' | 'conversation' | 'user';
+        /**
+         * @description R1 added `tip` (a seller reports a tip message; id = the tip's order id). R3 (proposed) added `post` and `broadcast` (id = the post or broadcast message id).
+         * @enum {string}
+         */
+        type: 'message' | 'conversation' | 'user' | 'tip' | 'post' | 'broadcast';
         id: string;
       };
       entitlementId?: string;
@@ -5536,6 +9733,10 @@ export interface components {
       progress: components['schemas']['LibraryProgress'] | null;
       /** @description The buyer's latest report on this product (proposed), or null. */
       report: components['schemas']['Report'] | null;
+      /** @description R1 (proposed). Set when this item came with a bundle purchase. */
+      bundle?: components['schemas']['LibraryBundleGroup'] | null;
+      /** @description Onboarding Phase 5 (proposed). The order that granted this item, so the item's menu can open "Report a problem" for it (GET /v1/orders/{id}/refund-eligibility still decides). null when no order granted it (a gift or a grant by Nexa). */
+      orderId?: string | null;
     };
     LibraryPage: {
       data: components['schemas']['LibraryItem'][];
@@ -5633,9 +9834,29 @@ export interface components {
      * @description Digital orders (Part 5): pending → paid → fulfilled (entitlement granted) → completed
      *     (after the hold period); refunded and disputed from paid onwards. Fulfilled only after a
      *     verified payment.
+     *
+     *     Physical orders (Part 5, R5 proposed): pending → paid (payment verified) → accepted
+     *     (seller) → dispatched (courier booked, own rider, or ready for pickup) → delivered
+     *     (courier event or the seller's rider) → confirmed (the buyer, or auto-confirm; the money
+     *     is released only here). paid → refunded (seller declines or misses the accept window).
+     *     Pickup: the right code makes it delivered and confirmed in one step. confirmed →
+     *     returned → refunded (a return); dispatched → returned (returned to sender) → refunded.
+     *     dispatched/delivered → disputed (a problem report Nexa decides) → confirmed or refunded.
+     *     A pending order whose payment failed or whose 15-minute hold ended stays pending, closed.
      * @enum {string}
      */
-    OrderStatus: 'pending' | 'paid' | 'fulfilled' | 'completed' | 'refunded' | 'disputed';
+    OrderStatus:
+      | 'pending'
+      | 'paid'
+      | 'fulfilled'
+      | 'completed'
+      | 'refunded'
+      | 'disputed'
+      | 'accepted'
+      | 'dispatched'
+      | 'delivered'
+      | 'confirmed'
+      | 'returned';
     /**
      * @description initiated: checkout opened, nothing paid yet. pending: the provider is waiting for the
      *     money (bank transfer, USSD). successful/failed/cancelled/expired are final.
@@ -5649,9 +9870,28 @@ export interface components {
       'declined' | 'insufficient_funds' | 'cancelled' | 'expired' | 'not_completed' | 'other';
     /** @enum {string} */
     OrderFilter: 'paid' | 'pending' | 'failed' | 'refunded' | 'disputed';
+    /**
+     * @description One shape for every order type (R1 proposed the `type`, `bundleId`, `amount` and `tip`
+     *     fields). `product` (default): `productId` + `expectedPrice`, plus `amount` for a
+     *     pay-what-you-want product (the buyer's chosen amount; `expectedPrice` is the minimum
+     *     the buyer saw). `bundle`: `bundleId` + `expectedPrice`. `tip`: `tip.storeSlug` +
+     *     `amount` (+ optional message and visibility). The server checks every amount
+     *     (AMOUNT_BELOW_MINIMUM, AMOUNT_TOO_HIGH) and takes the fee on the amount paid.
+     */
     OrderCreate: {
-      productId: string;
-      expectedPrice: components['schemas']['Money'];
+      type?: components['schemas']['OrderType'];
+      /** @description R6 (proposed). The last tagged click the app kept and the screen the buyer came from. */
+      attribution?: components['schemas']['AttributionInput'] | null;
+      productId?: string;
+      bundleId?: string;
+      expectedPrice?: components['schemas']['Money'];
+      /** @description Pay what you want and tips only. Kobo, at least ₦100. */
+      amount?: components['schemas']['Money'];
+      tip?: {
+        storeSlug: components['schemas']['Slug'];
+        message?: string | null;
+        visibility?: components['schemas']['TipVisibility'];
+      };
     };
     PayRequest: {
       method: components['schemas']['PaymentMethod'];
@@ -5718,8 +9958,19 @@ export interface components {
      */
     Order: {
       id: string;
+      type: components['schemas']['OrderType'];
       status: components['schemas']['OrderStatus'];
-      item: components['schemas']['OrderItem'];
+      /**
+       * @description What was bought: the product, or for a bundle the bundle as one line (its
+       *     `productId` is the bundle id). Null for a tip (no product; see `tip`).
+       */
+      item: components['schemas']['OrderItem'] | null;
+      /** @description R1. Tip orders only, else null. */
+      tip: components['schemas']['OrderTip'] | null;
+      /** @description R1. Bundle orders only, else null. */
+      bundle: components['schemas']['OrderBundle'] | null;
+      /** @description R3 (proposed). Subscription orders only (first month, renewal, upgrade). */
+      subscription?: components['schemas']['OrderSubscription'] | null;
       price: components['schemas']['Money'];
       fee: components['schemas']['Money'];
       sellerNet: components['schemas']['Money'];
@@ -5741,6 +9992,8 @@ export interface components {
       timeline: components['schemas']['TimelineEvent'][];
       /** @description F8. The latest refund request or chargeback, or null. */
       dispute: components['schemas']['DisputeRef'] | null;
+      /** @description R5 (proposed). Physical orders only (then `item` is null and `price` is the total). */
+      physical?: components['schemas']['PhysicalOrderInfo'] | null;
     };
     OrderPage: {
       data: components['schemas']['Order'][];
@@ -5798,7 +10051,10 @@ export interface components {
     DisputeListStatus: 'open' | 'escalated' | 'closed';
     /** @enum {string} */
     TimelineActor: 'buyer' | 'seller' | 'admin' | 'system';
-    /** @enum {string} */
+    /**
+     * @description R5 (proposed) added the physical order events from order_accepted on.
+     * @enum {string}
+     */
     TimelineEventType:
       | 'order_placed'
       | 'payment_received'
@@ -5822,7 +10078,28 @@ export interface components {
       | 'closed'
       | 'chargeback_opened'
       | 'chargeback_won'
-      | 'chargeback_lost';
+      | 'chargeback_lost'
+      | 'order_accepted'
+      | 'order_declined'
+      | 'accept_window_missed'
+      | 'packed'
+      | 'dispatched'
+      | 'courier_booked'
+      | 'courier_booking_failed'
+      | 'ready_for_pickup'
+      | 'tracking_update'
+      | 'delivered'
+      | 'picked_up'
+      | 'confirmed_received'
+      | 'auto_confirmed'
+      | 'funds_released'
+      | 'reservation_expired'
+      | 'return_requested'
+      | 'return_approved'
+      | 'return_declined'
+      | 'return_received'
+      | 'returned_to_sender'
+      | 'problem_reported';
     Evidence: {
       id: string;
       /**
@@ -6015,13 +10292,37 @@ export interface components {
       | 'drop'
       | 'review'
       | 'level_up'
+      | 'challenge_started'
+      | 'challenge_progress'
+      | 'challenge_won'
+      | 'reward_shipped'
+      | 'airdrop_received'
       | 'message_received'
       | 'draft_waiting'
       | 'setup_left'
+      | 'import_finished'
+      | 'import_failed'
+      | 'renewal_upcoming'
+      | 'renewal_failed'
+      | 'grace_ending'
+      | 'membership_ended'
+      | 'new_member'
+      | 'broadcast'
+      | 'low_stock'
+      | 'out_of_stock'
+      | 'back_in_stock'
+      | 'physical_order_new'
+      | 'physical_accept_reminder'
+      | 'physical_funds_released'
+      | 'physical_order_update'
+      | 'return_requested'
       | 'referral_signed_up'
       | 'referral_verified'
       | 'referral_rejected'
-      | 'ambassador_statement';
+      | 'ambassador_statement'
+      | 'review_request'
+      | 'review_reply'
+      | 'badge_update';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -6036,11 +10337,37 @@ export interface components {
         | 'inbox'
         | 'conversation'
         | 'setup'
+        | 'tip'
+        | 'import'
+        | 'subscription'
+        | 'channel'
+        | 'post'
+        | 'inventory'
+        | 'product'
+        | 'physical_sale'
+        | 'earner'
+        | 'challenge'
+        | 'reward'
+        | 'review'
+        | 'my_review'
+        | 'review_order'
+        | 'badges'
         | 'referrals'
         | 'ambassador';
       /**
        * @description The order, dispute, earnings entry, payout, entitlement or store slug. `setup`
        *     (onboarding nudges, proposed): the seller's draft product id, or null for the Store tab.
+       *     `import` (R2, proposed): the import id. R3 (proposed): `subscription` = subscription id,
+       *     `channel` = store slug, `post` = post id. R4 (proposed): `inventory` = the stock row id
+       *     (low_stock, out_of_stock; null opens the Inventory list), `product` = the product's
+       *     path `storeSlug/productSlug` (back_in_stock). R5 (proposed): `physical_sale` = the
+       *     order id for the seller (new order, reminder, release, return); buyers' physical order
+       *     updates use `order`. R12 (proposed): `earner` = my Earner screen (id null),
+       *     `challenge` = challenge id, `reward` = reward id; airdrops open `earnings`.
+       *     updates use `order`.
+       *     R11 (proposed): `review` = the review id for the seller (new review); `my_review` = the
+       *     buyer's review id (the seller replied); `review_order` = the order id to review (the
+       *     neutral "How was it?"); `badges` = null (the seller's Badges screen).
        */
       id: string | null;
     };
@@ -6257,11 +10584,20 @@ export interface components {
      */
     EarningsStatus: 'pending' | 'available' | 'paid' | 'on_hold';
     /**
-     * @description referral and ambassador are R8 money (proposed).
+     * @description R8 (proposed) added `referral` (commission from Nexa's fee) and `ambassador` (monthly ambassador pay). R12 (proposed) added `airdrop` (money from Nexa's marketing budget; no fee, never sales). R3 added `subscription` (member payments, same fee rule as sales, R3-11). R1 added `tip` (fee on the amount paid; Part 9
      * @enum {string}
      */
     EarningsEntryType:
-      'sale' | 'refund' | 'reversal' | 'payout' | 'adjustment' | 'referral' | 'ambassador';
+      | 'sale'
+      | 'tip'
+      | 'subscription'
+      | 'refund'
+      | 'reversal'
+      | 'payout'
+      | 'adjustment'
+      | 'airdrop'
+      | 'referral'
+      | 'ambassador';
     /**
      * @description identity_required and age_required (R8, proposed): the only money waiting is referral or
      *     ambassador pay, which needs a verified identity showing 18 or over.
@@ -6328,6 +10664,11 @@ export interface components {
     };
     /** @description One entry. Refunds and reversals have negative amounts. Every value comes from the server. */
     EarningsTransaction: {
+      /** @description R1 (proposed). Tip entries only (then `order` is null). */
+      tip?: {
+        orderId: string;
+        visibility: components['schemas']['TipVisibility'];
+      } | null;
       id: string;
       type: components['schemas']['EarningsEntryType'];
       status: components['schemas']['EarningsStatus'];
@@ -6351,6 +10692,12 @@ export interface components {
       payoutId: string | null;
       /** @description E.g. the reason for an adjustment or reversal. */
       note: string | null;
+      /**
+       * @description R5 (proposed). Physical sales while held (Buyer Protection): the server's words, e.g.
+       *     "Releases when the buyer confirms, or automatically on 24 Dec". `availableAt` is null
+       *     until the buyer confirms or the order auto-confirms.
+       */
+      releaseLabel?: string | null;
     };
     EarningsTransactionPage: {
       data: components['schemas']['EarningsTransaction'][];
@@ -6486,7 +10833,9 @@ export interface components {
      * @description Panel sections. The panel shows the ones it knows, in this order, and skips unknown
      *     ones. Part A: home, users, flags, kill_switches, audit_log. Part B: moderation,
      *     reports, lists, disputes. F13: kyc. Part C: payouts, ledger, adjustments, featured,
-     *     admin_users (metrics are on home; `metrics` is reserved). R8: referrals, ambassadors.
+     *     admin_users (metrics are on home; `metrics` is reserved). R2: imports. R5 Part B:
+     *     physical_orders (orders, couriers, WhatsApp log). R11: reviews (queue, bombing alerts),
+     *     badges (Verified approval, criteria). R8: referrals, ambassadors.
      * @enum {string}
      */
     AdminSection:
@@ -6501,18 +10850,38 @@ export interface components {
       | 'ledger'
       | 'adjustments'
       | 'featured'
-      | 'referrals'
-      | 'ambassadors'
       | 'metrics'
       | 'flags'
       | 'kill_switches'
       | 'audit_log'
-      | 'admin_users';
+      | 'admin_users'
+      | 'imports'
+      | 'physical_orders'
+      | 'earners'
+      | 'leaderboards'
+      | 'challenges'
+      | 'reward_claims'
+      | 'airdrops'
+      | 'reviews'
+      | 'badges'
+      | 'referrals'
+      | 'ambassadors';
     /**
      * @description What the role may do. Display only; the server checks every call.
      * @enum {string}
      */
     AdminPermission:
+      | 'earners.view'
+      | 'earners.reset'
+      | 'leaderboards.view'
+      | 'leaderboards.exclude'
+      | 'challenges.view'
+      | 'challenges.edit'
+      | 'rewards.view'
+      | 'rewards.act'
+      | 'airdrops.view'
+      | 'airdrops.propose'
+      | 'airdrops.approve'
       | 'users.view'
       | 'users.restrict'
       | 'users.suspend'
@@ -6554,6 +10923,15 @@ export interface components {
       | 'featured.edit'
       | 'metrics.view'
       | 'admin_users.manage'
+      | 'imports.view'
+      | 'imports.cancel'
+      | 'memberships.view'
+      | 'memberships.cancel'
+      | 'reviews.view'
+      | 'reviews.moderate'
+      | 'badges.view'
+      | 'badges.decide'
+      | 'badges.criteria'
       | 'referrals.view'
       | 'referrals.decide'
       | 'ambassadors.view'
@@ -7185,7 +11563,11 @@ export interface components {
       restore?: string[];
     };
     /**
-     * @description `invite` ("Invite a seller", R8) is optional and only sent while `referrals` is on.
+     * @description `tips`, `pay_what_you_want` and `bundles` (R1, proposed), `import_products` (R2,
+     *     proposed: done once a product import has finished) and `membership_tier` (R3, proposed:
+     *     done once the creator has a live tier) and `invite` ("Invite a seller", R8, proposed:
+     *     while `referrals` is on) are optional items the server adds only while
+     *     their release flag is on; they never count towards progress.
      * @enum {string}
      */
     ChecklistItemId:
@@ -7197,6 +11579,11 @@ export interface components {
       | 'alerts'
       | 'verify'
       | 'first_sale'
+      | 'tips'
+      | 'pay_what_you_want'
+      | 'bundles'
+      | 'import_products'
+      | 'membership_tier'
       | 'invite';
     SellerChecklist: {
       show: boolean;
@@ -7214,8 +11601,8 @@ export interface components {
       items: {
         id: components['schemas']['ChecklistItemId'];
         done: boolean;
-        /** @description Not counted in the progress, the steps left or `complete` (R8, proposed). */
-        optional: boolean;
+        /** @description R1 (proposed). An optional item, left out of progress and "steps left". */
+        optional?: boolean;
         /** @description For `verify`, the payout limit verifying raises (server's number). */
         limit: null | components['schemas']['Money'];
       }[];
@@ -7232,7 +11619,15 @@ export interface components {
       data: components['schemas']['ProductIdea'][];
       nextCursor: string | null;
     };
-    /** @enum {string} */
+    /**
+     * @description `pay_what_you_want`, `bundles` and `tips_and_fees` (R1, proposed) are in the list only
+     *     while their release flag is on; their worked examples use the server's fee.
+     *     `membership_renewals`, `grace_period` and `drip_content` (R3, proposed) only while
+     *     `memberships` is on; the grace days and retry days are the server's.
+     *     `reviews` ("How reviews work") only while `reviews` is on and `verified_badge` ("How to
+     *     get the Verified badge") only while `sellerBadges` is on (R11, proposed).
+     * @enum {string}
+     */
     ExplainerId:
       | 'fee'
       | 'earnings_pending'
@@ -7241,7 +11636,19 @@ export interface components {
       | 'tiers'
       | 'estimated'
       | 'visibility'
-      | 'watermark';
+      | 'watermark'
+      | 'pay_what_you_want'
+      | 'bundles'
+      | 'tips_and_fees'
+      | 'membership_renewals'
+      | 'grace_period'
+      | 'drip_content'
+      | 'earner_levels'
+      | 'leaderboard_privacy'
+      | 'challenges'
+      | 'airdrops'
+      | 'reviews'
+      | 'verified_badge';
     Explainer: {
       id: components['schemas']['ExplainerId'];
       title: string;
@@ -7292,6 +11699,16 @@ export interface components {
         points: components['schemas']['TrustPoint'][];
         action: string;
       };
+      /**
+       * @description R5 Part B (proposed). "How buying things works": shown before the first physical buy
+       *     (seen as `sheet:how-physical-buying-works`) and from the checkout's info button. Null
+       *     while `physicalOrders` is off.
+       */
+      physicalTrustSheet?: {
+        title: string;
+        points: components['schemas']['TrustPoint'][];
+        action: string;
+      } | null;
       guides: components['schemas']['Guide'][];
       tips: components['schemas']['Tip'][];
     };
@@ -7517,6 +11934,8 @@ export interface components {
       deletesAt: string | null;
     };
     AdminUserDetail: components['schemas']['AdminUserSummary'] & {
+      /** @description R4 (proposed). Strikes from removed listings (counterfeit, copied photos). */
+      strikes?: number;
       compliance: components['schemas']['AdminUserCompliance'];
       /** @description The payout account, masked (sellers only). */
       bankAccount: {
@@ -7633,6 +12052,19 @@ export interface components {
       | 'adjustment'
       | 'featured_slot'
       | 'admin_user'
+      | 'tip_message'
+      | 'import'
+      | 'subscription'
+      | 'order'
+      | 'earner'
+      | 'challenge'
+      | 'reward_claim'
+      | 'reward_stock'
+      | 'airdrop'
+      | 'review'
+      | 'review_alert'
+      | 'badge'
+      | 'badge_criteria'
       | 'referral_review'
       | 'ambassador'
       | 'ambassador_month';
@@ -7800,9 +12232,14 @@ export interface components {
       /** Format: date-time */
       asOf: string;
     };
-    /** @enum {string} */
+    /**
+     * @description R3 (proposed) added `subscription` (a membership payment, posted like a sale).
+     * @enum {string}
+     */
     LedgerPostingKind:
       | 'sale'
+      | 'tip'
+      | 'subscription'
       | 'release'
       | 'hold'
       | 'hold_release'
@@ -7811,6 +12248,7 @@ export interface components {
       | 'payout_sent'
       | 'payout_paid'
       | 'adjustment'
+      | 'airdrop'
       | 'referral'
       | 'ambassador';
     LedgerLine: {
@@ -7836,10 +12274,24 @@ export interface components {
         earningsEntryId: string | null;
       };
       /**
+       * @description PROPOSED (R1). The order behind the posting, when there is one: its type (product,
+       *     bundle or tip), what was bought and, for a bundle, the items it unlocked. Read only.
+       */
+      order?: components['schemas']['LedgerOrderRef'] | null;
+      /**
        * @description Only when the list is filtered by `account` (and `sellerId` for a seller account):
        *     that account's balance right after this posting, on its normal side.
        */
       balanceAfter: components['schemas']['Money'] | null;
+    };
+    /** @description R1 (proposed). The order behind a ledger posting, for the admin panel. */
+    LedgerOrderRef: {
+      id: string;
+      type: components['schemas']['OrderType'];
+      /** @description The product or bundle title; for a tip, "Tip to {store}". */
+      title: string;
+      storeName: string;
+      bundle: components['schemas']['OrderBundle'] | null;
     };
     LedgerPostingPage: {
       data: components['schemas']['LedgerPosting'][];
@@ -8115,12 +12567,26 @@ export interface components {
     };
     /** @enum {string} */
     AdminReportStatus: 'open' | 'sent_to_moderation' | 'actioned' | 'dismissed';
-    /** @enum {string} */
-    ReportAction: 'dismiss' | 'send_to_moderation' | 'unpublish_product' | 'restrict_user';
+    /**
+     * @description R3 (proposed) added remove_content (a reported members' post or broadcast message). R4
+     *     (proposed) added remove_listing: takes a counterfeit or copied-photos listing down for
+     *     good and records a strike on the seller (the server decides what strikes lead to).
+     * @enum {string}
+     */
+    ReportAction:
+      | 'dismiss'
+      | 'send_to_moderation'
+      | 'unpublish_product'
+      | 'restrict_user'
+      | 'remove_content'
+      | 'remove_listing';
     AdminReport: {
       id: string;
-      /** @enum {string} */
-      kind: 'product' | 'chat';
+      /**
+       * @description R3 (proposed) added membership (a creator's post or broadcast message).
+       * @enum {string}
+       */
+      kind: 'product' | 'chat' | 'membership';
       reason: components['schemas']['ReportReason'];
       detail: string | null;
       status: components['schemas']['AdminReportStatus'];
@@ -8130,7 +12596,7 @@ export interface components {
       };
       target: {
         /** @enum {string} */
-        type: 'product' | 'message' | 'conversation' | 'user';
+        type: 'product' | 'message' | 'conversation' | 'user' | 'post' | 'broadcast';
         id: string;
         label: string;
       };
@@ -8143,8 +12609,9 @@ export interface components {
         sellerUserId: string;
       } | null;
       /**
-       * @description Chat reports on a message: only that message (never the conversation). Phone
-       *     numbers and emails in it are masked.
+       * @description Chat reports on a message: only that message (never the conversation). R3: the
+       *     reported post (title and body) or broadcast message. Phone numbers and emails in it
+       *     are masked.
        */
       message: {
         id: string;
@@ -8177,6 +12644,10 @@ export interface components {
         send_to_moderation: boolean;
         unpublish_product: boolean;
         restrict_user: boolean;
+        /** @description R3. Remove a reported post or broadcast message (needs reports.act). */
+        remove_content: boolean;
+        /** @description R4. Remove a listing and record a strike (needs reports.act). */
+        remove_listing?: boolean;
       };
     };
     AdminReportPage: {
@@ -8374,8 +12845,2989 @@ export interface components {
       reason: string;
       expectedVersion: number;
     };
+    /**
+     * @description R5 (proposed) added `physical` (a cart from one seller, with delivery; see `physical`).
+     *     R3 added `subscription` (a membership invoice paid through the same checkout; see `subscription`).
+     *     R1. `product` (F6), `bundle` (A13: one price, an entitlement for every item) or `tip`
+     *     (K1: no product). All three use the same checkout, idempotency and status screens.
+     * @enum {string}
+     */
+    OrderType: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical';
+    /**
+     * @description Public tips can appear in Top Supporters; private ones never do.
+     * @enum {string}
+     */
+    TipVisibility: 'public' | 'private';
+    /** @description R1. The tip part of a tip order. The amount is the order's `price`. */
+    OrderTip: {
+      storeSlug: components['schemas']['Slug'];
+      storeName: string;
+      /** Format: uri */
+      storeAvatarUrl: string | null;
+      message: string | null;
+      visibility: components['schemas']['TipVisibility'];
+      /** @description The creator's note, only once the tip is paid. */
+      thankYouNote: string | null;
+    };
+    OrderBundleItem: {
+      productId: string;
+      slug: components['schemas']['ProductSlug'];
+      title: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      /** @description The library item for this product, once fulfilled. */
+      entitlementId: string | null;
+      /** @description The buyer owned it before this order (the server's rule decides the price). */
+      alreadyOwned: boolean;
+    };
+    /** @description R1. The bundle part of a bundle order, a snapshot of its items. */
+    OrderBundle: {
+      bundleId: string;
+      slug: string;
+      title: string;
+      items: components['schemas']['OrderBundleItem'][];
+    };
+    /**
+     * @description R1 (A14). How the product is priced, from the server. For `pwyw` the product's `price`
+     *     is the minimum ("from"), `suggested` is preselected in the buy sheet and `quickPicks`
+     *     are the server's chips. `label` is the server's text ("Pay what you want · from ₦500").
+     */
+    ProductPricing: {
+      mode: components['schemas']['PricingMode'];
+      minimum: components['schemas']['Money'] | null;
+      suggested: components['schemas']['Money'] | null;
+      quickPicks: components['schemas']['Money'][];
+      /** @description The cap (AMOUNT_TOO_HIGH above it). */
+      maximum?: components['schemas']['Money'] | null;
+      /** @example Pay what you want · from ₦500 */
+      label: string;
+    };
+    /** @enum {string} */
+    PricingMode: 'fixed' | 'pwyw';
+    TipSettings: {
+      enabled: boolean;
+      presets: components['schemas']['Money'][];
+      minimum: components['schemas']['Money'];
+      maximum: components['schemas']['Money'];
+      messageMaxLength: number;
+      visibilityHelp: {
+        public: string;
+        private: string;
+      };
+      /** @description Signed-in viewer owns this store (no tip button; CANNOT_TIP_SELF). */
+      isOwnStore: boolean;
+    };
+    OwnTipSettings: {
+      enabled: boolean;
+      thankYouNote: string | null;
+      thankYouNoteMaxLength: number;
+      /**
+       * @description The server's words for the fee on tips (Part 9
+       * @example 5% + ₦10 per tip
+       */
+      feeLabel: string;
+    };
+    TipSettingsUpdate: {
+      enabled?: boolean;
+      thankYouNote?: string | null;
+    };
+    Supporter: {
+      rank: number;
+      /** @description First name or username. Never a phone number or an email. */
+      name: string;
+      /** Format: uri */
+      avatarUrl: string | null;
+      isYou: boolean;
+    };
+    SupporterMonth: {
+      /** @example 2026-12 */
+      value: string;
+      /** @example December 2026 */
+      label: string;
+    };
+    SupporterPage: {
+      month: components['schemas']['SupporterMonth'];
+      months: components['schemas']['SupporterMonth'][];
+      data: components['schemas']['Supporter'][];
+      nextCursor: string | null;
+    };
+    ReceivedTip: {
+      /** @description The tip's order id. */
+      id: string;
+      /** @enum {string} */
+      status: 'paid' | 'refunded';
+      amount: components['schemas']['Money'];
+      fee: components['schemas']['Money'];
+      net: components['schemas']['Money'];
+      feeLabel: string;
+      message: string | null;
+      /** @description An admin hid the message after a report. */
+      messageHidden: boolean;
+      visibility: components['schemas']['TipVisibility'];
+      /** @description First name only. */
+      supporterName: string;
+      /** Format: date-time */
+      createdAt: string;
+      earningsEntryId: string | null;
+      /** @description The seller's report on the message, or null. */
+      report: components['schemas']['Report'] | null;
+    };
+    /** @enum {string} */
+    BundleState: 'draft' | 'live' | 'unpublished';
+    /**
+     * @description `collage`: the server picks up to 4 item covers and the app lays them out in a grid.
+     *     `upload`: one image the seller uploaded.
+     */
+    BundleCover: {
+      /** @enum {string} */
+      mode: 'collage' | 'upload';
+      imageUrls: string[];
+    };
+    BundleItem: {
+      productId: string;
+      slug: components['schemas']['ProductSlug'];
+      title: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      price: components['schemas']['Money'];
+      /** @description False once the seller unpublished it (past buyers keep it). */
+      live: boolean;
+      /** @description Public read, signed in only. The viewer already owns this item. */
+      owned?: boolean;
+    };
+    BundleSummary: {
+      id: string;
+      slug: string;
+      title: string;
+      cover: components['schemas']['BundleCover'];
+      price: components['schemas']['Money'];
+      /** @example Worth ₦9,500 */
+      worthLabel: string;
+      /** @example Save 37% */
+      savingsLabel: string | null;
+      itemCount: number;
+      store: {
+        slug: components['schemas']['Slug'];
+        name: string;
+      };
+    };
+    BundleSummaryPage: {
+      data: components['schemas']['BundleSummary'][];
+      nextCursor: string | null;
+    };
+    /** @description Signed-in viewer only. Every value is the server's. */
+    BundleViewer: {
+      ownedCount: number;
+      itemCount: number;
+      /** @example You own 2 of 5 */
+      ownershipLabel: string | null;
+      /** @description Buying would answer ALREADY_OWN_ALL. */
+      ownsAll: boolean;
+      isOwnBundle: boolean;
+      /**
+       * @description What the server's rule means for the price (decision pending).
+       * @example The bundle price stays the same. The items you own stay in your library.
+       */
+      priceNote: string | null;
+    };
+    Bundle: components['schemas']['BundleSummary'] & {
+      description: string | null;
+      items: components['schemas']['BundleItem'][];
+      worth: components['schemas']['Money'];
+      /** @description The seller card (the store). */
+      seller: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        /** Format: uri */
+        avatarUrl: string | null;
+        verified: boolean;
+      };
+      /** Format: date-time */
+      publishedAt: string | null;
+      viewer: components['schemas']['BundleViewer'] | null;
+    };
+    OwnBundle: {
+      id: string;
+      slug: string;
+      state: components['schemas']['BundleState'];
+      title: string;
+      description: string | null;
+      cover: components['schemas']['BundleCover'];
+      items: components['schemas']['BundleItem'][];
+      price: components['schemas']['Money'] | null;
+      /** @description The sum of the items' prices, worked out by the server. */
+      worth: components['schemas']['Money'] | null;
+      worthLabel: string | null;
+      /** @example Buyers save 37% */
+      savingsLabel: string | null;
+      /** @description The server's fee preview at the bundle price. */
+      youReceive: components['schemas']['FeePreview'] | null;
+      /** Format: date-time */
+      publishedAt: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+      /** @description The public link once live. */
+      url: string | null;
+    };
+    OwnBundlePage: {
+      data: components['schemas']['OwnBundle'][];
+      nextCursor: string | null;
+    };
+    BundleUpdate: {
+      title?: string;
+      description?: string | null;
+      productIds?: string[];
+      price?: components['schemas']['Money'] | null;
+      /**
+       * Format: uri
+       * @description An uploaded cover; null goes back to the collage.
+       */
+      coverImageUrl?: string | null;
+    };
+    BundleCandidate: {
+      productId: string;
+      title: string;
+      typeName: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      price: components['schemas']['Money'] | null;
+      eligible: boolean;
+      /** @example Only live products can go in a bundle. */
+      reason: string | null;
+    };
+    BundleCandidatePage: {
+      data: components['schemas']['BundleCandidate'][];
+      nextCursor: string | null;
+    };
+    /** @description R1. This item came with a bundle; the library groups items by `orderId`. */
+    LibraryBundleGroup: {
+      orderId: string;
+      bundleId: string;
+      title: string;
+    };
+    /** @enum {string} */
+    TipMessageStatus: 'open' | 'hidden' | 'kept';
+    AdminTipMessage: {
+      id: string;
+      status: components['schemas']['TipMessageStatus'];
+      orderId: string;
+      message: string;
+      reportReason: components['schemas']['ReportReason'];
+      reportDetail: string | null;
+      supporterFirstName: string;
+      seller: {
+        userId: string;
+        storeName: string;
+        storeSlug: string;
+      };
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      reportedAt: string;
+      decision: {
+        /** @enum {string} */
+        action: 'hide' | 'keep';
+        reason: string;
+        by: string;
+        /** Format: date-time */
+        at: string;
+      } | null;
+      version: number;
+      can: {
+        decide: boolean;
+      };
+    };
+    AdminTipMessagePage: {
+      data: components['schemas']['AdminTipMessage'][];
+      nextCursor: string | null;
+    };
+    /** @enum {string} */
+    ImportKind: 'products' | 'customers';
+    /**
+     * @description Only picks a column preset. `other` = detect from the header words.
+     * @enum {string}
+     */
+    ImportSourceId: 'nexa_template' | 'selar' | 'gumroad' | 'patreon' | 'other';
+    ImportSource: {
+      id: components['schemas']['ImportSourceId'];
+      /** @example Gumroad */
+      name: string;
+      /** @description false until the preset is checked against a real export file. */
+      confirmed: boolean;
+      /** @example Unconfirmed preset. Check the columns before you import. */
+      note: string | null;
+      help: {
+        title: string;
+        steps: string[];
+      };
+    };
+    ImportSourcePage: {
+      data: components['schemas']['ImportSource'][];
+      nextCursor: string | null;
+    };
+    ImportFileLink: {
+      /** @example nexa-products-template.csv */
+      fileName: string;
+      /** Format: uri */
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    /** @enum {string} */
+    ImportConsentPurpose: 'customer_upload' | 'customer_email';
+    ImportConsentText: {
+      purpose: components['schemas']['ImportConsentPurpose'];
+      /** @example 2026-12-17.draft */
+      version: string;
+      /** @description true until the lawyer approves the words. */
+      draft: boolean;
+      title: string;
+      paragraphs: string[];
+      /** @example I confirm these people agreed to hear from me, and I may share their details with Nexa. */
+      confirmLabel: string;
+      /** @enum {string} */
+      lawfulBasis: 'consent' | 'legitimate_interest';
+    };
+    ImportConsentRequest: {
+      purpose: components['schemas']['ImportConsentPurpose'];
+      textVersion: string;
+      /** @enum {boolean} */
+      confirmed: true;
+      /** @description Required for `customer_email`. */
+      importId?: string | null;
+    };
+    ImportConsent: {
+      id: string;
+      purpose: components['schemas']['ImportConsentPurpose'];
+      textVersion: string;
+      /** @enum {string} */
+      lawfulBasis: 'consent' | 'legitimate_interest';
+      /** Format: date-time */
+      recordedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      importId: string | null;
+    };
+    ImportUploadRequest: {
+      kind: components['schemas']['ImportKind'];
+      fileName: string;
+      /**
+       * @description As the phone reports it; the server checks the file itself too.
+       * @example text/csv
+       */
+      contentType: string;
+      sizeBytes: number;
+      /** @description A `customer_upload` consent (customers only). */
+      consentId?: string | null;
+    };
+    ImportStartRequest: {
+      kind: components['schemas']['ImportKind'];
+      uploadId: string;
+      source?: components['schemas']['ImportSourceId'] | null;
+      consentId?: string | null;
+    };
+    /** @enum {string} */
+    ImportStatus: 'ready_for_review' | 'running' | 'completed' | 'cancelled' | 'failed';
+    /**
+     * @description Before confirm these are what will happen; after, what happened.
+     * @enum {string}
+     */
+    ImportOutcome: 'imported' | 'needs_attention' | 'skipped';
+    ImportCounts: {
+      rows: number;
+      /** @description Products imported without anything to look at (needs attention not included). */
+      imported: number;
+      needsAttention: number;
+      skipped: number;
+    };
+    ImportProgress: {
+      done: number;
+      total: number;
+      percent: number;
+    };
+    Import: {
+      id: string;
+      kind: components['schemas']['ImportKind'];
+      status: components['schemas']['ImportStatus'];
+      source: components['schemas']['ImportSourceId'] | null;
+      fileName: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      finishedAt: string | null;
+      progress: components['schemas']['ImportProgress'] | null;
+      counts: components['schemas']['ImportCounts'];
+      /**
+       * @description The server's one-line result, e.g. "47 drafts, 3 skipped".
+       * @example 47 drafts, 3 skipped
+       */
+      summary: string;
+      canCancel: boolean;
+      canConfirm: boolean;
+      version: number;
+      /** @description Products only, once drafts exist. */
+      todo: components['schemas']['ImportTodoTotals'] | null;
+      /** @description Customers only. */
+      inviteStatus: components['schemas']['ImportInviteStatus'] | null;
+    };
+    ImportPage: {
+      data: components['schemas']['Import'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description Nexa fields a column can fill. Products: title, description, price, currency, category,
+     *     type, cover_image_url, tags. Customers: name, email, phone.
+     * @enum {string}
+     */
+    ImportField:
+      | 'title'
+      | 'description'
+      | 'price'
+      | 'currency'
+      | 'category'
+      | 'type'
+      | 'cover_image_url'
+      | 'tags'
+      | 'name'
+      | 'email'
+      | 'phone';
+    ImportFieldDef: {
+      field: components['schemas']['ImportField'];
+      label: string;
+      required: boolean;
+      help: string | null;
+    };
+    ImportColumn: {
+      /** @description The column's header as written in the file (unique within a file). */
+      header: string;
+      /** @description Up to 3 values from the first rows, as written. */
+      samples: string[];
+    };
+    ImportFieldMapping: {
+      field: components['schemas']['ImportField'];
+      /** @description A header from `columns`, or null for "not in my file". */
+      column: string | null;
+    };
+    ImportCategoryMapping: {
+      /** @description The category as written in the file. */
+      value: string;
+      rows: number;
+      categorySlug: string | null;
+      categoryName: string | null;
+      /** @description Matches a prohibited category; its rows will be skipped. */
+      prohibited: boolean;
+      /** @example Not allowed on Nexa. These rows will be skipped. */
+      note: string | null;
+    };
+    ImportCategoryChoice: {
+      slug: string;
+      name: string;
+    };
+    /** @description The price as the file had it. Never converted silently. */
+    ImportOriginalPrice: {
+      /** @example $12.99 */
+      text: string;
+      /**
+       * @description ISO 4217.
+       * @example USD
+       */
+      currency: string;
+      /**
+       * @description In the currency's minor unit (cents, kobo); null if unreadable.
+       * @example 1299
+       */
+      amountMinor: number | null;
+    };
+    /** @description Shown, never applied by itself. The seller sets the naira price. `label` is shown with it. */
+    ImportSuggestedPrice: {
+      price: components['schemas']['Money'];
+      /** @example Suggested from a recent rate. Check it. */
+      label: string;
+    };
+    ImportReason: {
+      /**
+       * @description Skipped: MISSING_TITLE, PRICE_BELOW_MINIMUM, PRICE_UNREADABLE, PROHIBITED_CATEGORY,
+       *     UNSUPPORTED_TYPE, MEMBERSHIPS_UNAVAILABLE, DUPLICATE, INVALID_URL, EMPTY_ROW,
+       *     INVALID_EMAIL, DUPLICATE_EMAIL. Needs attention: NO_NAIRA_PRICE, KEYWORD_FLAGGED,
+       *     NO_CATEGORY_MATCH, COVER_NOT_FETCHED, UPDATED_DRAFT, TITLE_SHORTENED,
+       *     DESCRIPTION_SHORTENED. Unknown codes: show `message`.
+       * @example PRICE_BELOW_MINIMUM
+       */
+      code: string;
+      /** @example The price is below ₦100. */
+      message: string;
+    };
+    ImportPreviewRow: {
+      /** @description The row in the file (header is row 1). */
+      rowNumber: number;
+      title: string | null;
+      /**
+       * @description The server's naira price text, or null if none yet.
+       * @example ₦5,000
+       */
+      priceText: string | null;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      categoryName: string | null;
+      typeName: string | null;
+      outcome: components['schemas']['ImportOutcome'];
+      reasons: components['schemas']['ImportReason'][];
+    };
+    ImportPreview: {
+      importId: string;
+      kind: components['schemas']['ImportKind'];
+      version: number;
+      /** @description What the server found in the file, to show as facts. */
+      detected: {
+        /** @example UTF-8 */
+        encoding: string;
+        /** @enum {string} */
+        separator: 'comma' | 'semicolon' | 'tab';
+        rows: number;
+      };
+      columns: components['schemas']['ImportColumn'][];
+      fields: components['schemas']['ImportFieldDef'][];
+      mapping: components['schemas']['ImportFieldMapping'][];
+      /** @description Products only. One entry per category value in the file. */
+      categories: components['schemas']['ImportCategoryMapping'][];
+      categoryChoices: components['schemas']['ImportCategoryChoice'][];
+      /** @description The first rows as they'll look (up to 3). */
+      sample: components['schemas']['ImportPreviewRow'][];
+      counts: components['schemas']['ImportCounts'];
+    };
+    ImportMappingUpdate: {
+      mapping: components['schemas']['ImportFieldMapping'][];
+      categories?: {
+        value: string;
+        categorySlug: string | null;
+      }[];
+      expectedVersion: number;
+    };
+    ImportVersionRequest: {
+      expectedVersion: number;
+    };
+    /** @description Customers only, seller's own import. Never shown to anyone else. */
+    ImportContact: {
+      name: string | null;
+      email: string | null;
+      phone: string | null;
+    };
+    /** @enum {string} */
+    ImportEditorStep: 'details' | 'content' | 'cover' | 'publish';
+    ImportRow: {
+      rowNumber: number;
+      outcome: components['schemas']['ImportOutcome'];
+      title: string | null;
+      reasons: components['schemas']['ImportReason'][];
+      productId: string | null;
+      /** @description Where the fix button goes; null when there's nothing to fix in Nexa. */
+      fix: {
+        /** @example Set naira price */
+        label: string;
+        step: components['schemas']['ImportEditorStep'];
+      } | null;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      contact: components['schemas']['ImportContact'] | null;
+    };
+    ImportRowPage: {
+      data: components['schemas']['ImportRow'][];
+      nextCursor: string | null;
+    };
+    ImportMissing: {
+      /** @enum {string} */
+      code: 'naira_price' | 'file' | 'cover' | 'rights_declaration' | 'flagged_text' | 'category';
+      /** @example Set the naira price */
+      label: string;
+      step: components['schemas']['ImportEditorStep'];
+    };
+    ImportTodoTotals: {
+      ready: number;
+      total: number;
+      published: number;
+      /** @example 12 of 47 ready to publish */
+      progressLabel: string;
+    };
+    ImportTodoItem: {
+      productId: string;
+      title: string;
+      coverUrl: string | null;
+      /** @description The product's state (draft, in_review, live, …). */
+      state: string;
+      price: components['schemas']['Money'] | null;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      suggestedPrice: components['schemas']['ImportSuggestedPrice'] | null;
+      categoryName: string | null;
+      missing: components['schemas']['ImportMissing'][];
+      ready: boolean;
+    };
+    ImportTodoPage: {
+      data: components['schemas']['ImportTodoItem'][];
+      nextCursor: string | null;
+      totals: components['schemas']['ImportTodoTotals'];
+    };
+    /** @description Exactly one of `price` or `categorySlug`. */
+    ImportBulkUpdate: {
+      productIds: string[];
+      price?: components['schemas']['Money'];
+      categorySlug?: string;
+    };
+    ImportPublishRequest: {
+      productIds: string[];
+    };
+    ImportItemResult: {
+      productId: string;
+      title: string;
+      /** @enum {string} */
+      outcome: 'updated' | 'published' | 'in_review' | 'refused';
+      /** @description The publish/edit error code when refused (PRICE_TOO_LOW, PROHIBITED_CATEGORY, …). */
+      code: string | null;
+      message: string;
+    };
+    ImportItemResults: {
+      results: components['schemas']['ImportItemResult'][];
+      /** @example 3 published, 1 sent for review, 1 needs a naira price */
+      summary: string;
+      totals: components['schemas']['ImportTodoTotals'];
+    };
+    /** @enum {string} */
+    ImportInviteStatus: 'not_sent' | 'sending' | 'sent';
+    ImportInvite: {
+      importId: string;
+      status: components['schemas']['ImportInviteStatus'];
+      /** @description Customers with an email who haven't unsubscribed from this store. */
+      recipients: number;
+      /** @example Adaeze Prints (via Nexa) */
+      from: string;
+      subject: string;
+      paragraphs: string[];
+      /** @description Always in the email. */
+      unsubscribeLine: string;
+      result: {
+        sent: number;
+        bounced: number;
+        unsubscribed: number;
+        /** Format: date-time */
+        sentAt: string;
+      } | null;
+    };
+    ImportInviteSend: {
+      consentId: string;
+      expectedRecipients: number;
+    };
+    UnsubscribeResult: {
+      storeName: string;
+      message: string;
+    };
+    /** @description R2 (proposed). On a draft made by an import. */
+    ImportedProductInfo: {
+      importId: string;
+      originalPrice: components['schemas']['ImportOriginalPrice'] | null;
+      suggestedPrice: components['schemas']['ImportSuggestedPrice'] | null;
+    };
+    AdminImport: {
+      id: string;
+      store: {
+        id: string;
+        name: string;
+        handle: string;
+      };
+      kind: components['schemas']['ImportKind'];
+      status: components['schemas']['ImportStatus'];
+      counts: components['schemas']['ImportCounts'];
+      /** @description Rows the job could not process (system errors, not skips). */
+      failures: number;
+      summary: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      finishedAt: string | null;
+      version: number;
+      canCancel: boolean;
+    };
+    AdminImportPage: {
+      data: components['schemas']['AdminImport'][];
+      nextCursor: string | null;
+    };
+    AdminImportDetail: components['schemas']['AdminImport'] & {
+      fileName: string;
+      source: components['schemas']['ImportSourceId'] | null;
+      progress: components['schemas']['ImportProgress'] | null;
+      /** @description How many rows had each reason (no row contents). */
+      reasons: {
+        code: string;
+        message: string;
+        rows: number;
+      }[];
+    };
+    /** @description PROPOSED (R3). A live tier as fans see it. Monthly only (R3-2). */
+    MembershipTier: {
+      id: string;
+      storeSlug: components['schemas']['Slug'];
+      name: string;
+      /** @description Per month, what a new member pays (existing members keep theirs, R3-3). */
+      price: components['schemas']['Money'];
+      description: string;
+      benefits: string[];
+      position: number;
+    };
+    /**
+     * @description PROPOSED (R3). The signed-in viewer's membership with one creator. The server decides
+     *     `canAccess` (true for active, renewing, past_due in grace and cancelled_active).
+     */
+    StoreMembershipViewer: {
+      isOwnStore: boolean;
+      subscription: components['schemas']['Subscription'] | null;
+    };
+    StoreTiers: {
+      data: components['schemas']['MembershipTier'][];
+      nextCursor: string | null;
+      /** @description Members with access. Null when the creator hides the count (R3-14). */
+      subscriberCount: number | null;
+      viewer: components['schemas']['StoreMembershipViewer'] | null;
+    };
+    /** @enum {string} */
+    TierState: 'live' | 'archived';
+    OwnTier: components['schemas']['MembershipTier'] & {
+      state: components['schemas']['TierState'];
+      version: number;
+      /** @description Members with access on this tier. */
+      memberCount: number;
+      /** @description The server's fee preview for one member's month at `price`. */
+      youReceive: components['schemas']['Money'];
+      /** @example 5% + ₦10 per payment */
+      feeLabel: string;
+      /** @description e.g. "12 members keep ₦1,500 until they change tier." (the server's words) */
+      priceNote: string | null;
+    };
+    OwnTierPage: {
+      data: components['schemas']['OwnTier'][];
+      nextCursor: string | null;
+      /** @example 3 */
+      maxLiveTiers: number;
+      minimumPrice: components['schemas']['Money'];
+      showSubscriberCount: boolean;
+    };
+    TierCreate: {
+      name: string;
+      /** @description Monthly, at least ₦100 (PRICE_BELOW_MINIMUM). */
+      price: components['schemas']['Money'];
+      description?: string;
+      benefits?: string[];
+    };
+    TierUpdate: {
+      expectedVersion: number;
+      name?: string;
+      price?: components['schemas']['Money'];
+      description?: string;
+      benefits?: string[];
+      /** @description Send true after the server's TIER_PRICE_CHANGE_CONFIRM impact was shown. */
+      confirmPriceChange?: boolean;
+    };
+    TierArchiveRequest: {
+      expectedVersion: number;
+      confirm?: boolean;
+    };
+    TierOrder: {
+      tierIds: string[];
+    };
+    /** @description The server's words about who a change affects (TIER_*_CONFIRM). */
+    TierImpact: {
+      members: number;
+      /** @example 12 members keep ₦1,500 a month until they change tier. New members pay ₦2,000. */
+      message: string;
+    };
+    /**
+     * @description PROPOSED (R3). pending = joined, first payment not done yet (no access). active.
+     *     renewing = the renewal charge is in progress (access). past_due = a renewal failed or a
+     *     transfer/USSD member hasn't paid yet; in grace (5 days, default not final), with access.
+     *     lapsed = grace ended unpaid: no access. cancelled_active = cancelled, access until the
+     *     paid period ends. ended = the cancelled period ended: no access. A lapsed or ended member
+     *     who joins again is `active` with `reactivatedAt` (R3-1). Spec mapping: past_due =
+     *     past_due, cancelled = cancelled_active, expired = lapsed or ended; no `paused` in R3.
+     * @enum {string}
+     */
+    SubscriptionStatus:
+      'pending' | 'active' | 'renewing' | 'past_due' | 'lapsed' | 'cancelled_active' | 'ended';
+    /** @enum {string} */
+    SubscriptionAction: 'pay_now' | 'rejoin' | 'update_card' | 'resume';
+    /** @description What the fan should know now, in the server's words (never shaming). */
+    SubscriptionNotice: {
+      /** @enum {string} */
+      tone: 'info' | 'warning';
+      title: string;
+      message: string;
+      action: components['schemas']['SubscriptionAction'] | null;
+      /** Format: date-time */
+      payBy: string | null;
+    };
+    SubscriptionStoreRef: {
+      slug: components['schemas']['Slug'];
+      name: string;
+      avatarUrl: string | null;
+    };
+    SubscriptionTierRef: {
+      id: string;
+      name: string;
+    };
+    /** @description A downgrade waiting for the next renewal (R3-4). */
+    SubscriptionPendingChange: {
+      tier: components['schemas']['SubscriptionTierRef'];
+      price: components['schemas']['Money'];
+      /** Format: date-time */
+      effectiveAt: string;
+    };
+    /**
+     * @description PROPOSED (R3). Every amount and date is the server's; the app shows them as given and
+     *     uses `canAccess` and `can` for what it offers.
+     */
+    Subscription: {
+      id: string;
+      status: components['schemas']['SubscriptionStatus'];
+      store: components['schemas']['SubscriptionStoreRef'];
+      tier: components['schemas']['SubscriptionTierRef'];
+      /** @description What this member pays each month (may differ from the tier's price now). */
+      price: components['schemas']['Money'];
+      pendingChange: components['schemas']['SubscriptionPendingChange'] | null;
+      currentPeriod: {
+        /** Format: date-time */
+        start: string;
+        /** Format: date-time */
+        end: string;
+      } | null;
+      /**
+       * Format: date-time
+       * @description Drip counts from here (the latest start, after a re-join).
+       */
+      startedAt: string | null;
+      /** Format: date-time */
+      reactivatedAt: string | null;
+      /** Format: date-time */
+      nextRenewalAt: string | null;
+      /**
+       * Format: date-time
+       * @description cancelled_active only.
+       */
+      accessEndsAt: string | null;
+      /**
+       * Format: date-time
+       * @description past_due only.
+       */
+      graceEndsAt: string | null;
+      methodType: components['schemas']['PaymentMethod'] | null;
+      /** @description e.g. "Card ending 4242" or "Bank transfer (reminder each month)". */
+      methodLabel: string | null;
+      canAccess: boolean;
+      notice: components['schemas']['SubscriptionNotice'] | null;
+      can: {
+        cancel: boolean;
+        resume: boolean;
+        changeTier: boolean;
+        payNow: boolean;
+        updateCard: boolean;
+        rejoin: boolean;
+      };
+      openInvoiceId: string | null;
+      version: number;
+    };
+    SubscriptionPage: {
+      data: components['schemas']['Subscription'][];
+      nextCursor: string | null;
+    };
+    SubscriptionAlert: {
+      subscriptionId: string;
+      storeSlug: components['schemas']['Slug'];
+      storeName: string;
+      tierName: string;
+      title: string;
+      message: string;
+      /** Format: date-time */
+      payBy: string | null;
+      action: components['schemas']['SubscriptionAction'];
+    };
+    SubscriptionAlertPage: {
+      data: components['schemas']['SubscriptionAlert'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description pending = waiting for payment (transfer/USSD, or the first payment); retrying = a card
+     *     charge failed and another try is scheduled (`nextRetryAt`); failed = no more tries;
+     *     void = no longer owed (cancelled, lapsed, replaced).
+     * @enum {string}
+     */
+    InvoiceStatus: 'pending' | 'paid' | 'failed' | 'retrying' | 'void';
+    /** @enum {string} */
+    InvoiceKind: 'first' | 'renewal' | 'upgrade';
+    /** @enum {string} */
+    InvoiceFailureCode:
+      | 'three_ds_failed'
+      | 'otp_not_completed'
+      | 'insufficient_funds'
+      | 'declined'
+      | 'expired_card'
+      | 'not_paid'
+      | 'other';
+    SubscriptionInvoice: {
+      id: string;
+      kind: components['schemas']['InvoiceKind'];
+      status: components['schemas']['InvoiceStatus'];
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      periodStart: string;
+      /** Format: date-time */
+      periodEnd: string;
+      /** @description The order this invoice is paid through (F6, F7, F8 work on it). */
+      orderId: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      paidAt: string | null;
+      failure: {
+        code: components['schemas']['InvoiceFailureCode'];
+        /** @example Your bank asked for a one-time code and it wasn't completed. */
+        message: string;
+      } | null;
+      /** Format: date-time */
+      nextRetryAt: string | null;
+      attempts: number;
+    };
+    InvoicePage: {
+      data: components['schemas']['SubscriptionInvoice'][];
+      nextCursor: string | null;
+    };
+    SubscribeRequest: {
+      expectedPrice: components['schemas']['Money'];
+      method: components['schemas']['PaymentMethod'];
+    };
+    SubscribeResult: {
+      subscription: components['schemas']['Subscription'];
+      order: components['schemas']['Order'];
+    };
+    SubscriptionPayResult: {
+      subscription: components['schemas']['Subscription'];
+      order: components['schemas']['Order'];
+    };
+    TierChangePreview: {
+      tierId: string;
+      /** @enum {string} */
+      direction: 'upgrade' | 'downgrade';
+      /** @description Upgrade only; worked out by the server. Null for a downgrade. */
+      chargeNow: components['schemas']['Money'] | null;
+      newPrice: components['schemas']['Money'];
+      /** Format: date-time */
+      effectiveAt: string;
+      message: string;
+    };
+    TierChangeRequest: {
+      tierId: string;
+      expectedChargeNow: components['schemas']['Money'] | null;
+    };
+    TierChangeResult: {
+      subscription: components['schemas']['Subscription'];
+      /** @description The upgrade charge to pay; null for a downgrade. */
+      order: components['schemas']['Order'] | null;
+    };
+    CardUpdateStart: {
+      /** Format: uri */
+      checkoutUrl: string;
+      returnUrl: string;
+      /** Format: date-time */
+      expiresAt: string;
+    };
+    /** @description R3 (proposed). Subscription orders only. */
+    OrderSubscription: {
+      subscriptionId: string;
+      invoiceId: string;
+      kind: components['schemas']['InvoiceKind'];
+      tierName: string;
+      storeSlug: components['schemas']['Slug'];
+      storeName: string;
+      /** Format: date-time */
+      periodStart: string;
+      /** Format: date-time */
+      periodEnd: string;
+    };
+    /**
+     * @description cancelled = cancelled_active; ended = lapsed or ended.
+     * @enum {string}
+     */
+    SubscriberFilter: 'active' | 'past_due' | 'cancelled' | 'ended';
+    /** @description A member as the creator sees them. First name or username only, never phone or email. */
+    Subscriber: {
+      subscriptionId: string;
+      name: string;
+      avatarUrl: string | null;
+      status: components['schemas']['SubscriptionStatus'];
+      tier: components['schemas']['SubscriptionTierRef'];
+      /** Format: date-time */
+      since: string;
+    };
+    SubscriberPage: {
+      data: components['schemas']['Subscriber'][];
+      nextCursor: string | null;
+    };
+    SubscriberSummary: {
+      /** @description Members with access. */
+      total: number;
+      byStatus: {
+        active: number;
+        past_due: number;
+        cancelled: number;
+        ended: number;
+      };
+      byTier: {
+        tier: components['schemas']['SubscriptionTierRef'];
+        count: number;
+      }[];
+      showSubscriberCount: boolean;
+    };
+    MembershipSettings: {
+      showSubscriberCount: boolean;
+    };
+    /**
+     * @description followers = followers and members (R3-12); tier = members of `minTier` and above.
+     * @enum {string}
+     */
+    PostVisibility: 'public' | 'followers' | 'tier';
+    /** @enum {string} */
+    PostState: 'draft' | 'published';
+    /** @enum {string} */
+    PostAttachmentKind: 'image' | 'file' | 'audio' | 'video';
+    /** @description Never a URL; ask the access endpoint on every open. */
+    PostAttachment: {
+      id: string;
+      kind: components['schemas']['PostAttachmentKind'];
+      fileName: string;
+      sizeBytes: number;
+      pageCount: number | null;
+      durationSec: number | null;
+      /** @enum {string} */
+      status: 'uploading' | 'processing' | 'ready' | 'failed';
+    };
+    /** @enum {string} */
+    PostAccessState:
+      | 'unlocked'
+      | 'locked_tier'
+      | 'locked_followers'
+      | 'locked_drip'
+      | 'locked_lapsed'
+      | 'locked_sign_in';
+    PostAccess: {
+      state: components['schemas']['PostAccessState'];
+      /** @example Join Standard to see this */
+      message: string | null;
+      /** @enum {string|null} */
+      action: 'join' | 'follow' | 'rejoin' | 'pay_now' | 'sign_in' | null;
+      requiredTier: components['schemas']['MembershipTier'] | null;
+      /**
+       * Format: date-time
+       * @description locked_drip only. Member start + N days, worked out at read time.
+       */
+      unlocksAt: string | null;
+    };
+    /** @description A post as this viewer sees it. Locked posts carry no body and no attachments. */
+    Post: {
+      id: string;
+      store: components['schemas']['SubscriptionStoreRef'];
+      title: string | null;
+      body: string | null;
+      attachments: components['schemas']['PostAttachment'][];
+      visibility: components['schemas']['PostVisibility'];
+      minTier: components['schemas']['SubscriptionTierRef'] | null;
+      dripDays: number | null;
+      /** Format: date-time */
+      publishedAt: string;
+      access: components['schemas']['PostAccess'];
+      /** @example Standard and above · unlocks 7 days after joining */
+      audienceLabel: string;
+    };
+    PostPage: {
+      data: components['schemas']['Post'][];
+      nextCursor: string | null;
+    };
+    OwnPost: {
+      id: string;
+      state: components['schemas']['PostState'];
+      title: string | null;
+      body: string | null;
+      attachments: components['schemas']['PostAttachment'][];
+      visibility: components['schemas']['PostVisibility'];
+      minTier: components['schemas']['SubscriptionTierRef'] | null;
+      dripDays: number | null;
+      /** Format: date-time */
+      publishedAt: string | null;
+      /** Format: date-time */
+      updatedAt: string;
+      version: number;
+      audienceLabel: string;
+      /** @description Set when Nexa removed the post after a report (fans no longer see it). The server's words, never the admin's reason. */
+      removedNote: string | null;
+    };
+    OwnPostPage: {
+      data: components['schemas']['OwnPost'][];
+      nextCursor: string | null;
+    };
+    PostUpdate: {
+      expectedVersion?: number;
+      title?: string | null;
+      body?: string | null;
+      visibility?: components['schemas']['PostVisibility'];
+      minTierId?: string | null;
+      /** @description Unlock N days after a member's start. Members-only posts only. */
+      dripDays?: number | null;
+      attachmentIds?: string[];
+    };
+    PostAttachmentStart: {
+      kind: components['schemas']['PostAttachmentKind'];
+      fileName: string;
+      contentType: string;
+      sizeBytes: number;
+    };
+    PostAttachmentTicket: {
+      attachment: components['schemas']['PostAttachment'];
+      upload: components['schemas']['UploadTicket'];
+    };
+    PostAttachmentAccess: {
+      /** Format: uri */
+      url: string;
+      /** Format: date-time */
+      expiresAt: string;
+      watermark: string | null;
+    };
+    BroadcastAudienceSpec: {
+      /** @description Null = all members with access. */
+      minTierId: string | null;
+    };
+    BroadcastCreate: {
+      audience: components['schemas']['BroadcastAudienceSpec'];
+      body: string;
+      imageUploadId?: string | null;
+      /** Format: uri */
+      link?: string | null;
+      expectedRecipients: number;
+    };
+    BroadcastAudience: {
+      recipients: number;
+      /** @example All 74 members */
+      label: string;
+    };
+    OwnBroadcast: {
+      id: string;
+      audienceLabel: string;
+      body: string;
+      imageUrl: string | null;
+      link: string | null;
+      /** Format: date-time */
+      sentAt: string;
+      recipients: number;
+      reads: number;
+      /** @description Set when Nexa removed the message after a report (fans no longer see it). */
+      removedNote: string | null;
+    };
+    OwnBroadcastPage: {
+      data: components['schemas']['OwnBroadcast'][];
+      nextCursor: string | null;
+    };
+    /** @description One creator's broadcast channel. Read only for fans; no replies anywhere. */
+    Channel: {
+      store: components['schemas']['SubscriptionStoreRef'];
+      lastMessage: {
+        preview: string;
+        /** Format: date-time */
+        sentAt: string;
+      } | null;
+      unread: number;
+      /** @example Only Adaeze Prints can post here. */
+      readOnlyLine: string;
+    };
+    ChannelPage: {
+      data: components['schemas']['Channel'][];
+      nextCursor: string | null;
+    };
+    ChannelMessage: {
+      id: string;
+      body: string;
+      imageUrl: string | null;
+      link: string | null;
+      /** Format: date-time */
+      sentAt: string;
+    };
+    ChannelMessagePage: {
+      data: components['schemas']['ChannelMessage'][];
+      nextCursor: string | null;
+      readOnlyLine: string;
+    };
+    ChannelReadRequest: {
+      lastReadMessageId: string;
+    };
+    AdminMembership: {
+      subscriptionId: string;
+      fan: {
+        id: string;
+        name: string;
+      };
+      creator: {
+        storeSlug: string;
+        name: string;
+      };
+      tierName: string;
+      status: components['schemas']['SubscriptionStatus'];
+      price: components['schemas']['Money'];
+      /** Format: date-time */
+      since: string | null;
+      /** Format: date-time */
+      nextRenewalAt: string | null;
+    };
+    AdminUserMemberships: {
+      asFan: components['schemas']['AdminMembership'][];
+      asCreator: {
+        tiers: {
+          id: string;
+          name: string;
+          price: components['schemas']['Money'];
+          state: components['schemas']['TierState'];
+          members: number;
+        }[];
+        /** @description The latest members (first page). */
+        members: components['schemas']['AdminMembership'][];
+      } | null;
+    };
+    AdminSubscriptionEvent: {
+      /** Format: date-time */
+      at: string;
+      what: string;
+      /** @enum {string} */
+      actor: 'fan' | 'creator' | 'system' | 'admin';
+    };
+    AdminSubscriptionDetail: components['schemas']['AdminMembership'] & {
+      version: number;
+      /** Format: date-time */
+      graceEndsAt: string | null;
+      /** Format: date-time */
+      accessEndsAt: string | null;
+      methodType: components['schemas']['PaymentMethod'] | null;
+      invoices: components['schemas']['SubscriptionInvoice'][];
+      history: components['schemas']['AdminSubscriptionEvent'][];
+      can: {
+        cancel: boolean;
+      };
+    };
+    AdminSubscriptionCancel: components['schemas']['AdminActionRequest'] & {
+      /** @enum {string} */
+      when: 'period_end' | 'now';
+    };
+    /**
+     * @description R4 (proposed). Absent means digital. Physical products have contentMode PHYSICAL.
+     * @enum {string}
+     */
+    ProductKind: 'digital' | 'physical';
+    PhysicalCategory: {
+      slug: string;
+      /** @example Hair & wigs */
+      name: string;
+      description: string;
+    };
+    PhysicalCategoryPage: {
+      data: components['schemas']['PhysicalCategory'][];
+      nextCursor: string | null;
+      /** @description The server's words for what can't be listed, shown under the picker. */
+      notAllowed: string[];
+    };
+    DeliveryArea: {
+      /** @example lagos */
+      slug: string;
+      /** @example Lagos */
+      name: string;
+      /**
+       * @description R5 (proposed). The areas / LGAs, for addresses.
+       * @example [
+       *       "Eti-Osa",
+       *       "Ikeja",
+       *       "Surulere",
+       *       "Yaba"
+       *     ]
+       */
+      lgas?: string[];
+    };
+    DeliveryAreaPage: {
+      data: components['schemas']['DeliveryArea'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description R4. Roughly how big the parcel is (fits in an envelope, a bag, a box, needs a van). R5 uses it for delivery.
+     * @enum {string}
+     */
+    SizeClass: 'small' | 'medium' | 'large' | 'bulky';
+    /** @enum {string} */
+    DeliveryOptionKind: 'pickup' | 'local_delivery' | 'nationwide';
+    DeliveryOption: {
+      kind: components['schemas']['DeliveryOptionKind'];
+      /** @description Area slugs from GET /v1/delivery-areas. Empty for nationwide. */
+      areas: string[];
+      /** @description What the seller charges for this option; null = free. Never worked out by the app. */
+      fee: components['schemas']['Money'] | null;
+      etaDays: {
+        min: number;
+        max: number;
+      } | null;
+      /** @example Pickup at Yaba market, weekdays after 4pm. */
+      note: string | null;
+      /** @description The server's one line for buyers (e.g. "Delivery in Lagos · ₦2,500 · 1–2 days"). */
+      readonly label?: string;
+    };
+    DeliverySettings: {
+      options: components['schemas']['DeliveryOption'][];
+    };
+    ProductDelivery: {
+      useStoreDefaults: boolean;
+      /** @description The options buyers see (the store's when useStoreDefaults). */
+      options: components['schemas']['DeliveryOption'][];
+    };
+    ProductPhoto: {
+      id: string;
+      status: components['schemas']['AssetStatus'];
+      image: components['schemas']['ImageVariants'] | null;
+      /** @description 0 is the cover. */
+      position: number;
+    };
+    /** @enum {string} */
+    AvailabilityState: 'in_stock' | 'low_stock' | 'sold_out';
+    /**
+     * @description R4. What buyers may see about stock. `left` is only sent at or below the seller's
+     *     low-stock threshold ("Only 2 left"); buyers never see exact counts above it. `label` is
+     *     the server's words; the app never works out availability.
+     */
+    Availability: {
+      state: components['schemas']['AvailabilityState'];
+      left: number | null;
+      /** @example Only 2 left */
+      label: string;
+    };
+    VariantOption: {
+      /** @example Size */
+      name: string;
+      values: string[];
+    };
+    VariantInput: {
+      /** @description Keep an existing variant (its movements stay with it). */
+      id?: string;
+      /**
+       * @example {
+       *       "Size": "M",
+       *       "Colour": "Blue"
+       *     }
+       */
+      options: {
+        [key: string]: string;
+      };
+      /** @description Overrides the product price; null = the product price. */
+      price: components['schemas']['Money'] | null;
+      stock: number;
+    };
+    OwnVariant: {
+      id: string;
+      options: {
+        [key: string]: string;
+      };
+      /** @example M · Blue */
+      label: string;
+      price: components['schemas']['Money'] | null;
+      stock: number;
+      status: components['schemas']['StockStatus'];
+    };
+    PublicVariant: {
+      id: string;
+      options: {
+        [key: string]: string;
+      };
+      label: string;
+      /** @description The price a buyer pays for this variant (the server's, overrides applied). */
+      price: components['schemas']['Money'];
+      availability: components['schemas']['Availability'];
+    };
+    VariantsRequest: {
+      expectedVersion: number;
+      options: components['schemas']['VariantOption'][];
+      variants: components['schemas']['VariantInput'][];
+    };
+    /** @enum {string} */
+    StockStatus: 'in_stock' | 'low_stock' | 'out_of_stock';
+    /**
+     * @description R4 (proposed). Owner-only physical fields on OwnProduct. `stock` is null when variants
+     *     carry the stock. `version` goes back as expectedVersion on variant changes.
+     */
+    PhysicalDetails: {
+      photos: components['schemas']['ProductPhoto'][];
+      stock: number | null;
+      stockStatus: components['schemas']['StockStatus'];
+      /** @description Default 3 (R4-3). */
+      lowStockThreshold: number;
+      sizeClass: components['schemas']['SizeClass'] | null;
+      delivery: components['schemas']['ProductDelivery'];
+      options: components['schemas']['VariantOption'][];
+      variants: components['schemas']['OwnVariant'][];
+      version: number;
+    };
+    /** @description R4. The physical fields ProductUpdate may change (photos and variants have their own calls). */
+    PhysicalUpdate: {
+      /** @description Only without variants, and only on drafts; live stock changes go through inventory adjust. */
+      stock?: number;
+      lowStockThreshold?: number;
+      sizeClass?: components['schemas']['SizeClass'];
+      delivery?: {
+        useStoreDefaults: boolean;
+        options?: components['schemas']['DeliveryOption'][];
+      };
+    };
+    /** @description R4 (proposed). What buyers see of a physical product. Never exact stock above the threshold. */
+    PublicPhysical: {
+      photos: components['schemas']['ImageVariants'][];
+      availability: components['schemas']['Availability'];
+      options: components['schemas']['VariantOption'][];
+      variants: components['schemas']['PublicVariant'][];
+      delivery: components['schemas']['DeliveryOption'][];
+      /** @description Signed in only. The buyer already asked to be told when it's back. */
+      restockAlert?: boolean;
+      /**
+       * @description R5 (proposed). Present while `physicalOrders` is on: whether Add to cart and Buy now
+       *     show, and why not (own product, sold out, seller paused orders). The server decides.
+       */
+      purchase?: {
+        available: boolean;
+        reason: string | null;
+      } | null;
+      /** @description R5 Part B (proposed). The seller's verified WhatsApp number for the wa.me link. */
+      sellerWhatsapp?: string | null;
+    };
+    SuggestionRequest: {
+      photoId: string;
+    };
+    ListingSuggestion: {
+      title: string | null;
+      /** @description Always one of GET /v1/physical-categories, or null. */
+      categorySlug: string | null;
+      tags: string[];
+      /** @enum {string} */
+      confidence: 'low' | 'medium' | 'high';
+    };
+    PhotoOrderRequest: {
+      order: string[];
+    };
+    InventoryItem: {
+      /** @description The row id used by adjust and movements (a product without variants, or one variant). */
+      id: string;
+      productId: string;
+      variantId: string | null;
+      title: string;
+      variantLabel: string | null;
+      image: components['schemas']['ImageVariants'] | null;
+      stock: number;
+      /** @description Held by checkouts that haven't finished (released after 15 minutes). Not available to sell. */
+      reserved: number;
+      status: components['schemas']['StockStatus'];
+      lowStockThreshold: number;
+      published: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    InventoryPage: {
+      data: components['schemas']['InventoryItem'][];
+      nextCursor: string | null;
+      /** @description The server's counts for the filter chips. */
+      counts: {
+        all: number;
+        low: number;
+        out: number;
+      };
+    };
+    /** @enum {string} */
+    StockMovementReason:
+      | 'restock'
+      | 'correction'
+      | 'damaged'
+      | 'sold_elsewhere'
+      | 'returned'
+      | 'other'
+      | 'order'
+      | 'reservation_released'
+      | 'listing_created'
+      | 'variants_changed'
+      | 'admin';
+    StockAdjustRequest: {
+      /** @enum {string} */
+      mode: 'set' | 'delta';
+      /** @description set → the new count (0 or more); delta → added (negative removes). */
+      quantity: number;
+      /** @enum {string} */
+      reason: 'restock' | 'correction' | 'damaged' | 'sold_elsewhere' | 'returned' | 'other';
+      note?: string;
+      expectedStock: number;
+    };
+    StockMovement: {
+      id: string;
+      delta: number;
+      stockAfter: number;
+      reason: components['schemas']['StockMovementReason'];
+      note: string | null;
+      /** @description The server's words for who changed it ("You", "An order", "Nexa"). */
+      by: string;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    StockMovementPage: {
+      data: components['schemas']['StockMovement'][];
+      nextCursor: string | null;
+    };
+    StockAdjustResult: {
+      item: components['schemas']['InventoryItem'];
+      movement: components['schemas']['StockMovement'];
+    };
+    RestockAlertRequest: {
+      variantId?: string;
+    };
+    RestockAlert: {
+      productId: string;
+      variantId: string | null;
+      active: boolean;
+      /** @example We’ll let you know when it’s back. */
+      message: string;
+    };
+    AdminProductInventory: {
+      productId: string;
+      title: string;
+      items: components['schemas']['InventoryItem'][];
+      movements: (components['schemas']['StockMovement'] & {
+        itemId: string;
+      })[];
+    };
+    /** @description One product (and variant) in the cart. Every amount is the server's. */
+    CartLine: {
+      id: string;
+      productId: string;
+      variantId: string | null;
+      storeSlug: components['schemas']['Slug'];
+      productSlug: components['schemas']['ProductSlug'];
+      title: string;
+      /** @example M · Rust */
+      variantLabel: string | null;
+      /** Format: uri */
+      imageUrl: string | null;
+      unitPrice: components['schemas']['Money'];
+      quantity: number;
+      /** @description The most the buyer can have now (the server's stock, capped at 10). 0 = sold out. */
+      maxQuantity: number;
+      lineTotal: components['schemas']['Money'];
+      availability: components['schemas']['Availability'];
+      /**
+       * @description The server's words when stock changed (e.g. "Only 2 left, so we changed your quantity to 2.").
+       * @example This size sold out. Remove it to check out.
+       */
+      warning: string | null;
+    };
+    Cart: {
+      /** @description Goes up on every change; sent back at checkout (`cartVersion`). */
+      version: number;
+      /** @description The one seller in the cart, or null when empty. */
+      store: {
+        slug: components['schemas']['Slug'];
+        name: string;
+        /** Format: uri */
+        avatarUrl: string | null;
+      } | null;
+      lines: components['schemas']['CartLine'][];
+      /** @description The items only (delivery comes with the quote). Null when empty. */
+      subtotal: components['schemas']['Money'] | null;
+      /** @description For the cart badge. */
+      itemCount: number;
+      canCheckout: boolean;
+      /** @description Why checkout is blocked now (e.g. a sold-out line), in the server's words. */
+      problem: string | null;
+    };
+    CartItemAdd: {
+      productId: string;
+      /** @description Required when the product has options. */
+      variantId?: string | null;
+      quantity: number;
+      /** @description Empty a cart from another seller first (after the buyer said yes). */
+      replace?: boolean;
+      /** @description R6 (proposed). The last tagged click the app kept and the screen the buyer came from. */
+      attribution?: components['schemas']['AttributionInput'] | null;
+    };
+    CartItemUpdate: {
+      quantity?: number;
+      variantId?: string | null;
+    };
+    Address: {
+      id: string;
+      name: string;
+      /** @description Nigerian number in E.164. The buyer's own; the seller sees it only after accepting. */
+      phone: string;
+      street: string;
+      /** @description A slug from GET /v1/delivery-areas. */
+      state: string;
+      stateName: string;
+      /** @description Area / LGA, one of the area's `lgas`. */
+      lga: string;
+      landmark: string | null;
+      notes: string | null;
+      isDefault: boolean;
+      /** @description The server's one line (e.g. "14 Adeola Odeku Street, Eti-Osa, Lagos"). */
+      readonly summary: string;
+    };
+    AddressInput: {
+      name: string;
+      phone: string;
+      street: string;
+      state: string;
+      lga: string;
+      landmark?: string | null;
+      notes?: string | null;
+      isDefault?: boolean;
+    };
+    AddressPage: {
+      data: components['schemas']['Address'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description pickup (the buyer collects with a code), seller_delivery (the seller's own rider), courier (booked through the courier adapter, `courierDelivery`).
+     * @enum {string}
+     */
+    DeliveryMethod: 'pickup' | 'seller_delivery' | 'courier';
+    DeliveryQuoteRequest: {
+      /** @description Leave out to see pickup only. */
+      addressId?: string | null;
+    };
+    /** @description One delivery option with the server's price. Never worked out by the app. */
+    DeliveryQuote: {
+      id: string;
+      method: components['schemas']['DeliveryMethod'];
+      /** @example Seller delivery in Lagos */
+      label: string;
+      /** @description Null = free. */
+      fee: components['schemas']['Money'] | null;
+      /** @example 1–2 days */
+      etaLabel: string | null;
+      /** @description Courier options only. The provider name is shown; nothing else about it lives in the app. */
+      courier: {
+        /** @example Mock Express */
+        name: string;
+        /** @example Standard */
+        service: string;
+      } | null;
+      pickup: {
+        /** @example Shop 12, Yaba Market, Lagos */
+        location: string;
+        /** @example Weekdays after 4pm, Saturdays 10am–2pm */
+        hours: string;
+      } | null;
+      /**
+       * Format: date-time
+       * @description Courier quotes expire (15 minutes by default); the server re-quotes.
+       */
+      expiresAt: string | null;
+      available: boolean;
+      /** @example ADDRESS_NOT_SERVICEABLE */
+      unavailableCode: string | null;
+      /** @example The seller doesn’t deliver to Rivers. Choose pickup or another address. */
+      unavailableReason: string | null;
+    };
+    DeliveryQuoteSet: {
+      data: components['schemas']['DeliveryQuote'][];
+      nextCursor: string | null;
+      cartVersion: number;
+      address: components['schemas']['Address'] | null;
+    };
+    PhysicalCheckoutRequest: {
+      cartVersion: number;
+      /** @description Required unless the option is pickup. */
+      addressId?: string | null;
+      quoteId: string;
+      whatsappUpdates?: components['schemas']['OrderUpdatesSetting'];
+      /** @description R6 (proposed). The last tagged click the app kept and the screen the buyer came from. */
+      attribution?: components['schemas']['AttributionInput'] | null;
+    };
+    PhysicalOrderLine: {
+      productId: string;
+      variantId: string | null;
+      title: string;
+      variantLabel: string | null;
+      /** Format: uri */
+      imageUrl: string | null;
+      unitPrice: components['schemas']['Money'];
+      quantity: number;
+      lineTotal: components['schemas']['Money'];
+      storeSlug: components['schemas']['Slug'];
+      productSlug: components['schemas']['ProductSlug'];
+    };
+    /** @enum {string} */
+    ShipmentEventType:
+      | 'picked_up'
+      | 'in_transit'
+      | 'out_for_delivery'
+      | 'delivered'
+      | 'failed_attempt'
+      | 'returned_to_sender';
+    ShipmentEvent: {
+      id: string;
+      type: components['schemas']['ShipmentEventType'];
+      /** Format: date-time */
+      at: string;
+      /** @example Out for delivery */
+      label: string;
+      note: string | null;
+      /** @enum {string} */
+      source: 'courier' | 'seller' | 'system';
+    };
+    /**
+     * @description Where the order is in the work (the seller's tabs and the buyer's header). The server decides it from the state.
+     * @enum {string}
+     */
+    PhysicalStage:
+      | 'awaiting_payment'
+      | 'to_accept'
+      | 'to_pack'
+      | 'to_dispatch'
+      | 'in_transit'
+      | 'ready_for_pickup'
+      | 'delivered'
+      | 'done'
+      | 'returns'
+      | 'cancelled';
+    Fulfilment: {
+      method: components['schemas']['DeliveryMethod'];
+      /**
+       * Format: date-time
+       * @description While waiting for the seller (24 hours after payment by default).
+       */
+      acceptBy: string | null;
+      /** Format: date-time */
+      packedAt: string | null;
+      /** Format: date-time */
+      dispatchedAt: string | null;
+      /** Format: date-time */
+      deliveredAt: string | null;
+      /** Format: date-time */
+      confirmedAt: string | null;
+      /**
+       * Format: date-time
+       * @description Set once delivered (3 days after a courier delivery, 5 after the seller's own, by default).
+       */
+      autoConfirmAt: string | null;
+      /** @description Self-delivery. The rider's phone is shown to the buyer (decision R5-10). */
+      rider: {
+        name: string;
+        phone: string;
+      } | null;
+      courier: {
+        name: string;
+        service: string;
+      } | null;
+      trackingNumber: string | null;
+      /** Format: uri */
+      trackingUrl: string | null;
+      /** @example Arrives tomorrow */
+      etaLabel: string | null;
+      /** @description Buyer only, pickup orders once ready. The seller never sees it. */
+      pickupCode: string | null;
+      pickup: {
+        location: string;
+        hours: string;
+      } | null;
+      /**
+       * Format: uri
+       * @description Signed, short-lived. Never cache or log it.
+       */
+      proofPhotoUrl: string | null;
+      events: components['schemas']['ShipmentEvent'][];
+    };
+    /**
+     * @description R5 (proposed). The physical part of an order. Every amount comes from the server
+     *     (`subtotal + deliveryFee = total` is the server's sum, never the app's).
+     */
+    PhysicalOrderInfo: {
+      lines: components['schemas']['PhysicalOrderLine'][];
+      subtotal: components['schemas']['Money'];
+      /** @description Null = free. */
+      deliveryFee: components['schemas']['Money'] | null;
+      total: components['schemas']['Money'];
+      delivery: {
+        method: components['schemas']['DeliveryMethod'];
+        label: string;
+        etaLabel: string | null;
+      };
+      /** @description The buyer's copy of the address (null for pickup). */
+      address: components['schemas']['Address'] | null;
+      /** @description While pending. `released` once the hold ended or payment failed. */
+      reservation: {
+        /** Format: date-time */
+        expiresAt: string;
+        released: boolean;
+      } | null;
+      stage: components['schemas']['PhysicalStage'];
+      /**
+       * @description The server's one sentence for the header.
+       * @example Adaeze Prints is packing your order.
+       */
+      statusLine: string;
+      fulfilment: components['schemas']['Fulfilment'];
+      /** @description Where the seller's money is (Buyer Protection). */
+      release: {
+        /** @enum {string} */
+        state: 'not_paid' | 'held' | 'released' | 'refunded' | 'reversed';
+        /** @example Held until you confirm you got your order. */
+        label: string;
+      };
+      can: {
+        confirmReceived: boolean;
+        /** @description The buyer can ask Nexa to decide the return (Part B). */
+        escalateReturn: boolean;
+        requestReturn: boolean;
+        reportProblem: boolean;
+        pay: boolean;
+      };
+      /**
+       * @description The server's Buyer Protection line.
+       * @example Your money is held until you confirm you got your order.
+       */
+      buyerProtection: string;
+      whatsappUpdates: boolean;
+      /** @description The seller's verified WhatsApp number (E.164) for the wa.me link, or null (Part B). */
+      sellerWhatsapp: string | null;
+      /** Format: date-time */
+      returnWindowEndsAt: string | null;
+      return: components['schemas']['ReturnInfo'] | null;
+      /** @description The problem report, if any (Part B). Nexa decides it. */
+      problem: components['schemas']['PhysicalProblem'] | null;
+      /** @description The problem kinds the buyer may report now (the server's; empty = none). */
+      problemKinds: components['schemas']['PhysicalProblemKind'][];
+    };
+    /** @enum {string} */
+    SellerOrderTab:
+      'to_accept' | 'to_pack' | 'to_dispatch' | 'in_transit' | 'delivered' | 'returns' | 'done';
+    /** @enum {string} */
+    DeclineReason: 'out_of_stock' | 'cant_deliver' | 'price_error' | 'other';
+    DeclineRequest: {
+      reason: components['schemas']['DeclineReason'];
+      note?: string | null;
+    };
+    DispatchRequest: {
+      /** @enum {string} */
+      method: 'courier' | 'self' | 'pickup';
+      /** @description courier only. */
+      quoteId?: string;
+      /** @description self only. */
+      rider?: {
+        name: string;
+        phone: string;
+      };
+    };
+    TrackingUpdateRequest: {
+      /** @enum {string} */
+      event: 'picked_up' | 'in_transit' | 'out_for_delivery' | 'failed_attempt';
+      note?: string | null;
+    };
+    MarkDeliveredRequest: {
+      photoUploadId?: string | null;
+    };
+    ConfirmPickupRequest: {
+      code: string;
+    };
+    /** @enum {string} */
+    ReturnReason: 'wrong_item' | 'damaged' | 'not_as_described';
+    /** @enum {string} */
+    ReturnStatus:
+      'requested' | 'approved' | 'declined' | 'escalated' | 'received' | 'refunded' | 'closed';
+    ReturnCreate: {
+      reason: components['schemas']['ReturnReason'];
+      note?: string | null;
+      photoUploadIds: string[];
+    };
+    ReturnAction: {
+      /** @description decline only (shown to the buyer). */
+      reason?: string | null;
+    };
+    ProblemNote: {
+      note?: string | null;
+    };
+    /**
+     * @description not_received = it never came; damaged_late = damaged, and the return window closed.
+     * @enum {string}
+     */
+    PhysicalProblemKind: 'not_received' | 'damaged_late' | 'other';
+    PhysicalProblemCreate: {
+      kind: components['schemas']['PhysicalProblemKind'];
+      note?: string | null;
+    };
+    PhysicalProblem: {
+      kind: components['schemas']['PhysicalProblemKind'];
+      note: string | null;
+      /** @enum {string} */
+      status: 'open' | 'resolved';
+      /** Format: date-time */
+      createdAt: string;
+    };
+    ReturnInfo: {
+      id: string;
+      status: components['schemas']['ReturnStatus'];
+      reason: components['schemas']['ReturnReason'];
+      note: string | null;
+      photos: components['schemas']['Evidence'][];
+      /** @description The server's words once approved (where to send it, who pays). */
+      instructions: string | null;
+      declineReason: string | null;
+      refund: components['schemas']['Money'] | null;
+      /** Format: date-time */
+      createdAt: string;
+      timeline: components['schemas']['TimelineEvent'][];
+    };
+    /**
+     * @description R5 (proposed). One physical order as the seller sees it. The buyer's first name and area
+     *     always; the full address and phone only after accepting. `can` is the server's.
+     */
+    SellerOrder: {
+      /** @description R6 (proposed). Where the order came from, decided by the server at checkout. */
+      attribution?: components['schemas']['OrderAttribution'] | null;
+      id: string;
+      /** @example NXH-P-4821 */
+      number: string;
+      status: components['schemas']['OrderStatus'];
+      stage: components['schemas']['PhysicalStage'];
+      buyerFirstName: string;
+      /** @example Eti-Osa, Lagos */
+      buyerArea: string | null;
+      address: components['schemas']['Address'] | null;
+      buyerPhone: string | null;
+      lines: components['schemas']['PhysicalOrderLine'][];
+      subtotal: components['schemas']['Money'];
+      deliveryFee: components['schemas']['Money'] | null;
+      total: components['schemas']['Money'];
+      sellerNet: components['schemas']['Money'];
+      delivery: {
+        method: components['schemas']['DeliveryMethod'];
+        label: string;
+      };
+      fulfilment: components['schemas']['Fulfilment'];
+      release: {
+        /** @enum {string} */
+        state: 'not_paid' | 'held' | 'released' | 'refunded' | 'reversed';
+        /** @example Releases when the buyer confirms, or automatically on 24 Dec. */
+        label: string;
+      };
+      statusLine: string;
+      can: {
+        accept: boolean;
+        decline: boolean;
+        pack: boolean;
+        /** @description The dispatch methods allowed now (empty = none). */
+        dispatch: ('courier' | 'self' | 'pickup')[];
+        addTrackingUpdate: boolean;
+        markDelivered: boolean;
+        confirmPickup: boolean;
+        handleReturn: boolean;
+      };
+      timeline: components['schemas']['TimelineEvent'][];
+      return: components['schemas']['ReturnInfo'] | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      paidAt: string | null;
+    };
+    SellerOrderPage: {
+      data: components['schemas']['SellerOrder'][];
+      nextCursor: string | null;
+      /** @description The server's count per tab (badges). */
+      counts: {
+        [key: string]: number;
+      };
+    };
+    OrderUpdatesSetting: {
+      whatsapp: boolean;
+      /** @description E.164. Prefilled with the account's phone. */
+      phone?: string | null;
+    };
+    StoreWhatsapp: {
+      /** @description Masked (•••• 4567) until verified, then shown in full to the seller. */
+      phone: string | null;
+      verified: boolean;
+      /** @description Set while a code is waiting. */
+      challengeId: string | null;
+    };
+    StoreWhatsappStart: {
+      phone: string | null;
+    };
+    StoreWhatsappVerify: {
+      challengeId: string;
+      code: string;
+    };
+    AdminPhysicalOrder: {
+      id: string;
+      version: number;
+      number: string;
+      status: components['schemas']['OrderStatus'];
+      stage: components['schemas']['PhysicalStage'];
+      buyer: {
+        userId: string;
+        firstName: string | null;
+      };
+      seller: components['schemas']['AdminSellerRef'];
+      total: components['schemas']['Money'];
+      delivery: {
+        method: components['schemas']['DeliveryMethod'];
+        label: string;
+      };
+      fulfilment: components['schemas']['Fulfilment'];
+      timeline: components['schemas']['TimelineEvent'][];
+      return: components['schemas']['ReturnInfo'] | null;
+      problem: components['schemas']['PhysicalProblem'] | null;
+      release: {
+        /** @enum {string} */
+        state: 'not_paid' | 'held' | 'released' | 'refunded' | 'reversed';
+        label: string;
+      };
+      /** @description What this admin may do now (the server's; role and state). */
+      can: {
+        forceConfirm: boolean;
+        refund: boolean;
+      };
+      needsNexa: boolean;
+    };
+    AdminPhysicalOrderPage: {
+      data: components['schemas']['AdminPhysicalOrder'][];
+      nextCursor: string | null;
+    };
+    AdminCourierStatus: {
+      providers: {
+        /** @example mock */
+        key: string;
+        name: string;
+        active: boolean;
+        up: boolean;
+        lastErrors: {
+          /** Format: date-time */
+          at: string;
+          /** @enum {string} */
+          operation: 'quote' | 'book' | 'track' | 'cancel';
+          message: string;
+        }[];
+      }[];
+    };
+    AdminWhatsappMessage: {
+      id: string;
+      /** @enum {string} */
+      template: 'order_confirmation' | 'payment_receipt' | 'dispatch';
+      /** @description Masked. */
+      to: string;
+      orderId: string;
+      /** Format: date-time */
+      sentAt: string;
+      /** Format: date-time */
+      deliveredAt: string | null;
+      /** @enum {string} */
+      status: 'sent' | 'delivered' | 'failed';
+      error: string | null;
+    };
+    AdminWhatsappMessagePage: {
+      data: components['schemas']['AdminWhatsappMessage'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description R11 (proposed, `reviews`). The cached aggregate for cards and search results. `average`
+     *     is null until the minimum number of reviews (3, not final); `label` is the server's
+     *     words ("4.6 (15)" or "New"). The app never calculates any of it.
+     */
+    RatingCompact: {
+      /** @description One decimal, from the server's cache. */
+      average: number | null;
+      count: number;
+      /** @example 4.6 (15) */
+      label: string;
+    };
+    /**
+     * @description R11 (proposed). The cached aggregate with the distribution, for the summary on product and
+     *     store pages. Recalculated within a minute of any change (new, edited, hidden, refunded).
+     */
+    RatingSummary: {
+      average: number | null;
+      count: number;
+      /** @description Five rows, 5 stars first. `share` is the server's 0–100 bar width. */
+      distribution: {
+        stars: number;
+        count: number;
+        share: number;
+      }[];
+      /** @description false below the minimum; the app then shows `headline` ("Not enough reviews yet"). */
+      minimumReached: boolean;
+      /** @example 4.6 out of 5 · 15 reviews */
+      headline: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    /**
+     * @description R11 (proposed). Priority on small cards (at most two, the server picks): verified,
+     *     student (R7), sold_100, affiliate (R8), earner_level (R12). Unknown codes: skip.
+     * @enum {string}
+     */
+    BadgeCode: 'verified' | 'student' | 'sold_100' | 'affiliate' | 'earner_level';
+    PublicBadge: {
+      code: components['schemas']['BadgeCode'];
+      /** @example Verified seller */
+      label: string;
+      /** @description The server's one-paragraph meaning (the tap explainer). */
+      explainer: string;
+    };
+    StoreBadges: {
+      badges: components['schemas']['PublicBadge'][];
+    };
+    BadgeCriterion: {
+      /** @description identity, tenure, sales, dispute_rate, no_strikes, completed_sales. */
+      code: string;
+      /** @example At least 20 completed sales */
+      label: string;
+      met: boolean;
+      /** @example 12 of 20 sales */
+      progress: string;
+    };
+    /**
+     * @description earned; pending_approval (criteria met, an admin checks); in_progress; removed.
+     * @enum {string}
+     */
+    BadgeStatus: 'earned' | 'pending_approval' | 'in_progress' | 'removed';
+    MyBadge: {
+      code: components['schemas']['BadgeCode'];
+      label: string;
+      status: components['schemas']['BadgeStatus'];
+      explainer: string;
+      criteria: components['schemas']['BadgeCriterion'][];
+      /** @description The server's words for the seller (never the admin's reason). */
+      notice: string | null;
+    };
+    MyBadges: {
+      badges: components['schemas']['MyBadge'][];
+      /**
+       * Format: date-time
+       * @description When the nightly job runs next.
+       */
+      nextCheckAt: string;
+    };
+    ReviewProductRef: {
+      id: string;
+      slug: components['schemas']['ProductSlug'];
+      title: string;
+      /** Format: uri */
+      imageUrl: string | null;
+      storeSlug?: components['schemas']['Slug'];
+    };
+    ReviewReply: {
+      text: string;
+      storeName: string;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      editedAt: string | null;
+    };
+    /**
+     * @description R11 (proposed). A public review. The reviewer is a first name and an initial only;
+     *     every review is from a verified purchase (the only kind there is).
+     */
+    Review: {
+      id: string;
+      rating: number;
+      text: string | null;
+      photos: string[];
+      /** @example Chidi O. */
+      reviewerName: string;
+      /** @constant */
+      verifiedPurchase: true;
+      /**
+       * @description The size/colour or package bought (physical, services).
+       * @example Size M · Black
+       */
+      variantLabel: string | null;
+      product: components['schemas']['ReviewProductRef'];
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      editedAt: string | null;
+      reply: components['schemas']['ReviewReply'] | null;
+      /** @description For the signed-in viewer (all false when signed out). */
+      viewer: {
+        isMine: boolean;
+        canReport: boolean;
+        reported: boolean;
+      };
+    };
+    /**
+     * @default recent
+     * @enum {string}
+     */
+    ReviewSort: 'recent' | 'highest' | 'lowest';
+    ReviewPage: {
+      data: components['schemas']['Review'][];
+      nextCursor: string | null;
+      summary: components['schemas']['RatingSummary'];
+    };
+    /** @enum {string} */
+    ReviewEligibilityCode:
+      | 'NOT_A_VERIFIED_PURCHASE'
+      | 'ORDER_NOT_COMPLETED'
+      | 'ORDER_REFUNDED'
+      | 'ALREADY_REVIEWED'
+      | 'REVIEW_WINDOW_CLOSED'
+      | 'CANNOT_REVIEW_OWN'
+      | 'NOT_REVIEWABLE';
+    ReviewEligibility: {
+      allowed: boolean;
+      code: components['schemas']['ReviewEligibilityCode'] | null;
+      message: string | null;
+      orderId: string;
+      product: components['schemas']['ReviewProductRef'];
+      storeName: string;
+      variantLabel: string | null;
+      /** @description Neutral, from the server ("How was it?"). Never asks for a rating. */
+      prompt: string;
+      nameLine: string;
+      textMin: number;
+      textMax: number;
+      photosAllowed: boolean;
+      maxPhotos: number;
+      /** Format: date-time */
+      windowEndsAt: string | null;
+      existingReviewId: string | null;
+    };
+    ReviewCreate: {
+      orderId: string;
+      rating: number;
+      text?: string | null;
+      photoUploadIds?: string[];
+    };
+    ReviewUpdate: {
+      rating?: number;
+      text?: string | null;
+    };
+    /**
+     * @description published; held (a screening word matched, waiting for a moderator); hidden_refunded
+     *     (the order was refunded after the review); hidden (a moderator hid it).
+     * @enum {string}
+     */
+    OwnReviewStatus: 'published' | 'held' | 'hidden_refunded' | 'hidden';
+    OwnReview: components['schemas']['Review'] & {
+      orderId: string;
+      status: components['schemas']['OwnReviewStatus'];
+      /** @example Hidden because the order was refunded. */
+      statusMessage: string | null;
+      canEdit: boolean;
+      canDelete: boolean;
+      /** Format: date-time */
+      editUntil: string | null;
+    };
+    ReviewWaiting: {
+      orderId: string;
+      product: components['schemas']['ReviewProductRef'];
+      storeName: string;
+      /** Format: date-time */
+      completedAt: string;
+      /** Format: date-time */
+      windowEndsAt: string;
+    };
+    MyReviewPage: {
+      data: components['schemas']['OwnReview'][];
+      nextCursor: string | null;
+      /** @description Completed orders you can still review (first page only). */
+      waiting: components['schemas']['ReviewWaiting'][];
+    };
+    ReviewReplyUpsert: {
+      text: string;
+    };
+    /** @enum {string} */
+    ReviewReportReason:
+      'fake' | 'offensive' | 'off_topic' | 'personal_information' | 'conflict_of_interest';
+    ReviewReportCreate: {
+      reason: components['schemas']['ReviewReportReason'];
+      detail?: string | null;
+    };
+    ReviewReportReceipt: {
+      id: string;
+      /** @example Thanks. Our team will look at this review. */
+      message: string;
+    };
+    SellerReview: components['schemas']['Review'] & {
+      /**
+       * @description Masked order reference.
+       * @example NX-•••4821
+       */
+      orderRef: string;
+      status: components['schemas']['OwnReviewStatus'];
+      statusMessage: string | null;
+      canReply: boolean;
+      canEditReply: boolean;
+      /** @description The server's short tips for replying (thank, be specific, no personal data). */
+      replyGuidance: string[];
+    };
+    SellerReviewPage: {
+      data: components['schemas']['SellerReview'][];
+      nextCursor: string | null;
+      summary: components['schemas']['RatingSummary'];
+      unrepliedCount: number;
+    };
+    ReviewAnalytics: {
+      summary: components['schemas']['RatingSummary'];
+      /** @example Your rating held at 4.6 over the last 90 days, from 15 reviews. */
+      sentence: string;
+      points: {
+        /** @example 7 Dec */
+        label: string;
+        /** Format: date */
+        date: string;
+        /** @description The week's rating (null with no reviews that week). */
+        average: number | null;
+        reviews: number;
+      }[];
+    };
+    AdminReview: {
+      id: string;
+      rating: number;
+      text: string | null;
+      photos: string[];
+      reviewerName: string;
+      /** @description Masked account reference (never a phone or an email). */
+      reviewerMasked: string;
+      accountAgeDays: number;
+      product: components['schemas']['ReviewProductRef'];
+      storeSlug: string;
+      /** @enum {string} */
+      status: 'open' | 'kept' | 'hidden' | 'removed';
+      published?: boolean;
+      reports: {
+        reason: components['schemas']['ReviewReportReason'];
+        detail: string | null;
+        /** Format: date-time */
+        at: string;
+      }[];
+      /** @description The screening word that held it, if any. */
+      heldBy: string | null;
+      /** @description Server signals (linked account, new account, burst). */
+      signals: string[];
+      /** Format: date-time */
+      createdAt: string;
+      decidedNote?: string | null;
+      version: number;
+    };
+    AdminReviewPage: {
+      data: components['schemas']['AdminReview'][];
+      nextCursor: string | null;
+    };
+    AdminReviewAlert: {
+      id: string;
+      product: components['schemas']['ReviewProductRef'];
+      storeSlug: string;
+      reviewIds: string[];
+      oneStarCount: number;
+      /** Format: date-time */
+      windowStart: string;
+      /** Format: date-time */
+      windowEnd: string;
+      /** @enum {string} */
+      status: 'open' | 'hidden_all' | 'dismissed';
+      /** Format: date-time */
+      raisedAt: string;
+      version: number;
+    };
+    AdminReviewAlertPage: {
+      data: components['schemas']['AdminReviewAlert'][];
+      nextCursor: string | null;
+    };
+    AdminBadgeCandidate: {
+      id: string;
+      userId: string;
+      storeSlug: string;
+      storeName: string;
+      badge: components['schemas']['BadgeCode'];
+      /** @enum {string} */
+      status: 'pending' | 'awarded' | 'rejected' | 'revoked';
+      criteria: components['schemas']['BadgeCriterion'][];
+      /** Format: date-time */
+      foundAt: string;
+      /** Format: date-time */
+      decidedAt: string | null;
+      /** @description Why it was removed automatically (strike, tier drop, dispute rate). */
+      note?: string | null;
+      version: number;
+    };
+    AdminBadgeCandidatePage: {
+      data: components['schemas']['AdminBadgeCandidate'][];
+      nextCursor: string | null;
+    };
+    BadgeJobResult: {
+      /** Format: date-time */
+      ranAt: string;
+      newCandidates: number;
+      removed: number;
+      sold100Awarded: number;
+      sold100Removed: number;
+    };
+    BadgeCriteria: {
+      verifiedMinTier: number;
+      verifiedMinDays: number;
+      verifiedMinSales: number;
+      /** @description Under this dispute rate over 90 days. */
+      verifiedMaxDisputeRatePct: number;
+      /** @description At or above this, an awarded badge goes to an admin to review. */
+      verifiedReviewDisputeRatePct: number;
+      strikeFreeDays: number;
+      soldBadgeMinSales: number;
+      version: number;
+    };
+    BadgeCriteriaUpdate: {
+      criteria: {
+        verifiedMinTier?: number;
+        verifiedMinDays?: number;
+        verifiedMinSales?: number;
+        verifiedMaxDisputeRatePct?: number;
+        verifiedReviewDisputeRatePct?: number;
+        strikeFreeDays?: number;
+        soldBadgeMinSales?: number;
+      };
+      reason: string;
+      expectedVersion: number;
+    };
+    /** @enum {string} */
+    EarnerLevelKey: 'bronze' | 'silver' | 'gold' | 'platinum';
+    /** @description R12 (proposed). A public level badge. The level only, never the volume. */
+    EarnerLevel: {
+      key: components['schemas']['EarnerLevelKey'];
+      /** @example Gold */
+      name: string;
+      /** @description 1 Bronze to 4 Platinum (the badge draws this many chevrons). */
+      rank: number;
+    };
+    EarnerStep: {
+      level: components['schemas']['EarnerLevel'];
+      /** @description Null for Bronze (the first completed sale). */
+      threshold: components['schemas']['Money'] | null;
+      thresholdLabel: string;
+      reached: boolean;
+    };
+    /** @description A level-up whose full-screen moment hasn't been shown yet. */
+    LevelUp: {
+      id: string;
+      level: components['schemas']['EarnerLevel'];
+      /** Format: date-time */
+      at: string;
+      /** @example You're Gold */
+      headline: string;
+      message: string;
+    };
+    MyEarner: {
+      level: components['schemas']['EarnerLevel'] | null;
+      /** @description Lifetime completed volume. Only its owner ever gets it. */
+      volume: components['schemas']['Money'];
+      /** @description Null at Platinum. */
+      next: {
+        level: components['schemas']['EarnerLevel'];
+        threshold: components['schemas']['Money'] | null;
+        /** @description Null before the first sale (any amount makes Bronze). */
+        remaining: components['schemas']['Money'] | null;
+      } | null;
+      progressPercent: number;
+      /** @description The server says the next level is close. */
+      near: boolean;
+      steps: components['schemas']['EarnerStep'][];
+      pendingLevelUp: components['schemas']['LevelUp'] | null;
+    };
+    LevelEvent: {
+      id: string;
+      /** @enum {string} */
+      kind: 'reached' | 'reset' | 'restored';
+      level: components['schemas']['EarnerLevel'] | null;
+      /** Format: date-time */
+      at: string;
+      label: string;
+    };
+    LevelEventPage: {
+      data: components['schemas']['LevelEvent'][];
+      nextCursor: string | null;
+    };
+    EarnerCardFigure: {
+      /** @enum {string} */
+      key: 'total_sales' | 'month_sales' | 'sales_count';
+      label: string;
+      isMoney: boolean;
+      /** @description Asked for in `show`. Off by default. */
+      on: boolean;
+      amount: components['schemas']['Money'] | null;
+      count: number | null;
+    };
+    EarnerCard: {
+      name: string;
+      storeName: string;
+      level: components['schemas']['EarnerLevel'];
+      link: string;
+      linkLabel: string;
+      qrValue: string;
+      figures: components['schemas']['EarnerCardFigure'][];
+    };
+    AdminEarner: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      level: components['schemas']['EarnerLevel'] | null;
+      volume: components['schemas']['Money'];
+      /** @description Orders left out because buyer and seller are linked. */
+      linkedOrders: number;
+      version: number;
+    };
+    AdminEarnerPage: {
+      data: components['schemas']['AdminEarner'][];
+      nextCursor: string | null;
+    };
+    AdminEarnerOrder: {
+      orderId: string;
+      amount: components['schemas']['Money'];
+      /** Format: date-time */
+      completedAt: string;
+      /** @enum {string} */
+      state: 'counted' | 'refunded' | 'linked' | 'excluded';
+      /** @description Why the accounts are linked (R8 signal names). */
+      signals: ('same_account' | 'shared_phone' | 'shared_device' | 'shared_bank')[];
+    };
+    AdminEarnerDetail: components['schemas']['AdminEarner'] & {
+      /** @description The latest 50 completed orders. */
+      orders: components['schemas']['AdminEarnerOrder'][];
+      events: components['schemas']['LevelEvent'][];
+      canReset: boolean;
+    };
+    AdminFraudReset: {
+      reason: string;
+      expectedVersion: number;
+      excludeOrderIds: string[];
+    };
+    LeaderboardTab: {
+      /** @enum {string} */
+      key: 'earners';
+      label: string;
+    };
+    LeaderboardMonth: {
+      /** @description YYYY-MM, Lagos time. */
+      key: string;
+      label: string;
+      current: boolean;
+    };
+    /** @description R12 (proposed). Only the tabs whose flags are on. */
+    LeaderboardHub: {
+      tabs: components['schemas']['LeaderboardTab'][];
+      /** @description This month first. */
+      months: components['schemas']['LeaderboardMonth'][];
+      categories: components['schemas']['Category'][];
+    };
+    /** @description Public. Never includes a hidden amount: `amount` is null and nothing else hints at it. */
+    LeaderboardEntry: {
+      rank: number;
+      store: components['schemas']['StoreSummary'];
+      level: components['schemas']['EarnerLevel'] | null;
+      /** @description Completed sales that month; null when the seller hides it (the default). */
+      amount: components['schemas']['Money'] | null;
+      isMe: boolean;
+    };
+    /** @description Only for the signed-in seller. The server says where they stand. */
+    MyRank: {
+      /** @enum {string} */
+      state: 'ranked' | 'unranked' | 'opted_out';
+      rank: number | null;
+      label: string;
+      /** @description My own figure, sent only to me. */
+      amount: components['schemas']['Money'] | null;
+      /** @description Whether others see the figure. */
+      amountPublic: boolean;
+    };
+    LeaderboardPage: {
+      month: components['schemas']['LeaderboardMonth'];
+      /** @description A past month: a snapshot that no longer changes. */
+      final: boolean;
+      note: string;
+      me: components['schemas']['MyRank'] | null;
+      data: components['schemas']['LeaderboardEntry'][];
+      nextCursor: string | null;
+    };
+    LeaderboardPrivacy: {
+      /** @description Default true. */
+      hideEarnings: boolean;
+      /** @description Default false. */
+      hideFromLeaderboards: boolean;
+      /** @description Exactly what other people see now; null when hidden from leaderboards. */
+      preview: components['schemas']['LeaderboardEntry'] | null;
+      previewNote: string;
+    };
+    LeaderboardPrivacyUpdate: {
+      hideEarnings?: boolean;
+      hideFromLeaderboards?: boolean;
+    };
+    /** @enum {string} */
+    ChallengeMetric: 'sales_count' | 'sales_volume';
+    /** @enum {string} */
+    ChallengeStatus: 'upcoming' | 'active' | 'ended';
+    /** @enum {string} */
+    RewardType: 'badge' | 'hoodie' | 'airdrop' | 'featured_slot';
+    ChallengeReward: {
+      type: components['schemas']['RewardType'];
+      title: string;
+      description: string;
+    };
+    ChallengeMilestone: {
+      percent: number;
+      reached: boolean;
+    };
+    /** @description Worked out by the server from completed sales since the challenge started. */
+    ChallengeProgress: {
+      /** @description 0–100, for the bar. */
+      percent: number;
+      /** @description e.g. "7 of 10 sales" (server text). */
+      label: string;
+      /** @description The same line without money, for Hide amounts. */
+      hiddenLabel: string;
+      milestones: components['schemas']['ChallengeMilestone'][];
+      reached: boolean;
+    };
+    /** @description After the challenge ended, for someone who joined. */
+    ChallengeResult: {
+      /** @enum {string} */
+      state: 'settling' | 'won' | 'not_won';
+      title: string;
+      message: string;
+      /** @description Hoodie wins: the reward to claim. */
+      rewardId: string | null;
+    };
+    ChallengeSummary: {
+      id: string;
+      name: string;
+      status: components['schemas']['ChallengeStatus'];
+      /** @description e.g. "Complete 10 sales". */
+      goalLabel: string;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      reward: components['schemas']['ChallengeReward'];
+      joined: boolean;
+      progress: components['schemas']['ChallengeProgress'] | null;
+      result: components['schemas']['ChallengeResult'] | null;
+    };
+    Challenge: components['schemas']['ChallengeSummary'] &
+      components['schemas']['ChallengeDetailFields'];
+    ChallengeDetailFields: {
+      description: string;
+      rules: string[];
+      /** @description Who can join, in words; empty = every seller. */
+      eligibility: string[];
+      eligible: boolean;
+      notEligibleReason: string | null;
+      canJoin: boolean;
+      hasResults: boolean;
+    };
+    ChallengePage: {
+      data: components['schemas']['ChallengeSummary'][];
+      nextCursor: string | null;
+    };
+    /** @description Public; no amounts. Sellers hidden from leaderboards are left out. */
+    ChallengeWinner: {
+      place: number;
+      store: components['schemas']['StoreSummary'];
+      level: components['schemas']['EarnerLevel'] | null;
+      isMe: boolean;
+    };
+    ChallengeResultsPage: {
+      note: string;
+      data: components['schemas']['ChallengeWinner'][];
+      nextCursor: string | null;
+    };
+    /**
+     * @description `claimed` = waiting for Nexa to confirm the address.
+     * @enum {string}
+     */
+    RewardClaimStatus: 'to_claim' | 'claimed' | 'address_confirmed' | 'shipped' | 'delivered';
+    /** @enum {string} */
+    HoodieSize: 'S' | 'M' | 'L' | 'XL' | 'XXL';
+    RewardSize: {
+      size: components['schemas']['HoodieSize'];
+      inStock: boolean;
+    };
+    RewardStep: {
+      key: components['schemas']['RewardClaimStatus'];
+      label: string;
+      /** Format: date-time */
+      at: string | null;
+    };
+    /** @description A hoodie won in a challenge. One claim per win. */
+    MyReward: {
+      id: string;
+      challengeId: string;
+      challengeName: string;
+      title: string;
+      status: components['schemas']['RewardClaimStatus'];
+      statusLine: string;
+      sizes: components['schemas']['RewardSize'][];
+      size: components['schemas']['HoodieSize'] | null;
+      address: components['schemas']['Address'] | null;
+      steps: components['schemas']['RewardStep'][];
+      trackingNote: string | null;
+      /** Format: date-time */
+      wonAt: string;
+    };
+    MyRewardPage: {
+      data: components['schemas']['MyReward'][];
+      nextCursor: string | null;
+    };
+    RewardClaimRequest: {
+      size: components['schemas']['HoodieSize'];
+      /** @description From GET /v1/me/addresses. ADDRESS_REQUIRED without one. */
+      addressId?: string;
+    };
+    /** @description Money from Nexa, already in Earnings. Never sales: it does not count toward a level, a leaderboard or a challenge. */
+    MyAirdrop: {
+      id: string;
+      amount: components['schemas']['Money'];
+      reason: string;
+      message: string;
+      /** Format: date-time */
+      sentAt: string;
+      /** @description The one-time celebration was shown. */
+      seen: boolean;
+    };
+    MyAirdropPage: {
+      data: components['schemas']['MyAirdrop'][];
+      nextCursor: string | null;
+    };
+    /** @description Empty lists mean no limit. */
+    AdminChallengeEligibility: {
+      categorySlugs: string[];
+      /** @description Refused until campuses exist (R7). */
+      campusSlugs: string[];
+      levels: components['schemas']['EarnerLevelKey'][];
+    };
+    /** @enum {string} */
+    AdminChallengeState: 'draft' | 'upcoming' | 'active' | 'ended';
+    AdminChallengeInput: {
+      name: string;
+      description: string;
+      metric: components['schemas']['ChallengeMetric'];
+      /** @description Sales, or kobo for sales_volume. */
+      target: number;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      eligibility: components['schemas']['AdminChallengeEligibility'];
+      rewardType: components['schemas']['RewardType'];
+      rewardTitle: string;
+      rewardDescription: string;
+      /** @description First to reach the target; null = everyone who does. */
+      winnerLimit: number | null;
+      expectedVersion?: number;
+    };
+    AdminChallengeWinner: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      place: number;
+      /** Format: date-time */
+      reachedAt: string;
+      rewardStatus: components['schemas']['RewardClaimStatus'] | null;
+    };
+    AdminChallenge: {
+      id: string;
+      state: components['schemas']['AdminChallengeState'];
+      name: string;
+      description: string;
+      metric: components['schemas']['ChallengeMetric'];
+      target: number;
+      /** Format: date-time */
+      startsAt: string;
+      /** Format: date-time */
+      endsAt: string;
+      eligibility: components['schemas']['AdminChallengeEligibility'];
+      rewardType: components['schemas']['RewardType'];
+      rewardTitle: string;
+      rewardDescription: string;
+      winnerLimit: number | null;
+      goalLabel: string;
+      participants: number;
+      reached: number;
+      winners: components['schemas']['AdminChallengeWinner'][];
+      endedEarly: boolean;
+      can: components['schemas']['AdminChallengeCan'];
+      version: number;
+    };
+    AdminChallengeCan: {
+      edit: boolean;
+      publish: boolean;
+      end: boolean;
+    };
+    AdminChallengePage: {
+      data: components['schemas']['AdminChallenge'][];
+      nextCursor: string | null;
+    };
+    AdminChallengeAction: {
+      reason: string;
+      expectedVersion: number;
+    };
+    AdminRewardClaimCan: {
+      confirmAddress: boolean;
+      ship: boolean;
+      deliver: boolean;
+    };
+    AdminRewardClaim: {
+      id: string;
+      userId: string;
+      name: string;
+      storeName: string | null;
+      challengeName: string;
+      title: string;
+      status: components['schemas']['RewardClaimStatus'];
+      size: components['schemas']['HoodieSize'] | null;
+      /** @description Only once claimed; needed to ship. `phone` is masked (last 4 digits). */
+      address: components['schemas']['Address'] | null;
+      trackingNote: string | null;
+      steps: components['schemas']['RewardStep'][];
+      can: components['schemas']['AdminRewardClaimCan'];
+      version: number;
+    };
+    AdminRewardClaimPage: {
+      data: components['schemas']['AdminRewardClaim'][];
+      nextCursor: string | null;
+    };
+    AdminRewardClaimAction: {
+      reason: string;
+      expectedVersion: number;
+      /** @description Needed for `ship`; the seller sees it. */
+      trackingNote?: string;
+    };
+    AdminRewardStockItem: {
+      size: components['schemas']['HoodieSize'];
+      stock: number;
+    };
+    AdminRewardStock: {
+      items: components['schemas']['AdminRewardStockItem'][];
+      version: number;
+    };
+    AdminRewardStockUpdate: {
+      items: components['schemas']['AdminRewardStockItem'][];
+      reason: string;
+      expectedVersion: number;
+    };
+    /**
+     * @description Approving sends the money at once.
+     * @enum {string}
+     */
+    AirdropStatus: 'pending' | 'sent' | 'rejected' | 'expired';
+    AirdropRecipient: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      /** @description The ledger posting, once sent. */
+      postingId: string | null;
+    };
+    /** @description Set on the server; the month is Lagos time. */
+    AirdropBudget: {
+      /** @description For one seller, once. */
+      perAirdropCap: components['schemas']['Money'];
+      perSellerMonthlyCap: components['schemas']['Money'];
+      monthlyCap: components['schemas']['Money'];
+      sentThisMonth: components['schemas']['Money'];
+      /** @description In proposals not decided yet. */
+      waiting: components['schemas']['Money'];
+      /** @description Left after what was sent and what is waiting. */
+      remaining: components['schemas']['Money'];
+    };
+    AirdropCan: {
+      approve: boolean;
+      reject: boolean;
+    };
+    Airdrop: {
+      id: string;
+      status: components['schemas']['AirdropStatus'];
+      /** @description For each seller. */
+      amount: components['schemas']['Money'];
+      total: components['schemas']['Money'];
+      recipients: components['schemas']['AirdropRecipient'][];
+      /** @description What the seller reads: "Nexa sent you ₦X for …". */
+      sellerReason: string;
+      /** @description Internal. */
+      reason: string;
+      challengeId: string | null;
+      proposedBy: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      proposedAt: string;
+      /** Format: date-time */
+      expiresAt: string;
+      decidedBy: components['schemas']['AdminActor'] | null;
+      /** Format: date-time */
+      decidedAt: string | null;
+      decisionReason: string | null;
+      can: components['schemas']['AirdropCan'];
+      version: number;
+    };
+    AirdropPage: {
+      budget: components['schemas']['AirdropBudget'];
+      data: components['schemas']['Airdrop'][];
+      nextCursor: string | null;
+    };
+    AirdropCreate: {
+      /** @description One seller or a list. */
+      sellerIds: string[];
+      /** @description For each seller. */
+      amountKobo: number;
+      sellerReason: string;
+      reason: string;
+      challengeId?: string;
+      idempotencyKey: string;
+    };
+    LeaderboardExclusion: {
+      userId: string;
+      name: string;
+      storeName: string | null;
+      reason: string;
+      by: components['schemas']['AdminActor'];
+      /** Format: date-time */
+      at: string;
+      version: number;
+    };
+    LeaderboardExclusionPage: {
+      data: components['schemas']['LeaderboardExclusion'][];
+      nextCursor: string | null;
+    };
+    LeaderboardExclusionCreate: {
+      userId: string;
+      reason: string;
+    };
   };
   responses: {
+    /** @description An import the server refused (R2, proposed) */
+    ImportProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description A tip or tip setting the server refused (R1, proposed) */
+    TipProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description A bundle change or purchase the server refused (R1, proposed) */
+    BundleProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
     /** @description Legal documents must be accepted first (F13, proposed) */
     AcceptanceRequired: {
       headers: {
@@ -8758,8 +16210,125 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
+    /** @description A membership, tier or broadcast request the server refused (R3, proposed) */
+    MembershipProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The membership changed, or the server needs a confirmation first (R3, proposed) */
+    MembershipConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The viewer can’t see this yet; the server says why (R3, proposed) */
+    ContentLocked: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description A physical listing request the server refused (R4, proposed) */
+    PhysicalProblem: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The stock or the variants changed since the seller looked (R4, proposed) */
+    StockConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Physical orders are not switched on (R5, proposed, `physicalOrders` off) */
+    PhysicalOrdersOff: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        /**
+         * @example {
+         *       "code": "PHYSICAL_ORDERS_UNAVAILABLE",
+         *       "message": "Buying physical items isn’t available yet."
+         *     }
+         */
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The cart can't take this (R5, proposed) */
+    CartConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The order couldn't be created as asked (R5, proposed) */
+    PhysicalCheckoutConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Text too short/long, bad rating, photos not allowed, or screened text (R11, proposed) */
+    ReviewValidation: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description Not a buyer of this order, or reviewing your own store (R11, proposed) */
+    ReviewForbidden: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The order or review isn't in a state that allows this (R11, proposed) */
+    ReviewConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
+    /** @description The order isn't in a state that allows this (R5, proposed) */
+    PhysicalOrderConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        'application/json': components['schemas']['Error'];
+      };
+    };
   };
   parameters: {
+    CartLineId: string;
+    AddressId: string;
+    ImportId: string;
     AdminCursor: string;
     AdminLimit: number;
     AdminUserId: string;
@@ -8782,6 +16351,15 @@ export interface components {
     ConversationId: string;
     DisputeId: string;
     EntitlementId: string;
+    ReviewId: string;
+    /** @description R11. recent (default), highest or lowest. */
+    ReviewSort: components['schemas']['ReviewSort'];
+    /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+    ReviewStars: number;
+    /** @description A store's slug (R3 membership paths). */
+    StoreSlug: components['schemas']['Slug'];
+    /** @description The id of the tier, subscription or post in the path (R3). */
+    ItemId: string;
   };
   requestBodies: never;
   headers: never;
@@ -10560,6 +18138,14 @@ export interface operations {
         sort?: components['schemas']['SearchSort'];
         /** @description PROPOSED. true = do not correct typos ("Search instead for …"). */
         exact?: boolean;
+        /** @description R4 (proposed, `physicalProducts`). Only digital or only physical products. */
+        productKind?: components['schemas']['ProductKind'];
+        /** @description R4. true = leave out sold-out physical products (the server decides what is in stock). */
+        inStock?: boolean;
+        /** @description R4. An area slug from GET /v1/delivery-areas; physical products that deliver there or offer pickup there. */
+        deliveryArea?: string;
+        /** @description R11 (`reviews`). Only products whose cached average is at least this (4 = "4★ & up"). */
+        minRating?: number;
         /** @description The `nextCursor` from the previous page. Omit for the first page. */
         cursor?: components['parameters']['Cursor'];
         limit?: components['parameters']['SearchLimit'];
@@ -11897,7 +19483,7 @@ export interface operations {
           'application/json': components['schemas']['Order'];
         };
       };
-      400: components['responses']['ValidationError'];
+      400: components['responses']['TipProblem'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['OrderConflict'];
       410: components['responses']['ProductUnavailable'];
@@ -13139,7 +20725,7 @@ export interface operations {
     parameters: {
       query?: {
         /** @description sale; refund (refunds and reversals); payout. Omit for all. */
-        type?: 'sale' | 'refund' | 'payout' | 'referral';
+        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral';
         cursor?: string;
         limit?: number;
       };
@@ -13373,7 +20959,21 @@ export interface operations {
     parameters: {
       query: {
         sort?:
-          'gross' | 'net' | 'sales' | 'views' | 'conversion' | 'refunds' | 'refund_rate' | 'title';
+          | 'gross'
+          | 'net'
+          | 'sales'
+          | 'views'
+          | 'conversion'
+          | 'refunds'
+          | 'refund_rate'
+          | 'title'
+          | 'units'
+          | 'item_sales'
+          | 'stock'
+          | 'days_left'
+          | 'return_rate';
+        /** @description R6. `physical` = physical products only, with `physical` stats and variants. */
+        scope?: 'all' | 'physical';
         order?: 'asc' | 'desc';
         q?: string;
         /** @description Africa/Lagos calendar days. custom needs from and to. */
@@ -13445,6 +21045,8 @@ export interface operations {
   getAnalyticsCustomers: {
     parameters: {
       query: {
+        /** @description R6. `physical` = physical orders only. */
+        scope?: 'all' | 'physical';
         /** @description Africa/Lagos calendar days. custom needs from and to. */
         range: components['parameters']['AnalyticsRangeParam'];
         /** @description range=custom only (inclusive, YYYY-MM-DD). */
@@ -13476,6 +21078,7 @@ export interface operations {
   getAnalyticsFunnel: {
     parameters: {
       query: {
+        funnel?: 'buy' | 'cart';
         productId?: string;
         /** @description Africa/Lagos calendar days. custom needs from and to. */
         range: components['parameters']['AnalyticsRangeParam'];
@@ -13571,6 +21174,7 @@ export interface operations {
   listAnalyticsInsights: {
     parameters: {
       query: {
+        section?: components['schemas']['AnalyticsSection'];
         /** @description Africa/Lagos calendar days. custom needs from and to. */
         range: components['parameters']['AnalyticsRangeParam'];
         /** @description range=custom only (inclusive, YYYY-MM-DD). */
@@ -13700,6 +21304,262 @@ export interface operations {
       400: components['responses']['AnalyticsBadRequest'];
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+    };
+  };
+  getAnalyticsRestock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsRestock'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsAreas: {
+    parameters: {
+      query: {
+        state?: string;
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Areas */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsAreas'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  getAnalyticsDelivery: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delivery performance */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AnalyticsDelivery'];
+        };
+      };
+      400: components['responses']['AnalyticsBadRequest'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['DataNotReady'];
+    };
+  };
+  listTrackingLinks: {
+    parameters: {
+      query: {
+        archived?: boolean;
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of links */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLinkPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createTrackingLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Instagram bio",
+         *       "productId": null
+         *     }
+         */
+        'application/json': components['schemas']['TrackingLinkCreate'];
+      };
+    };
+    responses: {
+      /** @description The link */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLink'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      /** @description TRACKING_LINK_NAME_TAKEN or TRACKING_LINK_LIMIT */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getTrackingLink: {
+    parameters: {
+      query: {
+        /** @description Africa/Lagos calendar days. custom needs from and to. */
+        range: components['parameters']['AnalyticsRangeParam'];
+        /** @description range=custom only (inclusive, YYYY-MM-DD). */
+        from?: components['parameters']['AnalyticsFrom'];
+        /** @description range=custom only (inclusive, not after today). */
+        to?: components['parameters']['AnalyticsTo'];
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLinkDetail'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  archiveTrackingLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The archived link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TrackingLink'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  recordLinkClick: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "path": "/kemithreads/ankara-wrap-dress",
+         *       "tag": {
+         *         "source": "whatsapp",
+         *         "medium": "share",
+         *         "campaign": "product",
+         *         "linkCode": null
+         *       },
+         *       "platform": "android"
+         *     }
+         */
+        'application/json': components['schemas']['LinkClickRequest'];
+      };
+    };
+    responses: {
+      /** @description Recorded */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LinkClickResult'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      429: components['responses']['RateLimited'];
     };
   };
   listBanks: {
@@ -14617,7 +22477,7 @@ export interface operations {
     parameters: {
       query?: {
         status?: components['schemas']['AdminReportStatus'];
-        kind?: 'product' | 'chat';
+        kind?: 'product' | 'chat' | 'membership';
         reason?: components['schemas']['ReportReason'];
         sort?: 'created' | '-created';
         cursor?: components['parameters']['AdminCursor'];
@@ -16138,6 +23998,6000 @@ export interface operations {
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['AdminConflict'];
+    };
+  };
+  getStoreTipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tip settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "enabled": true,
+           *       "presets": [
+           *         {
+           *           "amountKobo": 50000,
+           *           "currency": "NGN"
+           *         },
+           *         {
+           *           "amountKobo": 100000,
+           *           "currency": "NGN"
+           *         },
+           *         {
+           *           "amountKobo": 200000,
+           *           "currency": "NGN"
+           *         },
+           *         {
+           *           "amountKobo": 500000,
+           *           "currency": "NGN"
+           *         }
+           *       ],
+           *       "minimum": {
+           *         "amountKobo": 10000,
+           *         "currency": "NGN"
+           *       },
+           *       "maximum": {
+           *         "amountKobo": 50000000,
+           *         "currency": "NGN"
+           *       },
+           *       "messageMaxLength": 280,
+           *       "visibilityHelp": {
+           *         "public": "Your first name and the tip can appear in Top Supporters.",
+           *         "private": "Only Adaeze Prints sees it. You won’t appear in Top Supporters."
+           *       },
+           *       "isOwnStore": false
+           *     }
+           */
+          'application/json': components['schemas']['TipSettings'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listTopSupporters: {
+    parameters: {
+      query?: {
+        /** @description YYYY-MM (Lagos). Default the current month. */
+        month?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of supporters */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "month": {
+           *         "value": "2026-12",
+           *         "label": "December 2026"
+           *       },
+           *       "months": [
+           *         {
+           *           "value": "2026-12",
+           *           "label": "December 2026"
+           *         },
+           *         {
+           *           "value": "2026-11",
+           *           "label": "November 2026"
+           *         }
+           *       ],
+           *       "data": [
+           *         {
+           *           "rank": 1,
+           *           "name": "Tolu",
+           *           "avatarUrl": null,
+           *           "isYou": false
+           *         },
+           *         {
+           *           "rank": 2,
+           *           "name": "chidi_reads",
+           *           "avatarUrl": null,
+           *           "isYou": true
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['SupporterPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getMyTipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The seller's settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTipSettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  updateMyTipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "enabled": true,
+         *       "thankYouNote": "Thank you! Every tip keeps the prints coming."
+         *     }
+         */
+        'application/json': components['schemas']['TipSettingsUpdate'];
+      };
+    };
+    responses: {
+      /** @description The saved settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTipSettings'];
+        };
+      };
+      400: components['responses']['TipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getReceivedTip: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tip */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReceivedTip'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listBundlesWithProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Bounded list (nextCursor is always null) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BundleSummaryPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listStoreBundles: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        slug: components['schemas']['Slug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of bundles */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BundleSummaryPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPublicBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        storeSlug: components['schemas']['Slug'];
+        bundleSlug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Bundle'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyBundles: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of bundles */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundlePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['BundleUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      400: components['responses']['BundleProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listBundleCandidates: {
+    parameters: {
+      query?: {
+        q?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of candidates */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BundleCandidatePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getOwnBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deleteBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      404: components['responses']['NotFound'];
+      409: components['responses']['BundleProblem'];
+    };
+  };
+  updateBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "title": "Adire starter pack",
+         *       "productIds": [
+         *         "prd_001",
+         *         "prd_004",
+         *         "prd_006"
+         *       ],
+         *       "price": {
+         *         "amountKobo": 600000,
+         *         "currency": "NGN"
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['BundleUpdate'];
+      };
+    };
+    responses: {
+      /** @description The saved bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      400: components['responses']['BundleProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  publishBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The live bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      400: components['responses']['BundleProblem'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  unpublishBundle: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The unpublished bundle */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBundle'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListTipMessages: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['TipMessageStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTipMessagePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideTipMessage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide' | 'keep';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The decided item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminTipMessage'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  listImportSources: {
+    parameters: {
+      query: {
+        kind: components['schemas']['ImportKind'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The sources, in the order to show them */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportSourcePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  getImportTemplate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: components['schemas']['ImportKind'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The link */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportFileLink'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  getImportConsentText: {
+    parameters: {
+      query: {
+        purpose: components['schemas']['ImportConsentPurpose'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The text */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportConsentText'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  recordImportConsent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportConsentRequest'];
+      };
+    };
+    responses: {
+      /** @description The recorded consent */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportConsent'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  requestImportUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportUploadRequest'];
+      };
+    };
+    responses: {
+      /** @description The upload ticket */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UploadTicket'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  listImports: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of imports */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+    };
+  };
+  startImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportStartRequest'];
+      };
+    };
+    responses: {
+      /** @description The import, ready for review */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  getImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getImportPreview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportPreview'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  saveImportMapping: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportMappingUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportPreview'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  confirmImport: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description The running import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  cancelImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cancelled import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Import'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  listImportRows: {
+    parameters: {
+      query?: {
+        outcome?: components['schemas']['ImportOutcome'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of rows, in file order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportRowPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  createImportReportLink: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The link (valid 10 minutes) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportFileLink'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  getImportTodo: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of drafts plus the totals */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportTodoPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  bulkUpdateImportDrafts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportBulkUpdate'];
+      };
+    };
+    responses: {
+      /** @description One result per draft */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportItemResults'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  publishImportDrafts: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportPublishRequest'];
+      };
+    };
+    responses: {
+      /** @description One result per draft */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportItemResults'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getImportInvite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Preview and result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportInvite'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  sendImportInvite: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ImportInviteSend'];
+      };
+    };
+    responses: {
+      /** @description The result */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportInvite'];
+        };
+      };
+      400: components['responses']['ImportProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      409: components['responses']['ImportProblem'];
+    };
+  };
+  deleteImportContacts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ImportId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ImportProblem'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  unsubscribeImportInvites: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        token: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Unsubscribed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UnsubscribeResult'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminListImports: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['ImportStatus'];
+        kind?: components['schemas']['ImportKind'];
+        /** @description Store name or handle. */
+        q?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminImportPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminImportDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminCancelImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The cancelled import */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminImportDetail'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  listStoreTiers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tiers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "tier_ada_basic",
+           *           "storeSlug": "adaeze-prints",
+           *           "name": "Basic",
+           *           "price": {
+           *             "amountKobo": 150000,
+           *             "currency": "NGN"
+           *           },
+           *           "description": "Monthly pattern drops.",
+           *           "benefits": [
+           *             "One new pattern each month",
+           *             "Members-only posts"
+           *           ],
+           *           "position": 0
+           *         }
+           *       ],
+           *       "nextCursor": null,
+           *       "subscriberCount": 74,
+           *       "viewer": null
+           *     }
+           */
+          'application/json': components['schemas']['StoreTiers'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getStoreMembership: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The viewer's membership state */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreMembershipViewer'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyTiers: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The tiers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTierPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createTier: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Standard",
+         *       "price": {
+         *         "amountKobo": 300000,
+         *         "currency": "NGN"
+         *       },
+         *       "description": "Everything in Basic, plus the monthly live class recording.",
+         *       "benefits": [
+         *         "Two patterns a month",
+         *         "Live class recording"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['TierCreate'];
+      };
+    };
+    responses: {
+      /** @description The new tier (live at once) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTier'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  reorderTiers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierOrder'];
+      };
+    };
+    responses: {
+      /** @description The tiers in their new order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTierPage'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  updateTier: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierUpdate'];
+      };
+    };
+    responses: {
+      /** @description The tier */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTier'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  archiveTier: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierArchiveRequest'];
+      };
+    };
+    responses: {
+      /** @description The archived tier */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnTier'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  subscribeToTier: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "expectedPrice": {
+         *         "amountKobo": 300000,
+         *         "currency": "NGN"
+         *       },
+         *       "method": "card"
+         *     }
+         */
+        'application/json': components['schemas']['SubscribeRequest'];
+      };
+    };
+    responses: {
+      /** @description The same answer again (repeated Idempotency-Key) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscribeResult'];
+        };
+      };
+      /** @description The subscription (pending first payment) and its order */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscribeResult'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  listMySubscriptions: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of memberships */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriptionPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listSubscriptionAlerts: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of alerts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "subscriptionId": "sub_chidi_ada",
+           *           "storeSlug": "adaeze-prints",
+           *           "storeName": "Adaeze Prints",
+           *           "tierName": "VIP",
+           *           "title": "Payment needed",
+           *           "message": "Your VIP membership with Adaeze Prints needs payment by Fri 20 Dec to keep access.",
+           *           "payBy": "2026-12-20T23:00:00Z",
+           *           "action": "pay_now"
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['SubscriptionAlertPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getMySubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Subscription'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  cancelSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership, now cancelled_active with `accessEndsAt` */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Subscription'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  resumeSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership, active again */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Subscription'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  previewTierChange: {
+    parameters: {
+      query: {
+        tierId: string;
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The server's preview */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "tierId": "tier_ada_vip",
+           *       "direction": "upgrade",
+           *       "chargeNow": {
+           *         "amountKobo": 175000,
+           *         "currency": "NGN"
+           *       },
+           *       "newPrice": {
+           *         "amountKobo": 500000,
+           *         "currency": "NGN"
+           *       },
+           *       "effectiveAt": "2026-12-19T10:00:00Z",
+           *       "message": "You'll pay ₦1,750 now for the rest of this month, then ₦5,000 a month from 2 Jan."
+           *     }
+           */
+          'application/json': components['schemas']['TierChangePreview'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  changeSubscriptionTier: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TierChangeRequest'];
+      };
+    };
+    responses: {
+      /** @description The membership, and the order to pay for an upgrade */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TierChangeResult'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  paySubscription: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The membership and the order to pay */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriptionPayResult'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  updateSubscriptionCard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where to enter the new card */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CardUpdateStart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  listSubscriptionInvoices: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of invoices */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvoicePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMySubscribers: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['SubscriberFilter'];
+        tierId?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of members */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriberPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getSubscriberSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The counts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SubscriberSummary'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  updateMembershipSettings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MembershipSettings'];
+      };
+    };
+    responses: {
+      /** @description The settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MembershipSettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listMyPosts: {
+    parameters: {
+      query?: {
+        state?: components['schemas']['PostState'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of posts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPostPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  createPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['PostUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getMyPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  deletePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  updatePost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PostUpdate'];
+      };
+    };
+    responses: {
+      /** @description The post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  publishPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The published post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnPost'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  previewPost: {
+    parameters: {
+      query: {
+        as: string;
+        memberDay?: number;
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post as that audience sees it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  startPostAttachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PostAttachmentStart'];
+      };
+    };
+    responses: {
+      /** @description The attachment and where to upload it */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PostAttachmentTicket'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listStorePosts: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of posts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PostPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPost: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The post */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Post'];
+        };
+      };
+      403: components['responses']['ContentLocked'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getPostAttachmentAccess: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+        attachmentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where to stream it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PostAttachmentAccess'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ContentLocked'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyBroadcasts: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of broadcasts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBroadcastPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  sendBroadcast: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BroadcastCreate'];
+      };
+    };
+    responses: {
+      /** @description The sent broadcast */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnBroadcast'];
+        };
+      };
+      400: components['responses']['MembershipProblem'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      409: components['responses']['MembershipConflict'];
+    };
+  };
+  previewBroadcastAudience: {
+    parameters: {
+      query?: {
+        minTierId?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The count */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BroadcastAudience'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  listMyChannels: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of channels */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChannelPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listChannelMessages: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of messages */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChannelMessagePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ContentLocked'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  markChannelRead: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChannelReadRequest'];
+      };
+    };
+    responses: {
+      /** @description The channel with its new unread count */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Channel'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminGetUserMemberships: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminUserId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The memberships */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminUserMemberships'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminGetSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The subscription */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSubscriptionDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminCancelSubscription: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminSubscriptionCancel'];
+      };
+    };
+    responses: {
+      /** @description The subscription */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminSubscriptionDetail'];
+        };
+      };
+      400: components['responses']['AdminReasonRequired'];
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  listPhysicalCategories: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The allowed categories and what isn't allowed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "slug": "fashion",
+           *           "name": "Fashion",
+           *           "description": "Clothes",
+           *           "shoes": null,
+           *           "bags and jewellery.": null
+           *         },
+           *         {
+           *           "slug": "beauty-skincare",
+           *           "name": "Beauty & skincare",
+           *           "description": "Cosmetics only (no medicines or supplements)."
+           *         }
+           *       ],
+           *       "nextCursor": null,
+           *       "notAllowed": [
+           *         "Food and drink",
+           *         "Drugs, medicine and supplements",
+           *         "Adult products"
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['PhysicalCategoryPage'];
+        };
+      };
+    };
+  };
+  listDeliveryAreas: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All areas (one page) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryAreaPage'];
+        };
+      };
+    };
+  };
+  suggestFromPhoto: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "photoId": "ph_001"
+         *     }
+         */
+        'application/json': components['schemas']['SuggestionRequest'];
+      };
+    };
+    responses: {
+      /** @description The suggestions */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "title": "Ankara wrap dress, mustard and blue",
+           *       "categorySlug": "fashion",
+           *       "tags": [
+           *         "ankara",
+           *         "dress"
+           *       ],
+           *       "confidence": "high"
+           *     }
+           */
+          'application/json': components['schemas']['ListingSuggestion'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      503: components['responses']['PhysicalProblem'];
+    };
+  };
+  arrangeProductPhotos: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "order": [
+         *         "ph_002",
+         *         "ph_001"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['PhotoOrderRequest'];
+      };
+    };
+    responses: {
+      /** @description The product with its photos in the new order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnProduct'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  setProductVariants: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "expectedVersion": 4,
+         *       "options": [
+         *         {
+         *           "name": "Size",
+         *           "values": [
+         *             "S",
+         *             "M",
+         *             "L"
+         *           ]
+         *         }
+         *       ],
+         *       "variants": [
+         *         {
+         *           "options": {
+         *             "Size": "S"
+         *           },
+         *           "price": null,
+         *           "stock": 4
+         *         },
+         *         {
+         *           "options": {
+         *             "Size": "M"
+         *           },
+         *           "price": null,
+         *           "stock": 0
+         *         },
+         *         {
+         *           "options": {
+         *             "Size": "L"
+         *           },
+         *           "price": {
+         *             "amountKobo": 1800000,
+         *             "currency": "NGN"
+         *           },
+         *           "stock": 2
+         *         }
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['VariantsRequest'];
+      };
+    };
+    responses: {
+      /** @description The product with its variants */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnProduct'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['StockConflict'];
+    };
+  };
+  listInventory: {
+    parameters: {
+      query?: {
+        filter?: 'all' | 'low' | 'out';
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of stock rows */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InventoryPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  adjustStock: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "mode": "delta",
+         *       "quantity": 6,
+         *       "reason": "restock",
+         *       "expectedStock": 2
+         *     }
+         */
+        'application/json': components['schemas']['StockAdjustRequest'];
+      };
+    };
+    responses: {
+      /** @description The row and the movement recorded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StockAdjustResult'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['StockConflict'];
+    };
+  };
+  listStockMovements: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of movements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StockMovementPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getDeliveryDefaults: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The defaults */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliverySettings'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  setDeliveryDefaults: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeliverySettings'];
+      };
+    };
+    responses: {
+      /** @description The saved defaults */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliverySettings'];
+        };
+      };
+      400: components['responses']['PhysicalProblem'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  requestRestockAlert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['RestockAlertRequest'];
+      };
+    };
+    responses: {
+      /** @description The alert is on */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RestockAlert'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  cancelRestockAlert: {
+    parameters: {
+      query?: {
+        variantId?: string;
+      };
+      header?: never;
+      path: {
+        /** @description The id of the tier, subscription or post in the path (R3). */
+        id: components['parameters']['ItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Off */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  adminGetProductInventory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The stock rows and recent movements */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminProductInventory'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getCart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cart (empty when there is nothing in it) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['PhysicalOrdersOff'];
+    };
+  };
+  clearCart: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The empty cart */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  addCartItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "productId": "prd_p02",
+         *       "variantId": "var_p02_m_rust",
+         *       "quantity": 1
+         *     }
+         */
+        'application/json': components['schemas']['CartItemAdd'];
+      };
+    };
+    responses: {
+      /** @description The cart after adding */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['CartConflict'];
+    };
+  };
+  removeCartItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lineId: components['parameters']['CartLineId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cart after removing */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateCartItem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lineId: components['parameters']['CartLineId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "quantity": 2
+         *     }
+         */
+        'application/json': components['schemas']['CartItemUpdate'];
+      };
+    };
+    responses: {
+      /** @description The cart after the change */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Cart'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['CartConflict'];
+    };
+  };
+  listAddresses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description All addresses (one page; at most 10) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AddressPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  createAddress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "name": "Chidi Nwosu",
+         *       "phone": "+2348055550000",
+         *       "street": "14 Adeola Odeku Street",
+         *       "state": "lagos",
+         *       "lga": "Eti-Osa",
+         *       "landmark": "Opposite the Zenith Bank",
+         *       "notes": "Call when you get to the gate.",
+         *       "isDefault": true
+         *     }
+         */
+        'application/json': components['schemas']['AddressInput'];
+      };
+    };
+    responses: {
+      /** @description The saved address */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Address'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  deleteAddress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        addressId: components['parameters']['AddressId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted (orders keep their own copy of the address) */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  updateAddress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        addressId: components['parameters']['AddressId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AddressInput'];
+      };
+    };
+    responses: {
+      /** @description The address */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Address'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  quoteDelivery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "addressId": "adr_chidi_home"
+         *     }
+         */
+        'application/json': components['schemas']['DeliveryQuoteRequest'];
+      };
+    };
+    responses: {
+      /** @description The options */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryQuoteSet'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['CartConflict'];
+    };
+  };
+  createPhysicalOrder: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One per buy attempt (a UUID). Reused on retries. */
+        'Idempotency-Key': components['parameters']['IdempotencyKey'];
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "cartVersion": 7,
+         *       "addressId": "adr_chidi_home",
+         *       "quoteId": "dq_seller_lagos_7",
+         *       "whatsappUpdates": {
+         *         "enabled": true,
+         *         "phone": "+2348055550000"
+         *       }
+         *     }
+         */
+        'application/json': components['schemas']['PhysicalCheckoutRequest'];
+      };
+    };
+    responses: {
+      /** @description The same order again (repeated Idempotency-Key) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      /** @description The order (pending, stock held) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalCheckoutConflict'];
+      503: components['responses']['CheckoutDisabled'];
+    };
+  };
+  confirmReceived: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order, confirmed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  getReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The return */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReturnInfo'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  requestReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "damaged",
+         *       "note": "The strap came torn.",
+         *       "photoUploadIds": [
+         *         "upl_91x"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['ReturnCreate'];
+      };
+    };
+    responses: {
+      /** @description The return request */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReturnInfo'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  escalateReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ProblemNote'];
+      };
+    };
+    responses: {
+      /** @description The return, now escalated */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReturnInfo'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  reportPhysicalProblem: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "kind": "not_received",
+         *       "note": "The tracker says delivered but nothing came."
+         *     }
+         */
+        'application/json': components['schemas']['PhysicalProblemCreate'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Order'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  listPhysicalSales: {
+    parameters: {
+      query?: {
+        tab?: components['schemas']['SellerOrderTab'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page and the counts */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrderPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+    };
+  };
+  getPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  acceptPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: {
+        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      };
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order, accepted */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  declinePhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "out_of_stock",
+         *       "note": "Sold the last one at my shop this morning."
+         *     }
+         */
+        'application/json': components['schemas']['DeclineRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, refunded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  packPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  quoteCourierForSale: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The options */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeliveryQuoteSet'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  dispatchPhysicalSale: {
+    parameters: {
+      query?: never;
+      header?: {
+        'Idempotency-Key'?: components['parameters']['IdempotencyKeyOptional'];
+      };
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DispatchRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, dispatched */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  addTrackingUpdate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "event": "out_for_delivery",
+         *       "note": "Musa is on his way",
+         *       "about 30 minutes.": null
+         *     }
+         */
+        'application/json': components['schemas']['TrackingUpdateRequest'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  markPhysicalSaleDelivered: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['MarkDeliveredRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, delivered */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  confirmPickup: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "code": "482913"
+         *     }
+         */
+        'application/json': components['schemas']['ConfirmPickupRequest'];
+      };
+    };
+    responses: {
+      /** @description The order, confirmed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  actOnReturn: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+        action: 'approve' | 'decline' | 'received';
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        'application/json': components['schemas']['ReturnAction'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerOrder'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
+    };
+  };
+  getOrderUpdates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderUpdatesSetting'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  setOrderUpdates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "whatsapp": true,
+         *       "phone": "+2348055550000"
+         *     }
+         */
+        'application/json': components['schemas']['OrderUpdatesSetting'];
+      };
+    };
+    responses: {
+      /** @description The setting */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderUpdatesSetting'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  getStoreWhatsapp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The number (masked) and whether it is verified */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreWhatsapp'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  startStoreWhatsapp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "phone": "+2348031234567"
+         *     }
+         */
+        'application/json': components['schemas']['StoreWhatsappStart'];
+      };
+    };
+    responses: {
+      /** @description The code was sent */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreWhatsapp'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  verifyStoreWhatsapp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "challengeId": "wch_1",
+         *       "code": "123456"
+         *     }
+         */
+        'application/json': components['schemas']['StoreWhatsappVerify'];
+      };
+    };
+    responses: {
+      /** @description Verified */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreWhatsapp'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  adminListPhysicalOrders: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['OrderStatus'];
+        needsNexa?: boolean;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPhysicalOrderPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetPhysicalOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPhysicalOrder'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminActOnPhysicalOrder: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'force-confirm' | 'refund';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The order */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminPhysicalOrder'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminCourierStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The providers */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminCourierStatus'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminWhatsappLog: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminWhatsappMessagePage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  getReviewEligibility: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['OrderId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The answer (allowed or not, with the reason) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewEligibility'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  createReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "orderId": "ord_fx_c_used",
+         *       "rating": 4,
+         *       "text": "Clear and practical. The maps helped a lot.",
+         *       "photoUploadIds": []
+         *     }
+         */
+        'application/json': components['schemas']['ReviewCreate'];
+      };
+    };
+    responses: {
+      /** @description The review (published, or held for review when a screening word matched) */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnReview'];
+        };
+      };
+      400: components['responses']['ReviewValidation'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+      409: components['responses']['ReviewConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  deleteReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  updateReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReviewUpdate'];
+      };
+    };
+    responses: {
+      /** @description The edited review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnReview'];
+        };
+      };
+      400: components['responses']['ReviewValidation'];
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+      409: components['responses']['ReviewConflict'];
+    };
+  };
+  listMyReviews: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReviewPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  listProductReviews: {
+    parameters: {
+      query?: {
+        /** @description R11. recent (default), highest or lowest. */
+        sort?: components['parameters']['ReviewSort'];
+        /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+        stars?: components['parameters']['ReviewStars'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page and the summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  listStoreReviews: {
+    parameters: {
+      query?: {
+        /** @description R11. recent (default), highest or lowest. */
+        sort?: components['parameters']['ReviewSort'];
+        /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+        stars?: components['parameters']['ReviewStars'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page and the store summary */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewPage'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  replyToReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "text": "Thank you",
+         *       "Chidi. Glad the maps helped!": null
+         *     }
+         */
+        'application/json': components['schemas']['ReviewReplyUpsert'];
+      };
+    };
+    responses: {
+      /** @description The review with the reply */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerReview'];
+        };
+      };
+      400: components['responses']['ReviewValidation'];
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  reportReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "conflict_of_interest",
+         *       "detail": "This looks like a competitor."
+         *     }
+         */
+        'application/json': components['schemas']['ReviewReportCreate'];
+      };
+    };
+    responses: {
+      /** @description Received */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewReportReceipt'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      409: components['responses']['ReviewConflict'];
+      429: components['responses']['RateLimited'];
+    };
+  };
+  listSellerReviews: {
+    parameters: {
+      query?: {
+        filter?: 'all' | 'unreplied' | 'low';
+        /** @description R11. Only reviews with this many stars (tap a bar in the summary). */
+        stars?: components['parameters']['ReviewStars'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: components['parameters']['SearchLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerReviewPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+    };
+  };
+  getSellerReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['ReviewId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['SellerReview'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getStoreBadges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description A store's slug (R3 membership paths). */
+        slug: components['parameters']['StoreSlug'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The badges */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['StoreBadges'];
+        };
+      };
+      404: components['responses']['NotFound'];
+    };
+  };
+  getMyBadges: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Badges and progress */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyBadges'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['ReviewForbidden'];
+    };
+  };
+  getAnalyticsReviews: {
+    parameters: {
+      query?: {
+        range?: '7d' | '30d' | '90d' | '12m';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The trend */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReviewAnalytics'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  adminListReviews: {
+    parameters: {
+      query?: {
+        status?: 'open' | 'kept' | 'hidden' | 'removed' | 'all';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReviewPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminActOnReview: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'keep' | 'hide' | 'remove' | 'restore';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The review */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReview'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListReviewAlerts: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReviewAlertPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminActOnReviewAlert: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'hide-all' | 'dismiss';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The alert */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminReviewAlert'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminListBadgeCandidates: {
+    parameters: {
+      query?: {
+        status?: 'pending' | 'awarded' | 'rejected' | 'revoked' | 'all';
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminBadgeCandidatePage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminDecideBadge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+        action: 'approve' | 'reject' | 'revoke';
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description The candidate */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminBadgeCandidate'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  adminRunBadgeJob: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminActionRequest'];
+      };
+    };
+    responses: {
+      /** @description What the job did */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeJobResult'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetBadgeCriteria: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The criteria */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeCriteria'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminUpdateBadgeCriteria: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BadgeCriteriaUpdate'];
+      };
+    };
+    responses: {
+      /** @description The new criteria */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BadgeCriteria'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  getMyEarner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My level */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "level": {
+           *         "key": "silver",
+           *         "name": "Silver",
+           *         "rank": 2
+           *       },
+           *       "volume": {
+           *         "amountKobo": 38000000,
+           *         "currency": "NGN"
+           *       },
+           *       "next": {
+           *         "level": {
+           *           "key": "gold",
+           *           "name": "Gold",
+           *           "rank": 3
+           *         },
+           *         "threshold": {
+           *           "amountKobo": 50000000,
+           *           "currency": "NGN"
+           *         },
+           *         "remaining": {
+           *           "amountKobo": 12000000,
+           *           "currency": "NGN"
+           *         }
+           *       },
+           *       "progressPercent": 76,
+           *       "near": false,
+           *       "steps": [
+           *         {
+           *           "level": {
+           *             "key": "bronze",
+           *             "name": "Bronze",
+           *             "rank": 1
+           *           },
+           *           "threshold": null,
+           *           "thresholdLabel": "Your first completed sale",
+           *           "reached": true
+           *         },
+           *         {
+           *           "level": {
+           *             "key": "silver",
+           *             "name": "Silver",
+           *             "rank": 2
+           *           },
+           *           "threshold": {
+           *             "amountKobo": 5000000,
+           *             "currency": "NGN"
+           *           },
+           *           "thresholdLabel": "₦50,000 in completed sales",
+           *           "reached": true
+           *         }
+           *       ],
+           *       "pendingLevelUp": null
+           *     }
+           */
+          'application/json': components['schemas']['MyEarner'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  listMyLevelEvents: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "data": [
+           *         {
+           *           "id": "lvl_usr_adaeze_silver",
+           *           "kind": "reached",
+           *           "level": {
+           *             "key": "silver",
+           *             "name": "Silver",
+           *             "rank": 2
+           *           },
+           *           "at": "2026-11-04T10:00:00Z",
+           *           "label": "You reached Silver"
+           *         }
+           *       ],
+           *       "nextCursor": null
+           *     }
+           */
+          'application/json': components['schemas']['LevelEventPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+    };
+  };
+  markLevelUpSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My level */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyEarner'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  getMyEarnerCard: {
+    parameters: {
+      query?: {
+        /** @description Figure keys to include, comma-separated. */
+        show?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The card */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "name": "Adaeze Okafor",
+           *       "storeName": "Adaeze Prints",
+           *       "level": {
+           *         "key": "gold",
+           *         "name": "Gold",
+           *         "rank": 3
+           *       },
+           *       "link": "https://nexahub.ng/adaezeprints",
+           *       "linkLabel": "nexahub.ng/adaezeprints",
+           *       "qrValue": "https://nexahub.ng/adaezeprints?src=qr",
+           *       "figures": [
+           *         {
+           *           "key": "total_sales",
+           *           "label": "Total sales",
+           *           "isMoney": true,
+           *           "on": false,
+           *           "amount": null,
+           *           "count": null
+           *         },
+           *         {
+           *           "key": "sales_count",
+           *           "label": "Completed sales",
+           *           "isMoney": false,
+           *           "on": true,
+           *           "amount": null,
+           *           "count": 128
+           *         }
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['EarnerCard'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_ELIGIBLE, no level yet */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "code": "NOT_ELIGIBLE",
+           *       "message": "Your Earner card is ready after your first completed sale."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListEarners: {
+    parameters: {
+      query?: {
+        level?: components['schemas']['EarnerLevelKey'];
+        q?: string;
+        /** @description Only sellers with orders left out because the accounts are linked. */
+        linked?: boolean;
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarnerPage'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetEarner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The seller (id = user id) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarnerDetail'];
+        };
+      };
+      403: components['responses']['AdminForbidden'];
+      404: components['responses']['NotFound'];
+    };
+  };
+  adminFraudResetEarner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: components['parameters']['AdminItemId'];
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        /**
+         * @example {
+         *       "reason": "Buyer accounts opened by the seller",
+         *       "expectedVersion": 3,
+         *       "excludeOrderIds": [
+         *         "ord_1"
+         *       ]
+         *     }
+         */
+        'application/json': components['schemas']['AdminFraudReset'];
+      };
+    };
+    responses: {
+      /** @description The seller */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminEarnerDetail'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      403: components['responses']['AdminForbidden'];
+      409: components['responses']['AdminConflict'];
+    };
+  };
+  getLeaderboardHub: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The hub */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardHub'];
+        };
+      };
+    };
+  };
+  listEarnerLeaderboard: {
+    parameters: {
+      query?: {
+        month?: string;
+        category?: string;
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardPage'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getLeaderboardPrivacy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description My settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardPrivacy'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  updateLeaderboardPrivacy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeaderboardPrivacyUpdate'];
+      };
+    };
+    responses: {
+      /** @description My settings */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardPrivacy'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listChallenges: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['ChallengeStatus'];
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChallengePage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Challenge'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_SELLER */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  joinChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Challenge'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_ELIGIBLE */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description ALREADY_JOINED, CHALLENGE_ENDED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listChallengeResults: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ChallengeResultsPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listMyRewards: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyRewardPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  getMyReward: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The reward */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReward'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  claimReward: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RewardClaimRequest'];
+      };
+    };
+    responses: {
+      /** @description The reward */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyReward'];
+        };
+      };
+      /** @description ADDRESS_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description REWARD_ALREADY_CLAIMED, REWARD_OUT_OF_STOCK */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  listMyAirdrops: {
+    parameters: {
+      query?: {
+        /** @description The `nextCursor` from the previous page. Omit for the first page. */
+        cursor?: components['parameters']['Cursor'];
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyAirdropPage'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  markAirdropSeen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The airdrop */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['MyAirdrop'];
+        };
+      };
+      401: components['responses']['Unauthenticated'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListChallenges: {
+    parameters: {
+      query?: {
+        state?: components['schemas']['AdminChallengeState'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallengePage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminCreateChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeInput'];
+      };
+    };
+    responses: {
+      /** @description The draft */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminGetChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminUpdateChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeInput'];
+      };
+    };
+    responses: {
+      /** @description The draft */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminActOnChallenge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        action: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeAction'];
+      };
+    };
+    responses: {
+      /** @description The challenge */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminChallenge'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListRewardClaims: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['RewardClaimStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardClaimPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminActOnRewardClaim: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        action: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminRewardClaimAction'];
+      };
+    };
+    responses: {
+      /** @description The claim */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardClaim'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION, INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminGetRewardStock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Stock */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardStock'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminUpdateRewardStock: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminRewardStockUpdate'];
+      };
+    };
+    responses: {
+      /** @description Stock */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AdminRewardStock'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListAirdrops: {
+    parameters: {
+      query?: {
+        status?: components['schemas']['AirdropStatus'];
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AirdropPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminProposeAirdrop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AirdropCreate'];
+      };
+    };
+    responses: {
+      /** @description Waiting for a second person */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Airdrop'];
+        };
+      };
+      /** @description VALIDATION_ERROR */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description AIRDROP_CAP_EXCEEDED */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminGetAirdrop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The airdrop */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Airdrop'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminDecideAirdrop: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        decision: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeAction'];
+      };
+    };
+    responses: {
+      /** @description The airdrop */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Airdrop'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      /** @description SELF_APPROVAL_NOT_ALLOWED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description AIRDROP_CAP_EXCEEDED, ALREADY_DECIDED, STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminListLeaderboardExclusions: {
+    parameters: {
+      query?: {
+        cursor?: components['parameters']['AdminCursor'];
+        limit?: components['parameters']['AdminLimit'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardExclusionPage'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+    };
+  };
+  adminExcludeFromLeaderboards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LeaderboardExclusionCreate'];
+      };
+    };
+    responses: {
+      /** @description The exclusion */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardExclusion'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description INVALID_STATE */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+    };
+  };
+  adminIncludeInLeaderboards: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdminChallengeAction'];
+      };
+    };
+    responses: {
+      /** @description The exclusion that was removed */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LeaderboardExclusion'];
+        };
+      };
+      /** @description REASON_REQUIRED */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      401: components['responses']['AdminUnauthenticated'];
+      403: components['responses']['AdminForbidden'];
+      /** @description NOT_FOUND */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
+      /** @description STALE_VERSION */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Error'];
+        };
+      };
     };
   };
 }

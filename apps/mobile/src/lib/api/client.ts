@@ -64,6 +64,10 @@ const backend =
             (useMockControl.getState().fastTransfers ? 15 : config.mockTransferConfirmSec) * 1000,
         },
         flagOn: (flag) => readFlag(flag),
+        // R12: every mock login signs in on this one phone, so the device check is a Dev switch.
+        linkSharedDevices: () => useMockControl.getState().linkSharedDevices,
+        // R2: an import job takes a few seconds so its progress shows (tests: at once).
+        importJobMs: process.env.NODE_ENV === 'test' ? 0 : config.mockDelayMs * 10,
       })
     : null;
 
@@ -93,10 +97,27 @@ export const mockNotifications = backend?.notifications ?? null;
 export const mockAdmin = backend?.admin ?? null;
 /** F13: legal, consents, verification, data rights. */
 export const mockCompliance = backend?.compliance ?? null;
+/** R1 mocks (tips, bundles), for tests and Dev settings. */
+export const mockTips = backend?.tips ?? null;
+export const mockBundles = backend?.bundles ?? null;
+/** R2 imports by CSV: the app's mock uploader hands it the file's bytes. */
+export const mockImports = backend?.imports ?? null;
 /** Onboarding (proposed): guidance state and the lifecycle nudges (Dev settings). */
 export const mockOnboarding = backend?.onboarding ?? null;
 /** The fake referrals and ambassadors backend (R8). */
 export const mockReferrals = backend?.referrals ?? null;
+/** R3 memberships mock (Dev settings renewal tools, tests). */
+export const mockMemberships = backend?.memberships ?? null;
+/** R5 physical orders (cart, delivery, holds, the order state machine). */
+export const mockPhysicalOrders = backend?.physicalOrders ?? null;
+/** R11 reviews and badges (cached aggregates, the nightly badge job, bombing alerts). */
+export const mockReviews = backend?.reviews ?? null;
+
+/** R12 Earner levels (Dev settings sale tools, tests). */
+export const mockEarner = backend?.earner ?? null;
+export const mockLeaderboards = backend?.leaderboards ?? null;
+export const mockChallenges = backend?.challenges ?? null;
+export const mockAirdrops = backend?.airdrops ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

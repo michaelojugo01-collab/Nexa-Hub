@@ -211,6 +211,18 @@ export class MockAuthServer {
   }
 
   /** For other mock services (receipts): a user by id. */
+  /** R12 (linked accounts): the devices a user has signed in on. Server side only. */
+  async devicesOf(userId: string) {
+    await this.ensureLoaded();
+    return [
+      ...new Set(
+        Object.values(this.db.refreshTokens)
+          .filter((r) => r.userId === userId)
+          .map((r) => r.deviceId),
+      ),
+    ];
+  }
+
   async findUserById(id: string): Promise<Me | undefined> {
     await this.ensureLoaded();
     const user = this.db.users[id];

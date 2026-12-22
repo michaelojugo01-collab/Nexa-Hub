@@ -20,10 +20,15 @@ import {
   IconButton,
   Input,
   Screen,
+  SegmentedControl,
   Skeleton,
   StepProgress,
   Text,
 } from '@/components';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
+import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
+import { track } from '@/lib/analytics';
+import { useFeatureFlag } from '@/lib/flags';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { useOnline } from '@/lib/use-online';
@@ -34,6 +39,11 @@ import { useCategories } from '@/features/onboarding/use-categories';
 import { CategoryPicker } from '@/features/stores/StoreFormFields';
 import { ThemeScope, useTheme } from '@/theme/ThemeProvider';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import {
+  PHYSICAL_STEPS,
+  PhysicalEditor,
+  type PhysicalStep,
+} from '@/features/physical/PhysicalEditorScreen';
 
 import { CoverField, MainFileField, PreviewClipField } from './ContentFields';
 import { modeWords, reviewText } from './product-ui';
@@ -80,7 +90,7 @@ export function ProductEditorScreen() {
     launch,
   } = useLocalSearchParams<{
     id: string;
-    step?: Step;
+    step?: string;
     launch?: string;
   }>();
   const product = useOwnProduct(id);
@@ -110,6 +120,18 @@ export function ProductEditorScreen() {
           testID="editor-error-state"
         />
       </Screen>
+    );
+  }
+  if (product.data.kind === 'physical') {
+    return (
+      <PhysicalEditor
+        key={product.data.id}
+        product={product.data}
+        initialStep={
+          PHYSICAL_STEPS.includes(step as PhysicalStep) ? (step as PhysicalStep) : 'photos'
+        }
+        inLaunch={launch === '1'}
+      />
     );
   }
   return (
@@ -164,6 +186,7 @@ function Editor({
       {
         onSuccess: (published) => {
           clearLocalDraft(product.id);
+          track('product_published', { productId: published.id, inLaunch });
           router.replace({
             pathname: '/seller/products/[id]/published',
             params: inLaunch ? { id: published.id, launch: '1' } : { id: published.id },
@@ -271,7 +294,9 @@ function Editor({
           <InlineNotice tone="error" message={draft.error} testID="editor-save-error" />
         ) : null}
         {notice ? <InlineNotice tone="error" message={notice} testID="editor-notice" /> : null}
-        {step === 'details' ? <DetailsStep values={values} update={update} /> : null}
+        {step === 'details' ? (
+          <DetailsStep values={values} update={update} pwywAvailable={!!product.pricing} />
+        ) : null}
         {step === 'content' ? (
           <ContentStep product={product} type={type} values={values} update={update} />
         ) : null}
@@ -314,7 +339,10 @@ type StepProps = { values: DraftValues; update: (patch: Partial<DraftValues>) =>
 
 // ── Step 2: details ─────────────────────────────────────────────────────────
 
-function DetailsStep({ values, update }: StepProps) {
+function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvailable: boolean }) {
+  const pwywFlag = useFeatureFlag('payWhatYouWant');
+  // R1: the choice shows only while the flag is on AND the server returns `pricing`.
+  const pwywOn = pwywFlag && pwywAvailable;
   // D6: the minimum is the server's (the shared rule only until it loads).
   const minKobo = useProductPricing().data?.minPrice.amountKobo ?? PRODUCT_MIN_PRICE_KOBO;
   const minText = formatKobo(minKobo);
@@ -366,31 +394,132 @@ function DetailsStep({ values, update }: StepProps) {
         testID="product-category"
       />
       <TagsField tags={values.tags} onChange={(tags) => update({ tags })} />
+      {pwywOn ? (
+        <>
+          <AnnouncementCard screen="product_editor" />
+          <SegmentedControl
+            options={[
+              { value: 'fixed', label: 'Fixed price' },
+              { value: 'pwyw', label: 'Pay what you want' },
+            ]}
+            value={values.pricingMode}
+            onChange={(pricingMode) => update({ pricingMode })}
+            accessibilityLabel="Pricing"
+            testID="product-pricing-mode"
+          />
+        </>
+      ) : null}
+      {pwywOn && values.pricingMode === 'pwyw' ? (
+        <PwywFields values={values} update={update} />
+      ) : (
+        <View className="gap-1">
+          <Input
+            label="Price"
+            prefix="₦"
+            placeholder="1500"
+            keyboardType="decimal-pad"
+            value={values.priceText}
+            onChangeText={(priceText) => update({ priceText: priceText.replace(/[^\d.,]/g, '') })}
+            error={priceError}
+            helper={`Minimum ${minText}`}
+            testID="product-price"
+          />
+          <View className="-my-3 flex-row items-center gap-1">
+            <View className="flex-1">
+              <FeeLine priceKobo={priceError ? null : kobo} />
+            </View>
+            <InfoButton explainer="fee" testID="product-fee-info" />
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+/**
+ * R1 pay what you want: a minimum (₦100 or more) and a suggested price. "You'll receive about
+ * ₦X at the suggested price" is the server's fee preview. The server checks everything again.
+ */
+function PwywFields({ values, update }: StepProps) {
+  const [explainer, setExplainer] = useState(false);
+  const min = parseNairaToKobo(values.minimumText);
+  const suggested = parseNairaToKobo(values.suggestedText);
+  const minError =
+    values.minimumText === ''
+      ? undefined
+      : min === null
+        ? 'Enter an amount in naira, like 500'
+        : min < PRODUCT_MIN_PRICE_KOBO
+          ? 'The minimum can’t be below ₦100'
+          : undefined;
+  const suggestedError =
+    values.suggestedText === ''
+      ? undefined
+      : suggested === null
+        ? 'Enter an amount in naira, like 1500'
+        : min !== null && suggested < min
+          ? 'The suggested price can’t be below the minimum'
+          : undefined;
+  return (
+    <View className="gap-4" testID="product-pwyw">
+      <Text className="text-body-sm text-text-muted">
+        Buyers choose how much to pay, from your minimum up. We suggest your price and preselect it.
+        Our fee is worked out on what each buyer actually pays.
+      </Text>
+      <Input
+        label="Minimum price"
+        prefix="₦"
+        placeholder="500"
+        keyboardType="decimal-pad"
+        value={values.minimumText}
+        onChangeText={(minimumText) => update({ minimumText: minimumText.replace(/[^\d.,]/g, '') })}
+        error={minError}
+        helper="₦100 or more"
+        testID="product-minimum-price"
+      />
       <View className="gap-1">
         <Input
-          label="Price"
+          label="Suggested price"
           prefix="₦"
           placeholder="1500"
           keyboardType="decimal-pad"
-          value={values.priceText}
-          onChangeText={(priceText) => update({ priceText: priceText.replace(/[^\d.,]/g, '') })}
-          error={priceError}
-          helper={`Minimum ${minText}`}
-          testID="product-price"
+          value={values.suggestedText}
+          onChangeText={(suggestedText) =>
+            update({ suggestedText: suggestedText.replace(/[^\d.,]/g, '') })
+          }
+          error={suggestedError}
+          helper="What most buyers will see selected"
+          testID="product-suggested-price"
         />
-        <View className="-my-3 flex-row items-center gap-1">
-          <View className="flex-1">
-            <FeeLine priceKobo={priceError ? null : kobo} />
-          </View>
-          <InfoButton explainer="fee" testID="product-fee-info" />
-        </View>
+        <FeeLine
+          priceKobo={suggestedError || suggested === null ? null : suggested}
+          suffix="at the suggested price"
+        />
       </View>
+      <Button
+        label="How pay what you want works"
+        variant="ghost"
+        size="sm"
+        onPress={() => setExplainer(true)}
+        testID="product-pwyw-learn"
+      />
+      <ExplainerSheet
+        id={explainer ? 'pay_what_you_want' : null}
+        onClose={() => setExplainer(false)}
+        testID="product-pwyw-explainer"
+      />
     </View>
   );
 }
 
 /** "You'll receive about ₦X per sale": the server's number, never computed here. */
-function FeeLine({ priceKobo }: { priceKobo: number | null }) {
+function FeeLine({
+  priceKobo,
+  suffix = 'per sale',
+}: {
+  priceKobo: number | null;
+  suffix?: string;
+}) {
   const online = useOnline();
   const fee = useFeePreview(priceKobo);
   if (priceKobo === null || priceKobo <= 0) return null;
@@ -400,7 +529,7 @@ function FeeLine({ priceKobo }: { priceKobo: number | null }) {
   else if (!fee.data || fee.data.price.amountKobo !== priceKobo)
     text = 'Working out what you receive…';
   else
-    text = `You’ll receive about ${formatKobo(fee.data.youReceive.amountKobo)} per sale (fee: ${fee.data.label}).`;
+    text = `You’ll receive about ${formatKobo(fee.data.youReceive.amountKobo)} ${suffix} (fee: ${fee.data.label}).`;
   return (
     <Text className="text-sm text-text-muted" accessibilityLiveRegion="polite" testID="product-fee">
       {text}

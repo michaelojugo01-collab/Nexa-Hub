@@ -15,12 +15,17 @@ import {
 import Reanimated from 'react-native-reanimated';
 
 import { Text } from '@/components';
+import { track } from '@/lib/analytics';
 import { useMotion } from '@/lib/motion/use-motion';
+import { config } from '@/lib/config';
+import { useGuidanceDebug } from '@/lib/guidance/debug';
 import {
   fillTipText,
+  GUIDANCE_LIMITS,
   isBlockedPath,
   isFloating,
   pickTip,
+  whyNot,
   type GuidanceContext,
 } from '@/lib/guidance/rules';
 import { useGuidance, type Rect } from '@/lib/guidance/store';
@@ -106,6 +111,7 @@ export function GuidanceHost({ children }: { children: ReactNode }) {
         setRect(r);
       }
       useGuidance.getState().show(tip.id, visitId, now, true);
+      track('tip_shown', { tipId: tip.id, kind: tip.kind });
       return true;
     };
     let timer: ReturnType<typeof setInterval> | null = null;
@@ -132,6 +138,48 @@ export function GuidanceHost({ children }: { children: ReactNode }) {
     covered,
     blockedFlow,
   ]);
+
+  // Dev settings → Onboarding (mock mode only): why each triggered tip shows or waits.
+  useEffect(() => {
+    if (!config.useMocks || !tips || !g.visit) return;
+    const write = () => {
+      const s = useGuidance.getState();
+      if (!s.visit) return;
+      const now = Date.now();
+      useGuidanceDebug.getState().set({
+        screen: s.visit.screen,
+        at: now,
+        blockedFlow,
+        covered,
+        tips: tips
+          .filter((t) => s.triggered[t.id])
+          .map((t) => ({
+            id: t.id,
+            kind: t.kind,
+            why:
+              s.active?.tipId === t.id
+                ? 'showing'
+                : whyNot(t, {
+                    now,
+                    dismissed,
+                    who,
+                    flagOn: (f) => flagOn(f),
+                    sessionShown: s.sessionShown,
+                    lastShownAt: s.lastShownAt,
+                    shownThisVisit: s.visit!.shown,
+                    visitStartedAt: s.visit!.startedAt,
+                    covered,
+                    blockedFlow,
+                    targetReady: !!s.targets[t.target],
+                  }),
+          })),
+      });
+    };
+    write();
+    const later = setTimeout(write, GUIDANCE_LIMITS.settleMs + 100);
+    return () => clearTimeout(later);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tips, g.visit, g.active, g.sessionShown, triggeredKey, dismissedKey, covered, blockedFlow]);
 
   const floating = active && isFloating(active) && rect ? active : null;
   const vars = active ? g.triggered[active.id]?.vars : undefined;

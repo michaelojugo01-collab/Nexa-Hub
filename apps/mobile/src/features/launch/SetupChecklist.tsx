@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Reanimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { Badge, Button, Card, IconButton, SelectionMark, Text } from '@/components';
+import { Button, Card, IconButton, SelectionMark, Text } from '@/components';
 import { useMotion } from '@/lib/motion/use-motion';
 import { askForSaleAlerts } from '@/features/notifications/push-permission';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
@@ -28,6 +28,14 @@ const ROUTES: Partial<Record<ChecklistItemId, Href>> = {
   product: '/store',
   bank: '/seller/bank-account',
   verify: '/seller/verification',
+  // R1 optional items (only while their flag is on).
+  tips: '/seller/tips' as Href,
+  pay_what_you_want: '/store',
+  bundles: '/seller/bundles/new' as Href,
+  // R2 optional item (only while `imports` is on).
+  import_products: '/seller/imports/new' as Href,
+  // R3 optional item (only while `memberships` is on).
+  membership_tier: '/seller/memberships/tier' as Href,
   invite: '/account/refer',
 };
 
@@ -152,7 +160,6 @@ export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string
                   <View className="flex-1 gap-1">
                     <View className="flex-row flex-wrap items-center gap-2">
                       <Text className="text-base text-text">{words.title}</Text>
-                      {item.optional ? <Badge label={copy.optional} variant="neutral" /> : null}
                     </View>
                     <Text className="text-sm text-text-muted">
                       {item.done ? copy.done : whyOf(item)}

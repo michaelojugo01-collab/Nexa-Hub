@@ -7,7 +7,7 @@ import {
 } from '@nexa/api-contract';
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -21,9 +21,11 @@ import {
   Text,
 } from '@/components';
 import { newIdempotencyKey } from '@/features/checkout/keys';
+import { orderLine } from '@/features/checkout/order-ui';
 import { useOrder } from '@/features/checkout/use-orders';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { ReportSheet } from '@/features/library/ReportSheet';
+import { track, type ReportEntry } from '@/lib/analytics';
 import { api } from '@/lib/api/client';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { haptics } from '@/lib/haptics';
@@ -51,14 +53,24 @@ const REFUSALS: string[] = [
   RefundErrorCode.ORDER_NOT_ELIGIBLE,
 ];
 
+/** `?from=library` when opened from the Library item's ⋯ menu (Phase 5 shortcut). */
+export function reportEntry(from: string | undefined): ReportEntry {
+  if (from === 'library') return 'library_menu';
+  return from ? 'other' : 'order';
+}
+
 /**
  * /orders/[id]/report — Report a problem in three taps: Report (the order's button) → a
  * reason → Send. Details and photos are optional on the same screen. The server says whether
  * a refund can be asked for (and why not); the app never works that out.
  */
 export function ReportProblemScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const entry = reportEntry(from);
   const order = useOrder(id);
+  useEffect(() => {
+    if (id) track('report_problem_started', { orderId: id, entry });
+  }, [id, entry]);
   const [reason, setReason] = useState<RefundReason | null>(null);
   const [details, setDetails] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
@@ -75,6 +87,7 @@ export function ReportProblemScreen() {
         key.current,
       ),
     onSuccess: (d) => {
+      track('report_problem_sent', { orderId: id, entry });
       applyDispute(d);
       evidence.clear();
     },
@@ -108,15 +121,17 @@ export function ReportProblemScreen() {
   }
 
   const o = order.data;
-  const reportSheet = o.entitlementId ? (
-    <ReportSheet
-      visible={reportOpen}
-      onClose={() => setReportOpen(false)}
-      productId={o.item.productId}
-      entitlementId={o.entitlementId}
-      testID="report-problem-content-sheet"
-    />
-  ) : null;
+  const reportProductId = orderLine(o).productId;
+  const reportSheet =
+    o.entitlementId && reportProductId ? (
+      <ReportSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        productId={reportProductId}
+        entitlementId={o.entitlementId}
+        testID="report-problem-content-sheet"
+      />
+    ) : null;
 
   if (send.data) {
     return (
@@ -192,8 +207,8 @@ export function ReportProblemScreen() {
       {header}
       <View className="gap-4 px-5 py-4">
         <Card className="gap-1">
-          <Text className="text-base font-display text-text">{o.item.title}</Text>
-          <Text className="text-sm text-text-muted">{o.item.store.name}</Text>
+          <Text className="text-base font-display text-text">{orderLine(o).title}</Text>
+          <Text className="text-sm text-text-muted">{orderLine(o).storeName}</Text>
           {base.data.deadline ? (
             <Text className="text-xs text-text-muted" testID="report-problem-deadline">
               {copy.report.windowNote(dayWords(base.data.deadline))}

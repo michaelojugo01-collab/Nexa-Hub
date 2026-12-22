@@ -14,10 +14,12 @@ import { applyOwnProduct } from './use-own-product';
 
 const attached = new Set<string>();
 
-const field: Record<AssetKind, keyof ProductUpdate> = {
+// R4 photos are attached by the server when their upload completes (no product field).
+const field: Record<AssetKind, keyof ProductUpdate | null> = {
   main: 'mainAssetId',
   cover: 'coverAssetId',
   preview: 'previewAssetId',
+  photo: null,
 };
 
 /** The newest upload job for this product and kind (if any). */
@@ -54,10 +56,11 @@ export function useProductUpload(product: OwnProduct, kind: AssetKind) {
 
   // Storage has the whole file: point the product at it.
   useEffect(() => {
-    if (job?.status !== 'done' || !job.assetId || attached.has(job.assetId)) return;
+    const key = field[kind];
+    if (job?.status !== 'done' || !job.assetId || !key || attached.has(job.assetId)) return;
     attached.add(job.assetId);
     api
-      .updateProduct(job.productId, { [field[kind]]: job.assetId })
+      .updateProduct(job.productId, { [key]: job.assetId })
       .then(applyOwnProduct)
       .catch((error: unknown) => {
         attached.delete(job.assetId!);

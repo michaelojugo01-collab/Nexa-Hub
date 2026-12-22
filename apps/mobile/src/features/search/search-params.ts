@@ -1,4 +1,10 @@
-import type { SearchKind, SearchPriceRange, SearchQuery, SearchSort } from '@nexa/api-contract';
+import type {
+  ProductKind,
+  SearchKind,
+  SearchPriceRange,
+  SearchQuery,
+  SearchSort,
+} from '@nexa/api-contract';
 
 import { formatKobo, parseNairaToKobo } from '@/lib/money';
 
@@ -14,12 +20,32 @@ export type SearchFilters = {
   minKobo: number | null;
   maxKobo: number | null;
   sort: SearchSort;
+  /** R4 (physicalProducts): only digital or only physical; in stock; delivers to an area. */
+  productKind?: ProductKind | null;
+  inStock?: boolean;
+  deliveryArea?: string | null;
+  /** R11 (reviews): the server's cached rating at least this ("4★ & up" sends 4). */
+  minRating?: number | null;
   /** "Search instead for …": the server must not correct the query. */
   exact?: boolean;
 };
 
 export type SearchRouteParams = Partial<
-  Record<'q' | 'kind' | 'type' | 'category' | 'min' | 'max' | 'sort' | 'exact', string | string[]>
+  Record<
+    | 'q'
+    | 'kind'
+    | 'type'
+    | 'category'
+    | 'min'
+    | 'max'
+    | 'sort'
+    | 'exact'
+    | 'pkind'
+    | 'instock'
+    | 'area'
+    | 'rating',
+    string | string[]
+  >
 >;
 
 export const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
@@ -27,7 +53,13 @@ export const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
   { value: 'price_asc', label: 'Price: low to high' },
   { value: 'price_desc', label: 'Price: high to low' },
+  // R11: only offered while `reviews` is on (FilterSheet); the server ranks by its cached average.
+  { value: 'rating_desc', label: 'Highest rated' },
 ];
+
+/** R11: the one rating filter the app offers (the server accepts 1–5). */
+export const MIN_RATING_CHOICE = 4;
+export const MIN_RATING_LABEL = '4★ & up';
 
 /** Stores can only be sorted by relevance or newest (server rule, see the contract). */
 export const STORE_SORTS: SearchSort[] = ['relevance', 'newest'];
@@ -59,6 +91,14 @@ export function parseSearchParams(params: SearchRouteParams): {
       maxKobo: kobo(one(params.max)),
       sort: sort && SORT_OPTIONS.some((o) => o.value === sort) ? sort : 'relevance',
       ...(one(params.exact) === '1' ? { exact: true } : {}),
+      ...(one(params.pkind) === 'physical' || one(params.pkind) === 'digital'
+        ? { productKind: one(params.pkind) as ProductKind }
+        : {}),
+      ...(one(params.instock) === '1' ? { inStock: true } : {}),
+      ...(one(params.area) ? { deliveryArea: one(params.area)!.slice(0, 40) } : {}),
+      ...(/^[1-5]$/.test(one(params.rating) ?? '')
+        ? { minRating: Number(one(params.rating)) }
+        : {}),
     },
   };
 }
@@ -74,6 +114,10 @@ export function toRouteParams(filters: SearchFilters, kind: SearchKind = 'produc
   if (filters.maxKobo !== null) params.max = String(filters.maxKobo);
   if (filters.sort !== 'relevance') params.sort = filters.sort;
   if (filters.exact) params.exact = '1';
+  if (filters.productKind) params.pkind = filters.productKind;
+  if (filters.inStock) params.instock = '1';
+  if (filters.deliveryArea) params.area = filters.deliveryArea;
+  if (filters.minRating) params.rating = String(filters.minRating);
   return params;
 }
 
@@ -100,6 +144,10 @@ export function toApiQuery(
     maxPriceKobo: filters.maxKobo ?? undefined,
     sort: filters.sort,
     exact,
+    productKind: filters.productKind ?? undefined,
+    inStock: filters.inStock ? true : undefined,
+    deliveryArea: filters.deliveryArea ?? undefined,
+    minRating: filters.minRating ?? undefined,
   };
 }
 
@@ -113,7 +161,11 @@ export function activeFilterCount(f: SearchFilters) {
     Number(!!f.type) +
     Number(!!f.category) +
     Number(f.minKobo !== null || f.maxKobo !== null) +
-    Number(f.sort !== 'relevance')
+    Number(f.sort !== 'relevance') +
+    Number(!!f.productKind) +
+    Number(!!f.inStock) +
+    Number(!!f.deliveryArea) +
+    Number(!!f.minRating)
   );
 }
 
@@ -140,7 +192,10 @@ export function priceLabel(
   return '';
 }
 
-export type FilterChip = { key: 'type' | 'category' | 'price' | 'sort'; label: string };
+export type FilterChip = {
+  key: 'type' | 'category' | 'price' | 'rating' | 'sort';
+  label: string;
+};
 
 /** Removable chips for the active filters, labelled with the names the server gave. */
 export function filterChips(
@@ -159,6 +214,7 @@ export function filterChips(
   if (f.minKobo !== null || f.maxKobo !== null) {
     chips.push({ key: 'price', label: priceLabel(f.minKobo, f.maxKobo, names.priceRanges) });
   }
+  if (f.minRating) chips.push({ key: 'rating', label: MIN_RATING_LABEL });
   if (f.sort !== 'relevance') {
     chips.push({ key: 'sort', label: SORT_OPTIONS.find((o) => o.value === f.sort)!.label });
   }
@@ -173,6 +229,8 @@ export function removeChip(f: SearchFilters, key: FilterChip['key']): SearchFilt
       return { ...f, category: null };
     case 'price':
       return { ...f, minKobo: null, maxKobo: null };
+    case 'rating':
+      return { ...f, minRating: null };
     case 'sort':
       return { ...f, sort: 'relevance' };
   }

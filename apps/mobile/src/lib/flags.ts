@@ -8,23 +8,52 @@ import { create } from 'zustand';
 export const defaultFlags = {
   /** Services tabs on store pages and in the library (R9, a later release module). */
   servicesTab: false,
-  /** Library Subscriptions tab (R3, a later release module). */
-  subscriptionsTab: false,
-  /** Tips (R1): tip notifications. */
+  /** Tips (R1): tip button and sheet, Top Supporters, seller tip settings, tips in earnings. */
   tips: false,
-  /** Memberships (R3): broadcast channels in Messages, renewal and drop notifications. */
+  /** Pay what you want (R1): PWYW pricing in the editor, amount picker when buying. */
+  payWhatYouWant: false,
+  /** Bundles (R1): bundle builder, bundle pages, library grouping, "Also in this bundle". */
+  bundles: false,
+  /** Imports (R2): move listings from another platform by CSV; imported rows land as drafts. */
+  imports: false,
+  /** Import customers (R2): a customer list by CSV, after the consent step (needs `imports`). */
+  importCustomers: false,
+  /** Invite imported customers (R2): one email in the seller's name (needs `importCustomers`). */
+  importInvites: false,
+  /**
+   * Memberships (R3): tiers, joining, Manage, renewals and grace, members-only posts and drip,
+   * renewal notifications, the Library Subscriptions tab (it replaced `subscriptionsTab`).
+   */
   memberships: false,
+  /** Broadcast (R3): creator channels in Messages, read only for fans (needs `memberships`). */
+  broadcast: false,
   /** Referrals (R8): Refer and earn, the code at sign-up, referral earnings and notifications. */
   referrals: false,
   /** Campus ambassadors (R8): the ambassador dashboard and monthly pay. */
   ambassadors: false,
   /** Referral leaderboard and the "Top referrer" store badge (R8). */
   affiliateLeaderboard: false,
-  /** Reviews (R11): review notifications. */
+  /**
+   * Reviews (R11): reviews from verified purchasers, rating summaries on products, stores, cards
+   * and search, the seller's Reviews tab and replies, review notifications.
+   */
   reviews: false,
-  /** Earner levels (R12): level-up notifications. */
+  /**
+   * Seller badges (R11): server-awarded badges (Verified seller, 100+ sold) on stores and cards
+   * and the Badges progress screen. On: Verified means the R11 badge, not the identity tier.
+   */
+  sellerBadges: false,
+  /** Earner levels (R12): levels, badges, the level-up moment and the Earner card. */
   earnerLevels: false,
-  /** Leaderboards on Discover (R12): top creators and trending products. */
+  /** Earner leaderboards (R12): the hub, monthly ranks and the seller's privacy settings. */
+  earnerLeaderboards: false,
+  /** Challenges (R12): join, progress, results. */
+  challenges: false,
+  /** Rewards (R12): claiming a hoodie won in a challenge and following it. */
+  rewards: false,
+  /** Airdrops (R12): money from Nexa in Earnings, with its own icon and a small moment. */
+  airdrops: false,
+  /** Discovery leaderboards (R10): trending creators and products. */
   leaderboards: false,
   /** Featured collections on Discover (R10). */
   featuredCollections: false,
@@ -32,6 +61,17 @@ export const defaultFlags = {
   studentMarketplace: false,
   /** Physical products and delivery (R4/R5): their analytics (stock-outs, delivery times). */
   physicalProducts: false,
+  /** Physical orders (R5): cart, checkout with delivery, order tracking, seller order actions. */
+  physicalOrders: false,
+  /** Courier delivery (R5 Part B): courier quotes, booking and tracking. */
+  courierDelivery: false,
+  /** WhatsApp order messages (R5 Part B): the opt-in and the server's template sends. */
+  whatsappOrderMessages: false,
+  /**
+   * Vendor analytics (R6): the physical sections in seller analytics (sales, stock, areas,
+   * sources and links, returns, delivery, cart), tracking links and the share sheet's targets.
+   */
+  vendorAnalytics: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;

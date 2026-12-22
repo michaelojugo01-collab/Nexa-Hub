@@ -2,6 +2,8 @@ import { router as appRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { api, mockServer } from '@/lib/api/client';
+import { useFunnelLog } from '@/lib/events/funnel-log';
+import { useGuidanceDebug } from '@/lib/guidance/debug';
 import { blockGuidance, useGuidance } from '@/lib/guidance/store';
 import { useAuthStore } from '@/stores/auth-store';
 import { resetAppState, signInAs } from '@/test/session-helpers';
@@ -38,6 +40,7 @@ describe('Guidance tips', () => {
   beforeEach(async () => {
     await resetAppState();
     await mockServer!.reset();
+    useFunnelLog.getState().clear();
   });
 
   afterEach(async () => {
@@ -60,11 +63,34 @@ describe('Guidance tips', () => {
     );
     // The server's words, with its date filled in.
     expect(bubble).toHaveTextContent(/Pending money becomes available on \w+, \d+ \w+ \d{4}\./);
+    // Phase 5: the Dev panel's queue sees it too.
+    await waitFor(() =>
+      expect(useGuidanceDebug.getState().last?.tips).toContainEqual({
+        id: 'earnings-pending',
+        kind: 'spotlight',
+        why: 'showing',
+      }),
+    );
 
     await fireEvent.press(screen.getByTestId('guidance-earnings-pending-done'));
     await waitFor(() => expect(screen.queryByTestId('guidance-earnings-pending')).toBeNull());
     await waitFor(async () =>
       expect((await api.getOnboarding()).dismissed).toContain('tip:earnings-pending'),
+    );
+
+    // Phase 5: the tip and the explainer are measured (ids only).
+    const events = () => useFunnelLog.getState().entries.map((e) => [e.event, e.props]);
+    expect(events()).toContainEqual([
+      'tip_shown',
+      { tipId: 'earnings-pending', kind: 'spotlight' },
+    ]);
+    expect(events()).toContainEqual(['tip_dismissed', { tipId: 'earnings-pending' }]);
+    await fireEvent.press(screen.getByTestId('earnings-pending-info'));
+    await waitFor(() =>
+      expect(events()).toContainEqual([
+        'explainer_opened',
+        { explainerId: 'earnings_pending', screen: expect.stringContaining('earnings') },
+      ]),
     );
   });
 });

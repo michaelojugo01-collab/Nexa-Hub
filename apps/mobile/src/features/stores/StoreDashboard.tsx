@@ -13,11 +13,157 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { NeedsAttentionCard } from '@/features/disputes/NeedsAttentionCard';
 import { copy as earningsCopy } from '@/features/earnings/copy';
 
+import { useFeatureFlag } from '@/lib/flags';
+
+import { copy as challengeCopy } from '@/features/challenges/copy';
+import { salesCopy } from '@/features/physical-sales/copy';
+import { copy as physicalCopy } from '@/features/physical/copy';
+import { copy as reviewCopy } from '@/features/reviews/copy';
+import { StoreBadges } from '@/features/reviews/StoreBadges';
 import { PayoutReminder } from './PayoutReminder';
 import { ShareStoreSheet } from './ShareStoreSheet';
 import { useUpdateStore } from './use-update-store';
 
 type Props = { store: OwnStore };
+
+/**
+ * R1, R2 and R3 on the dashboard: announcements, the checklist and links to Tips, Bundles and
+ * Imports, each only
+ * while its flag is on (with every flag off the dashboard is exactly as before).
+ */
+function ReleaseModuleCards() {
+  const { colors } = useTheme();
+  const tips = useFeatureFlag('tips');
+  const bundles = useFeatureFlag('bundles');
+  const imports = useFeatureFlag('imports');
+  const memberships = useFeatureFlag('memberships');
+  const physical = useFeatureFlag('physicalProducts');
+  const physicalOrders = useFeatureFlag('physicalOrders');
+  const whatsapp = useFeatureFlag('whatsappOrderMessages');
+  const challenges = useFeatureFlag('challenges');
+  const rewards = useFeatureFlag('rewards');
+  const reviews = useFeatureFlag('reviews');
+  const badges = useFeatureFlag('sellerBadges');
+  const any =
+    tips ||
+    bundles ||
+    imports ||
+    memberships ||
+    physical ||
+    challenges ||
+    rewards ||
+    reviews ||
+    badges;
+  if (!any) return null;
+  const link = (
+    path:
+      | '/seller/tips'
+      | '/seller/bundles'
+      | '/seller/imports'
+      | '/seller/memberships'
+      | '/seller/inventory'
+      | '/seller/orders'
+      | '/seller/whatsapp'
+      | '/seller/challenges'
+      | '/seller/rewards'
+      | '/seller/reviews'
+      | '/seller/badges',
+    title: string,
+    body: string,
+    id: string,
+  ) => (
+    <Card onPress={() => router.push(path as never)} accessibilityLabel={title} testID={id}>
+      <View className="flex-row items-center justify-between">
+        <View className="flex-1">
+          <Text className="text-base font-display text-text">{title}</Text>
+          <Text className="text-sm text-text-muted">{body}</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </View>
+    </Card>
+  );
+  return (
+    <>
+      {reviews
+        ? link(
+            '/seller/reviews',
+            reviewCopy.seller.title,
+            reviewCopy.seller.dashboardBody,
+            'dashboard-reviews',
+          )
+        : null}
+      {badges
+        ? link(
+            '/seller/badges',
+            reviewCopy.badges.title,
+            reviewCopy.badges.dashboardBody,
+            'dashboard-badges',
+          )
+        : null}
+      {tips
+        ? link('/seller/tips', 'Tips', 'Tip button and thank-you note', 'dashboard-tips')
+        : null}
+      {memberships
+        ? link(
+            '/seller/memberships',
+            'Memberships',
+            'Monthly tiers for your biggest fans',
+            'dashboard-memberships',
+          )
+        : null}
+      {physical && physicalOrders
+        ? link(
+            '/seller/orders',
+            salesCopy.dashboardTitle,
+            salesCopy.dashboardBody,
+            'dashboard-orders',
+          )
+        : null}
+      {physical && physicalOrders && whatsapp
+        ? link(
+            '/seller/whatsapp',
+            salesCopy.whatsappRow,
+            salesCopy.whatsappRowBody,
+            'dashboard-whatsapp',
+          )
+        : null}
+      {physical
+        ? link(
+            '/seller/inventory',
+            physicalCopy.inventory.dashboardTitle,
+            physicalCopy.inventory.dashboardBody,
+            'dashboard-inventory',
+          )
+        : null}
+      {challenges
+        ? link(
+            '/seller/challenges',
+            challengeCopy.title,
+            challengeCopy.dashboardBody,
+            'dashboard-challenges',
+          )
+        : rewards
+          ? link(
+              '/seller/rewards',
+              challengeCopy.rewards.title,
+              challengeCopy.rewards.dashboardBody,
+              'dashboard-rewards',
+            )
+          : null}
+      {bundles
+        ? link('/seller/bundles', 'Bundles', 'Sell several products together', 'dashboard-bundles')
+        : null}
+      {imports
+        ? link(
+            '/seller/imports',
+            'Move from another platform',
+            'Bring your products and customers with a CSV file',
+            'dashboard-imports',
+          )
+        : null}
+    </>
+  );
+}
 
 /** Seller's home for their store (Create/Store tab). */
 export function StoreDashboard({ store }: Props) {
@@ -59,6 +205,7 @@ export function StoreDashboard({ store }: Props) {
           followerCount={store.followerCount}
           productCount={store.productCount}
           verified={store.verified}
+          badges={store.badges ? <StoreBadges badges={store.badges} /> : undefined}
           className="pb-4"
           testID="dashboard-header"
         />
@@ -94,6 +241,8 @@ export function StoreDashboard({ store }: Props) {
       <PayoutReminder />
 
       <NeedsAttentionCard />
+
+      <ReleaseModuleCards />
 
       <Card
         onPress={() => router.push('/seller/analytics')}

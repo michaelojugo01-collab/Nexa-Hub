@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton, Text } from '@/components';
+import { ReviewPromptCard } from '@/features/reviews/ReviewPromptCard';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
 import { copy as disputeCopy } from '@/features/disputes/copy';
@@ -12,8 +13,9 @@ import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import { PhysicalOrderView } from '@/features/physical-checkout/PhysicalOrderView';
 
-import { chipFor, dateTime, methodWords, phaseOf } from './order-ui';
+import { chipFor, dateTime, isReady, methodWords, openPath, orderLine, phaseOf } from './order-ui';
 import { shareReceiptPdf } from './receipt-pdf';
 import { useOrder } from './use-orders';
 
@@ -44,14 +46,16 @@ export function OrderDetailScreen() {
   }
 
   const o = order.data;
+  // R5: physical orders have their own tracker.
+  if (o.type === 'physical' && o.physical) return <PhysicalOrderView order={o} />;
   const phase = phaseOf(o);
   const chip = chipFor[phase];
   const p = o.payment;
   const main =
-    phase === 'paid' && o.entitlementId ? (
+    phase === 'paid' && isReady(o) && openPath(o) ? (
       <Button
         label="Open in library"
-        onPress={() => router.push(`/library/${o.entitlementId}`)}
+        onPress={() => router.push(openPath(o) as never)}
         fullWidth
         testID="order-detail-open"
       />
@@ -70,7 +74,7 @@ export function OrderDetailScreen() {
         <Card className="gap-2">
           <View className="flex-row items-start justify-between gap-3">
             <Text className="flex-1 font-display text-subheading uppercase text-text">
-              {o.item.title}
+              {orderLine(o).title}
             </Text>
             <Badge
               label={chip.label}
@@ -80,7 +84,7 @@ export function OrderDetailScreen() {
             />
           </View>
           <Text className="text-sm text-text-muted">
-            {o.item.store.name} · {o.item.typeName}
+            {orderLine(o).storeName} · {orderLine(o).typeName}
           </Text>
           <PriceText amountKobo={o.price.amountKobo} size="lg" testID="order-detail-amount" />
         </Card>
@@ -93,7 +97,8 @@ export function OrderDetailScreen() {
             <Text className="text-sm text-error">{p.failureMessage}</Text>
           ) : null}
         </Card>
-        {phase === 'paid' && o.entitlementId ? (
+        <ReviewPromptCard orderId={o.id} testID="order-detail-review" />
+        {phase === 'paid' && isReady(o) ? (
           <Button
             label="View receipt"
             variant="secondary"
@@ -103,7 +108,7 @@ export function OrderDetailScreen() {
         ) : null}
         {phase === 'paid' || phase === 'refunded' || phase === 'disputed' ? (
           <StartChatButton
-            to={{ storeSlug: o.item.store.slug }}
+            to={{ storeSlug: orderLine(o).storeSlug }}
             context={{ orderId: o.id }}
             label={chatCopy.start.messageSeller}
             variant="secondary"
@@ -206,7 +211,7 @@ export function ReceiptScreen() {
             <Text className="text-xs text-text-muted">Receipt {r.number}</Text>
             <View className="my-2 h-px bg-border" />
             <Fact label="Date" value={dateTime(r.issuedAt)} />
-            <Fact label="Item" value={o.item.title} />
+            <Fact label="Item" value={orderLine(o).title} />
             <Fact label="Seller" value={r.sellerName} />
             <Fact
               label="Buyer"

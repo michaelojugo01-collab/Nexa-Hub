@@ -5,6 +5,7 @@
 export const config = {
   apiUrl: 'https://test.nexahub.ng',
   useMocks: true,
+  devTools: true,
   mockDelayMs: 0,
   mockFailureRate: 0,
   mockUploadFailureRate: 0,

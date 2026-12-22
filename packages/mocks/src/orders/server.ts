@@ -1,13 +1,21 @@
-import type {
-  Order,
-  OrderCreate,
-  OrderFilter,
-  OrderStatus,
-  PaymentFailureCode,
-  PaymentMethod,
-  PaymentStart,
-  PaymentStatus,
-  ReceiptEmailSent,
+import {
+  R1_MAX_AMOUNT_KOBO,
+  R1_MIN_AMOUNT_KOBO,
+  TIP_MESSAGE_MAX,
+  type Order,
+  type OrderAttribution,
+  type OrderCreate,
+  type OrderFilter,
+  type OrderStatus,
+  type OrderSubscription,
+  type OrderType,
+  type PhysicalOrderInfo,
+  type PaymentFailureCode,
+  type PaymentMethod,
+  type PaymentStart,
+  type PaymentStatus,
+  type ReceiptEmailSent,
+  type TipVisibility,
 } from '@nexa/api-contract';
 
 import type { MockAuthServer, MockResult } from '../auth/server';
@@ -24,7 +32,10 @@ import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
-import { platformFeeKobo } from './fees';
+import type { MockBundleServer } from '../bundles/server';
+import { fixtureSupporters, tipFixtures } from '../fixtures';
+import { platformFeeKobo, tipFeeKobo } from './fees';
+import { kemiOrderRecords } from '../fixtures/kemi-records';
 
 /**
  * Fake checkout backend (F6), acting like the real server:
@@ -71,11 +82,46 @@ type PaymentRecord = {
   idempotencyKey: string | null;
 };
 
-type OrderRecord = {
+export type OrderRecord = {
   id: string;
+  /** R1: absent on orders saved before R1 (= product). */
+  type?: OrderType;
   userId: string;
+  /** The product; for a bundle the bundle id; '' for a tip (no product). */
   productId: string;
+  /** Null for tips. */
   item: Order['item'];
+  /** The seller's store (every type). Absent on orders saved before R1 (then item.store). */
+  storeSlug?: string;
+  /** R1 tips: the tip part (the amount is priceKobo). */
+  tip?: {
+    storeSlug: string;
+    storeName: string;
+    storeAvatarUrl: string | null;
+    message: string | null;
+    visibility: TipVisibility;
+    /** First name (or username) at the time of the tip: never a phone or an email. */
+    supporterName: string;
+    /** The creator's note, snapshotted when the tip is paid. */
+    thankYouNote: string | null;
+  };
+  /** R1 bundles: a snapshot of the items; entitlement ids once fulfilled. */
+  bundle?: {
+    bundleId: string;
+    slug: string;
+    title: string;
+    items: {
+      productId: string;
+      slug: string;
+      title: string;
+      typeName: string;
+      imageUrl: string | null;
+      entitlementId: string | null;
+      alreadyOwned: boolean;
+    }[];
+  };
+  /** R3 memberships: the invoice this order pays (first month, renewal or upgrade). */
+  subscription?: OrderSubscription;
   priceKobo: number;
   feeKobo: number;
   sellerNetKobo: number;
@@ -90,6 +136,8 @@ type OrderRecord = {
   requestFingerprint: string;
   /** F8: what the status was before a dispute or refund changed it (to put it back). */
   statusBeforeDispute?: OrderStatus | null;
+  /** R6: where the order came from, decided once at creation (absent before R6). */
+  attribution?: OrderAttribution | null;
 };
 
 type Db = {
@@ -124,9 +172,15 @@ export type MockOrderServerOptions = {
 /** What fulfilment tells other mock services (F7). Amounts are the order's snapshot. */
 export type FulfilledOrder = {
   id: string;
+  /** R1: product, bundle (productId = the bundle id) or tip (productId ''). */
+  type: OrderType;
   userId: string;
   productId: string;
   productTitle: string;
+  /** R1 tips only. */
+  tip?: { visibility: TipVisibility };
+  /** R3 memberships only. */
+  subscription?: OrderSubscription;
   /** The seller's store when the order was placed (F7 finds the seller from it). */
   storeSlug: string;
   priceKobo: number;
@@ -138,6 +192,51 @@ export type FulfilledOrder = {
 export type CaseProvider = (
   orderId: string,
 ) => Promise<{ events: Order['timeline']; ref: Order['dispute'] } | null>;
+
+/** R1: the tips mock checks a tip and gives the creator's thank-you note (set by the backend). */
+export type TipPolicy = {
+  checkTip(input: {
+    userId: string;
+    storeSlug: string;
+    amountKobo: number | undefined;
+    message: string | null;
+  }): Promise<
+    | { error: MockResult<never> }
+    | {
+        error?: undefined;
+        store: { slug: string; name: string; avatarUrl: string | null; ownerId: string };
+      }
+  >;
+  stillOpen(storeSlug: string): Promise<boolean>;
+  thankYouNote(storeSlug: string): Promise<string | null>;
+};
+
+/**
+ * R3: the memberships mock answers whether a membership invoice can still be paid (set by the
+ * backend). Null = yes; otherwise the refusal to send.
+ */
+export type SubscriptionPolicy = {
+  stillPayable(invoiceId: string): Promise<MockResult<never> | null>;
+};
+
+/** R3: how a saved card charge (renewal) ends in the mock. */
+export type SavedCardOutcome =
+  'success' | 'insufficient_funds' | 'declined' | 'three_ds_failed' | 'pending';
+
+/**
+ * R5: the physical orders mock answers for the physical part of an order (set by the backend).
+ * The order record here keeps the money and the status; everything else lives there.
+ */
+export type PhysicalOrderPolicy = {
+  /** Null = the hold is still on; otherwise the refusal (RESERVATION_EXPIRED). */
+  stillPayable(orderId: string): Promise<MockResult<never> | null>;
+  /** After the payment is verified (and the sale recorded): commit stock, start the clock. */
+  onPaid(orderId: string): Promise<void>;
+  info(orderId: string): Promise<PhysicalOrderInfo | null>;
+  events(orderId: string): Promise<Order['timeline']>;
+  /** Physical orders show in lists only while `physicalOrders` is on. */
+  visible(): boolean;
+};
 
 export type CheckoutFlags = {
   checkoutDisabled?: boolean;
@@ -160,6 +259,14 @@ const naira = (kobo: number) =>
 
 const FINAL: PaymentStatus[] = ['successful', 'failed', 'cancelled', 'expired'];
 const PAID: OrderStatus[] = ['paid', 'fulfilled', 'completed'];
+/** R5: a physical order after payment, before any refund (the "Paid" filter). */
+const PHYSICAL_PAID: OrderStatus[] = [
+  'accepted',
+  'dispatched',
+  'delivered',
+  'confirmed',
+  'returned',
+];
 
 /** F8 fixture orders (paid and fulfilled), dated relative to now. */
 function refundFixtureOrders(now: number) {
@@ -221,14 +328,88 @@ function refundFixtureOrders(now: number) {
   return { orders, payments };
 }
 
+/** R1: a month of paid tips (fixtures/r1.ts), dated relative to now. */
+function tipFixtureOrders(now: number) {
+  const orders: Record<string, OrderRecord> = {};
+  const payments: Record<string, PaymentRecord> = {};
+  const firstNames: Record<string, string> = {
+    usr_chidi: 'Chidi',
+    usr_ngozi: 'Ngozi',
+    usr_adaeze: 'Adaeze',
+    usr_amaka: 'Amaka',
+    usr_tunde: 'Tunde',
+    usr_kemi: 'Kemi',
+    ...fixtureSupporters,
+  };
+  tipFixtures.forEach((f, i) => {
+    const at = new Date(now - f.agoMs).toISOString();
+    const store = storeFixtures.find((s) => s.slug === f.storeSlug)!;
+    const fee = tipFeeKobo(f.amountKobo);
+    const paymentId = `pay_fx_tip_${i + 1}`;
+    payments[paymentId] = {
+      id: paymentId,
+      orderId: f.orderId,
+      method: 'card',
+      status: 'successful',
+      providerStatus: 'successful',
+      reference: `NXH-TP${i + 1}0-0000`,
+      amountKobo: f.amountKobo,
+      createdAt: at,
+      expiresAt: at,
+      paidAt: at,
+      failureCode: null,
+      failureMessage: null,
+      confirmAt: null,
+      idempotencyKey: null,
+    };
+    orders[f.orderId] = {
+      id: f.orderId,
+      type: 'tip',
+      userId: f.userId,
+      productId: '',
+      item: null,
+      storeSlug: f.storeSlug,
+      tip: {
+        storeSlug: f.storeSlug,
+        storeName: store.name,
+        storeAvatarUrl: store.avatar?.small ?? null,
+        message: f.message,
+        visibility: f.visibility,
+        supporterName: firstNames[f.userId] ?? 'A supporter',
+        thankYouNote: null,
+      },
+      priceKobo: f.amountKobo,
+      feeKobo: fee,
+      sellerNetKobo: f.amountKobo - fee,
+      status: 'fulfilled',
+      paymentIds: [paymentId],
+      entitlementId: null,
+      receiptNumber: `NXH-R-2026-TP${String(i + 1).padStart(4, '0')}`,
+      createdAt: at,
+      paidAt: at,
+      fulfilledAt: at,
+      idempotencyKey: `fixture-${f.orderId}`,
+      requestFingerprint: '',
+      statusBeforeDispute: null,
+    };
+  });
+  return { orders, payments };
+}
+
 /** True for the F8 fixture orders (tests about fresh purchases leave them out). */
 export const isFixtureOrderId = (id: string) => id.startsWith('ord_fx_');
 
+/** R6: Kemi's generated orders (fixtures/kemi.ts), as fresh copies, by id. */
+function historyOrders(now: number): Record<string, OrderRecord> {
+  return Object.fromEntries(kemiOrderRecords(now).map((o) => [o.id, o]));
+}
+
 function freshDb(now = Date.now()): Db {
   const fixtures = refundFixtureOrders(now);
+  const tips = tipFixtureOrders(now);
   return {
-    orders: fixtures.orders,
-    payments: fixtures.payments,
+    orders: { ...historyOrders(now), ...fixtures.orders, ...tips.orders },
+    payments: { ...fixtures.payments, ...tips.payments },
     orderKeys: {},
     payKeys: {},
     events: {},
@@ -251,13 +432,85 @@ export class MockOrderServer {
     options.auth.onReset(() => this.reset());
   }
 
+  // ── R1 wiring (createMockBackend) ─────────────────────────────────────────
+
+  private tips: TipPolicy | null = null;
+  private bundles: MockBundleServer | null = null;
+
+  setTipPolicy(tips: TipPolicy) {
+    this.tips = tips;
+  }
+
+  setBundles(bundles: MockBundleServer) {
+    this.bundles = bundles;
+  }
+
+  private memberships: SubscriptionPolicy | null = null;
+  private physical: PhysicalOrderPolicy | null = null;
+  /** R6: the attribution rule (the attribution mock, on its own clock), set by the backend. */
+  private decideSource: ((input: unknown, storeSlug: string) => Promise<OrderAttribution>) | null =
+    null;
+
+  setAttribution(decide: (input: unknown, storeSlug: string) => Promise<OrderAttribution>) {
+    this.decideSource = decide;
+  }
+
+  private async attributionFor(input: unknown, storeSlug: string | undefined) {
+    if (!this.decideSource || !storeSlug) return null;
+    return this.decideSource(input, storeSlug);
+  }
+
+  /** R6: where an order came from (null before R6 or when nothing was decided). */
+  async attributionOf(orderId: string) {
+    await this.ensureLoaded();
+    return this.db.orders[orderId]?.attribution ?? null;
+  }
+
+  setPhysicalPolicy(policy: PhysicalOrderPolicy) {
+    this.physical = policy;
+  }
+
+  setSubscriptionPolicy(policy: SubscriptionPolicy) {
+    this.memberships = policy;
+  }
+
+  /** The order's type (orders saved before R1 are products). */
+  private typeOf(o: OrderRecord): OrderType {
+    return o.type ?? 'product';
+  }
+
+  /** The seller's store slug, whatever the type. */
+  private storeOfOrder(o: OrderRecord) {
+    return o.storeSlug ?? o.tip?.storeSlug ?? o.item?.store.slug ?? '';
+  }
+
+  private storeNameOfOrder(o: OrderRecord) {
+    return (
+      o.tip?.storeName ?? o.subscription?.storeName ?? o.item?.store.name ?? this.storeOfOrder(o)
+    );
+  }
+
+  /** What the order is for, in words (checkout page, earnings). */
+  private titleOf(o: OrderRecord) {
+    if (o.item) return o.item.title;
+    if (o.subscription) return `${o.subscription.tierName} membership`;
+    return `Tip for ${this.storeNameOfOrder(o)}`;
+  }
+
   // ── Storage ───────────────────────────────────────────────────────────────
 
   private ensureLoaded() {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...freshDb(this.now()), ...(JSON.parse(json) as Partial<Db>) };
+        if (!json) return;
+        const saved = JSON.parse(json) as Partial<Db>;
+        // R6: history orders are saved only once changed; the rest come from the seed.
+        this.db = {
+          ...freshDb(this.now()),
+          ...saved,
+          orders: { ...historyOrders(this.now()), ...saved.orders },
+        };
       })
       .catch(() => {
         this.db = freshDb(this.now());
@@ -296,7 +549,7 @@ export class MockOrderServer {
   async analyticsOrders(storeSlug: string) {
     await this.ensureLoaded();
     return Object.values(this.db.orders)
-      .filter((o) => o.item.store.slug === storeSlug)
+      .filter((o) => this.storeOfOrder(o) === storeSlug && this.typeOf(o) === 'product')
       .map((o) => {
         const p = o.paymentIds.length ? this.db.payments[o.paymentIds.at(-1)!] : undefined;
         return {
@@ -311,6 +564,22 @@ export class MockOrderServer {
       });
   }
 
+  /** R6: every order of a store with its stored attribution (copies; any type). */
+  async attributedOrders(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.orders)
+      .filter((o) => this.storeOfOrder(o) === storeSlug)
+      .map((o) => ({
+        id: o.id,
+        type: this.typeOf(o),
+        status: o.status,
+        priceKobo: o.priceKobo,
+        createdAt: Date.parse(o.createdAt),
+        paidAt: o.paidAt ? Date.parse(o.paidAt) : null,
+        attribution: o.attribution ? { ...o.attribution } : null,
+      }));
+  }
+
   // ── F10 hook (trending) ───────────────────────────────────────────────────
 
   /** Paid orders that were not refunded: order, product and payment time (ms). */
@@ -318,6 +587,7 @@ export class MockOrderServer {
     await this.ensureLoaded();
     return Object.values(this.db.orders)
       .filter((o) => o.paidAt && ['paid', 'fulfilled', 'completed'].includes(o.status))
+      .filter((o) => this.typeOf(o) === 'product')
       .map((o) => ({ orderId: o.id, productId: o.productId, at: Date.parse(o.paidAt!) }));
   }
 
@@ -339,13 +609,36 @@ export class MockOrderServer {
           : buyer?.email
             ? maskEmail(buyer.email)
             : '',
-        sellerName: o.item.store.name,
+        sellerName: this.storeNameOfOrder(o),
       };
     }
     return {
       id: o.id,
+      type: this.typeOf(o),
       status: o.status,
       item: o.item,
+      tip: o.tip
+        ? {
+            storeSlug: o.tip.storeSlug,
+            storeName: o.tip.storeName,
+            storeAvatarUrl: o.tip.storeAvatarUrl,
+            message: o.tip.message,
+            visibility: o.tip.visibility,
+            thankYouNote: PAID.includes(o.status) ? o.tip.thankYouNote : null,
+          }
+        : null,
+      bundle: o.bundle
+        ? {
+            bundleId: o.bundle.bundleId,
+            slug: o.bundle.slug,
+            title: o.bundle.title,
+            items: o.bundle.items.map((i) => ({ ...i })),
+          }
+        : null,
+      subscription: o.subscription ? { ...o.subscription } : null,
+      ...(this.typeOf(o) === 'physical'
+        ? { physical: (await this.physical?.info(o.id)) ?? null }
+        : {}),
       price: money(o.priceKobo),
       fee: money(o.feeKobo),
       sellerNet: money(o.sellerNetKobo),
@@ -381,6 +674,10 @@ export class MockOrderServer {
 
   private async caseOf(o: OrderRecord): Promise<Pick<Order, 'timeline' | 'dispute'>> {
     const own = this.orderEvents(o);
+    if (this.typeOf(o) === 'physical' && this.physical) {
+      own.push(...(await this.physical.events(o.id)));
+      own.sort((a, b) => a.at.localeCompare(b.at));
+    }
     const extra = this.caseProvider ? await this.caseProvider(o.id) : null;
     if (!extra) return { timeline: own, dispute: null };
     return {
@@ -501,7 +798,18 @@ export class MockOrderServer {
     if (!idempotencyKey || idempotencyKey.length < 16 || idempotencyKey.length > 64) {
       return err(400, 'VALIDATION_ERROR', 'Send an Idempotency-Key (16 to 64 characters).');
     }
-    const fingerprint = JSON.stringify([body.productId, body.expectedPrice?.amountKobo]);
+    const type: OrderType = body.type ?? 'product';
+    const fingerprint =
+      type === 'product' && body.amount === undefined
+        ? JSON.stringify([body.productId, body.expectedPrice?.amountKobo])
+        : JSON.stringify([
+            type,
+            body.productId ?? body.bundleId ?? body.tip?.storeSlug,
+            body.expectedPrice?.amountKobo ?? null,
+            body.amount?.amountKobo ?? null,
+            body.tip?.message ?? null,
+            body.tip?.visibility ?? null,
+          ]);
     const existingId = this.db.orderKeys[`${user.id}:${idempotencyKey}`];
     if (existingId) {
       const existing = this.db.orders[existingId]!;
@@ -515,46 +823,23 @@ export class MockOrderServer {
       await this.advance();
       return ok(await this.view(existing), 200);
     }
-    if (!body.productId || !Number.isSafeInteger(body.expectedPrice?.amountKobo)) {
-      return err(400, 'VALIDATION_ERROR', 'Send the product and the price you saw.');
+    if (!['product', 'bundle', 'tip'].includes(type)) {
+      return err(400, 'VALIDATION_ERROR', 'Order type is product, bundle or tip.');
     }
-    const product = await this.options.products.record(body.productId);
-    if (!product || !(await this.buyable(product))) {
-      return err(410, 'PRODUCT_UNAVAILABLE', 'This product isn’t on sale any more.');
-    }
-    if (await this.isOwnProduct(user.id, product)) {
-      return err(409, 'OWN_PRODUCT', 'This is your own product.');
-    }
-    const owned = await this.options.library.activeEntitlement(user.id, product.id);
-    if (owned) {
-      return err(409, 'ALREADY_OWNED', 'You already own this. It’s in your library.', {
-        entitlementId: owned.id,
-      });
-    }
-    const priceKobo = product.price!.amountKobo;
-    if (priceKobo !== body.expectedPrice!.amountKobo) {
-      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(priceKobo)}.`, {
-        currentPrice: money(priceKobo),
-      });
-    }
+    const draft =
+      type === 'tip'
+        ? await this.tipDraft(user, body)
+        : type === 'bundle'
+          ? await this.bundleDraft(user, body)
+          : await this.productDraft(user, body);
+    if ('status' in draft) return draft;
 
-    const feeKobo = platformFeeKobo(priceKobo);
+    const storeOfDraft = draft.storeSlug ?? draft.item?.store.slug;
     const order: OrderRecord = {
       id: this.id('ord'),
+      ...draft,
+      attribution: await this.attributionFor(body.attribution, storeOfDraft),
       userId: user.id,
-      productId: product.id,
-      item: {
-        productId: product.id,
-        slug: product.slug,
-        title: product.title,
-        typeName: findProductType(product.typeCode)?.name ?? product.typeCode,
-        imageUrl: product.coverUrl,
-        contentMode: product.contentMode,
-        store: { slug: product.storeSlug, name: await this.storeName(product.storeSlug) },
-      },
-      priceKobo,
-      feeKobo,
-      sellerNetKobo: priceKobo - feeKobo,
       status: 'pending',
       paymentIds: [],
       entitlementId: null,
@@ -569,6 +854,179 @@ export class MockOrderServer {
     this.db.orderKeys[`${user.id}:${idempotencyKey}`] = order.id;
     await this.persist();
     return ok(await this.view(order), 201);
+  }
+
+  // ── R1: one draft per order type (the snapshot every type takes) ──────────
+
+  /** AMOUNT_BELOW_MINIMUM / AMOUNT_TOO_HIGH for tips and pay what you want, or null. */
+  private amountProblem(amountKobo: number | undefined, minimumKobo: number) {
+    if (amountKobo === undefined || !Number.isSafeInteger(amountKobo)) {
+      return err(400, 'VALIDATION_ERROR', 'Choose an amount.');
+    }
+    if (amountKobo < minimumKobo) {
+      return err(400, 'AMOUNT_BELOW_MINIMUM', `The smallest amount is ${naira(minimumKobo)}.`, {
+        minimum: money(minimumKobo),
+      });
+    }
+    if (amountKobo > R1_MAX_AMOUNT_KOBO) {
+      return err(
+        400,
+        'AMOUNT_TOO_HIGH',
+        `The most you can pay at once is ${naira(R1_MAX_AMOUNT_KOBO)}.`,
+        { maximum: money(R1_MAX_AMOUNT_KOBO) },
+      );
+    }
+    return null;
+  }
+
+  private priced(priceKobo: number, fee = platformFeeKobo(priceKobo)) {
+    return { priceKobo, feeKobo: fee, sellerNetKobo: priceKobo - fee };
+  }
+
+  /** F6 product, with R1 pay what you want: the buyer's amount is charged, the fee is on it. */
+  private async productDraft(user: { id: string }, body: Partial<OrderCreate>) {
+    if (!body.productId || !Number.isSafeInteger(body.expectedPrice?.amountKobo)) {
+      return err(400, 'VALIDATION_ERROR', 'Send the product and the price you saw.');
+    }
+    const product = await this.options.products.record(body.productId);
+    if (!product || !(await this.buyable(product))) {
+      return err(410, 'PRODUCT_UNAVAILABLE', 'This product isn’t on sale any more.');
+    }
+    if (product.contentMode === 'PHYSICAL') {
+      // R4: listings only. Ordering, delivery and WhatsApp come with R5 (`physicalOrders`).
+      return err(
+        409,
+        'PHYSICAL_ORDERS_UNAVAILABLE',
+        'You can’t order physical items in the app yet. Message the seller to buy it.',
+      );
+    }
+    if (await this.isOwnProduct(user.id, product)) {
+      return err(409, 'OWN_PRODUCT', 'This is your own product.');
+    }
+    const owned = await this.options.library.activeEntitlement(user.id, product.id);
+    if (owned) {
+      return err(409, 'ALREADY_OWNED', 'You already own this. It’s in your library.', {
+        entitlementId: owned.id,
+      });
+    }
+    const pricing = this.options.products.pricingOf(product);
+    if (pricing.priceKobo !== body.expectedPrice!.amountKobo) {
+      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(pricing.priceKobo)}.`, {
+        currentPrice: money(pricing.priceKobo),
+      });
+    }
+    let priceKobo = pricing.priceKobo;
+    if (pricing.pwyw) {
+      const problem = this.amountProblem(body.amount?.amountKobo, pricing.pwyw.minimumKobo);
+      if (problem) return problem;
+      priceKobo = body.amount!.amountKobo;
+    }
+    return {
+      type: 'product' as const,
+      productId: product.id,
+      storeSlug: product.storeSlug,
+      item: {
+        productId: product.id,
+        slug: product.slug,
+        title: product.title,
+        typeName: findProductType(product.typeCode)?.name ?? product.typeCode,
+        imageUrl: product.coverUrl,
+        contentMode: product.contentMode,
+        store: { slug: product.storeSlug, name: await this.storeName(product.storeSlug) },
+      },
+      ...this.priced(priceKobo),
+    };
+  }
+
+  /** R1 bundle: one price, every live item inside; owning some keeps the price (pending rule). */
+  private async bundleDraft(user: { id: string }, body: Partial<OrderCreate>) {
+    if (!body.bundleId || !Number.isSafeInteger(body.expectedPrice?.amountKobo)) {
+      return err(400, 'VALIDATION_ERROR', 'Send the bundle and the price you saw.');
+    }
+    const bundle = await this.bundles?.forOrder(body.bundleId);
+    if (!bundle) return err(410, 'PRODUCT_UNAVAILABLE', 'This bundle isn’t on sale any more.');
+    if (bundle.ownerId === user.id) return err(409, 'OWN_PRODUCT', 'This is your own bundle.');
+    const items = [];
+    for (const { record, view } of bundle.items) {
+      const owned = await this.options.library.activeEntitlement(user.id, record.id);
+      items.push({
+        productId: record.id,
+        slug: record.slug,
+        title: record.title,
+        typeName: view.typeName,
+        imageUrl: record.coverUrl,
+        entitlementId: null,
+        alreadyOwned: !!owned,
+      });
+    }
+    if (items.length > 0 && items.every((i) => i.alreadyOwned)) {
+      return err(409, 'ALREADY_OWN_ALL', 'You already own everything in this bundle.');
+    }
+    if (bundle.priceKobo !== body.expectedPrice!.amountKobo) {
+      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(bundle.priceKobo)}.`, {
+        currentPrice: money(bundle.priceKobo),
+      });
+    }
+    return {
+      type: 'bundle' as const,
+      productId: bundle.id,
+      storeSlug: bundle.storeSlug,
+      item: {
+        productId: bundle.id,
+        slug: bundle.slug,
+        title: bundle.title,
+        typeName: 'Bundle',
+        imageUrl: bundle.imageUrl,
+        contentMode: bundle.items[0]?.record.contentMode ?? 'DOWNLOAD_LIMITED',
+        store: { slug: bundle.storeSlug, name: bundle.storeName },
+      },
+      bundle: { bundleId: bundle.id, slug: bundle.slug, title: bundle.title, items },
+      ...this.priced(bundle.priceKobo),
+    };
+  }
+
+  /** R1 tip: an order with no product; the fee (Part 9 #9 default) is on the amount paid. */
+  private async tipDraft(
+    user: { id: string; displayName?: string | null; username?: string | null },
+    body: Partial<OrderCreate>,
+  ) {
+    const storeSlug = body.tip?.storeSlug;
+    if (!storeSlug) return err(400, 'VALIDATION_ERROR', 'Send the creator to tip.');
+    const message = body.tip?.message?.trim() || null;
+    if (message && message.length > TIP_MESSAGE_MAX) {
+      return err(400, 'VALIDATION_ERROR', `Messages can be up to ${TIP_MESSAGE_MAX} characters.`);
+    }
+    const visibility = body.tip?.visibility ?? 'public';
+    if (visibility !== 'public' && visibility !== 'private') {
+      return err(400, 'VALIDATION_ERROR', 'A tip is public or private.');
+    }
+    if (!this.tips) return err(409, 'TIPS_DISABLED', 'Tips aren’t available right now.');
+    const checked = await this.tips.checkTip({
+      userId: user.id,
+      storeSlug,
+      amountKobo: body.amount?.amountKobo,
+      message,
+    });
+    if (checked.error) return checked.error;
+    const problem = this.amountProblem(body.amount?.amountKobo, R1_MIN_AMOUNT_KOBO);
+    if (problem) return problem;
+    const amount = body.amount!.amountKobo;
+    return {
+      type: 'tip' as const,
+      productId: '',
+      storeSlug: checked.store.slug,
+      item: null,
+      tip: {
+        storeSlug: checked.store.slug,
+        storeName: checked.store.name,
+        storeAvatarUrl: checked.store.avatarUrl,
+        message,
+        visibility,
+        supporterName: user.displayName?.trim().split(/\s+/)[0] || user.username || 'A supporter',
+        thankYouNote: null,
+      },
+      ...this.priced(amount, tipFeeKobo(amount)),
+    };
   }
 
   private async mine(authorization: string | undefined, id: string) {
@@ -638,16 +1096,8 @@ export class MockOrderServer {
       const again = this.db.payKeys[`${order.id}:${idempotencyKey}`];
       if (again) return ok(this.startView(this.db.payments[again]!));
     }
-    const product = await this.options.products.record(order.productId);
-    if (!(await this.buyable(product))) {
-      return err(410, 'PRODUCT_UNAVAILABLE', 'This product isn’t on sale any more.');
-    }
-    if (product!.price!.amountKobo !== order.priceKobo) {
-      const current = product!.price!.amountKobo;
-      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(current)}.`, {
-        currentPrice: money(current),
-      });
-    }
+    const stillOn = await this.stillOnSale(order);
+    if (stillOn) return stillOn;
     const payment: PaymentRecord = {
       id: this.id('pay'),
       orderId: order.id,
@@ -669,6 +1119,54 @@ export class MockOrderServer {
     if (idempotencyKey) this.db.payKeys[`${order.id}:${idempotencyKey}`] = payment.id;
     await this.persist();
     return ok(this.startView(payment));
+  }
+
+  /** Pay (again): is what the order is for still on sale at the order's price? */
+  private async stillOnSale(order: OrderRecord) {
+    const type = this.typeOf(order);
+    if (type === 'physical') {
+      if (!this.physical) return err(410, 'PRODUCT_UNAVAILABLE', 'This order can’t be paid.');
+      return this.physical.stillPayable(order.id);
+    }
+    if (type === 'subscription') {
+      if (!order.subscription || !this.memberships) {
+        return err(410, 'PRODUCT_UNAVAILABLE', 'This payment is no longer needed.');
+      }
+      return this.memberships.stillPayable(order.subscription.invoiceId);
+    }
+    if (type === 'tip') {
+      const open = await this.tips?.stillOpen(this.storeOfOrder(order));
+      return open
+        ? null
+        : err(409, 'TIPS_DISABLED', `${this.storeNameOfOrder(order)} isn’t taking tips right now.`);
+    }
+    if (type === 'bundle') {
+      const bundle = await this.bundles?.forOrder(order.productId);
+      if (!bundle) return err(410, 'PRODUCT_UNAVAILABLE', 'This bundle isn’t on sale any more.');
+      if (bundle.priceKobo !== order.priceKobo) {
+        return err(409, 'PRICE_CHANGED', `The price changed to ${naira(bundle.priceKobo)}.`, {
+          currentPrice: money(bundle.priceKobo),
+        });
+      }
+      return null;
+    }
+    const product = await this.options.products.record(order.productId);
+    if (!(await this.buyable(product))) {
+      return err(410, 'PRODUCT_UNAVAILABLE', 'This product isn’t on sale any more.');
+    }
+    const pricing = this.options.products.pricingOf(product!);
+    if (pricing.pwyw) {
+      // The buyer's amount stays valid while it is at least the current minimum.
+      return order.priceKobo >= pricing.pwyw.minimumKobo
+        ? null
+        : this.amountProblem(order.priceKobo, pricing.pwyw.minimumKobo);
+    }
+    if (pricing.priceKobo !== order.priceKobo) {
+      return err(409, 'PRICE_CHANGED', `The price changed to ${naira(pricing.priceKobo)}.`, {
+        currentPrice: money(pricing.priceKobo),
+      });
+    }
+    return null;
   }
 
   private startView(p: PaymentRecord): PaymentStart {
@@ -705,13 +1203,14 @@ export class MockOrderServer {
     await this.advance();
     const mine = Object.values(this.db.orders)
       .filter((o) => o.userId === user.id && o.paymentIds.length > 0)
+      .filter((o) => this.typeOf(o) !== 'physical' || !!this.physical?.visible())
       .filter((o) => !filter || this.filterOf(o) === (filter as OrderFilter))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return ok(await Promise.all(mine.map((o) => this.view(o))));
   }
 
   private filterOf(o: OrderRecord): OrderFilter {
-    if (PAID.includes(o.status)) return 'paid';
+    if (PAID.includes(o.status) || PHYSICAL_PAID.includes(o.status)) return 'paid';
     if (o.status === 'refunded' || o.status === 'disputed') return o.status;
     const last = this.db.payments[o.paymentIds.at(-1)!]!;
     return ['failed', 'cancelled', 'expired'].includes(last.status) ? 'failed' : 'pending';
@@ -772,14 +1271,45 @@ export class MockOrderServer {
     }
     order.status = 'paid';
     order.paidAt = this.iso();
-    const entitlement = await this.options.library.grantForOrder(
-      order.userId,
-      order.productId,
-      order.id,
-    );
-    order.entitlementId = entitlement.id;
-    order.status = 'fulfilled';
-    order.fulfilledAt = this.iso();
+    const type = this.typeOf(order);
+    if (type === 'product') {
+      const entitlement = await this.options.library.grantForOrder(
+        order.userId,
+        order.productId,
+        order.id,
+      );
+      order.entitlementId = entitlement.id;
+    } else if (type === 'bundle' && order.bundle) {
+      // A bundle grants an entitlement for EVERY item inside (spec R1). Items the buyer
+      // already owns keep their existing entitlement.
+      const group = {
+        orderId: order.id,
+        bundleId: order.bundle.bundleId,
+        title: order.bundle.title,
+      };
+      for (const item of order.bundle.items) {
+        const owned = await this.options.library.activeEntitlement(order.userId, item.productId);
+        if (owned) {
+          item.alreadyOwned = true;
+          item.entitlementId = owned.id;
+          continue;
+        }
+        const e = await this.options.library.grantForOrder(
+          order.userId,
+          item.productId,
+          order.id,
+          group,
+        );
+        item.entitlementId = e.id;
+      }
+    } else if (type === 'tip' && order.tip) {
+      order.tip.thankYouNote = (await this.tips?.thankYouNote(order.tip.storeSlug)) ?? null;
+    }
+    // R5: a physical order stays `paid` (the seller accepts next); nothing goes to the library.
+    if (type !== 'physical') {
+      order.status = 'fulfilled';
+      order.fulfilledAt = this.iso();
+    }
     order.receiptNumber = `NXH-R-${new Date(this.now()).getUTCFullYear()}-${String(
       ++this.db.receiptSeq,
     ).padStart(6, '0')}`;
@@ -787,15 +1317,19 @@ export class MockOrderServer {
     for (const listener of this.fulfilledListeners) {
       await listener({
         id: order.id,
+        type,
         userId: order.userId,
         productId: order.productId,
-        productTitle: order.item.title,
-        storeSlug: order.item.store.slug,
+        productTitle: this.titleOf(order),
+        ...(order.tip ? { tip: { visibility: order.tip.visibility } } : {}),
+        ...(order.subscription ? { subscription: { ...order.subscription } } : {}),
+        storeSlug: this.storeOfOrder(order),
         priceKobo: order.priceKobo,
         feeKobo: order.feeKobo,
         sellerNetKobo: order.sellerNetKobo,
       });
     }
+    if (type === 'physical') await this.physical?.onPaid(order.id);
   }
 
   /** Mock checkout: the buyer's choice on the provider page. Returns the redirect status. */
@@ -864,8 +1398,8 @@ export class MockOrderServer {
       method: p.method,
       reference: p.reference,
       amount: money(p.amountKobo),
-      title: o.item.title,
-      storeName: o.item.store.name,
+      title: this.titleOf(o),
+      storeName: this.storeNameOfOrder(o),
     };
   }
 
@@ -894,9 +1428,30 @@ export class MockOrderServer {
     const p = o.paymentIds.length ? this.db.payments[o.paymentIds.at(-1)!] : undefined;
     return {
       id: o.id,
+      type: this.typeOf(o),
       userId: o.userId,
       productId: o.productId,
       item: o.item,
+      /** R1: tips have no item; the store (and a display title) for every type. */
+      storeSlug: this.storeOfOrder(o),
+      storeName: this.storeNameOfOrder(o),
+      title: o.item?.title ?? `Tip for ${this.storeNameOfOrder(o)}`,
+      /** The item to show for any type (a tip shows as one line with the store). */
+      displayItem: o.item ?? {
+        productId: '',
+        slug: 'tip',
+        title: `Tip for ${this.storeNameOfOrder(o)}`,
+        typeName: 'Tip',
+        imageUrl: o.tip?.storeAvatarUrl ?? null,
+        contentMode: 'DOWNLOAD_LIMITED' as const,
+        store: { slug: this.storeOfOrder(o), name: this.storeNameOfOrder(o) },
+      },
+      /** R1: every entitlement the order granted (a bundle: one per item it added). */
+      entitlementIds: o.entitlementId
+        ? [o.entitlementId]
+        : (o.bundle?.items
+            .filter((i) => !i.alreadyOwned && i.entitlementId)
+            .map((i) => i.entitlementId!) ?? []),
       status: o.status,
       priceKobo: o.priceKobo,
       sellerNetKobo: o.sellerNetKobo,
@@ -930,6 +1485,230 @@ export class MockOrderServer {
       o.status = state;
     }
     await this.persist();
+    if (state === 'refunded') {
+      for (const listener of this.refundedListeners) await listener(o.id);
+    }
+  }
+
+  private refundedListeners: ((orderId: string) => Promise<void> | void)[] = [];
+
+  /** R3: memberships end access when the latest invoice's order is refunded (R3-8). */
+  onRefunded(listener: (orderId: string) => Promise<void> | void) {
+    this.refundedListeners.push(listener);
+  }
+
+  // ── R3: membership invoices ───────────────────────────────────────────────
+
+  /**
+   * A membership invoice becomes an order of type `subscription` (the server does this; there
+   * is no POST /v1/orders for it). Idempotent per key: the same key gives the same order.
+   */
+  async createSubscriptionOrder(input: {
+    userId: string;
+    storeSlug: string;
+    priceKobo: number;
+    subscription: OrderSubscription;
+    key: string;
+  }): Promise<Order> {
+    await this.ensureLoaded();
+    const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
+    if (existingId) return this.view(this.db.orders[existingId]!);
+    const order: OrderRecord = {
+      id: this.id('ord'),
+      type: 'subscription',
+      userId: input.userId,
+      productId: '',
+      item: null,
+      storeSlug: input.storeSlug,
+      subscription: { ...input.subscription },
+      ...this.priced(input.priceKobo),
+      status: 'pending',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey: input.key,
+      requestFingerprint: JSON.stringify(['subscription', input.subscription.invoiceId]),
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
+    await this.persist();
+    return this.view(order);
+  }
+
+  // ── R5: physical orders ───────────────────────────────────────────────────
+
+  /**
+   * A physical checkout becomes an order of type `physical` (POST /v1/checkout/physical, in the
+   * physical orders mock). Idempotent per key. `priceKobo` is the server's total (items +
+   * delivery); the fee is worked out by that mock with the one fee rule.
+   */
+  async createPhysicalOrder(input: {
+    id?: string;
+    userId: string;
+    storeSlug: string;
+    item: NonNullable<Order['item']>;
+    priceKobo: number;
+    feeKobo: number;
+    key: string;
+    fingerprint: string;
+    /** R6: what the app sent (the rule runs here). */
+    attribution?: unknown;
+  }): Promise<{ order: Order; created: boolean } | { conflict: true }> {
+    await this.ensureLoaded();
+    const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
+    if (existingId) {
+      const existing = this.db.orders[existingId]!;
+      if (existing.requestFingerprint !== input.fingerprint) return { conflict: true };
+      return { order: await this.view(existing), created: false };
+    }
+    const order: OrderRecord = {
+      id: input.id && !this.db.orders[input.id] ? input.id : this.id('ord'),
+      type: 'physical',
+      userId: input.userId,
+      productId: input.item.productId,
+      item: input.item,
+      storeSlug: input.storeSlug,
+      attribution: await this.attributionFor(input.attribution ?? null, input.storeSlug),
+      ...this.priced(input.priceKobo, input.feeKobo),
+      status: 'pending',
+      paymentIds: [],
+      entitlementId: null,
+      receiptNumber: null,
+      createdAt: this.iso(),
+      paidAt: null,
+      fulfilledAt: null,
+      idempotencyKey: input.key,
+      requestFingerprint: input.fingerprint,
+    };
+    this.db.orders[order.id] = order;
+    this.db.orderKeys[`${input.userId}:${input.key}`] = order.id;
+    await this.persist();
+    return { order: await this.view(order), created: true };
+  }
+
+  /** R5: the physical orders mock moves the status (its state machine decides). */
+  async setPhysicalStatus(id: string, status: OrderStatus) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o || this.typeOf(o) !== 'physical') return;
+    o.status = status;
+    await this.persist();
+    if (status === 'refunded') {
+      for (const listener of this.refundedListeners) await listener(o.id);
+    }
+  }
+
+  /** R5: the money snapshot of a physical order (seller view, admin). */
+  async physicalMoney(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o) return null;
+    return {
+      userId: o.userId,
+      status: o.status,
+      priceKobo: o.priceKobo,
+      feeKobo: o.feeKobo,
+      sellerNetKobo: o.sellerNetKobo,
+      createdAt: o.createdAt,
+      paidAt: o.paidAt,
+      receiptNumber: o.receiptNumber,
+    };
+  }
+
+  /** The order as the buyer sees it (for SubscribeResult and friends). */
+  async orderView(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    return o ? this.view(o) : null;
+  }
+
+  /**
+   * A renewal charge on the card the provider keeps (the token is the provider's; neither the
+   * app nor this mock ever holds card details). Returns the payment's status.
+   */
+  async chargeSavedCard(orderId: string, outcome: SavedCardOutcome): Promise<PaymentStatus> {
+    await this.ensureLoaded();
+    const order = this.db.orders[orderId];
+    if (!order || order.status !== 'pending') return 'failed';
+    const payment: PaymentRecord = {
+      id: this.id('pay'),
+      orderId: order.id,
+      method: 'card',
+      status: 'initiated',
+      providerStatus: 'initiated',
+      reference: this.reference(),
+      amountKobo: order.priceKobo,
+      createdAt: this.iso(),
+      expiresAt: this.iso(this.now() + (this.options.paymentTtlMs ?? 30 * 60_000)),
+      paidAt: null,
+      failureCode: null,
+      failureMessage: null,
+      confirmAt: null,
+      idempotencyKey: null,
+    };
+    this.db.payments[payment.id] = payment;
+    order.paymentIds.push(payment.id);
+    const failures: Record<string, [PaymentFailureCode, string]> = {
+      insufficient_funds: [
+        'insufficient_funds',
+        'Your bank declined the card: insufficient funds.',
+      ],
+      declined: ['declined', 'Your bank declined the card.'],
+      three_ds_failed: [
+        'not_completed',
+        'Your bank asked for a one-time code and it wasn’t completed.',
+      ],
+    };
+    if (outcome === 'success') {
+      payment.providerStatus = 'successful';
+    } else if (outcome === 'pending') {
+      payment.providerStatus = 'pending';
+    } else {
+      const [code, message] = failures[outcome]!;
+      payment.providerStatus = 'failed';
+      payment.failureCode = code;
+      payment.failureMessage = message;
+    }
+    await this.handleEvent({
+      id: `evt_${payment.id}_${payment.providerStatus}`,
+      paymentId: payment.id,
+      status: payment.providerStatus,
+    });
+    await this.persist();
+    return this.db.payments[payment.id]!.status;
+  }
+
+  /** R3: settle a saved-card charge left pending (the mock's "bank was slow"). */
+  async settlePendingCharge(orderId: string, success: boolean) {
+    await this.ensureLoaded();
+    const order = this.db.orders[orderId];
+    const p = order?.paymentIds.length ? this.db.payments[order.paymentIds.at(-1)!] : undefined;
+    if (!p || p.status !== 'pending') return;
+    p.providerStatus = success ? 'successful' : 'failed';
+    if (!success) {
+      p.failureCode = 'declined';
+      p.failureMessage = 'Your bank declined the card.';
+    }
+    await this.handleEvent({ id: `evt_settle_${p.id}`, paymentId: p.id, status: p.providerStatus });
+    await this.persist();
+  }
+
+  /** R3: the latest payment's failure, for the invoice. */
+  async lastFailure(orderId: string) {
+    await this.ensureLoaded();
+    const order = this.db.orders[orderId];
+    const p = order?.paymentIds.length ? this.db.payments[order.paymentIds.at(-1)!] : undefined;
+    return p && p.failureCode ? { code: p.failureCode, message: p.failureMessage ?? '' } : null;
+  }
+
+  /** R3: the order's status (memberships check whether an invoice's order is paid). */
+  async statusOf(orderId: string) {
+    await this.ensureLoaded();
+    await this.advance();
+    return this.db.orders[orderId]?.status ?? null;
   }
 
   /** Dev: the newest paid order (for "Simulate chargeback"). */
@@ -964,6 +1743,70 @@ export class MockOrderServer {
   async paymentsOf(orderId: string) {
     await this.ensureLoaded();
     return Object.values(this.db.payments).filter((p) => p.orderId === orderId);
+  }
+
+  // ── R1 hooks (the tips mock) ──────────────────────────────────────────────
+
+  /** Paid or refunded tips to a store (server side: amounts and buyer ids never leave here raw). */
+  async tipOrders(storeSlug: string) {
+    await this.ensureLoaded();
+    await this.advance();
+    return Object.values(this.db.orders)
+      .filter((o) => this.typeOf(o) === 'tip' && o.tip?.storeSlug === storeSlug && o.paidAt)
+      .map((o) => this.tipFacts(o));
+  }
+
+  async tipOrder(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    return o && this.typeOf(o) === 'tip' && o.tip ? this.tipFacts(o) : null;
+  }
+
+  private tipFacts(o: OrderRecord) {
+    return {
+      id: o.id,
+      userId: o.userId,
+      status: o.status,
+      amountKobo: o.priceKobo,
+      feeKobo: o.feeKobo,
+      netKobo: o.sellerNetKobo,
+      paidAt: o.paidAt,
+      ...o.tip!,
+    };
+  }
+
+  /** R1 admin (ledger): the order's type, what was bought and a bundle's items. */
+  async adminOrderRef(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o) return null;
+    const type = this.typeOf(o);
+    return {
+      id: o.id,
+      type,
+      title:
+        type === 'tip'
+          ? `Tip to ${o.tip?.storeName ?? ''}`
+          : (o.bundle?.title ?? o.item?.title ?? ''),
+      storeName: o.tip?.storeName ?? o.item?.store.name ?? '',
+      bundle: o.bundle
+        ? {
+            bundleId: o.bundle.bundleId,
+            slug: o.bundle.slug,
+            title: o.bundle.title,
+            items: o.bundle.items.map((i) => ({ ...i })),
+          }
+        : null,
+    };
+  }
+
+  /** Admin: hide a tip message everywhere (the tip and its money are untouched). */
+  async hideTipMessage(id: string) {
+    await this.ensureLoaded();
+    const o = this.db.orders[id];
+    if (!o?.tip) return;
+    o.tip.message = null;
+    await this.persist();
   }
 
   /** Tests: change a payment's provider truth directly (e.g. an event racing a redirect). */

@@ -30,13 +30,16 @@ export const PressableScale = forwardRef<ComponentRef<typeof Pressable>, Pressab
   ) {
     const m = useMotion();
     const pressed = useSharedValue(0);
-    const restOpacity = dimmed ? DIMMED : 1;
     const target = m.reduced ? 1 : (scaleTo ?? m.pressScale);
+    // Only the Reduce Motion dim sets opacity: an inline opacity would override the caller's
+    // class (a disabled Button's opacity-40), so it is left out otherwise.
+    const dims = m.reduced && !rest.disabled;
 
-    const style = useAnimatedStyle(() => ({
-      transform: [{ scale: 1 - (1 - target) * pressed.get() }],
-      opacity: m.reduced ? restOpacity * (1 - 0.2 * pressed.get()) : restOpacity,
-    }));
+    const style = useAnimatedStyle(() => {
+      if (dims) return { transform: [{ scale: 1 }], opacity: 1 - 0.2 * pressed.get() };
+      const transform = [{ scale: 1 - (1 - target) * pressed.get() }];
+      return dimmed ? { transform, opacity: DIMMED } : { transform };
+    });
 
     return (
       <AnimatedPressable

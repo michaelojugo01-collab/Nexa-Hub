@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { DataTable, tableKitFeatures } from '@/components/DataTable';
+import { ProductInventory } from '@/components/ProductInventory';
 import { ReasonDialog } from '@/components/ReasonDialog';
 import { ErrorState, LoadingRows, PageHeader } from '@/components/states';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -46,6 +47,8 @@ const REASON_LABEL: Record<AdminReport['reason'], string> = {
   scam: 'Scam',
   harassment: 'Harassment',
   inappropriate: 'Inappropriate',
+  counterfeit: 'Counterfeit',
+  copied_photos: 'Copied photos',
 };
 
 const ACTIONS: Record<
@@ -76,6 +79,24 @@ const ACTIONS: Record<
     body: 'They can still sign in and buy, but can’t publish or upload until reinstated.',
     destructive: true,
   },
+  remove_content: {
+    label: 'Remove it',
+    title: 'Remove this post or message',
+    body: 'Members stop seeing it now. The creator sees that we removed it, never your reason.',
+    destructive: true,
+  },
+  remove_listing: {
+    label: 'Remove and strike',
+    title: 'Remove this listing and record a strike',
+    body: 'The listing comes down for good and the seller gets a strike. They see that we removed it, never your reason.',
+    destructive: true,
+  },
+};
+
+const KIND_LABEL: Record<AdminReport['kind'], string> = {
+  product: 'Product',
+  chat: 'Chat',
+  membership: 'Members’ post or broadcast',
 };
 
 const statusVariant = (s: AdminReportStatus) =>
@@ -91,7 +112,7 @@ const columns = [
       <div className="flex flex-col">
         <span className="font-medium">{row.original.target.label}</span>
         <span className="text-xs text-text-muted">
-          {row.original.kind === 'product' ? 'Product' : 'Chat'}
+          {KIND_LABEL[row.original.kind]}
           {row.original.otherOpenReports
             ? ` · ${row.original.otherOpenReports} more open report${row.original.otherOpenReports === 1 ? '' : 's'}`
             : ''}
@@ -115,7 +136,7 @@ const columns = [
   }),
 ];
 
-/** Reports from buyers (products) and chat. Oldest open ones first. */
+/** Reports from buyers (products), chat, and members' posts and broadcasts (R3). Oldest open ones first. */
 export function ReportsPage() {
   const url = useUrlState(FILTERS);
   const navigate = useNavigate();
@@ -207,6 +228,7 @@ export function ReportsPage() {
                 <option value="">All</option>
                 <option value="product">Products</option>
                 <option value="chat">Chat</option>
+                <option value="membership">Members’ posts and broadcasts</option>
               </Select>
             </div>
             <div className="flex flex-col gap-1">
@@ -311,7 +333,13 @@ export function ReportDetailPage() {
           </p>
           {r.message ? (
             <div className="mt-4 flex flex-col gap-1" data-testid="report-message">
-              <h3 className="text-sm font-medium text-text">Reported message</h3>
+              <h3 className="text-sm font-medium text-text">
+                {r.target.type === 'post'
+                  ? 'Reported post'
+                  : r.target.type === 'broadcast'
+                    ? 'Reported broadcast message'
+                    : 'Reported message'}
+              </h3>
               <p className="text-xs text-text-muted">
                 {r.message.senderName} · {formatDateTime(r.message.sentAt)}
               </p>
@@ -369,6 +397,7 @@ export function ReportDetailPage() {
           ) : null}
         </Card>
       </div>
+      {r.product ? <ProductInventory productId={r.product.id} /> : null}
 
       {action ? (
         <ReasonDialog

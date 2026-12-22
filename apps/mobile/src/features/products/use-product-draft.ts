@@ -25,6 +25,10 @@ export type DraftValues = {
   categorySlug: string;
   tags: string[];
   priceText: string;
+  /** R1 pay what you want: only sent while the server returns `pricing` (flag on). */
+  pricingMode: 'fixed' | 'pwyw';
+  minimumText: string;
+  suggestedText: string;
   contentMode: ContentMode;
   linkUrl: string;
   previewPages: number;
@@ -77,6 +81,11 @@ export function valuesFromProduct(product: OwnProduct): DraftValues {
     categorySlug: product.categorySlug ?? '',
     tags: product.tags,
     priceText: product.price ? koboToNairaInput(product.price.amountKobo) : '',
+    pricingMode: product.pricing?.mode ?? 'fixed',
+    minimumText: product.pricing?.minimum ? koboToNairaInput(product.pricing.minimum.amountKobo) : '',
+    suggestedText: product.pricing?.suggested
+      ? koboToNairaInput(product.pricing.suggested.amountKobo)
+      : '',
     contentMode: product.contentMode,
     linkUrl: product.linkUrl ?? '',
     previewPages: product.previewPages,
@@ -106,9 +115,34 @@ export function toPatch(values: DraftValues, product: OwnProduct): ProductUpdate
   ) {
     patch.tags = values.tags;
   }
+  const pwyw = !!product.pricing && values.pricingMode === 'pwyw';
   const kobo = parseNairaToKobo(values.priceText);
-  if (kobo !== null && kobo >= PRODUCT_MIN_PRICE_KOBO && kobo !== product.price?.amountKobo) {
+  if (
+    !pwyw &&
+    kobo !== null &&
+    kobo >= PRODUCT_MIN_PRICE_KOBO &&
+    kobo !== product.price?.amountKobo
+  ) {
     patch.price = { amountKobo: kobo, currency: 'NGN' };
+  }
+  // R1: pay what you want (the server checks the minimum, the cap and suggested ≥ minimum and
+  // sets the listed "from" price itself).
+  if (product.pricing) {
+    if (values.pricingMode !== product.pricing.mode) patch.pricingMode = values.pricingMode;
+    if (pwyw) {
+      const min = parseNairaToKobo(values.minimumText);
+      const suggested = parseNairaToKobo(values.suggestedText);
+      if (min !== null && min >= PRODUCT_MIN_PRICE_KOBO && min !== product.pricing.minimum?.amountKobo) {
+        patch.minimumPrice = { amountKobo: min, currency: 'NGN' };
+      }
+      if (
+        suggested !== null &&
+        (min === null || suggested >= min) &&
+        suggested !== product.pricing.suggested?.amountKobo
+      ) {
+        patch.suggestedPrice = { amountKobo: suggested, currency: 'NGN' };
+      }
+    }
   }
   if (product.state === 'draft' && values.contentMode !== product.contentMode) {
     patch.contentMode = values.contentMode;

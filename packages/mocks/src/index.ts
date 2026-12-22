@@ -41,6 +41,7 @@ export {
   type CheckoutFlags,
   type MockCheckoutOutcome,
   type MockOrderServerOptions,
+  type SavedCardOutcome,
 } from './orders/server';
 export { platformFeeKobo } from './orders/fees';
 export {
@@ -125,3 +126,53 @@ export { createMockBackend, type MockBackend, type MockBackendOptions } from './
 export { MockReferralServer, type MockReferralServerOptions } from './referrals/server';
 export { CAMPUSES, R8_SEED_USERS } from './referrals/fixtures';
 export * as referralRules from './referrals/rules';
+// R1: tips, pay what you want, bundles (all proposed)
+export { MockTipServer, TIP_PRESETS_KOBO, type MockTipServerOptions } from './tips/server';
+// R2: imports by CSV (all proposed)
+export {
+  checkCoverUrl,
+  CONSENT_TEXT_VERSION,
+  IMPORT_MAX_BYTES,
+  IMPORT_MAX_ROWS,
+  MOCK_FILE_ORIGIN,
+  MockImportServer,
+  type MockImportServerOptions,
+  type SentEmail,
+} from './imports/server';
+// R5: physical orders (all proposed)
+export {
+  MockPhysicalOrderServer,
+  nigerianE164,
+  type MockPhysicalOrderServerOptions,
+} from './physical/orders';
+export {
+  seedPhysicalOrders,
+  SAMPLE_PART_B_ORDER_IDS,
+  SAMPLE_PHYSICAL_ORDER_IDS,
+} from './physical/seed';
+// R3: memberships (all proposed)
+export {
+  MockMembershipServer,
+  type MockMembershipServerOptions,
+  ACCESS_STATUSES,
+} from './memberships/server';
+export * as membershipRules from './memberships/rules';
+export {
+  MockMemberContentServer,
+  MOCK_POST_FILES_ORIGIN,
+  POST_URL_TTL_MS,
+  REMOVED_NOTE,
+  type MockMemberContentServerOptions,
+} from './memberships/content';
+export { decodeCsvBytes, parseCsv, detectSeparator, utf8Bytes } from './imports/csv';
+export { parsePrice, suggestNaira } from './imports/prices';
+export * from './imports/fixtures';
+export {
+  MockBundleServer,
+  PARTLY_OWNED_PRICE_NOTE,
+  type MockBundleServerOptions,
+} from './bundles/server';
+export { tipFeeKobo, TIP_FEE_LABEL } from './orders/fees';
+export { effectivePricing, quickPicksKobo } from './products/pricing';
+export { MockEarnerServer, NEAR_PERCENT, type MockEarnerServerOptions } from './earner/server';
+export { LinkedAccounts, type LinkSignal } from './earner/linked-accounts';

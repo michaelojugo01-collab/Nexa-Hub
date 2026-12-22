@@ -16,6 +16,16 @@ import type { MockProductServer } from './products/server';
 import type { MockSearchServer } from './search/server';
 import type { MockAnalyticsServer } from './analytics/server';
 import type { MockStoreServer } from './stores/server';
+import type { MockBundleServer } from './bundles/server';
+import type { MockTipServer } from './tips/server';
+import type { MockReviewServer } from './reviews/server';
+import type { MockImportServer } from './imports/server';
+import type { MockMembershipServer } from './memberships/server';
+import type { MockPhysicalOrderServer } from './physical/orders';
+import type { MockAirdropServer } from './earner/airdrops';
+import type { MockChallengeServer } from './earner/challenges';
+import type { MockLeaderboardServer } from './earner/leaderboards';
+import type { MockEarnerServer } from './earner/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -63,8 +73,18 @@ type Ctx = {
   analytics: MockAnalyticsServer | undefined;
   admin: MockAdminServer | undefined;
   compliance: MockComplianceServer | undefined;
+  tips: MockTipServer | undefined;
+  bundles: MockBundleServer | undefined;
+  imports: MockImportServer | undefined;
   onboarding: MockOnboardingServer | undefined;
   referrals?: MockReferralServer | undefined;
+  memberships: MockMembershipServer | undefined;
+  physicalOrders: MockPhysicalOrderServer | undefined;
+  earner: MockEarnerServer | undefined;
+  leaderboards: MockLeaderboardServer | undefined;
+  challenges: MockChallengeServer | undefined;
+  airdrops: MockAirdropServer | undefined;
+  reviews: MockReviewServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -126,9 +146,52 @@ const emptySearch = (kind: string) =>
 
 const noReferrals = () => error(404, { code: 'NOT_FOUND', message: 'No mock referrals' });
 const q = (query: Map<string, string>, key: string) => query.get(key) ?? undefined;
+const noImports = () => error(404, { code: 'NOT_FOUND', message: 'No mock imports' });
 const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onboarding' });
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
+const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
+const noEarner = () => error(404, { code: 'NOT_FOUND', message: 'No mock Earner' });
+const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
+const noPhysicalOrders = () =>
+  error(404, { code: 'NOT_FOUND', message: 'No mock physical orders' });
+const noPhysical = () => error(404, { code: 'NOT_FOUND', message: 'No mock physical products' });
+
+/** A list result from a server, paginated here (`{ data, nextCursor }`). */
+async function pageOf<T>(
+  result: Promise<{ status: number; body: unknown }>,
+  query: Map<string, string>,
+  defaultLimit = 20,
+): Promise<MockResponse> {
+  const r = await result;
+  return r.status === 200 ? paginate(r.body as T[], query, defaultLimit) : r;
+}
+
+/** R11: a review list paginated here, with the server's cached summary on every page. */
+async function summaryPage(
+  result: Promise<{ status: number; body: unknown }>,
+  query: Map<string, string>,
+): Promise<MockResponse> {
+  const r = await result;
+  if (r.status !== 200) return r;
+  const body = r.body as { data: unknown[]; summary: unknown };
+  const page = paginate(body.data, query, 20);
+  return page.status === 200 ? ok({ ...(page.body as object), summary: body.summary }) : page;
+}
+
+/** R3: a channel's messages (oldest first), paginated, with the read-only line. */
+async function channelPage(
+  result: Promise<{ status: number; body: unknown }>,
+  query: Map<string, string>,
+): Promise<MockResponse> {
+  const r = await result;
+  if (r.status !== 200) return r;
+  const body = r.body as { data: unknown[]; readOnlyLine: string };
+  const page = paginate(body.data, query, 50, 100);
+  return page.status === 200
+    ? { status: 200, body: { ...(page.body as object), readOnlyLine: body.readOnlyLine } }
+    : page;
+}
 
 /** F12: kill switches and restricted sellers, for publish/republish/upload. */
 async function sellingBlocked(
@@ -342,6 +405,16 @@ const routes = [
   route('GET', '/v1/analytics/sources', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.sources(authorization, query, flags) : noAnalytics(),
   ),
+  // R6 (proposed): restock list, buyer areas and delivery performance.
+  route('GET', '/v1/analytics/restock', ({ analytics, authorization, flags }) =>
+    analytics ? analytics.restock(authorization, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/areas', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.areas(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/delivery', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.delivery(authorization, query, flags) : noAnalytics(),
+  ),
   route('GET', '/v1/analytics/heatmap', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.heatmap(authorization, query, flags) : noAnalytics(),
   ),
@@ -359,6 +432,22 @@ const routes = [
   ),
   route('POST', '/v1/analytics/exports', ({ analytics, authorization, body, flags }) =>
     analytics ? analytics.createExport(authorization, body, flags) : noAnalytics(),
+  ),
+  // R6: tracking links and link clicks (proposed). Literal paths before /{id}.
+  route('POST', '/v1/links/clicks', ({ analytics, body }) =>
+    analytics?.attribution ? analytics.attribution.recordClick(body) : noAnalytics(),
+  ),
+  route('GET', '/v1/tracking-links', ({ analytics, authorization, query }) =>
+    analytics ? analytics.listTrackingLinks(authorization, query) : noAnalytics(),
+  ),
+  route('POST', '/v1/tracking-links', ({ analytics, authorization, body }) =>
+    analytics ? analytics.createTrackingLink(authorization, body) : noAnalytics(),
+  ),
+  route('POST', '/v1/tracking-links/{id}/archive', ({ analytics, authorization, params }) =>
+    analytics ? analytics.archiveTrackingLink(authorization, params.id ?? '') : noAnalytics(),
+  ),
+  route('GET', '/v1/tracking-links/{id}', ({ analytics, authorization, query, params }) =>
+    analytics ? analytics.getTrackingLink(authorization, params.id ?? '', query) : noAnalytics(),
   ),
   route('GET', '/v1/search/suggestions', ({ scenario, search, query, flags }) => {
     if (!search) return noSearch();
@@ -400,6 +489,208 @@ const routes = [
   ),
   route('GET', '/v1/fees/preview', ({ products, query }) =>
     products.feePreview(Number(query.get('priceKobo'))),
+  ),
+  // R5 physical orders (proposed): cart, addresses, delivery quotes, checkout, seller actions.
+  route('GET', '/v1/cart', ({ physicalOrders: p, authorization }) =>
+    p ? p.getCart(authorization) : noPhysicalOrders(),
+  ),
+  route('DELETE', '/v1/cart', ({ physicalOrders: p, authorization }) =>
+    p ? p.clearCart(authorization) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/cart/items', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.addItem(authorization, body) : noPhysicalOrders(),
+  ),
+  route('PATCH', '/v1/cart/items/{lineId}', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.updateItem(authorization, params.lineId ?? '', body) : noPhysicalOrders(),
+  ),
+  route('DELETE', '/v1/cart/items/{lineId}', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.removeItem(authorization, params.lineId ?? '') : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/cart/delivery-quotes', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.quote(authorization, body) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/addresses', ({ physicalOrders: p, authorization }) =>
+    p ? p.listAddresses(authorization) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/me/addresses', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.createAddress(authorization, body as never) : noPhysicalOrders(),
+  ),
+  route('PATCH', '/v1/me/addresses/{id}', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.updateAddress(authorization, params.id ?? '', body as never) : noPhysicalOrders(),
+  ),
+  route('DELETE', '/v1/me/addresses/{id}', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.deleteAddress(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/checkout/physical',
+    ({ physicalOrders: p, authorization, body, headers, flags }) =>
+      p
+        ? p.checkout(authorization, body, headers['idempotency-key'], {
+            checkoutDisabled: flags.checkoutDisabled,
+          })
+        : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/orders/{id}/confirm-received',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.confirmReceived(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  // R5 Part B: returns, problems, WhatsApp, courier booking (proposed).
+  route('GET', '/v1/orders/{id}/return', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.getReturn(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/orders/{id}/return', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.requestReturn(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/orders/{id}/return/escalate',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.escalateReturn(authorization, params.id ?? '', body ?? {}) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/orders/{id}/problem', ({ physicalOrders: p, authorization, params, body }) =>
+    p ? p.reportProblem(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/order-updates', ({ physicalOrders: p, authorization }) =>
+    p ? p.getOrderUpdates(authorization) : noPhysicalOrders(),
+  ),
+  route('PUT', '/v1/me/order-updates', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.setOrderUpdates(authorization, body) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/store/whatsapp', ({ physicalOrders: p, authorization }) =>
+    p ? p.getStoreWhatsapp(authorization) : noPhysicalOrders(),
+  ),
+  route('PUT', '/v1/me/store/whatsapp', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.startStoreWhatsapp(authorization, body) : noPhysicalOrders(),
+  ),
+  route('POST', '/v1/me/store/whatsapp/verify', ({ physicalOrders: p, authorization, body }) =>
+    p ? p.verifyStoreWhatsapp(authorization, body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/courier-quotes',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.quoteCourierForSale(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/return/{action}',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p
+        ? p.actOnReturn(authorization, params.id ?? '', params.action ?? '', body ?? {})
+        : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/sales/physical', ({ physicalOrders: p, authorization, query }) =>
+    p ? p.listSales(authorization, query) : noPhysicalOrders(),
+  ),
+  route('GET', '/v1/me/sales/physical/{id}', ({ physicalOrders: p, authorization, params }) =>
+    p ? p.getSale(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/accept',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.accept(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/decline',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.decline(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/pack',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.pack(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/dispatch',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.dispatch(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/tracking-updates',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.addTracking(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/mark-delivered',
+    ({ physicalOrders: p, authorization, params }) =>
+      p ? p.markSaleDelivered(authorization, params.id ?? '') : noPhysicalOrders(),
+  ),
+  route(
+    'POST',
+    '/v1/me/sales/physical/{id}/confirm-pickup',
+    ({ physicalOrders: p, authorization, params, body }) =>
+      p ? p.confirmPickup(authorization, params.id ?? '', body) : noPhysicalOrders(),
+  ),
+  // R4 physical listings and stock (proposed). Literal paths before /v1/products/{id}.
+  route('GET', '/v1/physical-categories', ({ products }) =>
+    products.physical ? products.physical.categories() : noPhysical(),
+  ),
+  route('GET', '/v1/delivery-areas', ({ products }) =>
+    products.physical ? products.physical.areas() : noPhysical(),
+  ),
+  route('GET', '/v1/me/inventory', ({ products, authorization, query }) =>
+    products.physical ? products.physical.inventory(authorization, query) : noPhysical(),
+  ),
+  route(
+    'POST',
+    '/v1/me/inventory/{id}/adjust',
+    ({ products, authorization, params, body, headers }) =>
+      products.physical
+        ? products.physical.adjust(
+            authorization,
+            params.id ?? '',
+            body as never,
+            headers['idempotency-key'] ?? headers['Idempotency-Key'],
+          )
+        : noPhysical(),
+  ),
+  route('GET', '/v1/me/inventory/{id}/movements', ({ products, authorization, params, query }) =>
+    products.physical
+      ? products.physical.movements(authorization, params.id ?? '', query.get('cursor'))
+      : noPhysical(),
+  ),
+  route('GET', '/v1/me/store/delivery-defaults', ({ products, authorization }) =>
+    products.physical ? products.physical.getDefaults(authorization) : noPhysical(),
+  ),
+  route('PUT', '/v1/me/store/delivery-defaults', ({ products, authorization, body }) =>
+    products.physical ? products.physical.setDefaults(authorization, body as never) : noPhysical(),
+  ),
+  route('POST', '/v1/products/{id}/suggestions', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.suggest(authorization, params.id ?? '', body.photoId)
+      : noPhysical(),
+  ),
+  route('PUT', '/v1/products/{id}/photos', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.arrangePhotos(authorization, params.id ?? '', body.order)
+      : noPhysical(),
+  ),
+  route('PUT', '/v1/products/{id}/variants', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.setVariants(authorization, params.id ?? '', body as never)
+      : noPhysical(),
+  ),
+  route('POST', '/v1/products/{id}/restock-alerts', ({ products, authorization, params, body }) =>
+    products.physical
+      ? products.physical.requestAlert(authorization, params.id ?? '', body?.variantId)
+      : noPhysical(),
+  ),
+  route(
+    'DELETE',
+    '/v1/products/{id}/restock-alerts',
+    ({ products, authorization, params, query }) =>
+      products.physical
+        ? products.physical.cancelAlert(authorization, params.id ?? '', query.get('variantId'))
+        : noPhysical(),
   ),
   route('POST', '/v1/products', ({ products, authorization, body }) =>
     products.create(authorization, body as never),
@@ -454,7 +745,19 @@ const routes = [
     'GET',
     '/v1/stores/{storeSlug}/products/{productSlug}',
     async ({ products, orders, params, authorization }) => {
-      const res = await products.getPublic(params.storeSlug ?? '', params.productSlug ?? '');
+      let res: MockResponse = await products.getPublic(
+        params.storeSlug ?? '',
+        params.productSlug ?? '',
+      );
+      // R4: whether this signed-in viewer asked to hear when it's back.
+      const phys = (res.body as { id?: string; physical?: object } | null)?.physical;
+      if (res.status === 200 && phys && products.physical && authorization) {
+        const body = res.body as { id: string; physical: object };
+        const alert = await products.physical.hasAlert(authorization, body.id);
+        if (alert !== undefined) {
+          res = { ...res, body: { ...body, physical: { ...body.physical, restockAlert: alert } } };
+        }
+      }
       // Proposed (F6): who the signed-in viewer is to this product. Never for signed-out reads.
       if (res.status === 200 && orders && authorization) {
         const body = res.body as { id: string };
@@ -513,11 +816,558 @@ const routes = [
           )
         : noLibrary(),
   ),
-  route('POST', '/v1/reports', ({ library, chat, authorization, body }) => {
+  route('POST', '/v1/reports', ({ library, chat, tips, memberships, authorization, body }) => {
+    // R3: a post or a broadcast message.
+    const reportType = (body.target as { type?: string } | undefined)?.type;
+    if (reportType === 'post' || reportType === 'broadcast') {
+      return memberships?.content
+        ? memberships.content.report(authorization, body)
+        : noMemberships();
+    }
+    // R1: a seller reports a tip message (target type tip).
+    if ((body.target as { type?: string } | undefined)?.type === 'tip') {
+      return tips ? tips.report(authorization, body as never) : noR1();
+    }
     // Chat reports carry a target (message, conversation or user); products don't.
     if (body.target) return chat ? chat.report(authorization, body) : noChat();
     return library ? library.createReport(authorization, body) : noLibrary();
   }),
+
+  // R11: reviews and badges (proposed; 404 while their flags are off).
+  route('GET', '/v1/orders/{id}/review-eligibility', ({ reviews, authorization, params }) =>
+    reviews ? reviews.eligibility(authorization, params.id ?? '') : noR1(),
+  ),
+  route('POST', '/v1/reviews', ({ reviews, authorization, body }) =>
+    reviews ? reviews.create(authorization, body) : noR1(),
+  ),
+  route('PATCH', '/v1/reviews/{id}', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.update(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('DELETE', '/v1/reviews/{id}', ({ reviews, authorization, params }) =>
+    reviews ? reviews.remove(authorization, params.id ?? '') : noR1(),
+  ),
+  route('PUT', '/v1/reviews/{id}/reply', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.reply(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('POST', '/v1/reviews/{id}/reports', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.report(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('GET', '/v1/me/reviews', async ({ reviews, authorization, query }) => {
+    if (!reviews) return noR1();
+    const r = await reviews.mine(authorization);
+    if (r.status !== 200) return r;
+    const body = r.body as { data: unknown[]; waiting: unknown[] };
+    const page = paginate(body.data, query, 20);
+    return page.status === 200
+      ? ok({ ...(page.body as object), waiting: query.get('cursor') ? [] : body.waiting })
+      : page;
+  }),
+  route('GET', '/v1/products/{id}/reviews', ({ reviews, authorization, params, query }) =>
+    reviews
+      ? summaryPage(reviews.publicList(authorization, { productId: params.id ?? '' }, query), query)
+      : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/reviews', ({ reviews, authorization, params, query }) =>
+    reviews
+      ? summaryPage(
+          reviews.publicList(authorization, { storeSlug: params.slug ?? '' }, query),
+          query,
+        )
+      : noR1(),
+  ),
+  route('GET', '/v1/seller/reviews', async ({ reviews, authorization, query }) => {
+    if (!reviews) return noR1();
+    const r = await reviews.sellerList(authorization, query);
+    if (r.status !== 200) return r;
+    const body = r.body as { data: unknown[]; summary: unknown; unrepliedCount: number };
+    const page = paginate(body.data, query, 20);
+    return page.status === 200
+      ? ok({ ...(page.body as object), summary: body.summary, unrepliedCount: body.unrepliedCount })
+      : page;
+  }),
+  route('GET', '/v1/seller/reviews/{id}', ({ reviews, authorization, params }) =>
+    reviews ? reviews.sellerGet(authorization, params.id ?? '') : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/badges', ({ reviews, params }) =>
+    reviews ? reviews.storeBadges(params.slug ?? '') : noR1(),
+  ),
+  route('GET', '/v1/me/badges', ({ reviews, authorization }) =>
+    reviews ? reviews.myBadges(authorization) : noR1(),
+  ),
+  route('GET', '/v1/analytics/reviews', ({ reviews, authorization, query }) =>
+    reviews ? reviews.analytics(authorization, query) : noR1(),
+  ),
+  route('GET', '/admin/v1/reviews', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.list(authorization, query), query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/reviews/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.reviews.act(authorization, params.id ?? '', params.action ?? '', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/review-alerts', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.alerts(authorization), query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/review-alerts/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.reviews.actOnAlert(
+            authorization,
+            params.id ?? '',
+            params.action ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('POST', '/admin/v1/badges/run', ({ admin, authorization, body }) =>
+    admin ? admin.reviews.run(authorization, body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/badges', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.candidates(authorization, query), query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/badges/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.reviews.decide(authorization, params.id ?? '', params.action ?? '', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/badge-criteria', ({ admin, authorization }) =>
+    admin ? admin.reviews.getCriteria(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/badge-criteria', ({ admin, authorization, body }) =>
+    admin ? admin.reviews.putCriteria(authorization, body as never) : noAdmin(),
+  ),
+  // R1: tips (proposed). A tip is an order: POST /v1/orders with type tip.
+  route('GET', '/v1/stores/{slug}/tip-settings', ({ tips, authorization, params }) =>
+    tips ? tips.storeSettings(authorization, params.slug ?? '') : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/supporters', ({ tips, authorization, params, query }) =>
+    tips
+      ? tips.supporters(
+          authorization,
+          params.slug ?? '',
+          query.get('month') ?? null,
+          query.get('cursor') ?? null,
+          Number(query.get('limit') ?? 20),
+        )
+      : noR1(),
+  ),
+  route('GET', '/v1/me/tip-settings', ({ tips, authorization }) =>
+    tips ? tips.mySettings(authorization) : noR1(),
+  ),
+  route('PATCH', '/v1/me/tip-settings', ({ tips, authorization, body }) =>
+    tips ? tips.updateMySettings(authorization, body as never) : noR1(),
+  ),
+  route('GET', '/v1/me/tips/{id}', ({ tips, authorization, params }) =>
+    tips ? tips.receivedTip(authorization, params.id ?? '') : noR1(),
+  ),
+
+  // R12 Earner (proposed).
+  route('GET', '/v1/me/earner', ({ earner, authorization }) =>
+    earner ? earner.getMine(authorization) : noEarner(),
+  ),
+  route('GET', '/v1/me/earner/history', async ({ earner, authorization, query }) => {
+    if (!earner) return noEarner();
+    const all = await earner.history(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/earner/level-ups/{id}/seen', ({ earner, authorization, params }) =>
+    earner ? earner.markSeen(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('GET', '/v1/me/earner/card', ({ earner, authorization, query }) =>
+    earner ? earner.card(authorization, query.get('show') ?? null) : noEarner(),
+  ),
+  // R12 Part B (proposed).
+  route('GET', '/v1/leaderboards', ({ leaderboards }) => leaderboards?.hub() ?? noEarner()),
+  route('GET', '/v1/leaderboards/earners', async ({ leaderboards, authorization, query }) => {
+    if (!leaderboards) return noEarner();
+    const board = await leaderboards.earners(authorization, query);
+    if (!board.body || !('entries' in board.body)) return board as MockResponse;
+    const page = paginate(board.body.entries, query, 20);
+    return page.status === 200 ? ok({ ...board.body.head, ...(page.body as object) }) : page;
+  }),
+  route('GET', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization }) =>
+    leaderboards ? leaderboards.getPrivacy(authorization) : noEarner(),
+  ),
+  route('PUT', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization, body }) =>
+    leaderboards ? leaderboards.setPrivacy(authorization, body) : noEarner(),
+  ),
+  route('GET', '/v1/challenges', async ({ challenges, authorization, query }) => {
+    if (!challenges) return noEarner();
+    const all = await challenges.list(authorization, query.get('status') ?? null);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/challenges/{id}', ({ challenges, authorization, params }) =>
+    challenges ? challenges.get(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('POST', '/v1/challenges/{id}/join', ({ challenges, authorization, params }) =>
+    challenges ? challenges.join(authorization, params.id ?? '') : noEarner(),
+  ),
+  route(
+    'GET',
+    '/v1/challenges/{id}/results',
+    async ({ challenges, authorization, params, query }) => {
+      if (!challenges) return noEarner();
+      const found = await challenges.results(authorization, params.id ?? '');
+      if (!found.body || !('winners' in found.body)) return found as MockResponse;
+      const page = paginate(found.body.winners, query, 20);
+      return page.status === 200 ? ok({ note: found.body.note, ...(page.body as object) }) : page;
+    },
+  ),
+  route('GET', '/v1/me/rewards', async ({ challenges, authorization, query }) => {
+    if (!challenges) return noEarner();
+    const all = await challenges.rewards(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/me/rewards/{id}', ({ challenges, authorization, params }) =>
+    challenges ? challenges.reward(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('POST', '/v1/me/rewards/{id}/claim', ({ challenges, authorization, params, body }) =>
+    challenges ? challenges.claim(authorization, params.id ?? '', body) : noEarner(),
+  ),
+  route('GET', '/v1/me/airdrops', async ({ airdrops, authorization, query }) => {
+    if (!airdrops) return noEarner();
+    const all = await airdrops.mine(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/airdrops/{id}/seen', ({ airdrops, authorization, params }) =>
+    airdrops ? airdrops.markSeen(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('GET', '/admin/v1/leaderboard-exclusions', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listExclusions(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/leaderboard-exclusions', ({ admin, authorization, body }) =>
+    admin ? admin.growth.exclude(authorization, body) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/leaderboard-exclusions/{userId}/remove',
+    ({ admin, authorization, params, body }) =>
+      admin ? admin.growth.include(authorization, params.userId ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/challenges', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listChallenges(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/challenges', ({ admin, authorization, body }) =>
+    admin ? admin.growth.createChallenge(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/challenges/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.growth.getChallenge(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/challenges/{id}', ({ admin, authorization, params, body }) =>
+    admin ? admin.growth.updateChallenge(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/challenges/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.growth.actOnChallenge(authorization, params.id ?? '', params.action ?? '', body)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reward-claims', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listClaims(authorization, query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/reward-claims/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.growth.actOnClaim(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reward-stock', ({ admin, authorization }) =>
+    admin ? admin.growth.getStock(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/reward-stock', ({ admin, authorization, body }) =>
+    admin ? admin.growth.setStock(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/airdrops', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listAirdrops(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/airdrops', ({ admin, authorization, body }) =>
+    admin ? admin.growth.proposeAirdrop(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/airdrops/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.growth.getAirdrop(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/airdrops/{id}/{decision}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.growth.decideAirdrop(authorization, params.id ?? '', params.decision ?? '', body)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/earners', ({ admin, authorization, query }) =>
+    admin ? admin.earner.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/earners/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.earner.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/earners/{id}/fraud-reset', ({ admin, authorization, params, body }) =>
+    admin ? admin.earner.fraudReset(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  // R3 memberships (proposed). Specific paths before `{id}`.
+  route('GET', '/v1/stores/{slug}/tiers', ({ memberships, authorization, params }) =>
+    memberships ? memberships.storeTiers(authorization, params.slug ?? '') : noMemberships(),
+  ),
+  route('GET', '/v1/stores/{slug}/membership', ({ memberships, authorization, params }) =>
+    memberships ? memberships.storeMembership(authorization, params.slug ?? '') : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/tiers', ({ memberships, authorization }) =>
+    memberships ? memberships.myTiers(authorization) : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/tiers', ({ memberships, authorization, body }) =>
+    memberships ? memberships.createTier(authorization, body) : noMemberships(),
+  ),
+  route('PUT', '/v1/me/store/tiers/order', ({ memberships, authorization, body }) =>
+    memberships ? memberships.reorderTiers(authorization, body as never) : noMemberships(),
+  ),
+  route('PATCH', '/v1/me/store/tiers/{id}', ({ memberships, authorization, params, body }) =>
+    memberships ? memberships.updateTier(authorization, params.id ?? '', body) : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/store/tiers/{id}/archive',
+    ({ memberships, authorization, params, body }) =>
+      memberships
+        ? memberships.archiveTier(authorization, params.id ?? '', body as never)
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/tiers/{id}/subscribe',
+    ({ memberships, authorization, params, body, headers, flags }) =>
+      memberships
+        ? memberships.subscribe(
+            authorization,
+            params.id ?? '',
+            body as never,
+            headers['idempotency-key'],
+            {
+              checkoutDisabled: flags.checkoutDisabled,
+              rateLimited: flags.rateLimited,
+            },
+          )
+        : noMemberships(),
+  ),
+  route('GET', '/v1/me/subscriptions', ({ memberships, authorization, query }) =>
+    memberships ? pageOf(memberships.list(authorization), query) : noMemberships(),
+  ),
+  route('GET', '/v1/me/subscriptions/alerts', ({ memberships, authorization, query }) =>
+    memberships ? pageOf(memberships.alerts(authorization), query) : noMemberships(),
+  ),
+  route('GET', '/v1/me/subscriptions/{id}', ({ memberships, authorization, params }) =>
+    memberships ? memberships.get(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route('POST', '/v1/me/subscriptions/{id}/cancel', ({ memberships, authorization, params }) =>
+    memberships ? memberships.cancel(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route('POST', '/v1/me/subscriptions/{id}/resume', ({ memberships, authorization, params }) =>
+    memberships ? memberships.resume(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/me/subscriptions/{id}/change-tier-preview',
+    ({ memberships, authorization, params, query }) =>
+      memberships
+        ? memberships.changePreview(authorization, params.id ?? '', query.get('tierId') ?? '')
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/subscriptions/{id}/change-tier',
+    ({ memberships, authorization, params, body, headers }) =>
+      memberships
+        ? memberships.changeTier(
+            authorization,
+            params.id ?? '',
+            body as never,
+            headers['idempotency-key'],
+          )
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/subscriptions/{id}/pay',
+    ({ memberships, authorization, params, headers }) =>
+      memberships
+        ? memberships.payNow(authorization, params.id ?? '', headers['idempotency-key'])
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/subscriptions/{id}/update-card',
+    ({ memberships, authorization, params }) =>
+      memberships ? memberships.updateCard(authorization, params.id ?? '') : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/me/subscriptions/{id}/invoices',
+    ({ memberships, authorization, params, query }) =>
+      memberships
+        ? pageOf(memberships.invoices(authorization, params.id ?? ''), query)
+        : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/subscribers/summary', ({ memberships, authorization }) =>
+    memberships ? memberships.subscriberSummary(authorization) : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/subscribers', ({ memberships, authorization, query }) =>
+    memberships
+      ? pageOf(
+          memberships.subscribers(
+            authorization,
+            query.get('status') ?? undefined,
+            query.get('tierId') ?? undefined,
+          ),
+          query,
+        )
+      : noMemberships(),
+  ),
+  route('PATCH', '/v1/me/store/membership-settings', ({ memberships, authorization, body }) =>
+    memberships ? memberships.updateSettings(authorization, body as never) : noMemberships(),
+  ),
+
+  // R3 Part B: posts and drip (proposed). Specific paths before `{id}`.
+  route('GET', '/v1/me/store/posts', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.myPosts(authorization, query.get('state')), query)
+      : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/posts', ({ memberships, authorization, body }) =>
+    memberships?.content ? memberships.content.createPost(authorization, body) : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/posts/{id}', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.myPost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+  route('PATCH', '/v1/me/store/posts/{id}', ({ memberships, authorization, params, body }) =>
+    memberships?.content
+      ? memberships.content.updatePost(authorization, params.id ?? '', body)
+      : noMemberships(),
+  ),
+  route('DELETE', '/v1/me/store/posts/{id}', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.deletePost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/posts/{id}/publish', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.publishPost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/me/store/posts/{id}/preview',
+    ({ memberships, authorization, params, query }) =>
+      memberships?.content
+        ? memberships.content.previewPost(
+            authorization,
+            params.id ?? '',
+            query.get('as'),
+            query.get('memberDay'),
+          )
+        : noMemberships(),
+  ),
+  route(
+    'POST',
+    '/v1/me/store/posts/{id}/attachments',
+    ({ memberships, authorization, params, body }) =>
+      memberships?.content
+        ? memberships.content.startAttachment(authorization, params.id ?? '', body)
+        : noMemberships(),
+  ),
+  route('GET', '/v1/stores/{slug}/posts', ({ memberships, authorization, params, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.storePosts(authorization, params.slug ?? ''), query)
+      : noMemberships(),
+  ),
+  route(
+    'GET',
+    '/v1/posts/{id}/attachments/{attachmentId}/access',
+    ({ memberships, authorization, params }) =>
+      memberships?.content
+        ? memberships.content.attachmentAccess(
+            authorization,
+            params.id ?? '',
+            params.attachmentId ?? '',
+          )
+        : noMemberships(),
+  ),
+  route('GET', '/v1/posts/{id}', ({ memberships, authorization, params }) =>
+    memberships?.content
+      ? memberships.content.getPost(authorization, params.id ?? '')
+      : noMemberships(),
+  ),
+
+  // R3 Part B: broadcast (proposed, flag `broadcast`).
+  route('GET', '/v1/me/store/broadcasts/audience', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? memberships.content.audience(authorization, query.get('minTierId'))
+      : noMemberships(),
+  ),
+  route('GET', '/v1/me/store/broadcasts', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.myBroadcasts(authorization), query)
+      : noMemberships(),
+  ),
+  route('POST', '/v1/me/store/broadcasts', ({ memberships, authorization, body, headers }) =>
+    memberships?.content
+      ? memberships.content.sendBroadcast(authorization, body, headers['idempotency-key'])
+      : noMemberships(),
+  ),
+  route('GET', '/v1/me/channels', ({ memberships, authorization, query }) =>
+    memberships?.content
+      ? pageOf(memberships.content.channels(authorization), query)
+      : noMemberships(),
+  ),
+  route('GET', '/v1/channels/{slug}/messages', ({ memberships, authorization, params, query }) =>
+    memberships?.content
+      ? channelPage(memberships.content.channelMessages(authorization, params.slug ?? ''), query)
+      : noMemberships(),
+  ),
+  route('POST', '/v1/channels/{slug}/read', ({ memberships, authorization, params, body }) =>
+    memberships?.content
+      ? memberships.content.markRead(authorization, params.slug ?? '', body)
+      : noMemberships(),
+  ),
+
+  // R1: bundles (proposed). Buying one is POST /v1/orders with type bundle.
+  route('GET', '/v1/products/{id}/bundles', ({ bundles, params }) =>
+    bundles ? bundles.listWithProduct(params.id ?? '') : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/bundles', ({ bundles, params }) =>
+    bundles ? bundles.listForStore(params.slug ?? '') : noR1(),
+  ),
+  route(
+    'GET',
+    '/v1/stores/{storeSlug}/bundles/{bundleSlug}',
+    ({ bundles, authorization, params }) =>
+      bundles
+        ? bundles.getPublic(authorization, params.storeSlug ?? '', params.bundleSlug ?? '')
+        : noR1(),
+  ),
+  route('GET', '/v1/bundles/candidates', ({ bundles, authorization, query }) =>
+    bundles ? bundles.candidates(authorization, query.get('q')) : noR1(),
+  ),
+  route('GET', '/v1/bundles', ({ bundles, authorization }) =>
+    bundles ? bundles.listMine(authorization) : noR1(),
+  ),
+  route('POST', '/v1/bundles', ({ bundles, authorization, body }) =>
+    bundles ? bundles.create(authorization, body as never) : noR1(),
+  ),
+  route('GET', '/v1/bundles/{id}', ({ bundles, authorization, params }) =>
+    bundles ? bundles.get(authorization, params.id ?? '') : noR1(),
+  ),
+  route('PATCH', '/v1/bundles/{id}', ({ bundles, authorization, params, body }) =>
+    bundles ? bundles.update(authorization, params.id ?? '', body as never) : noR1(),
+  ),
+  route('DELETE', '/v1/bundles/{id}', ({ bundles, authorization, params }) =>
+    bundles ? bundles.remove(authorization, params.id ?? '') : noR1(),
+  ),
+  route('POST', '/v1/bundles/{id}/publish', ({ bundles, authorization, params }) =>
+    bundles ? bundles.publish(authorization, params.id ?? '') : noR1(),
+  ),
+  route('POST', '/v1/bundles/{id}/unpublish', ({ bundles, authorization, params }) =>
+    bundles ? bundles.unpublish(authorization, params.id ?? '') : noR1(),
+  ),
 
   // Earnings and payouts (F7)
   route('GET', '/v1/earnings/summary', ({ earnings, authorization }) =>
@@ -869,6 +1719,9 @@ const routes = [
   route('GET', '/admin/v1/moderation', ({ admin, authorization, query }) =>
     admin ? admin.partB.listModeration(authorization, query) : noAdmin(),
   ),
+  route('GET', '/admin/v1/products/{id}/inventory', ({ admin, authorization, params }) =>
+    admin ? admin.productInventory(authorization, params.id ?? '') : noAdmin(),
+  ),
   route('GET', '/admin/v1/moderation/{id}', ({ admin, authorization, params }) =>
     admin ? admin.partB.getModerationItem(authorization, params.id ?? '') : noAdmin(),
   ),
@@ -880,6 +1733,19 @@ const routes = [
   route('POST', '/admin/v1/moderation/{id}/reject', ({ admin, authorization, params, body }) =>
     admin
       ? admin.partB.decideListing(authorization, params.id ?? '', 'reject', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/tip-messages', ({ admin, authorization, query }) =>
+    admin ? admin.partB.listTipMessages(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/tip-messages/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.partB.decideTipMessage(
+          authorization,
+          params.id ?? '',
+          params.action ?? '',
+          body as never,
+        )
       : noAdmin(),
   ),
   route('GET', '/admin/v1/reports', ({ admin, authorization, query }) =>
@@ -1107,6 +1973,131 @@ const routes = [
           )
         : noAdmin(),
   ),
+  // ── R2 imports by CSV (proposed) ──────────────────────────────────────────
+  route('GET', '/v1/imports/sources', ({ imports, authorization, query }) =>
+    imports ? imports.sources(authorization, query.get('kind') as never) : noImports(),
+  ),
+  route('GET', '/v1/imports/templates/{kind}', ({ imports, authorization, params }) =>
+    imports ? imports.template(authorization, params.kind as never) : noImports(),
+  ),
+  route('GET', '/v1/imports/consent-text', ({ imports, authorization, query }) =>
+    imports ? imports.getConsentText(authorization, query.get('purpose') as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/consents', ({ imports, authorization, body }) =>
+    imports ? imports.recordConsent(authorization, body as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/uploads', ({ imports, authorization, body }) =>
+    imports ? imports.requestUpload(authorization, body as never) : noImports(),
+  ),
+  route('GET', '/v1/imports', ({ imports, authorization, query }) =>
+    imports ? imports.list(authorization, (all) => paginate(all, query, 20)) : noImports(),
+  ),
+  route('POST', '/v1/imports', ({ imports, authorization, body, headers }) =>
+    imports ? imports.start(authorization, body as never, headers['idempotency-key']) : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}', ({ imports, authorization, params }) =>
+    imports ? imports.get(authorization, params.id ?? '') : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/preview', ({ imports, authorization, params }) =>
+    imports ? imports.getPreview(authorization, params.id ?? '') : noImports(),
+  ),
+  route('PUT', '/v1/imports/{id}/mapping', ({ imports, authorization, params, body }) =>
+    imports ? imports.saveMapping(authorization, params.id ?? '', body as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/confirm', ({ imports, authorization, params, body, headers }) =>
+    imports
+      ? imports.confirm(
+          authorization,
+          params.id ?? '',
+          body.expectedVersion as number,
+          headers['idempotency-key'],
+        )
+      : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/cancel', ({ imports, authorization, params }) =>
+    imports ? imports.cancel(authorization, params.id ?? '') : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/rows', ({ imports, authorization, params, query }) =>
+    imports
+      ? imports.rows(authorization, params.id ?? '', query.get('outcome'), (all) =>
+          paginate(all, query, 50, 100),
+        )
+      : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/report-link', ({ imports, authorization, params }) =>
+    imports ? imports.reportLink(authorization, params.id ?? '') : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/todo', ({ imports, authorization, params, query }) =>
+    imports
+      ? imports.todo(authorization, params.id ?? '', (all) => paginate(all, query, 50, 100))
+      : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/drafts/bulk', ({ imports, authorization, params, body }) =>
+    imports ? imports.bulkUpdate(authorization, params.id ?? '', body as never) : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/publish', ({ imports, authorization, params, body, headers }) =>
+    imports
+      ? imports.publish(authorization, params.id ?? '', body, headers['idempotency-key'])
+      : noImports(),
+  ),
+  route('GET', '/v1/imports/{id}/invite', ({ imports, authorization, params }) =>
+    imports ? imports.getInvite(authorization, params.id ?? '') : noImports(),
+  ),
+  route('POST', '/v1/imports/{id}/invite', ({ imports, authorization, params, body, headers }) =>
+    imports
+      ? imports.sendInvite(
+          authorization,
+          params.id ?? '',
+          body as never,
+          headers['idempotency-key'],
+        )
+      : noImports(),
+  ),
+  route('DELETE', '/v1/imports/{id}/contacts', ({ imports, authorization, params }) =>
+    imports ? imports.deleteContacts(authorization, params.id ?? '') : noImports(),
+  ),
+  route('POST', '/v1/unsubscribe/{token}', ({ imports, params }) =>
+    imports ? imports.unsubscribe(params.token ?? '') : noImports(),
+  ),
+  route('GET', '/admin/v1/imports', ({ admin, authorization, query }) =>
+    admin ? admin.listImports(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/imports/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.getImport(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/imports/{id}/cancel', ({ admin, authorization, params, body }) =>
+    admin ? admin.cancelImport(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/users/{id}/memberships', ({ admin, authorization, params }) =>
+    admin ? admin.getUserMemberships(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('GET', '/admin/v1/subscriptions/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.getSubscription(authorization, params.id ?? '') : noAdmin(),
+  ),
+  // R5 Part B: physical orders, couriers, WhatsApp log (proposed).
+  route('GET', '/admin/v1/physical-orders', ({ admin, authorization, query }) =>
+    admin ? admin.physical.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/physical-orders/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.physical.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/physical-orders/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.physical.act(authorization, params.id ?? '', params.action ?? '', body as never)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/couriers', ({ admin, authorization }) =>
+    admin ? admin.physical.couriers(authorization) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/whatsapp-messages', ({ admin, authorization, query }) =>
+    admin ? admin.physical.whatsapp(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/subscriptions/{id}/cancel', ({ admin, authorization, params, body }) =>
+    admin ? admin.cancelSubscription(authorization, params.id ?? '', body as never) : noAdmin(),
+  ),
   route('POST', '/admin/v1/disputes/{id}/decide', ({ admin, authorization, params, body }) =>
     admin ? admin.partB.decideDispute(authorization, params.id ?? '', body as never) : noAdmin(),
   ),
@@ -1154,13 +2145,32 @@ export async function handleMockRequest(
     analytics?: MockAnalyticsServer;
     admin?: MockAdminServer;
     compliance?: MockComplianceServer;
+    tips?: MockTipServer;
+    bundles?: MockBundleServer;
+    imports?: MockImportServer;
     onboarding?: MockOnboardingServer;
     referrals?: MockReferralServer;
+    memberships?: MockMembershipServer;
+    physicalOrders?: MockPhysicalOrderServer;
+    earner?: MockEarnerServer;
+    leaderboards?: MockLeaderboardServer;
+    challenges?: MockChallengeServer;
+    airdrops?: MockAirdropServer;
+    reviews?: MockReviewServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
 ): Promise<MockResponse> {
   const { pathname, query } = parseUrl(request.url);
+  // R3: the real server renews on a schedule; the mock catches up before every request so
+  // notifications, earnings and analytics already show what renewals did.
+  await options.memberships?.tick();
+  await options.physicalOrders?.tick();
+  // R12: after everything that can complete or refund a sale.
+  await options.earner?.tick();
+  await options.leaderboards?.tick();
+  await options.challenges?.tick();
+  await options.reviews?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1188,8 +2198,18 @@ export async function handleMockRequest(
       analytics: options.analytics,
       admin: options.admin,
       compliance: options.compliance,
+      tips: options.tips,
+      bundles: options.bundles,
+      imports: options.imports,
       onboarding: options.onboarding,
       referrals: options.referrals,
+      memberships: options.memberships,
+      physicalOrders: options.physicalOrders,
+      earner: options.earner,
+      leaderboards: options.leaderboards,
+      challenges: options.challenges,
+      airdrops: options.airdrops,
+      reviews: options.reviews,
       headers: request.headers ?? {},
     });
   }

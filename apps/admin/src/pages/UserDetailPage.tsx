@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 
 import { ReasonDialog } from '@/components/ReasonDialog';
+import { UserMembershipsCard } from '@/pages/MembershipsPage';
 import { ErrorState, LoadingRows } from '@/components/states';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Badge } from '@/components/ui/badge';
@@ -289,6 +290,8 @@ export function UserDetailPage() {
               ['Sales', String(u.salesCount)],
               ['Products', String(u.productsCount)],
               ['Open disputes', String(u.openDisputes)],
+              // R4: strikes from listings removed for counterfeits or copied photos.
+              ...(u.roles.includes('seller') ? [['Strikes', String(u.strikes ?? 0)]] : []),
               ['Store', u.store ? `${u.store.name} (/${u.store.slug})` : '—'],
             ].map(([k, v]) => (
               <div key={k} className="flex justify-between py-2">
@@ -349,6 +352,7 @@ export function UserDetailPage() {
       </div>
 
       <ComplianceCards u={u} />
+      <UserMembershipsCard userId={u.id} />
       {action ? (
         <ReasonDialog
           open

@@ -40,15 +40,29 @@ export const queryKeys = {
   ) => ['analytics', 'timeseries', metric, range, bucket, breakdown] as const,
   analyticsBreakdown: (metric: string, by: AnalyticsDimension, range: AnalyticsRangeQuery) =>
     ['analytics', 'breakdown', metric, by, range] as const,
-  analyticsCustomers: (range: AnalyticsRangeQuery) => ['analytics', 'customers', range] as const,
-  analyticsInsights: (range: AnalyticsRangeQuery) => ['analytics', 'insights', range] as const,
+  analyticsCustomers: (range: AnalyticsRangeQuery, scope: 'all' | 'physical' = 'all') =>
+    ['analytics', 'customers', range, scope] as const,
+  analyticsInsights: (range: AnalyticsRangeQuery, section: string | null = null) =>
+    ['analytics', 'insights', range, section] as const,
   analyticsDashboard: ['analytics', 'dashboard'] as const,
+  /** R6 (proposed): tracking links refresh with the rest of analytics. */
+  trackingLinks: (archived: boolean, range: AnalyticsRangeQuery) =>
+    ['analytics', 'tracking-links', archived, range] as const,
+  trackingLink: (id: string, range: AnalyticsRangeQuery) =>
+    ['analytics', 'tracking-link', id, range] as const,
+  analyticsRestock: ['analytics', 'restock'] as const,
+  analyticsAreas: (range: AnalyticsRangeQuery, state: string | null) =>
+    ['analytics', 'areas', range, state] as const,
+  analyticsDelivery: (range: AnalyticsRangeQuery) => ['analytics', 'delivery', range] as const,
   analyticsProducts: (query: Omit<AnalyticsProductsQuery, 'cursor' | 'limit'>) =>
     ['analytics', 'products', query] as const,
   analyticsProduct: (id: string, range: AnalyticsRangeQuery) =>
     ['analytics', 'product', id, range] as const,
-  analyticsFunnel: (range: AnalyticsRangeQuery, productId: string | null) =>
-    ['analytics', 'funnel', range, productId] as const,
+  analyticsFunnel: (
+    range: AnalyticsRangeQuery,
+    productId: string | null,
+    funnel: 'buy' | 'cart' = 'buy',
+  ) => ['analytics', 'funnel', range, productId, funnel] as const,
   analyticsSources: (range: AnalyticsRangeQuery) => ['analytics', 'sources', range] as const,
   analyticsHeatmap: (range: AnalyticsRangeQuery, metric: string) =>
     ['analytics', 'heatmap', range, metric] as const,
@@ -142,4 +156,110 @@ export const queryKeys = {
   ambassadorPeriod: (id: string) => ['referrals', 'ambassador', 'periods', id] as const,
   /** Prefix for every public product read (to refresh `viewer` after a purchase). */
   publicProducts: ['products', 'public'] as const,
+  /** R1 tips. Prefix ['tips'] refreshes settings, supporters and received tips. */
+  tips: ['tips'] as const,
+  storeTipSettings: (slug: string) => ['tips', 'store', slug] as const,
+  supporters: (slug: string, month: string | null) => ['tips', 'supporters', slug, month] as const,
+  myTipSettings: ['tips', 'mine'] as const,
+  receivedTip: (id: string) => ['tips', 'received', id] as const,
+  /**
+   * R3 memberships. Prefix ['memberships'] refreshes everything a payment can change
+   * (tiers, my memberships, alerts, invoices, members).
+   */
+  memberships: ['memberships'] as const,
+  storeTiers: (slug: string) => ['memberships', 'store', slug] as const,
+  myTiers: ['memberships', 'tiers', 'mine'] as const,
+  mySubscriptions: ['memberships', 'subscriptions'] as const,
+  subscriptionAlerts: ['memberships', 'alerts'] as const,
+  subscription: (id: string) => ['memberships', 'subscription', id] as const,
+  subscriptionInvoices: (id: string) => ['memberships', 'invoices', id] as const,
+  tierChangePreview: (id: string, tierId: string) =>
+    ['memberships', 'change-preview', id, tierId] as const,
+  subscriberSummary: ['memberships', 'subscribers', 'summary'] as const,
+  subscribers: (status: string | null, tierId: string | null) =>
+    ['memberships', 'subscribers', 'list', status, tierId] as const,
+  /** R3 Part B: posts (the creator's and as a viewer sees them) and broadcast. */
+  myPosts: ['memberships', 'posts', 'mine'] as const,
+  myPost: (id: string) => ['memberships', 'posts', 'mine', id] as const,
+  postPreview: (id: string, as: string, memberDay: number) =>
+    ['memberships', 'posts', 'preview', id, as, memberDay] as const,
+  storePosts: (slug: string) => ['memberships', 'posts', 'store', slug] as const,
+  post: (id: string) => ['memberships', 'post', id] as const,
+  postAttachmentAccess: (postId: string, attachmentId: string) =>
+    ['memberships', 'post-file', postId, attachmentId] as const,
+  myBroadcasts: ['memberships', 'broadcasts', 'mine'] as const,
+  broadcastAudience: (minTierId: string | null) =>
+    ['memberships', 'broadcasts', 'audience', minTierId] as const,
+  channels: ['memberships', 'channels'] as const,
+  channelMessages: (slug: string) => ['memberships', 'channels', slug] as const,
+  /** R12 Earner. Prefix ['earner'] refreshes the level, history and card. */
+  earnerAll: ['earner'] as const,
+  earner: ['earner', 'me'] as const,
+  earnerHistory: ['earner', 'history'] as const,
+  earnerCard: (show: string) => ['earner', 'card', show] as const,
+  /** R12 Part B. Prefix ['leaderboards'] refreshes the boards and the privacy settings. */
+  leaderboardsAll: ['leaderboards'] as const,
+  leaderboardHub: ['leaderboards', 'hub'] as const,
+  earnerLeaderboards: ['leaderboards', 'earners'] as const,
+  earnerLeaderboard: (month: string | null, category: string | null) =>
+    ['leaderboards', 'earners', month, category] as const,
+  leaderboardPrivacy: ['leaderboards', 'privacy'] as const,
+  challengesAll: ['challenges'] as const,
+  challenges: (status: string) => ['challenges', 'list', status] as const,
+  challenge: (id: string) => ['challenges', 'one', id] as const,
+  challengeResults: (id: string) => ['challenges', 'results', id] as const,
+  rewardsAll: ['rewards'] as const,
+  rewards: ['rewards', 'list'] as const,
+  reward: (id: string) => ['rewards', 'one', id] as const,
+  airdrops: ['airdrops'] as const,
+  /** R4 physical products. Prefix ['physical'] refreshes stock reads. */
+  physicalCategories: ['physical', 'categories'] as const,
+  deliveryAreas: ['physical', 'areas'] as const,
+  deliveryDefaults: ['physical', 'delivery-defaults'] as const,
+  inventory: (filter: string) => ['physical', 'inventory', filter] as const,
+  stockMovements: (itemId: string) => ['physical', 'movements', itemId] as const,
+  /** R5 physical orders. Prefix ['cart'] refreshes the cart and its quotes. */
+  cart: ['cart'] as const,
+  deliveryQuotes: (addressId: string | null) => ['cart', 'quotes', addressId] as const,
+  addresses: ['addresses'] as const,
+  /** R5 Part B: the buyer's WhatsApp order updates setting and the store's number. */
+  orderUpdates: ['order-updates'] as const,
+  storeWhatsapp: ['store-whatsapp'] as const,
+  /** Prefix ['physical-sales'] refreshes the seller's inbox and order screens. */
+  physicalSalesAll: ['physical-sales'] as const,
+  physicalSales: (tab: string) => ['physical-sales', 'list', tab] as const,
+  physicalSale: (id: string) => ['physical-sales', 'one', id] as const,
+  /** R1 bundles. Prefix ['bundles'] refreshes public and own bundle reads. */
+  bundles: ['bundles'] as const,
+  storeBundles: (slug: string) => ['bundles', 'store', slug] as const,
+  bundlesWithProduct: (productId: string) => ['bundles', 'with-product', productId] as const,
+  publicBundle: (store: string, bundle: string) => ['bundles', 'public', store, bundle] as const,
+  myBundles: ['bundles', 'mine'] as const,
+  ownBundle: (id: string) => ['bundles', 'mine', 'one', id] as const,
+  bundleCandidates: (q: string) => ['bundles', 'candidates', q] as const,
+  /** R2 imports. Prefix ['imports'] refreshes every import read. */
+  imports: ['imports'] as const,
+  importList: ['imports', 'list'] as const,
+  importSources: (kind: string) => ['imports', 'sources', kind] as const,
+  importOne: (id: string) => ['imports', 'one', id] as const,
+  importPreview: (id: string) => ['imports', 'one', id, 'preview'] as const,
+  importAllRows: (id: string) => ['imports', 'one', id, 'rows'] as const,
+  importRows: (id: string, outcome: string | null) =>
+    ['imports', 'one', id, 'rows', outcome] as const,
+  importTodo: (id: string) => ['imports', 'one', id, 'todo'] as const,
+  importInvite: (id: string) => ['imports', 'one', id, 'invite'] as const,
+  importConsentText: (purpose: string) => ['imports', 'consent-text', purpose] as const,
+  /** R11 reviews. Prefix ['reviews'] refreshes every review read (lists, summaries, mine). */
+  reviews: ['reviews'] as const,
+  reviewEligibility: (orderId: string) => ['reviews', 'eligibility', orderId] as const,
+  productReviews: (id: string, sort: string, stars: number | null) =>
+    ['reviews', 'product', id, sort, stars] as const,
+  storeReviews: (slug: string, sort: string, stars: number | null) =>
+    ['reviews', 'store', slug, sort, stars] as const,
+  myReviews: ['reviews', 'mine'] as const,
+  sellerReviews: (filter: string) => ['reviews', 'seller', filter] as const,
+  sellerReview: (id: string) => ['reviews', 'seller', 'one', id] as const,
+  reviewAnalytics: ['reviews', 'analytics'] as const,
+  /** R11 badges. */
+  myBadges: ['badges', 'mine'] as const,
 };

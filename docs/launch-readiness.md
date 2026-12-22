@@ -60,6 +60,20 @@ Last updated: 2026-12-03.
 | 13  | App Store and Play Store listings approved                                                                       | Owner         | Not started                                     | Both listings live (Play may need a 14-day closed test first, see Part 9)    |
 | 14  | Monitoring and alerts on payments, payouts, errors and uptime, with someone on call                              | Backend/Ops   | Not started                                     | Alerts fire in a drill and reach the on-call person                          |
 
+### Before physical products go on (R4, `physicalProducts`)
+
+The mock proves the rule, not the database. Spec R4 "Done when": overselling is impossible
+under 100 concurrent orders (`packages/mocks/src/__tests__/r4-physical.test.ts` runs 100 holds
+against 10 in stock). The real API must:
+
+- Reserve stock inside a database transaction with a row lock on the stock row (`SELECT … FOR
+UPDATE` or an atomic `UPDATE … SET reserved = reserved + n WHERE stock - reserved >= n`),
+  never read-then-write in application code.
+- Release holds when payment fails or after 15 minutes (a job, plus a check at read time).
+- Record every change as a stock movement in the same transaction; seller edits carry
+  `expectedStock` and an Idempotency-Key.
+- Run the same 100-buyers test against staging before the flag is turned on.
+
 ## 3. Start now: lead times (spec Part 9)
 
 | Item                                                                                       | Why                                             | Lead time (verify)    | Owner        | Status      |

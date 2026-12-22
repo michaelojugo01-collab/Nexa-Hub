@@ -3,7 +3,9 @@ import type { SearchFacets, SearchKind } from '@nexa/api-contract';
 import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { Button, Input, Sheet, Text } from '@/components';
+import { Button, Chip, Input, Sheet, Text, Toggle } from '@/components';
+import { useDeliveryAreas } from '@/features/physical/use-physical';
+import { useFeatureFlag } from '@/lib/flags';
 import { koboToNairaInput } from '@/lib/money';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -11,6 +13,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 import {
   emptyFilters,
   nairaInputToKobo,
+  MIN_RATING_CHOICE,
+  MIN_RATING_LABEL,
   SORT_OPTIONS,
   STORE_SORTS,
   type SearchFilters,
@@ -111,7 +115,13 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
     setMaxText(maxKobo === null ? '' : koboToNairaInput(maxKobo));
   };
 
-  const sorts = SORT_OPTIONS.filter((o) => kind === 'products' || STORE_SORTS.includes(o.value));
+  const physicalOn = useFeatureFlag('physicalProducts');
+  const reviewsOn = useFeatureFlag('reviews');
+  const sorts = SORT_OPTIONS.filter(
+    (o) =>
+      (kind === 'products' || STORE_SORTS.includes(o.value)) &&
+      (reviewsOn || o.value !== 'rating_desc'),
+  );
   const products = kind === 'products';
 
   return (
@@ -148,6 +158,27 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
               />
             ))}
           </>
+        ) : null}
+
+        {products && reviewsOn ? (
+          <>
+            <Heading>Rating</Heading>
+            <View className="min-h-12 flex-row items-center gap-3">
+              <Text className="flex-1 text-base text-text">{MIN_RATING_LABEL}</Text>
+              <Toggle
+                value={!!draft.minRating}
+                onValueChange={(on) =>
+                  setDraft({ ...draft, minRating: on ? MIN_RATING_CHOICE : null })
+                }
+                accessibilityLabel="Rated 4 stars and up"
+                testID="filter-min-rating"
+              />
+            </View>
+          </>
+        ) : null}
+
+        {products && physicalOn ? (
+          <PhysicalFilters draft={draft} onChange={(patch) => setDraft({ ...draft, ...patch })} />
         ) : null}
 
         {!lockCategory ? (
@@ -259,6 +290,72 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
           testID="filter-apply"
         />
       </View>
+    </>
+  );
+}
+
+/** R4: digital or physical, in stock only and "Delivers to" (the server filters). */
+function PhysicalFilters({
+  draft,
+  onChange,
+}: {
+  draft: SearchFilters;
+  onChange: (patch: Partial<SearchFilters>) => void;
+}) {
+  const areas = useDeliveryAreas();
+  const physical = draft.productKind === 'physical';
+  return (
+    <>
+      <Heading>What kind</Heading>
+      <Option
+        label="Anything"
+        selected={!draft.productKind}
+        onPress={() => onChange({ productKind: null, inStock: false, deliveryArea: null })}
+        testID="filter-kind-any"
+      />
+      <Option
+        label="Digital products"
+        selected={draft.productKind === 'digital'}
+        onPress={() => onChange({ productKind: 'digital', inStock: false, deliveryArea: null })}
+        testID="filter-kind-digital"
+      />
+      <Option
+        label="Physical items"
+        selected={physical}
+        onPress={() => onChange({ productKind: 'physical' })}
+        testID="filter-kind-physical"
+      />
+      {physical ? (
+        <>
+          <View className="min-h-12 flex-row items-center gap-3">
+            <Text className="flex-1 text-base text-text">In stock only</Text>
+            <Toggle
+              value={!!draft.inStock}
+              onValueChange={(inStock) => onChange({ inStock })}
+              accessibilityLabel="In stock only"
+              testID="filter-in-stock"
+            />
+          </View>
+          <Heading>Delivers to</Heading>
+          <View className="flex-row flex-wrap gap-2 pb-2" testID="filter-areas">
+            <Chip
+              label="Anywhere"
+              selected={!draft.deliveryArea}
+              onPress={() => onChange({ deliveryArea: null })}
+              testID="filter-area-any"
+            />
+            {(areas.data ?? []).map((a) => (
+              <Chip
+                key={a.slug}
+                label={a.name}
+                selected={draft.deliveryArea === a.slug}
+                onPress={() => onChange({ deliveryArea: a.slug })}
+                testID={`filter-area-${a.slug}`}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
     </>
   );
 }

@@ -22,16 +22,18 @@ import { useMyStore } from '@/features/stores/use-my-store';
 import { maybeAskForPush } from '@/features/notifications/push-permission';
 import { isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
-import { useAnyFlag } from '@/lib/flags';
+import { useAnyFlag, useFeatureFlag } from '@/lib/flags';
 import { useOnline } from '@/lib/use-online';
 import { isSeller } from '@/features/profile/is-seller';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useGuideScreen, useScreenVisits, useTipWhen } from '@/features/guidance/guide';
 import { GuideTarget } from '@/features/guidance/GuideTarget';
 
+import { AirdropCard } from './AirdropCard';
 import { Amount } from './Amount';
 import { copy } from './copy';
 import { longDate } from './earnings-ui';
@@ -44,10 +46,10 @@ const FIRST_SALE_CARD_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const FILTERS: TxFilter[] = ['all', 'sale', 'refund', 'payout'];
-/** R8: referral commission and ambassador pay, while either module is on. */
-const R8_FILTERS: TxFilter[] = [...FILTERS, 'referral'];
 /** A buyer paid for referrals (R8) has no sales to filter. */
 const PAYEE_FILTERS: TxFilter[] = ['all', 'referral', 'payout'];
+/** R1: the Tips filter only while the tips flag is on. */
+const FILTERS_WITH_TIPS: TxFilter[] = ['all', 'sale', 'tip', 'refund', 'payout'];
 
 /** Where each "no payout" reason sends the seller (the reason itself comes from the server). */
 const reasonRoute: Partial<Record<NoPayoutReason, string>> = {
@@ -68,6 +70,10 @@ export function EarningsScreen() {
   const [sharing, setSharing] = useState(false);
   const r8 = useAnyFlag(['referrals', 'ambassadors']);
   const seller = isSeller(useAuthStore((s) => s.user));
+  const saleFilters = useFeatureFlag('tips') ? FILTERS_WITH_TIPS : FILTERS;
+  // R8: referral commission and ambassador pay, while either module is on.
+  const r8Filters: TxFilter[] = r8 ? [...saleFilters, 'referral'] : saleFilters;
+  const filters = seller ? r8Filters : PAYEE_FILTERS;
   const summary = useEarningsSummary();
   const txs = useEarningsTransactions(filter);
   const store = useMyStore();
@@ -132,6 +138,8 @@ export function EarningsScreen() {
         ListHeaderComponent={
           <View className="gap-4 px-5 pb-2">
             <FirstSaleCard summary={s} items={items} />
+            <AirdropCard />
+            <AnnouncementCard screen="earnings" />
             <Balances summary={s} />
             <NextPayout summary={s} />
             {s.tierLimit ? <TierNotice summary={s} /> : null}
@@ -177,7 +185,7 @@ export function EarningsScreen() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerClassName="gap-2"
                 accessibilityRole="tablist">
-                {(!seller ? PAYEE_FILTERS : r8 ? R8_FILTERS : FILTERS).map((f) => (
+                {filters.map((f) => (
                   <Pressable
                     key={f}
                     onPress={() => setFilter(f)}
@@ -234,7 +242,9 @@ export function EarningsScreen() {
             onPress={() =>
               item.type === 'payout' && item.payoutId
                 ? router.push(`/seller/payout-history/${item.payoutId}`)
-                : router.push(`/seller/earnings/${item.id}`)
+                : item.type === 'tip' && item.tip
+                  ? router.push(`/seller/tips/${item.tip.orderId}` as never)
+                  : router.push(`/seller/earnings/${item.id}`)
             }
           />
         )}

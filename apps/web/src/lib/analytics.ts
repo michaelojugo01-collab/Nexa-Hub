@@ -8,7 +8,7 @@ import { webPlatformOf } from './web-source';
  * and keeps the events in memory; live mode (NEXT_PUBLIC_ANALYTICS=live) sends them with
  * sendBeacon to NEXT_PUBLIC_API_URL. Never personal data: ids, sources and paths only.
  */
-export type PageType = 'store' | 'product' | 'profile' | 'home' | 'not_found';
+export type PageType = 'store' | 'product' | 'bundle' | 'profile' | 'home' | 'not_found';
 
 export type AnalyticsEvent =
   | {
@@ -40,7 +40,7 @@ let send: Sender = (event, props) => {
 const pending: TrackedEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
 
-function anonymousId() {
+export function anonymousId() {
   try {
     const saved = window.localStorage.getItem('nexa.anon');
     if (saved) return saved;

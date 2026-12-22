@@ -3,6 +3,7 @@ import type {
   LedgerEntriesQuery,
   LedgerPosting,
   LedgerPostingKind,
+  OrderType,
 } from '@nexa/api-contract';
 import { formatKobo } from '@nexa/ui';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -35,6 +36,8 @@ const FILTERS = [
 
 export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   sale: 'Sale',
+  tip: 'Tip',
+  subscription: 'Membership payment',
   release: 'Hold period ended',
   hold: 'Held',
   hold_release: 'Hold released',
@@ -45,6 +48,16 @@ export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   adjustment: 'Adjustment',
   referral: 'Referral commission',
   ambassador: 'Ambassador pay',
+  airdrop: 'Airdrop',
+};
+
+/** R1: what kind of order a posting came from. */
+const ORDER_TYPE_LABEL: Record<OrderType, string> = {
+  product: 'Product order',
+  bundle: 'Bundle order',
+  tip: 'Tip',
+  subscription: 'Membership payment',
+  physical: 'Physical order',
 };
 
 /** The accounts' names (the server's), for lines that only carry the key. */
@@ -349,6 +362,33 @@ export function LedgerPostingPage() {
       <Card>
         <PostingLines posting={p} name={name} />
       </Card>
+      {p.order ? (
+        <Card data-testid="posting-order">
+          <div className="flex flex-col gap-2 text-sm">
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-text">{p.order.title}</span>
+              <Badge data-testid="posting-order-type">{ORDER_TYPE_LABEL[p.order.type]}</Badge>
+            </div>
+            {p.order.type === 'tip' ? null : (
+              <span className="text-text-muted">{p.order.storeName}</span>
+            )}
+            {p.order.bundle ? (
+              <ul className="list-disc pl-5 text-text" data-testid="posting-order-items">
+                {p.order.bundle.items.map((item) => (
+                  <li key={item.productId}>
+                    {item.title}
+                    <span className="text-text-muted">
+                      {' '}
+                      · {item.typeName}
+                      {item.alreadyOwned ? ' · already owned' : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </Card>
+      ) : null}
       <Card>
         <dl className="divide-y divide-border text-sm">
           <div className="flex justify-between py-2">

@@ -38,6 +38,7 @@ export const copy = {
     filters: {
       all: 'All',
       sale: 'Sales',
+      tip: 'Tips',
       refund: 'Refunds',
       payout: 'Payouts',
       referral: 'Referrals',
@@ -86,14 +87,25 @@ export const copy = {
     payoutOn: (date: string) => `Expected payout: ${date}.`,
     dismiss: 'Got it',
   },
+  // R12: a gift from Nexa, never called a sale.
+  airdrop: {
+    hidden: (reason: string) => `Nexa sent you money for ${reason}`,
+    amount: 'Amount',
+    from: 'From',
+    nexa: 'Nexa Hub',
+    dismiss: 'Got it',
+  },
   entryTypes: {
     sale: 'Sale',
+    tip: 'Tip',
+    subscription: 'Membership',
     refund: 'Refund',
     reversal: 'Reversal',
     payout: 'Payout',
     adjustment: 'Adjustment',
     referral: 'Referral earning',
     ambassador: 'Ambassador pay',
+    airdrop: 'Airdrop',
   } satisfies Record<EarningsEntryType, string>,
   entryStatus: {
     pending: 'Pending',
@@ -103,6 +115,7 @@ export const copy = {
   } satisfies Record<EarningsStatus, string>,
   row: {
     from: (buyer: string) => `from ${buyer}`,
+    tipFrom: (buyer: string) => `Tip from ${buyer}`,
     payoutTo: (account: string) => `To ${account}`,
     fee: '− fee',
     equals: '=',

@@ -44,6 +44,13 @@ export default function SellerLayout() {
       <Stack.Screen name="verification/index" options={{ headerShown: false }} />
       <Stack.Screen name="verification/tier1" options={{ headerShown: false }} />
       <Stack.Screen name="verification/documents" options={{ headerShown: false }} />
+      <Stack.Screen name="earner/index" options={{ headerShown: false }} />
+      <Stack.Screen name="earner/card" options={{ headerShown: false }} />
+      <Stack.Screen name="challenges/index" options={{ headerShown: false }} />
+      <Stack.Screen name="challenges/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="challenges/[id]/results" options={{ headerShown: false }} />
+      <Stack.Screen name="rewards/index" options={{ headerShown: false }} />
+      <Stack.Screen name="rewards/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="statement" options={{ headerShown: false }} />
       <Stack.Screen name="requests" options={{ headerShown: false }} />
       <Stack.Screen name="analytics/index" options={{ headerShown: false }} />
@@ -51,7 +58,35 @@ export default function SellerLayout() {
       <Stack.Screen name="analytics/metric/[key]" options={{ headerShown: false }} />
       <Stack.Screen name="analytics/product/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="products/new" options={{ title: 'Add product' }} />
+      <Stack.Screen name="tips/index" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/index" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/tier" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/posts" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/post" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/members" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/broadcasts" options={{ headerShown: false }} />
+      <Stack.Screen name="memberships/broadcast" options={{ headerShown: false }} />
+      <Stack.Screen name="tips/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="bundles/index" options={{ headerShown: false }} />
+      <Stack.Screen name="bundles/new" options={{ headerShown: false }} />
+      <Stack.Screen name="bundles/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="products/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="products/[id]/variants" options={{ headerShown: false }} />
+      <Stack.Screen name="inventory/index" options={{ headerShown: false }} />
+      <Stack.Screen name="inventory/[id]" options={{ headerShown: false }} />
+      {/* R6: tracking links */}
+      <Stack.Screen name="links/index" options={{ headerShown: false }} />
+      <Stack.Screen name="links/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="orders/index" options={{ headerShown: false }} />
+      <Stack.Screen name="orders/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/index" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/new" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/[id]/index" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/[id]/map" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/[id]/check" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/[id]/finish" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/[id]/invite" options={{ headerShown: false }} />
+      <Stack.Screen name="imports/customers" options={{ headerShown: false }} />
       <Stack.Screen
         name="products/[id]/published"
         options={{ headerShown: false, gestureEnabled: false }}

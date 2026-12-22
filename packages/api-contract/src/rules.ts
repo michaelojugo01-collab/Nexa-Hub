@@ -67,6 +67,48 @@ export const PRODUCT_COVER_ASPECT = 4 / 3;
 /** Bytes per multipart part (S3's minimum is 5 MB except the last part). */
 export const UPLOAD_PART_SIZE = 5 * 1024 * 1024;
 
+// ── Physical products (R4, proposed; docs/decisions.md 2026-12-20) ─────────────
+/** Photos per physical listing (TOO_MANY_PHOTOS). */
+export const PHYSICAL_PHOTOS_MAX = 5;
+/** The app shrinks photos before upload: long edge, JPEG quality (0–1), size before shrinking. */
+export const PHYSICAL_PHOTO_LONG_EDGE = 1600;
+export const PHYSICAL_PHOTO_QUALITY = 0.8;
+export const PHYSICAL_PHOTO_MAX_BYTES = 10 * 1024 * 1024;
+/** Variant limits (VARIANT_LIMIT): option types, values per type, combinations. */
+export const VARIANT_OPTIONS_MAX = 2;
+export const VARIANT_VALUES_MAX = 10;
+export const VARIANT_COMBINATIONS_MAX = 50;
+/** Default low-stock threshold (the seller can change it per product). */
+export const LOW_STOCK_DEFAULT = 3;
+/** How long a checkout holds stock before it is released (mock; the real API uses row locks). */
+export const STOCK_RESERVATION_MS = 15 * 60_000;
+
+// ── Physical orders (R5, proposed; docs/decisions.md 2026-12-21). Mock defaults, not final. ──
+/** Most of one item a cart line can hold. */
+export const CART_LINE_MAX_QUANTITY = 10;
+/** Saved addresses per buyer. */
+export const ADDRESSES_MAX = 10;
+/** R5-3: the seller accepts within 24 hours (reminder at 12), or the order is refunded. */
+export const ACCEPT_WINDOW_MS = 24 * 3_600_000;
+export const ACCEPT_REMINDER_MS = 12 * 3_600_000;
+/** R5-1 / R5-2: days after delivery before the order confirms itself and money is released. */
+export const AUTO_CONFIRM_COURIER_DAYS = 3;
+export const AUTO_CONFIRM_SELF_DAYS = 5;
+/** R5-4: returns within 7 days of delivery. */
+export const RETURN_WINDOW_DAYS = 7;
+/** R5-9: delivery quotes last 15 minutes. */
+export const DELIVERY_QUOTE_TTL_MS = 15 * 60_000;
+/** R5-6: wrong pickup codes allowed before a short lock (RATE_LIMITED). */
+export const PICKUP_CODE_ATTEMPTS = 5;
+/** R5 Part B: the seller answers a return within 48 hours, or it goes to Nexa by itself. */
+export const RETURN_RESPOND_MS = 48 * 3_600_000;
+/** R5 Part B: after a declined return the buyer has 3 days to ask Nexa, then the order confirms. */
+export const RETURN_ESCALATE_DAYS = 3;
+/** R5 Part B: photos on a return request. */
+export const RETURN_PHOTOS_MAX = 5;
+/** R5 Part B: a problem can be reported up to 30 days after delivery (or dispatch). */
+export const PROBLEM_WINDOW_DAYS = 30;
+
 /** A link buyers get after paying: https only, with a real host. */
 export function isValidProductLink(link: string) {
   if (!/^https:\/\/[^\s/$.?#][^\s]*$/i.test(link.trim())) return false;
@@ -177,7 +219,21 @@ export type CatalogueEntry = {
   locked: NotificationChannel[];
   module: string;
   /** Release modules: hidden until this feature flag is on. */
-  flag?: 'tips' | 'referrals' | 'ambassadors' | 'memberships' | 'reviews' | 'earnerLevels';
+  flag?:
+    | 'tips'
+    | 'referrals'
+    | 'ambassadors'
+    | 'memberships'
+    | 'broadcast'
+    | 'reviews'
+    | 'sellerBadges'
+    | 'earnerLevels'
+    | 'challenges'
+    | 'rewards'
+    | 'airdrops'
+    | 'imports'
+    | 'physicalProducts'
+    | 'physicalOrders';
 };
 
 const money = (category: NotificationCategory, module: string, flag?: CatalogueEntry['flag']) =>
@@ -186,6 +242,15 @@ const money = (category: NotificationCategory, module: string, flag?: CatalogueE
     channels: ['push', 'in_app', 'email'],
     locked: ['in_app'],
     module,
+    flag,
+  }) satisfies CatalogueEntry;
+/** R12: push and inbox only; `keep` = the inbox copy can't be turned off. */
+const earner = (flag: CatalogueEntry['flag'], keep = false) =>
+  ({
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: keep ? ['in_app'] : [],
+    module: 'R12',
     flag,
   }) satisfies CatalogueEntry;
 const alert = (category: NotificationCategory, module: string) =>
@@ -221,6 +286,23 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   security_bank_account_changed: alert('security', 'F7'),
   drop: { ...money('updates', 'R3', 'memberships'), locked: [] },
   review: { ...money('updates', 'R11', 'reviews'), locked: [] },
+  // R11 (proposed): the buyer's neutral "How was it?" (at most one reminder) and the seller's
+  // reply; the seller's badge awarded/removed. Never SMS.
+  review_request: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R11',
+    flag: 'reviews',
+  },
+  review_reply: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R11',
+    flag: 'reviews',
+  },
+  badge_update: { ...money('updates', 'R11', 'sellerBadges'), locked: ['in_app'] },
   level_up: {
     category: 'updates',
     channels: ['push', 'in_app'],
@@ -228,6 +310,11 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     module: 'R12',
     flag: 'earnerLevels',
   },
+  challenge_started: earner('challenges'),
+  challenge_progress: earner('challenges'),
+  challenge_won: earner('challenges', true),
+  reward_shipped: earner('rewards', true),
+  airdrop_received: earner('airdrops', true),
   // Chat lives in the Messages tab, so a new message is a push only (never the inbox, never SMS).
   message_received: { category: 'messages', channels: ['push'], locked: [], module: 'CHAT' },
   // Onboarding nudges (proposed, mocked): gentle, never SMS, every channel can be turned off.
@@ -238,6 +325,78 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
     module: 'ONBOARDING',
   },
   setup_left: { category: 'updates', channels: ['in_app'], locked: [], module: 'ONBOARDING' },
+  import_finished: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R2',
+    flag: 'imports',
+  },
+  import_failed: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R2',
+    flag: 'imports',
+  },
+  // R3 (proposed): renewals are designed for failure first. A failed renewal and the last
+  // grace day always reach email as well (never SMS: that is for security and payouts).
+  renewal_upcoming: money('orders', 'R3', 'memberships'),
+  renewal_failed: { ...money('orders', 'R3', 'memberships'), locked: ['in_app', 'email'] },
+  grace_ending: { ...money('orders', 'R3', 'memberships'), locked: ['in_app', 'email'] },
+  membership_ended: money('orders', 'R3', 'memberships'),
+  new_member: money('sales', 'R3', 'memberships'),
+  broadcast: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R3',
+    flag: 'broadcast',
+  },
+  // R4 (proposed): stock alerts for the seller (never SMS) and back-in-stock for buyers who
+  // asked. Sold out can't be turned off in the inbox.
+  low_stock: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R4',
+    flag: 'physicalProducts',
+  },
+  out_of_stock: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R4',
+    flag: 'physicalProducts',
+  },
+  back_in_stock: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R4',
+    flag: 'physicalProducts',
+  },
+  // R5 (proposed): physical orders. New orders and releases for the seller (a new order can't
+  // be turned off in the inbox: it has a deadline); one "order update" event for the buyer
+  // (accepted, declined, dispatched, ready for pickup, delivered, cancelled). WhatsApp is a
+  // separate channel the server adds in Part B for buyers who opted in.
+  physical_order_new: money('sales', 'R5', 'physicalOrders'),
+  physical_accept_reminder: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R5',
+    flag: 'physicalOrders',
+  },
+  physical_funds_released: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R5',
+    flag: 'physicalOrders',
+  },
+  physical_order_update: money('orders', 'R5', 'physicalOrders'),
+  return_requested: money('disputes', 'R5', 'physicalOrders'),
   // Referrals and ambassadors (R8, proposed): in-app and push, never SMS.
   referral_signed_up: {
     category: 'updates',
@@ -352,3 +511,36 @@ export const ADMIN_REASON_MAX = 500;
 
 /** The admin session ends after this long without a request (proposal: 15 minutes). */
 export const ADMIN_IDLE_TIMEOUT_SEC = 900;
+
+// ── R1: tips, pay what you want, bundles (proposed; the server enforces every one) ──
+
+/** Smallest tip or pay-what-you-want amount (provider minimum, spec R1). */
+export const R1_MIN_AMOUNT_KOBO = 10_000;
+/** Proposed cap for one tip or pay-what-you-want order (AMOUNT_TOO_HIGH): ₦500,000. Not final. */
+export const R1_MAX_AMOUNT_KOBO = 50_000_000;
+/** Tip message length. */
+export const TIP_MESSAGE_MAX = 280;
+/** The creator's thank-you note length. */
+export const TIP_THANK_YOU_MAX = 200;
+/** A bundle holds 2 to 20 of the seller's own live products. */
+export const BUNDLE_MIN_ITEMS = 2;
+export const BUNDLE_MAX_ITEMS = 20;
+
+// ── R12 Earner (proposed) ────────────────────────────────────────────────────
+/** Level thresholds in kobo, server side only (Bronze = the first completed sale). */
+export const EARNER_LEVELS = [
+  { key: 'bronze', name: 'Bronze', rank: 1, thresholdKobo: null },
+  { key: 'silver', name: 'Silver', rank: 2, thresholdKobo: 5_000_000 },
+  { key: 'gold', name: 'Gold', rank: 3, thresholdKobo: 50_000_000 },
+  { key: 'platinum', name: 'Platinum', rank: 4, thresholdKobo: 500_000_000 },
+] as const;
+
+export const EarnerErrorCode = {
+  NOT_ELIGIBLE: 'NOT_ELIGIBLE',
+  CHALLENGE_ENDED: 'CHALLENGE_ENDED',
+  ALREADY_JOINED: 'ALREADY_JOINED',
+  REWARD_ALREADY_CLAIMED: 'REWARD_ALREADY_CLAIMED',
+  REWARD_OUT_OF_STOCK: 'REWARD_OUT_OF_STOCK',
+  ADDRESS_REQUIRED: 'ADDRESS_REQUIRED',
+  AIRDROP_CAP_EXCEEDED: 'AIRDROP_CAP_EXCEEDED',
+} as const;

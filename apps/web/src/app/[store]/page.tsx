@@ -7,9 +7,12 @@ import { AppActions } from '@/components/AppActions';
 import { Avatar } from '@/components/Avatar';
 import { JsonLd } from '@/components/JsonLd';
 import { PageShell } from '@/components/PageShell';
+import { BundleRow } from '@/components/BundleRow';
 import { ProductCard } from '@/components/ProductCard';
 import { RefCodeBox } from '@/components/RefCodeBox';
-import { getFeaturedStoreSlugs, getStorePage } from '@/lib/data';
+import { Reviews } from '@/components/Reviews';
+import { StoreBadges } from '@/components/StoreBadges';
+import { getFeaturedStoreSlugs, getReviews, getStorePage } from '@/lib/data';
 import { storeJsonLd, storeMetadata, storePath } from '@/lib/seo';
 
 type Props = { params: Promise<{ store: string }> };
@@ -33,7 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function StorePage({ params }: Props) {
-  const { store, products } = await load((await params).store);
+  const { store, products, bundles } = await load((await params).store);
+  const reviews = await getReviews('store', store.slug);
   const path = storePath(store);
   const banner = store.banner?.large ?? store.coverUrl;
 
@@ -54,7 +58,7 @@ export default async function StorePage({ params }: Props) {
           <div className="chrome-bar h-full w-full" aria-hidden />
         )}
       </div>
-      <section className="-mt-12 flex flex-col gap-3 px-5">
+      <section className="relative -mt-12 flex flex-col gap-3 px-5">
         <Avatar
           name={store.name}
           src={store.avatar?.medium ?? store.avatarUrl}
@@ -64,13 +68,16 @@ export default async function StorePage({ params }: Props) {
         <div>
           <h1 className="flex flex-wrap items-center gap-2 font-display text-title uppercase text-text">
             {store.name}
-            {store.verified ? (
-              <span className="rounded-full bg-accent-muted px-2 py-0.5 font-display text-overline uppercase text-text">
-                Verified
+            <StoreBadges store={store} />
+            {store.earnerLevel ? (
+              <span
+                className="rounded-full border border-border-strong px-2 py-0.5 font-display text-overline uppercase text-text"
+                data-testid="store-level">
+                {store.earnerLevel.name} Earner
               </span>
             ) : null}
           </h1>
-          <p className="text-sm text-text-muted">@{store.slug}</p>
+          <p className="pt-1 text-sm text-text-muted">@{store.slug}</p>
         </div>
         {store.bio ? <p className="text-base text-text">{store.bio}</p> : null}
         <p className="text-sm text-text-muted" data-testid="store-meta">
@@ -85,6 +92,22 @@ export default async function StorePage({ params }: Props) {
         <RefCodeBox path={path} />
         <AppActions path={path} />
       </section>
+
+      {bundles.length ? (
+        <section
+          className="px-5 pt-8"
+          aria-labelledby="bundles-heading"
+          data-testid="store-bundles">
+          <h2 id="bundles-heading" className="pb-3 font-display text-heading uppercase text-text">
+            Bundles
+          </h2>
+          <div className="flex flex-col gap-3">
+            {bundles.map((bundle) => (
+              <BundleRow key={bundle.id} bundle={bundle} />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section className="px-5 pt-8" aria-labelledby="products-heading">
         <h2 id="products-heading" className="pb-3 font-display text-heading uppercase text-text">
@@ -104,6 +127,8 @@ export default async function StorePage({ params }: Props) {
           </p>
         )}
       </section>
+
+      {reviews ? <Reviews page={reviews} showProduct /> : null}
     </PageShell>
   );
 }

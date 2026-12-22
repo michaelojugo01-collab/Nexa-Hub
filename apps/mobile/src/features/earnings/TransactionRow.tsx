@@ -27,7 +27,11 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
         : null
       : // F12 Part C: an adjustment shows the line the team wrote for the seller.
         // R8: referral and ambassador entries say whose sale or which month.
-        tx.type === 'adjustment' || tx.type === 'referral' || tx.type === 'ambassador'
+        // R12: an airdrop shows what it is for.
+        tx.type === 'adjustment' ||
+          tx.type === 'referral' ||
+          tx.type === 'ambassador' ||
+          tx.type === 'airdrop'
         ? tx.note
         : copy.entryTypes[tx.type],
     tx.buyerFirstName ? copy.row.from(tx.buyerFirstName) : null,
@@ -43,6 +47,18 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
       testID={`tx-row-${tx.id}`}
       className="gap-1 border-b border-border px-5 py-3">
       <View className="flex-row items-start justify-between gap-3">
+        {tx.type === 'tip' ? (
+          // R1: tips have their own icon (and words: "Tip" is in the row's title).
+          <Ionicons name="heart" size={18} color={colors.text} testID={`tx-row-${tx.id}-tip`} />
+        ) : tx.type === 'airdrop' ? (
+          // R12: money from Nexa, never drawn like a sale.
+          <Ionicons
+            name="gift-outline"
+            size={18}
+            color={colors.text}
+            testID={`tx-row-${tx.id}-airdrop`}
+          />
+        ) : null}
         <View className="flex-1">
           <View className="flex-row items-center gap-2">
             {tx.type === 'referral' || tx.type === 'ambassador' ? (
@@ -58,7 +74,7 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
               {title}
             </Text>
           </View>
-          <Text className="text-xs text-text-muted" numberOfLines={1}>
+          <Text className="text-xs text-text-muted" numberOfLines={tx.type === 'airdrop' ? 2 : 1}>
             {sub}
           </Text>
         </View>
@@ -72,7 +88,7 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
           />
         </View>
       </View>
-      {tx.type === 'sale' || tx.type === 'refund' || tx.type === 'reversal' ? (
+      {tx.type === 'sale' || tx.type === 'tip' || tx.type === 'refund' || tx.type === 'reversal' ? (
         <View className="flex-row items-center gap-1" testID={`tx-row-${tx.id}-breakdown`}>
           <Amount value={tx.gross} size="sm" tone="muted" />
           <Text className="text-xs text-text-muted">{copy.row.fee}</Text>
@@ -80,6 +96,12 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
           <Text className="text-xs text-text-muted">{copy.row.equals}</Text>
           <Amount value={tx.net} size="sm" tone="auto" />
         </View>
+      ) : null}
+      {tx.releaseLabel ? (
+        // R5: a physical sale is held until the buyer confirms; the server's line says when.
+        <Text className="text-xs text-text-muted" testID={`tx-row-${tx.id}-release`}>
+          {tx.releaseLabel}
+        </Text>
       ) : null}
     </Pressable>
   );

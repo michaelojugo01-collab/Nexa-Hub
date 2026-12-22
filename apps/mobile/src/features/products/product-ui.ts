@@ -23,6 +23,12 @@ export const modeWords: Record<ContentMode, { short: string; buyer: string; you:
     buyer: 'Buyers get your link after they pay.',
     you: 'You get the link right after you pay.',
   },
+  // R4 (physical products): the seller sends the item; delivery itself comes with R5.
+  PHYSICAL: {
+    short: 'Physical',
+    buyer: 'You send the item to the buyer.',
+    you: 'The seller sends it to you.',
+  },
 };
 
 export const stateBadge: Record<ProductState, { label: string; variant: BadgeVariant }> = {

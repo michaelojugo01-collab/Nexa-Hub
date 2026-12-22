@@ -86,6 +86,12 @@ export function ModerationPage() {
         title="Moderation"
         description="Listings held by screening words, sent from reports or in a newly prohibited category."
       />
+      <Link
+        to="/moderation/tip-messages"
+        className="self-start text-sm text-text underline"
+        data-testid="moderation-tip-messages-link">
+        Reported tip messages
+      </Link>
       {exporter.error ? (
         <p role="alert" className="text-sm text-error" data-testid="moderation-export-error">
           {errorMessage(exporter.error)}

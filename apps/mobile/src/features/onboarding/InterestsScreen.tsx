@@ -2,7 +2,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
+import { track } from '@/lib/analytics';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { MAX_INTERESTS } from '@/lib/schemas';
@@ -25,6 +27,7 @@ export function toggleInterest(selected: string[], slug: string) {
 
 /** Last onboarding step. Finishing (or skipping) lands on Home. */
 export function InterestsScreen() {
+  useFunnelStep('interests');
   const user = useAuthStore((s) => s.user);
   const finishOnboarding = useAuthStore((s) => s.finishOnboarding);
   const [selected, setSelected] = useState<string[]>(user?.interests ?? []);
@@ -35,6 +38,7 @@ export function InterestsScreen() {
     mutationFn: () => api.updateMe({ interests: selected }),
     onSuccess: (me) => {
       applyMe(me); // store and cache agree (Profile showed the stale sign-in copy)
+      track('onboarding_finished', { next: 'home' });
       finishOnboarding(); // route guard switches to the tabs (Home)
     },
   });
@@ -110,7 +114,10 @@ export function InterestsScreen() {
           <Button
             label="Skip for now"
             variant="ghost"
-            onPress={finishOnboarding}
+            onPress={() => {
+              track('onboarding_finished', { next: 'home' });
+              finishOnboarding();
+            }}
             testID="interests-skip"
           />
         </>

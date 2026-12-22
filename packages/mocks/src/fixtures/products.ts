@@ -2,10 +2,15 @@ import type {
   AssetKind,
   AssetStatus,
   ContentMode,
+  ImportedProductInfo,
   ProductState,
   ProductSummary,
   ProductVisibility,
 } from '@nexa/api-contract';
+
+import type { PhysicalRecord } from '../products/physical';
+import { kemiProductRecords } from './kemi-records';
+import { physicalRecordsFresh } from './physical';
 
 import { coverVariants } from './image-variants';
 import { findProductType } from './product-types';
@@ -69,6 +74,17 @@ export type ProductRecord = {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * R1 (A14, proposed): pay what you want. `price` then holds the minimum ("from"); the
+   * server's views and orders apply `products/pricing.ts`. Absent = fixed price.
+   */
+  pricingMode?: 'fixed' | 'pwyw';
+  minimumPriceKobo?: number | null;
+  suggestedPriceKobo?: number | null;
+  /** R2 (proposed): set on drafts made by an import (OwnProduct.imported). */
+  imported?: ImportedProductInfo | null;
+  /** R4 (proposed): photos, stock, variants and delivery of a physical product. */
+  physical?: PhysicalRecord | null;
   /** F12 moderation, owner-visible (OwnProduct.review). Absent = never held. */
   review?: {
     status: 'in_review' | 'not_approved';
@@ -96,6 +112,8 @@ type Seed = {
   /** Main file other than the type's usual one (e.g. a single MP3 for A4). */
   file?: { name: string; type: string; size: number };
   noCover?: boolean;
+  /** R1: pay what you want (kobo). `price` must equal `min`. */
+  pwyw?: { min: number; suggested: number };
 };
 
 /** Newest first. */
@@ -507,6 +525,38 @@ const seeds: Seed[] = [
     description:
       'A 40-minute talk on making Afrobeats drums and bass, with examples. One MP3 file.',
   },
+  // R1 (pay what you want): appended last so the earlier ids stay the same.
+  {
+    title: 'Adire Colouring Pages',
+    store: 'adaezeprints',
+    type: 'A1',
+    price: 50000,
+    pwyw: { min: 50000, suggested: 150000 },
+    sales: 23,
+    tags: ['fashion'],
+    description: 'Twelve adire patterns as colouring pages for children and adults.',
+  },
+  {
+    title: 'WAEC English Past Questions (2015–2025)',
+    store: 'studysmartabuja',
+    type: 'A10',
+    price: 10000,
+    pwyw: { min: 10000, suggested: 50000 },
+    sales: 410,
+    tags: ['waec', 'study-guide'],
+    description:
+      'Ten years of WAEC English objective questions with answers. Pay what you can, from ₦100.',
+  },
+  {
+    title: 'Instagram Story Templates (starter set)',
+    store: 'kolacreates',
+    type: 'A2',
+    price: 100000,
+    pwyw: { min: 100000, suggested: 250000 },
+    sales: 12,
+    tags: ['branding'],
+    description: '25 Canva story templates for small businesses.',
+  },
 ];
 
 function storeOf(slug: string) {
@@ -523,6 +573,8 @@ const sampleFile: Record<ContentMode, { name: string; type: string; size: number
   DOWNLOAD_LIMITED: { name: 'product.pdf', type: 'application/pdf', size: 14 * 1024 * 1024 },
   STREAM_ONLY: { name: 'lesson.mp4', type: 'video/mp4', size: 620 * 1024 * 1024 },
   LINK: { name: '', type: '', size: 0 },
+  // R4: physical items have no file.
+  PHYSICAL: { name: '', type: '', size: 0 },
 };
 
 /** Public sample media for preview clips in mock mode. */
@@ -532,7 +584,7 @@ export const SAMPLE_AUDIO_CLIP = 'https://www.soundhelix.com/examples/mp3/SoundH
 
 export function mainFileFor(typeCode: string, mode: ContentMode) {
   const type = findProductType(typeCode)!;
-  if (mode === 'LINK') return null;
+  if (mode === 'LINK' || mode === 'PHYSICAL') return null;
   if (type.preview === 'audio_clip')
     return { name: 'pack.zip', type: 'application/zip', size: 380 * 1024 * 1024 };
   if (type.files?.extensions.includes('pdf')) return sampleFile.DOWNLOAD_LIMITED;
@@ -622,6 +674,13 @@ function toRecord(seed: Seed, i: number): ProductRecord {
     price: seed.price === null ? null : ngn(seed.price),
     compareAtPrice: seed.was ? ngn(seed.was) : null,
     featured: seed.featured ?? false,
+    ...(seed.pwyw
+      ? {
+          pricingMode: 'pwyw' as const,
+          minimumPriceKobo: seed.pwyw.min,
+          suggestedPriceKobo: seed.pwyw.suggested,
+        }
+      : {}),
     coverUrl,
     coverAssetId,
     mainAssetId,
@@ -646,7 +705,9 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 
 /** Fresh copies each call, so the mock server can change its own. */
 export function productRecordsFresh(): ProductRecord[] {
-  return seeds.map(toRecord);
+  // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
+  // R6: Kemi Threads' six physical products with a year of stock movements.
+  return [...seeds.map(toRecord), ...physicalRecordsFresh(), ...kemiProductRecords()];
 }
 
 /** The fixture records as first loaded (read-only use: tests and static data). */
@@ -671,8 +732,10 @@ export function toProductSummary(record: ProductRecord): ProductSummary {
 }
 
 /** Listed in public: live, public, in a public store. */
+/** Static lists (fixtures, web fallbacks) are digital only; the server lists physical by flag. */
 export function isListed(record: ProductRecord) {
   return (
+    record.contentMode !== 'PHYSICAL' &&
     record.state === 'live' &&
     record.visibility === 'public' &&
     storeOf(record.storeSlug).visibility === 'public'

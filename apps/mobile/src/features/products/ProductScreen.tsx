@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Skeleton, Text } from '@/components';
+import { AlsoInBundles } from '@/features/bundles/BundleLists';
 import { BuySheet } from '@/features/checkout/BuySheet';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
+import { setAttributionEntry } from '@/features/attribution/attribution-store';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
@@ -15,6 +17,11 @@ import { useTrustGate } from '@/features/guidance/use-trust-gate';
 import { useAuthStore } from '@/stores/auth-store';
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
+
+import { PhysicalBuyerView } from '@/features/physical/PhysicalBuyerView';
+import { CartButton } from '@/features/cart/CartButton';
+
+import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 
 import { ProductBuyerView } from './ProductBuyerView';
 
@@ -46,6 +53,8 @@ export function ProductScreen() {
   useEffect(() => {
     if (!loaded || viewed.current === loaded.id) return;
     viewed.current = loaded.id;
+    // R6: where the buyer came from, sent with a cart add or order (the server decides).
+    setAttributionEntry(params.src ? parseSource(params.src) : 'product_page');
     track('product_view', {
       productId: loaded.id,
       storeId: loaded.storeInfo.id,
@@ -133,6 +142,15 @@ export function ProductScreen() {
           testID="product-error"
         />
       );
+  } else if (query.data.kind === 'physical' && query.data.physical) {
+    body = (
+      <PhysicalBuyerView
+        product={query.data}
+        storeSlug={store}
+        productSlug={slug}
+        signedIn={signedIn}
+      />
+    );
   } else {
     const p = query.data;
     body = (
@@ -143,6 +161,7 @@ export function ProductScreen() {
           contentMode: p.contentMode,
           price: p.price,
           compareAtPrice: p.compareAtPrice,
+          priceLabel: p.pricing?.mode === 'pwyw' ? p.pricing.label : null,
           coverUrl: p.images[0] ?? p.imageUrl,
           description: p.description,
           preview: p.preview,
@@ -152,6 +171,12 @@ export function ProductScreen() {
           store: p.storeInfo,
         }}
         onBuy={() => buy(p.id)}
+        footer={
+          <>
+            <AlsoInBundles productId={p.id} />
+            <ReviewsSection kind="product" id={p.id} summary={p.ratingSummary} />
+          </>
+        }
         secondary={
           signedIn && p.viewer && !p.viewer.isOwnProduct ? (
             <StartChatButton
@@ -190,7 +215,9 @@ export function ProductScreen() {
   }
 
   return (
-    <LinkScreenFrame testID="product-screen">
+    <LinkScreenFrame
+      testID="product-screen"
+      right={query.data?.kind === 'physical' ? <CartButton testID="product-cart" /> : undefined}>
       {body}
       {query.data && signedIn ? (
         <TrustSheet
@@ -217,6 +244,7 @@ export function ProductScreen() {
             storeName: query.data.storeInfo.name,
             coverUrl: query.data.images[0] ?? query.data.imageUrl,
             price: query.data.price,
+            pricing: query.data.pricing ?? null,
           }}
         />
       ) : null}

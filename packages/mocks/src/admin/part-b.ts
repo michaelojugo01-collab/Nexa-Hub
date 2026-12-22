@@ -105,13 +105,13 @@ type State = {
 /** One raw report from the library (products) or chat. */
 type RawReport = {
   id: string;
-  kind: 'product' | 'chat';
+  kind: 'product' | 'chat' | 'membership';
   reporterId: string;
   reason: AdminReport['reason'];
   detail: string | null;
   createdAt: string;
   productId: string | null;
-  target: { type: 'message' | 'conversation' | 'user'; id: string } | null;
+  target: { type: 'message' | 'conversation' | 'user' | 'post' | 'broadcast'; id: string } | null;
 };
 
 function escapeRegExp(text: string) {
@@ -139,10 +139,16 @@ export class AdminPartB {
     products?.setScreening(
       {
         prohibited: (slug) => this.prohibitedName(slug),
+        prohibitedList: () =>
+          [...this.state.categories.values()]
+            .filter((c) => c.status === 'active')
+            .map((c) => ({ slug: c.slug, name: c.name })),
         keywordHits: (text) => this.keywordHits(text),
       },
       (productId, matched) => this.hold(productId, 'keyword', matched),
     );
+    // R1: tip messages and thank-you notes use the same screening keywords.
+    core.options.tips?.setScreening((text) => this.keywordHits(text));
     const reserved = (name: string, userId: string | null) => this.isReservedName(name, userId);
     auth.setReservedLookup(reserved);
     stores?.setReservedLookup(reserved);
@@ -219,6 +225,11 @@ export class AdminPartB {
       if (c.status === 'active' && c.slug === slug) return c.name;
     }
     return null;
+  }
+
+  /** R11: reviews and replies are screened with the same words. */
+  keywordHitsOf(text: string) {
+    return this.keywordHits(text);
   }
 
   private keywordHits(text: string) {
@@ -471,6 +482,64 @@ export class AdminPartB {
     return ok(await this.itemView(item, updated ?? product, owners, account));
   }
 
+  // ── R1: reported tip messages (proposed) ──────────────────────────────────
+
+  async listTipMessages(authorization: string | undefined, query: Map<string, string>) {
+    const auth = this.core.guard(authorization, 'moderation.view');
+    if ('error' in auth) return auth.error;
+    const status = query.get('status');
+    if (status && !['open', 'hidden', 'kept'].includes(status)) {
+      return err(400, 'VALIDATION_ERROR', 'status is open, hidden or kept.');
+    }
+    const rows = (await this.core.options.tips?.adminList(status ?? null)) ?? [];
+    const canDecide = this.core.can(auth.account.role, 'moderation.decide');
+    const page = this.core.page(
+      rows.map((r) => ({ ...r, can: { decide: r.can.decide && canDecide } })),
+      query,
+    );
+    if ('error' in page) return page.error;
+    return ok(page);
+  }
+
+  async decideTipMessage(
+    authorization: string | undefined,
+    id: string,
+    action: string,
+    body: { reason?: unknown; expectedVersion?: unknown },
+  ) {
+    const auth = this.core.guard(authorization, 'moderation.decide');
+    if ('error' in auth) return auth.error;
+    if (action !== 'hide' && action !== 'keep') return err(404, 'NOT_FOUND', 'Not found.');
+    const tips = this.core.options.tips;
+    const current = await tips?.adminVersion(id);
+    if (!tips || !current)
+      return err(404, 'NOT_FOUND', 'That message isn’t in the queue any more.');
+    const reason = this.reasonOr(body);
+    if ('error' in reason) return reason.error;
+    if (current.status !== 'open') return this.decided();
+    const stale = this.core.checkVersion(body.expectedVersion, current.version);
+    if (stale) return stale;
+    const updated = await tips.adminDecide(
+      id,
+      action,
+      reason.reason,
+      this.core.actor(auth.account).name,
+    );
+    this.core.audit(
+      auth.account,
+      `tip_message.${action}`,
+      {
+        type: 'tip_message',
+        id,
+        label: `Tip message on ${updated?.seller.storeName ?? 'a store'}`,
+      },
+      { status: 'open' },
+      { status: updated?.status ?? action },
+      reason.reason,
+    );
+    return ok(updated);
+  }
+
   // ── Reports ───────────────────────────────────────────────────────────────
 
   private rawCache: RawReport[] = [];
@@ -478,6 +547,7 @@ export class AdminPartB {
   private async loadReports() {
     const product = (await this.core.options.library?.allReports()) ?? [];
     const chat = (await this.core.options.chat?.allReports()) ?? [];
+    const content = (await this.memberContent()?.allReports()) ?? [];
     this.rawCache = [
       ...product.map((r): RawReport => ({
         id: r.id,
@@ -499,8 +569,23 @@ export class AdminPartB {
         productId: null,
         target: r.target,
       })),
+      ...content.map((r): RawReport => ({
+        id: r.id,
+        kind: 'membership',
+        reporterId: r.reporterId,
+        reason: r.reason as AdminReport['reason'],
+        detail: r.detail,
+        createdAt: new Date(r.createdAt).toISOString(),
+        productId: null,
+        target: r.target,
+      })),
     ];
     return this.rawCache;
+  }
+
+  /** R3: posts and broadcast messages (the memberships mock's Part B). */
+  private memberContent() {
+    return this.core.options.memberships?.content ?? null;
   }
 
   private reportState(id: string) {
@@ -524,12 +609,30 @@ export class AdminPartB {
     let reportedUserId: string | null = null;
     let label = '';
     let message: AdminReport['message'] = null;
-    if (raw.kind === 'product') {
+    let contentUp = false;
+    if (raw.kind === 'membership' && raw.target) {
+      const type = raw.target.type as 'post' | 'broadcast';
+      const c = await this.memberContent()?.contentForAdmin({ type, id: raw.target.id });
+      reportedUserId = c?.creatorUserId ?? null;
+      label = `${type === 'post' ? 'Post' : 'Broadcast message'} from ${c?.storeName ?? 'a creator'}`;
+      contentUp = !!c && !c.removed;
+      if (c) {
+        message = {
+          id: c.id,
+          body: maskContactDetails(c.text),
+          sentAt: c.sentAt,
+          senderName: c.storeName,
+        };
+      }
+    } else if (raw.kind === 'product') {
       reportedUserId = product ? (owners.get(product.storeSlug)?.ownerId ?? null) : null;
       label = product?.title ?? raw.productId ?? '';
     } else if (raw.target) {
       reportedUserId =
-        (await this.core.options.chat?.reportedUserId(raw.reporterId, raw.target)) ?? null;
+        (await this.core.options.chat?.reportedUserId(
+          raw.reporterId,
+          raw.target as { type: 'message' | 'conversation' | 'user'; id: string },
+        )) ?? null;
       const who = reportedUserId ? await this.nameOf(reportedUserId) : 'someone';
       label =
         raw.target.type === 'message'
@@ -595,6 +698,10 @@ export class AdminPartB {
         send_to_moderation: triage && productUp,
         unpublish_product: act && productUp,
         restrict_user: act && userStatus === 'active',
+        remove_content: act && contentUp,
+        // R4: counterfeit or copied photos: take the listing down and add a strike.
+        remove_listing:
+          act && productUp && (raw.reason === 'counterfeit' || raw.reason === 'copied_photos'),
       },
     };
   }
@@ -658,6 +765,8 @@ export class AdminPartB {
       'send_to_moderation',
       'unpublish_product',
       'restrict_user',
+      'remove_content',
+      'remove_listing',
     ];
     const action = body.action as ReportAction;
     if (!actions.includes(action)) {
@@ -674,7 +783,7 @@ export class AdminPartB {
     if (s.status !== 'open') return this.decided('Someone already handled this report.');
     const stale = this.core.checkVersion(body.expectedVersion, s.version);
     if (stale) return stale;
-    if (!found.view.can[action]) {
+    if (!found.view.can[action as keyof typeof found.view.can]) {
       return err(409, 'INVALID_STATE', 'That action doesn’t apply to this report now.');
     }
     const { raw, view } = found;
@@ -699,6 +808,18 @@ export class AdminPartB {
           };
         }
       }
+      s.status = 'actioned';
+    } else if (action === 'remove_listing') {
+      const note =
+        raw.reason === 'counterfeit'
+          ? 'Removed because it looks counterfeit. A strike was added to your account.'
+          : 'Removed because the photos look copied from someone else. A strike was added to your account.';
+      await this.core.options.products!.moderate(raw.productId!, 'reject', note);
+      this.core.addStrike(view.product!.sellerUserId);
+      s.status = 'actioned';
+    } else if (action === 'remove_content') {
+      const type = raw.target!.type as 'post' | 'broadcast';
+      await this.memberContent()?.adminRemove({ type, id: raw.target!.id });
       s.status = 'actioned';
     } else if (action === 'restrict_user') {
       const failed = await this.core.restrictBy(account, view.reportedUser!.userId, reason.reason);
@@ -1301,7 +1422,7 @@ export class AdminPartB {
         opens: dispute
           ? { section: 'disputes', id: dispute.record.id }
           : { section: 'users', id: o.userId },
-        label: o.item.title,
+        label: o.item?.title ?? `Tip for ${o.tip?.storeName ?? o.storeSlug}`,
         detail: `Order · ${o.status}${dispute ? ' · has a dispute' : ''}`,
       });
     }

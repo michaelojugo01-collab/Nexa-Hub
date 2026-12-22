@@ -1,7 +1,7 @@
 // Fixtures are plain data typed by the generated API types.
 // The mock API and the tests both import from here.
 export { discoverHome, discoverHomeEmpty } from './discover-home';
-export { meAmaka, meBuyer, meNgozi, meSeller, meTunde } from './me';
+export { meAmaka, meBuyer, meKemi, meNgozi, meSeller, meTunde } from './me';
 export {
   disputeFixtures,
   refundOrderFixtures,
@@ -42,3 +42,11 @@ export {
 export { categories } from './categories';
 export { fixtureUsers, MOCK_OTP_CODE, reservedUsernames, takenUsernames } from './users';
 export { coverVariants } from './image-variants';
+export {
+  bundleFixtures,
+  fixtureSupporters,
+  tipFixtures,
+  tipSettingsFixtures,
+  type BundleFixture,
+  type TipFixture,
+} from './r1';

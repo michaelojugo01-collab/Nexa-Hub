@@ -6,11 +6,17 @@ import { Button, Card, Input, Screen, Text } from '@/components';
 import { SimulatePurchaseButton } from '@/features/library/SimulatePurchaseButton';
 import { useTimingStore } from '@/features/library/timing';
 import { ChatDevTools } from './ChatDevTools';
+import { ImportDevTools } from './ImportDevTools';
+import { MembershipDevTools } from './MembershipDevTools';
+import { PhysicalOrderDevTools } from './PhysicalOrderDevTools';
+import { EarnerDevTools } from './EarnerDevTools';
+import { ReviewDevTools } from './ReviewDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
 import { GuidanceDevTools } from './GuidanceDevTools';
 import { ReferralDevTools } from './ReferralDevTools';
+import { OnboardingDevTools } from './OnboardingDevTools';
 import { SearchDevTools } from './SearchDevTools';
 import { Toggle } from './Toggle';
 import { mockEarnings, mockLibrary, mockProducts, mockServer } from '@/lib/api/client';
@@ -34,11 +40,11 @@ export function DevSettingsScreen() {
   const control = useMockControl();
   const user = useAuthStore((s) => s.user);
   const servicesTab = useFeatureFlag('servicesTab');
-  const subscriptionsTab = useFeatureFlag('subscriptionsTab');
+  const physicalProducts = useFeatureFlag('physicalProducts');
   const timings = useTimingStore((s) => s.results);
   const [simulateId, setSimulateId] = useState('prd_006');
   const setFlag = useFlagOverrides((s) => s.setOverride);
-  if (!__DEV__) return <Redirect href="/" />;
+  if (!config.devTools) return <Redirect href="/" />;
 
   /** Swap in a token that the mock server sees as expired: the next request must refresh. */
   const expireAccessToken = async () => {
@@ -128,13 +134,6 @@ export function DevSettingsScreen() {
             onChange={(v) => control.set({ actAsNewDevice: v })}
             testID="dev-new-device"
           />
-          <Toggle
-            title="Flag: Subscriptions tab"
-            subtitle="Library Subscriptions tab (R3, off by default)"
-            value={subscriptionsTab}
-            onChange={(v) => setFlag('subscriptionsTab', v)}
-            testID="dev-flag-subscriptions"
-          />
         </Card>
 
         <Card flush className="px-4">
@@ -168,6 +167,10 @@ export function DevSettingsScreen() {
         </Card>
 
         {user ? <EarningsDevTools userId={user.id} /> : null}
+        {user ? <MembershipDevTools userId={user.id} /> : null}
+        {user ? <EarnerDevTools userId={user.id} /> : null}
+        <PhysicalOrderDevTools />
+        <ReviewDevTools />
         {user ? <DisputeDevTools /> : null}
         {user ? <LegalDevTools /> : null}
         {user ? <ChatDevTools userId={user.id} /> : null}
@@ -212,9 +215,11 @@ export function DevSettingsScreen() {
         ) : null}
 
         <SearchDevTools />
+        <OnboardingDevTools />
         <GuidanceDevTools />
         <ReferralDevTools />
         <AnalyticsDevTools />
+        <ImportDevTools />
 
         <Card flush className="px-4">
           <Toggle
@@ -223,6 +228,13 @@ export function DevSettingsScreen() {
             value={servicesTab}
             onChange={(v) => setFlag('servicesTab', v)}
             testID="dev-flag-services"
+          />
+          <Toggle
+            title="Flag: Physical items"
+            subtitle="Physical listings, sizes and colours, stock and delivery options (R4, off by default)"
+            value={physicalProducts}
+            onChange={(v) => setFlag('physicalProducts', v)}
+            testID="dev-flag-physical"
           />
         </Card>
 

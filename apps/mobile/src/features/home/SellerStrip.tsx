@@ -7,6 +7,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components';
 import { useNeedsAttention } from '@/features/disputes/use-disputes';
 import { HomeHeadlines } from '@/features/analytics/HomeHeadlines';
+import { EarnerSummary } from '@/features/earner/EarnerSummary';
 import { SellerTodayCard } from '@/features/earnings/SellerTodayCard';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { useMyStore } from '@/features/stores/use-my-store';
@@ -63,6 +64,7 @@ export function SellerStrip() {
   return (
     <View testID="home-seller-strip" className="gap-2 pb-2">
       <SellerTodayCard />
+      <EarnerSummary className="mx-5" testID="home-earner" />
       <HomeHeadlines />
       <View className="flex-row gap-2 px-5">
         <Action

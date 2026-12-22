@@ -87,7 +87,11 @@ export function ProductGrid({
             storeName={item.store.name}
             priceKobo={item.price.amountKobo}
             compareAtKobo={item.compareAtPrice?.amountKobo}
+            priceLabel={item.pricing?.mode === 'pwyw' ? item.pricing.label : null}
             imageUrl={smallImage(item)}
+            priceFrom={item.priceFrom}
+            availability={item.availability}
+            rating={item.rating}
             typeLabel={item.typeName}
             featured={item.featured}
             onPress={() => onPress(item, index)}

@@ -8,6 +8,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card, ErrorState, RefreshControl, Skeleton, Text } from '@/components';
 import { useCategories } from '@/features/onboarding/use-categories';
+import { copy as leaderboardCopy } from '@/features/leaderboards/copy';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
 import { useFeatureFlag, type FlagKey } from '@/lib/flags';
@@ -130,10 +131,29 @@ function ReleaseEntries() {
     featuredCollections: useFeatureFlag('featuredCollections'),
     studentMarketplace: useFeatureFlag('studentMarketplace'),
   } as Partial<Record<FlagKey, boolean>>;
-  const visible = RELEASE_ENTRIES.filter((e) => on[e.flag]);
-  if (!visible.length) return null;
+  // R12: the real leaderboards take the place of the "coming soon" card.
+  const earners = useFeatureFlag('earnerLeaderboards');
+  const visible = RELEASE_ENTRIES.filter(
+    (e) => on[e.flag] && !(earners && e.flag === 'leaderboards'),
+  );
+  if (!visible.length && !earners) return null;
   return (
     <View className="gap-2 px-5 pt-5">
+      {earners ? (
+        <Card
+          onPress={() => router.push('/leaderboards')}
+          accessibilityLabel={leaderboardCopy.title}
+          testID="discover-leaderboards">
+          <View className="flex-row items-center gap-3">
+            <Ionicons name="podium-outline" size={22} color={colors.text} />
+            <View className="flex-1">
+              <Text className="text-base font-display text-text">{leaderboardCopy.title}</Text>
+              <Text className="text-sm text-text-muted">{leaderboardCopy.discoverBody}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </View>
+        </Card>
+      ) : null}
       {visible.map((e) => (
         <Card
           key={e.flag}

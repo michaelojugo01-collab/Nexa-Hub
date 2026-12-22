@@ -1,4 +1,6 @@
 import type {
+  AttributedSource,
+  AttributedSourceRow,
   AnalyticsBreakdown,
   AnalyticsBucket,
   AnalyticsCustomers,
@@ -24,7 +26,13 @@ import type {
   WebPlatform,
 } from '@nexa/api-contract';
 
+import {
+  ATTRIBUTED_LABELS,
+  type MockAttributionServer,
+  type TrackingLinkRecord,
+} from '../attribution/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
+import type { PhysicalOrderFact } from '../physical/orders';
 import type { MockEarningsServer } from '../earnings/server';
 import { findProductType } from '../fixtures/product-types';
 import { mockLog as logger } from '../log';
@@ -32,8 +40,24 @@ import type { MockOrderServer } from '../orders/server';
 import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
-import { hash, SellerFacts, SOURCE_WEIGHTS, type IngestedEvent, type SaleFact } from './facts';
-import { DEFAULT_LAYOUT, METRIC_KEYS, METRICS, metricDef, SNAPSHOT_METRICS } from './metrics';
+import {
+  hash,
+  SellerFacts,
+  SOURCE_WEIGHTS,
+  type IngestedEvent,
+  type MemberFact,
+  type SaleFact,
+} from './facts';
+import {
+  DEFAULT_LAYOUT,
+  METRIC_KEYS,
+  METRICS,
+  metricDef,
+  PHYSICAL_DEFAULT_LAYOUT,
+  PHYSICAL_KEYS,
+  SNAPSHOT_METRICS,
+} from './metrics';
+import { DELIVERY_METHOD_LABELS, durationLabel, percentiles, PhysicalFacts } from './physical';
 import {
   autoBucket,
   bucketLabel,
@@ -67,6 +91,9 @@ const err = (
 });
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
+/** R3: was this member's access open at `at`? */
+const covers = (spans: [number, number | null][], at: number) =>
+  spans.some(([from, to]) => from <= at && (to === null || to > at));
 const pct = (part: number, whole: number) =>
   whole > 0 ? Math.round((part / whole) * 1000) / 10 : 0;
 const div = (a: number, b: number) => (b > 0 ? Math.round(a / b) : 0);
@@ -107,6 +134,31 @@ export const maskBuyer = (buyerId: string) =>
 
 export type AnalyticsFlags = { analyticsProcessing?: boolean };
 
+/** R6 sections (only stores with physical products have figures there). */
+const PHYSICAL_SECTIONS = new Set([
+  'physical_sales',
+  'stock',
+  'areas',
+  'sources_links',
+  'returns',
+  'delivery',
+  'cart',
+]);
+
+/** R6 CSV columns: metric key → header (estimated columns say so). */
+const PHYSICAL_EXPORT: [string, string][] = [
+  ['px_gross_sales', 'physical_gross_sales_ngn'],
+  ['px_item_sales', 'physical_item_sales_ngn'],
+  ['px_delivery_fees', 'physical_delivery_fees_ngn'],
+  ['px_orders', 'physical_orders'],
+  ['px_units', 'units_sold'],
+  ['px_tagged_orders', 'orders_from_links'],
+  ['px_returns', 'returns_requested'],
+  ['px_refunded', 'physical_refunded_ngn'],
+  ['px_link_clicks', 'link_clicks_estimated'],
+  ['px_add_to_cart', 'add_to_cart_estimated'],
+];
+
 type Db = {
   layouts: Record<string, { widgets: string[]; updatedAt: string }>;
   dismissed: Record<string, string[]>;
@@ -121,6 +173,8 @@ export type MockAnalyticsServerOptions = {
   orders?: MockOrderServer;
   persistence: MockPersistence;
   now?: () => number;
+  /** Server-side flags (R6: the physical Overview layout and export columns). */
+  flagOn?: (flag: string) => boolean;
 };
 
 const MAX_EVENTS = 5000;
@@ -182,11 +236,159 @@ export class MockAnalyticsServer {
   /** One seller's facts, kept until their data changes or the minute turns (F11 mock speed). */
   private factsCache = new Map<string, { signature: string; facts: SellerFacts }>();
 
+  private memberFacts: ((storeSlug: string) => Promise<MemberFact[]>) | null = null;
+
+  /** R6: clicks, tracking links and the attribution rule. */
+  attribution: MockAttributionServer | null = null;
+  /** R6: a store's physical order records (the R5 mock). */
+  private physicalRecords: ((storeSlug: string) => Promise<PhysicalOrderFact[]>) | null = null;
+
+  setAttribution(attribution: MockAttributionServer) {
+    this.attribution = attribution;
+  }
+
+  setPhysicalOrders(provider: (storeSlug: string) => Promise<PhysicalOrderFact[]>) {
+    this.physicalRecords = provider;
+    this.factsCache.clear();
+  }
+
+  // ── R6: tracking links (stats: orders exact from stored attribution, clicks estimated) ──
+
+  private async linkStats(storeSlug: string, w: Window | null) {
+    const orders = (await this.options.orders?.attributedOrders(storeSlug)) ?? [];
+    const physical = new Map(
+      ((await this.physicalRecords?.(storeSlug)) ?? []).map((o) => [o.orderId, o]),
+    );
+    const clicks = (await this.attribution?.clickCounts(storeSlug, w)) ?? new Map();
+    const stats = new Map<
+      string,
+      { clicks: number; orders: number; units: number; revenueKobo: number }
+    >();
+    const get = (id: string) => {
+      let x = stats.get(id);
+      if (!x)
+        stats.set(id, (x = { clicks: clicks.get(id) ?? 0, orders: 0, units: 0, revenueKobo: 0 }));
+      return x;
+    };
+    for (const id of clicks.keys()) get(id);
+    for (const o of orders) {
+      const linkId = o.attribution?.trackingLinkId;
+      if (!linkId || o.paidAt === null) continue;
+      if (w && (o.paidAt < w.start || o.paidAt >= w.end)) continue;
+      const x = get(linkId);
+      x.orders += 1;
+      x.units += physical.get(o.id)?.lines.reduce((a, l) => a + l.quantity, 0) ?? 1;
+      x.revenueKobo += o.priceKobo;
+    }
+    return stats;
+  }
+
+  private async linkView(l: TrackingLinkRecord, w: Window | null) {
+    const s = (await this.linkStats(l.storeSlug, w)).get(l.id);
+    return this.attribution!.view(l, {
+      clicks: s?.clicks ?? 0,
+      orders: s?.orders ?? 0,
+      units: s?.units ?? 0,
+      revenue: money(s?.revenueKobo ?? 0),
+    });
+  }
+
+  private linkRange(query: Map<string, string>, links: TrackingLinkRecord[]) {
+    const first = Math.min(this.now(), ...links.map((l) => l.createdAt));
+    return resolveRange(
+      query.has('range') ? query : new Map([['range', '30d']]),
+      this.now(),
+      first,
+    );
+  }
+
+  async listTrackingLinks(authorization: string | undefined, query: Map<string, string>) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'No tracking links here.');
+    const who = await this.attribution.sellerLinks(authorization);
+    if (who.error) return who.error;
+    const r = this.linkRange(query, who.links);
+    if ('code' in r) return err(400, r.code, r.message);
+    const archived = query.get('archived') === 'true';
+    const list = who.links
+      .filter((l) => (archived ? l.archivedAt !== null : l.archivedAt === null))
+      .sort((a, b) => b.createdAt - a.createdAt || b.id.localeCompare(a.id));
+    const start = Number(query.get('cursor') ?? 0) || 0;
+    const page = list.slice(start, start + 20);
+    const stats = await this.linkStats(who.store.slug, r.window);
+    const data = await Promise.all(
+      page.map((l) => {
+        const x = stats.get(l.id);
+        return this.attribution!.view(l, {
+          clicks: x?.clicks ?? 0,
+          orders: x?.orders ?? 0,
+          units: x?.units ?? 0,
+          revenue: money(x?.revenueKobo ?? 0),
+        });
+      }),
+    );
+    return ok({
+      range: r.range,
+      data,
+      nextCursor: start + 20 < list.length ? String(start + 20) : null,
+    });
+  }
+
+  async getTrackingLink(authorization: string | undefined, id: string, query: Map<string, string>) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'We couldn’t find that link.');
+    const who = await this.attribution.sellerLinks(authorization);
+    if (who.error) return who.error;
+    const link = who.links.find((l) => l.id === id);
+    if (!link) return err(404, 'NOT_FOUND', 'We couldn’t find that link.');
+    const r = this.linkRange(query, who.links);
+    if ('code' in r) return err(400, r.code, r.message);
+    const bucket = autoBucket(r.window);
+    const orders = ((await this.options.orders?.attributedOrders(who.store.slug)) ?? []).filter(
+      (o) => o.attribution?.trackingLinkId === id && o.paidAt !== null,
+    );
+    const series = buckets(r.window, bucket)
+      .slice(-MAX_POINTS)
+      .map((b) => ({
+        start: new Date(b.start).toISOString(),
+        label: bucketLabel(b.start, bucket),
+        value: orders.filter((o) => o.paidAt! >= b.start && o.paidAt! < b.end).length,
+      }));
+    const total = series.reduce((a, p) => a + p.value, 0);
+    const best = series.reduce((a, p) => (p.value > a.value ? p : a), series[0]!);
+    const summary = total
+      ? `${total} ${total === 1 ? 'order' : 'orders'} from this link, ${r.range.label.toLowerCase()}, by ${bucket}: most on ${best.label}.`
+      : `No orders from this link, ${r.range.label.toLowerCase()}.`;
+    return ok({ range: r.range, link: await this.linkView(link, r.window), series, summary });
+  }
+
+  async createTrackingLink(authorization: string | undefined, body: Record<string, unknown>) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'No tracking links here.');
+    const made = await this.attribution.create(authorization, body);
+    if (made.status !== 201) return made;
+    return ok(await this.linkView(made.body as TrackingLinkRecord, null), 201);
+  }
+
+  async archiveTrackingLink(authorization: string | undefined, id: string) {
+    if (!this.attribution) return err(404, 'NOT_FOUND', 'We couldn’t find that link.');
+    const done = await this.attribution.archive(authorization, id);
+    if (done.status !== 200) return done;
+    return ok(await this.linkView(done.body as TrackingLinkRecord, null));
+  }
+
+  /** R3: the memberships mock gives access spans and prices (no names). */
+  setMemberships(provider: (storeSlug: string) => Promise<MemberFact[]>) {
+    this.memberFacts = provider;
+    this.factsCache.clear();
+  }
+
   private async facts(sellerId: string, storeSlug: string) {
     await this.options.earnings.analyticsEntries(sellerId); // loads saved data first
     const live = (await this.options.orders?.analyticsOrders(storeSlug)) ?? [];
     const events = this.db.events.filter((e) => e.sellerId === sellerId);
+    const members = (await this.memberFacts?.(storeSlug)) ?? [];
+    const px = await this.physicalInput(storeSlug);
     const signature = [
+      px?.signature ?? '',
+      JSON.stringify(members),
       this.options.earnings.dataVersion,
       this.options.products.dataVersion,
       live.map((o) => `${o.id}${o.status}`).join(','),
@@ -200,8 +402,41 @@ export class MockAnalyticsServer {
       .filter((p) => p.storeSlug === storeSlug)
       .map((p) => p.id);
     const facts = new SellerFacts(storeSlug, own, entries, live, events, this.now());
+    facts.members = members;
+    if (px) {
+      facts.physical = new PhysicalFacts({
+        records: px.records,
+        entries,
+        attribution: px.attribution,
+        products: px.products,
+        clicks: px.clicks,
+        links: px.links,
+        now: this.now(),
+      });
+    }
     this.factsCache.set(sellerId, { signature, facts });
     return facts;
+  }
+
+  /** R6: a store's physical products, orders, stored attribution and clicks (null if none). */
+  private async physicalInput(storeSlug: string) {
+    const products = (await this.options.products.allRecords()).filter(
+      (p) => p.storeSlug === storeSlug && !!p.physical,
+    );
+    if (!products.length) return null;
+    const records = (await this.physicalRecords?.(storeSlug)) ?? [];
+    const attributed = (await this.options.orders?.attributedOrders(storeSlug)) ?? [];
+    const attribution = new Map(attributed.map((o) => [o.id, o.attribution ?? null]));
+    const clicks = (await this.attribution?.clicksOf(storeSlug)) ?? [];
+    const links = (await this.attribution?.linksOf(storeSlug)) ?? [];
+    const signature = [
+      records.length,
+      records.map((r) => `${r.state}${r.returnRec?.status ?? ''}${r.shipment.length}`).join(''),
+      clicks.length,
+      links.map((l) => `${l.id}${l.archivedAt ?? ''}`).join(','),
+      attributed.length,
+    ].join(':');
+    return { products, records, attribution, clicks, links, signature };
   }
 
   private async context(
@@ -236,6 +471,7 @@ export class MockAnalyticsServer {
 
   /** One metric over a window, or for one product. Every number the app shows starts here. */
   private value(key: string, f: SellerFacts, w: Window, productId?: string): number {
+    if (key.startsWith('px_')) return f.physical?.value(key, w, productId) ?? 0;
     const all = f
       .inWindow(f.sales, w)
       .filter((s) => !productId || s.order?.productId === productId);
@@ -346,17 +582,40 @@ export class MockAnalyticsServer {
               (45 + hash(`cmp${productId ?? f.storeSlug}${lagosDate(w.start)}`) * 30) * 10,
             ) / 10
           : 0;
-      // Release modules (flagged in the app): plausible placeholders until they exist.
+      // R3 memberships: money from the F7 entries; members and churn from access spans.
+      case 'membership_income': {
+        const paid = all.filter((s) => s.type === 'subscription');
+        const ids = new Set(
+          f.sales.filter((s) => s.type === 'subscription').map((s) => s.order?.id),
+        );
+        const undoneMembers = all.filter(
+          (s) => (s.type === 'refund' || s.type === 'reversal') && ids.has(s.order?.id),
+        );
+        return sum(paid.map((s) => s.grossKobo)) + sum(undoneMembers.map((s) => s.grossKobo));
+      }
       case 'mrr':
-        return f.hasActivity ? 18_500_000 : 0;
-      case 'active_members':
-        return f.hasActivity ? 74 : 0;
-      case 'churn_rate':
-        return f.hasActivity ? 4.1 : 0;
-      case 'tips_received':
-        return f.hasActivity ? Math.floor(sales.length * 0.2) * 50_000 : 0;
+      case 'active_members': {
+        const at = Math.min(w.end, f.now);
+        const members = f.members.filter((m) => covers(m.spans, at));
+        return key === 'mrr' ? sum(members.map((m) => m.priceKobo)) : members.length;
+      }
+      case 'churn_rate': {
+        const atStart = f.members.filter((m) => covers(m.spans, w.start)).length;
+        const lost = f.members.filter((m) =>
+          m.spans.some(([, to]) => to !== null && to >= w.start && to < w.end),
+        ).length;
+        return pct(lost, atStart);
+      }
+      // R1: real tips from the F7 entries (the fee is on the amount paid; refunds take them off).
+      case 'tips_received': {
+        const tips = all.filter((s) => s.type === 'tip');
+        const undoneTips = all.filter(
+          (s) => (s.type === 'refund' || s.type === 'reversal') && s.order?.productTitle === 'Tip',
+        );
+        return sum(tips.map((s) => s.grossKobo)) + sum(undoneTips.map((s) => s.grossKobo));
+      }
       case 'tippers':
-        return f.hasActivity ? Math.floor(sales.length * 0.15) : 0;
+        return new Set(all.filter((s) => s.type === 'tip').map((s) => s.buyerId ?? s.id)).size;
       case 'referral_earnings':
         return f.hasActivity ? Math.floor(sales.length * 0.1) * 30_000 : 0;
       case 'stock_outs':
@@ -410,6 +669,10 @@ export class MockAnalyticsServer {
     snapshot: Awaited<ReturnType<MockAnalyticsServer['snapshot']>>,
     productId?: string,
   ): MetricValue {
+    if (key === 'px_low_stock') {
+      const value = f.physical?.value(key, r.window, productId) ?? 0;
+      return { key, value, previousValue: null, change: null, sparkline: [] };
+    }
     if (SNAPSHOT_METRICS.has(key)) {
       const value =
         key === 'pending_earnings'
@@ -424,12 +687,14 @@ export class MockAnalyticsServer {
     const sparkline = buckets(r.window, this.sparkBucket(r.window))
       .slice(-31)
       .map((b) => this.value(key, f, b, productId));
+    const label = f.physical?.label(key, r.window) ?? null;
     return {
       key,
       value,
       previousValue,
       change: this.change(key, value, previousValue, r.compareLabel),
       sparkline,
+      ...(label ? { label } : {}),
     };
   }
 
@@ -438,7 +703,11 @@ export class MockAnalyticsServer {
   async metrics(authorization: string | undefined): Promise<MockResult<MetricDefPage>> {
     const who = await this.seller(authorization);
     if (who.error) return who.error;
-    return ok({ data: METRICS, nextCursor: null });
+    const physical = (await this.physicalInput(who.store.slug)) !== null;
+    return ok({
+      data: physical ? METRICS : METRICS.filter((d) => !PHYSICAL_KEYS.has(d.key)),
+      nextCursor: null,
+    });
   }
 
   async summary(
@@ -573,6 +842,7 @@ export class MockAnalyticsServer {
 
   /** Rows for a breakdown, biggest first, with the server's share of the total. */
   private breakdownRows(key: string, by: AnalyticsDimension, f: SellerFacts, w: Window) {
+    if (key.startsWith('px_')) return f.physical?.breakdown(key, by, w) ?? [];
     const sales = f.inWindow(f.sales, w).filter((s) => s.type === 'sale');
     const attempts = f.inWindow(f.attempts, w);
     const rows = new Map<string, { label: string; value: number; count: number }>();
@@ -716,7 +986,11 @@ export class MockAnalyticsServer {
       tags.push('needs_attention');
       reason = 'More refunds than usual. Check the description matches what buyers get.';
     }
+    const physical = f.physical?.rows.some((r) => r.productId === productId)
+      ? f.physical.productStats(w, productId)
+      : undefined;
     return {
+      ...(physical ? { physical } : {}),
       productId,
       title,
       imageUrl,
@@ -733,9 +1007,10 @@ export class MockAnalyticsServer {
     };
   }
 
-  private async productRows(f: SellerFacts, r: ResolvedRange) {
+  private async productRows(f: SellerFacts, r: ResolvedRange, physicalOnly = false) {
     const rows: AnalyticsProductRow[] = [];
-    for (const id of f.productIds) {
+    const ids = physicalOnly ? (f.physical?.products.map((p) => p.id) ?? []) : f.productIds;
+    for (const id of ids) {
       const rec = await this.options.products.record(id);
       if (!rec) continue;
       rows.push(
@@ -766,6 +1041,10 @@ export class MockAnalyticsServer {
     const c = await this.context(authorization, query, flags);
     if (c.error) return c.error;
     const sort = query.get('sort') ?? 'gross';
+    const scope = query.get('scope') ?? 'all';
+    if (scope !== 'all' && scope !== 'physical') {
+      return err(400, 'VALIDATION_ERROR', 'scope must be all or physical.');
+    }
     const order = query.get('order') === 'asc' ? 1 : -1;
     const q = (query.get('q') ?? '').trim().toLowerCase();
     const limit = Number(query.get('limit') ?? 20);
@@ -781,14 +1060,24 @@ export class MockAnalyticsServer {
             ? row.sales
             : sort === 'views'
               ? row.views
-              : sort === 'conversion'
-                ? (row.conversionRate ?? -1)
-                : sort === 'refunds'
-                  ? row.refunds.amountKobo
-                  : sort === 'refund_rate'
-                    ? row.refundRate
-                    : row.gross.amountKobo;
-    const rows = (await this.productRows(c.facts, c.r))
+              : sort === 'units'
+                ? (row.physical?.units ?? -1)
+                : sort === 'item_sales'
+                  ? (row.physical?.itemSales.amountKobo ?? -1)
+                  : sort === 'stock'
+                    ? (row.physical?.stock ?? -1)
+                    : sort === 'days_left'
+                      ? (row.physical?.daysLeft ?? Number.MAX_SAFE_INTEGER)
+                      : sort === 'return_rate'
+                        ? (row.physical?.returnRate ?? -1)
+                        : sort === 'conversion'
+                          ? (row.conversionRate ?? -1)
+                          : sort === 'refunds'
+                            ? row.refunds.amountKobo
+                            : sort === 'refund_rate'
+                              ? row.refundRate
+                              : row.gross.amountKobo;
+    const rows = (await this.productRows(c.facts, c.r, scope === 'physical'))
       .filter((row) => !q || row.title.toLowerCase().includes(q))
       .sort((a, b) => {
         const x = col(a);
@@ -841,7 +1130,43 @@ export class MockAnalyticsServer {
   ) {
     const c = await this.context(authorization, query, flags);
     if (c.error) return c.error;
+    if (query.get('funnel') === 'cart') return ok(this.cartFunnel(c.facts, c.r));
     return ok(this.funnelFor(c.facts, c.r, query.get('productId') || undefined));
+  }
+
+  /** R6: views → add to cart → checkout → paid, for physical products (estimated). */
+  private cartFunnel(f: SellerFacts, r: ResolvedRange): AnalyticsFunnel {
+    const px = f.physical;
+    const w = r.window;
+    const cart = px?.cartEstimate(w) ?? { carts: 0, adds: 0 };
+    const views = sum((px?.products ?? []).map((p) => f.behaviour('productViews', w, p.id)));
+    const values = [
+      ['views', 'Product views', Math.max(views, cart.adds)],
+      ['add_to_cart', 'Added to cart', cart.adds],
+      ['checkouts', 'Checkouts started', px?.checkoutsIn(w).length ?? 0],
+      ['paid', 'Paid', px?.paidIn(w).length ?? 0],
+    ] as const;
+    const top = values[0][2];
+    const steps = values.map(([key, label, value], i) => ({
+      key,
+      label,
+      value,
+      rateFromPrevious: i === 0 ? null : pct(value, values[i - 1]![2]),
+      percentOfTop: pct(value, top),
+    }));
+    const worst = steps
+      .slice(1)
+      .reduce<(typeof steps)[number] | null>(
+        (a, s) => (a === null || (s.rateFromPrevious ?? 100) < (a.rateFromPrevious ?? 100) ? s : a),
+        null,
+      );
+    return {
+      range: r.range,
+      productId: null,
+      steps,
+      biggestDropOff: top ? (worst?.key ?? null) : null,
+      estimated: true,
+    };
   }
 
   private engagement(
@@ -934,6 +1259,11 @@ export class MockAnalyticsServer {
     const c = await this.context(authorization, query, flags);
     if (c.error) return c.error;
     const f = c.facts;
+    const scope = query.get('scope') ?? 'all';
+    if (scope !== 'all' && scope !== 'physical') {
+      return err(400, 'VALIDATION_ERROR', 'scope must be all or physical.');
+    }
+    if (scope === 'physical') return ok(this.physicalCustomers(f, c.r));
     const windows = buckets(c.r.window, this.sparkBucket(c.r.window));
     const newVsReturning = windows.map((w) => ({
       start: new Date(w.start).toISOString(),
@@ -975,6 +1305,53 @@ export class MockAnalyticsServer {
         lastPurchaseAt: new Date(r.last).toISOString(),
       }));
     return ok({ range: c.r.range, newVsReturning, topBuyers });
+  }
+
+  /** R6: new vs repeat buyers and top buyers of physical orders (first name + masked ref). */
+  private physicalCustomers(f: SellerFacts, r: ResolvedRange): AnalyticsCustomers {
+    const px = f.physical;
+    const bucket = this.sparkBucket(r.window);
+    const newVsReturning = buckets(r.window, bucket).map((w) => {
+      const all = px?.value('px_buyers', w) ?? 0;
+      const returning = px?.value('px_repeat_buyers', w) ?? 0;
+      return {
+        start: new Date(w.start).toISOString(),
+        label: bucketLabel(w.start, bucket),
+        new: all - returning,
+        returning,
+      };
+    });
+    const spend = new Map<string, { name: string; orders: number; kobo: number; last: number }>();
+    const buyerOf = new Map((px?.orders ?? []).map((o) => [o.id, o]));
+    for (const e of px?.entries ?? []) {
+      if (e.createdAt < r.window.start || e.createdAt >= r.window.end) continue;
+      const o = buyerOf.get(e.order!.id);
+      if (!o) continue;
+      const row = spend.get(o.buyer) ?? {
+        name: o.rec.buyerFirstName ?? e.buyerFirstName ?? 'Buyer',
+        orders: 0,
+        kobo: 0,
+        last: 0,
+      };
+      if (e.type === 'sale') {
+        row.orders += 1;
+        row.last = Math.max(row.last, e.createdAt);
+      }
+      row.kobo += e.grossKobo;
+      spend.set(o.buyer, row);
+    }
+    const topBuyers = [...spend.entries()]
+      .filter(([, x]) => x.orders > 0)
+      .sort((a, b) => b[1].kobo - a[1].kobo || b[1].orders - a[1].orders)
+      .slice(0, 10)
+      .map(([id, x]) => ({
+        buyerRef: maskBuyer(id),
+        firstName: x.name.split(' ')[0]!,
+        orders: x.orders,
+        spend: money(x.kobo),
+        lastPurchaseAt: new Date(x.last).toISOString(),
+      }));
+    return { range: r.range, newVsReturning, topBuyers };
   }
 
   async sources(
@@ -1031,6 +1408,229 @@ export class MockAnalyticsServer {
         ...links,
         openedAppRate: links.visitors ? pct(links.openedApp, links.visitors) : null,
       },
+      attributed: f.physical ? this.attributedRows(f.physical, c.r.window) : null,
+    });
+  }
+
+  /** R6: revenue by source from the attribution stored on each paid physical order (exact). */
+  private attributedRows(px: PhysicalFacts, w: Window): AttributedSourceRow[] {
+    const rows = new Map<string, AttributedSourceRow & { revenueKobo: number }>();
+    for (const o of px.paidIn(w)) {
+      const a = o.attribution ?? {
+        source: 'untracked' as const,
+        label: 'Not tracked',
+        kind: 'untracked' as const,
+      };
+      const row = rows.get(a.source) ?? {
+        source: a.source,
+        label: a.source === 'link' ? 'Tracking links' : a.label,
+        kind: a.kind,
+        orders: 0,
+        units: 0,
+        revenue: money(0),
+        revenueKobo: 0,
+        clicks: null,
+        conversionRate: null,
+      };
+      row.orders += 1;
+      row.units += o.units;
+      row.revenueKobo += o.grossKobo;
+      rows.set(a.source, row);
+    }
+    const clicks = new Map<string, number>();
+    for (const c of px.clicks) {
+      if (c.at < w.start || c.at >= w.end) continue;
+      const k = c.linkId ? 'link' : c.tag.source;
+      clicks.set(k, (clicks.get(k) ?? 0) + 1);
+    }
+    for (const [k, n] of clicks) {
+      if (rows.has(k)) continue;
+      const label =
+        k === 'link' ? 'Tracking links' : (ATTRIBUTED_LABELS[k as AttributedSource] ?? 'Other');
+      rows.set(k, {
+        source: k as AttributedSource,
+        label,
+        kind: 'tagged',
+        orders: 0,
+        units: 0,
+        revenue: money(0),
+        revenueKobo: 0,
+        clicks: n,
+        conversionRate: null,
+      });
+    }
+    return [...rows.values()]
+      .map(({ revenueKobo, ...row }) => {
+        const n = row.kind === 'tagged' ? (clicks.get(row.source) ?? 0) : null;
+        return {
+          ...row,
+          revenue: money(revenueKobo),
+          clicks: n,
+          conversionRate: n ? pct(row.orders, n) : null,
+        };
+      })
+      .sort(
+        (a, b) =>
+          b.revenue.amountKobo - a.revenue.amountKobo ||
+          b.orders - a.orders ||
+          a.source.localeCompare(b.source),
+      );
+  }
+
+  // ── R6: restock, areas, delivery ──────────────────────────────────────────
+
+  async restock(authorization: string | undefined, flags: AnalyticsFlags) {
+    const c = await this.context(authorization, new Map([['range', '30d']]), flags);
+    if (c.error) return c.error;
+    return ok({
+      data: c.facts.physical?.restock() ?? [],
+      nextCursor: null,
+      note: 'Days left use your last 28 days of sales. Restock from your inventory.',
+    });
+  }
+
+  async areas(
+    authorization: string | undefined,
+    query: Map<string, string>,
+    flags: AnalyticsFlags,
+  ) {
+    const c = await this.context(authorization, query, flags);
+    if (c.error) return c.error;
+    const px = c.facts.physical;
+    const state = query.get('state') || null;
+    const rows = px?.areaRows(c.r.window, state) ?? [];
+    const stateName = state
+      ? (px?.paidIn(c.r.window).find((o) => o.rec.address?.state === state)?.rec.address
+          ?.stateName ?? null)
+      : null;
+    return ok({
+      range: c.r.range,
+      state,
+      stateName,
+      rows,
+      pickupOrders: px?.pickupOrders(c.r.window) ?? 0,
+      note: state
+        ? 'Local government areas from delivery addresses. Nothing more exact is shown.'
+        : 'States from delivery addresses on paid orders. Pickup orders have no area.',
+    });
+  }
+
+  async delivery(
+    authorization: string | undefined,
+    query: Map<string, string>,
+    flags: AnalyticsFlags,
+  ) {
+    const c = await this.context(authorization, query, flags);
+    if (c.error) return c.error;
+    const px = c.facts.physical;
+    const w = c.r.window;
+    if (!px) {
+      return ok({
+        range: c.r.range,
+        stages: [],
+        onTimeRate: null,
+        onTimeLabel: 'No deliveries yet',
+        failedAttempts: 0,
+        confirmed: 0,
+        autoConfirmed: 0,
+        byMethod: [],
+        byCourier: [],
+        tips: [],
+      });
+    }
+    const d = px.stageDurations(w);
+    const stage = (key: 'accept' | 'dispatch' | 'deliver', label: string, xs: number[]) => {
+      const p = percentiles(xs);
+      return {
+        key,
+        label,
+        count: xs.length,
+        medianSec: p.median,
+        p90Sec: p.p90,
+        medianLabel: durationLabel(p.median),
+        p90Label: durationLabel(p.p90),
+      };
+    };
+    const stages = [
+      stage('accept', 'Accepting orders', d.accept),
+      stage('dispatch', 'Packing and handing over', d.dispatch),
+      stage('deliver', 'On the way to the buyer', d.deliver),
+    ];
+    const onTime = px.onTime(w);
+    const conf = px.confirmations(w);
+    const group = (key: string, label: string, filter: (r: PhysicalOrderFact) => boolean) => {
+      const g = px.stageDurations(w, filter);
+      const o = px.onTime(w, filter);
+      return {
+        key,
+        label,
+        delivered: px.records.filter(
+          (r) =>
+            filter(r) &&
+            r.deliveredAt !== null &&
+            r.deliveredAt >= w.start &&
+            r.deliveredAt < w.end,
+        ).length,
+        medianDeliverLabel: durationLabel(percentiles(g.deliver).median),
+        onTimeRate: o.rate,
+        failedAttempts: px.failedAttempts(w, filter),
+      };
+    };
+    const byMethod = (['seller_delivery', 'courier', 'pickup'] as const)
+      .filter((m) => px.records.some((r) => r.delivery.method === m))
+      .map((m) => group(m, DELIVERY_METHOD_LABELS[m]!, (r) => r.delivery.method === m));
+    const couriers = [
+      ...new Set(px.records.map((r) => r.courier?.name).filter(Boolean)),
+    ] as string[];
+    const byCourier = couriers.map((n) => group(n, n, (r) => r.courier?.name === n));
+    const tips: { id: string; text: string }[] = [];
+    const accept = stages[0]!;
+    if (accept.p90Sec !== null && accept.p90Sec > 12 * 3600) {
+      tips.push({
+        id: 'dlv_accept',
+        text: `Your slowest orders waited ${accept.p90Label} to be accepted. Turn on notifications so you see new orders sooner.`,
+      });
+    }
+    const delivered = byMethod.reduce((a, g) => a + g.delivered, 0);
+    const failed = px.failedAttempts(w);
+    if (delivered && failed / delivered >= 0.03) {
+      tips.push({
+        id: 'dlv_failed',
+        text: `${failed} deliveries needed a second try. Ask buyers for a landmark and a reachable time at checkout.`,
+      });
+    }
+    if (onTime.rate !== null && onTime.rate < 90) {
+      tips.push({
+        id: 'dlv_ontime',
+        text: `${onTime.rate}% arrived on time. If nationwide orders often run late, quote a longer delivery time.`,
+      });
+    }
+    if (!tips.length && onTime.rate !== null) {
+      tips.push({
+        id: 'dlv_good',
+        text: `${onTime.rate}% of deliveries arrived on time. Say so in your bio: buyers far away look for it.`,
+      });
+    }
+    if (conf.auto > conf.buyer) {
+      tips.push({
+        id: 'dlv_confirm',
+        text: 'Most orders confirmed themselves. A friendly “Got it? Tap I’ve received it” message gets your money released sooner.',
+      });
+    }
+    return ok({
+      range: c.r.range,
+      stages,
+      onTimeRate: onTime.rate,
+      onTimeLabel:
+        onTime.rate === null
+          ? 'No deliveries yet'
+          : `${onTime.onTime} of ${onTime.due} arrived on time`,
+      failedAttempts: failed,
+      confirmed: conf.buyer,
+      autoConfirmed: conf.auto,
+      byMethod,
+      byCourier,
+      tips: tips.slice(0, 3),
     });
   }
 
@@ -1090,6 +1690,11 @@ export class MockAnalyticsServer {
     if (c.error) return c.error;
     const f = c.facts;
     const dismissed = new Set(this.db.dismissed[c.user.id] ?? []);
+    const section = query.get('section');
+    if (section && PHYSICAL_SECTIONS.has(section)) {
+      const list = f.physical ? this.physicalInsights(f.physical, section, c.r.window) : [];
+      return ok({ data: list.filter((t) => !dismissed.has(t.id)).slice(0, 3), nextCursor: null });
+    }
     const tips: AnalyticsInsight[] = [];
     const sales = f.inWindow(f.sales, c.r.window).filter((s) => s.type === 'sale');
     if (sales.length >= 5) {
@@ -1135,6 +1740,135 @@ export class MockAnalyticsServer {
     return ok({ data: tips.filter((t) => !dismissed.has(t.id)).slice(0, 3), nextCursor: null });
   }
 
+  /** R6: insight cards for one physical section, written by the server from its figures. */
+  private physicalInsights(px: PhysicalFacts, section: string, w: Window): AnalyticsInsight[] {
+    const tips: AnalyticsInsight[] = [];
+    const paid = px.paidIn(w);
+    if (!paid.length && section !== 'stock') return tips;
+    switch (section) {
+      case 'physical_sales': {
+        const top = px.topProduct(w);
+        const units = px.value('px_units', w);
+        if (top && units) {
+          tips.push({
+            id: `ins_px_top_${top.productId}`,
+            tone: 'positive',
+            metric: 'px_units',
+            text: `${top.title} sold ${top.units} of your ${units} units. Keep it in stock and feature it first.`,
+          });
+        }
+        const perOrder = px.value('px_items_per_order', w);
+        if (perOrder < 1.3) {
+          tips.push({
+            id: 'ins_px_bundle',
+            tone: 'neutral',
+            metric: 'px_items_per_order',
+            text: `Buyers take about ${perOrder.toLocaleString('en-NG')} items per order. Suggest a matching item in your product description.`,
+          });
+        }
+        break;
+      }
+      case 'stock': {
+        const [first] = px.restock();
+        if (first) {
+          tips.push({
+            id: `ins_px_restock_${first.variantId ?? first.productId}`,
+            tone: 'warning',
+            metric: 'px_low_stock',
+            text:
+              first.stock <= 0
+                ? `${first.title}${first.variantLabel ? ` (${first.variantLabel})` : ''} is sold out. Restock it so buyers don’t go elsewhere.`
+                : `${first.title}${first.variantLabel ? ` (${first.variantLabel})` : ''} has ${first.label.split(' · ')[1]} of stock left. Restock soon.`,
+          });
+        }
+        const lost = px.value('px_lost_sales', w);
+        if (lost > 0) {
+          tips.push({
+            id: 'ins_px_lost',
+            tone: 'neutral',
+            metric: 'px_lost_sales',
+            text: 'Items sold out for a while in this period. Restocking a few days earlier would have kept those sales.',
+          });
+        }
+        break;
+      }
+      case 'areas': {
+        const rows = px.areaRows(w, null);
+        if (rows[0]) {
+          tips.push({
+            id: `ins_px_area_${rows[0].key}`,
+            tone: 'neutral',
+            metric: 'px_top_state',
+            text: `${rows[0].share}% of delivered orders go to ${rows[0].label}${rows[1] ? `, then ${rows[1].label}` : ''}. Mention delivery times for those areas in your bio.`,
+          });
+        }
+        const repeat = px.value('px_repeat_rate', w);
+        if (repeat > 0) {
+          tips.push({
+            id: 'ins_px_repeat',
+            tone: 'positive',
+            metric: 'px_repeat_rate',
+            text: `${repeat}% of your buyers came back for more. Follow up when new stock lands.`,
+          });
+        }
+        break;
+      }
+      case 'sources_links': {
+        const [top] = this.attributedRows(px, w).filter((r) => r.kind === 'tagged');
+        if (top) {
+          tips.push({
+            id: `ins_px_source_${top.source}`,
+            tone: 'positive',
+            metric: 'px_tagged_orders',
+            text: `${top.label} brought ${top.orders} orders. Make a tracking link for each place you share to see which works best.`,
+          });
+        }
+        const share = px.value('px_tagged_share', w);
+        if (share < 50) {
+          tips.push({
+            id: 'ins_px_tag_more',
+            tone: 'neutral',
+            metric: 'px_tagged_share',
+            text: 'Share from the app’s Share button: those links are tagged, so orders show where they came from.',
+          });
+        }
+        break;
+      }
+      case 'returns': {
+        const [reason] = px.breakdown('px_returns', 'return_reason', w);
+        if (reason) {
+          tips.push({
+            id: `ins_px_return_${reason.key}`,
+            tone: 'warning',
+            metric: 'px_returns',
+            text:
+              reason.key === 'not_as_described'
+                ? 'Most returns say the item wasn’t as described. Add measurements and photos in daylight.'
+                : reason.key === 'damaged'
+                  ? 'Most returns arrived damaged. Pack with more padding and a sealed bag.'
+                  : 'Most returns were the wrong item. Check the size and colour before you pack.',
+          });
+        }
+        break;
+      }
+      case 'cart': {
+        const unpaid = px.value('px_checkout_abandonment', w);
+        if (unpaid > 0) {
+          tips.push({
+            id: 'ins_px_checkout',
+            tone: 'neutral',
+            metric: 'px_checkout_abandonment',
+            text: `${unpaid}% of checkouts weren’t paid in time. Clear delivery fees on your products help buyers decide.`,
+          });
+        }
+        break;
+      }
+      default:
+        break;
+    }
+    return tips;
+  }
+
   async dismissInsight(authorization: string | undefined, id: string) {
     const who = await this.seller(authorization);
     if (who.error) return who.error;
@@ -1149,8 +1883,13 @@ export class MockAnalyticsServer {
     const who = await this.seller(authorization);
     if (who.error) return who.error;
     const saved = this.db.layouts[who.user.id];
+    const physical =
+      (this.options.flagOn?.('vendorAnalytics') ?? false) &&
+      (await this.physicalInput(who.store.slug)) !== null;
     return ok({
-      widgets: (saved?.widgets ?? DEFAULT_LAYOUT).map((metric) => ({ metric })),
+      widgets: (saved?.widgets ?? (physical ? PHYSICAL_DEFAULT_LAYOUT : DEFAULT_LAYOUT)).map(
+        (metric) => ({ metric }),
+      ),
       isDefault: !saved,
       updatedAt: saved?.updatedAt ?? null,
     });
@@ -1204,8 +1943,15 @@ export class MockAnalyticsServer {
       'conversion_rate',
     ];
     const naira = (kobo: number) => (kobo / 100).toFixed(2);
-    const lines = [
+    // R6: physical columns for physical sellers while `vendorAnalytics` is on.
+    const physical = !!c.facts.physical && (this.options.flagOn?.('vendorAnalytics') ?? false);
+    if (physical) cols.push(...PHYSICAL_EXPORT.map(([k]) => k));
+    const header = [
       'date,gross_sales_ngn,nexa_fees_ngn,refunded_ngn,net_earnings_ngn,orders,new_buyers,store_views_estimated,product_views_estimated,conversion_rate_pct_estimated',
+      ...(physical ? PHYSICAL_EXPORT.map(([, h]) => h) : []),
+    ].join(',');
+    const lines = [
+      header,
       ...buckets(c.r.window, 'day').map((w) =>
         [
           lagosDate(w.start),

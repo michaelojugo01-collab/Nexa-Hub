@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NotificationPreferences } from '@nexa/api-contract';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Button, Card, ErrorState, Screen, Skeleton, Text, Toggle } from '@/components';
+import { checkoutCopy } from '@/features/physical-checkout/copy';
 import { isOfflineError } from '@/lib/api/error-message';
+import { useFeatureFlag } from '@/lib/flags';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
@@ -21,6 +23,7 @@ export function PreferencesScreen() {
   const prefs = usePreferences();
   const update = useUpdatePreferences();
   const permission = usePushPermission((s) => s.status);
+  const whatsappOn = useFeatureFlag('whatsappOrderMessages');
 
   useEffect(() => {
     void usePushPermission.getState().refresh();
@@ -74,6 +77,23 @@ export function PreferencesScreen() {
               testID="notification-prefs-hide-amounts"
             />
           </Card>
+
+          {whatsappOn ? (
+            <Card className="gap-2" testID="notification-prefs-whatsapp">
+              <Text className="text-base font-display text-text">
+                {checkoutCopy.orderUpdatesWhatsapp}
+              </Text>
+              <Text className="text-sm text-text-muted">{checkoutCopy.orderUpdatesHelp}</Text>
+              <Button
+                label={checkoutCopy.orderUpdatesTitle}
+                variant="secondary"
+                size="sm"
+                className="self-start"
+                onPress={() => router.push('/account/order-updates')}
+                testID="notification-prefs-whatsapp-open"
+              />
+            </Card>
+          ) : null}
 
           {p.categories.map((c) => (
             <CategoryCard key={c.category} category={c} onChange={update.mutate} />

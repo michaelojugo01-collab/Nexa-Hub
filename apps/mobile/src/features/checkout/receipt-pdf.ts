@@ -3,7 +3,7 @@ import { formatKobo, lightColors as c } from '@nexa/ui';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
-import { dateTime, methodWords } from './order-ui';
+import { dateTime, methodWords, orderLine } from './order-ui';
 
 const esc = (s: string) =>
   s.replace(
@@ -22,7 +22,7 @@ export function receiptHtml(order: Order): string {
   const rows: [string, string][] = [
     ['Receipt', r.number],
     ['Date', dateTime(r.issuedAt)],
-    ['Item', order.item.title],
+    ['Item', orderLine(order).title],
     ['Seller', r.sellerName],
     ['Buyer', `${r.buyerName}${r.buyerContact ? ` (${r.buyerContact})` : ''}`],
     ['Paid with', p ? methodWords[p.method].label : '—'],

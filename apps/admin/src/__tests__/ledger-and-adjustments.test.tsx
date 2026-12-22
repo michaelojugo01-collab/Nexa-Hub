@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { adminApi } from '@/lib/api';
 import { session } from '@/lib/session';
-import { nairaTextToKobo } from '@/pages/AdjustmentsPage';
+import { nairaTextToKobo } from '@/lib/naira';
 import { freshBackend, renderPanel, signInAs } from '@/test/render';
 
 const REASON = 'Goodwill for a payout that was held for a week.';

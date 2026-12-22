@@ -17,6 +17,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { HideAmountsButton } from './AnalyticsScreen';
 import { formatValue } from './format';
+import { VariantRows } from './physical-blocks';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
 import { ProcessingCard } from './states';
@@ -33,6 +34,18 @@ const SORTS: { key: Sort; label: string }[] = [
   { key: 'refund_rate', label: 'Refund rate' },
   { key: 'title', label: 'Name' },
 ];
+
+/** R6 (scope=physical): the same table with units, stock, days left and returns. */
+const PHYSICAL_SORTS: { key: Sort; label: string }[] = [
+  { key: 'item_sales', label: 'Item sales' },
+  { key: 'units', label: 'Units' },
+  { key: 'stock', label: 'Stock' },
+  { key: 'days_left', label: 'Days left' },
+  { key: 'return_rate', label: 'Return rate' },
+  { key: 'title', label: 'Name' },
+];
+/** Sorts that start with the smallest first (what needs restocking). */
+const ASCENDING: Sort[] = ['title', 'stock', 'days_left'];
 
 export const TAG_LABELS: Record<
   AnalyticsProductRow['tags'][number],
@@ -123,27 +136,109 @@ function ProductRow({ row, hidden }: { row: AnalyticsProductRow; hidden: boolean
   );
 }
 
+/** A physical product (R6): its totals, and its variants when opened. */
+function PhysicalRow({ row, hidden }: { row: AnalyticsProductRow; hidden: boolean }) {
+  const { colors } = useTheme();
+  const [open, setOpen] = useState(false);
+  const stats = row.physical;
+  if (!stats) return <ProductRow row={row} hidden={hidden} />;
+  const sales = formatValue(stats.itemSales.amountKobo, 'kobo', hidden);
+  const id = `products-row-${row.productId}`;
+  return (
+    <View className="border-b border-border px-5 py-3">
+      <Pressable
+        onPress={() =>
+          router.push({
+            pathname: '/seller/analytics/product/[id]',
+            params: { id: row.productId },
+          })
+        }
+        accessibilityRole="button"
+        accessibilityLabel={`${row.title}: item sales ${hidden ? 'hidden' : sales}, ${stats.units} units, ${stats.stock} in stock, ${stats.daysLeftLabel}, return rate ${stats.returnRate} percent`}
+        testID={id}
+        className="gap-3 active:opacity-80">
+        <View className="flex-row items-center gap-3">
+          {row.imageUrl ? (
+            <Image
+              source={{ uri: row.imageUrl }}
+              className="h-12 w-12 rounded-md bg-surface-muted"
+              contentFit="cover"
+              accessible={false}
+            />
+          ) : (
+            <View className="h-12 w-12 rounded-md bg-surface-muted" />
+          )}
+          <View className="flex-1 gap-1">
+            <Text className="font-display text-body text-text" numberOfLines={1}>
+              {row.title}
+            </Text>
+            <ProductTags row={row} testID={`${id}-tags`} />
+          </View>
+        </View>
+        <View className="flex-row gap-2">
+          <Figure label="Item sales" value={sales} />
+          <Figure label="Units" value={formatValue(stats.units, 'count')} />
+          <Figure label="Stock" value={formatValue(stats.stock, 'count')} />
+        </View>
+        <View className="flex-row gap-2">
+          <Figure label="Days left" value={stats.daysLeftLabel} />
+          <Figure label="Return rate" value={formatValue(stats.returnRate, 'percent')} />
+          <Figure
+            label="Sell-through"
+            value={stats.sellThrough === null ? '–' : formatValue(stats.sellThrough, 'percent')}
+          />
+        </View>
+      </Pressable>
+      {stats.variants.length ? (
+        <Pressable
+          onPress={() => setOpen((o) => !o)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${open ? 'Hide' : 'Show'} variants of ${row.title}`}
+          testID={`${id}-variants-toggle`}
+          className="min-h-12 flex-row items-center gap-1">
+          <Text className="text-body-sm text-text">{open ? 'Hide variants' : 'Show variants'}</Text>
+          <Ionicons
+            name={open ? 'chevron-up' : 'chevron-down'}
+            size={16}
+            color={colors.text}
+            accessible={false}
+          />
+        </Pressable>
+      ) : null}
+      {open ? <VariantRows stats={stats} hidden={hidden} testID={`${id}-variants`} /> : null}
+    </View>
+  );
+}
+
 /**
  * Products (F11): every product with its figures. The server sorts, searches and pages; the
  * app shows rows in the server's order and never re-sorts them.
  */
-export function ProductsTableScreen() {
+export function ProductsTableScreen({ scope = 'all' }: { scope?: 'all' | 'physical' }) {
+  const physical = scope === 'physical';
   const { colors } = useTheme();
   const online = useOnline();
   const range = useRangeQuery();
   const hidden = useHideAmounts((s) => s.hidden);
   const [text, setText] = useState('');
   const q = useDebouncedValue(text.trim(), 300);
-  const [sort, setSort] = useState<Sort>('gross');
+  const [sort, setSort] = useState<Sort>(physical ? 'item_sales' : 'gross');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
-  const query = useAnalyticsProducts({ ...range, sort, order, q: q || undefined });
+  const query = useAnalyticsProducts({
+    ...range,
+    sort,
+    order,
+    q: q || undefined,
+    ...(physical ? { scope } : {}),
+  });
   const rows = query.data?.pages.flatMap((p) => p.data) ?? [];
 
   const pickSort = (key: Sort) => {
     if (key === sort) setOrder((o) => (o === 'desc' ? 'asc' : 'desc'));
     else {
       setSort(key);
-      setOrder(key === 'title' ? 'asc' : 'desc');
+      setOrder(ASCENDING.includes(key) ? 'asc' : 'desc');
     }
   };
 
@@ -163,7 +258,7 @@ export function ProductsTableScreen() {
         showsHorizontalScrollIndicator={false}
         contentContainerClassName="gap-2"
         accessibilityLabel="Sort by">
-        {SORTS.map((s) => {
+        {(physical ? PHYSICAL_SORTS : SORTS).map((s) => {
           const selected = s.key === sort;
           return (
             <Pressable
@@ -192,7 +287,9 @@ export function ProductsTableScreen() {
         })}
       </ScrollView>
       <Text className="text-xs text-text-subtle">
-        Views and conversion are estimated. Sales, money and refunds come from your orders.
+        {physical
+          ? 'Item sales leave out delivery. Days left use your sales in the last 28 days.'
+          : 'Views and conversion are estimated. Sales, money and refunds come from your orders.'}
       </Text>
     </View>
   );
@@ -239,7 +336,13 @@ export function ProductsTableScreen() {
         testID="products-list"
         data={rows}
         keyExtractor={(r) => r.productId}
-        renderItem={({ item }) => <ProductRow row={item} hidden={hidden} />}
+        renderItem={({ item }) =>
+          physical ? (
+            <PhysicalRow row={item} hidden={hidden} />
+          ) : (
+            <ProductRow row={item} hidden={hidden} />
+          )
+        }
         onEndReached={() => {
           if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
         }}
@@ -264,7 +367,10 @@ export function ProductsTableScreen() {
 
   return (
     <Screen padded={false} testID="analytics-section-products">
-      <TopBar title="Products" right={<HideAmountsButton />} />
+      <TopBar
+        title={physical ? 'Products and variants' : 'Products'}
+        right={<HideAmountsButton />}
+      />
       <RangeBar />
       {header}
       {body}

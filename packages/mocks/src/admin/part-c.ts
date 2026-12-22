@@ -46,6 +46,8 @@ const lagosDate = (ms: number) => new Date(ms + LAGOS).toISOString().slice(0, 10
 const PAYOUT_ACTIONS: AdminPayoutActionName[] = ['pause', 'resume', 'retry', 'freeze', 'unfreeze'];
 const LEDGER_KINDS: LedgerPostingKind[] = [
   'sale',
+  'tip',
+  'subscription',
   'release',
   'hold',
   'hold_release',
@@ -349,6 +351,9 @@ export class AdminPartC {
       idempotencyKey: p.key,
       lines,
       refs: p.refs,
+      order: p.refs.orderId
+        ? ((await this.core.options.orders?.adminOrderRef(p.refs.orderId)) ?? null)
+        : null,
       balanceAfter: balanceAfter === null ? null : money(balanceAfter),
     } satisfies LedgerPosting;
   }

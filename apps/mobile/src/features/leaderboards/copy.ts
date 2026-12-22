@@ -1,0 +1,28 @@
+/** R12 words. Tab names, months, ranks and notes come from the server. */
+export const copy = {
+  title: 'Leaderboards',
+  discoverBody: 'This month’s top sellers on Nexa.',
+  month: 'Month',
+  category: 'Category',
+  all: 'All',
+  yourRank: 'Your rank',
+  onlyYou: 'Only you see this amount',
+  everyoneSees: 'Everyone sees this amount',
+  privacyLink: 'What people see',
+  empty: 'Nobody here yet',
+  emptyBody: 'Try another month or category.',
+  off: 'Leaderboards aren’t available yet.',
+  row: (rank: number, name: string) => `Number ${rank}, ${name}`,
+  you: 'You',
+  privacy: {
+    title: 'Leaderboard privacy',
+    hideEarnings: 'Hide my earnings',
+    hideEarningsBody: 'People see your rank, name and level, not your sales.',
+    hideMe: 'Don’t show me on leaderboards',
+    hideMeBody: 'You won’t be on any leaderboard, past months included.',
+    preview: 'What people see',
+    hidden: 'You’re not on leaderboards.',
+    saved: 'Saved',
+    how: 'How this works',
+  },
+};

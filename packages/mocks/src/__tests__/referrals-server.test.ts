@@ -118,6 +118,36 @@ async function r8Entries(backend: MockBackend, userId: string) {
 }
 
 describe('commission (decision 1)', () => {
+  it.each([
+    ['product', 1],
+    ['bundle', 1],
+    ['tip', 0],
+    ['subscription', 0],
+    ['physical', 0],
+  ] as const)('a %s order pays %i commission (decision 21)', async (type, count) => {
+    const { backend, referredSeller, approve } = setup();
+    const { seller } = await referredSeller();
+    await approve(seller.id);
+    await seller.createStore({
+      name: `Decision ${type}`,
+      slug: `decision-${type}`,
+      categorySlug: 'food',
+    });
+    await backend.earnings.recordSale({
+      id: `ord_${type}`,
+      type,
+      userId: 'usr_chidi',
+      productId: 'prd_x',
+      productTitle: 'Thing',
+      storeSlug: `decision-${type}`,
+      priceKobo: 1_000_000,
+      feeKobo: 51_000,
+      sellerNetKobo: 949_000,
+    });
+    expect((await backend.earnings.analyticsEntries(seller.id)).length).toBe(1);
+    expect(await r8Entries(backend, ADAEZE)).toHaveLength(count);
+  });
+
   it('is 25% of the 5% part of the fee, in whole kobo, never the ₦10', () => {
     expect(referralCommissionKobo(1_000_000)).toBe(12_500); // ₦10,000 → ₦500 × 25% = ₦125
     expect(referralCommissionKobo(250_000)).toBe(3_125);

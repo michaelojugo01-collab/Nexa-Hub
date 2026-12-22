@@ -1,5 +1,6 @@
 export { Avatar } from './Avatar';
 export { Badge } from './Badge';
+export { LevelBadge, LevelChevrons, LevelEmblem } from './LevelBadge';
 export { Button } from './Button';
 export { Card } from './Card';
 export { EmptyState } from './EmptyState';
@@ -13,7 +14,7 @@ export { Sheet } from './Sheet';
 export { Appear, Skeleton, SkeletonListItem, SkeletonProductCard, SkeletonText } from './Skeleton';
 export { StoreHeader } from './StoreHeader';
 export { Toast, ToastHost } from './Toast';
-export { AccentText, AccentWordmark } from './AccentText';
+export { AccentText, AccentWordmark, WordmarkSvgText } from './AccentText';
 export { Text } from './Text';
 export { Toggle } from './Toggle';
 export { Chip } from './Chip';

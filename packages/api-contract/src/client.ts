@@ -6,6 +6,38 @@ export type Money = Schemas['Money'];
 export type Me = Schemas['Me'];
 export type MeUpdate = Schemas['MeUpdate'];
 export type Role = Schemas['Role'];
+export type EarnerLevelKey = Schemas['EarnerLevelKey'];
+export type EarnerLevel = Schemas['EarnerLevel'];
+export type MyEarner = Schemas['MyEarner'];
+export type LevelUp = Schemas['LevelUp'];
+export type LevelEvent = Schemas['LevelEvent'];
+export type LevelEventPage = Schemas['LevelEventPage'];
+export type LeaderboardHub = Schemas['LeaderboardHub'];
+export type LeaderboardMonth = Schemas['LeaderboardMonth'];
+export type LeaderboardEntry = Schemas['LeaderboardEntry'];
+export type LeaderboardPage = Schemas['LeaderboardPage'];
+export type LeaderboardPrivacy = Schemas['LeaderboardPrivacy'];
+export type LeaderboardPrivacyUpdate = Schemas['LeaderboardPrivacyUpdate'];
+export type MyRank = Schemas['MyRank'];
+export type Challenge = Schemas['Challenge'];
+export type ChallengeSummary = Schemas['ChallengeSummary'];
+export type ChallengeStatus = Schemas['ChallengeStatus'];
+export type ChallengePage = Schemas['ChallengePage'];
+export type ChallengeMetric = Schemas['ChallengeMetric'];
+export type ChallengeProgress = Schemas['ChallengeProgress'];
+export type ChallengeResult = Schemas['ChallengeResult'];
+export type ChallengeWinner = Schemas['ChallengeWinner'];
+export type ChallengeResultsPage = Schemas['ChallengeResultsPage'];
+export type MyReward = Schemas['MyReward'];
+export type MyRewardPage = Schemas['MyRewardPage'];
+export type RewardClaimStatus = Schemas['RewardClaimStatus'];
+export type RewardClaimRequest = Schemas['RewardClaimRequest'];
+export type RewardType = Schemas['RewardType'];
+export type HoodieSize = Schemas['HoodieSize'];
+export type MyAirdrop = Schemas['MyAirdrop'];
+export type MyAirdropPage = Schemas['MyAirdropPage'];
+export type EarnerCard = Schemas['EarnerCard'];
+export type EarnerCardFigure = Schemas['EarnerCardFigure'];
 export type StoreSummary = Schemas['StoreSummary'];
 export type Store = Schemas['Store'];
 export type OwnStore = Schemas['OwnStore'];
@@ -100,6 +132,246 @@ export type Payment = Schemas['Payment'];
 export type OrderItem = Schemas['OrderItem'];
 export type Receipt = Schemas['Receipt'];
 export type Order = Schemas['Order'];
+// R11: reviews and badges (all proposed)
+export type RatingCompact = Schemas['RatingCompact'];
+export type RatingSummary = Schemas['RatingSummary'];
+export type BadgeCode = Schemas['BadgeCode'];
+export type PublicBadge = Schemas['PublicBadge'];
+export type StoreBadges = Schemas['StoreBadges'];
+export type BadgeCriterion = Schemas['BadgeCriterion'];
+export type BadgeStatus = Schemas['BadgeStatus'];
+export type MyBadge = Schemas['MyBadge'];
+export type MyBadges = Schemas['MyBadges'];
+export type Review = Schemas['Review'];
+export type ReviewReply = Schemas['ReviewReply'];
+export type ReviewProductRef = Schemas['ReviewProductRef'];
+export type ReviewSort = Schemas['ReviewSort'];
+export type ReviewPage = Schemas['ReviewPage'];
+export type ReviewEligibility = Schemas['ReviewEligibility'];
+export type ReviewEligibilityCode = Schemas['ReviewEligibilityCode'];
+export type ReviewCreate = Schemas['ReviewCreate'];
+export type ReviewUpdate = Schemas['ReviewUpdate'];
+export type OwnReview = Schemas['OwnReview'];
+export type OwnReviewStatus = Schemas['OwnReviewStatus'];
+export type ReviewWaiting = Schemas['ReviewWaiting'];
+export type MyReviewPage = Schemas['MyReviewPage'];
+export type ReviewReplyUpsert = Schemas['ReviewReplyUpsert'];
+export type ReviewReportReason = Schemas['ReviewReportReason'];
+export type ReviewReportCreate = Schemas['ReviewReportCreate'];
+export type ReviewReportReceipt = Schemas['ReviewReportReceipt'];
+export type SellerReview = Schemas['SellerReview'];
+export type SellerReviewPage = Schemas['SellerReviewPage'];
+export type ReviewAnalytics = Schemas['ReviewAnalytics'];
+// R1: tips, pay what you want, bundles (all proposed)
+export type OrderType = Schemas['OrderType'];
+export type OrderTip = Schemas['OrderTip'];
+export type OrderBundle = Schemas['OrderBundle'];
+export type OrderBundleItem = Schemas['OrderBundleItem'];
+export type TipVisibility = Schemas['TipVisibility'];
+export type TipSettings = Schemas['TipSettings'];
+export type OwnTipSettings = Schemas['OwnTipSettings'];
+export type TipSettingsUpdate = Schemas['TipSettingsUpdate'];
+export type Supporter = Schemas['Supporter'];
+export type SupporterMonth = Schemas['SupporterMonth'];
+export type SupporterPage = Schemas['SupporterPage'];
+export type ReceivedTip = Schemas['ReceivedTip'];
+export type PricingMode = Schemas['PricingMode'];
+export type ProductPricing = Schemas['ProductPricing'];
+export type BundleState = Schemas['BundleState'];
+export type BundleCover = Schemas['BundleCover'];
+export type BundleItem = Schemas['BundleItem'];
+export type BundleSummary = Schemas['BundleSummary'];
+export type BundleSummaryPage = Schemas['BundleSummaryPage'];
+export type BundleViewer = Schemas['BundleViewer'];
+export type Bundle = Schemas['Bundle'];
+export type OwnBundle = Schemas['OwnBundle'];
+export type OwnBundlePage = Schemas['OwnBundlePage'];
+export type BundleUpdate = Schemas['BundleUpdate'];
+export type BundleCandidate = Schemas['BundleCandidate'];
+export type BundleCandidatePage = Schemas['BundleCandidatePage'];
+export type LibraryBundleGroup = Schemas['LibraryBundleGroup'];
+
+// R2: moving from another platform by CSV (all proposed)
+export type ImportKind = Schemas['ImportKind'];
+export type ImportSourceId = Schemas['ImportSourceId'];
+export type ImportSource = Schemas['ImportSource'];
+export type ImportSourcePage = Schemas['ImportSourcePage'];
+export type ImportFileLink = Schemas['ImportFileLink'];
+export type ImportConsentPurpose = Schemas['ImportConsentPurpose'];
+export type ImportConsentText = Schemas['ImportConsentText'];
+export type ImportConsentRequest = Schemas['ImportConsentRequest'];
+export type ImportConsent = Schemas['ImportConsent'];
+export type ImportUploadRequest = Schemas['ImportUploadRequest'];
+export type ImportStartRequest = Schemas['ImportStartRequest'];
+export type ImportStatus = Schemas['ImportStatus'];
+export type ImportOutcome = Schemas['ImportOutcome'];
+export type ImportCounts = Schemas['ImportCounts'];
+export type ImportProgress = Schemas['ImportProgress'];
+export type Import = Schemas['Import'];
+export type ImportPage = Schemas['ImportPage'];
+export type ImportField = Schemas['ImportField'];
+export type ImportFieldDef = Schemas['ImportFieldDef'];
+export type ImportColumn = Schemas['ImportColumn'];
+export type ImportFieldMapping = Schemas['ImportFieldMapping'];
+export type ImportCategoryMapping = Schemas['ImportCategoryMapping'];
+export type ImportCategoryChoice = Schemas['ImportCategoryChoice'];
+export type ImportOriginalPrice = Schemas['ImportOriginalPrice'];
+export type ImportSuggestedPrice = Schemas['ImportSuggestedPrice'];
+export type ImportReason = Schemas['ImportReason'];
+export type ImportPreviewRow = Schemas['ImportPreviewRow'];
+export type ImportPreview = Schemas['ImportPreview'];
+export type ImportMappingUpdate = Schemas['ImportMappingUpdate'];
+export type ImportContact = Schemas['ImportContact'];
+export type ImportEditorStep = Schemas['ImportEditorStep'];
+export type ImportRow = Schemas['ImportRow'];
+export type ImportRowPage = Schemas['ImportRowPage'];
+export type ImportMissing = Schemas['ImportMissing'];
+export type ImportTodoTotals = Schemas['ImportTodoTotals'];
+export type ImportTodoItem = Schemas['ImportTodoItem'];
+export type ImportTodoPage = Schemas['ImportTodoPage'];
+export type ImportBulkUpdate = Schemas['ImportBulkUpdate'];
+export type ImportPublishRequest = Schemas['ImportPublishRequest'];
+export type ImportItemResult = Schemas['ImportItemResult'];
+export type ImportItemResults = Schemas['ImportItemResults'];
+export type ImportInviteStatus = Schemas['ImportInviteStatus'];
+export type ImportInvite = Schemas['ImportInvite'];
+export type ImportInviteSend = Schemas['ImportInviteSend'];
+export type UnsubscribeResult = Schemas['UnsubscribeResult'];
+export type ImportedProductInfo = Schemas['ImportedProductInfo'];
+// R3 memberships, posts and broadcast (proposed)
+export type MembershipTier = Schemas['MembershipTier'];
+export type StoreMembershipViewer = Schemas['StoreMembershipViewer'];
+export type StoreTiers = Schemas['StoreTiers'];
+export type TierState = Schemas['TierState'];
+export type OwnTier = Schemas['OwnTier'];
+export type OwnTierPage = Schemas['OwnTierPage'];
+export type TierCreate = Schemas['TierCreate'];
+export type TierUpdate = Schemas['TierUpdate'];
+export type TierArchiveRequest = Schemas['TierArchiveRequest'];
+export type TierOrder = Schemas['TierOrder'];
+export type TierImpact = Schemas['TierImpact'];
+export type SubscriptionStatus = Schemas['SubscriptionStatus'];
+export type SubscriptionAction = Schemas['SubscriptionAction'];
+export type SubscriptionNotice = Schemas['SubscriptionNotice'];
+export type SubscriptionStoreRef = Schemas['SubscriptionStoreRef'];
+export type SubscriptionTierRef = Schemas['SubscriptionTierRef'];
+export type SubscriptionPendingChange = Schemas['SubscriptionPendingChange'];
+export type Subscription = Schemas['Subscription'];
+export type SubscriptionPage = Schemas['SubscriptionPage'];
+export type SubscriptionAlert = Schemas['SubscriptionAlert'];
+export type SubscriptionAlertPage = Schemas['SubscriptionAlertPage'];
+export type InvoiceStatus = Schemas['InvoiceStatus'];
+export type InvoiceKind = Schemas['InvoiceKind'];
+export type InvoiceFailureCode = Schemas['InvoiceFailureCode'];
+export type SubscriptionInvoice = Schemas['SubscriptionInvoice'];
+export type InvoicePage = Schemas['InvoicePage'];
+export type SubscribeRequest = Schemas['SubscribeRequest'];
+export type SubscribeResult = Schemas['SubscribeResult'];
+export type SubscriptionPayResult = Schemas['SubscriptionPayResult'];
+export type TierChangePreview = Schemas['TierChangePreview'];
+export type TierChangeRequest = Schemas['TierChangeRequest'];
+export type TierChangeResult = Schemas['TierChangeResult'];
+export type CardUpdateStart = Schemas['CardUpdateStart'];
+export type OrderSubscription = Schemas['OrderSubscription'];
+export type SubscriberFilter = Schemas['SubscriberFilter'];
+export type Subscriber = Schemas['Subscriber'];
+export type SubscriberPage = Schemas['SubscriberPage'];
+export type SubscriberSummary = Schemas['SubscriberSummary'];
+export type MembershipSettings = Schemas['MembershipSettings'];
+export type PostVisibility = Schemas['PostVisibility'];
+export type PostState = Schemas['PostState'];
+export type PostAttachmentKind = Schemas['PostAttachmentKind'];
+export type PostAttachment = Schemas['PostAttachment'];
+export type PostAccessState = Schemas['PostAccessState'];
+export type PostAccess = Schemas['PostAccess'];
+export type Post = Schemas['Post'];
+export type PostPage = Schemas['PostPage'];
+export type OwnPost = Schemas['OwnPost'];
+export type OwnPostPage = Schemas['OwnPostPage'];
+export type PostUpdate = Schemas['PostUpdate'];
+export type PostAttachmentStart = Schemas['PostAttachmentStart'];
+export type PostAttachmentTicket = Schemas['PostAttachmentTicket'];
+export type PostAttachmentAccess = Schemas['PostAttachmentAccess'];
+export type BroadcastAudienceSpec = Schemas['BroadcastAudienceSpec'];
+export type BroadcastCreate = Schemas['BroadcastCreate'];
+export type BroadcastAudience = Schemas['BroadcastAudience'];
+export type OwnBroadcast = Schemas['OwnBroadcast'];
+export type OwnBroadcastPage = Schemas['OwnBroadcastPage'];
+export type Channel = Schemas['Channel'];
+export type ChannelPage = Schemas['ChannelPage'];
+export type ChannelMessage = Schemas['ChannelMessage'];
+export type HomePostSection = Schemas['HomePostSection'];
+export type ChannelMessagePage = Schemas['ChannelMessagePage'];
+export type ChannelReadRequest = Schemas['ChannelReadRequest'];
+// R4 physical listings, variants and stock (proposed)
+export type ProductKind = Schemas['ProductKind'];
+export type PhysicalCategory = Schemas['PhysicalCategory'];
+export type PhysicalCategoryPage = Schemas['PhysicalCategoryPage'];
+export type DeliveryArea = Schemas['DeliveryArea'];
+export type DeliveryAreaPage = Schemas['DeliveryAreaPage'];
+export type SizeClass = Schemas['SizeClass'];
+export type DeliveryOption = Schemas['DeliveryOption'];
+export type DeliveryOptionKind = Schemas['DeliveryOptionKind'];
+export type DeliverySettings = Schemas['DeliverySettings'];
+export type ProductDelivery = Schemas['ProductDelivery'];
+export type ProductPhoto = Schemas['ProductPhoto'];
+export type Availability = Schemas['Availability'];
+export type VariantOption = Schemas['VariantOption'];
+export type VariantInput = Schemas['VariantInput'];
+export type OwnVariant = Schemas['OwnVariant'];
+export type PublicVariant = Schemas['PublicVariant'];
+export type VariantsRequest = Schemas['VariantsRequest'];
+export type StockStatus = Schemas['StockStatus'];
+export type PhysicalDetails = Schemas['PhysicalDetails'];
+export type PhysicalUpdate = Schemas['PhysicalUpdate'];
+export type PublicPhysical = Schemas['PublicPhysical'];
+export type ListingSuggestion = Schemas['ListingSuggestion'];
+export type InventoryItem = Schemas['InventoryItem'];
+export type InventoryPage = Schemas['InventoryPage'];
+export type StockMovement = Schemas['StockMovement'];
+export type StockMovementPage = Schemas['StockMovementPage'];
+export type StockMovementReason = Schemas['StockMovementReason'];
+export type StockAdjustRequest = Schemas['StockAdjustRequest'];
+export type StockAdjustResult = Schemas['StockAdjustResult'];
+export type RestockAlert = Schemas['RestockAlert'];
+// R5 (proposed): physical orders.
+export type Cart = Schemas['Cart'];
+export type CartLine = Schemas['CartLine'];
+export type CartItemAdd = Schemas['CartItemAdd'];
+export type CartItemUpdate = Schemas['CartItemUpdate'];
+export type Address = Schemas['Address'];
+export type AddressInput = Schemas['AddressInput'];
+export type AddressPage = Schemas['AddressPage'];
+export type DeliveryMethod = Schemas['DeliveryMethod'];
+export type DeliveryQuote = Schemas['DeliveryQuote'];
+export type DeliveryQuoteRequest = Schemas['DeliveryQuoteRequest'];
+export type DeliveryQuoteSet = Schemas['DeliveryQuoteSet'];
+export type PhysicalCheckoutRequest = Schemas['PhysicalCheckoutRequest'];
+export type PhysicalOrderLine = Schemas['PhysicalOrderLine'];
+export type PhysicalOrderInfo = Schemas['PhysicalOrderInfo'];
+export type PhysicalStage = Schemas['PhysicalStage'];
+export type Fulfilment = Schemas['Fulfilment'];
+export type ShipmentEvent = Schemas['ShipmentEvent'];
+export type ShipmentEventType = Schemas['ShipmentEventType'];
+export type SellerOrder = Schemas['SellerOrder'];
+export type SellerOrderPage = Schemas['SellerOrderPage'];
+export type SellerOrderTab = Schemas['SellerOrderTab'];
+export type DeclineReason = Schemas['DeclineReason'];
+export type DeclineRequest = Schemas['DeclineRequest'];
+export type DispatchRequest = Schemas['DispatchRequest'];
+export type TrackingUpdateRequest = Schemas['TrackingUpdateRequest'];
+export type MarkDeliveredRequest = Schemas['MarkDeliveredRequest'];
+export type ReturnReason = Schemas['ReturnReason'];
+export type ReturnStatus = Schemas['ReturnStatus'];
+export type ReturnCreate = Schemas['ReturnCreate'];
+export type ReturnAction = Schemas['ReturnAction'];
+export type ProblemNote = Schemas['ProblemNote'];
+export type PhysicalProblemKind = Schemas['PhysicalProblemKind'];
+export type PhysicalProblemCreate = Schemas['PhysicalProblemCreate'];
+export type PhysicalProblem = Schemas['PhysicalProblem'];
+export type ReturnInfo = Schemas['ReturnInfo'];
+export type OrderUpdatesSetting = Schemas['OrderUpdatesSetting'];
+export type StoreWhatsapp = Schemas['StoreWhatsapp'];
 export type OrderPage = Schemas['OrderPage'];
 export type ReceiptEmailSent = Schemas['ReceiptEmailSent'];
 export type ProductViewer = Schemas['ProductViewer'];
@@ -155,6 +427,31 @@ export type AnalyticsInsightPage = Schemas['AnalyticsInsightPage'];
 export type AnalyticsDashboard = Schemas['AnalyticsDashboard'];
 export type AnalyticsDashboardUpdate = Schemas['AnalyticsDashboardUpdate'];
 export type AnalyticsExportRequest = Schemas['AnalyticsExportRequest'];
+// R6 vendor analytics and attribution (proposed)
+export type LinkTagSource = Schemas['LinkTagSource'];
+export type LinkTag = Schemas['LinkTag'];
+export type AttributionEntry = Schemas['AttributionEntry'];
+export type AttributionInput = Schemas['AttributionInput'];
+export type AttributedSource = Schemas['AttributedSource'];
+export type OrderAttribution = Schemas['OrderAttribution'];
+export type LinkClickRequest = Schemas['LinkClickRequest'];
+export type LinkClickResult = Schemas['LinkClickResult'];
+export type TrackingLinkStats = Schemas['TrackingLinkStats'];
+export type TrackingLink = Schemas['TrackingLink'];
+export type TrackingLinkCreate = Schemas['TrackingLinkCreate'];
+export type TrackingLinkPage = Schemas['TrackingLinkPage'];
+export type TrackingLinkDetail = Schemas['TrackingLinkDetail'];
+export type AttributedSourceRow = Schemas['AttributedSourceRow'];
+export type PhysicalVariantStats = Schemas['PhysicalVariantStats'];
+export type PhysicalProductStats = Schemas['PhysicalProductStats'];
+export type RestockItem = Schemas['RestockItem'];
+export type AnalyticsRestock = Schemas['AnalyticsRestock'];
+export type AreaRow = Schemas['AreaRow'];
+export type AnalyticsAreas = Schemas['AnalyticsAreas'];
+export type DeliveryStage = Schemas['DeliveryStage'];
+export type DeliveryGroupRow = Schemas['DeliveryGroupRow'];
+export type AnalyticsDelivery = Schemas['AnalyticsDelivery'];
+export type AnalyticsScope = 'all' | 'physical';
 /** The range every analytics read takes (custom needs from/to, Africa/Lagos dates). */
 export type AnalyticsRangeQuery = {
   range: AnalyticsRangeKey;
@@ -694,7 +991,7 @@ export function createApiClient(options: ApiClientOptions) {
     getEarningsSummary: () => request<EarningsSummary>('GET', '/v1/earnings/summary'),
     listEarningsTransactions: (
       query: {
-        type?: 'sale' | 'refund' | 'payout' | 'referral';
+        type?: 'sale' | 'tip' | 'refund' | 'payout' | 'referral';
         cursor?: string;
         limit?: number;
       } = {},
@@ -729,10 +1026,12 @@ export function createApiClient(options: ApiClientOptions) {
         query: range,
         ...call,
       }),
-    getAnalyticsCustomers: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
-      request<AnalyticsCustomers>('GET', '/v1/analytics/customers', { query: range, ...call }),
+    getAnalyticsCustomers: (
+      range: AnalyticsRangeQuery & { scope?: AnalyticsScope },
+      call: CallOptions = {},
+    ) => request<AnalyticsCustomers>('GET', '/v1/analytics/customers', { query: range, ...call }),
     getAnalyticsFunnel: (
-      range: AnalyticsRangeQuery & { productId?: string },
+      range: AnalyticsRangeQuery & { productId?: string; funnel?: 'buy' | 'cart' },
       call: CallOptions = {},
     ) => request<AnalyticsFunnel>('GET', '/v1/analytics/funnel', { query: range, ...call }),
     getAnalyticsSources: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
@@ -741,8 +1040,39 @@ export function createApiClient(options: ApiClientOptions) {
       range: AnalyticsRangeQuery & { metric?: 'orders' | 'gross_sales' },
       call: CallOptions = {},
     ) => request<AnalyticsHeatmap>('GET', '/v1/analytics/heatmap', { query: range, ...call }),
-    listAnalyticsInsights: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
-      request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
+    listAnalyticsInsights: (
+      range: AnalyticsRangeQuery & { section?: AnalyticsSection },
+      call: CallOptions = {},
+    ) => request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
+    // R6 vendor analytics and attribution (proposed)
+    /** Public (use `publicApi`): a tagged link opened; the clickId goes with the cart/order. */
+    recordLinkClick: (body: LinkClickRequest) =>
+      request<LinkClickResult>('POST', '/v1/links/clicks', { body }),
+    getAnalyticsRestock: (call: CallOptions = {}) =>
+      request<AnalyticsRestock>('GET', '/v1/analytics/restock', call),
+    getAnalyticsAreas: (
+      query: Omit<AnalyticsRangeQuery, 'compare'> & { state?: string },
+      call: CallOptions = {},
+    ) => request<AnalyticsAreas>('GET', '/v1/analytics/areas', { query, ...call }),
+    getAnalyticsDelivery: (range: AnalyticsRangeQuery, call: CallOptions = {}) =>
+      request<AnalyticsDelivery>('GET', '/v1/analytics/delivery', { query: range, ...call }),
+    listTrackingLinks: (
+      query: Omit<AnalyticsRangeQuery, 'compare'> & { archived?: boolean; cursor?: string },
+      call: CallOptions = {},
+    ) => request<TrackingLinkPage>('GET', '/v1/tracking-links', { query, ...call }),
+    createTrackingLink: (body: TrackingLinkCreate) =>
+      request<TrackingLink>('POST', '/v1/tracking-links', { body }),
+    getTrackingLink: (
+      id: string,
+      range: Omit<AnalyticsRangeQuery, 'compare'>,
+      call: CallOptions = {},
+    ) =>
+      request<TrackingLinkDetail>('GET', `/v1/tracking-links/${encodeURIComponent(id)}`, {
+        query: range,
+        ...call,
+      }),
+    archiveTrackingLink: (id: string) =>
+      request<TrackingLink>('POST', `/v1/tracking-links/${encodeURIComponent(id)}/archive`),
     dismissAnalyticsInsight: (id: string) =>
       request<void>('POST', `/v1/analytics/insights/${encodeURIComponent(id)}/dismiss`),
     getAnalyticsDashboard: () => request<AnalyticsDashboard>('GET', '/v1/analytics/dashboard'),
@@ -780,6 +1110,440 @@ export function createApiClient(options: ApiClientOptions) {
       request<OrderPage>('GET', '/v1/orders', { query }),
     resendReceiptEmail: (id: string) =>
       request<ReceiptEmailSent>('POST', `/v1/orders/${encodeURIComponent(id)}/receipt-email`),
+
+    // R11 reviews and badges (proposed). Every average, count and badge is the server's.
+    getReviewEligibility: (orderId: string) =>
+      request<ReviewEligibility>(
+        'GET',
+        `/v1/orders/${encodeURIComponent(orderId)}/review-eligibility`,
+      ),
+    createReview: (body: ReviewCreate) => request<OwnReview>('POST', '/v1/reviews', { body }),
+    updateReview: (id: string, body: ReviewUpdate) =>
+      request<OwnReview>('PATCH', `/v1/reviews/${encodeURIComponent(id)}`, { body }),
+    deleteReview: (id: string) => request<void>('DELETE', `/v1/reviews/${encodeURIComponent(id)}`),
+    listMyReviews: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyReviewPage>('GET', '/v1/me/reviews', { query }),
+    listProductReviews: (
+      productId: string,
+      query: { sort?: ReviewSort; stars?: number; cursor?: string; limit?: number } = {},
+    ) =>
+      request<ReviewPage>('GET', `/v1/products/${encodeURIComponent(productId)}/reviews`, {
+        query,
+      }),
+    listStoreReviews: (
+      slug: string,
+      query: { sort?: ReviewSort; stars?: number; cursor?: string; limit?: number } = {},
+    ) => request<ReviewPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/reviews`, { query }),
+    replyToReview: (id: string, body: ReviewReplyUpsert) =>
+      request<SellerReview>('PUT', `/v1/reviews/${encodeURIComponent(id)}/reply`, { body }),
+    reportReview: (id: string, body: ReviewReportCreate) =>
+      request<ReviewReportReceipt>('POST', `/v1/reviews/${encodeURIComponent(id)}/reports`, {
+        body,
+      }),
+    listSellerReviews: (
+      query: {
+        filter?: 'all' | 'unreplied' | 'low';
+        stars?: number;
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => request<SellerReviewPage>('GET', '/v1/seller/reviews', { query }),
+    getSellerReview: (id: string) =>
+      request<SellerReview>('GET', `/v1/seller/reviews/${encodeURIComponent(id)}`),
+    getStoreBadges: (slug: string) =>
+      request<StoreBadges>('GET', `/v1/stores/${encodeURIComponent(slug)}/badges`),
+    getMyBadges: () => request<MyBadges>('GET', '/v1/me/badges'),
+    getReviewAnalytics: (query: { range?: '7d' | '30d' | '90d' | '12m' } = {}) =>
+      request<ReviewAnalytics>('GET', '/v1/analytics/reviews', { query }),
+
+    // R1 tips (proposed). A tip is an order: createOrder({ type: 'tip', … }), then payOrder.
+    getStoreTipSettings: (slug: string) =>
+      request<TipSettings>('GET', `/v1/stores/${encodeURIComponent(slug)}/tip-settings`),
+    listTopSupporters: (
+      slug: string,
+      query: { month?: string; cursor?: string; limit?: number } = {},
+    ) =>
+      request<SupporterPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/supporters`, { query }),
+    getMyTipSettings: () => request<OwnTipSettings>('GET', '/v1/me/tip-settings'),
+    updateMyTipSettings: (body: TipSettingsUpdate) =>
+      request<OwnTipSettings>('PATCH', '/v1/me/tip-settings', { body }),
+    getReceivedTip: (id: string) =>
+      request<ReceivedTip>('GET', `/v1/me/tips/${encodeURIComponent(id)}`),
+
+    // R1 bundles (proposed). Buying one is createOrder({ type: 'bundle', … }).
+    listBundlesWithProduct: (productId: string) =>
+      request<BundleSummaryPage>('GET', `/v1/products/${encodeURIComponent(productId)}/bundles`),
+    listStoreBundles: (slug: string, query: { cursor?: string } = {}) =>
+      request<BundleSummaryPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/bundles`, {
+        query,
+      }),
+    getPublicBundle: (storeSlug: string, bundleSlug: string) =>
+      request<Bundle>(
+        'GET',
+        `/v1/stores/${encodeURIComponent(storeSlug)}/bundles/${encodeURIComponent(bundleSlug)}`,
+      ),
+    listMyBundles: (query: { cursor?: string } = {}) =>
+      request<OwnBundlePage>('GET', '/v1/bundles', { query }),
+    createBundle: (body: BundleUpdate = {}) => request<OwnBundle>('POST', '/v1/bundles', { body }),
+    listBundleCandidates: (query: { q?: string; cursor?: string } = {}) =>
+      request<BundleCandidatePage>('GET', '/v1/bundles/candidates', { query }),
+    getOwnBundle: (id: string) =>
+      request<OwnBundle>('GET', `/v1/bundles/${encodeURIComponent(id)}`),
+    updateBundle: (id: string, body: BundleUpdate) =>
+      request<OwnBundle>('PATCH', `/v1/bundles/${encodeURIComponent(id)}`, { body }),
+    deleteBundle: (id: string) => request<void>('DELETE', `/v1/bundles/${encodeURIComponent(id)}`),
+    publishBundle: (id: string) =>
+      request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/publish`),
+    unpublishBundle: (id: string) =>
+      request<OwnBundle>('POST', `/v1/bundles/${encodeURIComponent(id)}/unpublish`),
+
+    // R2 imports (proposed): CSV only. The server parses files and prices and decides every
+    // outcome; the app sends the file, the mapping and the seller's choices.
+    listImportSources: (kind: ImportKind, query: { cursor?: string } = {}) =>
+      request<ImportSourcePage>('GET', '/v1/imports/sources', { query: { kind, ...query } }),
+    getImportTemplate: (kind: ImportKind) =>
+      request<ImportFileLink>('GET', `/v1/imports/templates/${encodeURIComponent(kind)}`),
+    getImportConsentText: (purpose: ImportConsentPurpose) =>
+      request<ImportConsentText>('GET', '/v1/imports/consent-text', { query: { purpose } }),
+    recordImportConsent: (body: ImportConsentRequest) =>
+      request<ImportConsent>('POST', '/v1/imports/consents', { body }),
+    requestImportUpload: (body: ImportUploadRequest) =>
+      request<UploadTicket>('POST', '/v1/imports/uploads', { body }),
+    listImports: (query: { cursor?: string } = {}) =>
+      request<ImportPage>('GET', '/v1/imports', { query }),
+    startImport: (body: ImportStartRequest, idempotencyKey: string) =>
+      request<Import>('POST', '/v1/imports', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    getImport: (id: string) => request<Import>('GET', `/v1/imports/${encodeURIComponent(id)}`),
+    getImportPreview: (id: string) =>
+      request<ImportPreview>('GET', `/v1/imports/${encodeURIComponent(id)}/preview`),
+    saveImportMapping: (id: string, body: ImportMappingUpdate) =>
+      request<ImportPreview>('PUT', `/v1/imports/${encodeURIComponent(id)}/mapping`, { body }),
+    confirmImport: (id: string, expectedVersion: number, idempotencyKey: string) =>
+      request<Import>('POST', `/v1/imports/${encodeURIComponent(id)}/confirm`, {
+        body: { expectedVersion },
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    cancelImport: (id: string) =>
+      request<Import>('POST', `/v1/imports/${encodeURIComponent(id)}/cancel`),
+    listImportRows: (id: string, query: { outcome?: ImportOutcome; cursor?: string } = {}) =>
+      request<ImportRowPage>('GET', `/v1/imports/${encodeURIComponent(id)}/rows`, { query }),
+    createImportReportLink: (id: string) =>
+      request<ImportFileLink>('POST', `/v1/imports/${encodeURIComponent(id)}/report-link`),
+    getImportTodo: (id: string, query: { cursor?: string } = {}) =>
+      request<ImportTodoPage>('GET', `/v1/imports/${encodeURIComponent(id)}/todo`, { query }),
+    bulkUpdateImportDrafts: (id: string, body: ImportBulkUpdate) =>
+      request<ImportItemResults>('POST', `/v1/imports/${encodeURIComponent(id)}/drafts/bulk`, {
+        body,
+      }),
+    publishImportDrafts: (id: string, body: ImportPublishRequest, idempotencyKey: string) =>
+      request<ImportItemResults>('POST', `/v1/imports/${encodeURIComponent(id)}/publish`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    getImportInvite: (id: string) =>
+      request<ImportInvite>('GET', `/v1/imports/${encodeURIComponent(id)}/invite`),
+    sendImportInvite: (id: string, body: ImportInviteSend, idempotencyKey: string) =>
+      request<ImportInvite>('POST', `/v1/imports/${encodeURIComponent(id)}/invite`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    deleteImportContacts: (id: string) =>
+      request<void>('DELETE', `/v1/imports/${encodeURIComponent(id)}/contacts`),
+    unsubscribe: (token: string) =>
+      request<UnsubscribeResult>('POST', `/v1/unsubscribe/${encodeURIComponent(token)}`),
+
+    // R3 memberships (proposed). Every price, charge, date and state is the server's. Joining
+    // and paying return an order of type `subscription`: pay it like any order (F6).
+    listStoreTiers: (slug: string) =>
+      request<StoreTiers>('GET', `/v1/stores/${encodeURIComponent(slug)}/tiers`),
+    getStoreMembership: (slug: string) =>
+      request<StoreMembershipViewer>('GET', `/v1/stores/${encodeURIComponent(slug)}/membership`),
+    listMyTiers: () => request<OwnTierPage>('GET', '/v1/me/store/tiers'),
+    createTier: (body: TierCreate) => request<OwnTier>('POST', '/v1/me/store/tiers', { body }),
+    reorderTiers: (body: TierOrder) =>
+      request<OwnTierPage>('PUT', '/v1/me/store/tiers/order', { body }),
+    updateTier: (id: string, body: TierUpdate) =>
+      request<OwnTier>('PATCH', `/v1/me/store/tiers/${encodeURIComponent(id)}`, { body }),
+    archiveTier: (id: string, body: TierArchiveRequest) =>
+      request<OwnTier>('POST', `/v1/me/store/tiers/${encodeURIComponent(id)}/archive`, { body }),
+    subscribeToTier: (tierId: string, body: SubscribeRequest, idempotencyKey: string) =>
+      request<SubscribeResult>('POST', `/v1/tiers/${encodeURIComponent(tierId)}/subscribe`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    listMySubscriptions: (query: { cursor?: string } = {}) =>
+      request<SubscriptionPage>('GET', '/v1/me/subscriptions', { query }),
+    listSubscriptionAlerts: () =>
+      request<SubscriptionAlertPage>('GET', '/v1/me/subscriptions/alerts'),
+    getMySubscription: (id: string) =>
+      request<Subscription>('GET', `/v1/me/subscriptions/${encodeURIComponent(id)}`),
+    cancelSubscription: (id: string) =>
+      request<Subscription>('POST', `/v1/me/subscriptions/${encodeURIComponent(id)}/cancel`),
+    resumeSubscription: (id: string) =>
+      request<Subscription>('POST', `/v1/me/subscriptions/${encodeURIComponent(id)}/resume`),
+    previewTierChange: (id: string, tierId: string) =>
+      request<TierChangePreview>(
+        'GET',
+        `/v1/me/subscriptions/${encodeURIComponent(id)}/change-tier-preview`,
+        { query: { tierId } },
+      ),
+    changeSubscriptionTier: (id: string, body: TierChangeRequest, idempotencyKey: string) =>
+      request<TierChangeResult>(
+        'POST',
+        `/v1/me/subscriptions/${encodeURIComponent(id)}/change-tier`,
+        { body, headers: { 'Idempotency-Key': idempotencyKey } },
+      ),
+    paySubscription: (id: string, idempotencyKey: string) =>
+      request<SubscriptionPayResult>('POST', `/v1/me/subscriptions/${encodeURIComponent(id)}/pay`, {
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    updateSubscriptionCard: (id: string) =>
+      request<CardUpdateStart>(
+        'POST',
+        `/v1/me/subscriptions/${encodeURIComponent(id)}/update-card`,
+      ),
+    listSubscriptionInvoices: (id: string, query: { cursor?: string } = {}) =>
+      request<InvoicePage>('GET', `/v1/me/subscriptions/${encodeURIComponent(id)}/invoices`, {
+        query,
+      }),
+    listMySubscribers: (
+      query: { status?: SubscriberFilter; tierId?: string; cursor?: string } = {},
+    ) => request<SubscriberPage>('GET', '/v1/me/store/subscribers', { query }),
+    getSubscriberSummary: () =>
+      request<SubscriberSummary>('GET', '/v1/me/store/subscribers/summary'),
+    updateMembershipSettings: (body: MembershipSettings) =>
+      request<MembershipSettings>('PATCH', '/v1/me/store/membership-settings', { body }),
+
+    // R3 posts and drip (proposed). Locks and unlock dates are worked out by the server.
+    listMyPosts: (query: { state?: PostState; cursor?: string } = {}) =>
+      request<OwnPostPage>('GET', '/v1/me/store/posts', { query }),
+    createPost: (body: PostUpdate) => request<OwnPost>('POST', '/v1/me/store/posts', { body }),
+    getMyPost: (id: string) =>
+      request<OwnPost>('GET', `/v1/me/store/posts/${encodeURIComponent(id)}`),
+    updatePost: (id: string, body: PostUpdate) =>
+      request<OwnPost>('PATCH', `/v1/me/store/posts/${encodeURIComponent(id)}`, { body }),
+    deletePost: (id: string) =>
+      request<void>('DELETE', `/v1/me/store/posts/${encodeURIComponent(id)}`),
+    publishPost: (id: string) =>
+      request<OwnPost>('POST', `/v1/me/store/posts/${encodeURIComponent(id)}/publish`),
+    previewPost: (id: string, query: { as: string; memberDay?: number }) =>
+      request<Post>('GET', `/v1/me/store/posts/${encodeURIComponent(id)}/preview`, { query }),
+    startPostAttachment: (id: string, body: PostAttachmentStart) =>
+      request<PostAttachmentTicket>(
+        'POST',
+        `/v1/me/store/posts/${encodeURIComponent(id)}/attachments`,
+        { body },
+      ),
+    listStorePosts: (slug: string, query: { cursor?: string } = {}) =>
+      request<PostPage>('GET', `/v1/stores/${encodeURIComponent(slug)}/posts`, { query }),
+    getPost: (id: string) => request<Post>('GET', `/v1/posts/${encodeURIComponent(id)}`),
+    getPostAttachmentAccess: (id: string, attachmentId: string) =>
+      request<PostAttachmentAccess>(
+        'GET',
+        `/v1/posts/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}/access`,
+      ),
+
+    // R3 broadcast (proposed): one-way, read only for fans.
+    listMyBroadcasts: (query: { cursor?: string } = {}) =>
+      request<OwnBroadcastPage>('GET', '/v1/me/store/broadcasts', { query }),
+    sendBroadcast: (body: BroadcastCreate, idempotencyKey: string) =>
+      request<OwnBroadcast>('POST', '/v1/me/store/broadcasts', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    previewBroadcastAudience: (query: { minTierId?: string } = {}) =>
+      request<BroadcastAudience>('GET', '/v1/me/store/broadcasts/audience', { query }),
+    listMyChannels: (query: { cursor?: string } = {}) =>
+      request<ChannelPage>('GET', '/v1/me/channels', { query }),
+    listChannelMessages: (slug: string, query: { cursor?: string } = {}) =>
+      request<ChannelMessagePage>('GET', `/v1/channels/${encodeURIComponent(slug)}/messages`, {
+        query,
+      }),
+    markChannelRead: (slug: string, body: ChannelReadRequest) =>
+      request<Channel>('POST', `/v1/channels/${encodeURIComponent(slug)}/read`, { body }),
+
+    // R4 physical listings and stock (proposed). Stock, availability and every price are the
+    // server's; title and category suggestions come from the server's vision model.
+    listPhysicalCategories: () => request<PhysicalCategoryPage>('GET', '/v1/physical-categories'),
+    listDeliveryAreas: () => request<DeliveryAreaPage>('GET', '/v1/delivery-areas'),
+    suggestFromPhoto: (productId: string, photoId: string) =>
+      request<ListingSuggestion>(
+        'POST',
+        `/v1/products/${encodeURIComponent(productId)}/suggestions`,
+        { body: { photoId } },
+      ),
+    arrangeProductPhotos: (productId: string, order: string[]) =>
+      request<OwnProduct>('PUT', `/v1/products/${encodeURIComponent(productId)}/photos`, {
+        body: { order },
+      }),
+    setProductVariants: (productId: string, body: VariantsRequest) =>
+      request<OwnProduct>('PUT', `/v1/products/${encodeURIComponent(productId)}/variants`, {
+        body,
+      }),
+    listInventory: (query: { filter?: 'all' | 'low' | 'out'; cursor?: string } = {}) =>
+      request<InventoryPage>('GET', '/v1/me/inventory', { query }),
+    adjustStock: (itemId: string, body: StockAdjustRequest, idempotencyKey: string) =>
+      request<StockAdjustResult>('POST', `/v1/me/inventory/${encodeURIComponent(itemId)}/adjust`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    listStockMovements: (itemId: string, query: { cursor?: string } = {}) =>
+      request<StockMovementPage>(
+        'GET',
+        `/v1/me/inventory/${encodeURIComponent(itemId)}/movements`,
+        { query },
+      ),
+    getDeliveryDefaults: () => request<DeliverySettings>('GET', '/v1/me/store/delivery-defaults'),
+    setDeliveryDefaults: (body: DeliverySettings) =>
+      request<DeliverySettings>('PUT', '/v1/me/store/delivery-defaults', { body }),
+    requestRestockAlert: (productId: string, variantId?: string) =>
+      request<RestockAlert>(
+        'POST',
+        `/v1/products/${encodeURIComponent(productId)}/restock-alerts`,
+        { body: variantId ? { variantId } : {} },
+      ),
+    cancelRestockAlert: (productId: string, variantId?: string) =>
+      request<void>('DELETE', `/v1/products/${encodeURIComponent(productId)}/restock-alerts`, {
+        query: variantId ? { variantId } : {},
+      }),
+
+    // R5 (proposed): cart (one seller), addresses, delivery quotes, physical orders.
+    getCart: () => request<Cart>('GET', '/v1/cart'),
+    clearCart: () => request<Cart>('DELETE', '/v1/cart'),
+    addCartItem: (body: CartItemAdd) => request<Cart>('POST', '/v1/cart/items', { body }),
+    updateCartItem: (lineId: string, body: CartItemUpdate) =>
+      request<Cart>('PATCH', `/v1/cart/items/${encodeURIComponent(lineId)}`, { body }),
+    removeCartItem: (lineId: string) =>
+      request<Cart>('DELETE', `/v1/cart/items/${encodeURIComponent(lineId)}`),
+    listAddresses: () => request<AddressPage>('GET', '/v1/me/addresses'),
+    createAddress: (body: AddressInput) => request<Address>('POST', '/v1/me/addresses', { body }),
+    updateAddress: (id: string, body: AddressInput) =>
+      request<Address>('PATCH', `/v1/me/addresses/${encodeURIComponent(id)}`, { body }),
+    deleteAddress: (id: string) =>
+      request<void>('DELETE', `/v1/me/addresses/${encodeURIComponent(id)}`),
+    quoteDelivery: (body: DeliveryQuoteRequest) =>
+      request<DeliveryQuoteSet>('POST', '/v1/cart/delivery-quotes', { body }),
+    createPhysicalOrder: (body: PhysicalCheckoutRequest, idempotencyKey: string) =>
+      request<Order>('POST', '/v1/checkout/physical', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    confirmReceived: (orderId: string) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/confirm-received`),
+    getReturn: (orderId: string) =>
+      request<ReturnInfo>('GET', `/v1/orders/${encodeURIComponent(orderId)}/return`),
+    requestReturn: (orderId: string, body: ReturnCreate) =>
+      request<ReturnInfo>('POST', `/v1/orders/${encodeURIComponent(orderId)}/return`, { body }),
+    escalateReturn: (orderId: string, body: ProblemNote = {}) =>
+      request<ReturnInfo>('POST', `/v1/orders/${encodeURIComponent(orderId)}/return/escalate`, {
+        body,
+      }),
+    reportPhysicalProblem: (orderId: string, body: PhysicalProblemCreate) =>
+      request<Order>('POST', `/v1/orders/${encodeURIComponent(orderId)}/problem`, { body }),
+    listPhysicalSales: (query: { tab?: SellerOrderTab; cursor?: string } = {}) =>
+      request<SellerOrderPage>('GET', '/v1/me/sales/physical', { query }),
+    getPhysicalSale: (id: string) =>
+      request<SellerOrder>('GET', `/v1/me/sales/physical/${encodeURIComponent(id)}`),
+    acceptPhysicalSale: (id: string, idempotencyKey?: string) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/accept`, {
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
+    declinePhysicalSale: (id: string, body: DeclineRequest) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/decline`, {
+        body,
+      }),
+    packPhysicalSale: (id: string) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/pack`),
+    quoteCourierForSale: (id: string) =>
+      request<DeliveryQuoteSet>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/courier-quotes`,
+      ),
+    dispatchPhysicalSale: (id: string, body: DispatchRequest, idempotencyKey?: string) =>
+      request<SellerOrder>('POST', `/v1/me/sales/physical/${encodeURIComponent(id)}/dispatch`, {
+        body,
+        headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+      }),
+    addTrackingUpdate: (id: string, body: TrackingUpdateRequest) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/tracking-updates`,
+        { body },
+      ),
+    markPhysicalSaleDelivered: (id: string, body: MarkDeliveredRequest = {}) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/mark-delivered`,
+        { body },
+      ),
+    confirmPickup: (id: string, code: string) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/confirm-pickup`,
+        { body: { code } },
+      ),
+    actOnReturn: (
+      id: string,
+      action: 'approve' | 'decline' | 'received',
+      body: ReturnAction = {},
+    ) =>
+      request<SellerOrder>(
+        'POST',
+        `/v1/me/sales/physical/${encodeURIComponent(id)}/return/${action}`,
+        { body },
+      ),
+    getOrderUpdates: () => request<OrderUpdatesSetting>('GET', '/v1/me/order-updates'),
+    setOrderUpdates: (body: OrderUpdatesSetting) =>
+      request<OrderUpdatesSetting>('PUT', '/v1/me/order-updates', { body }),
+    getStoreWhatsapp: () => request<StoreWhatsapp>('GET', '/v1/me/store/whatsapp'),
+    startStoreWhatsapp: (phone: string | null) =>
+      request<StoreWhatsapp>('PUT', '/v1/me/store/whatsapp', { body: { phone } }),
+    verifyStoreWhatsapp: (challengeId: string, code: string) =>
+      request<StoreWhatsapp>('POST', '/v1/me/store/whatsapp/verify', {
+        body: { challengeId, code },
+      }),
+
+    // Earner (R12, proposed). The server works out volume, levels and progress.
+    getMyEarner: () => request<MyEarner>('GET', '/v1/me/earner'),
+    listMyLevelEvents: (query: { cursor?: string; limit?: number } = {}) =>
+      request<LevelEventPage>('GET', '/v1/me/earner/history', { query }),
+    markLevelUpSeen: (id: string) =>
+      request<MyEarner>('POST', `/v1/me/earner/level-ups/${encodeURIComponent(id)}/seen`),
+    getMyEarnerCard: (show: EarnerCardFigure['key'][] = []) =>
+      request<EarnerCard>('GET', '/v1/me/earner/card', {
+        query: { show: show.length ? show.join(',') : undefined },
+      }),
+
+    getLeaderboardHub: () => request<LeaderboardHub>('GET', '/v1/leaderboards'),
+    listEarnerLeaderboard: (
+      query: { month?: string; category?: string; cursor?: string; limit?: number } = {},
+    ) => request<LeaderboardPage>('GET', '/v1/leaderboards/earners', { query }),
+    getLeaderboardPrivacy: () => request<LeaderboardPrivacy>('GET', '/v1/me/leaderboard-privacy'),
+    updateLeaderboardPrivacy: (body: LeaderboardPrivacyUpdate) =>
+      request<LeaderboardPrivacy>('PUT', '/v1/me/leaderboard-privacy', { body }),
+    listChallenges: (query: { status?: ChallengeStatus; cursor?: string; limit?: number } = {}) =>
+      request<ChallengePage>('GET', '/v1/challenges', { query }),
+    getChallenge: (id: string) =>
+      request<Challenge>('GET', `/v1/challenges/${encodeURIComponent(id)}`),
+    joinChallenge: (id: string) =>
+      request<Challenge>('POST', `/v1/challenges/${encodeURIComponent(id)}/join`),
+    listChallengeResults: (id: string, query: { cursor?: string; limit?: number } = {}) =>
+      request<ChallengeResultsPage>('GET', `/v1/challenges/${encodeURIComponent(id)}/results`, {
+        query,
+      }),
+    listMyRewards: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyRewardPage>('GET', '/v1/me/rewards', { query }),
+    getMyReward: (id: string) =>
+      request<MyReward>('GET', `/v1/me/rewards/${encodeURIComponent(id)}`),
+    claimReward: (id: string, body: RewardClaimRequest) =>
+      request<MyReward>('POST', `/v1/me/rewards/${encodeURIComponent(id)}/claim`, { body }),
+    listMyAirdrops: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyAirdropPage>('GET', '/v1/me/airdrops', { query }),
+    markAirdropSeen: (id: string) =>
+      request<MyAirdrop>('POST', `/v1/me/airdrops/${encodeURIComponent(id)}/seen`),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

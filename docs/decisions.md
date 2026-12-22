@@ -50,6 +50,10 @@ the mock server (`packages/mocks/src/referrals/rules.ts`).
     the step-up code, tier limits, ₦1,000 minimum. They do not become sellers. New payout reasons
     `identity_required` and `age_required`; `payNoteAction` says when "Verify" can help.
 
+21. **Merged with R1–R6, R11 and R12** (2026-12-22). Commission stays on product and bundle sales,
+    as approved. **Tips, memberships and physical orders earn none** until the owner decides. R8
+    pay never counts as sales, so not toward Earner levels, leaderboards or challenges.
+
 Known gaps, for the owner to decide:
 
 - If the flags are switched off later, entries already earned stay in Earnings (it is the person's
@@ -59,6 +63,1082 @@ Known gaps, for the owner to decide:
 
 Older bugs fixed on the way: disabled buttons never looked disabled; QR codes were inverted in dark
 mode; some loading placeholders had no height.
+
+## 2026-12-22 — R12: the Earner system (Part B: leaderboards, challenges, rewards, airdrops)
+
+Built dark after Part A, on the owner's word. Four flags, each hiding only its own part:
+`earnerLeaderboards`, `challenges`, `rewards`, `airdrops`. The older `leaderboards` flag stays with
+R10 (now "Leaderboards (discovery)" in the panel). All endpoints are **proposed** (tag `Earner`).
+
+**Endpoints.** App: `GET /v1/leaderboards`, `/v1/leaderboards/earners`; `GET/PUT
+/v1/me/leaderboard-privacy`; `GET /v1/challenges(/{id}(/results))`, `POST
+/v1/challenges/{id}/join`; `GET /v1/me/rewards(/{id})`, `POST /v1/me/rewards/{id}/claim`; `GET
+/v1/me/airdrops`, `POST /v1/me/airdrops/{id}/seen`. Admin: `/admin/v1/challenges`,
+`/reward-claims`, `/reward-stock`, `/airdrops`, `/leaderboard-exclusions`.
+
+**Leaderboards**
+
+- R12-14 Earnings are hidden by default; the rank, name and level show. A hidden amount is never
+  sent, not even as "hidden". Privacy is applied when a page is read, so it covers past months.
+- R12-15 Ranks close up when someone opts out or Nexa leaves them out: a gap would give it away.
+- R12-16 Ranked by completed sales in a Lagos calendar month, by the level rules. A finished month
+  is a snapshot, so later refunds don't rewrite it. The hub offers this month and three before.
+- R12-17 The hub's tabs come from the server. Only Top earners exists; with one tab there is no
+  tab bar. The R7, R8 and R10 tabs join when those modules do. Guests can look.
+
+**Challenges and rewards**
+
+- R12-18 Joining is a choice; sales count from the challenge's start, even for a late joiner.
+  Everyone at the goal wins, unless the challenge has a winner limit (then the first to get there).
+- R12-19 50% and 90% are each announced once. Winners are named once, when it ends; a refund after
+  that doesn't undo a win.
+- R12-20 Sellers hidden from leaderboards aren't shown in the winners list either.
+- R12-21 The hoodie is a challenge reward only, not automatic at Gold. One claim per win; the size
+  leaves the stock with the claim; the address comes from the R5 address book (which therefore
+  also works with `rewards` on and `physicalOrders` off). After that the admin queue is by hand.
+- R12-21b The claims queue shows the address (needed to send it) but only the last 4 digits of the
+  phone, like the rest of the panel. **Open:** couriers usually need the full number; decide who may
+  reveal it.
+- R12-22 A featured slot reward is placed by hand in the panel's Featured section. A badge reward is
+  shown on the challenge; it isn't added to the store page.
+- R12-23 Campus eligibility is refused until R7 exists. Publishing needs the matching flag on. A
+  published challenge can't be edited, only ended early. Saving a draft takes no reason (nobody
+  sees it); publishing and ending do.
+
+**Airdrops (money)**
+
+- R12-24 One admin proposes, a **different** one approves; approving sends at once. Proposals
+  expire after 7 days. 1–200 sellers each; for a challenge, only its winners.
+- R12-25 Caps are **placeholders**: ₦50,000 each, ₦100,000 per seller a month, ₦1,000,000 a month
+  in all. Checked when proposed and again just before sending.
+- R12-26 One balanced posting per seller (marketing budget → seller available), idempotent on
+  airdrop + seller. It is its own entry type, so it can't count toward levels, leaderboards or
+  challenges. Undoing one is a ledger adjustment.
+- R12-27 The moment on Earnings shows once, on any phone. "Hide amounts" leaves the figure out.
+
+**Merged with R11 (reviews and badges).** R11's list puts the Earner level last; R12-9 puts it second.
+On small cards the newer rule is used: with a level, one R11 badge (the server's first) plus the
+level; without one, up to two R11 badges. The store page shows them all. Easy to switch.
+
+**For the owner:** the money review of airdrops; the three caps; the wording of the notifications
+and explainers; who holds the hoodie stock.
+
+## 2026-12-22 — R12: the Earner system (Part A: levels)
+
+Owner's brief (M1–M4), plan approved 2026-12-22: "Approved go with all your defaults start with
+part a then once done start part b". Built dark: `earnerLevels` (Part A); `earnerLeaderboards`,
+`challenges`, `rewards`, `airdrops` (Part B). The existing `leaderboards` flag stays with R10's
+tabs. All endpoints are **proposed** (tag `Earner`). The server works out every volume, level,
+progress figure and distance; the app only formats (`app-tests/no-earner-maths.test.ts`).
+
+**Endpoints.** `GET /v1/me/earner`, `/history`, `/card?show=`, `POST
+/v1/me/earner/level-ups/{id}/seen`; `StoreSummary.earnerLevel` (the level only, never the
+volume); admin `GET /admin/v1/earners(/{id})`, `POST /admin/v1/earners/{id}/fraud-reset`.
+
+**One trigger.** The first time a seller crosses a line, one `reached` event is written with a
+fixed key (seller + level). History, badge, notification and the full-screen moment all read
+that event, so a refund and re-cross, a retry or two sales at once can't make a second one. The
+moment stays pending on the server until the app shows it, so it also shows after reopening. It
+appears only on calm screens (tabs, Earner, Earnings), never over checkout, codes, identity
+checks or uploads.
+
+**Defaults (approved with the plan; the owner can change any):**
+
+- R12-1 A sale is complete when its hold ends (digital, bundles, tips, memberships) or the buyer
+  confirms, by hand or automatically (physical). Services: when R9 releases the money.
+- R12-2 Volume is what buyers paid for the items: before our fee, without delivery. Airdrops,
+  adjustments and referral earnings never count.
+- R12-3 Refunds lower the volume, never the level. Only a fraud reset lowers a level; earning it
+  back restores the badge with no second celebration.
+- R12-4 One sale over several lines: all in the history, one moment and one notification for the
+  highest.
+- R12-5 When the flag is switched on, sellers get the levels they already earned without a push,
+  and one moment the next time they open the app.
+- R12-6 Sellers only (_Ways To Earn_ says "seller or buyer").
+- R12-7 Linked accounts: same account, phone, device or bank account. Checked again on every
+  order, so a link found later also removes older orders. R8 isn't merged; when it is, use its
+  signals. In the app's mock every login shares one phone, so its device check is a Dev switch,
+  off by default.
+- R12-8 Badges are black and white: one to four chevrons and the level's name. No bronze, silver
+  or gold colours. Chrome stays for Verified and Featured (and the big emblem and the card).
+- R12-9 Badge order: Verified, Level, Student, 100+ sold; two at most on small cards.
+- R12-10 The card is drawn on the phone (react-native-svg, 1080 × 1920 or 1080 × 1080). Every
+  figure is off each time it opens, and the server sends only the figures asked for. Sharing uses
+  the phone's share sheet (WhatsApp status, Instagram stories).
+- R12-11 New library **expo-media-library** (approved), for "Save to photos": it asks only to add
+  pictures. It has native code, so **a new development build is needed**; older builds show an
+  error message on Save instead of crashing.
+- R12-12 "Level-up" is the fifth approved place for Black Ops One.
+- R12-13 Admin: support sees Earner levels; finance and super-admins can do a fraud reset (choose
+  the orders, reason, typed store name, audited). There is no "set level".
+
+**Not built:** a real backend, buyer levels, posting straight to Instagram.
+
+## 2026-12-21 — R6: vendor analytics and order source attribution (contract)
+
+Owner's brief (R6 "Vendor analytics"), plan approved 2026-12-21 with every recommended answer
+("Approved, and yes you may": Expo cloud Android simulator for the screenshots). Built dark
+behind **`vendorAnalytics`** (the app's camelCase key for the brief's `vendor_analytics`), off by
+default. **Not a second dashboard:** new sections, metrics and widgets in the F11 catalogue,
+range picker, compare toggle, charts and states. All endpoints are **proposed**.
+
+**Who sees it.** The server lists the physical sections (`physical_sales`, `stock`, `areas`,
+`sources_links`, `returns`, `delivery`, `cart`) only for stores with physical products, and
+the app drops flagged metrics while `vendorAnalytics` is off (F11's mechanism). The old
+`physical` section (R4's stock-outs) is retired; `stock_outs` became `px_stock_outs`.
+
+**Money definitions (owner approved).** Physical orders are dated by payment time (Lagos).
+
+- _Gross sales (physical)_ `px_gross_sales` = what buyers paid, **items + delivery**: the F7
+  sale entries' gross (R5 records the total), so it equals Earnings to the kobo.
+- _Item sales_ `px_item_sales` = items only. **AOV `px_aov` = item sales ÷ orders** (delivery
+  excluded). Delivery fees are their own metric, split into "kept by you" (own delivery) and
+  "paid to courier" (the open R5 question of who keeps the courier fee stands).
+- Net sales / net earnings / refunded: the F7 entries of physical orders (net = after the
+  fee; earnings = net minus refunds and reversals).
+- Estimated metrics (clicks, conversion per source, add-to-cart, cart abandonment, the cart
+  funnel, lost sales from stock-outs) carry the Estimated badge and are never added to exact
+  totals. _Checkouts not paid_ is a record (R5 checkouts whose 15-minute hold ran out).
+
+**Link tags (owner approved).** `?ref=` stays the referral code (D3, R8). Shared links carry
+`utm_source` (whatsapp, instagram, tiktok, x, qr, copy_link, bio, other; `link` for tracking
+links), `utm_medium` (share, qr, tracking_link) and `utm_campaign` (store, product), plus
+`nxl=<6-character code>` for tracking links. No user, seller or buyer ids, phone numbers or
+names in any link (the store and product slugs are already public).
+
+**Share sheet (owner approved).** The OS share sheet can't tell which app was picked before
+sharing, so the sheet has its own targets, each with its tag: WhatsApp (opens WhatsApp with
+the tagged link), Instagram and TikTok (copy the tagged link for a bio or story; those apps
+take no link from another app), X (opens X's post page), Copy link (copy_link), QR (qr),
+More apps (OS sheet, other) and "Make a tracking link". Tagged links are the default.
+
+**Attribution rule (proposed, logged here).**
+
+1. A tagged link opening (web page or app) posts `POST /v1/links/clicks`; the server records
+   the time and returns a `clickId` (expires after 7 days).
+2. The app keeps the last `{clickId, tag, taggedAt}` in secure storage (survives a restart;
+   a newer tagged click replaces it) and sends `attribution {clickId, tag, taggedAt, entry}`
+   with cart adds, physical checkout and `POST /v1/orders`. `entry` = the in-app screen the
+   buyer came from (search, home, discover, store_page, product_page, other).
+3. The server decides at checkout: **the last tagged click within 7 days before the order**
+   wins (the server's click time; `taggedAt` is used only when no click could be posted, and
+   only if not in the future); otherwise **Direct / in-app**, split by `entry`. Orders from
+   before R6 are "Not tracked". The result (`OrderAttribution`) is stored on the order and
+   never changes. A click on a tracking link of another store does not count.
+4. The app never chooses a source; it only sends what it kept.
+
+**Proposed endpoints.** `POST /v1/links/clicks` (public); `GET/POST /v1/tracking-links`,
+`GET /v1/tracking-links/{id}`, `POST /v1/tracking-links/{id}/archive` (50 active links, names
+unique among active links; archived links keep working and counting);
+`GET /v1/analytics/restock`, `GET /v1/analytics/areas?state=`, `GET /v1/analytics/delivery`;
+`scope=physical` on `/v1/analytics/products` (rows gain `physical`: units, item sales, stock,
+days left, return rate, sell-through, variants) and `/v1/analytics/customers`; `funnel=cart` on
+`/v1/analytics/funnel`; `section` on `/v1/analytics/insights`; `/v1/analytics/sources` gains
+`attributed` rows; new dimensions `variant`, `delivery_method`, `courier`,
+`attributed_source`, `tracking_link`, `state`, `return_reason`, `buyer_type`; new unit
+`decimal`; `MetricValue.label` (the top product's name); `attribution` on `CartItemAdd`,
+`PhysicalCheckoutRequest`, `OrderCreate`; `SellerOrder.attribution`; events `add_to_cart`,
+`cart_viewed`.
+
+**Other definitions (defaults, not final).**
+
+- Repeat buyer = bought a physical order from this store before the period started; repeat
+  rate = repeat buyers ÷ buyers in the period.
+- Return rate = returns requested in the period ÷ orders delivered in the period.
+- Sell-through = units sold ÷ (stock at the period start + units added in the period), from
+  R4 stock movements. Days of stock left = stock ÷ average daily units over the last 28 days.
+- Delivery stages: accept = paid → accepted; dispatch = accepted → dispatched; deliver =
+  dispatched → delivered; median and slowest 10% (90th percentile). On time = delivered by
+  the end (Lagos) of the quoted ETA's last day, counted from dispatch (pickup excluded; R5
+  orders now keep `etaDaysMax` and `confirmedBy`).
+- Buyer areas: state and LGA of the delivery address only; pickup orders counted apart.
+- Lost sales (estimated) = days sold out in the period × the item's average daily units in
+  the 28 days before it sold out × its price.
+
+**Mock.** A new busy physical seller, **Kemi Threads** (Kemi, `0809 888 0000`), with about 12
+months of deterministic history generated straight into the same R5 order records, F6 orders,
+F7 entries and R4 stock movements (rebuilt from the seed, not saved), so her R5 seller orders
+and F7 Earnings show the same orders. Adaeze is unchanged: before "Add sample orders" she is
+the empty state (physical products, no physical orders). A consistency test recomputes every
+exact metric from the raw records for every range.
+
+**Metrics (step 3).** 34 `px_*` metrics in the F11 catalogue (module R6, flag
+`vendorAnalytics`), by section: Sales (physical) gross, item sales, net earnings, orders,
+units, AOV, items per order, delivery fees, top seller (value + `label`); Products & stock
+stock-outs, low on stock (a snapshot), sell-through, sales missed while sold out
+(estimated); Customers & areas buyers, repeat buyers, repeat rate, top state; Sources &
+links orders from your links, share from your links, link clicks (estimated), click to order
+(estimated); Returns requested, return rate, refunded; Delivery time to dispatch (median),
+on time, failed attempts, confirmed by buyers; Cart add to cart (estimated), carts not
+checked out (estimated), checkouts not paid. Physical Overview default: gross, orders, units,
+AOV, repeat rate, share from links, return rate, on time (only while the flag is on). CSV
+export adds physical columns (estimated ones say so) while the flag is on.
+`packages/mocks/src/__tests__/r6-consistency.test.ts` recomputes every exact metric from the
+R5 records, F7 entries and stored attribution for today, yesterday, 7d, 30d, 90d, 12m, all and
+two custom ranges, checks revenue by source adds up to gross, and checks a live order.
+
+**App and web tags (step 4).** The app keeps the last tagged link (utm_* / `nxl`) in secure
+storage (`features/attribution/attribution-store.ts`, survives a restart; a newer tag replaces
+it), posts its click once with the public site path (`/store/x` → `/x`), and sends
+`attribution` (click id, tag, time, entry screen) with cart adds, physical checkout and
+POST /v1/orders. The public pages post the click themselves (platform `web`, only on tagged
+store and product pages) and "Open in app" carries the tag and the web's click id (`nxc`), so
+the app keeps it without counting the click twice. The web has no flag logic (the server
+decides); with `vendorAnalytics` off the app ignores tags. The share sheet tags every target
+(WhatsApp, Instagram, TikTok, X, copy, QR, Share link) and shows "Make a tracking link" only to
+the store's owner. Tracking links: `/seller/links` (list, Archived tab, create sheet) and
+`/seller/links/[id]` (copy, QR, server's numbers and chart summary, archive).
+
+**Sections (step 5).** The seven sections live in the F11 `SectionScreen` (blocks in
+`features/analytics/physical-blocks.tsx`), listed under "Physical orders" above "Whole store"
+on the overview; stores without physical products keep one "Sections" list. Each has the
+server's tips on top. "All products and variants" is the F11 products table with
+`scope=physical` (stock and days left sort lowest first by default). Areas stop at local
+government level. The 90th percentile is worded "9 in 10 within". Low stock is today's figure,
+so its detail links to inventory instead of drawing a chart. A physical product's analytics
+page shows stock and variants in place of "How buyers use it".
+
+**Out of scope.** A separate dashboard, a map or any new library, real rollups or a backend,
+a short-link domain, multi-touch or cross-device attribution, ad pixels, editing tracking
+links, automatic restocking, admin views of attribution, physical sections for digital-only
+sellers (their orders still get attribution stored).
+
+## 2026-12-21 — R11: reviews and verification badges (contract)
+
+Owner's brief (R11), plan approved 2026-12-21: "Approved, use your suggestions, Verified
+replaces Tier 1, use Expo cloud simulators". Built dark behind `reviews` (already in the flag
+list; it now covers the whole review feature, not only the notifications) and a new
+`sellerBadges`. Both off. All endpoints are **proposed** (tags `Reviews`, `Badges`, `Admin`).
+
+**Hard rules (spec R11 card).** Only verified purchasers review: one review per completed order;
+a refunded order can't review. No incentives tied to rating: the app never offers anything for
+a review, and every prompt is the server's neutral words ("How was it?"; a source scan forbids
+reward or "5 stars" wording). Averages, counts and distributions are calculated and cached on
+the server (recalculated within a minute of any change); the app never calculates them (a
+source scan checks `features/reviews`). Sellers reply and report but never edit or delete a
+buyer's review. Badges are awarded by the server only.
+
+**Verified replaces Tier 1 (supersedes 2026-12-08).** With `sellerBadges` off, `verified` stays
+the identity Tier 1 badge. With it on, `StoreSummary.verified` means the R11 **Verified seller**
+badge: the nightly job finds sellers who meet the criteria, an admin approves. Identity tiers
+are never a public badge on their own.
+
+**Defaults (approved, not final; all server-side).**
+
+- R1 "completed" for reviews: digital = the content was opened or the hold period ended
+  (3 days), whichever first; physical = confirmed (by the buyer or auto-confirm); services (R9,
+  not built) = released; a bundle = one review per bundle order. Tips and memberships aren't
+  reviewable.
+- R2 refunded after a review: hidden from the public and removed from the average; the author
+  sees "Hidden because the order was refunded".
+- R3 review window 60 days from completion; edit once within 7 days of posting; delete any time
+  (the order can't be reviewed again).
+- R4 text optional; when present 10–1000 characters, screened against the F12 screening words
+  (a match holds it for a moderator: status `held`, not public). Replies 1–1000, screened
+  (TEXT_NOT_ALLOWED).
+- R5 up to 3 photos, physical orders only (uploaded through the uploader, `kind: evidence`).
+- R6 the average shows from 3 reviews; below that "Not enough reviews yet" (cards: "New").
+- R7 Verified criteria: identity Tier 1, at least 90 days on Nexa, at least 20 completed sales,
+  dispute rate under 2% over 90 days, no strikes in 90 days; then an admin approves.
+- R8 removal: automatic on a strike or an identity tier drop; a dispute rate of 5% or more sends
+  the badge to an admin; an admin can revoke with a reason. The seller sees the server's notice,
+  never the admin's reason.
+- R9 "100+ sold": automatic while completed, non-refunded sales are 100 or more; removed below.
+- R10 rate limits: 10 reviews per buyer per day; 5 reports per user per day. Bombing alert: 5 or
+  more one-star reviews on one product within an hour from accounts younger than 14 days (admin
+  can hide them all or dismiss).
+- R11 sorts: recent, highest, lowest (no "most helpful", no helpful votes).
+- R12 flags: `reviews` + `sellerBadges`.
+
+**Badge priority (cards: at most two, the server picks).** Verified seller → Student · UNILAG
+(R7, when merged) → 100+ sold → Affiliate (R8) → Earner level (R12). The store page shows all,
+each with a tap explainer.
+
+**Self-review (fake reviews).** The server blocks a buyer whose account is linked to the store
+owner (same phone, a device id seen on both, or the same payout bank account): CANNOT_REVIEW_OWN.
+The mock keeps these signals in `packages/mocks/src/reviews/signals.ts` so R8 (referrals,
+not built) can reuse them.
+
+**Proposed endpoints.** Buyer: `GET /v1/orders/{id}/review-eligibility`, `POST /v1/reviews`,
+`PATCH/DELETE /v1/reviews/{id}`, `GET /v1/me/reviews` (with `waiting`). Public:
+`GET /v1/products/{id}/reviews`, `GET /v1/stores/{slug}/reviews` (sort, stars, cursor; the
+summary on every page). Seller: `PUT /v1/reviews/{id}/reply`, `GET /v1/seller/reviews`
+(all/unreplied/low), `GET /v1/seller/reviews/{id}`. Anyone signed in:
+`POST /v1/reviews/{id}/reports` (fake, offensive, off_topic, personal_information,
+conflict_of_interest). Badges: `GET /v1/stores/{slug}/badges`, `GET /v1/me/badges`. Analytics:
+`GET /v1/analytics/reviews` (record metric, not money). Admin: `/admin/v1/reviews` (+ keep, hide,
+remove, restore), `/admin/v1/review-alerts` (+ hide-all, dismiss), `/admin/v1/badges` (+ approve,
+reject, revoke), `POST /admin/v1/badges/run`, `GET/PUT /admin/v1/badge-criteria` (super-admin).
+Fields: `rating` (RatingCompact) on ProductSummary and StoreSummary, `ratingSummary` on Product
+and Store, `badges` (at most two) on StoreSummary. Search: `minRating` and sort `rating_desc`.
+Error codes: NOT_A_VERIFIED_PURCHASE, ORDER_NOT_COMPLETED, ORDER_REFUNDED, ALREADY_REVIEWED,
+REVIEW_WINDOW_CLOSED, EDIT_WINDOW_CLOSED, RATE_LIMITED, TEXT_NOT_ALLOWED, CANNOT_REVIEW_OWN,
+ALREADY_REPORTED. Notification events: `review` (seller), `review_request` (buyer, at most one
+reminder), `review_reply` (buyer), `badge_update` (seller); targets `review`, `my_review`,
+`review_order`, `badges`. Explainers `reviews` and `verified_badge`. Admin sections `reviews`,
+`badges`; permissions `reviews.view`, `reviews.moderate`, `badges.view`, `badges.decide`,
+`badges.criteria`.
+
+**Modules not built yet.** R10 For You: the rating fields are there for its scoring; nothing
+else is built (the owner's reminder stands). R9 services: the "released" rule is recorded only.
+R7 Student and R8 Affiliate badges: codes reserved, shown when those modules land.
+
+**Not built.** Any review incentive, AI fake-review detection, a real nightly job (the mock runs
+it from Dev settings, the admin panel and "Advance time"), helpful votes, reviews for tips or
+memberships, turning the flags on.
+
+**As built (2026-12-22).**
+
+- Cards show a rating only once the server sends an `average`; below the minimum they show
+  nothing (not "New"). Below the minimum the web shows the reviews but no average, and JSON-LD
+  has no `aggregateRating` or `review`.
+- The web shows the latest 5 reviews, read only. Writing, reporting and "see all" are in the app.
+- The app's 1,000-character limits are a typing aid only; the server validates.
+- The rating chart labels its first and last week; every week is in "View as table".
+- Badge explainers carry no numbers, because a super-admin can change the criteria. The label
+  "100+ sold" is fixed text: change it too if its threshold ever changes.
+- Admin: moderators and super-admins act; support only views; finance has neither section.
+  Only a super-admin changes the criteria. Nobody can edit a review.
+- **Dev settings in release builds.** The EAS profiles `screenshots` and `screenshots-simulator`
+  keep Dev settings (`EXPO_PUBLIC_DEV_TOOLS`), for screenshots on Expo's cloud simulators.
+  `config.devTools` also needs mock mode, so a production build never has them, and
+  `nexahub://dev/…` links from outside still open only in development builds.
+
+## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
+
+Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and
+start Part A". Built dark behind three flags: `physicalOrders` (cart, checkout, orders,
+vendor inbox), `courierDelivery` (courier quotes and booking, Part B) and
+`whatsappOrderMessages` (opt-in and templates, Part B). All endpoints are **proposed** (tag
+`PhysicalOrders`). Money goes through the existing F6 (pay), F7 (earnings, release) and F8
+(refunds) code; every amount (items, delivery fee, courier quote, total, refund) comes from the
+server, and the app does no money, quote or stock maths.
+
+**Split.** Part A: contract, mock (cart, addresses, quotes for pickup and seller delivery,
+15-minute holds, the state machine, a manual provider, accept-window and auto-confirm timers,
+release in F7, Dev settings), buyer cart → checkout → tracker → "I've received it", vendor
+inbox and actions, notifications, screenshots; then stop for the owner's review. Part B:
+courier adapter (mock provider), tracking events, booking-failure fallback, returns end to
+end, disputes, WhatsApp (opt-in, vendor number with OTP, wa.me, template log), admin, the
+physical trust sheet.
+
+**Proposed endpoints.** Cart `GET/DELETE /v1/cart`, `POST /v1/cart/items`,
+`PATCH/DELETE /v1/cart/items/{lineId}`; addresses `/v1/me/addresses(/{addressId})`;
+`POST /v1/cart/delivery-quotes`; `POST /v1/checkout/physical` (Idempotency-Key); buyer
+`POST /v1/orders/{id}/confirm-received`, `GET/POST /v1/orders/{id}/return`; vendor
+`GET /v1/me/sales/physical?tab`, `/{id}` and `/accept`, `/decline`, `/pack`,
+`/courier-quotes`, `/dispatch`, `/tracking-updates`, `/mark-delivered`, `/confirm-pickup`,
+`/return/{action}`; WhatsApp `GET/PUT /v1/me/order-updates`, `GET/PUT /v1/me/store/whatsapp`,
+`POST /v1/me/store/whatsapp/verify`; admin `/admin/v1/physical-orders(/{id}(/{action}))`,
+`/admin/v1/couriers`, `/admin/v1/whatsapp-messages`. Orders reuse `Order` with
+`type: physical` and `Order.physical` (stage, status line, release, `can` flags, Buyer
+Protection, hold expiry); the vendor sees `SellerOrder` with its own `can` flags.
+
+**State machine** (Part 5 states exactly): pending → paid (server verifies the payment);
+pending stays pending and closes on a failed payment or when the 15-minute hold ends (stock
+released). paid → refunded (declined, or not accepted in time). paid → accepted ("packed" is a
+sub-step) → dispatched (courier, seller delivery or pickup) → delivered (courier event, or the
+seller for their own delivery). Pickup: the 6-digit code makes it delivered and confirmed in
+one step. delivered → confirmed (buyer, or automatically): **money is released only here**.
+confirmed → returned → refunded; dispatched → returned (returned to sender) → refunded;
+dispatched/delivered → disputed → confirmed or refunded (Nexa decides).
+
+**Defaults (not final; the owner can change any):**
+
+- R5-1 Courier delivery auto-confirms 3 days after the delivered event.
+- R5-2 Seller delivery auto-confirms 5 days after the seller marks it delivered.
+- R5-3 The seller has 24 h to accept (reminder at 12 h); then it is cancelled and fully refunded.
+- R5-4 Returns: within 7 days of delivery, only wrong item, damaged, or not as described;
+  the seller pays return delivery; a return after release posts a reversal in F7.
+- R5-5 The delivery fee is refunded too when the seller is at fault.
+- R5-6 Pickup is confirmed with a 6-digit code the buyer shows.
+- R5-7 WhatsApp order updates are off by default; the phone number is prefilled.
+- R5-8 The vendor's WhatsApp number must be verified with an OTP.
+- R5-9 Delivery quotes expire after 15 minutes (`QUOTE_EXPIRED` returns fresh quotes); stock
+  is held only when the order is created (15 minutes, then released).
+- R5-10 Exactly three phone exposures: the seller's number in the wa.me link; the rider's
+  phone shown to the buyer; the buyer's phone and full address shown to the seller after
+  Accept. Chat scans keep forbidding numbers everywhere else.
+- R5-11 R4's in-app "Message the seller" stays, plus WhatsApp; no order-scoped chat (the
+  order timeline with notes, and wa.me).
+- One seller per cart (`CART_DIFFERENT_SELLER` → the app asks to switch); buyers can't cancel
+  after paying; no partial refunds, cash on delivery, campus pickup or labels.
+
+**Mock (step 2, `packages/mocks/src/physical/orders.ts`).** Defaults, not final:
+
+- The platform fee (the one rule in `orders/fees.ts`) is taken on the **items only**; the
+  delivery fee goes to whoever delivers (the seller for seller delivery). The order's price is
+  items + delivery; the seller's net is the price minus the fee.
+- A paid physical order is a held sale in F7 (`pending`, `availableAt: null`,
+  `releaseLabel`); it becomes available only at `confirmed`. A refund before release settles
+  the sale and its refund together (they net to zero in Available). The ledger property test
+  covers held, released and refunded physical sales.
+- The accept window, reminder, hold expiry and auto-confirm run on the earnings clock (Dev
+  "Advance time"). The R4 reservations now use the same clock.
+- No physical order fixtures at reset (they would change existing Earnings and order-list
+  figures). `seedPhysicalOrders()` makes five sample orders (Chidi buys from Adaeze, one per
+  stage: `ord_px_paid`, `_packing`, `_dispatched`, `_delivered`, `_confirmed`) through the
+  real flow, for Dev settings, the screenshots and the notification samples.
+- Physical orders are hidden from `GET /v1/orders` while `physicalOrders` is off.
+- Part A gives `COURIER_BOOKING_FAILED` for a courier dispatch; return, WhatsApp and admin
+  endpoints come with Part B.
+
+**App (steps 3–5, Part A).** Defaults, not final:
+
+- Product page with the flag on: "Add to cart" in the content, "Buy now" in the thumb zone
+  (adds, or reuses the line, then checkout). A product the server says can't be bought shows
+  its `purchase.reason`. A cart from another store opens "Start a new cart?" (replace).
+- Checkout is two steps (`StepProgress`): delivery (saved addresses or a new one, the server's
+  quotes; an unavailable option stays visible with the server's reason), then pay with the
+  hold countdown ("Items held for you: m:ss", from the server's `holdExpiresAt`). When it runs
+  out the screen says nothing was charged and offers the cart. Paying is F6 (`payAndOpenCheckout`,
+  the status screen); a paid physical order counts as ready (it is never `fulfilled`), and the
+  app asks for the cart again.
+- The buyer's tracker and the seller's order show the server's `stage` with words and an icon
+  (`physical-checkout/stage.ts`); every action button comes from `can`.
+- Seller: Store tab → Orders (`/seller/orders`, tabs with the server's counts) →
+  the order (`/seller/orders/[id]`). Accept and dispatch send one idempotency key per attempt.
+  Sheets show the server's refusal inside the sheet (a sheet covers the toasts).
+- Earnings rows and the sale detail show the server's `releaseLabel` for held sales.
+- Copy for all of this is proposed (`features/cart/copy.ts`, `physical-checkout/copy.ts`,
+  `physical-sales/copy.ts`) for the owner to change.
+
+**Part B, step 1: contract additions and mock (defaults, not final; owner's review owed).**
+
+- Contract additions (proposed): `POST /v1/orders/{id}/return/escalate` (the buyer asks Nexa
+  after a decline), `POST /v1/orders/{id}/problem` (`not_received`, `damaged_late`, `other`),
+  `PhysicalOrderInfo.can.escalateReturn` and `problem`, timeline event `problem_reported`,
+  `Explainers.physicalTrustSheet` ("How buying things works", null while off), admin section
+  `physical_orders`, audit target `order`, and `AdminPhysicalOrder.problem/release/can`. Rule
+  numbers in `rules.ts`: `RETURN_RESPOND_MS` (48 h), `RETURN_ESCALATE_DAYS` (3),
+  `RETURN_PHOTOS_MAX` (5), `PROBLEM_WINDOW_DAYS` (30).
+- **Courier adapter** (`packages/mocks/src/physical/courier.ts`): the orders mock talks only to
+  `CourierProvider` (quote, book, tracking); one mock provider, "Mock Express" (Standard
+  everywhere, ₦3,000 in the same state / ₦6,500 across states; Express same day ₦4,500, same
+  state only). With `courierDelivery` on, courier quotes join pickup and seller delivery for any
+  delivery address (the seller doesn't opt in yet). A provider that is down gives no courier
+  quotes and records the error for the admin page.
+- **Who gets the courier fee (money question).** The buyer pays it with the order; Nexa pays
+  the courier, so it is kept out of the seller's net (`fee` = platform fee on the items +
+  courier fee, so `sellerNet` = items − platform fee). Earnings show it inside the fee line for
+  now; a separate "Courier" line needs a new earnings field. Owner to confirm.
+- **Booking.** Courier orders can only be sent by courier (`can.dispatch: ['courier']`). The
+  seller re-quotes (`courier-quotes`, the buyer's service first) and books with that quote. A
+  failed booking (or the provider down) adds `courier_booking_failed` to the timeline and lets
+  the seller use their own rider (`['courier', 'self']`); the money doesn't change (open
+  question: should the seller get the courier fee then?). Seller-delivery orders stay
+  self-delivery only.
+- **Tracking.** The provider's steps arrive on the clock (picked up 2 h, in transit 6 h, out for
+  delivery 20 h, delivered 26 h after booking; the real server polls or takes webhooks); the
+  courier's "delivered" starts the 3-day auto-confirm (R5-1). Dev: next step, return to sender
+  (full refund, stock back), provider down, next booking fails.
+- **Returns.** Allowed while delivered or confirmed, within 7 days of delivery, once per order,
+  with 1–5 photos (F8 evidence uploads, claimed for the return) and a note up to 500. Opening one
+  pauses auto-confirm and keeps the money held. The seller has 48 hours: approve (the server's
+  instructions; the seller pays the return delivery, R5-4) or decline with a reason (5–280); no
+  answer escalates by itself. "I got it back" refunds the whole total (items + delivery, R5-5,
+  no partial refunds) through F7: before release the sale and refund net to zero; after
+  release the refund comes off earnings (`release: reversed`). No automatic restock (the
+  seller adds stock if it can be sold again). After a decline the buyer has 3 days to ask
+  Nexa; otherwise the return closes and the order confirms.
+- **Report a problem.** F8's dispute reasons are about digital files and F8 only takes
+  paid/fulfilled orders, so physical problems are their own small flow: while sent (not
+  pickup) or delivered ("never arrived", "something else"), or 7–30 days after delivery
+  ("damaged after the return window"). It pauses auto-confirm, keeps the money held, and puts
+  the order in front of Nexa ("needs Nexa"). The order timeline carries the notes.
+- **Nexa decides** in the admin panel (`disputes.view` to see; `disputes.decide` to act,
+  support and super-admin): force-confirm (release, close the return or problem) or refund in
+  full (stock back only if it never left the seller). Reason and `expectedVersion`, audited.
+  The admin view has no address, phone or pickup code.
+- **WhatsApp** (`whatsappOrderMessages`). The buyer's setting (`/v1/me/order-updates`) is off
+  by default (R5-7); ticking it at checkout opts that order in and is kept for next time.
+  Templates (order confirmation and payment receipt on payment, dispatch on sending) are logged
+  for the admin page with the number masked; the mock marks them delivered, or failed when
+  Dev "WhatsApp down" is on. The store's number: `PUT /v1/me/store/whatsapp` sends a code (mock
+  `123456`, 5 tries), masked until verified; once verified it shows on the product
+  (`PublicPhysical.sellerWhatsapp`) and the order for the wa.me link. The app never sends
+  WhatsApp messages.
+- Notifications: the seller gets `return_requested`; other return, problem and courier news uses
+  `physical_order_update` (buyer or seller).
+
+**Part B, steps 2–4: app and admin (defaults, not final; owner's review owed, including money).**
+
+- **Buyer.** Checkout shows the courier options like any other (the server's price and ETA),
+  a WhatsApp updates switch (off by default) and "How buying things works" (also before the
+  first physical buy, once, like F6's trust sheet; `sheet:how-physical-buying-works` in
+  `seen`). The order screen shows the courier and tracking number (Copy), the return card
+  (status with icon and words, reason, note, photos never cached, the server's instructions,
+  the decline reason, the refund), "Ask Nexa to decide" after a decline, "Report a problem"
+  with the kinds the server allows now, and "Chat on WhatsApp" when the store has a verified
+  number (also on the product page). "Return it" opens `/orders/[id]/return` (reason, 1–5
+  photos through F8's evidence picker, note). Profile → Notifications → Order updates holds
+  the WhatsApp setting.
+- **Seller.** Send it → Book a courier asks the server for fresh prices and books the chosen
+  one; a refusal shows the server's message and the order is asked again, so the own-rider
+  option appears when the server allows it. Returns: Approve (footer), Decline (reason, in a
+  sheet), "I've got it back" (sheet; the server refunds in full). `/seller/whatsapp`: the
+  store's number with a code check (OTP boxes), change or remove; a Store dashboard link
+  behind the flag. The status line for courier orders now asks to book the courier.
+- **Dev settings.** Courier down, fail the next booking, the next tracking step and return to
+  sender per order, WhatsApp down. "Add sample orders" also adds `ord_px_courier` (packed,
+  needs `courierDelivery`) and `ord_px_return` (a return waiting for the seller).
+- **Admin.** "Physical orders" (support, finance, super-admin): list (stage, needs Nexa, the
+  money line in Nexa's own words), the "needs a decision" filter in the URL, order detail
+  (problem, return with photos, timeline, audit link), Release to the seller / Refund the
+  buyer in full through `ReasonDialog` (refund also asks for the typed order number) only when
+  the server's `can` says so; the courier adapter's health and the WhatsApp log (masked).
+- **Copy for the owner** (proposed, all in `copy.ts` files): "How buying things works" (four
+  points, server text), the return and problem words, "Order updates on WhatsApp… Off unless
+  you turn it on", the seller's return and WhatsApp-number words.
+- **Still open (money):** who keeps the courier fee, and whether the seller gets it when they
+  fall back to their own rider; a separate "Courier" line in earnings needs a new field.
+
+**Couriers.** No real courier API in R5. Candidates for the adapter behind the server:
+Shipbubble, Terminal Africa, Kwikpik (Kwik is out). Part B builds a mock provider only.
+
+**Contract changes to existing types:** `OrderType` gains `physical`; `OrderStatus` gains
+accepted, dispatched, delivered, confirmed, returned; 20 new timeline events (accepted,
+declined, packed, dispatched, delivered, funds released, returns…); `Error.details` gains
+`storeName` and `quotes`; `EarningsTransaction.releaseLabel`; `DeliveryArea.lgas`;
+`PublicPhysical.purchase` and `sellerWhatsapp`; notification target `physical_sale`; five
+notification events (`physical_order_new`, `physical_accept_reminder`,
+`physical_funds_released`, `physical_order_update`, `return_requested`) in the catalogue.
+
+## 2026-12-21 — R4: physical products (front ends, mock, admin)
+
+Built dark behind `physicalProducts` (app, mock, web, admin; Dev settings → Flag: Physical
+items). Steps 2–8 of the approved plan; screenshots `docs/screenshots/r4/`, listing time
+`docs/r4-listing-timing.md`. Awaiting the owner's review.
+
+- **Listing** (`features/physical`): four steps (Photos → Details → Delivery → Publish) with
+  `StepProgress`, saved on every Next. Photos are shrunk on the phone (R4-8), uploaded through
+  the `Uploader`, reordered with arrows and Make cover (no drag library); the camera asks with
+  our card first. The suggestion card fills nothing until Use this. A publish error from the
+  server sends the seller to the step that needs fixing (`COVER_REQUIRED` → Photos).
+- **Sizes and colours** on their own screen (`/seller/products/[id]/variants`): presets, a row
+  per pairing with stock and an optional price; `STALE_VERSION` shows a notice and Reload.
+- **Inventory** (`/seller/inventory`, Store tab link): the server's filters and counts; one
+  item's history; Change stock sends the expected count and one idempotency key per attempt
+  (`STOCK_CHANGED` shows the server's current count). The `inventory` notification target
+  opens the item.
+- **Buyers**: photo gallery with zoom (gesture-handler and Reanimated, already installed),
+  the server's availability badge, variant chips (sold-out pairings come from the server),
+  "From ₦X", Notify me when back (guests get the new sign-up reason `restock`), delivery
+  options and "Message the seller"; ordering is R5. Cards show From and stock badges. Search
+  filters What kind / In stock only / Delivers to; Home draws `physical_new` and
+  `physical_trending`.
+- **Contract change:** the `product` notification target id is now `storeSlug/productSlug`
+  (the app needs both to open a product; used by `back_in_stock`).
+- **Web**: the product page shows photos, availability, options and delivery, and asks
+  buyers to message the seller in the app; JSON-LD offers say InStock / LimitedAvailability /
+  OutOfStock.
+- **Report this listing** (owner, 2026-12-21: "Yes, add Report this listing"): a quiet button
+  under the store card on a physical product page (the page has no ⋯ menu), hidden on your
+  own listing; guests get the new sign-up reason `report`. The sheet sends `POST /v1/reports`
+  with the product id and one of: fake or counterfeit, photos copied, looks like a scam, not
+  allowed or offensive, something else (optional note). No new endpoint.
+- **Admin**: reports for `counterfeit` and `copied_photos` offer Remove and strike (moderators;
+  the listing goes back to unpublished with a note, the seller gets a strike, shown on the
+  user page); the report shows the product's stock read only (moderation or reports view;
+  finance cannot).
+- **Owed / open:** the listing time on a real mid-range Android (estimate 45–75 s on the fast
+  path). What strikes lead to (warning,
+  suspension) is still the server's rule to decide. The mock suggestion is canned (it can
+  suggest "Human hair wig" for a tote bag): the real vision model is server work.
+
+## 2026-12-20 — R4: physical listings, variants and stock (contract)
+
+Approved plan (owner, 2026-12-20: "Finish R3 Part B first, then R4 as recommended"). Spec R4
+(H1–H9): a vendor turns a WhatsApp catalogue into a store in about two minutes. All endpoints
+**proposed** (tag Physical), behind the existing `physicalProducts` flag; R5 (orders,
+WhatsApp, delivery) will get its own `physicalOrders` flag. Not built: ordering, checkout,
+delivery, WhatsApp, on-device AI, real stock locking (the mock fakes the 15-minute reservation).
+
+- **One Product model.** `kind: physical` and a new content mode `PHYSICAL` (nothing to open in
+  the Library). Physical types are data in `GET /v1/product-types` (`kind: physical`), listed
+  only while the flag is on; screens never name a type.
+- **Categories (R4-6)** from `GET /v1/physical-categories`: Fashion, Hair & wigs, Beauty &
+  skincare (cosmetics only), Phones & accessories, Electronics accessories, Home & living, Books,
+  Arts & crafts, Thrift, Kids & baby, Sports gear. Not allowed (the server's `notAllowed` words):
+  food and drink, drugs/medicine/supplements, adult. The admin prohibited list also applies
+  (`CATEGORY_NOT_ALLOWED`, `PROHIBITED_CATEGORY`).
+- **Photos (R4-8)**: up to 5 (`TOO_MANY_PHOTOS`), uploaded with `kind: photo` after the app
+  shrinks them (1600 px long edge, JPEG 80%, 10 MB before shrinking). Order and cover with
+  `PUT /v1/products/{id}/photos` (arrows and "Make cover", no drag library).
+- **Suggestions** `POST /v1/products/{id}/suggestions`: the server's vision model, never the
+  app. Filled in only when the seller taps Use; `SUGGESTION_UNAVAILABLE` never blocks listing.
+- **Variants (R4-1, R4-7)** `PUT /v1/products/{id}/variants`: 2 option types, 10 values each,
+  50 combinations (`VARIANT_LIMIT`, `DUPLICATE_VARIANT`); a variant may override the price
+  (at least the minimum, `PRICE_BELOW_MINIMUM`); `priceFrom` tells the app to show "From ₦X"
+  (the lowest price, chosen by the server). `expectedVersion` guards two editors.
+- **Stock is the server's truth.** `GET /v1/me/inventory` (filters all/low/out, server counts),
+  `POST /v1/me/inventory/{id}/adjust` (set or delta, reason, `expectedStock`, Idempotency-Key;
+  `STOCK_CHANGED` with `currentStock`, `STOCK_NEGATIVE`), `GET …/movements`. Low stock at or
+  below the threshold, default 3 (R4-3). Unpublished products keep their stock (R4-4).
+  `reserved` shows checkouts holding stock (15 minutes, released if payment fails).
+- **Buyers (R4-2, R4-5)** see `availability` (in stock, "Only N left" at or below the
+  threshold, sold out), never exact counts above it. Sold-out products stay visible with
+  "Notify me when back" (`POST/DELETE /v1/products/{id}/restock-alerts`).
+- **Delivery options** (pickup, local delivery, nationwide; areas, fee, days, note): store
+  defaults `GET/PUT /v1/me/store/delivery-defaults`, per product `physical.delivery`. Shown
+  only; buying and delivering is R5. `sizeClass` (small … bulky) is for R5.
+- **Search and Home**: `productKind`, `inStock`, `deliveryArea` (search already uses `kind` for
+  products/stores); Home section types `physical_new`, `physical_trending` (unknown types are
+  skipped by older apps).
+- **Notifications**: `low_stock`, `out_of_stock` (seller, target `inventory`), and
+  `back_in_stock` (buyer, target `product`); push and in-app only, never SMS.
+- **Admin**: report reasons `counterfeit`, `copied_photos`; action `remove_listing` takes the
+  listing down and records a strike (`AdminUserDetail.strikes`; what strikes lead to is the
+  server's rule, not final). `GET /admin/v1/products/{id}/inventory` is read only.
+- Mock: a concurrency test (100 buyers, 10 in stock, never oversold) and a launch-readiness
+  note that the real API must use transactions with row locks.
+
+**Owner, please check (small additions to the approved list):** `GET /v1/delivery-areas` (the
+states and the FCT, needed by delivery options and the area filter), the `back_in_stock`
+notification (needed by "Notify me when back"), and paths under `/v1/products/{id}/…` rather
+than `/v1/me/products/{id}/…` to match the existing product endpoints.
+
+## 2026-12-20 — R3 Part B: posts, drip, broadcast, subscribers (front ends)
+
+Built dark behind `memberships` (posts, members, Home section) and `broadcast` (composer,
+channels; needs `memberships`). Awaiting the owner's review with Part A.
+
+- **Locks come from the server.** A locked post or file is a 403 (`NOT_A_MEMBER`,
+  `TIER_TOO_LOW`, `CONTENT_LOCKED_UNTIL`, `SUBSCRIPTION_LAPSED`) whose `details` now carry
+  `storeSlug` and `action` (`join`, `follow`, `rejoin`, `pay_now`, `sign_in`). The app draws the
+  button the server names; it never works out tiers, drip dates or grace.
+- **Never cached after access ends.** Post, file and channel queries use `staleTime 0`,
+  `gcTime 0`, refetch on every open, keyed by viewer. The Home "From creators you support"
+  section is never written to or read from the saved Home copy (also a privacy fix).
+- **Files are view only** (R3-6): signed URLs through the access query, `useSecureScreen`,
+  PDFs copied into a temporary reader file deleted on close, watermark on PDFs.
+- **Broadcast is read only for fans** (no replies, comments or chat). Reach = members with
+  access, grace included (R3-13). The confirm shows the server's count; if it changed
+  (`RECIPIENTS_CHANGED`) the new count is shown and Send needs a second tap; one idempotency
+  key per send. Link only, no image upload yet (proposed later).
+- **Subscribers list**: first name or username only, never phone or email.
+- **Explainers** `membership_renewals`, `grace_period`, `drip_content` from the server with its
+  numbers (grace days, retry days, reminder days). Optional checklist item
+  `membership_tier` while `memberships` is on. Announcements: memberships on the Store tab,
+  broadcast on Messages.
+- **Admin**: post and broadcast reports in Reports (kind filter); a moderator removes them with a
+  reason; the creator sees a removed note, never the admin's reason.
+- Not built: scheduled posts (R3-7), comments, broadcast images, real push for channels.
+- Owed: the PDF reader on a real phone (web build screenshots only). Copy question: the grace
+  line "Payment needed… Pay now" repeats on every post card while in grace; keep or show once?
+
+## 2026-12-19 — R3: memberships, members-only posts, drip and broadcast (contract)
+
+Approved plan (owner, 2026-12-19: "go with all your recommendations"). Built in two parts:
+**Part A** (contract for all of R3; tiers; join; Manage, cancel, resume, change tier; renewals
+with failures, grace and lapse; past-due recovery; Library Subscriptions tab; earnings and
+analytics; notifications; admin memberships), then a stop for the owner's review; **Part B**
+(posts and drip, fan Posts tab, attachment access, broadcast and channels, subscribers list,
+"From creators you support" on Home, admin moderation of posts and broadcasts, explainers,
+checklist item, announcements). **Money review needed before merging.**
+
+Failed renewals are the normal case: every renewal screen, notification and banner is designed
+for failure first (what happened, what still works, the one thing to do, by when).
+
+**Proposed endpoints** (all `x-status: proposed`, tags Memberships and Broadcast):
+`GET /v1/stores/{slug}/tiers`, `GET /v1/stores/{slug}/membership`; `GET|POST /v1/me/store/tiers`,
+`PUT /v1/me/store/tiers/order`, `PATCH /v1/me/store/tiers/{id}`, `POST …/{id}/archive`;
+`POST /v1/tiers/{id}/subscribe` (Idempotency-Key, `expectedPrice`); `GET /v1/me/subscriptions`,
+`GET …/alerts`, `GET …/{id}`, `POST …/{id}/cancel|resume|pay|update-card|change-tier`,
+`GET …/{id}/change-tier-preview`, `GET …/{id}/invoices`; `GET /v1/me/store/subscribers`,
+`GET …/summary`, `PATCH /v1/me/store/membership-settings`; posts
+`GET|POST /v1/me/store/posts`, `GET|PATCH|DELETE …/{id}`, `POST …/{id}/publish`,
+`GET …/{id}/preview?as=&memberDay=`, `POST …/{id}/attachments`, `GET /v1/stores/{slug}/posts`,
+`GET /v1/posts/{id}`, `GET /v1/posts/{id}/attachments/{attachmentId}/access`; broadcast
+`GET|POST /v1/me/store/broadcasts`, `GET …/audience`, `GET /v1/me/channels`,
+`GET /v1/channels/{slug}/messages`, `POST /v1/channels/{slug}/read`; admin
+`GET /admin/v1/users/{id}/memberships`, `GET /admin/v1/subscriptions/{id}`,
+`POST /admin/v1/subscriptions/{id}/cancel` (reason, `expectedVersion`, `when: period_end|now`;
+permissions `memberships.view`, `memberships.cancel` for support, finance and super-admin).
+Also: `OrderType` + `subscription` (with `Order.subscription`), `EarningsEntryType` +
+`subscription`, notification events `renewal_upcoming`, `renewal_failed`, `grace_ending`,
+`membership_ended`, `new_member` (flag `memberships`) and `broadcast` (flag `broadcast`),
+targets `subscription`, `channel`, `post`, report targets `post`, `broadcast`. Error codes with
+examples: ALREADY_SUBSCRIBED, CANNOT_SUBSCRIBE_SELF, TIER_ARCHIVED, TIER_LIMIT_REACHED,
+PRICE_BELOW_MINIMUM, SUBSCRIPTION_LAPSED, NOT_A_MEMBER, TIER_TOO_LOW, CONTENT_LOCKED_UNTIL
+(`unlocksAt`), RENEWAL_FAILED, PAYMENT_METHOD_REQUIRED, BROADCAST_DISABLED, plus
+MEMBERSHIPS_UNAVAILABLE, PRICE_CHANGED, TIER_PRICE_CHANGE_CONFIRM and TIER_ARCHIVE_CONFIRM
+(with `impact`), RECIPIENTS_CHANGED (`recipients`).
+
+**States** (R3-1). Subscription: `pending` (joined, first payment not done; no access) →
+`active` → `renewing` (charge in progress) → `active`, or → `past_due` (grace) → `active` when
+paid, or → `lapsed` (no access). Cancel: `active` → `cancelled_active` (access to the end of the
+paid period; `resume` undoes it) → `ended`. Re-joining after `lapsed` or `ended` makes the
+member `active` with `reactivatedAt` (not a stored state). Access (`canAccess`, the server's)
+for active, renewing, past_due and cancelled_active. Spec Part 7 mapping: past_due = past_due,
+cancelled = cancelled_active, expired = lapsed or ended; no `paused` in R3. Invoice:
+`pending`, `paid`, `failed`, `retrying` (`nextRetryAt`), `void`; kinds `first`, `renewal`,
+`upgrade`. Every invoice is paid through an order of type `subscription` (F6 checkout,
+idempotency, status screens; F7 earnings; F8 refunds).
+
+**Rules (defaults, not final; the owner decides):**
+
+- R3-2 Monthly billing only (no yearly).
+- R3-3 A price change applies to new joiners; existing members keep their price until they
+  change tier (the server confirms the impact first: TIER_PRICE_CHANGE_CONFIRM).
+- R3-4 Upgrade now with a server-calculated charge (`change-tier-preview` → `chargeNow`);
+  downgrade at the next renewal (`pendingChange`).
+- R3-5 **Grace 5 days (default, not final; one constant in the mock).** Card: the provider's
+  token is charged on the renewal date (server only; the app never sees card details), retried
+  on grace day 1 and day 3. Bank transfer and USSD: reminders 3 days before, on the day and on
+  grace day 3, each with a pay-to-renew link. "Grace ending" on day 4. Lapse right after grace.
+- R3-6 Members-only attachments are view only in the F5 viewers (no downloads), asked for on
+  every open.
+- R3-7 No scheduled posts.
+- R3-8 Refunds of membership payments go through F8 like any order (same window, full invoice
+  price). Refunding the latest invoice ends access and stops renewals.
+- R3-9 Archived tiers: members keep them, nobody new joins, tiers are never deleted; up to 3
+  live tiers (TIER_LIMIT_REACHED).
+- R3-10 One membership per creator (ALREADY_SUBSCRIBED: change tier instead).
+- R3-11 Same fee rule as sales, shown through `/v1/fees/preview`; minimum ₦100 a month.
+- R3-12 "Followers" visibility means followers and members.
+- R3-13 Broadcast reaches members with access, including those in grace.
+- R3-14 The public member count is on by default; the creator can hide it.
+
+**Access.** A lapsed or ended member loses members-only content immediately; the app asks the
+server on every open (F5 pattern) and never shows cached members-only content once access
+ends. Drip: unlock = the member's latest start + N days, worked out by the server at read time;
+the app shows only `access.state` and `unlocksAt`.
+
+**Privacy.** Subscriber lists, notifications and admin views show first name or username only,
+never phone or email. No buyer-to-creator DMs; broadcast is read only (no replies, comments or
+chat).
+
+**Flags.** `memberships` covers tiers, joining, Manage, renewals, posts, drip and the Library
+Subscriptions tab (it replaces `subscriptionsTab`, retired when the tab is built). New
+`broadcast` (needs `memberships`). The memberships announcement goes on the Store tab, the
+broadcast one on Messages. Both off: no trace.
+
+**Mock (step 2, `packages/mocks/src/memberships/`).** Rules in `rules.ts` (grace, retry and
+reminder days, 3 live tiers, ₦100–₦500,000, `upgradeChargeKobo`: the price difference for the
+part of the period left, rounded to the kobo; default, not final). Invoices are orders made by
+the server (`orders.createSubscriptionOrder`, no POST /v1/orders); renewals charge the
+provider's saved card in the mock (`chargeSavedCard`; Dev outcomes success, insufficient
+funds, declined, bank one-time code failed, slow bank). The engine runs on the earnings clock
+(Dev "Advance time") and catches up before every mock request. A paid renewal is told as the
+catalogue's `renewal` event (not "order paid"). Earnings: entry type `subscription` (ledger
+posting kind `subscription`, contract enum extended). Analytics: new money metric
+`membership_income` (from the F7 entries, equal to Earnings to the kobo); `mrr` is now a
+_record_ metric (members' own prices at the end of the period, a run rate, not money
+received); `active_members` and `churn_rate` come from access spans (the placeholders are
+gone). Fixtures: Adaeze's three tiers (Supporter ₦500, Standard ₦1,500, VIP ₦5,000) with
+members in every state; Chidi past due with Adaeze (card, bank code failed) and active with
+Study Smart (transfer); Ngozi lapsed; Tunde cancelled with time left. Tests:
+`src/__tests__/r3-memberships.test.ts`.
+
+**App (steps 3–5).** Creator: `/seller/memberships` (tiers in the server's order, reorder,
+archive with the server's member count, the public-count switch) and `/seller/memberships/tier`
+(the server's fee preview, PRICE_BELOW_MINIMUM, TIER_PRICE_CHANGE_CONFIRM shows the server's
+impact first); a Memberships entry on the store dashboard. Fan: the creator page's Membership
+section; `JoinSheet` (subscribe with the price seen and the method, then the same hosted
+checkout, keys and status screen as F6; `MembershipWelcome` on success); Library →
+Subscriptions (the `subscriptionsTab` flag is retired, `memberships` drives it); Manage
+`/memberships/[id]` (asked fresh on every open; the notice's action is the one primary
+button; Pay now, change tier with the server's preview and `expectedChargeNow`, cancel and
+resume, update card on the provider's hosted page, payments with receipts). Past-due and
+ended banners (`GET /v1/me/subscriptions/alerts`) on Home, the Library and the creator page:
+Pay now opens the payment straight away. Dev settings → Memberships: flags, next card
+outcome, Renew now, End grace. `MethodChoice` is shared with the buy sheet; the hosted
+checkout helper accepts the card page (same allow-list). Tests: `app-tests/r3-*.test.tsx`
+(iOS and Android).
+
+**Admin (step 6).** `GET /admin/v1/users/{id}/memberships`, `GET /admin/v1/subscriptions/{id}`,
+`POST …/cancel` (`when`: period_end or now; reason and `expectedVersion`; audited with the new
+audit target type `subscription`, actions `subscription.cancel` and `subscription.end`). The
+panel: a Memberships card on the user page and `/subscriptions/:id`. Mock tests in
+`r3-memberships.test.ts`, panel tests in `apps/admin/src/__tests__/r3-memberships.test.tsx`.
+
+**For the owner's review (money):** the upgrade charge rounds to the kobo, so a mid-month
+upgrade can read ₦3,499.99 (screenshot 25): keep, or round to the naira on the server?
+The editor's fee line says "per sale" (the shared F4 fee preview) and the tier list says "per
+payment": pick one. Grace 5 days, card retries on days 1 and 3, reminders and the ₦100
+minimum are defaults, not final. Admin "End now" does not refund (refunds go through F8).
+Screenshots: `docs/screenshots/r3/`.
+
+**Not built:** real recurring charges, provider tokens or card storage, DMs, replies or
+comments, yearly billing, pause, scheduled posts, downloads of members-only files, retainers
+(R9), and any fee, price, proration or date maths in the app. Part B (posts, drip, broadcast,
+subscribers list, Home "From creators you support", post moderation, explainers, checklist,
+announcements) comes after the owner's review of Part A.
+
+## 2026-12-17 — Onboarding Phase 5: measurements, Dev Onboarding panel, Library report shortcut
+
+Approved plan (owner, 2026-12-17, including the Library shortcut, P1). Screenshots:
+`docs/screenshots/onboarding-p5/`.
+
+- **Funnel events** (`lib/analytics.ts`, app analytics only, not `POST /v1/events`; the
+  `EventType` enum is unchanged): `onboarding_step_viewed` (`welcome`, `phone`, `code`, `terms`,
+  `intent`, `name`, `interests`, `launch_pick`, `launch_1`–`launch_3`), `account_verified`
+  (`newAccount`), `onboarding_finished` (`next`: launch or home), `product_published`
+  (`inLaunch`), `explainer_opened` (the deferred Phase 4 event: id and route pattern, never
+  ids in the path), `tip_shown`, `tip_dismissed`, `report_problem_started` /
+  `report_problem_sent` (`orderId`, `entry`: order, library_menu, other). Step ids and times
+  only, no personal data (a test checks the phone, name and username never appear). The
+  server works out durations; the app never judges a target. **Event names are a draft**
+  until the analytics consent question is answered and there is a provider.
+- A screen's "done" is the next screen's `step_viewed` (no separate `step_done` events), plus
+  the milestones above.
+- **Funnel log** (`lib/events/funnel-log.ts`): the last 60 funnel events, in memory only, for
+  Dev settings. Never sent or used to decide anything.
+- **Dev settings → Onboarding** (mock mode only, `features/dev/OnboardingDevTools.tsx`):
+  - Reset onboarding: `MockOnboardingServer.resetUser(userId)` (no intent, answers, dismissals
+    or seen sheets, nudges sendable again) plus this phone's tips. Checklist ticks stay: they
+    come from store, product and payout state.
+  - Jump to a step: Welcome (signs out), What brings you, Name and username, Interests (the
+    auth store's `onboarding` flag on, then the route), Launch your store.
+  - Switch person: a new person (random `+234 809…`, documents accepted like the sign-up
+    step, lands on the first question), Amaka, Adaeze, Chidi.
+  - Guidance queue: tips this session (of 2), cooldown left, what holds tips back, and the
+    last screen's triggered tips with the first rule holding each back (`lib/guidance/debug.ts`,
+    written by `GuidanceHost` in mock mode only; the rules are unchanged).
+  - Funnel timer: the funnel log with seconds since the first event; Clear.
+- **Library ⋯ → Report a problem** (proposed `LibraryItem.orderId`, null when no order granted
+  the item): opens `/orders/[id]/report?from=library`. The server still decides eligibility.
+  Taps from the Library: ⋯, Report a problem, a reason, Send = **4** (5 from Profile: Orders,
+  the order, Report a problem, a reason, Send). The spec's "3 taps" counts from the order's
+  Report button and still holds there; from the Library it is one tap more.
+- **How to time the targets on a phone**: Dev settings → Onboarding → Clear the timer, then
+  **Welcome (signs out)**, sign up with a new number and come back to the timer. Welcome to
+  "Account verified (new)" is the 90 s target; for a seller, Welcome to "First product
+  published (launch)" is the 5-minute one. **Still owed by the owner on a real phone.**
+
+**Copy for the owner** (app words): "Report a problem" / "Refund or help with this order" in the
+Library menu. The Dev panel's words are for testers only.
+
+## 2026-12-17 — R2 front ends: app import flow, customers, invite, admin
+
+Built dark against the mocks (steps 3–6). With every R2 flag off the app, the Store tab, the
+fast path and the checklist look exactly as before. Screenshots: `docs/screenshots/r2/`.
+
+- **App flow** (`features/imports`, routes under `/seller/imports`): start → upload (pre-signed
+  PUT; the app never parses the file) → match columns and categories (first rows from the
+  server) → the server's counts → run (poll every second; leave or cancel) → report. Every
+  count, reason, summary, outcome and price text is the server's.
+- **Report tabs** are labelled "Imported / To fix / Skipped": "Needs attention" did not fit a
+  third of a 360 dp screen. The row badges still say "Needs attention". _Copy for the owner._
+- **Finish your products** (`/seller/imports/[id]/finish`): the server's "X of Y ready to
+  publish", what each draft misses (each opens the F4 editor at the server's step), select
+  drafts, one price or category for many (`drafts/bulk`), Publish selected (`publish`, one
+  idempotency key per tap) through the normal F4 checks. A suggested naira price is applied
+  only when the seller taps "Use ₦…" (D7). The typed bulk price is read into kobo with
+  `parseNairaToKobo` (the seller's input, as in the editor); the server checks the minimum.
+- **Customers**: consent (the server's versioned words, DRAFT banner) comes first; asking for a
+  customer upload without a consent goes to the consent screen. The report shows the seller's
+  own list ("Only you can see this list") and Delete this customer list (confirm sheet).
+- **Invite** (`/seller/imports/[id]/invite`, `importInvites`): the server's preview (sender
+  "<Store> (via Nexa)", subject, body, unsubscribe line, recipient count) → a second consent in
+  a sheet → send with `expectedRecipients` (the count the seller saw) → the server's result.
+  It can be sent once; nothing is sent by the mock.
+- **Entry points** (only while `imports` is on): Store tab card "Move from another platform";
+  "Moving from another platform? Import a CSV" on the fast path's first screen, **for sellers
+  who already have a store** (an import needs a store; a buyer starting the fast path makes
+  the store first); optional checklist item `import_products` (contract enum + mock, done once
+  a product import finishes, never counted in progress); notification target `import` opens
+  the report.
+- **Admin** (`/imports`, support and super-admin): list (status, kind, store or id in the URL),
+  detail with counts and reason counts only, Cancel import through `ReasonDialog`
+  (expectedVersion, audited `import.cancel`). The panel stays light only.
+- Dev settings → Imports (R2): the three flags, a slow job (60 s) and what the mock "sent".
+
+## 2026-12-17 — R2: moving from another platform, CSV only (contract)
+
+Owner's brief and approval, 2026-12-17. Built dark behind `imports` (off), with sub-flags
+`importCustomers` and `importInvites` (both off). Endpoints are all **proposed** (tag Imports;
+the spec only names "imports" as an endpoint group).
+
+- **Scope: CSV import only.** No connections to other platforms' APIs, no OAuth, no sign-in to
+  other services, no file transfer from them. "Where is this file from?" only picks a column
+  preset. Selar, Gumroad and Patreon presets are **unconfirmed** (`confirmed: false`, labelled in
+  the app) until the owner supplies real export files; the Nexa template and detection always
+  work. Would change: confirmed exports, then the spec's adapters (one per platform) behind the
+  same interface.
+- **Honest wording**: "Your listings in about a minute. Files you re-upload." Product files can't
+  come across in a CSV; nothing promises a whole store in 60 seconds (spec R2 "Watch out for").
+- **Always drafts**: every imported product lands as a draft and goes through the normal F4
+  publish checks (prohibited category refused, screening words → review, rights declaration,
+  asset ready, naira price ≥ ₦100), including "Publish selected" on the to-do list.
+- **Money**: prices are parsed by the server only ("₦5,000", "N5,000", "5000", "$12.99", …). A
+  non-naira price is never converted silently: the draft keeps `imported.originalPrice` and has
+  no naira price until the seller sets one; the server may add a `suggestedPrice` labelled
+  "Suggested from a recent rate. Check it." (fixed rates in the mock, never applied by itself).
+- **Customers (NDPA)**: the seller confirms explicitly (versioned text, DRAFT until the lawyer
+  approves, lawful basis recorded) before any customer CSV is uploaded, and again before invites
+  are sent (`POST /v1/imports/consents`, single use, 30 minutes). Invites go in the seller's name
+  with an unsubscribe line, always. Contact details are visible only to that seller (admins see
+  counts, never contacts).
+- **Endpoints (proposed)**: sources (presets + help), templates, consent text and consents,
+  pre-signed CSV upload, start, get, preview, mapping, confirm, cancel, rows (preview before
+  confirm, report after), report link (15 minutes), to-do list, bulk price/category, publish
+  selected, invite (preview, send, result), public unsubscribe; admin list, detail, cancel
+  (`imports.view`, `imports.cancel`; support and super-admin). `OwnProduct.imported` on imported
+  drafts. Error codes: FILE_NOT_CSV, FILE_TOO_LARGE, TOO_MANY_ROWS, ENCODING_UNSUPPORTED,
+  REQUIRED_COLUMN_MISSING, IMPORTS_DISABLED, IMPORT_IN_PROGRESS, CONSENT_REQUIRED. Added with
+  the mock: `DELETE /v1/imports/{id}/contacts` (default 4: the seller deletes the list any time;
+  counts stay, unsubscribes are kept so the people can't be emailed again).
+- **Notifications**: `import_finished` ("Your import is ready: 47 drafts, 3 skipped") and
+  `import_failed` (push + in-app, module R2, flag `imports`); target type `import`.
+
+Approved defaults (owner, 2026-12-17; not final until the backend):
+
+1. **Duplicates on re-import**: a row matching one of the seller's live products (same title,
+   ignoring case and spaces) is skipped ("Already in your store"); one matching a draft from an
+   earlier import updates that draft ("Updated the draft from your last import"); a second copy
+   is never created.
+2. **Cover images**: the server fetches public https image URLs (images only, 5 MB, no private
+   addresses); a failure is "needs attention: add a cover". The app never fetches them.
+3. **Past customers** get nothing automatic on Nexa: no access to products, only the optional
+   invite email.
+4. **Unused customer data** is deleted 90 days after the import; the seller can delete it any
+   time.
+5. **Membership-tier rows** are skipped ("Memberships aren't available yet") while R3 is off.
+6. **Limits**: 500 product rows and 5,000 customer rows per file, 5 MB, one open import per
+   kind per seller.
+7. **Suggested naira price**: allowed, clearly labelled, never applied by itself; the app never
+   calculates it.
+8. **Unsubscribe**: a mock endpoint only; the public page waits for the email provider.
+
+Mock server rules (step 2, `packages/mocks/src/imports/`; not final, for the owner to check):
+
+- **Reading the file**: UTF-8 with or without a BOM, or Windows-1252 (Excel on Windows);
+  UTF-16 → ENCODING_UNSUPPORTED; a spreadsheet (zip/xls bytes, whatever its name) →
+  FILE_NOT_CSV. Comma, semicolon or tab, whichever the header row uses. Quoted fields may hold
+  separators, quotes and line breaks. Empty rows are dropped; row numbers stay the
+  spreadsheet's. Extra columns are ignored. Header words are matched by synonyms (after the
+  source preset); the seller can change every match.
+- **Prices**: ₦, N, NGN, naira, $, USD, £, €, a currency column, thousands commas, "5k";
+  a semicolon file reads "5.000,00" the European way. Unreadable → skipped. Mock suggestion
+  rates (not real): USD ₦1,600, GBP ₦2,000, EUR ₦1,750, rounded to ₦100, none if under ₦100.
+- **Rows**: no type → guessed from the title, else "Ebooks and guides"; no category → the
+  type's default; a category the server can't match → needs attention (the seller can choose
+  one on the mapping screen, per value). A cover link that isn't public https is skipped
+  (INVALID_URL, the brief's skip reason); one that can't be copied is needs attention. Titles
+  over 80 and descriptions over 500 are shortened (needs attention). Every draft still needs
+  its file ("Files you re-upload").
+- **To-do list**: "ready" means only flagged words are left; flagged listings can be published
+  and go to review, like any F4 publish.
+- **Job**: an import waiting for review expires after 24 hours; cancel keeps the drafts already
+  made. The app's mock runs a job over a few seconds so progress shows.
+
+`importInvites` should stay **off at first launch** (no email provider; the consent text is a
+draft).
+
+## 2026-12-11 — R1 merged with Onboarding: one guidance system
+
+Onboarding Phase 4 (on the default branch) and R1 both added announcements, explainers and a
+seller checklist, with the same endpoint and schema names. Merged into **one system, the
+Onboarding one**; R1's separate guidance endpoints are dropped:
+`GET /v1/announcements?placement=`, `POST /v1/announcements/{id}/dismiss`,
+`GET /v1/me/seller-checklist`, `GET /v1/explainers/{key}` (and their schemas, the Guidance
+tag and the guidance mock server).
+
+- **Announcements**: R1's cards are entries in Onboarding's list (`ann-tips` on the Store tab,
+  now pointing at Tips settings; `ann-bundles` on My bundles; `ann-pwyw` in the product
+  editor's price step), shown only while their flag is on and dismissed through
+  `PATCH /v1/me/onboarding`.
+- **Explainers**: `pay_what_you_want`, `bundles` and `tips_and_fees` join `GET /v1/explainers`
+  only while their flag is on (the document's `version` changes with them). The worked example
+  is now one server-written sentence ("For someone paying ₦1,500, our fee is ₦85 and you
+  receive ₦1,415") instead of a table.
+- **Checklist**: `tips`, `pay_what_you_want` and `bundles` are optional items in Onboarding's
+  seller checklist, added only while their flag is on, marked `optional: true` and left out of
+  the progress and "steps left" (proposed).
+- The product editor keeps both: Onboarding's server minimum and fee "i" button, and R1's
+  Fixed / Pay what you want choice.
+
+## 2026-12-11 — R1 front ends: app, public web, admin panel
+
+Built on the R1 contract and mock server below, still dark behind `tips`, `payWhatYouWant` and
+`bundles`. Screenshots: `docs/screenshots/r1/` (README has captions). **Money change: the owner
+reviews before merging.**
+
+- **No trace with the flags off**: announcement cards, the seller checklist card and the Tips /
+  Bundles links on the store dashboard only render while at least one R1 flag is on. The web
+  shows only what the server returns (pricing labels, bundles), so it needs no flag logic.
+- **Tip button only on the store page**: the user profile screen is still a placeholder, so the
+  "creator profile" Tip button waits until profiles exist.
+- **Bundle cover upload deferred**: there is no upload endpoint for bundle covers yet, so the
+  builder shows the server's collage only ("Made from the covers of the first four items you
+  picked"). The contract keeps `cover.mode: upload` for later.
+- **Bundle links**: the web bundle page is `/bundle/{store}/{bundle}`, the same path as the app
+  route, so universal links open the app. `bundle` and `supporters` are now reserved store names
+  and app link routes.
+- **Web mock flags**: in mock mode `MOCK_FLAGS=payWhatYouWant,bundles` turns flags on for the
+  web's pretend server (read per request). The real server decides flags itself.
+- **JSON-LD**: a pay-what-you-want offer uses the server's minimum as `price` plus a
+  `PriceSpecification` with `minPrice`; a bundle is a `ProductCollection` with one offer and its
+  items as `includesObject`.
+- **Admin**: reported tip messages are a page linked from Moderation (`/moderation/tip-messages`),
+  Hide / Keep with a reason and `expectedVersion`; hiding never changes the tip's money.
+  Proposed: `LedgerPosting.order` (`LedgerOrderRef`: type, title, store, a bundle's items) so the
+  ledger shows tip and bundle orders. The mock ledger filter now accepts the `tip` kind.
+- **Fixes found while photographing**: disabled buttons now fade everywhere (the press
+  animation's inline opacity overrode `opacity-40`); two PWYW fixture descriptions no longer
+  say "Pay what you want" in seller text (it showed with the flag off).
+- **Screenshots** were taken from the react-native-web build with Playwright (owner's choice,
+  2026-12-10); a mock-only `window.__nexaNavigate` / `__nexaSetFlag` hook
+  (`apps/mobile/src/mocks/web-navigate.ts`, web + mock mode only) drives them.
+
+## 2026-12-11 — R1: tips, pay what you want and bundles (contract + mock server)
+
+Release module R1 (A13, A14, K1, K2) is built **dark** behind three flags, all off by default:
+`tips`, `payWhatYouWant`, `bundles` (app `defaultFlags` = admin flag catalogue). No real backend:
+everything runs on `packages/mocks`. **Money change: the owner reviews before merging.**
+
+Proposed endpoints (all `x-status: proposed` in `openapi.yaml`, tags Tips, Bundles, Guidance):
+`GET /v1/stores/{slug}/tip-settings`, `GET /v1/stores/{slug}/supporters?month=YYYY-MM`,
+`GET|PATCH /v1/me/tip-settings`, `GET /v1/me/tips/{id}`, `GET /v1/products/{id}/bundles`,
+`GET /v1/stores/{slug}/bundles`, `GET /v1/stores/{storeSlug}/bundles/{bundleSlug}`,
+`GET|POST /v1/bundles`, `GET /v1/bundles/candidates`, `GET|PATCH|DELETE /v1/bundles/{id}`,
+`POST /v1/bundles/{id}/publish|unpublish`, `GET /v1/announcements?placement=`,
+`POST /v1/announcements/{id}/dismiss`, `GET /v1/me/seller-checklist`, `GET /v1/explainers/{key}`,
+`GET /admin/v1/tip-messages`, `POST /admin/v1/tip-messages/{id}/hide|keep`.
+Changed: `POST /v1/orders` takes `type` (product | bundle | tip), `bundleId`, `amount` (PWYW and
+tips) and `tip {storeSlug, message, visibility}`; `Order.item` is null for tips; products carry
+`pricing` (fixed | pwyw with minimum, suggested, quick picks and the server's label).
+New error codes: AMOUNT_BELOW_MINIMUM, AMOUNT_TOO_HIGH, TIPS_DISABLED, CANNOT_TIP_SELF,
+MESSAGE_NOT_ALLOWED, BUNDLE_TOO_FEW_ITEMS, BUNDLE_ITEM_NOT_OWNED_BY_SELLER, BUNDLE_ITEM_NOT_LIVE,
+BUNDLE_CANNOT_CONTAIN_BUNDLE, ALREADY_OWN_ALL (plus PRODUCT_IN_BUNDLE when a product in a bundle
+is switched to pay what you want).
+
+How it reuses what exists: a tip is an **order of type tip with no product**, paid through the
+same F6 checkout (idempotency keys, hosted checkout, status screen). Paid tips post an earnings
+entry of type `tip` (F7) and a `tip` ledger posting (F12 Part C), send `tip_received` (F9) and
+fill F11's Tips received / Tippers metrics. A bundle order grants one entitlement per item
+(grouped in the library); refunding it revokes every one (F8). PWYW charges the chosen amount
+and the fee is worked out on that amount, in `orders/fees.ts` only.
+
+Defaults (not final; owner to decide):
+
+1. **Tip fee** = Part 9 #9 default, 5% + ₦10 on the creator's side (`tipFeeKobo`, the same rule
+   as sales). Default, not final.
+2. **Minimum** ₦100 for tips and PWYW (and PWYW minimum prices). **Cap** ₦500,000 per tip or
+   PWYW payment (AMOUNT_TOO_HIGH), proposed against fraud and typos.
+3. **Tip presets** ₦500, ₦1,000, ₦2,000, ₦5,000 (server's, same for every store for now).
+   Tips are **off by default** for sellers; they switch them on in Tips settings.
+4. **Tip refunds**: not by request in the app (a tip has nothing to be "substantially used").
+   A double charge goes through Get help and the team; chargebacks follow F7 as usual.
+5. **Tip messages** (≤280) go through the F12 screening words (MESSAGE_NOT_ALLOWED); a reported
+   message lands in the admin moderation queue (Tip messages page) where it can be hidden.
+6. **Top Supporters**: public tips only, ranks and names (first name or username) only, **no
+   amounts**, per calendar month in Lagos time. Private tips never appear.
+7. **Partly-owned bundle**: same price; the page says "You own 2 of 5" and that items already
+   owned aren't charged separately; buying grants only the missing items. Owning all → ALREADY_OWN_ALL.
+8. **Bundle item unpublished later**: past buyers keep it; a live bundle that drops below 2 live
+   items is unpublished automatically (the seller sees why).
+9. **PWYW products can't go in a bundle** (and a product in a bundle can't switch to PWYW).
+10. **Bundle rules**: 2–20 of the seller's own live products, no bundles inside bundles; the
+    server works out worth and "Save Y%". Cover: an auto-collage of up to 4 item covers by
+    default, or an uploaded image.
+11. **Flags off**: bundles 404, tip settings read disabled, PWYW products sell as fixed at their
+    suggested price (so a switched-off flag never strands a listing).
+12. **Guidance**: one announcement card per flag (sellers only, dismissible), optional seller
+    checklist items ("Add a tip button", "Try pay what you want", "Make your first bundle")
+    only while the flag is on, explainers with server-worked examples.
 
 ## 2026-12-11 — Onboarding Phase 4: buyer trust, tips and help
 
@@ -309,6 +1389,8 @@ web (browser outline, not on phones), placeholder for images that fail to load (
 phone check first).
 
 ## 2026-12-08 — Verified badge only after the seller verifies
+
+**Superseded by R11 (2026-12-21) when `sellerBadges` is on:** Verified means the R11 Verified seller badge.
 
 The owner decided: a store shows **Verified** only once its seller has verified their identity
 (Tier 1 or above, F13). The server decides it: the mock compliance server tells the stores mock

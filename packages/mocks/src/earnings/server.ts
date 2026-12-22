@@ -15,13 +15,15 @@ import type {
 
 import type { MockAuthServer, MockResult } from '../auth/server';
 import { bankFixtures, UNSUPPORTED_BANK_CODE } from '../fixtures/banks';
-import { productRecords } from '../fixtures';
+import { fixtureSupporters, productRecords, storeRecords, tipFixtures } from '../fixtures';
 import { mockLog as logger } from '../log';
 import type { MockOrderServer } from '../orders/server';
-import { platformFeeKobo } from '../orders/fees';
+import { platformFeeKobo, TIP_FEE_LABEL, tipFeeKobo } from '../orders/fees';
 import type { MockPersistence } from '../persistence';
 import { refundOrderFixtures } from '../fixtures/refunds';
 import { R8_AGE_NOTE, R8_IDENTITY_NOTE } from '../referrals/rules';
+import { KEMI_ACCOUNT, KEMI_USER_ID } from '../fixtures/kemi';
+import { kemiEntries } from '../fixtures/kemi-records';
 import type { MockStoreServer } from '../stores/server';
 import { directoryUsers } from '../admin/directory';
 import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord } from './ledger';
@@ -37,6 +39,9 @@ import { BUCKET_ACCOUNT, Journal, transfer, type Bucket, type LedgerLineRecord }
 
 /** Decision #5 (default): digital earnings become available after 3 days. */
 export const DIGITAL_HOLD_DAYS = 3;
+/** R5: a held physical sale's placeholder release time (it has no date until confirmed). */
+const PHYSICAL_HELD_PLACEHOLDER_MS = 3650 * 86_400_000;
+const PHYSICAL_HELD_LABEL = 'Releases when the buyer confirms they got it.';
 /** Decision #6 (default): ₦1,000 minimum payout; less carries over to the next week. */
 export const MINIMUM_PAYOUT_KOBO = 100_000;
 /** Decision #12 (default): Tier 0 sellers can receive up to ₦50,000 in total. */
@@ -83,7 +88,16 @@ export type EarningsEvent =
     }
   | { type: 'bank_account_changed'; sellerId: string; first: boolean }
   /** F8 → R8: a completed refund or lost chargeback (the referral mock reverses commission). */
-  | { type: 'refund'; sellerId: string; orderId: string; paidOut: boolean };
+  | { type: 'refund'; sellerId: string; orderId: string; paidOut: boolean }
+  | {
+      /** R1: a tip arrived (net of the fee on the amount paid). */
+      type: 'tip';
+      sellerId: string;
+      entryId: string;
+      orderId: string;
+      netKobo: number;
+      buyerFirstName: string | null;
+    };
 
 /** R8 money in the earnings (proposed): what a referral or ambassador entry is. */
 export type R8EntryKind = 'commission' | 'reversal' | 'recovered' | 'void' | 'ambassador';
@@ -91,10 +105,21 @@ export type R8EntryKind = 'commission' | 'reversal' | 'recovered' | 'void' | 'am
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
-type Entry = {
+export type Entry = {
   id: string;
   sellerId: string;
-  type: 'sale' | 'refund' | 'reversal' | 'adjustment' | 'referral' | 'ambassador';
+  type:
+    | 'sale'
+    | 'tip'
+    | 'subscription'
+    | 'refund'
+    | 'reversal'
+    | 'adjustment'
+    | 'airdrop'
+    | 'referral'
+    | 'ambassador';
+  /** R1: tip entries (and their refund/reversal) keep the tip's visibility. */
+  tip?: { orderId: string; visibility: 'public' | 'private' } | null;
   grossKobo: number;
   feeKobo: number;
   netKobo: number;
@@ -108,11 +133,33 @@ type Entry = {
   note: string | null;
   /** F8: held while the buyer's bank disputes the payment (chargeback). */
   onHold?: boolean;
+  /**
+   * R5 physical sales (Buyer Protection): pending with no date until the buyer confirms or the
+   * order confirms itself (`releasePhysical`); `availableAt` is a placeholder far ahead.
+   */
+  heldUntilConfirmed?: boolean;
+  /** R5: the server's words while held ("Releases when the buyer confirms…"). */
+  releaseLabel?: string | null;
   /** F12 Part C: a manual adjustment (two-person approved) and its other ledger account. */
   adjustmentId?: string;
+  /** R12: `airdropId:sellerId`, so approving or retrying never pays twice. */
+  airdropKey?: string;
   counterAccount?: LedgerAccountKey;
   /** R8 (proposed): a referral commission (or its reversal) or ambassador pay. */
   r8?: { kind: R8EntryKind; referralId: string | null; commissionId: string | null };
+};
+
+/** R12: one paid order as the Earner mock sees it (server side only; amounts in kobo). */
+export type VolumeFact = {
+  id: string;
+  orderId: string;
+  sellerId: string;
+  buyerId: string | null;
+  grossKobo: number;
+  /** When the hold ended or the buyer confirmed; null while pending or held. */
+  completedAt: number | null;
+  /** When it was refunded or reversed. */
+  undoneAt: number | null;
 };
 
 /** F12 Part C: an approved adjustment between two platform accounts (no seller involved). */
@@ -497,7 +544,7 @@ export class MockEarningsServer {
       entries: {},
       payouts: {},
       accounts: {},
-      tiers: { usr_adaeze: 1 },
+      tiers: { usr_adaeze: 1, usr_kemi: 1 },
       offsetMs: 0,
       payoutsDisabled: false,
       seq: 1,
@@ -534,6 +581,34 @@ export class MockEarningsServer {
         note: null,
       };
     };
+
+    // R1: the fixture tips (fixtures/r1.ts), the same ones the orders mock holds.
+    const names: Record<string, string> = {
+      usr_chidi: 'Chidi',
+      usr_ngozi: 'Ngozi',
+      ...fixtureSupporters,
+    };
+    for (const t of tipFixtures) {
+      const sellerId = storeRecords().find((st) => st.slug === t.storeSlug)?.ownerId;
+      if (!sellerId) continue;
+      const fee = tipFeeKobo(t.amountKobo);
+      const at = start - t.agoMs;
+      add({
+        sellerId,
+        type: 'tip',
+        tip: { orderId: t.orderId, visibility: t.visibility },
+        grossKobo: t.amountKobo,
+        feeKobo: fee,
+        netKobo: t.amountKobo - fee,
+        createdAt: at,
+        availableAt: at + DIGITAL_HOLD_DAYS * DAY,
+        payoutId: null,
+        order: { id: t.orderId, productId: '', productTitle: 'Tip' },
+        buyerFirstName: names[t.userId] ?? null,
+        buyerId: t.userId,
+        note: null,
+      });
+    }
 
     // Tunde (studysmartabuja): one first sale yesterday, no bank account yet.
     add(sale('usr_tunde', 'prd_002', start - 20 * HOUR, 'Chidi'));
@@ -674,6 +749,7 @@ export class MockEarningsServer {
       payoutAt += 7 * DAY;
     }
 
+    addKemiHistory(db, start);
     addQueueFixtures(db, start);
     return db;
   }
@@ -685,7 +761,19 @@ export class MockEarningsServer {
       .load()
       .then((json) => {
         if (json) {
-          this.db = { ...this.fresh(), ...(JSON.parse(json) as Partial<Db>) };
+          const fresh = this.fresh();
+          const saved = JSON.parse(json) as Partial<Db>;
+          this.db = { ...fresh, ...saved };
+          // R6: Kemi's history (ids `txn_k…`, `pyt_k…`) comes from the seed when older saved
+          // data has none of it.
+          if (saved.entries && !Object.keys(saved.entries).some(isKemiId)) {
+            this.db.entries = { ...pick(fresh.entries, isKemiId), ...saved.entries };
+            this.db.payouts = { ...pick(fresh.payouts, isKemiId), ...saved.payouts };
+            this.db.accounts = {
+              ...pick(fresh.accounts, (k) => k === KEMI_USER_ID),
+              ...saved.accounts,
+            };
+          }
           this.journal = new Journal();
         }
       })
@@ -988,13 +1076,20 @@ export class MockEarningsServer {
       gross: money(e.grossKobo),
       fee: money(e.feeKobo),
       net: money(e.netKobo),
-      feeLabel: e.type === 'sale' ? FEE_LABEL : null,
-      order: e.order,
+      feeLabel:
+        e.type === 'sale' || e.type === 'subscription'
+          ? FEE_LABEL
+          : e.type === 'tip'
+            ? TIP_FEE_LABEL
+            : null,
+      order: e.tip ? null : e.order,
+      tip: e.tip ? { orderId: e.tip.orderId, visibility: e.tip.visibility } : null,
       buyerFirstName: e.buyerFirstName,
       createdAt: this.iso(e.createdAt),
-      availableAt: this.iso(e.availableAt),
+      availableAt: e.heldUntilConfirmed ? null : this.iso(e.availableAt),
       payoutId: e.payoutId,
       note: e.note,
+      ...(e.heldUntilConfirmed ? { releaseLabel: e.releaseLabel ?? PHYSICAL_HELD_LABEL } : {}),
     };
   }
 
@@ -1059,8 +1154,11 @@ export class MockEarningsServer {
       .sort((a, b) => a.createdAt - b.createdAt)[0];
     return ok({
       pending: money(this.sum(pending)),
-      nextAvailableAt: pending.length
-        ? this.iso(Math.min(...pending.map((e) => e.availableAt)))
+      // R5: held physical sales have no date until confirmed, so they don't set the next one.
+      nextAvailableAt: pending.some((e) => !e.heldUntilConfirmed)
+        ? this.iso(
+            Math.min(...pending.filter((e) => !e.heldUntilConfirmed).map((e) => e.availableAt)),
+          )
         : null,
       available: money(this.sum(available)),
       paidToDate: money(paidToDate),
@@ -1096,8 +1194,8 @@ export class MockEarningsServer {
   ): Promise<MockResult<EarningsTransaction[]>> {
     const { user, error } = await this.payee(authorization);
     if (error) return error;
-    if (type && !['sale', 'refund', 'payout', 'referral'].includes(type)) {
-      return err(400, 'VALIDATION_ERROR', 'type must be sale, refund, payout or referral.');
+    if (type && !['sale', 'tip', 'refund', 'payout', 'referral'].includes(type)) {
+      return err(400, 'VALIDATION_ERROR', 'type must be sale, tip, refund, payout or referral.');
     }
     const rows = [
       ...this.entriesOf(user.id).map((e) => this.txView(e)),
@@ -1107,6 +1205,7 @@ export class MockEarningsServer {
         (t) =>
           !type ||
           (type === 'sale' && t.type === 'sale') ||
+          (type === 'tip' && t.type === 'tip') ||
           (type === 'refund' && (t.type === 'refund' || t.type === 'reversal')) ||
           (type === 'payout' && t.type === 'payout') ||
           // R8: referral commission and ambassador pay share one filter.
@@ -1371,7 +1470,7 @@ export class MockEarningsServer {
     // Seller analytics are about the seller's own sales: R8 money is not in them.
     return this.entriesOf(sellerId)
       .filter(
-        (e): e is Entry & { type: 'sale' | 'refund' | 'reversal' | 'adjustment' } =>
+        (e): e is Entry & { type: Exclude<Entry['type'], 'referral' | 'ambassador'> } =>
           e.type !== 'referral' && e.type !== 'ambassador',
       )
       .map((e) => ({ ...e, order: e.order ? { ...e.order } : null }));
@@ -1405,6 +1504,68 @@ export class MockEarningsServer {
       .map((e) => ({ orderId: e.order!.id, productId: e.order!.productId, at: e.createdAt }));
   }
 
+  /**
+   * R12: sales, tips and membership payments for the Earner mock. Adjustments (and later
+   * airdrops and referral earnings) are not sales, so they never appear here.
+   */
+  async volumeFacts(): Promise<VolumeFact[]> {
+    await this.ensureLoaded();
+    const undone = new Map<string, number>();
+    const entries = Object.values(this.db.entries);
+    for (const e of entries) {
+      if ((e.type === 'refund' || e.type === 'reversal') && e.order) {
+        undone.set(e.order.id, e.createdAt);
+      }
+    }
+    return entries
+      .filter((e) => e.type === 'sale' || e.type === 'tip' || e.type === 'subscription')
+      .map((e) => ({
+        id: e.id,
+        orderId: e.order?.id ?? e.id,
+        sellerId: e.sellerId,
+        buyerId: e.buyerId ?? null,
+        grossKobo: e.grossKobo,
+        completedAt:
+          e.onHold || e.heldUntilConfirmed || e.availableAt > this.now() ? null : e.availableAt,
+        undoneAt: (e.order && undone.get(e.order.id)) ?? null,
+      }));
+  }
+
+  /** R12: when the next pending sale completes (the Earner mock looks again then). */
+  async nextCompletionAt() {
+    await this.ensureLoaded();
+    let next = Infinity;
+    for (const e of Object.values(this.db.entries)) {
+      if (e.availableAt > this.now() && e.availableAt < next) next = e.availableAt;
+    }
+    return next;
+  }
+
+  /** Dev settings and tests (R12): a sale that is already completed, as a real entry. */
+  async addCompletedSale(sellerId: string, grossKobo: number, buyerId: string) {
+    await this.ensureLoaded();
+    const fee = platformFeeKobo(grossKobo);
+    const id = this.id('txn');
+    const orderId = `ord_dev_${id}`;
+    this.db.entries[id] = {
+      id,
+      sellerId,
+      type: 'sale',
+      grossKobo,
+      feeKobo: fee,
+      netKobo: grossKobo - fee,
+      createdAt: this.now(),
+      availableAt: this.now(),
+      payoutId: null,
+      order: { id: orderId, productId: '', productTitle: 'Test sale' },
+      buyerFirstName: 'Test',
+      buyerId,
+      note: null,
+    };
+    await this.persist();
+    return orderId;
+  }
+
   // ── F6 hook ───────────────────────────────────────────────────────────────
 
   /**
@@ -1414,6 +1575,9 @@ export class MockEarningsServer {
    */
   async recordSale(order: {
     id: string;
+    /** R1: a tip becomes a `tip` entry (fee on the amount paid); bundles are sales. */
+    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical';
+    tip?: { visibility: 'public' | 'private' };
     userId: string;
     productId: string;
     productTitle: string;
@@ -1436,22 +1600,46 @@ export class MockEarningsServer {
     const buyer = await this.options.auth.findUserById(order.userId);
     const at = this.now();
     const id = this.id('txn');
+    const isTip = order.type === 'tip';
+    // R3: membership payments are their own entry type (same fee rule as sales, R3-11).
+    const isMembership = order.type === 'subscription';
+    // R5: a physical sale is held until the buyer confirms (Buyer Protection).
+    const isPhysical = order.type === 'physical';
     this.db.entries[id] = {
       id,
       sellerId,
-      type: 'sale',
+      type: isTip ? 'tip' : isMembership ? 'subscription' : 'sale',
+      tip: isTip ? { orderId: order.id, visibility: order.tip?.visibility ?? 'public' } : null,
       grossKobo: order.priceKobo,
       feeKobo: order.feeKobo,
       netKobo: order.sellerNetKobo,
       createdAt: at,
-      availableAt: at + DIGITAL_HOLD_DAYS * DAY,
+      availableAt: isPhysical ? at + PHYSICAL_HELD_PLACEHOLDER_MS : at + DIGITAL_HOLD_DAYS * DAY,
+      ...(isPhysical ? { heldUntilConfirmed: true, releaseLabel: PHYSICAL_HELD_LABEL } : {}),
       payoutId: null,
-      order: { id: order.id, productId: order.productId, productTitle: order.productTitle },
+      order: {
+        id: order.id,
+        productId: order.productId,
+        productTitle: isTip ? 'Tip' : order.productTitle,
+      },
       buyerFirstName: buyer?.displayName?.split(' ')[0] ?? null,
       buyerId: order.userId,
       note: null,
     };
     await this.persist();
+    if (isMembership) return; // the memberships mock tells the creator (new_member, F9)
+    if (isPhysical) return; // the physical orders mock tells the seller (physical_order_new)
+    if (isTip) {
+      await this.emit({
+        type: 'tip',
+        sellerId,
+        entryId: id,
+        orderId: order.id,
+        netKobo: order.sellerNetKobo,
+        buyerFirstName: this.db.entries[id]!.buyerFirstName,
+      });
+      return;
+    }
     await this.emit({
       type: 'sale',
       sellerId,
@@ -1460,6 +1648,45 @@ export class MockEarningsServer {
       productTitle: order.productTitle,
       buyerFirstName: this.db.entries[id]!.buyerFirstName,
     });
+  }
+
+  // ── R5 hooks (the physical orders mock) ──────────────────────────────────
+
+  /** The words on a held physical sale (e.g. with the auto-confirm date). */
+  async setReleaseLabel(orderId: string, label: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s?.heldUntilConfirmed) return;
+    s.releaseLabel = label;
+    await this.persist();
+  }
+
+  /** Confirmed (buyer or automatic): the held sale becomes available now. Once only. */
+  async releasePhysical(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s?.heldUntilConfirmed) return false;
+    s.heldUntilConfirmed = false;
+    s.releaseLabel = null;
+    s.availableAt = this.now();
+    await this.persist();
+    return true;
+  }
+
+  /**
+   * Refunded before release (declined, not accepted in time): the sale and its refund both
+   * settle now, so they net to zero in "available" instead of waiting forever.
+   */
+  async refundPhysical(orderId: string) {
+    await this.ensureLoaded();
+    const s = this.saleOf(orderId);
+    if (!s) return null;
+    if (s.heldUntilConfirmed) {
+      s.heldUntilConfirmed = false;
+      s.releaseLabel = null;
+      s.availableAt = this.now();
+    }
+    return this.recordRefund(orderId, 'refund');
   }
 
   // ── F9 hook (the notifications mock) ──────────────────────────────────────
@@ -1478,7 +1705,11 @@ export class MockEarningsServer {
   // ── F8 hooks (the disputes mock) ──────────────────────────────────────────
 
   private saleOf(orderId: string) {
-    return Object.values(this.db.entries).find((e) => e.type === 'sale' && e.order?.id === orderId);
+    return Object.values(this.db.entries).find(
+      (e) =>
+        (e.type === 'sale' || e.type === 'tip' || e.type === 'subscription') &&
+        e.order?.id === orderId,
+    );
   }
 
   /**
@@ -1744,7 +1975,7 @@ export class MockEarningsServer {
         const first: Exclude<Bucket, 'in_payout'> =
           e.availableAt <= e.createdAt ? 'available' : 'pending';
         const lines =
-          e.type === 'adjustment' || e.type === 'ambassador'
+          e.type === 'adjustment' || e.type === 'airdrop' || e.type === 'ambassador'
             ? [
                 signed(e.counterAccount ?? 'marketing_budget', null, e.netKobo, 'debit'),
                 signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
@@ -1763,19 +1994,29 @@ export class MockEarningsServer {
         j.post({
           at: e.createdAt,
           kind: e.type,
-          key: e.adjustmentId ? `adjustment:${e.adjustmentId}` : `${e.type}:${e.id}`,
+          key: e.adjustmentId
+            ? `adjustment:${e.adjustmentId}`
+            : e.airdropKey
+              ? `airdrop:${e.airdropKey}`
+              : `${e.type}:${e.id}`,
           description:
             e.type === 'sale'
               ? `Sale${e.order ? `: ${e.order.productTitle}` : ''}`
-              : e.type === 'refund'
-                ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
-                : e.type === 'reversal'
-                  ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
-                  : e.type === 'referral'
-                    ? `Referral ${e.netKobo < 0 ? 'reversal' : 'commission'}: ${e.note ?? ''}`.trim()
-                    : e.type === 'ambassador'
-                      ? `Ambassador pay: ${e.note ?? ''}`.trim()
-                      : `Adjustment: ${e.note ?? ''}`.trim(),
+              : e.type === 'tip'
+                ? 'Tip received'
+                : e.type === 'subscription'
+                  ? `Membership payment${e.order ? `: ${e.order.productTitle}` : ''}`
+                  : e.type === 'refund'
+                    ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
+                    : e.type === 'reversal'
+                      ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
+                      : e.type === 'referral'
+                        ? `Referral ${e.netKobo < 0 ? 'reversal' : 'commission'}: ${e.note ?? ''}`.trim()
+                        : e.type === 'ambassador'
+                          ? `Ambassador pay: ${e.note ?? ''}`.trim()
+                          : e.type === 'airdrop'
+                            ? (e.note ?? 'Nexa airdrop')
+                            : `Adjustment: ${e.note ?? ''}`.trim(),
           lines,
           refs,
         });
@@ -2093,6 +2334,40 @@ export class MockEarningsServer {
     return { postingKey: key };
   }
 
+  /**
+   * R12: money from the marketing budget to one seller, once per airdrop and seller. It is an
+   * `airdrop` entry: no buyer, no order, no fee, available at once, never a sale.
+   */
+  async applyAirdrop(a: {
+    id: string;
+    sellerId: string;
+    amountKobo: number;
+    note: string;
+    at: number;
+  }) {
+    await this.ensureLoaded();
+    const airdropKey = `${a.id}:${a.sellerId}`;
+    if (Object.values(this.db.entries).some((e) => e.airdropKey === airdropKey)) return;
+    const id = this.id('txn');
+    this.db.entries[id] = {
+      id,
+      sellerId: a.sellerId,
+      type: 'airdrop',
+      grossKobo: a.amountKobo,
+      feeKobo: 0,
+      netKobo: a.amountKobo,
+      createdAt: a.at,
+      availableAt: a.at,
+      payoutId: null,
+      order: null,
+      buyerFirstName: null,
+      note: a.note,
+      airdropKey,
+      counterAccount: 'marketing_budget',
+    };
+    await this.persist();
+  }
+
   /** F12 Part C metrics: payouts by status now. */
   async payoutCounts() {
     await this.ledger();
@@ -2366,5 +2641,66 @@ export class MockEarningsServer {
       payoutId: null,
       note: 'Refunded to the buyer.',
     };
+  }
+}
+
+// ── R6: Kemi Threads (fixtures/kemi.ts) ─────────────────────────────────────
+
+const isKemiId = (id: string) => id.startsWith('txn_k') || id.startsWith('pyt_k');
+
+function pick<T>(record: Record<string, T>, keep: (key: string) => boolean): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([k]) => keep(k)));
+}
+
+/** Kemi's sale and refund entries, bank account and weekly payouts of what was released. */
+function addKemiHistory(db: Db, start: number) {
+  let n = 0;
+  const nextId = () => `txn_k${(n++).toString(36).padStart(4, '0')}`;
+  for (const e of kemiEntries(start, nextId)) db.entries[e.id] = e;
+  db.accounts[KEMI_USER_ID] = {
+    ...KEMI_ACCOUNT,
+    verifiedAt: start - 370 * DAY,
+    payoutsHeldUntil: null,
+    changes: [],
+  };
+  const masked = `•••• ${KEMI_ACCOUNT.accountNumber.slice(-4)}`;
+  let payoutAt = nextPayoutDate(start - 365 * DAY);
+  let k = 0;
+  while (payoutAt < start - 7 * DAY) {
+    const due = Object.values(db.entries).filter(
+      (e) =>
+        e.sellerId === KEMI_USER_ID &&
+        !e.payoutId &&
+        !e.heldUntilConfirmed &&
+        e.availableAt <= payoutAt,
+    );
+    const amount = due.reduce((sum, e) => sum + e.netKobo, 0);
+    if (amount >= MINIMUM_PAYOUT_KOBO) {
+      const id = `pyt_k${(k++).toString(36).padStart(4, '0')}`;
+      const paidAt = payoutAt + 2 * HOUR;
+      db.payouts[id] = {
+        id,
+        sellerId: KEMI_USER_ID,
+        status: 'paid',
+        amountKobo: amount,
+        entryIds: due.map((e) => e.id),
+        scheduledFor: payoutAt,
+        paidAt,
+        reference: `NXP-${id.slice(4).toUpperCase()}-${String(k).padStart(3, '0')}`,
+        bankName: KEMI_ACCOUNT.bankName,
+        accountNumberMasked: masked,
+        reason: null,
+        attempts: 1,
+        createdAt: payoutAt,
+        plan: null,
+        retryAt: null,
+        history: [
+          { at: payoutAt, action: 'created', by: null, note: null },
+          { at: paidAt, action: 'paid', by: null, note: null },
+        ],
+      };
+      for (const e of due) e.payoutId = id;
+    }
+    payoutAt += 7 * DAY;
   }
 }

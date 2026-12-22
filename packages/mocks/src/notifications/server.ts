@@ -170,13 +170,21 @@ export class MockNotificationServer {
       this.send({ event: 'security_new_sign_in', userId, target: { type: 'inbox', id: null } }),
     );
     orders?.onFulfilled((o) =>
-      this.send({
-        event: 'order_paid',
-        userId: o.userId,
-        target: { type: 'order', id: o.id },
-        productTitle: o.productTitle,
-        amountKobo: o.priceKobo,
-      }),
+      // R3: a renewal is told as `renewal` (an order-paid message for every month is noise).
+      o.type === 'subscription' && o.subscription?.kind === 'renewal'
+        ? this.send({
+            event: 'renewal',
+            userId: o.userId,
+            target: { type: 'subscription', id: o.subscription.subscriptionId },
+            productTitle: `${o.subscription.storeName} membership`,
+          })
+        : this.send({
+            event: 'order_paid',
+            userId: o.userId,
+            target: { type: 'order', id: o.id },
+            productTitle: o.productTitle,
+            amountKobo: o.priceKobo,
+          }),
     );
     earnings?.onEvent((e) => {
       if (e.type === 'sale') {
@@ -197,6 +205,16 @@ export class MockNotificationServer {
           userId: e.sellerId,
           target: { type: 'earnings', id: null },
           detail: e.first ? 'added' : 'changed',
+        });
+      }
+      if (e.type === 'tip') {
+        // R1: "New tip" opens the tip detail (amount, message, public or private).
+        return this.send({
+          event: 'tip_received',
+          userId: e.sellerId,
+          target: { type: 'tip', id: e.orderId },
+          buyerFirstName: e.buyerFirstName,
+          amountKobo: e.netKobo,
         });
       }
       return this.send({
@@ -226,7 +244,7 @@ export class MockNotificationServer {
         event,
         userId: n.userId,
         target: { type: 'dispute', id: n.disputeId },
-        productTitle: facts?.item.title,
+        productTitle: facts?.title,
         buyerFirstName: d?.buyerFirstName ?? null,
         amountKobo: n.userId === d?.buyerId ? facts?.priceKobo : facts?.sellerNetKobo,
         detail: n.type,
@@ -549,11 +567,44 @@ export class MockNotificationServer {
       case 'renewal':
         return { title: 'Membership renewed', body: `${product} renewed.` };
       case 'drop':
-        return { title: 'New post', body: `${product} has something new for members.` };
+        // R3: the post's title (a members' post title is hidden with "Hide amounts").
+        return {
+          title: `New post from ${product}`,
+          body: hide || !e.preview ? `${product} posted something new.` : e.preview,
+        };
       case 'review':
         return { title: 'New review', body: `${buyer} reviewed ${product}.` };
+      // R11: neutral words only; never a rating ask or anything in return.
+      case 'review_request':
+        return { title: 'How was it?', body: `Tell others what you thought of ${product}.` };
+      case 'review_reply':
+        return { title: 'The seller replied', body: `${product} replied to your review.` };
+      case 'badge_update':
+        return { title: 'Your badges', body: e.detail ?? 'Your badges changed.' };
       case 'level_up':
-        return { title: 'You levelled up', body: 'You reached a new Earner level.' };
+        return {
+          title: e.detail ? `You’re ${e.detail}` : 'You levelled up',
+          body: 'Your new Earner level is on your store. Tap to see it and share your card.',
+        };
+      // R12 Part B.
+      case 'challenge_started':
+        return { title: `${product} has started`, body: 'Your sales count from now. Good luck.' };
+      case 'challenge_progress':
+        return { title: product, body: e.detail ?? 'You’re getting closer.' };
+      case 'challenge_won':
+        return { title: `You won ${product}`, body: `Your reward: ${e.detail ?? 'see it now'}.` };
+      case 'reward_shipped':
+        return {
+          title: `Your ${product} is on the way`,
+          body: e.detail ?? 'Tap to follow it.',
+        };
+      case 'airdrop_received':
+        return {
+          title: 'Nexa sent you money',
+          body: amount
+            ? `${amount} for ${e.detail ?? 'being an Earner'}. It’s in your Earnings.`
+            : 'It’s in your Earnings.',
+        };
       // Onboarding nudges (proposed): day 1 and day 3 for a waiting draft, day 2 with no store.
       case 'draft_waiting':
         return e.count && e.count > 1
@@ -592,6 +643,94 @@ export class MockNotificationServer {
           body: e.detail
             ? `Your ${e.detail} statement is ready.`
             : 'Your monthly statement is ready.',
+        };
+      // R2 (proposed): `detail` is the import's server summary ("47 drafts, 3 skipped").
+      case 'import_finished':
+        return {
+          title: 'Your import is ready',
+          body: e.detail
+            ? `${e.detail}. Finish your products to publish them.`
+            : 'Finish your products to publish them.',
+        };
+      case 'import_failed':
+        return {
+          title: 'Your import didn’t finish',
+          body: 'Open it to see what happened and try again.',
+        };
+      // R3 (proposed): `productTitle` is the creator's store; `detail` is the server's sentence
+      // (dates, what still works, the one thing to do). Failure first, never shaming.
+      case 'renewal_upcoming':
+        return {
+          title: 'Membership renewal',
+          body: e.detail ?? `Your ${product} membership renews soon.`,
+        };
+      case 'renewal_failed':
+        return {
+          title: 'Payment didn’t go through',
+          body: e.detail ?? `You still have ${product}. Pay now to keep it.`,
+        };
+      case 'grace_ending':
+        return {
+          title: 'Last day to keep your membership',
+          body: e.detail ?? `Pay today to keep ${product}. It takes a minute.`,
+        };
+      case 'membership_ended':
+        return {
+          title: 'Membership ended',
+          body: e.detail ?? `Your ${product} membership ended. You can re-join any time.`,
+        };
+      case 'new_member':
+        return {
+          title: 'New member',
+          body: `${buyer} joined ${e.detail ?? 'your membership'}.`,
+        };
+      case 'broadcast':
+        return {
+          title: product,
+          body: hide ? 'Sent a new update.' : (e.preview ?? 'Sent a new update.'),
+        };
+      // R4 (proposed): `productTitle` is the item (and variant); `detail` the server's line.
+      case 'low_stock':
+        return {
+          title: 'Running low',
+          body: e.detail ?? `${product} is running low. Add stock so you don’t miss sales.`,
+        };
+      case 'out_of_stock':
+        return {
+          title: 'Sold out',
+          body: e.detail ?? `${product} is sold out. Add stock to sell it again.`,
+        };
+      case 'back_in_stock':
+        return {
+          title: 'Back in stock',
+          body: `${product} is back. It may go quickly.`,
+        };
+      // R5 (proposed): `productTitle` is the order's first item; `detail` the server's sentence
+      // (what happened and the one thing to do).
+      case 'physical_order_new':
+        return {
+          title: 'New order',
+          body: e.detail ?? `${buyer} ordered ${product}. Accept it within 24 hours.`,
+        };
+      case 'physical_accept_reminder':
+        return {
+          title: 'Order waiting for you',
+          body: e.detail ?? `Accept ${buyer}’s order for ${product} soon or it will be cancelled.`,
+        };
+      case 'physical_funds_released':
+        return {
+          title: 'Money released',
+          body: e.detail ?? `${buyer} got ${product}. The money is now available.`,
+        };
+      case 'physical_order_update':
+        return {
+          title: 'Order update',
+          body: e.detail ?? `There’s news about your order for ${product}.`,
+        };
+      case 'return_requested':
+        return {
+          title: 'Return requested',
+          body: e.detail ?? `${buyer} asked to return ${product}. Reply within 48 hours.`,
         };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
@@ -906,7 +1045,7 @@ export class MockNotificationServer {
         amountKobo: 284_000,
       },
       tip_received: {
-        target: { type: 'earnings', id: null },
+        target: { type: 'tip', id: 'ord_fx_tip_01' },
         buyerFirstName: 'Tolu',
         amountKobo: 50_000,
       },
@@ -956,13 +1095,52 @@ export class MockNotificationServer {
       },
       security_new_sign_in: { target: { type: 'inbox', id: null } },
       security_bank_account_changed: { target: { type: 'earnings', id: null } },
-      drop: { target: { type: 'inbox', id: null }, productTitle: 'Adaeze Prints' },
+      drop: {
+        target: { type: 'post', id: 'post_fx_ad_4' },
+        productTitle: 'Adaeze Prints',
+        preview: 'Live session: printing on cotton',
+      },
       review: {
-        target: { type: 'store', id: 'adaezeprints' },
+        target: { type: 'review', id: 'rvw_fx_adire_1' },
         productTitle: 'Adire Textile Mockups',
         buyerFirstName: 'Ngozi',
       },
-      level_up: { target: { type: 'inbox', id: null } },
+      level_up: { target: { type: 'earner', id: null }, detail: 'Gold' },
+      challenge_started: {
+        target: { type: 'challenge', id: 'chl_fx_sprint' },
+        productTitle: 'Year-end sprint',
+      },
+      challenge_progress: {
+        target: { type: 'challenge', id: 'chl_fx_sprint' },
+        productTitle: 'Year-end sprint',
+        detail: 'You’re 50% of the way there.',
+      },
+      challenge_won: {
+        target: { type: 'challenge', id: 'chl_fx_closers' },
+        productTitle: 'November closers',
+        detail: 'Earner hoodie',
+      },
+      reward_shipped: {
+        target: { type: 'reward', id: 'rwd_chl_fx_closers_usr_adaeze' },
+        productTitle: 'Earner hoodie',
+      },
+      airdrop_received: {
+        target: { type: 'earnings', id: null },
+        amountKobo: 1_500_000,
+        detail: 'being an early Earner',
+      },
+      review_request: {
+        target: { type: 'review_order', id: 'ord_fx_c_used' },
+        productTitle: 'Lagos street food guide',
+      },
+      review_reply: {
+        target: { type: 'my_review', id: 'rvw_fx_chidi_1' },
+        productTitle: 'Adaeze Prints',
+      },
+      badge_update: {
+        target: { type: 'badges', id: null },
+        detail: 'You earned the Verified seller badge.',
+      },
       message_received: {
         target: { type: 'conversation', id: 'cnv_fx_adaeze' },
         senderName: 'Chidi',
@@ -974,6 +1152,74 @@ export class MockNotificationServer {
       referral_verified: { target: { type: 'referrals', id: null }, senderName: 'Emeka' },
       referral_rejected: { target: { type: 'referrals', id: null } },
       ambassador_statement: { target: { type: 'ambassador', id: null }, detail: 'November 2026' },
+      import_finished: {
+        target: { type: 'import', id: 'imp_dev' },
+        detail: '47 drafts, 3 skipped',
+      },
+      import_failed: { target: { type: 'import', id: 'imp_dev' } },
+      renewal_upcoming: {
+        target: { type: 'subscription', id: 'sub_fx_chidi_ss' },
+        productTitle: 'Study Smart Abuja',
+      },
+      renewal_failed: {
+        target: { type: 'subscription', id: 'sub_fx_chidi_ad' },
+        productTitle: 'Adaeze Prints',
+      },
+      grace_ending: {
+        target: { type: 'subscription', id: 'sub_fx_chidi_ad' },
+        productTitle: 'Adaeze Prints',
+      },
+      membership_ended: {
+        target: { type: 'subscription', id: 'sub_fx_chidi_ad' },
+        productTitle: 'Adaeze Prints',
+      },
+      new_member: {
+        target: { type: 'earnings', id: null },
+        buyerFirstName: 'Chidi',
+        detail: 'Standard',
+      },
+      broadcast: {
+        target: { type: 'channel', id: 'adaezeprints' },
+        productTitle: 'Adaeze Prints',
+        preview: 'New patterns drop on Friday.',
+      },
+      low_stock: {
+        target: { type: 'inventory', id: null },
+        productTitle: 'Ankara tote bag',
+      },
+      out_of_stock: {
+        target: { type: 'inventory', id: null },
+        productTitle: 'Ankara tote bag',
+      },
+      back_in_stock: {
+        target: { type: 'product', id: 'adaezeprints/leather-slippers-handmade' },
+        productTitle: 'Ankara tote bag',
+      },
+      physical_order_new: {
+        target: { type: 'physical_sale', id: 'ord_px_paid' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
+      },
+      physical_accept_reminder: {
+        target: { type: 'physical_sale', id: 'ord_px_paid' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
+      },
+      physical_funds_released: {
+        target: { type: 'physical_sale', id: 'ord_px_confirmed' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
+      },
+      physical_order_update: {
+        target: { type: 'order', id: 'ord_px_dispatched' },
+        productTitle: 'Ankara tote bag',
+        detail: 'Adaeze Prints sent your order. Musa is bringing it.',
+      },
+      return_requested: {
+        target: { type: 'physical_sale', id: 'ord_px_confirmed' },
+        productTitle: 'Ankara tote bag',
+        buyerFirstName: 'Chidi',
+      },
     };
     return this.publish({ event, userId, ...sample[event] });
   }

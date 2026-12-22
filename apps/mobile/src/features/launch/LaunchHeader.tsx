@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Button, StepProgress } from '@/components';
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { toast } from '@/stores/toast-store';
 
 import { launchCopy } from './copy';
@@ -23,6 +24,7 @@ export function LaunchHeader({
   beforeLeave,
   testID = 'launch-header',
 }: LaunchHeaderProps) {
+  useFunnelStep(`launch_${step}`);
   const label = [launchCopy.steps[step - 1], detail].filter(Boolean).join(' · ');
   return (
     <View className="flex-row items-center gap-3 py-2" testID={testID}>

@@ -28,6 +28,7 @@ import { Label } from '@/components/ui/label';
 import { adminApi } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
 import { formatDateTime, ROLE_LABEL } from '@/lib/format';
+import { nairaTextToKobo } from '@/lib/naira';
 import { queryKeys } from '@/lib/query-keys';
 import { hasPermission } from '@/lib/sections';
 import { useMe } from '@/lib/use-me';
@@ -64,16 +65,6 @@ function AdjustmentBadge({ status, testId }: { status: AdjustmentStatus; testId?
       {STATUS_LABEL[status]}
     </Badge>
   );
-}
-
-/**
- * The amount as typed (naira, up to 2 decimals) → whole kobo, by moving the decimal point in
- * the text. Not arithmetic on money: the server checks and posts the amount.
- */
-export function nairaTextToKobo(text: string): number | null {
-  const m = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(text.replace(/[,\s₦]/g, ''));
-  if (!m) return null;
-  return Number(`${m[1]}${(m[2] ?? '').padEnd(2, '0')}`);
 }
 
 const h = createColumnHelper<typeof tableKitFeatures, Adjustment>();

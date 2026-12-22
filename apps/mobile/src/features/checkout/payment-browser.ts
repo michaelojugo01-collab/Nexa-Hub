@@ -37,7 +37,10 @@ export function isAllowedCheckout(start: Pick<PaymentStart, 'checkoutUrl' | 'ret
   return hostOk && returnOk;
 }
 
-export async function openHostedCheckout(start: PaymentStart): Promise<BrowserResult> {
+/** Payments, and R3's hosted card page (only the two addresses are needed). */
+export async function openHostedCheckout(
+  start: Pick<PaymentStart, 'checkoutUrl' | 'returnUrl'>,
+): Promise<BrowserResult> {
   if (isMockCheckout(start.checkoutUrl)) {
     pendingMock?.({ type: 'closed' });
     return new Promise<BrowserResult>((resolve) => {

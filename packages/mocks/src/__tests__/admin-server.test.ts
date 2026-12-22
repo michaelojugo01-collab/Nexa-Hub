@@ -176,12 +176,22 @@ describe('admin permission matrix (server enforced)', () => {
       'reports',
       'lists',
       'disputes',
+      'physical_orders',
+      'reviews',
+      'badges',
       'payouts',
+      'earners',
+      'leaderboards',
+      'challenges',
+      'reward_claims',
+      'airdrops',
+      'imports',
       'referrals',
       'flags',
       'kill_switches',
       'audit_log',
     ]);
+    expect(me.permissions).toContain('imports.cancel');
     expect(me.permissions).not.toContain('users.reveal_contact');
     expect(me.permissions).toContain('payouts.view');
     expect(me.permissions).not.toContain('payouts.act');
@@ -271,7 +281,7 @@ describe('admin rules', () => {
     const c = await as('support');
     const first = await c.listUsers({ limit: 10, sort: 'name' });
     expect(first.data).toHaveLength(10);
-    expect(first.total).toBe(145);
+    expect(first.total).toBe(146); // R6 added Kemi (usr_kemi);
     const names = first.data.map((u) => u.displayName ?? '');
     expect([...names].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))).toEqual(
       names,

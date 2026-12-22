@@ -20,6 +20,8 @@ import type { MockNotificationServer } from '../notifications/server';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import type { MockReferralServer } from '../referrals/server';
+import type { MockTipServer } from '../tips/server';
+import type { MockBundleServer } from '../bundles/server';
 import { ANNOUNCEMENTS, explainers } from './explainers';
 import { productIdeas, shareTips } from './ideas';
 
@@ -34,7 +36,11 @@ const INTENTS: OnboardingIntent[] = ['buy', 'sell', 'both'];
 const WELCOME_ITEMS: WelcomeItemId[] = ['search', 'follow_store', 'open_product'];
 /** Product views from these sources count as "Open a product from Home". */
 const WELCOME_SOURCES = new Set(['home', 'discover']);
-const CHECKLIST_ITEMS: ChecklistItemId[] = [
+type CoreChecklistItemId = Exclude<
+  ChecklistItemId,
+  'tips' | 'pay_what_you_want' | 'bundles' | 'import_products' | 'membership_tier'
+>;
+const CHECKLIST_ITEMS: CoreChecklistItemId[] = [
   'account',
   'store',
   'product',
@@ -44,8 +50,6 @@ const CHECKLIST_ITEMS: ChecklistItemId[] = [
   'verify',
   'first_sale',
 ];
-/** R8: extra, never counted, only while `referrals` is on. */
-const OPTIONAL_ITEMS: ChecklistItemId[] = ['invite'];
 const REFERRAL_CODE = /^[A-Za-z0-9]{4,20}$/;
 const ID = /^[a-z]+:[a-z0-9-]{1,72}$/;
 
@@ -73,8 +77,16 @@ export type MockOnboardingServerOptions = {
   earnings: MockEarningsServer;
   notifications: MockNotificationServer;
   compliance: MockComplianceServer;
-  flagOn: (flag: string) => boolean;
+  /** R1: optional checklist items while their flags are on. */
+  tips?: MockTipServer;
+  bundles?: MockBundleServer;
+  /** R2: has this store finished a product import? (optional checklist item) */
+  importsDone?: (storeSlug: string) => Promise<boolean>;
+  /** R3: has this creator a live membership tier? (optional checklist item) */
+  membershipTierDone?: (storeSlug: string) => Promise<boolean>;
   persistence: MockPersistence;
+  /** Release-module flags (R1): explainers and optional checklist items follow them. */
+  flagOn?: (flag: string) => boolean;
 };
 
 const err = (status: number, code: string, message: string): MockResult<never> => ({
@@ -108,6 +120,8 @@ export class MockOnboardingServer {
   setReferrals(referrals: MockReferralServer) {
     this.referrals = referrals;
   }
+
+  private flagOn = (flag: string) => this.options.flagOn?.(flag) ?? false;
 
   /** The fixture people are past onboarding: no Welcome card, intent from their roles. */
   private fresh(): Db {
@@ -150,6 +164,17 @@ export class MockOnboardingServer {
     this.db = this.fresh();
     this.loaded = Promise.resolve();
     await this.options.persistence.clear();
+  }
+
+  /**
+   * Dev settings (Phase 5): this person's onboarding starts over, as if new: no intent, no
+   * answers, every card, tip and sheet shows again, nudges can be sent again. Checklist ticks
+   * stay: they come from real store, product and payout state.
+   */
+  async resetUser(userId: string) {
+    await this.ensureLoaded();
+    this.db.users[userId] = blank();
+    await this.persist();
   }
 
   private stateOf(userId: string) {
@@ -202,7 +227,7 @@ export class MockOnboardingServer {
     // After the first payout the guide is finished for good: no card, no "Show setup guide".
     if (facts.paidPayouts > 0) return null;
     const tier = await o.compliance.tierOf(userId);
-    const done: Record<ChecklistItemId, boolean> = {
+    const done: Record<CoreChecklistItemId, boolean> = {
       account: true,
       store: !!store,
       product: store ? (await o.products.liveCountOf(store.slug)) > 0 : false,
@@ -214,27 +239,70 @@ export class MockOnboardingServer {
       invite: !!(await this.referrals?.hasReferred(userId)),
     };
     const limit = payoutLimitFor(tier);
-    const items = CHECKLIST_ITEMS.map((id) => ({
+    const items: SellerChecklist['items'] = CHECKLIST_ITEMS.map((id) => ({
       id,
       done: done[id],
-      optional: false,
       limit:
         id === 'verify' && limit ? { amountKobo: limit.limitKobo, currency: 'NGN' as const } : null,
     }));
-    const count = items.filter((i) => i.done).length;
-    const extra = o.flagOn('referrals')
-      ? OPTIONAL_ITEMS.map((id) => ({ id, done: done[id], optional: true, limit: null }))
-      : [];
+    // R1: optional items only while their flag is on; they never count towards progress.
+    if (store) {
+      if (this.flagOn('tips') && o.tips) {
+        items.push({
+          id: 'tips',
+          done: await o.tips.stillOpen(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('payWhatYouWant')) {
+        items.push({
+          id: 'pay_what_you_want',
+          done: await o.products.hasPwywIn(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('bundles') && o.bundles) {
+        items.push({
+          id: 'bundles',
+          done: (await o.bundles.countFor(store.slug)) > 0,
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('imports') && o.importsDone) {
+        items.push({
+          id: 'import_products',
+          done: await o.importsDone(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('memberships') && o.membershipTierDone) {
+        items.push({
+          id: 'membership_tier',
+          done: await o.membershipTierDone(store.slug),
+          limit: null,
+          optional: true,
+        });
+      }
+      if (this.flagOn('referrals') && this.referrals) {
+        items.push({ id: 'invite', done: done.invite, limit: null, optional: true });
+      }
+    }
+    const required = items.filter((i) => !i.optional);
+    const count = required.filter((i) => i.done).length;
     return {
       show: !s.dismissed.includes('card:checklist'),
-      complete: count === items.length,
-      progressPercent: Math.round((count / items.length) * 100),
-      progressLabel: `${count} of ${items.length} done`,
+      complete: count === required.length,
+      progressPercent: Math.round((count / required.length) * 100),
+      progressLabel: `${count} of ${required.length} done`,
       leftLabel:
-        count === items.length
+        count === required.length
           ? null
-          : `${items.length - count} ${items.length - count === 1 ? 'step' : 'steps'} left`,
-      items: [...items, ...extra],
+          : `${required.length - count} ${required.length - count === 1 ? 'step' : 'steps'} left`,
+      items,
     };
   }
 
@@ -257,7 +325,7 @@ export class MockOnboardingServer {
 
   /** GET /v1/explainers (public): the teaching text with the server's numbers. */
   explainers(): MockResult<Explainers> {
-    return ok(explainers({ referrals: this.options.flagOn('referrals') }));
+    return ok(explainers(this.flagOn));
   }
 
   /** GET /v1/announcements (cursor-paginated). The app shows one only while its flag is on. */

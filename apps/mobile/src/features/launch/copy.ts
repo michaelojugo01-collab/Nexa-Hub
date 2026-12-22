@@ -8,6 +8,8 @@ export const launchCopy = {
     title: 'What will you sell first?',
     subtitle: 'Pick the closest one. You can sell other things later.',
     ideas: 'Need ideas?',
+    // R2, only while `imports` is on.
+    moving: 'Moving from another platform? Import a CSV',
     agreementError: 'Accept the seller agreement to carry on.',
   },
   ideas: {
@@ -68,13 +70,41 @@ export const launchCopy = {
         why: 'Share again: it’s the fastest way.',
         action: 'Share',
       },
+      // R1: optional items the server adds only while their flag is on.
+      tips: {
+        title: 'Add a tip button (optional)',
+        why: 'Let fans support you with a tip from your store page.',
+        action: 'Set up tips',
+      },
+      pay_what_you_want: {
+        title: 'Try pay what you want (optional)',
+        why: 'Let buyers choose what to pay, from a minimum you set.',
+        action: 'Choose a product',
+      },
+      bundles: {
+        title: 'Make your first bundle (optional)',
+        why: 'Sell two or more of your products together at one price.',
+        action: 'Make a bundle',
+      },
+      // R2: optional, only while `imports` is on.
+      import_products: {
+        title: 'Bring your products from another platform (optional)',
+        why: 'Upload a CSV and your listings arrive as drafts.',
+        action: 'Import products',
+      },
+      // R3: optional, only while `memberships` is on.
+      membership_tier: {
+        title: 'Create your first membership tier (optional)',
+        why: 'Fans pay monthly for posts, files and updates only members see.',
+        action: 'Create a tier',
+      },
+      // R8: optional, only while `referrals` is on.
       invite: {
-        title: 'Invite a seller',
+        title: 'Invite a seller (optional)',
         why: 'Earn a share of Nexa’s fee when they sell.',
         action: 'Refer and earn',
       },
     },
-    optional: 'Optional',
   },
   share: {
     title: 'Share it',

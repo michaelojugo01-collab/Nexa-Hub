@@ -198,6 +198,20 @@ export const productTypes: ProductTypeDef[] = [
     files: null,
     preview: 'none',
   },
+  // R4 (proposed, `physicalProducts`): one type for every physical item; the category says
+  // what it is. Only listed while the flag is on.
+  {
+    code: 'H1',
+    name: 'Physical item',
+    description: 'Something you send or hand over: clothes, hair, gadgets, books and more.',
+    group: 'Physical items',
+    defaultCategorySlug: 'fashion',
+    modes: ['PHYSICAL'],
+    rightsRequired: false,
+    files: null,
+    preview: 'none',
+    kind: 'physical',
+  },
 ];
 
 export function findProductType(code: string) {

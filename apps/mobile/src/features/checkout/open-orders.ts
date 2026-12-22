@@ -8,7 +8,7 @@ import { secureStorage } from '@/lib/auth/secure-storage';
 import { logger } from '@/lib/logger';
 import { toast } from '@/stores/toast-store';
 
-import { FINAL, isPaid } from './order-ui';
+import { FINAL, isPaid, orderLine } from './order-ui';
 
 /**
  * "Never lose an order" (spec F6: a payment made while the app is closed still grants access
@@ -70,6 +70,14 @@ export function refreshAfterPaid(order: Order) {
   void queryClient.invalidateQueries({ queryKey: queryKeys.library });
   void queryClient.invalidateQueries({ queryKey: queryKeys.publicProducts });
   void queryClient.invalidateQueries({ queryKey: queryKeys.orders });
+  // R3: a membership payment changes the membership, its banners and the creator page.
+  if (order.type === 'subscription') {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.memberships });
+  }
+  // R5: the server empties the cart once the order is paid; ask for it again.
+  if (order.type === 'physical') {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.cart });
+  }
 }
 
 /**
@@ -86,7 +94,7 @@ export async function handleOrderUpdate(orderId: string, { quiet = false } = {})
       refreshAfterPaid(order);
       if (!quiet) {
         useOpenOrders.setState((s) => ({ readyIds: [...s.readyIds, orderId] }));
-        toast.show(`Your purchase is ready: ${order.item.title}`, 'success');
+        toast.show(`Your purchase is ready: ${orderLine(order).title}`, 'success');
       }
     } else if (
       order.status !== 'pending' ||

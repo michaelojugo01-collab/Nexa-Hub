@@ -518,8 +518,8 @@ export class MockChatServer {
       if (facts) {
         order = {
           orderId: facts.id,
-          title: facts.item.title,
-          imageUrl: facts.item.imageUrl,
+          title: facts.displayItem.title,
+          imageUrl: facts.displayItem.imageUrl,
           status: facts.status,
           price: money(facts.priceKobo),
         };
@@ -848,7 +848,7 @@ export class MockChatServer {
       const facts = await this.options.orders?.refundFacts(orderId);
       const sellerId = facts
         ? (await this.options.stores.allStoreRecords()).find(
-            (s) => s.slug === facts.item.store.slug,
+            (s) => s.slug === facts.displayItem.store.slug,
           )?.ownerId
         : null;
       const pair = facts ? [facts.userId, sellerId] : [];

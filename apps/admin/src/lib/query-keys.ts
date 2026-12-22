@@ -24,12 +24,43 @@ export const queryKeys = {
   users: (query: AdminUsersQuery) => ['admin', 'users', 'list', query] as const,
   user: (id: string) => ['admin', 'users', 'detail', id] as const,
   flags: ['admin', 'flags'] as const,
+  /** R2 imports (support, super-admin). */
+  imports: (query: object) => ['admin', 'imports', 'list', query] as const,
+  importOne: (id: string) => ['admin', 'imports', 'detail', id] as const,
+  /** R5 Part B physical orders (support, finance, super-admin). */
+  physicalOrders: (query: object) => ['admin', 'physical-orders', 'list', query] as const,
+  physicalOrder: (id: string) => ['admin', 'physical-orders', 'detail', id] as const,
+  couriers: ['admin', 'physical-orders', 'couriers'] as const,
+  whatsappMessages: ['admin', 'physical-orders', 'whatsapp'] as const,
+  /** R12 Earner levels (support, finance, super-admin). */
+  earners: (query: object) => ['admin', 'earners', 'list', query] as const,
+  earner: (id: string) => ['admin', 'earners', 'detail', id] as const,
+  /** R12 Part B: the rest of the Earner system. */
+  leaderboardExclusions: (query: object) => ['admin', 'leaderboards', 'exclusions', query] as const,
+  challenges: (query: object) => ['admin', 'challenges', 'list', query] as const,
+  challenge: (id: string) => ['admin', 'challenges', 'detail', id] as const,
+  storeCategories: ['admin', 'store-categories'] as const,
+  rewardClaims: (query: object) => ['admin', 'reward-claims', 'list', query] as const,
+  rewardStock: ['admin', 'reward-claims', 'stock'] as const,
+  airdrops: (query: object) => ['admin', 'airdrops', 'list', query] as const,
+  airdrop: (id: string) => ['admin', 'airdrops', 'detail', id] as const,
+  /** R3 memberships (support, finance, super-admin). */
+  userMemberships: (userId: string) => ['admin', 'memberships', 'user', userId] as const,
+  subscription: (id: string) => ['admin', 'memberships', 'subscription', id] as const,
   killSwitches: ['admin', 'kill-switches'] as const,
   audit: (query: AuditLogQuery) => ['admin', 'audit', query] as const,
   moderation: (query: ModerationQuery) => ['admin', 'moderation', 'list', query] as const,
   moderationItem: (id: string) => ['admin', 'moderation', 'detail', id] as const,
+  /** R11: prefix ['admin','reviews'] refreshes the queue and the alerts. */
+  reviews: (query: object) => ['admin', 'reviews', 'list', query] as const,
+  reviewAlerts: ['admin', 'reviews', 'alerts'] as const,
+  badges: (query: object) => ['admin', 'badges', 'list', query] as const,
+  badgeCriteria: ['admin', 'badges', 'criteria'] as const,
+  tipMessages: (query: object) => ['admin', 'tip-messages', query] as const,
   reports: (query: AdminReportsQuery) => ['admin', 'reports', 'list', query] as const,
   report: (id: string) => ['admin', 'reports', 'detail', id] as const,
+  /** R4: a physical listing's stock (read only). */
+  productInventory: (id: string) => ['admin', 'products', 'inventory', id] as const,
   prohibitedCategories: ['admin', 'lists', 'categories'] as const,
   keywords: ['admin', 'lists', 'keywords'] as const,
   reservedNames: (query: ReservedNamesQuery) => ['admin', 'lists', 'reserved', query] as const,

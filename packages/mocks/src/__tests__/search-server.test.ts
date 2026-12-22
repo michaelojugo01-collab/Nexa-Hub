@@ -90,7 +90,8 @@ describe('generated catalogue', () => {
       new Set(categories.map((c) => c.slug)),
     );
     expect(new Set(a.products.map((p) => p.typeCode))).toEqual(
-      new Set(productTypes.map((t) => t.code)),
+      // The generated catalogue is digital (R4 physical items are hand-written fixtures).
+      new Set(productTypes.filter((t) => t.kind !== 'physical').map((t) => t.code)),
     );
     // Hidden content is mixed in on purpose.
     expect(a.stores.some((s) => s.visibility === 'private')).toBe(true);
@@ -264,7 +265,7 @@ describe('only public, live content', () => {
     for (const s of stores.data) expect(hiddenStores.has(s.slug)).toBe(false);
     const viewer = await as('+2348055550000');
     for (const section of (await viewer.getDiscoverHome()).sections) {
-      if (section.type === 'categories') continue;
+      if (section.type === 'categories' || section.type === 'from_creators_you_support') continue;
       if (section.type === 'stores') {
         for (const s of section.items) expect(hiddenStores.has(s.slug)).toBe(false);
       } else check(section.items);

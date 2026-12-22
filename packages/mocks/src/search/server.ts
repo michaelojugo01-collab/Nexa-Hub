@@ -1,6 +1,7 @@
 import type {
   Category,
   DiscoverHome,
+  HomePostSection,
   HomeSection,
   ProductPage,
   ProductSearchPage,
@@ -21,6 +22,7 @@ import { findProductType, productTypes } from '../fixtures/product-types';
 import type { ProductRecord } from '../fixtures/products';
 import type { StoreRecord } from '../fixtures/stores';
 import type { MockOrderServer } from '../orders/server';
+import { DELIVERY_AREAS, deliversTo, PHYSICAL_CATEGORIES } from '../products/physical';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { decodeSnapshotCursor, encodeSnapshotCursor, SnapshotStore } from './snapshots';
@@ -46,7 +48,7 @@ const TRENDING_WINDOW_MS = 7 * DAY;
 const HOME_ITEMS = 10;
 const MAX_LIMIT = 50;
 const QUERY_MAX = 100;
-const SORTS: SearchSort[] = ['relevance', 'newest', 'price_asc', 'price_desc'];
+const SORTS: SearchSort[] = ['relevance', 'newest', 'price_asc', 'price_desc', 'rating_desc'];
 
 /** Quick picks for the price filter (server-chosen, so the app never invents ranges). */
 const PRICE_RANGES: Omit<SearchPriceRange, 'count'>[] = [
@@ -91,6 +93,12 @@ type Params = {
   category: string | null;
   min: number | null;
   max: number | null;
+  /** R4 (proposed, `physicalProducts`). */
+  productKind: 'digital' | 'physical' | null;
+  inStock: boolean;
+  deliveryArea: string | null;
+  /** R11 (proposed, `reviews`): the cached average at least this. */
+  minRating: number | null;
   sort: SearchSort;
   exact: boolean;
   limit: number;
@@ -128,9 +136,25 @@ export class MockSearchServer {
 
   private featuredSource: (() => Promise<string[]>) | null = null;
 
+  /** R11: the reviews mock's cached average (null below the minimum or with the flag off). */
+  private ratingSource: (productId: string) => number | null = () => null;
+  private reviewsOn: () => boolean = () => false;
+
+  setRatingSource(source: (productId: string) => number | null, on: () => boolean) {
+    this.ratingSource = source;
+    this.reviewsOn = on;
+  }
+
   /** F12 Part C: Home's Featured section comes from the admin's live featured slots. */
   setFeaturedSource(source: () => Promise<string[]>) {
     this.featuredSource = source;
+  }
+
+  private supportedSource: ((userId: string) => Promise<HomePostSection['items']>) | null = null;
+
+  /** R3: Home's "From creators you support" (posts from the memberships mock). */
+  setSupportedPostsSource(source: (userId: string) => Promise<HomePostSection['items']>) {
+    this.supportedSource = source;
   }
 
   /** Sales sources can be attached after construction (the orders mock needs products first). */
@@ -177,7 +201,9 @@ export class MockSearchServer {
         title: searchable(record.title),
         tags: searchable(record.tags.join(' ').replace(/-/g, ' ')),
         store: searchable(storeNames.get(record.storeSlug) ?? record.storeSlug),
-        category: searchable(categories.find((c) => c.slug === record.categorySlug)?.name ?? ''),
+        category: searchable(
+          allCategories().find((c) => c.slug === record.categorySlug)?.name ?? '',
+        ),
         type: searchable(findProductType(record.typeCode)?.name ?? ''),
         description: searchable(record.description),
       };
@@ -306,8 +332,16 @@ export class MockSearchServer {
       return err(400, 'INVALID_FILTER', 'That product type doesn’t exist.');
     }
     const category = query.get('category') || null;
-    if (category && !categories.some((c) => c.slug === category)) {
+    if (category && !allCategories().some((c) => c.slug === category)) {
       return err(400, 'INVALID_FILTER', 'That category doesn’t exist.');
+    }
+    const productKind = query.get('productKind') || null;
+    if (productKind && productKind !== 'digital' && productKind !== 'physical') {
+      return err(400, 'INVALID_FILTER', 'Choose digital or physical.');
+    }
+    const deliveryArea = query.get('deliveryArea') || null;
+    if (deliveryArea && !DELIVERY_AREAS.some((a) => a.slug === deliveryArea)) {
+      return err(400, 'INVALID_FILTER', 'That delivery area doesn’t exist.');
     }
     const price = (name: string) => {
       const raw = query.get(name);
@@ -325,14 +359,25 @@ export class MockSearchServer {
     }
     const sort = (query.get('sort') ?? 'relevance') as SearchSort;
     if (!SORTS.includes(sort)) return err(400, 'INVALID_FILTER', 'That sort order doesn’t exist.');
-    if (kind === 'stores' && (sort === 'price_asc' || sort === 'price_desc')) {
+    if ((sort === 'rating_desc' || query.get('minRating')) && !this.reviewsOn()) {
+      return err(400, 'INVALID_FILTER', 'That sort order doesn’t exist.');
+    }
+    const minRaw = query.get('minRating');
+    const minRating = minRaw ? Number(minRaw) : null;
+    if (minRating !== null && !(Number.isInteger(minRating) && minRating >= 1 && minRating <= 5)) {
+      return err(400, 'INVALID_FILTER', 'Choose a rating from 1 to 5.');
+    }
+    if (
+      kind === 'stores' &&
+      (sort === 'price_asc' || sort === 'price_desc' || sort === 'rating_desc')
+    ) {
       return err(400, 'INVALID_FILTER', 'Stores can be sorted by relevance or newest.');
     }
     const limit = Number(query.get('limit') ?? 20);
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
       return err(400, 'VALIDATION_ERROR', `limit must be between 1 and ${MAX_LIMIT}.`);
     }
-    const browsing = !!category || !!type;
+    const browsing = !!category || !!type || productKind === 'physical';
     if (normalize(q).replace(/ /g, '').length < 2 && !(browsing && q === '')) {
       return err(400, 'QUERY_TOO_SHORT', 'Type at least 2 letters to search.');
     }
@@ -343,11 +388,29 @@ export class MockSearchServer {
       category,
       min,
       max,
+      productKind: productKind as Params['productKind'],
+      inStock: query.get('inStock') === 'true',
+      deliveryArea,
+      minRating,
       sort,
       exact: query.get('exact') === 'true',
       limit,
       cursor: query.get('cursor') || null,
     };
+  }
+
+  /** R4: digital/physical, in stock (the server's availability) and delivery area. */
+  private physicalOk(doc: ProductDoc, p: Pick<Params, 'productKind' | 'inStock' | 'deliveryArea'>) {
+    const r = doc.record;
+    const physical = r.contentMode === 'PHYSICAL';
+    if (p.productKind === 'physical' && !physical) return false;
+    if (p.productKind === 'digital' && physical) return false;
+    if (!physical || !r.physical) return true;
+    if (p.inStock && this.options.products.summaryOf(r).availability?.state === 'sold_out') {
+      return false;
+    }
+    if (p.deliveryArea && !deliversTo(r.physical, p.deliveryArea)) return false;
+    return true;
   }
 
   private inPrice(doc: ProductDoc, min: number | null, max: number | null) {
@@ -382,7 +445,7 @@ export class MockSearchServer {
         .filter((t) => types.has(t.code))
         .map((t) => ({ value: t.code, label: t.name, count: types.get(t.code)! }))
         .sort((a, b) => b.count - a.count),
-      categories: categories
+      categories: allCategories()
         .filter((c) => cats.has(c.slug))
         .map((c) => ({ value: c.slug, label: c.name, count: cats.get(c.slug)! }))
         .sort((a, b) => b.count - a.count),
@@ -407,6 +470,12 @@ export class MockSearchServer {
           return a.doc.priceKobo - b.doc.priceKobo || tie(a.doc, b.doc);
         case 'price_desc':
           return b.doc.priceKobo - a.doc.priceKobo || tie(a.doc, b.doc);
+        case 'rating_desc': {
+          // R11: highest cached average first; below the minimum comes last.
+          const ra = this.ratingSource(a.doc.record.id) ?? 0;
+          const rb = this.ratingSource(b.doc.record.id) ?? 0;
+          return rb - ra || b.score - a.score || tie(a.doc, b.doc);
+        }
         default:
           return b.score - a.score || popularity(b.doc) - popularity(a.doc) || tie(a.doc, b.doc);
       }
@@ -439,12 +508,15 @@ export class MockSearchServer {
         }
       }
     }
+    // R4: kind, stock and delivery filters narrow everything (facets included).
+    found = { ...found, products: found.products.filter(({ doc }) => this.physicalOk(doc, p)) };
     const facets = this.facets(found.products, p);
     const products = found.products.filter(
       ({ doc }) =>
         (!p.type || doc.record.typeCode === p.type) &&
         (!p.category || doc.record.categorySlug === p.category) &&
-        this.inPrice(doc, p.min, p.max),
+        this.inPrice(doc, p.min, p.max) &&
+        (p.minRating === null || (this.ratingSource(doc.record.id) ?? 0) >= p.minRating),
     );
     const stores = found.stores.filter(
       ({ doc }) => !p.category || doc.record.category?.slug === p.category,
@@ -652,6 +724,43 @@ export class MockSearchServer {
         });
       }
     }
+    if (viewer.viewerId && this.supportedSource) {
+      const posts = await this.supportedSource(viewer.viewerId);
+      if (posts.length) {
+        sections.push({
+          id: 'sec_supported',
+          type: 'from_creators_you_support',
+          title: 'From creators you support',
+          items: posts,
+        });
+      }
+    }
+    if (this.options.products.physicalOn()) {
+      // R4: physical items, sold-out ones left out (the server decides what is in stock).
+      const inStock = (id: string) =>
+        this.options.products.summaryOf(index.productsById.get(id)!.record).availability?.state !==
+        'sold_out';
+      const physical = (id: string) =>
+        index.productsById.get(id)?.record.contentMode === 'PHYSICAL' && inStock(id);
+      const trendingPhysical = this.trendingIds(index, sales).filter(physical);
+      if (trendingPhysical.length) {
+        sections.push({
+          id: 'sec_physical_trending',
+          type: 'physical_trending',
+          title: 'Popular things to buy',
+          items: this.productResults(trendingPhysical.slice(0, HOME_ITEMS), index),
+        });
+      }
+      sections.push({
+        id: 'sec_physical_new',
+        type: 'physical_new',
+        title: 'New in physical items',
+        items: this.productResults(
+          this.newestIds(index).filter(physical).slice(0, HOME_ITEMS),
+          index,
+        ),
+      });
+    }
     sections.push({
       id: 'sec_categories',
       type: 'categories',
@@ -735,6 +844,19 @@ export class MockSearchServer {
   }
 }
 
+/** Digital categories, then the physical ones that aren't already there (R4). */
+function allCategories(): Category[] {
+  const known = new Set(categories.map((c) => c.slug));
+  return [
+    ...categories,
+    ...PHYSICAL_CATEGORIES.filter((c) => !known.has(c.slug)).map(({ id, slug, name }) => ({
+      id,
+      slug,
+      name,
+    })),
+  ];
+}
+
 function isUnknown(section: HomeSection) {
   return ![
     'trending',
@@ -743,6 +865,9 @@ function isUnknown(section: HomeSection) {
     'from_stores_you_follow',
     'featured',
     'stores',
+    'from_creators_you_support',
+    'physical_new',
+    'physical_trending',
   ].includes(section.type);
 }
 

@@ -45,7 +45,7 @@ export function MetricWidget({
   const change = value?.change ?? null;
   const tone = change?.good === true ? 'good' : change?.good === false ? 'bad' : 'neutral';
   const label = value
-    ? `${def.name}: ${speakValue(value.value, def.unit, hidden)}${change ? `, ${change.label}` : ''}${isEstimated(def) ? ', estimated' : ''}`
+    ? `${def.name}: ${speakValue(value.value, def.unit, hidden)}${value.label ? `, ${value.label}` : ''}${change ? `, ${change.label}` : ''}${isEstimated(def) ? ', estimated' : ''}`
     : def.name;
   return (
     <Pressable
@@ -63,7 +63,7 @@ export function MetricWidget({
           <Badge label="Estimated" className="self-start" testID={`${testID}-estimated`} />
         ) : null}
         {loading && !value ? (
-          <Skeleton className="h-7 w-24" />
+          <Skeleton className="h-8 w-24" />
         ) : error ? (
           <Text className="text-xs text-error" testID={`${testID}-error`}>
             {error.message}
@@ -79,6 +79,11 @@ export function MetricWidget({
         ) : (
           <Text className="text-xs text-text-subtle">No data</Text>
         )}
+        {value?.label && !error ? (
+          <Text className="text-caption text-text" numberOfLines={2} testID={`${testID}-label`}>
+            {value.label}
+          </Text>
+        ) : null}
         {change ? (
           <Text
             className={cn(
@@ -162,7 +167,7 @@ export function WidgetSkeleton({ testID }: { testID?: string }) {
   return (
     <View className="h-40 gap-2 rounded-lg border border-border bg-surface p-3" testID={testID}>
       <Skeleton className="h-3 w-20" />
-      <Skeleton className="h-7 w-24" />
+      <Skeleton className="h-8 w-24" />
       <Skeleton className="h-3 w-28" />
     </View>
   );

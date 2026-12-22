@@ -442,3 +442,31 @@ jest.mock('react-native-gifted-charts', () => ({
 // Tests behave like a development build (jest-expo reports Expo Go). Push is skipped in Expo Go
 // on Android (push-device.ts); push-device-expo-go.test.ts covers that case.
 jest.mock('expo', () => ({ ...jest.requireActual('expo'), isRunningInExpoGo: () => false }));
+
+// React Native's StatusBar schedules its update with setImmediate and cancels it on unmount.
+// When it mounts under fake timers (renderRouter) and unmounts after real timers are back, the
+// real clearImmediate receives a fake handle: Node then miscounts its pending immediates, never
+// runs the next one, and Jest cannot exit after the file. A fake handle can't be cleared by the
+// real function anyway, so ignore those. (Fake timers keep this wrapper as the original.)
+{
+  const realClearImmediate = global.clearImmediate;
+  const RealImmediate = setImmediate(() => {}).constructor;
+  global.clearImmediate = ((handle?: NodeJS.Immediate) => {
+    if (handle instanceof RealImmediate) realClearImmediate(handle);
+  }) as typeof clearImmediate;
+}
+
+// The app's shared QueryClient keeps a cache-cleanup timer (5 minutes by default) for every
+// entry nothing is reading, e.g. the profile that sign-in writes. A timer started before
+// renderRouter turns on fake timers is real, and once fake timers are on nothing can cancel it,
+// so Jest would not exit after the file. Tests never start these timers (as in test/render.tsx).
+jest.mock('@/lib/api/query-client', () => {
+  const actual = jest.requireActual('@/lib/api/query-client');
+  const defaults = actual.queryClient.getDefaultOptions();
+  actual.queryClient.setDefaultOptions({
+    ...defaults,
+    queries: { ...defaults.queries, gcTime: Infinity },
+    mutations: { ...defaults.mutations, gcTime: Infinity },
+  });
+  return actual;
+});

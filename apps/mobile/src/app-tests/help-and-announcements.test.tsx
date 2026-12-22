@@ -67,16 +67,20 @@ describe('Help and tips, and announcements', () => {
     await openApp('/messages');
     await screen.findByTestId('messages-screen', {}, { timeout: 10_000 });
     await settle();
-    expect(screen.queryByTestId('announcement-ann-memberships')).toBeNull();
+    expect(screen.queryByTestId('announcement-ann-broadcast')).toBeNull();
 
-    await act(async () => useFlagOverrides.getState().setOverride('memberships', true));
+    // R3: the Messages card comes with `broadcast` (memberships' card is on the Store tab).
+    await act(async () => {
+      useFlagOverrides.getState().setOverride('memberships', true);
+      useFlagOverrides.getState().setOverride('broadcast', true);
+    });
     expect(
-      await screen.findByTestId('announcement-ann-memberships', {}, { timeout: 10_000 }),
-    ).toHaveTextContent(/Memberships are here/);
-    await fireEvent.press(screen.getByTestId('announcement-ann-memberships-close'));
-    await waitFor(() => expect(screen.queryByTestId('announcement-ann-memberships')).toBeNull());
+      await screen.findByTestId('announcement-ann-broadcast', {}, { timeout: 10_000 }),
+    ).toHaveTextContent(/Updates from creators you support/);
+    await fireEvent.press(screen.getByTestId('announcement-ann-broadcast-close'));
+    await waitFor(() => expect(screen.queryByTestId('announcement-ann-broadcast')).toBeNull());
     await waitFor(async () =>
-      expect((await api.getOnboarding()).dismissed).toContain('announcement:ann-memberships'),
+      expect((await api.getOnboarding()).dismissed).toContain('announcement:ann-broadcast'),
     );
   });
 });

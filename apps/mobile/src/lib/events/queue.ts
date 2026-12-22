@@ -28,7 +28,8 @@ const randomId = (prefix: string) =>
   `${prefix}_${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 6)}`;
 const sessionId = randomId('ses');
 
-function anonymousId() {
+/** The random per-install id the events use (never a user id); R6 link clicks reuse it. */
+export function anonymousId() {
   const saved = idFile.read();
   if (saved?.id) return saved.id;
   const id = randomId('anon');

@@ -1,7 +1,15 @@
-import { PRODUCT_MIN_PRICE_KOBO, type Announcement, type Explainers } from '@nexa/api-contract';
+import {
+  PRODUCT_MIN_PRICE_KOBO,
+  RETURN_WINDOW_DAYS,
+  EARNER_LEVELS,
+  R1_MIN_AMOUNT_KOBO,
+  type Announcement,
+  type Explainers,
+} from '@nexa/api-contract';
 
 import { REFERRAL_ATTACH_WINDOW_DAYS, REFERRAL_COMMISSION_PERCENT } from '../referrals/rules';
 import { REFUND_WINDOW_DAYS } from '../disputes/server';
+import { platformFeeKobo, TIP_FEE_LABEL, tipFeeKobo } from '../orders/fees';
 import {
   DIGITAL_HOLD_DAYS,
   FEE_LABEL,
@@ -9,6 +17,7 @@ import {
   TIER0_PAYOUT_LIMIT_KOBO,
   TIER1_MONTHLY_LIMIT_KOBO,
 } from '../earnings/server';
+import { CARD_RETRY_DAYS, GRACE_DAYS, REMINDER_DAYS_BEFORE } from '../memberships/rules';
 
 /**
  * The teaching text (PROPOSED, onboarding Phase 4): explainers, guides, the "How buying works"
@@ -22,14 +31,164 @@ const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
 export const EXPLAINERS_VERSION = '2026-12-11';
 
-/** `referrals`: the Refer and earn guide shows only while that module is on (R8). */
-export function explainers({ referrals = false } = {}): Explainers {
+/** "For someone paying ₦1,500, our fee is ₦85 and you receive ₦1,415." (the server's maths) */
+function example(lead: string, priceKobo: number, feeKobo: number) {
+  return `${lead} ${naira(priceKobo)}, our fee is ${naira(feeKobo)} and you receive ${naira(priceKobo - feeKobo)}.`;
+}
+
+/** R1 explainers, each only while its release flag is on (so a flag that is off leaves no trace). */
+function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['explainers'] {
+  const out: Explainers['explainers'] = [];
+  if (flagOn('payWhatYouWant')) {
+    out.push({
+      id: 'pay_what_you_want',
+      title: 'Pay what you want',
+      paragraphs: [
+        `You set a minimum (at least ${naira(R1_MIN_AMOUNT_KOBO)}) and a suggested price. Buyers see your suggestion first and can pay more or less, but never below the minimum.`,
+        `Our fee is ${FEE_LABEL} of what the buyer actually pays. ${example('For someone paying', 150_000, platformFeeKobo(150_000))}`,
+        'Refunds are for the amount the buyer paid. Pay-what-you-want products can’t go in a bundle.',
+      ],
+    });
+  }
+  if (flagOn('bundles')) {
+    out.push({
+      id: 'bundles',
+      title: 'Bundles',
+      paragraphs: [
+        'Pick two or more of your live products and set one price. We show buyers what the items are worth on their own and how much they save.',
+        'If a buyer already owns some items, they see it before they pay, and the bundle price stays the same. If they own everything, they can’t buy it again.',
+        `Our fee is ${FEE_LABEL} of the bundle price. ${example('For a bundle of', 600_000, platformFeeKobo(600_000))}`,
+      ],
+    });
+  }
+  if (flagOn('earnerLevels')) {
+    const line = (key: 'silver' | 'gold' | 'platinum') =>
+      naira(EARNER_LEVELS.find((l) => l.key === key)!.thresholdKobo!);
+    out.push({
+      id: 'earner_levels',
+      title: 'How levels work',
+      paragraphs: [
+        `Bronze comes with your first completed sale. Silver is ${line('silver')} in completed sales, Gold is ${line('gold')} and Platinum is ${line('platinum')}.`,
+        `A sale is complete when its ${DIGITAL_HOLD_DAYS}-day hold ends. An item you deliver is complete when the buyer confirms it. We count what buyers paid for the items, before our fee and without delivery.`,
+        'Refunds lower your total, but you keep your level. Sales between linked accounts, like two accounts on one phone, don’t count.',
+        'Other people see your level, never how much you’ve sold.',
+      ],
+    });
+  }
+  if (flagOn('earnerLeaderboards')) {
+    out.push({
+      id: 'leaderboard_privacy',
+      title: 'What people see',
+      paragraphs: [
+        'Leaderboards rank sellers by completed sales in a month. People see your rank, store name and level.',
+        'Your sales figures are hidden unless you choose to show them. When they’re hidden, nobody else gets the number.',
+        'You can also leave leaderboards altogether. That covers past months and challenge results too.',
+      ],
+    });
+  }
+  if (flagOn('challenges')) {
+    out.push({
+      id: 'challenges',
+      title: 'How challenges work',
+      paragraphs: [
+        'Join a challenge and your completed sales count from its start date, even if you join later.',
+        'Refunded orders and sales between linked accounts don’t count.',
+        'Winners are confirmed when the challenge ends. We tell you here and in your notifications.',
+      ],
+    });
+  }
+  if (flagOn('airdrops')) {
+    out.push({
+      id: 'airdrops',
+      title: 'What is an airdrop?',
+      paragraphs: [
+        'An airdrop is money Nexa sends you, for example for winning a challenge. There’s no fee.',
+        'It goes straight to your available earnings and is paid out with your next payout.',
+        'It isn’t a sale, so it doesn’t count toward your level, leaderboards or challenges.',
+      ],
+    });
+  }
+  if (flagOn('memberships')) {
+    const retries = CARD_RETRY_DAYS.map((d) => `day ${d}`).join(' and ');
+    out.push(
+      {
+        id: 'membership_renewals',
+        title: 'How memberships renew',
+        paragraphs: [
+          `A membership renews every month on the day you joined. We remind you ${days(REMINDER_DAYS_BEFORE)} before.`,
+          `Paying by card: we charge your card on the renewal day. If it doesn’t go through, we try again on ${retries} after, and you can tap Pay now any time.`,
+          'Paying by bank transfer: we send you a Pay now reminder on the renewal day.',
+          'Cancel any time. You keep access until the end of the month you paid for.',
+        ],
+      },
+      {
+        id: 'grace_period',
+        title: 'Grace period',
+        paragraphs: [
+          `If a renewal payment doesn’t go through, you keep access for ${days(GRACE_DAYS)} while you sort it out.`,
+          `If it’s still not paid after ${days(GRACE_DAYS)}, the membership ends and members-only posts lock straight away. You can re-join any time.`,
+        ],
+      },
+      {
+        id: 'drip_content',
+        title: 'Drip content',
+        paragraphs: [
+          'Some posts unlock a set number of days after you join, like lessons in a course.',
+          'The days count from when your current membership started. If it ends and you re-join, they count again from the new start.',
+          'A locked post shows the date it unlocks for you.',
+        ],
+      },
+    );
+  }
+  if (flagOn('reviews')) {
+    out.push({
+      id: 'reviews',
+      title: 'How reviews work',
+      paragraphs: [
+        'Only people who bought something can review it, once per order, after the order is complete. Every review shows “Verified purchase”.',
+        'A refunded order can’t be reviewed, and a review is hidden if its order is refunded later.',
+        'Sellers can reply once and report a review, but they can never edit or delete it. Nobody is paid or rewarded for a review.',
+        'The rating is worked out by Nexa from all published reviews and updates within a minute. It shows once a product has 3 reviews.',
+      ],
+    });
+  }
+  if (flagOn('sellerBadges')) {
+    out.push({
+      id: 'verified_badge',
+      title: 'How to get the Verified badge',
+      paragraphs: [
+        'Verified means Nexa checked this seller’s identity and track record. Each night we check your identity, how long you’ve been on Nexa, your completed sales, your disputes and any strikes. Your Badges screen shows the exact numbers and how close you are.',
+        'When everything is met, our team reviews the store and approves the badge. It can be removed if the criteria stop being met.',
+        '“100+ sold” is given automatically once you have enough completed sales.',
+      ],
+    });
+  }
+  if (flagOn('tips')) {
+    out.push({
+      id: 'tips_and_fees',
+      title: 'Tips and fees',
+      paragraphs: [
+        `Fans tip from your store page, from ${naira(R1_MIN_AMOUNT_KOBO)}. They choose public (their first name can appear in Top supporters, never the amount) or private (only you see it).`,
+        `For now our fee on tips is the same as on sales: ${TIP_FEE_LABEL}. This may change. ${example('For a tip of', 100_000, tipFeeKobo(100_000))}`,
+        'Tips show in Earnings with their own icon and follow the same payout schedule as sales.',
+      ],
+    });
+  }
+  return out;
+}
+
+export function explainers(flagOn: (flag: string) => boolean = () => false): Explainers {
   const min = naira(MINIMUM_PAYOUT_KOBO);
   const hold = days(DIGITAL_HOLD_DAYS);
   const window = days(REFUND_WINDOW_DAYS);
+  const release = releaseExplainers(flagOn);
   return {
-    version: EXPLAINERS_VERSION,
+    // The text changes with the release flags, so the version does too.
+    version: release.length
+      ? `${EXPLAINERS_VERSION}+${release.map((e) => e.id).join('+')}`
+      : EXPLAINERS_VERSION,
     explainers: [
+      ...release,
       {
         id: 'fee',
         title: 'The Nexa fee',
@@ -121,6 +280,35 @@ export function explainers({ referrals = false } = {}): Explainers {
       ],
       action: 'Got it, continue',
     },
+    // R5 Part B: "How buying things works", before the first physical buy (null while off).
+    physicalTrustSheet: flagOn('physicalOrders')
+      ? {
+          title: 'How buying things works',
+          points: [
+            {
+              id: 'held',
+              title: 'Your money is held',
+              body: 'The seller is paid only after you confirm you got your order, or a few days after it’s delivered.',
+            },
+            {
+              id: 'track',
+              title: 'Follow your order',
+              body: 'See when it’s accepted, packed and on its way. The seller has 24 hours to accept, or you’re refunded in full.',
+            },
+            {
+              id: 'return',
+              title: `${RETURN_WINDOW_DAYS} days to return it`,
+              body: 'Wrong item, damaged or not as described? Ask for a return with photos. The seller pays to get it back.',
+            },
+            {
+              id: 'help',
+              title: 'Nexa steps in',
+              body: 'If it never arrives, or you and the seller don’t agree, report a problem and Nexa decides.',
+            },
+          ],
+          action: 'Got it, continue',
+        }
+      : null,
     guides: [
       {
         id: 'sell_first_product',
@@ -173,7 +361,7 @@ export function explainers({ referrals = false } = {}): Explainers {
           'Sending ID documents for review removes the limit. We never show your numbers again after checking.',
         ],
       },
-      ...(referrals
+      ...(flagOn('referrals')
         ? [
             {
               id: 'refer_and_earn',
@@ -326,17 +514,105 @@ export const ANNOUNCEMENTS: Announcement[] = [
     id: 'ann-tips',
     flag: 'tips',
     screen: 'store_tab',
-    title: 'Buyers can now tip you',
-    body: 'A tip button shows on your products. Tips arrive in Earnings like sales.',
-    action: { label: 'See your earnings', href: '/seller/earnings' },
+    title: 'Tips are here',
+    body: 'Fans can now say thanks with a tip from your store page. Turn tips on and add a thank-you note.',
+    action: { label: 'Set up tips', href: '/seller/tips' },
+  },
+  {
+    id: 'ann-bundles',
+    flag: 'bundles',
+    screen: 'my_bundles',
+    title: 'Sell your products as a bundle',
+    body: 'Put two or more of your products together at one price. Buyers see what they save.',
+    action: null,
+  },
+  {
+    id: 'ann-pwyw',
+    flag: 'payWhatYouWant',
+    screen: 'product_editor',
+    title: 'Try pay what you want',
+    body: 'Set a minimum and a suggested price, and let buyers choose what to pay.',
+    action: null,
+  },
+  {
+    id: 'ann-earner-levels',
+    flag: 'earnerLevels',
+    screen: 'store_tab',
+    title: 'Earner levels are here',
+    body: 'Your completed sales now earn you a level, from Bronze to Platinum. See yours and share your Earner card.',
+    action: { label: 'See my level', href: '/seller/earner' },
+  },
+  {
+    id: 'ann-earner-leaderboards',
+    flag: 'earnerLeaderboards',
+    screen: 'discover',
+    title: 'Leaderboards are here',
+    body: 'See the top earners this month. If you sell, your sales figures stay hidden unless you show them.',
+    action: { label: 'See leaderboards', href: '/leaderboards' },
+  },
+  {
+    id: 'ann-challenges',
+    flag: 'challenges',
+    screen: 'store_tab',
+    title: 'Challenges are here',
+    body: 'Join one, make your sales and win. Your progress updates by itself.',
+    action: { label: 'See challenges', href: '/seller/challenges' },
+  },
+  {
+    id: 'ann-rewards',
+    flag: 'rewards',
+    screen: 'challenges',
+    title: 'Win an Earner hoodie',
+    body: 'Some challenges now come with a hoodie. Win one, pick your size and we send it to you.',
+    action: null,
+  },
+  {
+    id: 'ann-airdrops',
+    flag: 'airdrops',
+    screen: 'earnings',
+    title: 'Airdrops can land here',
+    body: 'Sometimes Nexa sends sellers money, for example for winning a challenge. It shows here as an airdrop.',
+    action: null,
   },
   {
     id: 'ann-memberships',
     flag: 'memberships',
-    screen: 'messages',
+    screen: 'store_tab',
     title: 'Memberships are here',
-    body: 'Follow a creator’s channel for drops and updates, right in Messages.',
+    body: 'Offer monthly tiers: fans pay each month for posts, files and updates only members see.',
+    action: { label: 'Create a tier', href: '/seller/memberships' },
+  },
+  {
+    id: 'ann-broadcast',
+    flag: 'broadcast',
+    screen: 'messages',
+    title: 'Updates from creators you support',
+    body: 'When you join a creator’s membership, their updates show under Creators. Read them any time; nobody can reply.',
     action: null,
+  },
+  {
+    id: 'ann-reviews',
+    flag: 'reviews',
+    screen: 'library',
+    title: 'Reviews are here',
+    body: 'Tell others what you thought of things you bought. Only buyers can review, once per order.',
+    action: { label: 'My reviews', href: '/account/reviews' },
+  },
+  {
+    id: 'ann-seller-reviews',
+    flag: 'reviews',
+    screen: 'store_tab',
+    title: 'Buyers can now review',
+    body: 'Reviews from verified buyers show on your products and store. You can reply once to each.',
+    action: { label: 'See reviews', href: '/seller/reviews' },
+  },
+  {
+    id: 'ann-badges',
+    flag: 'sellerBadges',
+    screen: 'store_tab',
+    title: 'Earn the Verified badge',
+    body: 'See what Nexa checks for Verified and 100+ sold, and how close you are.',
+    action: { label: 'See my badges', href: '/seller/badges' },
   },
   {
     id: 'ann-leaderboards',

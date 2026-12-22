@@ -4,6 +4,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { useLaunch } from '@/features/launch/launch-store';
 import { applyMe } from '@/features/profile/use-me';
 import { api, mockServer } from '@/lib/api/client';
+import { useFunnelLog } from '@/lib/events/funnel-log';
 import { useAuthStore } from '@/stores/auth-store';
 import { resetAppState, signInAs } from '@/test/session-helpers';
 
@@ -36,6 +37,7 @@ describe('seller fast path: Launch your store in 5 minutes', () => {
     await resetAppState();
     await mockServer!.reset();
     useLaunch.getState().clear();
+    useFunnelLog.getState().clear();
   });
 
   afterEach(async () => {
@@ -70,6 +72,15 @@ describe('seller fast path: Launch your store in 5 minutes', () => {
     expect(await api.getOnboarding()).toMatchObject({
       answers: { firstProductType: 'A10', category: 'education' },
     });
+
+    // Phase 5: the fast path's screens are measured, in order.
+    expect(
+      useFunnelLog
+        .getState()
+        .entries.filter((e) => e.event === 'onboarding_step_viewed')
+        .map((e) => e.props.step)
+        .filter((step) => String(step).startsWith('launch')),
+    ).toEqual(['launch_pick', 'launch_1', 'launch_2']);
 
     // Finish later: saved, back on Home.
     await fireEvent.press(screen.getByTestId('editor-launch-later'));

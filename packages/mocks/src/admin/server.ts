@@ -3,6 +3,12 @@ import { AdminKyc } from './kyc';
 import { AdminPartC } from './part-c';
 import { AdminPartR8 } from './part-r8';
 import type { MockReferralServer } from '../referrals/server';
+import { AdminPhysical } from './physical';
+import { AdminEarnerPart } from './earner';
+import { AdminEarnerGrowthPart, type GrowthServers } from './earner-growth';
+import type { MockEarnerServer } from '../earner/server';
+import { AdminReviews } from './reviews';
+import type { MockReviewServer } from '../reviews/server';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -29,6 +35,11 @@ import {
   type Role,
 } from '@nexa/api-contract';
 
+import type { MockBundleServer } from '../bundles/server';
+import type { MockImportServer } from '../imports/server';
+import type { MockMembershipServer } from '../memberships/server';
+import type { MockPhysicalOrderServer } from '../physical/orders';
+import type { MockTipServer } from '../tips/server';
 import type { MockAuthServer, MockResult } from '../auth/server';
 import type { MockChatServer } from '../chat/server';
 import type { MockDisputeServer } from '../disputes/server';
@@ -62,6 +73,20 @@ export type MockAdminServerOptions = {
   disputes?: MockDisputeServer;
   /** F13: KYC queue and the user's compliance facts. */
   compliance?: MockComplianceServer;
+  /** R1: reported tip messages (moderation queue) and bundle facts for order views. */
+  tips?: MockTipServer;
+  bundles?: MockBundleServer;
+  /** R2: imports (support and super-admin can cancel a stuck one). */
+  imports?: MockImportServer;
+  memberships?: MockMembershipServer;
+  /** R5 Part B: physical orders, couriers and the WhatsApp log. */
+  physicalOrders?: MockPhysicalOrderServer;
+  /** R12: Earner levels. */
+  earner?: MockEarnerServer;
+  /** R12 Part B: leaderboards, challenges, rewards and airdrops. */
+  earnerGrowth?: GrowthServers;
+  /** R11: reviews and badges. */
+  reviews?: MockReviewServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -120,6 +145,8 @@ type Db = {
   seq: number;
   /** F12 Part C: admin accounts (start as the catalogue's five). */
   accounts: AccountRecord[];
+  /** R4: strikes per user from removed listings (counterfeit, copied photos). */
+  strikes: Map<string, number>;
 };
 
 const ABSOLUTE_SESSION_MS = 12 * 3_600_000;
@@ -194,6 +221,14 @@ export class MockAdminServer {
   readonly partC: AdminPartC;
   /** R8: referral reviews, campus ambassadors, monthly ambassador pay. */
   readonly partR8: AdminPartR8;
+  /** R5 Part B: physical orders, couriers, WhatsApp log. */
+  readonly physical: AdminPhysical;
+  /** R12: levels and fraud resets. */
+  readonly earner: AdminEarnerPart;
+  /** R12 Part B. */
+  readonly growth: AdminEarnerGrowthPart;
+  /** R11: review moderation, bombing alerts, Verified approvals, badge criteria. */
+  readonly reviews: AdminReviews;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -204,6 +239,28 @@ export class MockAdminServer {
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
     this.partR8 = new AdminPartR8(this);
+    this.physical = new AdminPhysical(this);
+    this.earner = new AdminEarnerPart(this);
+    this.growth = new AdminEarnerGrowthPart(this);
+    this.reviews = new AdminReviews(this);
+  }
+
+  /** Wired after construction (R11). */
+  setReviews(reviews: MockReviewServer) {
+    this.options.reviews = reviews;
+  }
+
+  /** Wired after construction (the physical orders mock needs disputes and earnings first). */
+  setPhysicalOrders(physicalOrders: MockPhysicalOrderServer) {
+    this.options.physicalOrders = physicalOrders;
+  }
+
+  setEarnerGrowth(servers: GrowthServers) {
+    this.options.earnerGrowth = servers;
+  }
+
+  setEarner(earner: MockEarnerServer) {
+    this.options.earner = earner;
   }
 
   /** R8: the referral mock (created after this server); reserved names apply to codes too. */
@@ -240,7 +297,31 @@ export class MockAdminServer {
         createdAt: Date.parse('2026-10-01T09:00:00Z'),
         version: 1,
       })),
+      strikes: new Map(),
     };
+  }
+
+  /** R11: the seller's strikes (badge criteria and automatic removal). */
+  strikesOf(userId: string) {
+    return this.db.strikes.get(userId) ?? 0;
+  }
+
+  /** @internal Part B: a removed listing adds a strike to the seller. */
+  addStrike(userId: string) {
+    this.db.strikes.set(userId, (this.db.strikes.get(userId) ?? 0) + 1);
+  }
+
+  /** GET /admin/v1/products/{id}/inventory (R4): read only; moderation or reports viewers. */
+  async productInventory(authorization: string | undefined, productId: string) {
+    const auth = this.guard(authorization, null);
+    if ('error' in auth) return auth.error;
+    const role = auth.account.role;
+    if (!this.can(role, 'moderation.view') && !this.can(role, 'reports.view')) {
+      return this.forbidden(role);
+    }
+    const inventory = await this.options.products?.physical?.adminInventory(productId);
+    if (!inventory) return err(404, 'NOT_FOUND', 'That product has no stock to show.');
+    return ok(inventory);
   }
 
   /** @internal Part C: the admin accounts (live records). */
@@ -631,6 +712,7 @@ export class MockAdminServer {
       statusHistory: m ? [...m.history] : [],
       productsCount: row.productsCount,
       openDisputes: row.openDisputes,
+      strikes: this.db.strikes.get(row.id) ?? 0,
       can: {
         restrict: status === 'active' && this.can(role, 'users.restrict'),
         suspend: status !== 'suspended' && this.can(role, 'users.suspend'),
@@ -682,6 +764,148 @@ export class MockAdminServer {
       (r.store?.name ?? '').toLowerCase().includes(q) ||
       (digits.length === 4 && !!r.phone?.endsWith(digits))
     );
+  }
+
+  // ── R2 imports (support, super-admin) ─────────────────────────────────────
+
+  /** Wired after construction (the imports mock needs the notification worker). */
+  setImports(imports: MockImportServer) {
+    this.options.imports = imports;
+  }
+
+  async listImports(authorization: string | undefined, query: Map<string, string>) {
+    const auth = this.guard(authorization, 'imports.view');
+    if ('error' in auth) return auth.error;
+    const status = query.get('status') || undefined;
+    const kind = query.get('kind') || undefined;
+    if (
+      status &&
+      !['ready_for_review', 'running', 'completed', 'cancelled', 'failed'].includes(status)
+    ) {
+      return err(400, 'VALIDATION_ERROR', 'Unknown status.');
+    }
+    if (kind && kind !== 'products' && kind !== 'customers') {
+      return err(400, 'VALIDATION_ERROR', 'kind is products or customers.');
+    }
+    const rows = (await this.options.imports?.adminList({ status, kind, q: query.get('q') })) ?? [];
+    const canCancel = this.can(auth.account.role, 'imports.cancel');
+    const page = this.page(
+      rows.map((r) => ({ ...r, canCancel: r.canCancel && canCancel })),
+      query,
+    );
+    if ('error' in page) return page.error;
+    return ok(page);
+  }
+
+  async getImport(authorization: string | undefined, id: string) {
+    const auth = this.guard(authorization, 'imports.view');
+    if ('error' in auth) return auth.error;
+    const detail = await this.options.imports?.adminGet(id);
+    if (!detail) return err(404, 'NOT_FOUND', 'We couldn’t find that import.');
+    return ok({
+      ...detail,
+      canCancel: detail.canCancel && this.can(auth.account.role, 'imports.cancel'),
+    });
+  }
+
+  async cancelImport(
+    authorization: string | undefined,
+    id: string,
+    body: { reason?: unknown; expectedVersion?: unknown },
+  ) {
+    const auth = this.guard(authorization, 'imports.cancel');
+    if ('error' in auth) return auth.error;
+    const imports = this.options.imports;
+    const current = await imports?.adminGet(id);
+    if (!imports || !current) return err(404, 'NOT_FOUND', 'We couldn’t find that import.');
+    const reason = this.checkReason(body?.reason);
+    if ('error' in reason) return reason.error;
+    const stale = this.checkVersion(body?.expectedVersion, current.version);
+    if (stale) return stale;
+    if (!current.canCancel) {
+      return err(409, 'NOT_CANCELLABLE', 'This import has already finished.');
+    }
+    const updated = await imports.adminCancel(id);
+    this.audit(
+      auth.account,
+      'import.cancel',
+      { type: 'import', id, label: `Import for ${current.store.name}` },
+      { status: current.status },
+      { status: updated?.status ?? 'cancelled' },
+      reason.reason,
+    );
+    return ok(updated);
+  }
+
+  // ── R3 memberships (support, finance, super-admin) ────────────────────────
+
+  /** Wired after construction (memberships need orders and earnings first). */
+  setMemberships(memberships: MockMembershipServer) {
+    this.options.memberships = memberships;
+  }
+
+  async getUserMemberships(authorization: string | undefined, userId: string) {
+    const auth = this.guard(authorization, 'memberships.view');
+    if ('error' in auth) return auth.error;
+    if (!this.options.memberships) return err(404, 'NOT_FOUND', 'We couldn’t find that user.');
+    const user = await this.options.auth.findUserById(userId);
+    if (!user) return err(404, 'NOT_FOUND', 'We couldn’t find that user.');
+    return ok(await this.options.memberships.adminUserMemberships(userId));
+  }
+
+  private async subscriptionDetail(role: AdminRole, id: string) {
+    const detail = await this.options.memberships?.adminDetail(id);
+    if (!detail) return null;
+    return {
+      ...detail,
+      can: { cancel: detail.can.cancel && this.can(role, 'memberships.cancel') },
+    };
+  }
+
+  async getSubscription(authorization: string | undefined, id: string) {
+    const auth = this.guard(authorization, 'memberships.view');
+    if ('error' in auth) return auth.error;
+    const detail = await this.subscriptionDetail(auth.account.role, id);
+    if (!detail) return err(404, 'NOT_FOUND', 'We couldn’t find that membership.');
+    return ok(detail);
+  }
+
+  /** Cancel at period end or now. The fan sees the server's notice, never the reason. */
+  async cancelSubscription(
+    authorization: string | undefined,
+    id: string,
+    body: { reason?: unknown; expectedVersion?: unknown; when?: unknown },
+  ) {
+    const auth = this.guard(authorization, 'memberships.cancel');
+    if ('error' in auth) return auth.error;
+    const memberships = this.options.memberships;
+    const current = await memberships?.adminDetail(id);
+    if (!memberships || !current) return err(404, 'NOT_FOUND', 'We couldn’t find that membership.');
+    const reason = this.checkReason(body?.reason);
+    if ('error' in reason) return reason.error;
+    if (body?.when !== 'period_end' && body?.when !== 'now') {
+      return err(400, 'VALIDATION_ERROR', 'Choose when it ends: period_end or now.');
+    }
+    const stale = this.checkVersion(body?.expectedVersion, current.version);
+    if (stale) return stale;
+    if (!current.can.cancel) {
+      return err(409, 'NOT_CANCELLABLE', 'This membership has already ended.');
+    }
+    await memberships.adminCancel(id, body.when);
+    const updated = (await this.subscriptionDetail(auth.account.role, id))!;
+    this.audit(
+      auth.account,
+      body.when === 'now' ? 'subscription.end' : 'subscription.cancel',
+      {
+        type: 'subscription',
+        id,
+        label: `${current.fan.name} → ${current.creator.name} (${current.tierName})`,
+      },
+      { status: current.status },
+      { status: updated.status },
+      reason.reason,
+    );
+    return ok(updated);
   }
 
   /** @internal shared with part-b.ts */

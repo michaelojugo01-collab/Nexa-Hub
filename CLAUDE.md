@@ -25,7 +25,7 @@ expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-q
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
-(only via `lib/haptics.ts`). Local native module:
+(only via `lib/haptics.ts`), expo-media-library (R12, add-only, Save to photos). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
 @tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
@@ -52,6 +52,58 @@ read-only ledger explorer, two-person adjustments, featured slots, metrics on Ho
 `docs/decisions.md` 2026-12-03 and 2026-12-04). **Next: wait for the owner's review of Parts B
 and C and F13** (the disputes console, payouts, adjustments and the ledger touch money: money
 review before merging; the prohibited categories and screening words are placeholders).
+**R1 (tips, pay what you want, bundles) built dark** behind `tips`, `payWhatYouWant`,
+`bundles` (app, web, admin, mock; `docs/decisions.md` 2026-12-11, screenshots `docs/screenshots/r1/`);
+**awaiting the owner's money review** before merging.
+**R2 (moving from another platform, CSV only) built dark** behind `imports`, `importCustomers`,
+`importInvites` (app, mock, admin Imports section; `docs/decisions.md` 2026-12-17, screenshots
+`docs/screenshots/r2/`); prices are never converted silently (the seller sets the naira price);
+customer emails need consent twice. **Merged to the default branch on the owner's word
+(2026-12-17)**; still owed: the consent texts from the lawyer (DRAFT) and confirming the Selar,
+Gumroad and Patreon presets; keep `importInvites` off until there is an email provider.
+**R3 Part A (memberships: tiers, joining through F6, failure-first renewals with 5-day grace,
+Pay now, lapse and re-join, Library Subscriptions, Manage, change tier, admin memberships)
+built dark** behind `memberships` (`subscriptionsTab` retired; `broadcast` flag added for Part
+B); `docs/decisions.md` 2026-12-19, screenshots `docs/screenshots/r3/`. **R3 Part B (posts,
+drip, broadcast channels in Messages, subscribers list, Home "From creators you support", admin
+post and broadcast reports) built dark** too (`docs/decisions.md` 2026-12-20, screenshots 31–55).
+**Awaiting the owner's review of Parts A and B** (money review of A). **R4 (physical
+products: listing, sizes and colours, inventory, buyer view, search/Home/web, admin Remove and
+strike) built dark** behind `physicalProducts` (`docs/decisions.md` 2026-12-20 and 2026-12-21,
+screenshots `docs/screenshots/r4/`, listing time `docs/r4-listing-timing.md`); **awaiting the
+owner's review**; owed: timing on a real mid-range Android. **R3 (Parts A and B) and R4
+merged to the default branch on the owner's word (2026-12-21)**, still dark behind their flags;
+the money review of R3 Part A and the open R3/R4 questions in `docs/decisions.md` stand. **R5 Part A (physical orders: cart, checkout with delivery quotes and a 15-minute hold,
+F6 pay, tracker, "I've received it", seller inbox and actions, money held until the buyer
+confirms) built dark** behind `physicalOrders` (`courierDelivery` and `whatsappOrderMessages`
+for Part B); `docs/decisions.md` 2026-12-21 (R5), screenshots `docs/screenshots/r5/`.
+**R5 Part B (courier adapter "Mock Express", booking with failure fallback, tracking,
+returns with photos, report a problem, Nexa decides in the admin panel, WhatsApp updates and the
+store's verified number, physical trust sheet) built dark** behind `courierDelivery` and
+`whatsappOrderMessages` (`docs/decisions.md` 2026-12-21, "Part B", screenshots 35–56 in
+`docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
+(2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
+who keeps the courier fee.
+**R6 (vendor analytics: seven physical sections inside F11 analytics, exact revenue by source
+from tags stored on orders, tagged share sheet, tracking links with QR) built dark** behind
+`vendorAnalytics` (`docs/decisions.md` 2026-12-21, "R6"; screenshots `docs/screenshots/r6/`;
+`r6-consistency.test.ts` proves every exact figure against the R5 records and F7 entries);
+**merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flag;
+the money review (the attribution rule and money figures) stands; owed: a check on a real Android
+or iOS device. Demo seller: Kemi `0809 888 0000`.
+**R11 (reviews and verification badges: app, web, admin, mock) built dark** behind `reviews` and
+`sellerBadges` (`docs/decisions.md` 2026-12-21, R11; Verified seller replaces the public Tier 1
+badge); **awaiting the owner's review**; owed: the app's screenshots on Expo's cloud simulators
+(the owner must link the GitHub repository to the Expo project first; EAS profiles `screenshots`
+and `screenshots-simulator`), `docs/screenshots/r11/` has the web and admin ones.
+**R12 (Earner system) built dark**: Part A (levels, badges, level-up moment, Earner card, admin
+Levels with fraud reset) behind `earnerLevels`; Part B (Discover → Leaderboards with privacy,
+challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLeaderboards`,
+`challenges`, `rewards`, `airdrops`. `docs/decisions.md` 2026-12-22, screenshots
+`docs/screenshots/r12/`. One server `reached` event per level drives everything; volume is private;
+a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
+**Merged to the default branch on the owner's word (2026-12-22)**, still dark behind its flags; the
+money review stands. Needs a new development build (expo-media-library). Owed: the app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
@@ -59,14 +111,21 @@ Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/des
 accessibility scans ("Design rules" below). Owed by the owner: the purchase/first-sale moments
 on real phones.
 **R8 referrals, ambassadors and leaderboard done** (`docs/decisions.md` 2026-12-22,
-`docs/screenshots/r8/`), **awaiting the owner's review (money)**; flags off by default. Extra mock
+`docs/screenshots/r8/`); **merged to the default branch on the owner's word (2026-12-22)**, still
+dark behind its flags; the money review stands (commission is on product and bundle sales only:
+not tips, memberships or physical orders until the owner decides). Extra mock
 logins: Tolu `0802 222 0000` (ambassador, UNILAG), Halima `0808 888 0000` (ambassador, buyer).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with
 D1–D7; **Phase 2 done (first run: Welcome, guest browsing, intent, lighter sign-up, Home
-welcome card), Phase 3 done (seller fast path `/seller/launch`, setup checklist) and Phase 4
+welcome card), Phase 3 done (seller fast path `/seller/launch`, setup checklist), Phase 4
 done (trust sheet, explainers, guidance tips, camera soft-ask, announcements, Help hub,
-nudges), awaiting review**; Phase 5 next.
+nudges) and Phase 5 done (funnel events through `track()` and `lib/events/funnel-log.ts`,
+Dev settings → Onboarding: reset, jump, switch person, guidance queue, funnel timer; Library ⋯
+→ Report a problem via the proposed `LibraryItem.orderId`; `docs/screenshots/onboarding-p5/`)**.
+Phases 2–5 are on the default branch; **Phase 5 merged on the owner's word (2026-12-18)**; still
+owed by the owner: timing the targets on a real phone, and the Library menu copy ("Report a
+problem" / "Refund or help with this order").
 **Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
 placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
 the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
@@ -76,7 +135,7 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
 `README.md`; screenshots in `docs/screenshots/` (F11: `f11/`, F13: `f13/`, F12 Part C: `f12c/`). Mock logins (OTP `123456`): Adaeze
 `0803 123 4567` (busy seller), Chidi `0805 555 0000` (buyer with orders, refunds, chats), Amaka
 `0807 777 0000` (seller, no sales), Tunde `0806 666 0000` (seller, one sale), Ngozi
-`0804 444 0000` (buyer over the refund limit).
+`0804 444 0000` (buyer over the refund limit), Kemi `0809 888 0000` (busy physical seller).
 
 ## Engineering rules
 
@@ -183,8 +242,8 @@ Brand and type
   (`text-title`, `text-heading`, `text-subheading`, `text-label`, `text-overline`). Long and
   user-written text is the system font (`text-body-lg`, `text-body`, `text-body-sm`,
   `text-caption`). Hierarchy comes from size, case, spacing and colour. **No font weights**\*.
-- **Black Ops One only through `AccentText`/`AccentWordmark`**\*, 24 px and up, in four places:
-  wordmark, welcome headline, purchase success, first sale.
+- **Black Ops One only through `AccentText`/`AccentWordmark`**\*, 24 px and up, in five places:
+  wordmark, welcome headline, purchase success, first sale, level-up (R12).
 - **All text through `Text` from `@/components`**\* (React Native's `Text` is lint-blocked): it
   caps the phone's text size per style (`typeScale.maxScale`). Give a `variant`, or size
   classes in `className`.
@@ -331,3 +390,22 @@ Copy
   then **wait for approval** before building.
 - Contract first: update `openapi.yaml`, generate, build against mocks, then the real API.
 - Small commits, one working step each. Run `pnpm typecheck && pnpm lint && pnpm test` before every commit.
+
+## Screenshots (owner's rule, 2026-12-10: every module)
+
+- Run the app on an Android emulator (and an iOS simulator if available) and take real
+  screenshots of every new or changed screen and its important states (empty, loading, filled,
+  error, success): `adb exec-out screencap -p`, `xcrun simctl io booted screenshot`, or
+  Playwright for the web pages and the admin panel. Phone size around 360×800 dp. Capture light
+  and dark for the main screens.
+- Save them to `docs/screenshots/<module>/` with clear numbered names
+  (`01-tip-sheet-presets.png`) and write `docs/screenshots/<module>/README.md` embedding every
+  image with a one-line caption (what it shows, which state).
+- Look at each screenshot before showing the owner; fix anything that breaks the Design rules
+  (spacing, alignment, fonts, colours, cut-off text, overlaps) first.
+- Share screenshots at the end of each step (plan approved, each major screen group, the end):
+  list the paths and say which to look at first.
+- If no emulator, simulator or browser can be reached, stop and tell the owner what to start
+  (e.g. "open Android Studio and start the Pixel emulator"). Never skip screenshots silently.
+  The cloud container has no Android emulator (no KVM): use an attached computer or Expo's
+  cloud simulators with the owner's go-ahead; a web build is only a fallback the owner accepts.

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { z } from 'zod';
 
 import { Button, Input } from '@/components';
+import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { phoneSchema } from '@/lib/schemas';
 import { useSignInStore } from '@/stores/sign-in-store';
@@ -17,6 +18,7 @@ import { useRequestOtp } from './use-request-otp';
 const formSchema = z.object({ phone: phoneSchema });
 
 export function PhoneScreen() {
+  useFunnelStep('phone');
   const intent = useSignInStore((s) => s.intent);
   const smsUnavailable = useSignInStore((s) => s.smsUnavailable);
   const setSmsUnavailable = useSignInStore((s) => s.setSmsUnavailable);

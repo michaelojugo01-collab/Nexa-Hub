@@ -28,18 +28,34 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { useDotTip } from '@/features/guidance/guide';
 import { TipCard } from '@/features/guidance/InlineTip';
 import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
+import { ChannelsList } from '@/features/memberships/ChannelsList';
+import { copy as membershipCopy } from '@/features/memberships/copy';
+import { useBroadcastOn, useChannels } from '@/features/memberships/use-broadcast';
 
 import { copy } from './copy';
 import { listTime } from './chat-ui';
 import { refreshChat, useConversations } from './use-chat';
 
-/** Messages tab: one-to-one chats, and message requests from people you haven't talked to. */
+type Folder = 'chats' | 'requests' | 'creators';
+
+/**
+ * Messages tab: one-to-one chats, and message requests from people you haven't talked to.
+ * R3 (behind `broadcast`): a "Creators" folder with the read-only updates of creators the
+ * person is a member of. Nobody can reply there.
+ */
 export function MessagesScreen() {
   // The Messages tab's "New" dot: its card here says what the tab is; closing it ends both.
   const intro = useDotTip('messages-tab');
   const online = useOnline();
-  const [folder, setFolder] = useState<'chats' | 'requests'>('chats');
-  const list = useConversations(folder);
+  const broadcastOn = useBroadcastOn();
+  const [picked, setFolder] = useState<Folder>('chats');
+  const folder: Folder = picked === 'creators' && !broadcastOn ? 'chats' : picked;
+  const list = useConversations(folder === 'creators' ? 'chats' : folder);
+  const channels = useChannels(broadcastOn);
+  // How many creators have something new (the unread numbers are the server's).
+  const creatorsWithNews =
+    channels.data?.pages.flatMap((p) => p.data).filter((c) => c.unread > 0).length ?? 0;
+  const folders: Folder[] = broadcastOn ? ['chats', 'requests', 'creators'] : ['chats', 'requests'];
   const requests = useConversations('requests');
   const [refreshing, setRefreshing] = useState(false);
   const [menu, setMenu] = useState<Conversation | null>(null);
@@ -102,7 +118,7 @@ export function MessagesScreen() {
           <AnnouncementCard screen="messages" />
         )}
         <View className="flex-row gap-2" accessibilityRole="tablist">
-          {(['chats', 'requests'] as const).map((f) => (
+          {folders.map((f) => (
             <Pressable
               key={f}
               onPress={() => setFolder(f)}
@@ -115,8 +131,30 @@ export function MessagesScreen() {
                   : 'flex-row items-center gap-1 rounded-full bg-surface-muted px-5 py-2'
               }>
               <Text className={folder === f ? 'text-sm text-text-inverse' : 'text-sm text-text'}>
-                {f === 'chats' ? copy.tab.chats : copy.tab.requests}
+                {f === 'chats'
+                  ? copy.tab.chats
+                  : f === 'requests'
+                    ? copy.tab.requests
+                    : membershipCopy.channels.folder}
               </Text>
+              {f === 'creators' && creatorsWithNews > 0 ? (
+                <View
+                  className={
+                    folder === f
+                      ? 'min-w-5 items-center rounded-full bg-bg px-1.5'
+                      : 'min-w-5 items-center rounded-full bg-primary px-1.5'
+                  }
+                  testID="messages-creators-count">
+                  <Text
+                    className={
+                      folder === f
+                        ? 'font-display text-caption text-text'
+                        : 'font-display text-caption text-text-inverse'
+                    }>
+                    {creatorsWithNews}
+                  </Text>
+                </View>
+              ) : null}
               {f === 'requests' && requestCount > 0 ? (
                 <View
                   className={
@@ -144,7 +182,11 @@ export function MessagesScreen() {
           </Text>
         ) : null}
       </View>
-      {empty ? (
+      {folder === 'creators' ? (
+        <View className="flex-1">
+          <ChannelsList />
+        </View>
+      ) : empty ? (
         <View className="flex-1">{empty}</View>
       ) : (
         <FlashList<Conversation>

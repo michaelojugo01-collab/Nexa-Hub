@@ -21,6 +21,8 @@ export type BuyerViewProduct = {
   contentMode: ContentMode;
   price: Money | null;
   compareAtPrice: Money | null;
+  /** R1: the server's price words for pay what you want ("Pay what you want · from ₦500"). */
+  priceLabel?: string | null;
   coverUrl: string | null;
   description: string | null;
   preview: ProductPreview;
@@ -161,7 +163,14 @@ export function ProductBuyerView({
       </ScrollView>
       {/* Thumb zone: the price and the one action, always in reach (flow 1: two taps to pay). */}
       <BottomBar safeBottom className="flex-row items-center gap-4" testID={`${testID}-bar`}>
-        {product.price ? (
+        {product.priceLabel ? (
+          <Text
+            className="max-w-1/2 font-display text-label text-text"
+            numberOfLines={2}
+            testID={`${testID}-price-label`}>
+            {product.priceLabel}
+          </Text>
+        ) : product.price ? (
           <PriceText
             amountKobo={product.price.amountKobo}
             compareAtKobo={product.compareAtPrice?.amountKobo}

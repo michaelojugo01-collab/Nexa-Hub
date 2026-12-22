@@ -64,9 +64,15 @@ describe('LibraryScreen states', () => {
   it('shows Subscriptions and Services tabs only behind their flags, with empty states', async () => {
     await renderWithProviders(<LibraryScreen />, { queryClient });
     expect(screen.queryByTestId('library-tab-subscriptions')).toBeNull();
-    useFlagOverrides.getState().setOverride('subscriptionsTab', true);
+    useFlagOverrides.getState().setOverride('memberships', true);
     useFlagOverrides.getState().setOverride('servicesTab', true);
+    // R3: the tab lists the fan's memberships (Chidi has two), or says none yet.
     await fireEvent.press(await screen.findByTestId('library-tab-subscriptions'));
+    expect(await screen.findByTestId('subscription-row-sub_fx_chidi_ad')).toBeOnTheScreen();
+    jest.spyOn(api, 'listMySubscriptions').mockResolvedValue({ data: [], nextCursor: null });
+    queryClient.clear();
+    await fireEvent.press(screen.getByTestId('library-tab-products'));
+    await fireEvent.press(screen.getByTestId('library-tab-subscriptions'));
     expect(await screen.findByTestId('library-empty-subscriptions')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('library-tab-services'));
     expect(await screen.findByTestId('library-empty-services')).toBeOnTheScreen();

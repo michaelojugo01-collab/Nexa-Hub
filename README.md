@@ -146,6 +146,112 @@ screens to the kobo; views, taps and visitors are marked **Estimated**. **Amaka*
 (`0807 777 0000`) shows the new-store state; Dev settings → "Analytics processing" shows the
 "being prepared" state. Buy something as Chidi and it is in Adaeze's or Amaka's "Today" at once.
 
+**Tips, pay what you want and bundles (R1) with mocks:** all three are off by default. In Dev
+settings switch on `tips`, `payWhatYouWant` and `bundles` (each one shows only its own feature
+and one announcement card for sellers). As **Chidi** open Adaeze Prints: Tip (presets, Other
+amount, message, Public/Private, then the normal checkout and a thank-you), Top supporters,
+"Adire colouring pages" (pay what you want from ₦500, suggested ₦1,500) and the Bundles section
+("Fashion business kit": you own 2 of 3). Buying "Brand in a box" from Kola Creates puts 5 items
+in the library as one group. As **Adaeze**: Store → Tips (switch on, thank-you note), Bundles
+(New bundle: pick items, price, the server's worth and savings, publish), a product's price step
+(Fixed / Pay what you want). Earnings has a Tips filter; analytics a Tips section. Web:
+`MOCK_FLAGS=payWhatYouWant,bundles pnpm --filter @nexa/web dev`, then
+`/bundle/adaezeprints/fashion-business-kit`. Admin: Moderation → Reported tip messages; Ledger →
+kind Tip. Screenshots: `docs/screenshots/r1/`.
+
+**Moving from another platform (R2) with mocks:** off by default. In Dev settings → Imports
+switch on `imports` (and `importCustomers`, `importInvites` for the customer path). Sample CSVs
+are the mock fixtures (`packages/mocks/src/imports/fixtures.ts`): save one as a `.csv` file. As
+**Amaka** (`0807 777 0000`): Store → Move from another platform → Import products, choose the
+file, check the matches and categories, Import. The report shows Imported / To fix / Skipped
+with fix buttons and Download report; Finish your products lets you set one price or category
+for many and Publish selected (each draft still needs its file). Import customers asks for
+consent first; the invite shows the email, asks again and records what it would send (no real
+email; Dev settings → "Invite emails sent"). "Slow job (60 s)" shows the running screen and
+Cancel. Admin (support `bisi@nexahub.ng`): Imports → open `imp_fx_stuck` → Cancel import.
+Screenshots: `docs/screenshots/r2/`.
+
+**Memberships (R3 Part A) with mocks:** off by default. Dev settings → Memberships → switch on
+`memberships`. **Chidi** (`0805 555 0000`) has a renewal that didn't go through with Adaeze
+(banner on Home, the Library and her page: Pay now) and an active transfer membership with
+Study Smart (cancel, resume). In the same panel set the next card outcome, Renew now (jump to
+the next renewal, retry or lapse) or End grace (access ends; Re-join from Manage). As
+**Amaka** (`0807 777 0000`): open `/store/adaezeprints` → Join → pay on the mock checkout →
+Manage → Change tier (upgrade charges the server's amount, downgrade waits for the renewal).
+As **Adaeze**: Store → Memberships to add, edit (a price change asks first), reorder and
+archive tiers. Dev settings → Earnings → Advance time moves the renewal clock. Admin (support
+`bisi@nexahub.ng`): Users → Chidi → Memberships → open one → Cancel at period end or End now.
+Screenshots: `docs/screenshots/r3/`.
+
+**Members-only posts and broadcast (R3 Part B) with mocks:** Dev settings → Memberships → switch
+on `memberships` (and `broadcast` for channels). As **Adaeze**: Store → Memberships → Posts
+(write a post for followers or a tier and up, drip after N days, attach a file, Preview as a
+tier), Members, Broadcasts (pick an audience, the confirm shows the server's count). As
+**Chidi** (in grace with Adaeze): `/store/adaezeprints?tab=posts` → open a post (Payment needed,
+Pay now); a VIP post says Change tier; drip posts show the unlock date. Messages → Creators
+shows Adaeze's read-only channel. Home shows "From creators you support". Dev settings → End
+grace and every post locks at once. As a guest or **Amaka**, a locked post offers Sign in or
+Join. Report a post from its ⋯; admin (moderator `kemi@nexahub.ng`): Reports → Kind "Members'
+posts and broadcasts" → Remove it.
+
+**Physical products (R4) with mocks:** off by default. Dev settings → **Flag: Physical items**.
+As **Adaeze** (`0803 123 4567`): Store → Add product → Physical item (photos, Suggest a title
+from my photo, details, delivery with her usual options, publish); open "Adire wrap dress" →
+Sizes and colours; Store → Inventory (All / Low / Out) → an item → Change stock. As **Chidi**
+(`0805 555 0000`): `/store/adaezeprints` shows From prices and stock badges; the wrap dress
+(choose L · Indigo: sold out), the slippers (sold out: Notify me when back), the fabric (Only 2
+left), and "Report this listing" under the store card; search "adire" → Filters → Physical items, In stock only, Delivers to. The web page:
+`USE_MOCKS=true MOCK_FLAGS=physicalProducts pnpm --filter @nexa/web dev` →
+`/adaezeprints/adire-wrap-dress`. Admin (moderator `kemi@nexahub.ng`, with the flag on in
+Feature flags): a Counterfeit report → Remove and strike; the seller's page shows Strikes.
+Screenshots: `docs/screenshots/r4/`; listing time: `docs/r4-listing-timing.md`.
+
+**Reviews and badges (R11) with mocks:** off by default. Dev settings → Reviews and badges (R11)
+→ **Flag: reviews** and **Flag: sellerBadges**. As **Chidi** (`0805 555 0000`): Profile → My
+reviews → Aso-Ebi Colour Palette Guide → stars, a few words, Post review; the review of the
+refunded order shows as Hidden. Open `/product/adaezeprints/adire-textile-mockups` for the
+summary, See all, sorts, stars and Report; search → Filters → 4★ & up, sort Highest rated. As
+**Adaeze** (`0803 123 4567`): Store → Reviews → Reply (editable) or Report; Store → Badges for
+her progress; Analytics → Rating over time. Dev settings also refreshes averages now, sends
+review requests, runs the badge job and simulates review bombing. Web:
+`USE_MOCKS=true MOCK_FLAGS=reviews,sellerBadges pnpm --filter @nexa/web dev` →
+`/adaezeprints/adire-textile-mockups` and `/kolacreates`. Admin (moderator `kemi@nexahub.ng`):
+Reviews (keep, hide, remove, restore; Hide all on a burst) and Badges (approve Beats by Tobi);
+criteria need the super-admin `ola@nexahub.ng`. Screenshots: `docs/screenshots/r11/`.
+
+**Physical orders (R5 Part A) with mocks:** off by default. Dev settings → Physical orders
+(R5) → **Flag: physicalOrders** (with Flag: Physical items). As **Chidi** (`0805 555 0000`):
+`/product/adaezeprints/ankara-tote-bag` → Add to cart or Buy now → the bag (Home or product)
+→ Check out → add an address (a Rivers address shows Lagos delivery as Not available) →
+Continue → "Items held for you" → Pay (mock card success) → Order placed → Track your order.
+Dev settings → **Add sample orders** makes one order per stage (Chidi buys from Adaeze);
+`/orders/ord_px_delivered` → I've received it. Dev settings → **Expire hold** on an unpaid
+order shows the hold-ended screen. As **Adaeze** (`0803 123 4567`): Store → Orders → To accept
+→ Accept → Mark as packed → Send it (your rider, or pickup) → add updates → Mark as delivered;
+a pickup order takes the buyer's 6-digit code. Earnings shows held sales with the release line;
+Earnings → Advance time moves the accept window and auto-confirm. Screenshots:
+`docs/screenshots/r5/`.
+
+**R5 Part B (courier, returns, problems, WhatsApp) with mocks:** also turn on **Flag:
+courierDelivery** and **Flag: whatsappOrderMessages**, then **Add sample orders** (adds a packed
+courier order and a return waiting for the seller). As **Chidi**: checkout shows Mock Express
+Standard/Express and the WhatsApp switch; "How buying things works" comes before the first
+physical buy; `/orders/ord_px_delivered` → Return it (reason, photos, note) or Report a problem;
+Profile → Notifications → Order updates. As **Adaeze**: `/seller/orders/ord_px_courier` → Send
+it → Get courier prices → Book the courier (Dev settings → **Courier: fail the next booking**
+shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approve or Decline, then
+"I've got it back" refunds the buyer in full; Store → WhatsApp number (code `123456`) adds
+"Chat on WhatsApp" for buyers. Dev settings: courier down, next tracking step, return to
+sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
+the seller or Refund the buyer in full (the shared mock server needs the flags on).
+
+**Vendor analytics (R6) with mocks:** off by default. Dev settings → Seller analytics → **Flag:
+vendorAnalytics**, with physicalProducts, physicalOrders and courierDelivery on. As **Kemi**
+(`0809 888 0000`): Store → Analytics → the seven "Physical orders" sections; Sources & links →
+Tracking links → New tracking link. Share your store → each app's button copies or opens a tagged
+link. Dev settings → **Forget the saved link** clears the link a buyer came from. Screenshots:
+`docs/screenshots/r6/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller
@@ -192,6 +298,30 @@ support (placeholder). Dev settings → flags `memberships`, `tips`, `leaderboar
 `studentMarketplace` show one announcement card on Messages, the Store tab or Discover.
 Identity documents → Take a photo shows our camera card before the phone's prompt. Dev settings
 → **Run nudges now** sends the draft and setup reminders to new sellers (Notifications).
+
+**Onboarding (Phase 5):** Dev settings → **Onboarding**: Reset onboarding (cards, tips and
+sheets come back; checklist ticks stay), jump to Welcome, the onboarding questions or Launch
+your store, and switch to a new person, Amaka, Adaeze or Chidi. The **Guidance queue** says
+why each tip on the last screen shows or waits; the **Funnel timer** lists the onboarding
+events with seconds since the first (Clear, then sign up, to time the 90 s and 5-minute
+targets). As Chidi, Library → ⋯ on a bought item → **Report a problem** opens that order's
+report.
+
+**Earner levels (R12 Part A) with mocks:** off by default. Dev settings → Earner (R12) → turn on
+**earnerLevels**. As **Amaka** (`0807 777 0000`, no sales): **Add completed sale of ₦X** with
+480000, go to Profile: the level-up moment shows once, then "₦20,000 to Gold". **Refund last sale**
+lowers the total and keeps the level; add it again and nothing is celebrated twice. **Simulate
+linked-account order** never counts. Profile → Earner → Share your Earner card: every figure is off
+until you turn it on. In the panel, as Femi or Ola, **Earner levels** shows volume and events and has
+the fraud reset. Saving the card to photos needs a new development build.
+
+**Leaderboards, challenges, rewards and airdrops (R12 Part B) with mocks:** Dev settings → Earner
+(R12) → turn on `earnerLeaderboards`, `challenges`, `rewards` or `airdrops`; each works alone.
+Leaderboards: Discover → Leaderboards → What people see. Challenges: as Adaeze, Store → Challenges
+(one running, one won with a hoodie to claim); "End my challenges" and "Move my reward on" play
+Nexa's side. Airdrops: "Send me an airdrop", then Store → Earnings. In the admin panel (turn the
+flags on there first): Challenges, Reward claims, Airdrops (propose as Femi, approve as Ifeoma or
+Ola) and Leaderboards.
 
 ### Testing store links (deep links)
 
@@ -339,6 +469,7 @@ Profiles in `apps/mobile/eas.json`:
 | `development-simulator` | —                     | iOS Simulator on a Mac, with dev tools          |
 | `preview`               | Installable APK       | Registered iPhones (ad hoc)                     |
 | `preview-simulator`     | —                     | iOS Simulator on a Mac, no Apple account needed |
+| `screenshots`           | APK with Dev settings | `screenshots-simulator`: iOS Simulator          |
 | `production`            | Play Store app bundle | App Store / TestFlight                          |
 
 Development and preview builds use the mock API; production points at the real API.

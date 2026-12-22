@@ -32,8 +32,8 @@ describe('mock API through the typed client', () => {
   });
 
   it('returns a store by slug', async () => {
-    // productCount is live: the listed products of the store (F4).
-    await expect(api.getStore('adaezeprints')).resolves.toEqual({ ...stores[0], productCount: 6 });
+    // productCount is live: the listed products of the store (F4; R1 added a PWYW product).
+    await expect(api.getStore('adaezeprints')).resolves.toEqual({ ...stores[0], productCount: 7 });
   });
 
   it('throws an ApiError with the contract error shape for unknown stores', async () => {

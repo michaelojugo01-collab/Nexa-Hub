@@ -7,9 +7,12 @@ import { RANGE_OPTIONS, useAnalyticsRange } from './range-store';
 /** Range chips and the compare switch, at the top of every analytics screen (sticky). */
 export function RangeBar({
   onCustom,
+  comparable = true,
   testID = 'analytics-range',
 }: {
   onCustom?: () => void;
+  /** False where the server has nothing to compare (tracking links): no switch. */
+  comparable?: boolean;
   testID?: string;
 }) {
   const key = useAnalyticsRange((s) => s.key);
@@ -37,16 +40,18 @@ export function RangeBar({
             )
           : null}
       </ScrollView>
-      <View className="flex-row items-center justify-between px-5">
-        <Text className="text-sm text-text-muted">Compare with the previous period</Text>
-        <Toggle
-          value={compare && key !== 'all'}
-          disabled={key === 'all'}
-          onValueChange={setCompare}
-          accessibilityLabel="Compare with the previous period"
-          testID={`${testID}-compare`}
-        />
-      </View>
+      {comparable ? (
+        <View className="flex-row items-center justify-between px-5">
+          <Text className="text-sm text-text-muted">Compare with the previous period</Text>
+          <Toggle
+            value={compare && key !== 'all'}
+            disabled={key === 'all'}
+            onValueChange={setCompare}
+            accessibilityLabel="Compare with the previous period"
+            testID={`${testID}-compare`}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

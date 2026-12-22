@@ -4,6 +4,8 @@ import type {
   AnalyticsDimension,
   AnalyticsRangeQuery,
   AnalyticsBucket,
+  AnalyticsScope,
+  AnalyticsSection,
 } from '@nexa/api-contract';
 import { isApiError } from '@nexa/api-contract';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
@@ -81,18 +83,27 @@ export function useAnalyticsBreakdown(
   });
 }
 
-export function useAnalyticsCustomers(range: AnalyticsRangeQuery) {
+/** New and returning buyers, top buyers. `physical` (R6): physical orders only. */
+export function useAnalyticsCustomers(range: AnalyticsRangeQuery, scope: AnalyticsScope = 'all') {
   return useQuery({
-    queryKey: queryKeys.analyticsCustomers(range),
-    queryFn: ({ signal }) => api.getAnalyticsCustomers(range, { signal }),
+    queryKey: queryKeys.analyticsCustomers(range, scope),
+    queryFn: ({ signal }) =>
+      api.getAnalyticsCustomers(scope === 'all' ? range : { ...range, scope }, { signal }),
     placeholderData: keepPreviousData,
   });
 }
 
-export function useAnalyticsInsights(range: AnalyticsRangeQuery) {
+/** The server's tips: for the overview, or for one physical section (R6). */
+export function useAnalyticsInsights(
+  range: AnalyticsRangeQuery,
+  section: AnalyticsSection | null = null,
+  enabled = true,
+) {
   return useQuery({
-    queryKey: queryKeys.analyticsInsights(range),
-    queryFn: ({ signal }) => api.listAnalyticsInsights(range, { signal }),
+    queryKey: queryKeys.analyticsInsights(range, section),
+    queryFn: ({ signal }) =>
+      api.listAnalyticsInsights(section ? { ...range, section } : range, { signal }),
+    enabled,
     select: (page) => page.data,
   });
 }
@@ -131,12 +142,26 @@ export function useSaveLayout() {
 const retryUnlessProcessing = (count: number, error: Error) =>
   !isProcessing(error) && count < 2 && (!isApiError(error) || error.isRetryable);
 
-/** Traffic & conversion: views → buy taps → checkouts → paid (estimated, server's rates). */
-export function useAnalyticsFunnel(range: AnalyticsRangeQuery, productId: string | null = null) {
+/**
+ * Traffic & conversion: views → buy taps → checkouts → paid (estimated, server's rates).
+ * `cart` (R6): views → added to cart → checkouts → paid, for physical products.
+ */
+export function useAnalyticsFunnel(
+  range: AnalyticsRangeQuery,
+  productId: string | null = null,
+  funnel: 'buy' | 'cart' = 'buy',
+) {
   return useQuery({
-    queryKey: queryKeys.analyticsFunnel(range, productId),
+    queryKey: queryKeys.analyticsFunnel(range, productId, funnel),
     queryFn: ({ signal }) =>
-      api.getAnalyticsFunnel({ ...range, productId: productId ?? undefined }, { signal }),
+      api.getAnalyticsFunnel(
+        {
+          ...range,
+          productId: productId ?? undefined,
+          ...(funnel === 'cart' ? { funnel } : {}),
+        },
+        { signal },
+      ),
     placeholderData: keepPreviousData,
     refetchInterval: (q) => processingInterval(q.state.error),
     retry: retryUnlessProcessing,
@@ -181,6 +206,39 @@ export function useAnalyticsProduct(id: string, range: AnalyticsRangeQuery) {
     queryKey: queryKeys.analyticsProduct(id, range),
     queryFn: ({ signal }) => api.getAnalyticsProduct(id, range, { signal }),
     enabled: !!id,
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => processingInterval(q.state.error),
+    retry: retryUnlessProcessing,
+  });
+}
+
+/** R6: physical items to restock soon (the server's order and words; not tied to a range). */
+export function useAnalyticsRestock() {
+  return useQuery({
+    queryKey: queryKeys.analyticsRestock,
+    queryFn: ({ signal }) => api.getAnalyticsRestock({ signal }),
+    retry: retryUnlessProcessing,
+  });
+}
+
+/** R6: buyers by state, or by local government area inside one state (never more exact). */
+export function useAnalyticsAreas(range: AnalyticsRangeQuery, state: string | null) {
+  const { compare: _c, ...rest } = range;
+  return useQuery({
+    queryKey: queryKeys.analyticsAreas(range, state),
+    queryFn: ({ signal }) =>
+      api.getAnalyticsAreas({ ...rest, state: state ?? undefined }, { signal }),
+    placeholderData: keepPreviousData,
+    refetchInterval: (q) => processingInterval(q.state.error),
+    retry: retryUnlessProcessing,
+  });
+}
+
+/** R6: how long each delivery stage takes, on-time rate, methods, couriers and tips. */
+export function useAnalyticsDelivery(range: AnalyticsRangeQuery) {
+  return useQuery({
+    queryKey: queryKeys.analyticsDelivery(range),
+    queryFn: ({ signal }) => api.getAnalyticsDelivery(range, { signal }),
     placeholderData: keepPreviousData,
     refetchInterval: (q) => processingInterval(q.state.error),
     retry: retryUnlessProcessing,

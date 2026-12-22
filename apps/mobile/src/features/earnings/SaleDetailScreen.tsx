@@ -67,8 +67,22 @@ export function SaleDetailScreen() {
             {t.order ? (
               <Text className="text-base font-display text-text">{t.order.productTitle}</Text>
             ) : null}
-            {/* Referral and ambassador pay (R8) has no sale price or fee. */}
-            {t.type === 'referral' || t.type === 'ambassador' ? null : (
+            {t.type === 'airdrop' ? (
+              // R12: a gift has no price, fee or buyer.
+              <>
+                <Row label={copy.airdrop.amount}>
+                  <Amount value={t.net} size="lg" testID="sale-detail-net" />
+                </Row>
+                <Row label={copy.airdrop.from}>
+                  <Text className="text-sm text-text">{copy.airdrop.nexa}</Text>
+                </Row>
+              </>
+            ) : t.type === 'referral' || t.type === 'ambassador' ? (
+              // R8: referral and ambassador pay has no sale price or fee.
+              <Row label={copy.sale.net}>
+                <Amount value={t.net} size="lg" testID="sale-detail-net" />
+              </Row>
+            ) : (
               <>
                 <Row label={copy.sale.gross}>
                   <Amount value={t.gross} testID="sale-detail-gross" />
@@ -77,11 +91,11 @@ export function SaleDetailScreen() {
                   <Amount value={t.fee} testID="sale-detail-fee" />
                 </Row>
                 <View className="h-px bg-border" />
+                <Row label={copy.sale.net}>
+                  <Amount value={t.net} size="lg" testID="sale-detail-net" />
+                </Row>
               </>
             )}
-            <Row label={copy.sale.net}>
-              <Amount value={t.net} size="lg" testID="sale-detail-net" />
-            </Row>
           </Card>
           <Card className="gap-3">
             <Row label={copy.sale.status}>
@@ -93,6 +107,11 @@ export function SaleDetailScreen() {
                   {longDate(t.availableAt)}
                 </Text>
               </Row>
+            ) : null}
+            {t.releaseLabel ? (
+              <Text className="text-sm text-text-muted" testID="sale-detail-release">
+                {t.releaseLabel}
+              </Text>
             ) : null}
             <Row label={copy.sale.date}>
               <Text className="text-sm text-text">{dateTime(t.createdAt)}</Text>

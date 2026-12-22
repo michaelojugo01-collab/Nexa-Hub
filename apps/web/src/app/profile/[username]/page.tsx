@@ -62,7 +62,9 @@ export default async function ProfilePage({ params }: Props) {
               ring={profile.store.verified}
             />
             <span className="flex-1">
-              <span className="block font-display text-subheading uppercase text-text">{profile.store.name}</span>
+              <span className="block font-display text-subheading uppercase text-text">
+                {profile.store.name}
+              </span>
               <span className="block text-sm text-text-muted">Visit store</span>
             </span>
           </Link>
