@@ -693,7 +693,11 @@ export function createApiClient(options: ApiClientOptions) {
     // Earnings and payouts (F7)
     getEarningsSummary: () => request<EarningsSummary>('GET', '/v1/earnings/summary'),
     listEarningsTransactions: (
-      query: { type?: 'sale' | 'refund' | 'payout' | 'referral'; cursor?: string; limit?: number } = {},
+      query: {
+        type?: 'sale' | 'refund' | 'payout' | 'referral';
+        cursor?: string;
+        limit?: number;
+      } = {},
     ) => request<EarningsTransactionPage>('GET', '/v1/earnings/transactions', { query }),
     createStatement: (body: StatementRequest) =>
       request<StatementFile>('POST', '/v1/earnings/statements', { body }),
