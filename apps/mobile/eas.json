@@ -30,6 +30,14 @@
       "extends": "preview",
       "ios": { "simulator": true }
     },
+    "screenshots": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_MOCK_FLAGS": "forYouFeed,leaderboards,featuredCollections"
+      },
+      "android": { "buildType": "apk", "image": "latest" },
+      "ios": { "simulator": true, "image": "latest" }
+    },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
