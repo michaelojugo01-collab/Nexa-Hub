@@ -74,7 +74,7 @@ export function Timeline({
           accessible
           accessibilityLabel={`${copy.events[e.type]}, ${who(e.actor)}, ${whenWords(e.at)}`}>
           <View className="items-center">
-            <View className="h-7 w-7 items-center justify-center rounded-full bg-surface-muted">
+            <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-muted">
               <Ionicons name={icons[e.type] ?? 'ellipse-outline'} size={14} color={colors.text} />
             </View>
             {i < events.length - 1 ? <View className="w-px flex-1 bg-border" /> : null}
