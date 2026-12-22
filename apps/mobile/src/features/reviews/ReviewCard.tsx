@@ -83,7 +83,7 @@ export function ReviewCard({
         </View>
       ) : null}
       {onReport && (guest || review.viewer.canReport || review.viewer.reported) ? (
-        <View className="flex-row">
+        <View className="-ml-4 flex-row">
           <Button
             label={review.viewer.reported ? copy.card.reported : copy.card.report}
             variant="ghost"

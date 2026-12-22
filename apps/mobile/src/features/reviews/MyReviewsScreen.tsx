@@ -146,7 +146,7 @@ export function MyReviewsScreen() {
                       ) : null}
                     </View>
                     {r.canEdit || r.canDelete ? (
-                      <View className="flex-row gap-2">
+                      <View className={r.canEdit ? 'flex-row gap-2' : '-ml-4 flex-row'}>
                         {r.canEdit ? (
                           <Button
                             label={copy.mine.edit}

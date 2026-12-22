@@ -98,7 +98,7 @@ const BADGE_TEXT: Record<'verified' | 'sold_100', { label: string; explainer: st
   verified: {
     label: 'Verified seller',
     explainer:
-      'Nexa checked this seller: their identity is verified, they have sold on Nexa for at least 90 days with few disputes, and a person at Nexa approved the badge.',
+      'Nexa checked this seller: their identity is verified, they have a record of sales on Nexa with few disputes, and a person at Nexa approved the badge.',
   },
   sold_100: {
     label: '100+ sold',

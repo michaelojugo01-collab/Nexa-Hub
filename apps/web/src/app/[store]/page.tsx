@@ -58,7 +58,7 @@ export default async function StorePage({ params }: Props) {
           <div className="chrome-bar h-full w-full" aria-hidden />
         )}
       </div>
-      <section className="-mt-12 flex flex-col gap-3 px-5">
+      <section className="relative -mt-12 flex flex-col gap-3 px-5">
         <Avatar
           name={store.name}
           src={store.avatar?.medium ?? store.avatarUrl}
@@ -70,7 +70,7 @@ export default async function StorePage({ params }: Props) {
             {store.name}
             <StoreBadges store={store} />
           </h1>
-          <p className="text-sm text-text-muted">@{store.slug}</p>
+          <p className="pt-1 text-sm text-text-muted">@{store.slug}</p>
         </div>
         {store.bio ? <p className="text-base text-text">{store.bio}</p> : null}
         <p className="text-sm text-text-muted" data-testid="store-meta">

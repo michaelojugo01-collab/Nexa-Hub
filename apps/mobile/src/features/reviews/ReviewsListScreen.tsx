@@ -45,13 +45,16 @@ export function ReviewsListScreen() {
     setReporting(r.id);
   }
 
-  const header = (
+  // Nothing to sort or filter until there is a review.
+  const none = summary?.count === 0;
+  const header = none ? null : (
     <View className="gap-4 pb-2 pt-3">
       {summary ? <RatingSummaryView summary={summary} testID="reviews-summary" /> : null}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-2"
+        className="-mx-5"
+        contentContainerClassName="gap-2 px-5"
         accessibilityLabel={copy.list.sort}
         testID="reviews-sorts">
         {SORTS.map((s) => (
@@ -67,7 +70,8 @@ export function ReviewsListScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-2"
+        className="-mx-5"
+        contentContainerClassName="gap-2 px-5"
         testID="reviews-stars">
         <Chip
           label={copy.list.allStars}

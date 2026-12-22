@@ -42,7 +42,8 @@ export function SellerReviewsScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-2"
+        className="-mx-5"
+        contentContainerClassName="gap-2 px-5"
         testID="seller-reviews-filters">
         {FILTERS.map((f) => (
           <Chip
@@ -121,7 +122,7 @@ export function SellerReviewsScreen() {
                   />
                   <View className="flex-1" />
                   <Button
-                    label={item.canReply ? copy.seller.reply : copy.seller.detailTitle}
+                    label={item.canReply ? copy.seller.replyOpen : copy.seller.detailTitle}
                     size="sm"
                     variant={item.canReply ? 'primary' : 'secondary'}
                     onPress={() => router.push(`/seller/reviews/${item.id}` as Href)}

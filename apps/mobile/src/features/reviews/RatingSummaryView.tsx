@@ -20,16 +20,15 @@ export function RatingSummaryView({
   return (
     <View className="gap-3" testID={testID}>
       <View className="flex-row items-center justify-between">
-        <View className="flex-1 gap-1">
-          {summary.average !== null ? (
-            <Text className="font-display text-title text-text" testID={`${testID}-average`}>
-              {summary.average}
-            </Text>
-          ) : null}
-          <Text className="text-body-sm text-text-muted" testID={`${testID}-headline`}>
-            {summary.headline}
-          </Text>
-        </View>
+        <Text
+          className={
+            summary.average !== null
+              ? 'flex-1 font-display text-subheading text-text'
+              : 'flex-1 text-body-sm text-text-muted'
+          }
+          testID={`${testID}-headline`}>
+          {summary.headline}
+        </Text>
         <InfoButton explainer="reviews" testID={`${testID}-info`} />
       </View>
       {summary.minimumReached ? (

@@ -46,7 +46,7 @@ export function RatingTrendCard({ testID = 'rating-trend' }: { testID?: string }
           {(width) => (
             <View>
               <LineChart
-                data={drawn.map((p) => ({ value: p.average ?? 0, label: p.label }))}
+                data={drawn.map((p) => ({ value: p.average ?? 0 }))}
                 width={width - spacing[12]}
                 height={spacing[32]}
                 maxValue={5}
@@ -57,12 +57,16 @@ export function RatingTrendCard({ testID = 'rating-trend' }: { testID?: string }
                 color={colors.text}
                 dataPointsColor={colors.text}
                 yAxisTextStyle={{ color: colors.textMuted }}
-                xAxisLabelTextStyle={{ color: colors.textMuted }}
                 rulesColor={colors.border}
                 xAxisColor={colors.border}
                 yAxisColor={colors.border}
                 initialSpacing={spacing[2]}
               />
+              {/* A label per week doesn't fit a phone: the ends here, every week in the table. */}
+              <View className="flex-row justify-between pl-10">
+                <Text className="text-caption text-text-muted">{drawn[0]?.label}</Text>
+                <Text className="text-caption text-text-muted">{drawn.at(-1)?.label}</Text>
+              </View>
             </View>
           )}
         </ChartFrame>

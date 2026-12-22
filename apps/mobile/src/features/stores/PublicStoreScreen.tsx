@@ -303,23 +303,24 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     }
                     testID="store-header"
                   />
+                  {reviewsOn && store.ratingSummary?.minimumReached ? (
+                    <Pressable
+                      className="self-start px-5 pt-3"
+                      onPress={() => setTab('reviews')}
+                      accessibilityRole="button"
+                      accessibilityLabel={store.ratingSummary.headline}
+                      hitSlop={12}
+                      testID="store-rating">
+                      <RatingLabel
+                        rating={{
+                          average: store.ratingSummary.average,
+                          count: store.ratingSummary.count,
+                          label: store.ratingSummary.headline,
+                        }}
+                      />
+                    </Pressable>
+                  ) : null}
                   <View className="flex-row items-center gap-3 px-5 pt-3">
-                    {reviewsOn && store.ratingSummary?.minimumReached ? (
-                      <Pressable
-                        onPress={() => setTab('reviews')}
-                        accessibilityRole="button"
-                        accessibilityLabel={store.ratingSummary.headline}
-                        hitSlop={12}
-                        testID="store-rating">
-                        <RatingLabel
-                          rating={{
-                            average: store.ratingSummary.average,
-                            count: store.ratingSummary.count,
-                            label: store.ratingSummary.headline,
-                          }}
-                        />
-                      </Pressable>
-                    ) : null}
                     {store.category ? (
                       <Text className="text-sm text-text-muted" testID="store-category">
                         {store.category.name}

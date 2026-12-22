@@ -86,6 +86,23 @@ R7 Student and R8 Affiliate badges: codes reserved, shown when those modules lan
 it from Dev settings, the admin panel and "Advance time"), helpful votes, reviews for tips or
 memberships, turning the flags on.
 
+**As built (2026-12-22).**
+
+- Cards show a rating only once the server sends an `average`; below the minimum they show
+  nothing (not "New"). Below the minimum the web shows the reviews but no average, and JSON-LD
+  has no `aggregateRating` or `review`.
+- The web shows the latest 5 reviews, read only. Writing, reporting and "see all" are in the app.
+- The app's 1,000-character limits are a typing aid only; the server validates.
+- The rating chart labels its first and last week; every week is in "View as table".
+- Badge explainers carry no numbers, because a super-admin can change the criteria. The label
+  "100+ sold" is fixed text: change it too if its threshold ever changes.
+- Admin: moderators and super-admins act; support only views; finance has neither section.
+  Only a super-admin changes the criteria. Nobody can edit a review.
+- **Dev settings in release builds.** The EAS profiles `screenshots` and `screenshots-simulator`
+  keep Dev settings (`EXPO_PUBLIC_DEV_TOOLS`), for screenshots on Expo's cloud simulators.
+  `config.devTools` also needs mock mode, so a production build never has them, and
+  `nexahub://dev/…` links from outside still open only in development builds.
+
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
 Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and

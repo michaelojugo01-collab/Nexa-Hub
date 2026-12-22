@@ -206,6 +206,19 @@ left), and "Report this listing" under the store card; search "adire" → Filter
 Feature flags): a Counterfeit report → Remove and strike; the seller's page shows Strikes.
 Screenshots: `docs/screenshots/r4/`; listing time: `docs/r4-listing-timing.md`.
 
+**Reviews and badges (R11) with mocks:** off by default. Dev settings → Reviews and badges (R11)
+→ **Flag: reviews** and **Flag: sellerBadges**. As **Chidi** (`0805 555 0000`): Profile → My
+reviews → Aso-Ebi Colour Palette Guide → stars, a few words, Post review; the review of the
+refunded order shows as Hidden. Open `/product/adaezeprints/adire-textile-mockups` for the
+summary, See all, sorts, stars and Report; search → Filters → 4★ & up, sort Highest rated. As
+**Adaeze** (`0803 123 4567`): Store → Reviews → Reply (editable) or Report; Store → Badges for
+her progress; Analytics → Rating over time. Dev settings also refreshes averages now, sends
+review requests, runs the badge job and simulates review bombing. Web:
+`USE_MOCKS=true MOCK_FLAGS=reviews,sellerBadges pnpm --filter @nexa/web dev` →
+`/adaezeprints/adire-textile-mockups` and `/kolacreates`. Admin (moderator `kemi@nexahub.ng`):
+Reviews (keep, hide, remove, restore; Hide all on a burst) and Badges (approve Beats by Tobi);
+criteria need the super-admin `ola@nexahub.ng`. Screenshots: `docs/screenshots/r11/`.
+
 **Physical orders (R5 Part A) with mocks:** off by default. Dev settings → Physical orders
 (R5) → **Flag: physicalOrders** (with Flag: Physical items). As **Chidi** (`0805 555 0000`):
 `/product/adaezeprints/ankara-tote-bag` → Add to cart or Buy now → the bag (Home or product)
@@ -419,6 +432,7 @@ Profiles in `apps/mobile/eas.json`:
 | `development-simulator` | —                     | iOS Simulator on a Mac, with dev tools          |
 | `preview`               | Installable APK       | Registered iPhones (ad hoc)                     |
 | `preview-simulator`     | —                     | iOS Simulator on a Mac, no Apple account needed |
+| `screenshots`           | APK with Dev settings | `screenshots-simulator`: iOS Simulator          |
 | `production`            | Play Store app bundle | App Store / TestFlight                          |
 
 Development and preview builds use the mock API; production points at the real API.

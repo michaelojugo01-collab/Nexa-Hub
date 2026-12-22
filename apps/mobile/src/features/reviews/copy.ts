@@ -111,6 +111,7 @@ export const copy = {
     order: (ref: string) => `Order ${ref}`,
     replyLabel: 'Your public reply',
     replyPlaceholder: 'Thank them and answer what they said',
+    replyOpen: 'Reply',
     reply: 'Post reply',
     saveReply: 'Save reply',
     editReply: 'Edit reply',
