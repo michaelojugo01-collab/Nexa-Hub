@@ -149,12 +149,15 @@ export class AdminPartB {
     );
     // R1: tip messages and thank-you notes use the same screening keywords.
     core.options.tips?.setScreening((text) => this.keywordHits(text));
-    const reserved = (name: string, userId: string | null) => {
-      const r = this.state.reserved.get(name.toLowerCase());
-      return !!r && (!r.heldFor || r.heldFor.userId !== userId);
-    };
+    const reserved = (name: string, userId: string | null) => this.isReservedName(name, userId);
     auth.setReservedLookup(reserved);
     stores?.setReservedLookup(reserved);
+  }
+
+  /** Reserved names (the admin list): usernames, store links and (R8) referral codes. */
+  isReservedName(name: string, userId: string | null) {
+    const r = this.state.reserved.get(name.toLowerCase());
+    return !!r && (!r.heldFor || r.heldFor.userId !== userId);
   }
 
   private fresh(): State {

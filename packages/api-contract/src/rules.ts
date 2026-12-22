@@ -222,6 +222,7 @@ export type CatalogueEntry = {
   flag?:
     | 'tips'
     | 'referrals'
+    | 'ambassadors'
     | 'memberships'
     | 'broadcast'
     | 'reviews'
@@ -415,6 +416,35 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   },
   physical_order_update: money('orders', 'R5', 'physicalOrders'),
   return_requested: money('disputes', 'R5', 'physicalOrders'),
+  // Referrals and ambassadors (R8, proposed): in-app and push, never SMS.
+  referral_signed_up: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R8',
+    flag: 'referrals',
+  },
+  referral_verified: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: [],
+    module: 'R8',
+    flag: 'referrals',
+  },
+  referral_rejected: {
+    category: 'updates',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R8',
+    flag: 'referrals',
+  },
+  ambassador_statement: {
+    category: 'sales',
+    channels: ['push', 'in_app'],
+    locked: ['in_app'],
+    module: 'R8',
+    flag: 'ambassadors',
+  },
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [

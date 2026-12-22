@@ -10,6 +10,8 @@ import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { toast } from '@/stores/toast-store';
 
+import { LeaderboardOptOut } from '@/features/referrals/LeaderboardOptOut';
+
 import { copy } from './copy';
 import { refreshChat, useBlocks, useChatSettings } from './use-chat';
 
@@ -74,6 +76,7 @@ export function PrivacyScreen() {
               testID="privacy-read-receipts"
             />
           </Card>
+          <LeaderboardOptOut />
           <Card className="gap-3" testID="privacy-blocked">
             <Text className="text-base font-display text-text">{copy.privacy.blocked}</Text>
             {blocks.data.data.length === 0 ? (

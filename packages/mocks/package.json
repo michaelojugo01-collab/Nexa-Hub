@@ -15,7 +15,8 @@
     "mock:server": "jiti scripts/mock-server.ts"
   },
   "dependencies": {
-    "@nexa/api-contract": "workspace:*"
+    "@nexa/api-contract": "workspace:*",
+    "@nexa/config": "workspace:*"
   },
   "devDependencies": {
     "jiti": "1.21.7",

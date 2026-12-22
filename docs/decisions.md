@@ -40,6 +40,68 @@ topics and the lawyer's list. Built dark behind `campaigns`, `brandAccounts` and
 - **For the owner's money review:** the escrow posting, the reserve on approval, the fee on top, and the
   card limit (D8).
 
+## 2026-12-22 — R8: referrals, ambassadors and the leaderboard
+
+Built, **awaiting the owner's review (it touches money)**. Flags `referrals`, `ambassadors` and
+`affiliateLeaderboard`, all off by default; with all three off nothing shows. All endpoints are
+**proposed**. The numbers below are defaults the owner approved, **not final**; they live only in
+the mock server (`packages/mocks/src/referrals/rules.ts`).
+
+1. **Commission**: 25% of the 5% part of the fee, never of the ₦10. Paid out of Nexa's fee.
+2. **When**: pending with the sale, available when the sale completes (digital: the 3-day hold),
+   then in the weekly payout.
+3. **Refunds**: a reversal entry. After a payout, it is taken from later referral earnings only,
+   never a debt and never from sales money.
+4. **Ambassador pay**: ₦15,000 base only with 10 or more verified sign-ups in the month, plus ₦500
+   for each. Ambassadors also earn the 25%.
+5. No buyer-to-buyer rewards. Anyone can refer a seller.
+6. The commission has no end date. Review 24 months after launch.
+7. A code can be added within 7 days of joining. One referrer, never changed.
+8. Custom codes: 4–20 letters and numbers, one change every 30 days, the old code works 90 days.
+   Reserved names are refused. The web's `?ref=` rule now matches (it allowed 2–32 with - and _).
+9. The first code is the username in capitals. A store's link name works too.
+10. An ambassador's sign-up is verified once the person lists a product or completes a purchase,
+    and counts in the month that happens.
+11. **Leaderboard**: approved referred sellers this month; counts only, never amounts. "Top
+    referrer" = top 10 of the last finished month. Opting out hides the name and the badge.
+12. **Reviews**: the first 100 referrals of the programme, then only risky ones (5+ sign-ups in
+    24 h from one code, several accounts on one device, buying from your own referred seller, the
+    same bank across referred sellers). Commission is held meanwhile. The same phone, device or
+    bank as the referrer is blocked, with a neutral message that never says which one matched.
+13. **Approving ambassador pay**: one finance admin; two different admins when one ambassador is
+    over ₦100,000 or the month over ₦1,000,000.
+14. **18+**: R8 money needs Tier 1 with a date of birth showing 18 or over, else it waits. Sales
+    money is not affected.
+15. Campuses are a placeholder list of 10 until R7.
+16. Share pictures are drawn with react-native-svg (no new library), always dark on light so the
+    QR code scans.
+17. Notifications: in-app and push, never SMS.
+18. **A refused code never blocks joining**: "Continue without a code". A bad code from a link while
+    the flag is off is dropped quietly.
+19. **"Invite a seller"** in the setup guide is `optional`: not counted in the progress or steps left.
+
+20. **Buyers who refer can verify and be paid** (owner, 2026-12-22). Earnings, payouts, the payout
+    account and identity checks (`/v1/earnings/*`, `/v1/payouts*`, `/v1/payout-account*`,
+    `/v1/me/verification*`) open to sellers **and to anyone with referral or ambassador pay**.
+    Other buyers still get `NOT_SELLER`, so no BVN or NIN is collected without a need. The same
+    rules apply as for sellers: Tier 1, 18+, one identity per account, account in their own name,
+    the step-up code, tier limits, ₦1,000 minimum. They do not become sellers. New payout reasons
+    `identity_required` and `age_required`; `payNoteAction` says when "Verify" can help.
+
+21. **Merged with R1–R6, R11 and R12** (2026-12-22). Commission stays on product and bundle sales,
+    as approved. **Tips, memberships and physical orders earn none** until the owner decides. R8
+    pay never counts as sales, so not toward Earner levels, leaderboards or challenges.
+
+Known gaps, for the owner to decide:
+
+- If the flags are switched off later, entries already earned stay in Earnings (it is the person's
+  money); only the filter goes.
+- The programme terms are DRAFT until the lawyer delivers them.
+- Exporting the share picture and opening WhatsApp have not been tried on a real phone.
+
+Older bugs fixed on the way: disabled buttons never looked disabled; QR codes were inverted in dark
+mode; some loading placeholders had no height.
+
 ## 2026-12-22 — R12: the Earner system (Part B: leaderboards, challenges, rewards, airdrops)
 
 Built dark after Part A, on the owner's word. Four flags, each hiding only its own part:

@@ -8,6 +8,7 @@ import {
   type Explainers,
 } from '@nexa/api-contract';
 
+import { REFERRAL_ATTACH_WINDOW_DAYS, REFERRAL_COMMISSION_PERCENT } from '../referrals/rules';
 import { REFUND_WINDOW_DAYS } from '../disputes/server';
 import { platformFeeKobo, TIP_FEE_LABEL, tipFeeKobo } from '../orders/fees';
 import {
@@ -393,6 +394,22 @@ export function explainers(flagOn: (flag: string) => boolean = () => false): Exp
           'Sending ID documents for review removes the limit. We never show your numbers again after checking.',
         ],
       },
+      ...(flagOn('referrals')
+        ? [
+            {
+              id: 'refer_and_earn',
+              title: 'Refer and earn',
+              summary: 'Bring sellers to Nexa and earn part of our fee when they sell.',
+              steps: [
+                'Share your link or code from Profile → Refer and earn.',
+                `Your friend adds the code when they join, or within ${days(REFERRAL_ATTACH_WINDOW_DAYS)}. It can’t be changed later.`,
+                `You earn ${REFERRAL_COMMISSION_PERCENT}% of the percentage part of Nexa’s fee on each of their sales. If a sale is refunded, that earning is taken back.`,
+                'Referring yourself, or making extra accounts, doesn’t count.',
+                'We check some referrals first. Their earnings are held until they’re approved.',
+              ],
+            },
+          ]
+        : []),
     ],
     tips: [
       {
@@ -502,6 +519,30 @@ export function explainers(flagOn: (flag: string) => boolean = () => false): Exp
 
 /** One card per release module, shown while its flag is on (the app checks the flag). */
 export const ANNOUNCEMENTS: Announcement[] = [
+  {
+    id: 'ann-referrals',
+    flag: 'referrals',
+    screen: 'profile',
+    title: 'Refer sellers and earn',
+    body: 'Share your link. You earn part of Nexa’s fee each time a seller you bring makes a sale.',
+    action: { label: 'See how it works', href: '/account/refer' },
+  },
+  {
+    id: 'ann-ambassadors',
+    flag: 'ambassadors',
+    screen: 'profile',
+    title: 'Nexa is on campus',
+    body: 'Campus ambassadors help students open their first store. Look out for yours.',
+    action: null,
+  },
+  {
+    id: 'ann-top-referrers',
+    flag: 'affiliateLeaderboard',
+    screen: 'discover',
+    title: 'Top referrers',
+    body: 'See who brought the most new sellers to Nexa this month.',
+    action: { label: 'See the list', href: '/account/leaderboard' },
+  },
   {
     id: 'ann-tips',
     flag: 'tips',

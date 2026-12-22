@@ -109,6 +109,7 @@ export function Button({
 
   return (
     <PressableScale
+      dimmed={disabled}
       testID={testID}
       onPress={() => {
         if (variant === 'primary') haptics.tap();
@@ -139,7 +140,6 @@ export function Button({
         s.box,
         box[variant],
         fullWidth && 'w-full',
-        disabled && 'opacity-40',
         className,
       )}>
       {/* Pressed tint, under the label */}

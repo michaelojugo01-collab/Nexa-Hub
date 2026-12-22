@@ -22,6 +22,7 @@ const guideIcons: Record<string, React.ComponentProps<typeof ListItem>['icon']> 
   payouts: 'cash-outline',
   refunds: 'return-down-back-outline',
   verify: 'shield-checkmark-outline',
+  refer_and_earn: 'people-outline',
 };
 
 /** Profile → Help and tips: the server's guides, replay tips, the setup guide, support. */
@@ -57,7 +58,7 @@ export function HelpScreen() {
       {explainers.isPending ? (
         <View className="gap-3 px-5 pt-4" testID="help-loading">
           <Skeleton className="h-6 w-1/3" />
-          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-40 w-full" />
         </View>
       ) : explainers.isError ? (
         <ErrorState

@@ -95,10 +95,11 @@ export const LEDGER_ACCOUNTS: LedgerAccountDef[] = [
   {
     key: 'referral_payable',
     name: 'Referral payable',
-    description: 'Referral commissions owed (release module R8).',
+    description:
+      'Referral commissions owed (R8): pending until the sale completes, held while a referral is reviewed.',
     normalSide: 'credit',
     perSeller: true,
-    inUse: false,
+    inUse: true,
   },
   {
     key: 'campaign_escrow',

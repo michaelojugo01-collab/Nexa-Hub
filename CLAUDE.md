@@ -117,6 +117,11 @@ Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/des
 `useEntrance`, Celebration/SuccessMark/PendingPulse, raw-value lint, every text through `Text`,
 accessibility scans ("Design rules" below). Owed by the owner: the purchase/first-sale moments
 on real phones.
+**R8 referrals, ambassadors and leaderboard done** (`docs/decisions.md` 2026-12-22,
+`docs/screenshots/r8/`); **merged to the default branch on the owner's word (2026-12-22)**, still
+dark behind its flags; the money review stands (commission is on product and bundle sales only:
+not tips, memberships or physical orders until the owner decides). Extra mock
+logins: Tolu `0802 222 0000` (ambassador, UNILAG), Halima `0808 888 0000` (ambassador, buyer).
 F11 phone measurements are still owed (`docs/performance-f11.md`).
 **Onboarding redesign** (owner's brief, 2026-12-10, 5 phases): Phase 1 (audit) approved with
 D1–D7; **Phase 2 done (first run: Welcome, guest browsing, intent, lighter sign-up, Home
@@ -205,6 +210,14 @@ proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per m
   equal to Earnings to the kobo); payout actions and adjustments run in the earnings mock;
   adjustments need a second admin (super-admin above ₦500,000, 7-day expiry); the seller sees
   the server's `notice`, never the admin's reason; Home's Featured section comes from live slots.
+- Referrals (R8): flags `referrals`, `ambassadors`, `affiliateLeaderboard` (all off = no trace;
+  routes through `flagRoute`). Commission, bonuses, review, ranks and badges are the server's
+  (`packages/mocks/src/referrals/`); the app only shows them (`no-referral-maths.test.ts`). R8
+  money is earnings entries (`referral`, `ambassador`), so F7, payouts and the ledger agree. A
+  blocked referral gets a neutral message that never names the signal. Terms before the first
+  share. A refused code never blocks sign-up. Demo data only with `seedReferrals`.
+  Buyers with R8 pay get Earnings, payouts and identity checks too: the server decides
+  (`mayBePaid`), the app asks through `usePayAccess()`; never gate these on `isSeller`.
 - KYC, legal, privacy (F13): the server decides tiers, limits, verification results and which
   documents must be accepted; the app only shows them. **BVN/NIN**: only in the Tier 1 screen's
   state (cleared on blur, background and send), sent through `tier1-request.ts` (no TanStack
@@ -319,6 +332,18 @@ Copy
   one per screen, by flag. Help: `/account/help`.
 - After `updateMe` use `applyMe()` (store and cache agree). No tour, tooltip or illustration
   libraries without asking.
+
+## Screenshots rule (owner, 2026-12-21)
+
+- After building screens, run the app on an emulator or simulator when one is available,
+  otherwise the Expo web build in Chromium (Playwright), and the admin panel the same way.
+- Capture every new screen and each important state (loading, empty, error, offline, busy),
+  in light and dark.
+- Save them in `docs/screenshots/<module>/` with numbered names (`01-refer-empty-light.png`)
+  and a `README.md` gallery with a one-line caption per image.
+- Check each image against the Design rules and fix what's wrong before showing it.
+- Share after each screen group and at the end: list the paths and say which to look at first.
+- If nothing can be run, stop and say what needs starting. Never skip screenshots silently.
 
 ## Conventions
 

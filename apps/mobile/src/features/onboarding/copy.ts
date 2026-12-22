@@ -33,6 +33,7 @@ export const onboardingCopy = {
     referralLink: 'Have a referral or invite code?',
     referralLabel: 'Referral or invite code',
     referralHelper: 'Optional. Leave it empty if you don’t have one.',
+    referralSkip: 'Continue without a code',
     offline: 'You’re offline. Try again when you’re connected.',
   },
   profileRow: 'What brings you to Nexa',

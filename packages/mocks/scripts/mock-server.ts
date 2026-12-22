@@ -20,7 +20,10 @@ const num = (name: string, fallback: number) => {
 const port = num('MOCK_PORT', 4010);
 const host = process.env.MOCK_HOST ?? '0.0.0.0';
 
-const backend = createMockBackend({ catalogueSize: num('MOCK_CATALOGUE_SIZE', 5000) });
+const backend = createMockBackend({
+  catalogueSize: num('MOCK_CATALOGUE_SIZE', 5000),
+  seedReferrals: true,
+});
 const { server, settings } = createMockHttpServer(backend, {
   delayMs: num('MOCK_DELAY_MS', 300),
   failureRate: num('MOCK_FAILURE_RATE', 0),

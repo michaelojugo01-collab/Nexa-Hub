@@ -27,8 +27,12 @@ export const defaultFlags = {
   memberships: false,
   /** Broadcast (R3): creator channels in Messages, read only for fans (needs `memberships`). */
   broadcast: false,
-  /** Referrals (R8): referral earning notifications. */
+  /** Referrals (R8): Refer and earn, the code at sign-up, referral earnings and notifications. */
   referrals: false,
+  /** Campus ambassadors (R8): the ambassador dashboard and monthly pay. */
+  ambassadors: false,
+  /** Referral leaderboard and the "Top referrer" store badge (R8). */
+  affiliateLeaderboard: false,
   /**
    * Reviews (R11): reviews from verified purchasers, rating summaries on products, stores, cards
    * and search, the seller's Reviews tab and replies, review notifications.
@@ -131,6 +135,13 @@ export function useFeatureFlag(key: FlagKey): boolean {
   const override = useFlagOverrides((s) => s.overrides[key]);
   const server = useServerFlags((s) => s.values[key]);
   return override ?? server ?? defaultFlags[key];
+}
+
+/** True when any of these flags is on (a page or read that several modules share). */
+export function useAnyFlag(keys: FlagKey[]): boolean {
+  const overrides = useFlagOverrides((s) => s.overrides);
+  const server = useServerFlags((s) => s.values);
+  return keys.some((key) => resolve(key, overrides, server));
 }
 
 /** Whether a flag named by the server (e.g. a metric's `flag`) is on. Unknown names: off. */

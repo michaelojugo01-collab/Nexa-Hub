@@ -13,6 +13,7 @@ import type { MockEarningsServer } from './earnings/server';
 import type { MockLibraryServer } from './library/server';
 import type { MockNotificationServer } from './notifications/server';
 import type { MockOnboardingServer } from './onboarding/server';
+import type { MockReferralServer } from './referrals/server';
 import type { MockOrderServer } from './orders/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
@@ -66,6 +67,8 @@ export type MockFetchOptions = {
   imports?: MockImportServer;
   /** Onboarding state (proposed). */
   onboarding?: MockOnboardingServer;
+  /** Referrals and ambassadors (R8, proposed). */
+  referrals?: MockReferralServer;
   /** R3 memberships (proposed). */
   memberships?: MockMembershipServer;
   /** R5 physical orders (proposed). */
@@ -136,6 +139,7 @@ export function createMockFetch({
   bundles,
   imports,
   onboarding,
+  referrals,
   memberships,
   physicalOrders,
   earner,
@@ -206,6 +210,7 @@ export function createMockFetch({
         bundles,
         imports,
         onboarding,
+        referrals,
         memberships,
         physicalOrders,
         earner,

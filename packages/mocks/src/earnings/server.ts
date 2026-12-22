@@ -4,6 +4,7 @@ import type {
   LedgerAccountKey,
   EarningsSummary,
   EarningsTransaction,
+  Me,
   NoPayoutReason,
   Payout,
   PayoutAccount,
@@ -20,6 +21,7 @@ import type { MockOrderServer } from '../orders/server';
 import { platformFeeKobo, TIP_FEE_LABEL, tipFeeKobo } from '../orders/fees';
 import type { MockPersistence } from '../persistence';
 import { refundOrderFixtures } from '../fixtures/refunds';
+import { R8_AGE_NOTE, R8_IDENTITY_NOTE } from '../referrals/rules';
 import { KEMI_ACCOUNT, KEMI_USER_ID } from '../fixtures/kemi';
 import { kemiEntries } from '../fixtures/kemi-records';
 import type { MockStoreServer } from '../stores/server';
@@ -85,6 +87,8 @@ export type EarningsEvent =
       amountKobo: number;
     }
   | { type: 'bank_account_changed'; sellerId: string; first: boolean }
+  /** F8 → R8: a completed refund or lost chargeback (the referral mock reverses commission). */
+  | { type: 'refund'; sellerId: string; orderId: string; paidOut: boolean }
   | {
       /** R1: a tip arrived (net of the fee on the amount paid). */
       type: 'tip';
@@ -95,13 +99,25 @@ export type EarningsEvent =
       buyerFirstName: string | null;
     };
 
+/** R8 money in the earnings (proposed): what a referral or ambassador entry is. */
+export type R8EntryKind = 'commission' | 'reversal' | 'recovered' | 'void' | 'ambassador';
+
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
 export type Entry = {
   id: string;
   sellerId: string;
-  type: 'sale' | 'tip' | 'subscription' | 'refund' | 'reversal' | 'adjustment' | 'airdrop';
+  type:
+    | 'sale'
+    | 'tip'
+    | 'subscription'
+    | 'refund'
+    | 'reversal'
+    | 'adjustment'
+    | 'airdrop'
+    | 'referral'
+    | 'ambassador';
   /** R1: tip entries (and their refund/reversal) keep the tip's visibility. */
   tip?: { orderId: string; visibility: 'public' | 'private' } | null;
   grossKobo: number;
@@ -129,6 +145,8 @@ export type Entry = {
   /** R12: `airdropId:sellerId`, so approving or retrying never pays twice. */
   airdropKey?: string;
   counterAccount?: LedgerAccountKey;
+  /** R8 (proposed): a referral commission (or its reversal) or ambassador pay. */
+  r8?: { kind: R8EntryKind; referralId: string | null; commissionId: string | null };
 };
 
 /** R12: one paid order as the Earner mock sees it (server side only; amounts in kobo). */
@@ -810,11 +828,27 @@ export class MockEarningsServer {
     return new Date(ms).toISOString();
   }
 
-  private async seller(authorization: string | undefined) {
+  /** Sellers, and (R8) anyone with referral or ambassador pay: buyers can be paid too. */
+  async mayBePaid(user: Pick<Me, 'id' | 'roles'>) {
+    await this.ensureLoaded();
+    return (
+      user.roles.includes('seller') ||
+      this.entriesOf(user.id).some((e) => e.r8) ||
+      (await this.r8Payee(user.id))
+    );
+  }
+
+  /** R8: someone who will earn (an ambassador) before their first entry exists. */
+  private r8Payee: (userId: string) => Promise<boolean> = async () => false;
+  setR8PayeeLookup(lookup: (userId: string) => Promise<boolean>) {
+    this.r8Payee = lookup;
+  }
+
+  private async payee(authorization: string | undefined) {
     await this.ensureLoaded();
     const { user, error } = await this.options.auth.resolveUser(authorization);
     if (error) return { error };
-    if (!user.roles.includes('seller')) {
+    if (!(await this.mayBePaid(user))) {
       return { error: err(403, 'NOT_SELLER', 'Start selling to see your earnings.') };
     }
     await this.advancePayouts(user.id);
@@ -846,9 +880,20 @@ export class MockEarningsServer {
 
   /** Entries a payout run would cover now: available, not in a payout yet. */
   private due(sellerId: string) {
-    return this.entriesOf(sellerId)
-      .filter((e) => !e.payoutId && !e.onHold && e.availableAt <= this.now())
-      .sort((a, b) => a.createdAt - b.createdAt);
+    const r8Allowed = this.r8PayAllowed(sellerId);
+    return (
+      this.entriesOf(sellerId)
+        .filter((e) => !e.payoutId && !e.onHold && e.availableAt <= this.now())
+        // R8: referral and ambassador money waits for verified adult identity (never other money).
+        .filter((e) => !e.r8 || r8Allowed)
+        .sort((a, b) => a.createdAt - b.createdAt)
+    );
+  }
+
+  /** R8: whether this person's referral and ambassador money may be paid (F13 Tier 1, 18+). */
+  private r8PayAllowed: (userId: string) => boolean = () => true;
+  setR8PayLookup(lookup: (userId: string) => boolean) {
+    this.r8PayAllowed = lookup;
   }
 
   /** F13: the verification server owns tiers; without it, the F7 fixture tiers. */
@@ -875,8 +920,11 @@ export class MockEarningsServer {
     return this.tierLimitOf(sellerId);
   }
 
-  /** Why there is no next payout, or the next payout. */
-  private plan(sellerId: string): {
+  /** Why there is no next payout, or the next payout. `buyer`: only R8 pay is possible. */
+  private plan(
+    sellerId: string,
+    buyer = false,
+  ): {
     next: { date: number; amountKobo: number; entryIds: string[]; notice?: string | null } | null;
     reason: NoPayoutReason | null;
     message: string | null;
@@ -910,6 +958,15 @@ export class MockEarningsServer {
         reason: null,
         message: null,
       };
+    }
+    // R8: when referral or ambassador pay is all there is, say what it is waiting for.
+    if (!this.r8PayAllowed(sellerId) && this.due(sellerId).length === 0) {
+      const waiting = this.entriesOf(sellerId).filter((e) => e.r8 && !e.payoutId);
+      if (buyer || this.sum(waiting) > 0) {
+        return this.tierOf(sellerId) >= 1
+          ? none('age_required', R8_AGE_NOTE)
+          : none('identity_required', R8_IDENTITY_NOTE);
+      }
     }
     const account = this.db.accounts[sellerId];
     if (!account) {
@@ -1090,7 +1147,7 @@ export class MockEarningsServer {
 
   /** GET /v1/earnings/summary */
   async summary(authorization: string | undefined): Promise<MockResult<EarningsSummary>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const entries = this.entriesOf(user.id);
     const unpaid = entries.filter((e) => this.statusOf(e) !== 'paid');
@@ -1100,8 +1157,10 @@ export class MockEarningsServer {
     const paidToDate = this.payoutsOf(user.id)
       .filter((p) => p.status === 'paid')
       .reduce((total, p) => total + p.amountKobo, 0);
-    const plan = this.plan(user.id);
-    const tier = this.tierLimitOf(user.id);
+    const buyer = !user.roles.includes('seller');
+    const plan = this.plan(user.id, buyer);
+    // The Tier 0 limit is for sales money; a buyer's R8 pay waits for Tier 1 altogether.
+    const tier = buyer && this.tierOf(user.id) === 0 ? null : this.tierLimitOf(user.id);
     const lagosDay = (ms: number) => new Date(ms + HOUR).toISOString().slice(0, 10); // WAT = UTC+1
     const today = entries.filter(
       (e) => e.type === 'sale' && lagosDay(e.createdAt) === lagosDay(this.now()),
@@ -1149,10 +1208,10 @@ export class MockEarningsServer {
     authorization: string | undefined,
     type: string | undefined,
   ): Promise<MockResult<EarningsTransaction[]>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
-    if (type && !['sale', 'tip', 'refund', 'payout'].includes(type)) {
-      return err(400, 'VALIDATION_ERROR', 'type must be sale, tip, refund or payout.');
+    if (type && !['sale', 'tip', 'refund', 'payout', 'referral'].includes(type)) {
+      return err(400, 'VALIDATION_ERROR', 'type must be sale, tip, refund, payout or referral.');
     }
     const rows = [
       ...this.entriesOf(user.id).map((e) => this.txView(e)),
@@ -1164,7 +1223,9 @@ export class MockEarningsServer {
           (type === 'sale' && t.type === 'sale') ||
           (type === 'tip' && t.type === 'tip') ||
           (type === 'refund' && (t.type === 'refund' || t.type === 'reversal')) ||
-          (type === 'payout' && t.type === 'payout'),
+          (type === 'payout' && t.type === 'payout') ||
+          // R8: referral commission and ambassador pay share one filter.
+          (type === 'referral' && (t.type === 'referral' || t.type === 'ambassador')),
       )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return ok(rows);
@@ -1172,14 +1233,14 @@ export class MockEarningsServer {
 
   /** GET /v1/payouts (unpaginated here) */
   async payouts(authorization: string | undefined): Promise<MockResult<Payout[]>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     return ok(this.payoutsOf(user.id).map((p) => this.payoutView(p)));
   }
 
   /** GET /v1/payouts/{id} (proposed) */
   async payout(authorization: string | undefined, id: string): Promise<MockResult<PayoutDetail>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const p = this.db.payouts[id];
     if (!p || p.sellerId !== user.id) return err(404, 'NOT_FOUND', 'We couldn’t find that payout.');
@@ -1201,7 +1262,7 @@ export class MockEarningsServer {
     authorization: string | undefined,
     body: { bankCode?: string; accountNumber?: string },
   ): Promise<MockResult<AccountResolution>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const number = body.accountNumber ?? '';
     if (!/^\d{10}$/.test(number)) {
@@ -1273,7 +1334,7 @@ export class MockEarningsServer {
 
   /** GET /v1/payout-account (proposed) */
   async getAccount(authorization: string | undefined): Promise<MockResult<PayoutAccount>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const a = this.db.accounts[user.id];
     return a ? ok(this.accountView(a)) : err(404, 'NOT_FOUND', 'No payout account yet.');
@@ -1285,7 +1346,7 @@ export class MockEarningsServer {
     body: { resolveId?: string; acceptNameWarning?: boolean },
     stepUpToken: string | undefined,
   ): Promise<MockResult<PayoutAccount>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const r = body.resolveId ? this.resolutions.get(body.resolveId) : undefined;
     if (!r || r.sellerId !== user.id || r.expiresAt < this.realNow()) {
@@ -1341,7 +1402,7 @@ export class MockEarningsServer {
     authorization: string | undefined,
     body: { from?: string; to?: string; format?: string },
   ): Promise<MockResult<StatementFile>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const valid = (s?: string) => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
     if (!valid(body.from) || !valid(body.to) || body.from! > body.to!) {
@@ -1396,6 +1457,19 @@ export class MockEarningsServer {
     });
   }
 
+  /** R8: another mock's statement (ambassador months), served the same way as F7's. */
+  storeMockStatement(format: 'csv' | 'pdf', body: string, fileName: string): StatementFile {
+    const id = this.id('stm');
+    const expiresAt = this.realNow() + 5 * 60_000;
+    this.statements.set(id, { expiresAt, format, body });
+    return {
+      url: `https://files.mock.nexahub.app/statements/${id}.${format}?exp=${expiresAt}`,
+      fileName: `${fileName}.${format}`,
+      contentType: format === 'csv' ? 'text/csv' : 'application/pdf',
+      expiresAt: this.iso(expiresAt),
+    };
+  }
+
   /** The app's mock file layer: the content behind a statement URL (or null if expired). */
   statementContent(url: string): { format: 'csv' | 'pdf'; body: string } | null {
     const m = /\/statements\/([^.]+)\.(csv|pdf)\?exp=(\d+)$/.exec(url);
@@ -1409,7 +1483,13 @@ export class MockEarningsServer {
   /** Every entry of a seller (copies). Analytics builds its money figures from exactly these. */
   async analyticsEntries(sellerId: string) {
     await this.ensureLoaded();
-    return this.entriesOf(sellerId).map((e) => ({ ...e, order: e.order ? { ...e.order } : null }));
+    // Seller analytics are about the seller's own sales: R8 money is not in them.
+    return this.entriesOf(sellerId)
+      .filter(
+        (e): e is Entry & { type: Exclude<Entry['type'], 'referral' | 'ambassador'> } =>
+          e.type !== 'referral' && e.type !== 'ambassador',
+      )
+      .map((e) => ({ ...e, order: e.order ? { ...e.order } : null }));
   }
 
   /** Pending, available and the next payout, the same figures GET /v1/earnings/summary shows. */
@@ -1687,6 +1767,12 @@ export class MockEarningsServer {
     };
     this.db.entries[id] = entry;
     await this.persist();
+    await this.emit({
+      type: 'refund',
+      sellerId: s.sellerId,
+      orderId,
+      paidOut: this.statusOf(s) === 'paid',
+    });
     return entry;
   }
 
@@ -1713,6 +1799,144 @@ export class MockEarningsServer {
   async entriesForOrder(orderId: string) {
     await this.ensureLoaded();
     return Object.values(this.db.entries).filter((e) => e.order?.id === orderId);
+  }
+
+  // ── R8 hooks (the referral mock) ─────────────────────────────────────────
+
+  /** A sale's facts for the referral mock (commission basis, completion, buyer). */
+  async saleFacts(entryId: string) {
+    await this.ensureLoaded();
+    const s = this.db.entries[entryId];
+    if (!s || s.type !== 'sale') return null;
+    return {
+      entryId: s.id,
+      sellerId: s.sellerId,
+      grossKobo: s.grossKobo,
+      feeKobo: s.feeKobo,
+      availableAt: s.availableAt,
+      buyerId: s.buyerId ?? null,
+      orderId: s.order?.id ?? null,
+      productTitle: s.order?.productTitle ?? '',
+      createdAt: s.createdAt,
+    };
+  }
+
+  /** Every R8 entry of a person (referral or ambassador), with F7's status. */
+  async r8EntriesOf(userId: string, type?: 'referral' | 'ambassador') {
+    await this.ensureLoaded();
+    return this.entriesOf(userId)
+      .filter((e) => e.r8 && (!type || e.type === type))
+      .map((e) => ({ id: e.id, type: e.type, amountKobo: e.netKobo, status: this.statusOf(e) }));
+  }
+
+  /**
+   * Fixtures only (the referral mock's demo history): an already-paid payout covering these
+   * R8 entries, on `paidAt`. Amount = the entries' total, so every figure still agrees.
+   */
+  async addPaidFixturePayout(userId: string, entryIds: string[], paidAt: number) {
+    await this.ensureLoaded();
+    const account = this.db.accounts[userId];
+    const entries = entryIds.map((id) => this.db.entries[id]).filter((e): e is Entry => !!e);
+    if (!account || entries.length === 0) return null;
+    const id = this.id('pay');
+    const amount = this.sum(entries);
+    this.db.payouts[id] = {
+      id,
+      sellerId: userId,
+      status: 'paid',
+      amountKobo: amount,
+      entryIds: entries.map((e) => e.id),
+      scheduledFor: paidAt,
+      paidAt,
+      reference: `NXP-${id.slice(-6).toUpperCase()}`,
+      bankName: account.bankName,
+      accountNumberMasked: maskAccount(account.accountNumber),
+      reason: null,
+      attempts: 1,
+      createdAt: paidAt - HOUR,
+      plan: null,
+      retryAt: null,
+      history: [],
+      version: 1,
+      updatedAt: paidAt,
+    };
+    for (const e of entries) e.payoutId = id;
+    await this.persist();
+    return id;
+  }
+
+  /**
+   * One R8 entry (a commission, its reversal or recovery, or approved ambassador pay). Amounts
+   * come from the referral mock's rules; this only records them.
+   */
+  async addR8Entry(e: {
+    userId: string;
+    type: 'referral' | 'ambassador';
+    amountKobo: number;
+    availableAt: number;
+    onHold: boolean;
+    note: string;
+    r8: NonNullable<Entry['r8']>;
+    /** Fixtures only: a time in the past. */
+    createdAt?: number;
+  }) {
+    await this.ensureLoaded();
+    const id = this.id('txn');
+    const at = e.createdAt ?? this.now();
+    this.db.entries[id] = {
+      id,
+      sellerId: e.userId,
+      type: e.type,
+      grossKobo: e.amountKobo,
+      feeKobo: 0,
+      netKobo: e.amountKobo,
+      createdAt: at,
+      availableAt: Math.max(at, e.availableAt),
+      payoutId: null,
+      order: null,
+      buyerFirstName: null,
+      note: e.note,
+      onHold: e.onHold,
+      r8: { ...e.r8 },
+    };
+    await this.persist();
+    return id;
+  }
+
+  /** An R8 entry's state: amount, status (F7's), when it is available, its payout. */
+  async r8Entry(id: string) {
+    await this.ensureLoaded();
+    const e = this.db.entries[id];
+    if (!e?.r8) return null;
+    const payout = e.payoutId ? this.db.payouts[e.payoutId] : undefined;
+    return {
+      id: e.id,
+      userId: e.sellerId,
+      amountKobo: e.netKobo,
+      status: this.statusOf(e),
+      availableAt: e.availableAt,
+      createdAt: e.createdAt,
+      payoutId: e.payoutId,
+      paidAt: payout?.status === 'paid' ? payout.paidAt : null,
+      kind: e.r8.kind,
+    };
+  }
+
+  /** Under review → held; approved → released. Never touches an entry already paid out. */
+  async setR8Hold(id: string, hold: boolean) {
+    await this.ensureLoaded();
+    const e = this.db.entries[id];
+    if (!e?.r8 || e.payoutId) return;
+    e.onHold = hold;
+    await this.persist();
+  }
+
+  /** Whether two people's payout accounts are the same bank account (fraud check, R8). */
+  async sameBankAccount(a: string, b: string) {
+    await this.ensureLoaded();
+    const x = this.db.accounts[a];
+    const y = this.db.accounts[b];
+    return !!x && !!y && x.bankCode === y.bankCode && x.accountNumber === y.accountNumber;
   }
 
   // ── F12 Part C: ledger projection and the admin payout queue ─────────────
@@ -1765,9 +1989,13 @@ export class MockEarningsServer {
       const a = Math.abs(amount);
       return { account, sellerId, debit: pos ? a : 0, credit: pos ? 0 : a };
     };
-    const seller = (b: Exclude<Bucket, 'in_payout'>, sellerId: string) => ({
-      account: BUCKET_ACCOUNT[b],
-      sellerId,
+    // R8: a referral commission sits in referral_payable until it is available (pending, or
+    // held while the referral is reviewed); then it moves to the person's available balance.
+    const accountOf = (e: Entry, b: Exclude<Bucket, 'in_payout'>): LedgerAccountKey =>
+      e.type === 'referral' && b !== 'available' ? 'referral_payable' : BUCKET_ACCOUNT[b];
+    const seller = (e: Entry, b: Exclude<Bucket, 'in_payout'>) => ({
+      account: accountOf(e, b),
+      sellerId: e.sellerId,
     });
     const entries = Object.values(this.db.entries).sort(
       (a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id),
@@ -1784,16 +2012,22 @@ export class MockEarningsServer {
         const first: Exclude<Bucket, 'in_payout'> =
           e.availableAt <= e.createdAt ? 'available' : 'pending';
         const lines =
-          e.type === 'adjustment' || e.type === 'airdrop'
+          e.type === 'adjustment' || e.type === 'airdrop' || e.type === 'ambassador'
             ? [
                 signed(e.counterAccount ?? 'marketing_budget', null, e.netKobo, 'debit'),
                 signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
               ]
-            : [
-                signed('payments_clearing', null, e.grossKobo, 'debit'),
-                signed('platform_revenue', null, e.feeKobo, 'credit'),
-                signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
-              ];
+            : e.type === 'referral'
+              ? // The commission is paid out of Nexa's fee (R8 decision 1).
+                [
+                  signed('platform_revenue', null, e.netKobo, 'debit'),
+                  signed(accountOf(e, first), e.sellerId, e.netKobo, 'credit'),
+                ]
+              : [
+                  signed('payments_clearing', null, e.grossKobo, 'debit'),
+                  signed('platform_revenue', null, e.feeKobo, 'credit'),
+                  signed(BUCKET_ACCOUNT[first], e.sellerId, e.netKobo, 'credit'),
+                ];
         j.post({
           at: e.createdAt,
           kind: e.type,
@@ -1813,9 +2047,13 @@ export class MockEarningsServer {
                     ? `Refund to the buyer${e.order ? `: ${e.order.productTitle}` : ''}`
                     : e.type === 'reversal'
                       ? `Chargeback lost${e.order ? `: ${e.order.productTitle}` : ''}`
-                      : e.type === 'airdrop'
-                        ? (e.note ?? 'Nexa airdrop')
-                        : `Adjustment: ${e.note ?? ''}`.trim(),
+                      : e.type === 'referral'
+                        ? `Referral ${e.netKobo < 0 ? 'reversal' : 'commission'}: ${e.note ?? ''}`.trim()
+                        : e.type === 'ambassador'
+                          ? `Ambassador pay: ${e.note ?? ''}`.trim()
+                          : e.type === 'airdrop'
+                            ? (e.note ?? 'Nexa airdrop')
+                            : `Adjustment: ${e.note ?? ''}`.trim(),
           lines,
           refs,
         });
@@ -1838,24 +2076,31 @@ export class MockEarningsServer {
         at: number,
         description: string,
       ) =>
-        j.post({
-          at,
-          kind,
-          key: kind === 'release' ? `release:${e.id}` : n(kind),
-          description,
-          lines: transfer(seller(from, e.sellerId), seller(to, e.sellerId), e.netKobo),
-          refs,
-        });
+        // Same account (a referral moving between pending and held): nothing to post.
+        accountOf(e, from) === accountOf(e, to)
+          ? null
+          : j.post({
+              at,
+              kind,
+              key: kind === 'release' ? `release:${e.id}` : n(kind),
+              description,
+              lines: transfer(seller(e, from), seller(e, to), e.netKobo),
+              refs,
+            });
       const released = 'Hold period over: available for payout';
+      const holdReleased = e.r8 ? 'Referral review approved' : 'Chargeback hold released';
+      const holdWhy = e.r8
+        ? 'Held: the referral is being reviewed'
+        : 'Held: the buyer’s bank disputed the payment';
       if (target === 'in_payout') {
         if (cur === 'pending') move('pending', 'available', 'release', e.availableAt, released);
         if (cur === 'held') {
-          move('held', 'available', 'hold_release', this.now(), 'Chargeback hold released');
+          move('held', 'available', 'hold_release', this.now(), holdReleased);
         }
       } else if (cur === 'held') {
-        move('held', target, 'hold_release', this.now(), 'Chargeback hold released');
+        move('held', target, 'hold_release', this.now(), holdReleased);
       } else if (target === 'held') {
-        move(cur, 'held', 'hold', this.now(), 'Held: the buyer’s bank disputed the payment');
+        move(cur, 'held', 'hold', this.now(), holdWhy);
       } else {
         move(cur, target, 'release', Math.min(e.availableAt, this.now()), released);
       }
@@ -2387,7 +2632,12 @@ export class MockEarningsServer {
   }
 
   /** Tests: add a sale for a seller (the consistency property test). */
-  async addTestSale(sellerId: string, grossKobo: number) {
+  async addTestSale(
+    sellerId: string,
+    grossKobo: number,
+    /** R8 tests: tell the listeners (like a real sale), with an order and a buyer. */
+    opts: { emit?: boolean; buyerId?: string } = {},
+  ) {
     await this.ensureLoaded();
     const fee = platformFeeKobo(grossKobo);
     const id = this.id('txn');
@@ -2401,10 +2651,24 @@ export class MockEarningsServer {
       createdAt: this.now(),
       availableAt: this.now() + DIGITAL_HOLD_DAYS * DAY,
       payoutId: null,
-      order: null,
+      order: opts.emit
+        ? { id: `ord_test_${id}`, productId: 'prd_test', productTitle: 'Test product' }
+        : null,
       buyerFirstName: 'Test',
+      buyerId: opts.buyerId ?? null,
       note: null,
     };
+    if (opts.emit) {
+      await this.persist();
+      await this.emit({
+        type: 'sale',
+        sellerId,
+        entryId: id,
+        netKobo: grossKobo - fee,
+        productTitle: 'Test product',
+        buyerFirstName: 'Test',
+      });
+    }
     return id;
   }
 

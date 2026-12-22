@@ -94,6 +94,7 @@ describe('legal documents', () => {
       'privacy',
       'seller_agreement',
       'prohibited_items',
+      'referral_terms',
     ]);
     expect(list.data.every((d) => d.draft && d.version === 1 && d.acceptedVersion === null)).toBe(
       true,

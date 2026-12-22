@@ -99,6 +99,11 @@ type VerificationState = {
     idType: 'bvn' | 'nin' | null;
     maskedNumber: string | null;
     message: string | null;
+    /**
+     * R8: whether the verified date of birth shows 18 or over. Only this yes/no is kept, never
+     * the date itself.
+     */
+    adult?: boolean;
   };
   /** When each counted failure happened (ms), for the daily limit. */
   failures: number[];
@@ -210,6 +215,18 @@ export function maskIdNumber(number: string) {
 
 const DOB = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** R8: 18 or over on `now` (Lagos dates are close enough for a birthday check). */
+export const R8_MINIMUM_AGE = 18;
+export function isAdult(dateOfBirth: string, now: number) {
+  const m = DOB.exec(dateOfBirth);
+  if (!m) return false;
+  const today = new Date(now);
+  let age = today.getUTCFullYear() - +m[1]!;
+  const month = today.getUTCMonth() + 1;
+  if (month < +m[2]! || (month === +m[2]! && today.getUTCDate() < +m[3]!)) age -= 1;
+  return age >= R8_MINIMUM_AGE;
+}
+
 export class MockComplianceServer {
   private db: Db = this.fresh();
   private loaded: Promise<void> | null = null;
@@ -233,6 +250,7 @@ export class MockComplianceServer {
     this.verifier = options.verifier ?? new MockIdentityVerifier();
     options.auth.onReset(() => this.reset());
     options.earnings?.setTierLookup((id) => this.db.verification[id]?.tier ?? 0);
+    options.earnings?.setR8PayLookup((id) => this.isVerifiedAdultNow(id));
     options.stores?.setVerifiedLookup(async (ownerId) => {
       // Only accounts are decided here; generated catalogue stores keep their own badge.
       if (!(await options.auth.findUserById(ownerId))) return undefined;
@@ -256,27 +274,44 @@ export class MockComplianceServer {
 
   // ── State ─────────────────────────────────────────────────────────────────
 
+  private fixtureAcceptances(u: Pick<Me, 'roles' | 'createdAt'>): AcceptanceRecord[] {
+    const docs = u.roles.includes('seller')
+      ? [...ACCOUNT_DOCUMENTS, ...SELLER_DOCUMENTS]
+      : ACCOUNT_DOCUMENTS;
+    return docs.map((documentId) => ({
+      documentId,
+      version: 1,
+      acceptedAt: u.createdAt,
+      appVersion: '1.0.0',
+      device: 'Fixture phone',
+    }));
+  }
+
+  /** @internal R8 fixtures: an extra mock login that accepted the documents when it joined. */
+  async seedAcceptances(u: Me) {
+    await this.ensureLoaded();
+    this.db.acceptances[u.id] ??= this.fixtureAcceptances(u);
+    await this.persist();
+  }
+
   private fresh(): Db {
     const acceptances: Db['acceptances'] = {};
     const verification: Db['verification'] = {};
     for (const u of fixtureUsers) {
-      const docs = u.roles.includes('seller')
-        ? [...ACCOUNT_DOCUMENTS, ...SELLER_DOCUMENTS]
-        : ACCOUNT_DOCUMENTS;
-      acceptances[u.id] = docs.map((documentId) => ({
-        documentId,
-        version: 1,
-        acceptedAt: u.createdAt,
-        appVersion: '1.0.0',
-        device: 'Fixture phone',
-      }));
+      acceptances[u.id] = this.fixtureAcceptances(u);
     }
     // Adaeze: Tier 1 (BVN), and her Tier 2 documents are with a reviewer.
     const at = '2026-11-20T10:00:00.000Z';
     verification.usr_adaeze = {
       ...this.blankState(),
       tier: 1,
-      tier1: { status: 'verified', idType: 'bvn', maskedNumber: '•••••••4417', message: null },
+      tier1: {
+        status: 'verified',
+        idType: 'bvn',
+        maskedNumber: '•••••••4417',
+        message: null,
+        adult: true,
+      },
       tier2: { status: 'in_review', note: null },
       documents: {
         government_id: {
@@ -311,6 +346,7 @@ export class MockComplianceServer {
         prohibited_items: [LEGAL_V1.prohibited_items],
         campaign_terms: [LEGAL_V1.campaign_terms],
         ugc_licence: [LEGAL_V1.ugc_licence],
+        referral_terms: [LEGAL_V1.referral_terms],
       },
       acceptances,
       consents: {},
@@ -402,17 +438,57 @@ export class MockComplianceServer {
     return this.options.auth.resolveUser(authorization);
   }
 
-  private async seller(authorization: string | undefined) {
+  /** Sellers, and (R8) buyers with referral or ambassador pay. The earnings server decides. */
+  private async payee(authorization: string | undefined) {
     const r = await this.user(authorization);
     if (r.error) return r;
-    if (!r.user.roles.includes('seller')) {
+    if (!(await this.mayBePaid(r.user))) {
       return { error: err(403, 'NOT_SELLER', 'Start selling to verify your identity.') };
     }
     return r;
   }
 
+  private async mayBePaid(user: Me) {
+    return this.options.earnings
+      ? this.options.earnings.mayBePaid(user)
+      : user.roles.includes('seller');
+  }
+
   private state(userId: string): VerificationState {
     return (this.db.verification[userId] ??= this.blankState());
+  }
+
+  /** R8: a legal document's summary with this person's accepted version. */
+  async documentSummary(id: LegalDocumentId, userId: string | null) {
+    await this.ensureLoaded();
+    return this.summaryOf(id, userId);
+  }
+
+  /** R8 fixtures only: a seeded person verified at Tier 1 (adult or not). */
+  async seedTier1(userId: string, adult: boolean) {
+    await this.ensureLoaded();
+    const v = this.state(userId);
+    v.tier = Math.max(v.tier, 1) as VerificationTier;
+    v.tier1 = {
+      status: 'verified',
+      idType: 'nin',
+      maskedNumber: '•••••••2081',
+      message: null,
+      adult,
+    };
+    this.event(v, 'tier1_verified', 'NIN');
+    await this.persist();
+  }
+
+  /** R8: Tier 1 verified with a date of birth showing 18 or over. */
+  private isVerifiedAdultNow(userId: string) {
+    const v = this.db.verification[userId];
+    return !!v && v.tier >= 1 && v.tier1.adult === true;
+  }
+
+  async isVerifiedAdult(userId: string) {
+    await this.ensureLoaded();
+    return this.isVerifiedAdultNow(userId);
   }
 
   /** For other servers (earnings, admin): the tier the server decided. */
@@ -704,7 +780,9 @@ export class MockComplianceServer {
 
   private async view(userId: string): Promise<Verification> {
     const v = this.state(userId);
-    const rule = payoutLimitFor(v.tier);
+    // R8: a buyer's pay waits for Tier 1, so the Tier 0 limit (sales money) isn't theirs.
+    const buyer = !(await this.options.auth.findUserById(userId))?.roles.includes('seller');
+    const rule = buyer && v.tier === 0 ? null : payoutLimitFor(v.tier);
     const usage = (await this.options.earnings?.payoutLimit(userId)) ?? null;
     let limit: Verification['limit'] = null;
     if (rule) {
@@ -746,7 +824,10 @@ export class MockComplianceServer {
     return {
       tier: v.tier,
       tierName: TIER_TEXT[v.tier].name,
-      allows: TIER_TEXT[v.tier].allows,
+      allows:
+        buyer && v.tier === 0
+          ? 'Verify your identity to receive referral and ambassador pay. You need to be 18 or older.'
+          : TIER_TEXT[v.tier].allows,
       limit,
       nextTier,
       tier1: {
@@ -769,7 +850,7 @@ export class MockComplianceServer {
   }
 
   async getVerification(authorization: string | undefined): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     return ok(await this.view(user.id));
   }
@@ -782,7 +863,7 @@ export class MockComplianceServer {
     authorization: string | undefined,
     body: { idType?: unknown; number?: unknown; dateOfBirth?: unknown },
   ): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const idType = body?.idType;
     if (idType !== 'bvn' && idType !== 'nin') {
@@ -912,6 +993,7 @@ export class MockComplianceServer {
     } else {
       v.tier1.status = 'verified';
       v.tier1.message = null;
+      v.tier1.adult = isAdult(body.dateOfBirth as string, this.now());
       v.tier = Math.max(v.tier, 1) as VerificationTier;
       this.db.usedNumbers[key] = user.id;
       this.event(v, 'tier1_verified', label);
@@ -925,7 +1007,7 @@ export class MockComplianceServer {
     authorization: string | undefined,
     body: { kind?: unknown; contentType?: unknown; sizeBytes?: unknown },
   ): Promise<MockResult<UploadTicket>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const kind = body?.kind as VerificationDocumentKind;
     if (!DOCUMENT_KINDS.includes(kind)) {
@@ -970,7 +1052,7 @@ export class MockComplianceServer {
     authorization: string | undefined,
     body: { kind?: unknown; uploadId?: unknown; fileName?: unknown },
   ): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const v = this.state(user.id);
     const kind = body?.kind as VerificationDocumentKind;
@@ -1004,7 +1086,7 @@ export class MockComplianceServer {
   }
 
   async submitTier2(authorization: string | undefined): Promise<MockResult<Verification>> {
-    const { user, error } = await this.seller(authorization);
+    const { user, error } = await this.payee(authorization);
     if (error) return error;
     const v = this.state(user.id);
     if (v.tier < 1) return err(409, 'INVALID_STATE', 'Verify your BVN or NIN first.');
@@ -1095,6 +1177,8 @@ export class MockComplianceServer {
       if (outcome === 'approve') {
         v.tier1.status = 'verified';
         v.tier1.message = null;
+        const dob = this.sealed.get(id)?.dateOfBirth;
+        v.tier1.adult = dob ? isAdult(dob, this.now()) : false;
         v.tier = Math.max(v.tier, 1) as VerificationTier;
         if (k.numberKey) this.db.usedNumbers[k.numberKey] = k.userId;
         this.event(v, 'tier1_verified', 'Approved after review');
@@ -1186,6 +1270,7 @@ export class MockComplianceServer {
     const { user, error } = await this.user(authorization);
     if (error) return error;
     const seller = user.roles.includes('seller');
+    const paid = await this.mayBePaid(user);
     return ok({
       waitingPeriodDays: DATA_DELETION_WAITING_DAYS,
       deleted: [
@@ -1195,7 +1280,7 @@ export class MockComplianceServer {
       ],
       kept: [
         'Orders and payment records (kept by law)',
-        ...(seller ? ['Earnings, payout and identity-check records (kept by law)'] : []),
+        ...(paid ? ['Earnings, payout and identity-check records (kept by law)'] : []),
         'What you accepted and when (Terms, Privacy policy)',
       ],
       blockers: await this.blockersOf(user.id),
