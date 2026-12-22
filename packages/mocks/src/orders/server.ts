@@ -3,6 +3,7 @@ import {
   R1_MIN_AMOUNT_KOBO,
   TIP_MESSAGE_MAX,
   type Order,
+  type OrderAttribution,
   type OrderCreate,
   type OrderFilter,
   type OrderStatus,
@@ -34,6 +35,7 @@ import type { MockStoreServer } from '../stores/server';
 import type { MockBundleServer } from '../bundles/server';
 import { fixtureSupporters, tipFixtures } from '../fixtures';
 import { platformFeeKobo, tipFeeKobo } from './fees';
+import { kemiOrderRecords } from '../fixtures/kemi-records';
 
 /**
  * Fake checkout backend (F6), acting like the real server:
@@ -80,7 +82,7 @@ type PaymentRecord = {
   idempotencyKey: string | null;
 };
 
-type OrderRecord = {
+export type OrderRecord = {
   id: string;
   /** R1: absent on orders saved before R1 (= product). */
   type?: OrderType;
@@ -134,6 +136,8 @@ type OrderRecord = {
   requestFingerprint: string;
   /** F8: what the status was before a dispute or refund changed it (to put it back). */
   statusBeforeDispute?: OrderStatus | null;
+  /** R6: where the order came from, decided once at creation (absent before R6). */
+  attribution?: OrderAttribution | null;
 };
 
 type Db = {
@@ -334,6 +338,7 @@ function tipFixtureOrders(now: number) {
     usr_adaeze: 'Adaeze',
     usr_amaka: 'Amaka',
     usr_tunde: 'Tunde',
+    usr_kemi: 'Kemi',
     ...fixtureSupporters,
   };
   tipFixtures.forEach((f, i) => {
@@ -394,11 +399,16 @@ function tipFixtureOrders(now: number) {
 /** True for the F8 fixture orders (tests about fresh purchases leave them out). */
 export const isFixtureOrderId = (id: string) => id.startsWith('ord_fx_');
 
+/** R6: Kemi's generated orders (fixtures/kemi.ts), as fresh copies, by id. */
+function historyOrders(now: number): Record<string, OrderRecord> {
+  return Object.fromEntries(kemiOrderRecords(now).map((o) => [o.id, o]));
+}
+
 function freshDb(now = Date.now()): Db {
   const fixtures = refundFixtureOrders(now);
   const tips = tipFixtureOrders(now);
   return {
-    orders: { ...fixtures.orders, ...tips.orders },
+    orders: { ...historyOrders(now), ...fixtures.orders, ...tips.orders },
     payments: { ...fixtures.payments, ...tips.payments },
     orderKeys: {},
     payKeys: {},
@@ -437,6 +447,24 @@ export class MockOrderServer {
 
   private memberships: SubscriptionPolicy | null = null;
   private physical: PhysicalOrderPolicy | null = null;
+  /** R6: the attribution rule (the attribution mock, on its own clock), set by the backend. */
+  private decideSource: ((input: unknown, storeSlug: string) => Promise<OrderAttribution>) | null =
+    null;
+
+  setAttribution(decide: (input: unknown, storeSlug: string) => Promise<OrderAttribution>) {
+    this.decideSource = decide;
+  }
+
+  private async attributionFor(input: unknown, storeSlug: string | undefined) {
+    if (!this.decideSource || !storeSlug) return null;
+    return this.decideSource(input, storeSlug);
+  }
+
+  /** R6: where an order came from (null before R6 or when nothing was decided). */
+  async attributionOf(orderId: string) {
+    await this.ensureLoaded();
+    return this.db.orders[orderId]?.attribution ?? null;
+  }
 
   setPhysicalPolicy(policy: PhysicalOrderPolicy) {
     this.physical = policy;
@@ -475,7 +503,14 @@ export class MockOrderServer {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...freshDb(this.now()), ...(JSON.parse(json) as Partial<Db>) };
+        if (!json) return;
+        const saved = JSON.parse(json) as Partial<Db>;
+        // R6: history orders are saved only once changed; the rest come from the seed.
+        this.db = {
+          ...freshDb(this.now()),
+          ...saved,
+          orders: { ...historyOrders(this.now()), ...saved.orders },
+        };
       })
       .catch(() => {
         this.db = freshDb(this.now());
@@ -527,6 +562,22 @@ export class MockOrderServer {
           paymentStatus: p?.status ?? null,
         };
       });
+  }
+
+  /** R6: every order of a store with its stored attribution (copies; any type). */
+  async attributedOrders(storeSlug: string) {
+    await this.ensureLoaded();
+    return Object.values(this.db.orders)
+      .filter((o) => this.storeOfOrder(o) === storeSlug)
+      .map((o) => ({
+        id: o.id,
+        type: this.typeOf(o),
+        status: o.status,
+        priceKobo: o.priceKobo,
+        createdAt: Date.parse(o.createdAt),
+        paidAt: o.paidAt ? Date.parse(o.paidAt) : null,
+        attribution: o.attribution ? { ...o.attribution } : null,
+      }));
   }
 
   // ── F10 hook (trending) ───────────────────────────────────────────────────
@@ -783,9 +834,11 @@ export class MockOrderServer {
           : await this.productDraft(user, body);
     if ('status' in draft) return draft;
 
+    const storeOfDraft = draft.storeSlug ?? draft.item?.store.slug;
     const order: OrderRecord = {
       id: this.id('ord'),
       ...draft,
+      attribution: await this.attributionFor(body.attribution, storeOfDraft),
       userId: user.id,
       status: 'pending',
       paymentIds: [],
@@ -1509,6 +1562,8 @@ export class MockOrderServer {
     feeKobo: number;
     key: string;
     fingerprint: string;
+    /** R6: what the app sent (the rule runs here). */
+    attribution?: unknown;
   }): Promise<{ order: Order; created: boolean } | { conflict: true }> {
     await this.ensureLoaded();
     const existingId = this.db.orderKeys[`${input.userId}:${input.key}`];
@@ -1524,6 +1579,7 @@ export class MockOrderServer {
       productId: input.item.productId,
       item: input.item,
       storeSlug: input.storeSlug,
+      attribution: await this.attributionFor(input.attribution ?? null, input.storeSlug),
       ...this.priced(input.priceKobo, input.feeKobo),
       status: 'pending',
       paymentIds: [],

@@ -2,6 +2,15 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R7 merged with R6, R11 and R12
+
+- **Student badge and R11's badges:** R7 shows its own badge under the store name; R11's list has a
+  place for `student` but the server doesn't fill it, so nothing shows twice. Joining the two (one
+  badge row, R11's priority order) is a follow-up for the owner to decide.
+- **Tests:** with every module on, Home has six product rails. Jest gives lists no size, so all of
+  them drew at once and hit React's update limit; two R7 test files now use FlashList's own Jest
+  setup. Checked in a browser with the flags on: no loop, no errors.
+
 ## 2026-12-22 — R7 step 7: student checks, campuses and campus words (admin)
 
 - **Student checks** (`/students`, permission `students.review`: support and super-admin): IDs
@@ -232,6 +241,346 @@ super-admin) and `campuses.view` / `campuses.manage` (super-admin).
 
 **Not built:** service booking or payment (R9), location tracking or permission, real email
 sending, the ambassador dashboard (R8), the guardian payout flow beyond the block.
+
+## 2026-12-22 — R12: the Earner system (Part B: leaderboards, challenges, rewards, airdrops)
+
+Built dark after Part A, on the owner's word. Four flags, each hiding only its own part:
+`earnerLeaderboards`, `challenges`, `rewards`, `airdrops`. The older `leaderboards` flag stays with
+R10 (now "Leaderboards (discovery)" in the panel). All endpoints are **proposed** (tag `Earner`).
+
+**Endpoints.** App: `GET /v1/leaderboards`, `/v1/leaderboards/earners`; `GET/PUT
+/v1/me/leaderboard-privacy`; `GET /v1/challenges(/{id}(/results))`, `POST
+/v1/challenges/{id}/join`; `GET /v1/me/rewards(/{id})`, `POST /v1/me/rewards/{id}/claim`; `GET
+/v1/me/airdrops`, `POST /v1/me/airdrops/{id}/seen`. Admin: `/admin/v1/challenges`,
+`/reward-claims`, `/reward-stock`, `/airdrops`, `/leaderboard-exclusions`.
+
+**Leaderboards**
+
+- R12-14 Earnings are hidden by default; the rank, name and level show. A hidden amount is never
+  sent, not even as "hidden". Privacy is applied when a page is read, so it covers past months.
+- R12-15 Ranks close up when someone opts out or Nexa leaves them out: a gap would give it away.
+- R12-16 Ranked by completed sales in a Lagos calendar month, by the level rules. A finished month
+  is a snapshot, so later refunds don't rewrite it. The hub offers this month and three before.
+- R12-17 The hub's tabs come from the server. Only Top earners exists; with one tab there is no
+  tab bar. The R7, R8 and R10 tabs join when those modules do. Guests can look.
+
+**Challenges and rewards**
+
+- R12-18 Joining is a choice; sales count from the challenge's start, even for a late joiner.
+  Everyone at the goal wins, unless the challenge has a winner limit (then the first to get there).
+- R12-19 50% and 90% are each announced once. Winners are named once, when it ends; a refund after
+  that doesn't undo a win.
+- R12-20 Sellers hidden from leaderboards aren't shown in the winners list either.
+- R12-21 The hoodie is a challenge reward only, not automatic at Gold. One claim per win; the size
+  leaves the stock with the claim; the address comes from the R5 address book (which therefore
+  also works with `rewards` on and `physicalOrders` off). After that the admin queue is by hand.
+- R12-21b The claims queue shows the address (needed to send it) but only the last 4 digits of the
+  phone, like the rest of the panel. **Open:** couriers usually need the full number; decide who may
+  reveal it.
+- R12-22 A featured slot reward is placed by hand in the panel's Featured section. A badge reward is
+  shown on the challenge; it isn't added to the store page.
+- R12-23 Campus eligibility is refused until R7 exists. Publishing needs the matching flag on. A
+  published challenge can't be edited, only ended early. Saving a draft takes no reason (nobody
+  sees it); publishing and ending do.
+
+**Airdrops (money)**
+
+- R12-24 One admin proposes, a **different** one approves; approving sends at once. Proposals
+  expire after 7 days. 1–200 sellers each; for a challenge, only its winners.
+- R12-25 Caps are **placeholders**: ₦50,000 each, ₦100,000 per seller a month, ₦1,000,000 a month
+  in all. Checked when proposed and again just before sending.
+- R12-26 One balanced posting per seller (marketing budget → seller available), idempotent on
+  airdrop + seller. It is its own entry type, so it can't count toward levels, leaderboards or
+  challenges. Undoing one is a ledger adjustment.
+- R12-27 The moment on Earnings shows once, on any phone. "Hide amounts" leaves the figure out.
+
+**Merged with R11 (reviews and badges).** R11's list puts the Earner level last; R12-9 puts it second.
+On small cards the newer rule is used: with a level, one R11 badge (the server's first) plus the
+level; without one, up to two R11 badges. The store page shows them all. Easy to switch.
+
+**For the owner:** the money review of airdrops; the three caps; the wording of the notifications
+and explainers; who holds the hoodie stock.
+
+## 2026-12-22 — R12: the Earner system (Part A: levels)
+
+Owner's brief (M1–M4), plan approved 2026-12-22: "Approved go with all your defaults start with
+part a then once done start part b". Built dark: `earnerLevels` (Part A); `earnerLeaderboards`,
+`challenges`, `rewards`, `airdrops` (Part B). The existing `leaderboards` flag stays with R10's
+tabs. All endpoints are **proposed** (tag `Earner`). The server works out every volume, level,
+progress figure and distance; the app only formats (`app-tests/no-earner-maths.test.ts`).
+
+**Endpoints.** `GET /v1/me/earner`, `/history`, `/card?show=`, `POST
+/v1/me/earner/level-ups/{id}/seen`; `StoreSummary.earnerLevel` (the level only, never the
+volume); admin `GET /admin/v1/earners(/{id})`, `POST /admin/v1/earners/{id}/fraud-reset`.
+
+**One trigger.** The first time a seller crosses a line, one `reached` event is written with a
+fixed key (seller + level). History, badge, notification and the full-screen moment all read
+that event, so a refund and re-cross, a retry or two sales at once can't make a second one. The
+moment stays pending on the server until the app shows it, so it also shows after reopening. It
+appears only on calm screens (tabs, Earner, Earnings), never over checkout, codes, identity
+checks or uploads.
+
+**Defaults (approved with the plan; the owner can change any):**
+
+- R12-1 A sale is complete when its hold ends (digital, bundles, tips, memberships) or the buyer
+  confirms, by hand or automatically (physical). Services: when R9 releases the money.
+- R12-2 Volume is what buyers paid for the items: before our fee, without delivery. Airdrops,
+  adjustments and referral earnings never count.
+- R12-3 Refunds lower the volume, never the level. Only a fraud reset lowers a level; earning it
+  back restores the badge with no second celebration.
+- R12-4 One sale over several lines: all in the history, one moment and one notification for the
+  highest.
+- R12-5 When the flag is switched on, sellers get the levels they already earned without a push,
+  and one moment the next time they open the app.
+- R12-6 Sellers only (_Ways To Earn_ says "seller or buyer").
+- R12-7 Linked accounts: same account, phone, device or bank account. Checked again on every
+  order, so a link found later also removes older orders. R8 isn't merged; when it is, use its
+  signals. In the app's mock every login shares one phone, so its device check is a Dev switch,
+  off by default.
+- R12-8 Badges are black and white: one to four chevrons and the level's name. No bronze, silver
+  or gold colours. Chrome stays for Verified and Featured (and the big emblem and the card).
+- R12-9 Badge order: Verified, Level, Student, 100+ sold; two at most on small cards.
+- R12-10 The card is drawn on the phone (react-native-svg, 1080 × 1920 or 1080 × 1080). Every
+  figure is off each time it opens, and the server sends only the figures asked for. Sharing uses
+  the phone's share sheet (WhatsApp status, Instagram stories).
+- R12-11 New library **expo-media-library** (approved), for "Save to photos": it asks only to add
+  pictures. It has native code, so **a new development build is needed**; older builds show an
+  error message on Save instead of crashing.
+- R12-12 "Level-up" is the fifth approved place for Black Ops One.
+- R12-13 Admin: support sees Earner levels; finance and super-admins can do a fraud reset (choose
+  the orders, reason, typed store name, audited). There is no "set level".
+
+**Not built:** a real backend, buyer levels, posting straight to Instagram.
+
+## 2026-12-21 — R6: vendor analytics and order source attribution (contract)
+
+Owner's brief (R6 "Vendor analytics"), plan approved 2026-12-21 with every recommended answer
+("Approved, and yes you may": Expo cloud Android simulator for the screenshots). Built dark
+behind **`vendorAnalytics`** (the app's camelCase key for the brief's `vendor_analytics`), off by
+default. **Not a second dashboard:** new sections, metrics and widgets in the F11 catalogue,
+range picker, compare toggle, charts and states. All endpoints are **proposed**.
+
+**Who sees it.** The server lists the physical sections (`physical_sales`, `stock`, `areas`,
+`sources_links`, `returns`, `delivery`, `cart`) only for stores with physical products, and
+the app drops flagged metrics while `vendorAnalytics` is off (F11's mechanism). The old
+`physical` section (R4's stock-outs) is retired; `stock_outs` became `px_stock_outs`.
+
+**Money definitions (owner approved).** Physical orders are dated by payment time (Lagos).
+
+- _Gross sales (physical)_ `px_gross_sales` = what buyers paid, **items + delivery**: the F7
+  sale entries' gross (R5 records the total), so it equals Earnings to the kobo.
+- _Item sales_ `px_item_sales` = items only. **AOV `px_aov` = item sales ÷ orders** (delivery
+  excluded). Delivery fees are their own metric, split into "kept by you" (own delivery) and
+  "paid to courier" (the open R5 question of who keeps the courier fee stands).
+- Net sales / net earnings / refunded: the F7 entries of physical orders (net = after the
+  fee; earnings = net minus refunds and reversals).
+- Estimated metrics (clicks, conversion per source, add-to-cart, cart abandonment, the cart
+  funnel, lost sales from stock-outs) carry the Estimated badge and are never added to exact
+  totals. _Checkouts not paid_ is a record (R5 checkouts whose 15-minute hold ran out).
+
+**Link tags (owner approved).** `?ref=` stays the referral code (D3, R8). Shared links carry
+`utm_source` (whatsapp, instagram, tiktok, x, qr, copy_link, bio, other; `link` for tracking
+links), `utm_medium` (share, qr, tracking_link) and `utm_campaign` (store, product), plus
+`nxl=<6-character code>` for tracking links. No user, seller or buyer ids, phone numbers or
+names in any link (the store and product slugs are already public).
+
+**Share sheet (owner approved).** The OS share sheet can't tell which app was picked before
+sharing, so the sheet has its own targets, each with its tag: WhatsApp (opens WhatsApp with
+the tagged link), Instagram and TikTok (copy the tagged link for a bio or story; those apps
+take no link from another app), X (opens X's post page), Copy link (copy_link), QR (qr),
+More apps (OS sheet, other) and "Make a tracking link". Tagged links are the default.
+
+**Attribution rule (proposed, logged here).**
+
+1. A tagged link opening (web page or app) posts `POST /v1/links/clicks`; the server records
+   the time and returns a `clickId` (expires after 7 days).
+2. The app keeps the last `{clickId, tag, taggedAt}` in secure storage (survives a restart;
+   a newer tagged click replaces it) and sends `attribution {clickId, tag, taggedAt, entry}`
+   with cart adds, physical checkout and `POST /v1/orders`. `entry` = the in-app screen the
+   buyer came from (search, home, discover, store_page, product_page, other).
+3. The server decides at checkout: **the last tagged click within 7 days before the order**
+   wins (the server's click time; `taggedAt` is used only when no click could be posted, and
+   only if not in the future); otherwise **Direct / in-app**, split by `entry`. Orders from
+   before R6 are "Not tracked". The result (`OrderAttribution`) is stored on the order and
+   never changes. A click on a tracking link of another store does not count.
+4. The app never chooses a source; it only sends what it kept.
+
+**Proposed endpoints.** `POST /v1/links/clicks` (public); `GET/POST /v1/tracking-links`,
+`GET /v1/tracking-links/{id}`, `POST /v1/tracking-links/{id}/archive` (50 active links, names
+unique among active links; archived links keep working and counting);
+`GET /v1/analytics/restock`, `GET /v1/analytics/areas?state=`, `GET /v1/analytics/delivery`;
+`scope=physical` on `/v1/analytics/products` (rows gain `physical`: units, item sales, stock,
+days left, return rate, sell-through, variants) and `/v1/analytics/customers`; `funnel=cart` on
+`/v1/analytics/funnel`; `section` on `/v1/analytics/insights`; `/v1/analytics/sources` gains
+`attributed` rows; new dimensions `variant`, `delivery_method`, `courier`,
+`attributed_source`, `tracking_link`, `state`, `return_reason`, `buyer_type`; new unit
+`decimal`; `MetricValue.label` (the top product's name); `attribution` on `CartItemAdd`,
+`PhysicalCheckoutRequest`, `OrderCreate`; `SellerOrder.attribution`; events `add_to_cart`,
+`cart_viewed`.
+
+**Other definitions (defaults, not final).**
+
+- Repeat buyer = bought a physical order from this store before the period started; repeat
+  rate = repeat buyers ÷ buyers in the period.
+- Return rate = returns requested in the period ÷ orders delivered in the period.
+- Sell-through = units sold ÷ (stock at the period start + units added in the period), from
+  R4 stock movements. Days of stock left = stock ÷ average daily units over the last 28 days.
+- Delivery stages: accept = paid → accepted; dispatch = accepted → dispatched; deliver =
+  dispatched → delivered; median and slowest 10% (90th percentile). On time = delivered by
+  the end (Lagos) of the quoted ETA's last day, counted from dispatch (pickup excluded; R5
+  orders now keep `etaDaysMax` and `confirmedBy`).
+- Buyer areas: state and LGA of the delivery address only; pickup orders counted apart.
+- Lost sales (estimated) = days sold out in the period × the item's average daily units in
+  the 28 days before it sold out × its price.
+
+**Mock.** A new busy physical seller, **Kemi Threads** (Kemi, `0809 888 0000`), with about 12
+months of deterministic history generated straight into the same R5 order records, F6 orders,
+F7 entries and R4 stock movements (rebuilt from the seed, not saved), so her R5 seller orders
+and F7 Earnings show the same orders. Adaeze is unchanged: before "Add sample orders" she is
+the empty state (physical products, no physical orders). A consistency test recomputes every
+exact metric from the raw records for every range.
+
+**Metrics (step 3).** 34 `px_*` metrics in the F11 catalogue (module R6, flag
+`vendorAnalytics`), by section: Sales (physical) gross, item sales, net earnings, orders,
+units, AOV, items per order, delivery fees, top seller (value + `label`); Products & stock
+stock-outs, low on stock (a snapshot), sell-through, sales missed while sold out
+(estimated); Customers & areas buyers, repeat buyers, repeat rate, top state; Sources &
+links orders from your links, share from your links, link clicks (estimated), click to order
+(estimated); Returns requested, return rate, refunded; Delivery time to dispatch (median),
+on time, failed attempts, confirmed by buyers; Cart add to cart (estimated), carts not
+checked out (estimated), checkouts not paid. Physical Overview default: gross, orders, units,
+AOV, repeat rate, share from links, return rate, on time (only while the flag is on). CSV
+export adds physical columns (estimated ones say so) while the flag is on.
+`packages/mocks/src/__tests__/r6-consistency.test.ts` recomputes every exact metric from the
+R5 records, F7 entries and stored attribution for today, yesterday, 7d, 30d, 90d, 12m, all and
+two custom ranges, checks revenue by source adds up to gross, and checks a live order.
+
+**App and web tags (step 4).** The app keeps the last tagged link (utm_* / `nxl`) in secure
+storage (`features/attribution/attribution-store.ts`, survives a restart; a newer tag replaces
+it), posts its click once with the public site path (`/store/x` → `/x`), and sends
+`attribution` (click id, tag, time, entry screen) with cart adds, physical checkout and
+POST /v1/orders. The public pages post the click themselves (platform `web`, only on tagged
+store and product pages) and "Open in app" carries the tag and the web's click id (`nxc`), so
+the app keeps it without counting the click twice. The web has no flag logic (the server
+decides); with `vendorAnalytics` off the app ignores tags. The share sheet tags every target
+(WhatsApp, Instagram, TikTok, X, copy, QR, Share link) and shows "Make a tracking link" only to
+the store's owner. Tracking links: `/seller/links` (list, Archived tab, create sheet) and
+`/seller/links/[id]` (copy, QR, server's numbers and chart summary, archive).
+
+**Sections (step 5).** The seven sections live in the F11 `SectionScreen` (blocks in
+`features/analytics/physical-blocks.tsx`), listed under "Physical orders" above "Whole store"
+on the overview; stores without physical products keep one "Sections" list. Each has the
+server's tips on top. "All products and variants" is the F11 products table with
+`scope=physical` (stock and days left sort lowest first by default). Areas stop at local
+government level. The 90th percentile is worded "9 in 10 within". Low stock is today's figure,
+so its detail links to inventory instead of drawing a chart. A physical product's analytics
+page shows stock and variants in place of "How buyers use it".
+
+**Out of scope.** A separate dashboard, a map or any new library, real rollups or a backend,
+a short-link domain, multi-touch or cross-device attribution, ad pixels, editing tracking
+links, automatic restocking, admin views of attribution, physical sections for digital-only
+sellers (their orders still get attribution stored).
+
+## 2026-12-21 — R11: reviews and verification badges (contract)
+
+Owner's brief (R11), plan approved 2026-12-21: "Approved, use your suggestions, Verified
+replaces Tier 1, use Expo cloud simulators". Built dark behind `reviews` (already in the flag
+list; it now covers the whole review feature, not only the notifications) and a new
+`sellerBadges`. Both off. All endpoints are **proposed** (tags `Reviews`, `Badges`, `Admin`).
+
+**Hard rules (spec R11 card).** Only verified purchasers review: one review per completed order;
+a refunded order can't review. No incentives tied to rating: the app never offers anything for
+a review, and every prompt is the server's neutral words ("How was it?"; a source scan forbids
+reward or "5 stars" wording). Averages, counts and distributions are calculated and cached on
+the server (recalculated within a minute of any change); the app never calculates them (a
+source scan checks `features/reviews`). Sellers reply and report but never edit or delete a
+buyer's review. Badges are awarded by the server only.
+
+**Verified replaces Tier 1 (supersedes 2026-12-08).** With `sellerBadges` off, `verified` stays
+the identity Tier 1 badge. With it on, `StoreSummary.verified` means the R11 **Verified seller**
+badge: the nightly job finds sellers who meet the criteria, an admin approves. Identity tiers
+are never a public badge on their own.
+
+**Defaults (approved, not final; all server-side).**
+
+- R1 "completed" for reviews: digital = the content was opened or the hold period ended
+  (3 days), whichever first; physical = confirmed (by the buyer or auto-confirm); services (R9,
+  not built) = released; a bundle = one review per bundle order. Tips and memberships aren't
+  reviewable.
+- R2 refunded after a review: hidden from the public and removed from the average; the author
+  sees "Hidden because the order was refunded".
+- R3 review window 60 days from completion; edit once within 7 days of posting; delete any time
+  (the order can't be reviewed again).
+- R4 text optional; when present 10–1000 characters, screened against the F12 screening words
+  (a match holds it for a moderator: status `held`, not public). Replies 1–1000, screened
+  (TEXT_NOT_ALLOWED).
+- R5 up to 3 photos, physical orders only (uploaded through the uploader, `kind: evidence`).
+- R6 the average shows from 3 reviews; below that "Not enough reviews yet" (cards: "New").
+- R7 Verified criteria: identity Tier 1, at least 90 days on Nexa, at least 20 completed sales,
+  dispute rate under 2% over 90 days, no strikes in 90 days; then an admin approves.
+- R8 removal: automatic on a strike or an identity tier drop; a dispute rate of 5% or more sends
+  the badge to an admin; an admin can revoke with a reason. The seller sees the server's notice,
+  never the admin's reason.
+- R9 "100+ sold": automatic while completed, non-refunded sales are 100 or more; removed below.
+- R10 rate limits: 10 reviews per buyer per day; 5 reports per user per day. Bombing alert: 5 or
+  more one-star reviews on one product within an hour from accounts younger than 14 days (admin
+  can hide them all or dismiss).
+- R11 sorts: recent, highest, lowest (no "most helpful", no helpful votes).
+- R12 flags: `reviews` + `sellerBadges`.
+
+**Badge priority (cards: at most two, the server picks).** Verified seller → Student · UNILAG
+(R7, when merged) → 100+ sold → Affiliate (R8) → Earner level (R12). The store page shows all,
+each with a tap explainer.
+
+**Self-review (fake reviews).** The server blocks a buyer whose account is linked to the store
+owner (same phone, a device id seen on both, or the same payout bank account): CANNOT_REVIEW_OWN.
+The mock keeps these signals in `packages/mocks/src/reviews/signals.ts` so R8 (referrals,
+not built) can reuse them.
+
+**Proposed endpoints.** Buyer: `GET /v1/orders/{id}/review-eligibility`, `POST /v1/reviews`,
+`PATCH/DELETE /v1/reviews/{id}`, `GET /v1/me/reviews` (with `waiting`). Public:
+`GET /v1/products/{id}/reviews`, `GET /v1/stores/{slug}/reviews` (sort, stars, cursor; the
+summary on every page). Seller: `PUT /v1/reviews/{id}/reply`, `GET /v1/seller/reviews`
+(all/unreplied/low), `GET /v1/seller/reviews/{id}`. Anyone signed in:
+`POST /v1/reviews/{id}/reports` (fake, offensive, off_topic, personal_information,
+conflict_of_interest). Badges: `GET /v1/stores/{slug}/badges`, `GET /v1/me/badges`. Analytics:
+`GET /v1/analytics/reviews` (record metric, not money). Admin: `/admin/v1/reviews` (+ keep, hide,
+remove, restore), `/admin/v1/review-alerts` (+ hide-all, dismiss), `/admin/v1/badges` (+ approve,
+reject, revoke), `POST /admin/v1/badges/run`, `GET/PUT /admin/v1/badge-criteria` (super-admin).
+Fields: `rating` (RatingCompact) on ProductSummary and StoreSummary, `ratingSummary` on Product
+and Store, `badges` (at most two) on StoreSummary. Search: `minRating` and sort `rating_desc`.
+Error codes: NOT_A_VERIFIED_PURCHASE, ORDER_NOT_COMPLETED, ORDER_REFUNDED, ALREADY_REVIEWED,
+REVIEW_WINDOW_CLOSED, EDIT_WINDOW_CLOSED, RATE_LIMITED, TEXT_NOT_ALLOWED, CANNOT_REVIEW_OWN,
+ALREADY_REPORTED. Notification events: `review` (seller), `review_request` (buyer, at most one
+reminder), `review_reply` (buyer), `badge_update` (seller); targets `review`, `my_review`,
+`review_order`, `badges`. Explainers `reviews` and `verified_badge`. Admin sections `reviews`,
+`badges`; permissions `reviews.view`, `reviews.moderate`, `badges.view`, `badges.decide`,
+`badges.criteria`.
+
+**Modules not built yet.** R10 For You: the rating fields are there for its scoring; nothing
+else is built (the owner's reminder stands). R9 services: the "released" rule is recorded only.
+R7 Student and R8 Affiliate badges: codes reserved, shown when those modules land.
+
+**Not built.** Any review incentive, AI fake-review detection, a real nightly job (the mock runs
+it from Dev settings, the admin panel and "Advance time"), helpful votes, reviews for tips or
+memberships, turning the flags on.
+
+**As built (2026-12-22).**
+
+- Cards show a rating only once the server sends an `average`; below the minimum they show
+  nothing (not "New"). Below the minimum the web shows the reviews but no average, and JSON-LD
+  has no `aggregateRating` or `review`.
+- The web shows the latest 5 reviews, read only. Writing, reporting and "see all" are in the app.
+- The app's 1,000-character limits are a typing aid only; the server validates.
+- The rating chart labels its first and last week; every week is in "View as table".
+- Badge explainers carry no numbers, because a super-admin can change the criteria. The label
+  "100+ sold" is fixed text: change it too if its threshold ever changes.
+- Admin: moderators and super-admins act; support only views; finance has neither section.
+  Only a super-admin changes the criteria. Nobody can edit a review.
+- **Dev settings in release builds.** The EAS profiles `screenshots` and `screenshots-simulator`
+  keep Dev settings (`EXPO_PUBLIC_DEV_TOOLS`), for screenshots on Expo's cloud simulators.
+  `config.devTools` also needs mock mode, so a production build never has them, and
+  `nexahub://dev/…` links from outside still open only in development builds.
 
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
@@ -1218,6 +1567,8 @@ web (browser outline, not on phones), placeholder for images that fail to load (
 phone check first).
 
 ## 2026-12-08 — Verified badge only after the seller verifies
+
+**Superseded by R11 (2026-12-21) when `sellerBadges` is on:** Verified means the R11 Verified seller badge.
 
 The owner decided: a store shows **Verified** only once its seller has verified their identity
 (Tier 1 or above, F13). The server decides it: the mock compliance server tells the stores mock

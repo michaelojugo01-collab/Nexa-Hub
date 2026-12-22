@@ -69,6 +69,13 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Allow Nexa Hub to save your Earner card to your photos.",
+          "granularPermissions": []
+        }
+      ],
       "expo-sharing",
       "expo-video",
       [

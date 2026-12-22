@@ -22,6 +22,14 @@ export function useCountdown(targetIso: string | null | undefined) {
   return Math.max(0, Math.ceil((target - now) / 1000));
 }
 
+/** "3 days", "5 h 12 min", "4:09": how long is left, in words short enough for a badge. */
+export function timeLeftWords(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  if (hours >= 48) return `${Math.floor(hours / 24)} days`;
+  if (hours >= 1) return `${hours} h ${Math.floor((seconds % 3600) / 60)} min`;
+  return formatSeconds(seconds);
+}
+
 /** 75 → "1:15" */
 export function formatSeconds(total: number) {
   const m = Math.floor(total / 60);

@@ -8,6 +8,8 @@ import { useCheckoutDraft } from '@/features/physical-checkout/draft-store';
 import { useAuthStore } from '@/stores/auth-store';
 import { resetAppState, signInAs } from '@/test/session-helpers';
 
+// Real sizes for lists: without them Jest draws every Home rail at once (React's update limit).
+require('@shopify/flash-list/jestSetup');
 jest.mock('@/lib/config', () => require('@/test/mock-config'));
 jest.setTimeout(120_000);
 

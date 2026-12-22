@@ -30,6 +30,8 @@ export type SearchFilters = {
   campusScope?: CampusScope;
   verifiedStudents?: boolean;
   campusDelivery?: CampusDeliveryKind | null;
+  /** R11 (reviews): the server's cached rating at least this ("4★ & up" sends 4). */
+  minRating?: number | null;
   /** "Search instead for …": the server must not correct the query. */
   exact?: boolean;
 };
@@ -52,7 +54,8 @@ export type SearchRouteParams = Partial<
     | 'campus'
     | 'scope'
     | 'students'
-    | 'cdelivery',
+    | 'cdelivery'
+    | 'rating',
     string | string[]
   >
 >;
@@ -62,7 +65,13 @@ export const SORT_OPTIONS: { value: SearchSort; label: string }[] = [
   { value: 'newest', label: 'Newest' },
   { value: 'price_asc', label: 'Price: low to high' },
   { value: 'price_desc', label: 'Price: high to low' },
+  // R11: only offered while `reviews` is on (FilterSheet); the server ranks by its cached average.
+  { value: 'rating_desc', label: 'Highest rated' },
 ];
+
+/** R11: the one rating filter the app offers (the server accepts 1–5). */
+export const MIN_RATING_CHOICE = 4;
+export const MIN_RATING_LABEL = '4★ & up';
 
 /** Stores can only be sorted by relevance or newest (server rule, see the contract). */
 export const STORE_SORTS: SearchSort[] = ['relevance', 'newest'];
@@ -132,6 +141,9 @@ export function parseSearchParams(params: SearchRouteParams): {
       ...(one(params.cdelivery) === 'campus_pickup' || one(params.cdelivery) === 'hostel_delivery'
         ? { campusDelivery: one(params.cdelivery) as CampusDeliveryKind }
         : {}),
+      ...(/^[1-5]$/.test(one(params.rating) ?? '')
+        ? { minRating: Number(one(params.rating)) }
+        : {}),
     },
   };
 }
@@ -157,6 +169,7 @@ export function toRouteParams(filters: SearchFilters, kind: SearchKind = 'produc
   }
   if (filters.verifiedStudents) params.students = '1';
   if (filters.campusDelivery) params.cdelivery = filters.campusDelivery;
+  if (filters.minRating) params.rating = String(filters.minRating);
   return params;
 }
 
@@ -190,6 +203,7 @@ export function toApiQuery(
     campusScope: filters.campus ? (filters.campusScope ?? 'everywhere') : undefined,
     verifiedStudents: filters.verifiedStudents ? true : undefined,
     campusDelivery: filters.campusDelivery ?? undefined,
+    minRating: filters.minRating ?? undefined,
   };
 }
 
@@ -209,7 +223,8 @@ export function activeFilterCount(f: SearchFilters) {
     Number(!!f.deliveryArea) +
     Number(!!f.campus) +
     Number(!!f.verifiedStudents) +
-    Number(!!f.campusDelivery)
+    Number(!!f.campusDelivery) +
+    Number(!!f.minRating)
   );
 }
 
@@ -249,7 +264,7 @@ export function campusScopeLabel(scope: CampusScope, name: string) {
 }
 
 export type FilterChip = {
-  key: 'type' | 'category' | 'price' | 'sort' | 'campus' | 'students' | 'campusDelivery';
+  key: 'type' | 'category' | 'price' | 'rating' | 'sort' | 'campus' | 'students' | 'campusDelivery';
   label: string;
 };
 
@@ -282,6 +297,7 @@ export function filterChips(
   if (f.campusDelivery) {
     chips.push({ key: 'campusDelivery', label: CAMPUS_DELIVERY_LABELS[f.campusDelivery] });
   }
+  if (f.minRating) chips.push({ key: 'rating', label: MIN_RATING_LABEL });
   if (f.sort !== 'relevance') {
     chips.push({ key: 'sort', label: SORT_OPTIONS.find((o) => o.value === f.sort)!.label });
   }
@@ -302,6 +318,8 @@ export function removeChip(f: SearchFilters, key: FilterChip['key']): SearchFilt
       return { ...f, verifiedStudents: false };
     case 'campusDelivery':
       return { ...f, campusDelivery: null };
+    case 'rating':
+      return { ...f, minRating: null };
     case 'sort':
       return { ...f, sort: 'relevance' };
   }

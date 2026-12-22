@@ -6,6 +6,7 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar, Badge, BottomBar, Button, Chip, PriceText, Text } from '@/components';
 import { StudentBadge } from '@/features/campus/StudentBadge';
+import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { cartCopy } from '@/features/cart/copy';
 import { SwitchSellerSheet } from '@/features/cart/SwitchSellerSheet';
@@ -315,6 +316,8 @@ export function PhysicalBuyerView({
               ) : null}
             </View>
           </Pressable>
+
+          <ReviewsSection kind="product" id={product.id} summary={product.ratingSummary} />
 
           {!own ? (
             <Button

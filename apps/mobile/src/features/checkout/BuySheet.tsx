@@ -28,6 +28,7 @@ import { newIdempotencyKey } from './keys';
 import { PAYMENT_METHODS } from './order-ui';
 import { openCheckoutThenStatus, startPayment } from './pay';
 import { track } from '@/lib/analytics';
+import { withAttribution } from '@/features/attribution/attribution-store';
 
 export type BuyProduct = {
   id: string;
@@ -223,7 +224,7 @@ export function CheckoutPanel({
   const payKey = useRef<string | null>(null);
 
   const create = useMutation({
-    mutationFn: (r: OrderRequest) => api.createOrder(r.body, attemptKey(r.slot)),
+    mutationFn: (r: OrderRequest) => api.createOrder(withAttribution(r.body), attemptKey(r.slot)),
   });
   const pay = useMutation({
     mutationFn: (order: Order) => {

@@ -2,6 +2,11 @@ import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
 import { AdminPartC } from './part-c';
 import { AdminPhysical } from './physical';
+import { AdminEarnerPart } from './earner';
+import { AdminEarnerGrowthPart, type GrowthServers } from './earner-growth';
+import type { MockEarnerServer } from '../earner/server';
+import { AdminReviews } from './reviews';
+import type { MockReviewServer } from '../reviews/server';
 import {
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
@@ -76,6 +81,12 @@ export type MockAdminServerOptions = {
   memberships?: MockMembershipServer;
   /** R5 Part B: physical orders, couriers and the WhatsApp log. */
   physicalOrders?: MockPhysicalOrderServer;
+  /** R12: Earner levels. */
+  earner?: MockEarnerServer;
+  /** R12 Part B: leaderboards, challenges, rewards and airdrops. */
+  earnerGrowth?: GrowthServers;
+  /** R11: reviews and badges. */
+  reviews?: MockReviewServer;
   now?: () => number;
   random?: () => string;
   environment?: AdminMe['environment'];
@@ -210,6 +221,12 @@ export class MockAdminServer {
   readonly partC: AdminPartC;
   /** R5 Part B: physical orders, couriers, WhatsApp log. */
   readonly physical: AdminPhysical;
+  /** R12: levels and fraud resets. */
+  readonly earner: AdminEarnerPart;
+  /** R12 Part B. */
+  readonly growth: AdminEarnerGrowthPart;
+  /** R11: review moderation, bombing alerts, Verified approvals, badge criteria. */
+  readonly reviews: AdminReviews;
 
   constructor(readonly options: MockAdminServerOptions) {
     this.now = options.now ?? (() => Date.now());
@@ -221,6 +238,9 @@ export class MockAdminServer {
     this.partC = new AdminPartC(this);
     this.physical = new AdminPhysical(this);
     this.campus = new AdminCampusPart(this);
+    this.earner = new AdminEarnerPart(this);
+    this.growth = new AdminEarnerGrowthPart(this);
+    this.reviews = new AdminReviews(this);
   }
 
   /** R7: student verification queue and campus management (proposed). */
@@ -230,9 +250,22 @@ export class MockAdminServer {
     this.campus.attach(campus);
   }
 
+  /** Wired after construction (R11). */
+  setReviews(reviews: MockReviewServer) {
+    this.options.reviews = reviews;
+  }
+
   /** Wired after construction (the physical orders mock needs disputes and earnings first). */
   setPhysicalOrders(physicalOrders: MockPhysicalOrderServer) {
     this.options.physicalOrders = physicalOrders;
+  }
+
+  setEarnerGrowth(servers: GrowthServers) {
+    this.options.earnerGrowth = servers;
+  }
+
+  setEarner(earner: MockEarnerServer) {
+    this.options.earner = earner;
   }
 
   private fresh(): Db {
@@ -265,6 +298,11 @@ export class MockAdminServer {
       })),
       strikes: new Map(),
     };
+  }
+
+  /** R11: the seller's strikes (badge criteria and automatic removal). */
+  strikesOf(userId: string) {
+    return this.db.strikes.get(userId) ?? 0;
   }
 
   /** @internal Part B: a removed listing adds a strike to the seller. */

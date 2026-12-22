@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -17,6 +17,7 @@ import {
 } from '@/components';
 import { isOfflineError } from '@/lib/api/error-message';
 import { logout } from '@/lib/auth/session';
+import { config } from '@/lib/config';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
 import { useThemePreference } from '@/theme/theme-preference';
@@ -30,11 +31,13 @@ import { copy as verificationCopy } from '@/features/verification/copy';
 import { onboardingCopy } from '@/features/onboarding/copy';
 import { IntentSheet } from '@/features/onboarding/IntentSheet';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
+import { EarnerSummary } from '@/features/earner/EarnerSummary';
 import { launchCopy } from '@/features/launch/copy';
 import { campusCopy } from '@/features/campus/copy';
 import { useMyCampus } from '@/features/campus/use-campus';
 import { useFeatureFlag } from '@/lib/flags';
 import { guidanceCopy } from '@/features/guidance/copy';
+import { copy as reviewCopy } from '@/features/reviews/copy';
 
 import { AppearanceSheet, appearanceLabels } from './AppearanceSheet';
 import { isSeller } from './is-seller';
@@ -68,6 +71,7 @@ export function ProfileScreen() {
   const [loggingOut, setLoggingOut] = useState(false);
   const studentOn = useFeatureFlag('studentMarketplace');
   const myCampus = useMyCampus();
+  const reviewsOn = useFeatureFlag('reviews');
   const user = me.data;
 
   if (!user) {
@@ -141,6 +145,8 @@ export function ProfileScreen() {
         </Card>
       ) : null}
 
+      {seller ? <EarnerSummary className="mb-4" testID="profile-earner" /> : null}
+
       <Card flush className="mb-4 px-5">
         <ListItem
           icon="library-outline"
@@ -156,6 +162,15 @@ export function ProfileScreen() {
           onPress={() => router.push('/orders')}
           testID="profile-orders"
         />
+        {reviewsOn ? (
+          <ListItem
+            icon="star-outline"
+            title={reviewCopy.mine.title}
+            subtitle="Reviews you wrote and orders to review"
+            onPress={() => router.push('/account/reviews' as Href)}
+            testID="profile-reviews"
+          />
+        ) : null}
         <ListItem
           icon="flag-outline"
           title={disputeCopy.myRequests.title}
@@ -329,7 +344,7 @@ export function ProfileScreen() {
         />
       </Card>
 
-      {__DEV__ ? (
+      {config.devTools ? (
         <Card flush className="mt-4 px-5">
           <ListItem
             icon="construct-outline"

@@ -39,6 +39,7 @@ export const checkoutCopy = {
   name: 'Who will receive it',
   phone: 'Their phone number',
   phoneHelper: 'The seller sees it after they accept your order, so the rider can call.',
+  phoneHelperReward: 'We only use it to deliver your reward.',
   street: 'Street and house number',
   state: 'State',
   chooseState: 'Choose a state',

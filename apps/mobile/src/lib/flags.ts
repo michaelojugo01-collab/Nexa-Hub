@@ -29,11 +29,27 @@ export const defaultFlags = {
   broadcast: false,
   /** Referrals (R8): referral earning notifications. */
   referrals: false,
-  /** Reviews (R11): review notifications. */
+  /**
+   * Reviews (R11): reviews from verified purchasers, rating summaries on products, stores, cards
+   * and search, the seller's Reviews tab and replies, review notifications.
+   */
   reviews: false,
-  /** Earner levels (R12): level-up notifications. */
+  /**
+   * Seller badges (R11): server-awarded badges (Verified seller, 100+ sold) on stores and cards
+   * and the Badges progress screen. On: Verified means the R11 badge, not the identity tier.
+   */
+  sellerBadges: false,
+  /** Earner levels (R12): levels, badges, the level-up moment and the Earner card. */
   earnerLevels: false,
-  /** Leaderboards on Discover (R12): top creators and trending products. */
+  /** Earner leaderboards (R12): the hub, monthly ranks and the seller's privacy settings. */
+  earnerLeaderboards: false,
+  /** Challenges (R12): join, progress, results. */
+  challenges: false,
+  /** Rewards (R12): claiming a hoodie won in a challenge and following it. */
+  rewards: false,
+  /** Airdrops (R12): money from Nexa in Earnings, with its own icon and a small moment. */
+  airdrops: false,
+  /** Discovery leaderboards (R10): trending creators and products. */
   leaderboards: false,
   /** Featured collections on Discover (R10). */
   featuredCollections: false,
@@ -47,6 +63,11 @@ export const defaultFlags = {
   courierDelivery: false,
   /** WhatsApp order messages (R5 Part B): the opt-in and the server's template sends. */
   whatsappOrderMessages: false,
+  /**
+   * Vendor analytics (R6): the physical sections in seller analytics (sales, stock, areas,
+   * sources and links, returns, delivery, cart), tracking links and the share sheet's targets.
+   */
+  vendorAnalytics: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof defaultFlags;

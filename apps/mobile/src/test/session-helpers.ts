@@ -56,6 +56,7 @@ export async function resetAppState() {
     throttle4g: false,
     checkoutDisabled: false,
     fastTransfers: false,
+    linkSharedDevices: false,
   });
   useAuthStore.setState({
     status: 'signedOut',

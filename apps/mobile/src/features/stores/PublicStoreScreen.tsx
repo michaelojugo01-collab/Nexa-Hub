@@ -33,6 +33,10 @@ import { StoreMemberships } from '@/features/memberships/StoreMemberships';
 import { useStorePosts } from '@/features/memberships/use-fan-posts';
 import { TipButton } from '@/features/tips/TipButton';
 import { TopSupportersCard } from '@/features/tips/TopSupportersCard';
+import { copy as reviewCopy } from '@/features/reviews/copy';
+import { ReviewsSection } from '@/features/reviews/ReviewsSection';
+import { StoreBadges } from '@/features/reviews/StoreBadges';
+import { RatingLabel } from '@/features/reviews/Stars';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { ShareStoreSheet } from './ShareStoreSheet';
@@ -46,7 +50,7 @@ import { useGuideScreen, useTipWhen } from '@/features/guidance/guide';
 import { GuideTarget } from '@/features/guidance/GuideTarget';
 import { useGuidance } from '@/lib/guidance/store';
 
-type Tab = 'products' | 'posts' | 'services' | 'about';
+type Tab = 'products' | 'posts' | 'services' | 'reviews' | 'about';
 
 type Item =
   | { kind: 'header'; key: string }
@@ -54,6 +58,7 @@ type Item =
   | { kind: 'product'; key: string; product: ProductSummary; index: number }
   | { kind: 'state'; key: string; state: 'loading' | 'empty' | 'error' }
   | { kind: 'about'; key: string }
+  | { kind: 'reviews'; key: string }
   | { kind: 'post'; key: string; post: Post; index: number }
   | { kind: 'more'; key: string };
 
@@ -163,9 +168,11 @@ function StoreSkeleton() {
 
 function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
   const { colors } = useTheme();
+  const levels = useFeatureFlag('earnerLevels');
   const servicesEnabled = useFeatureFlag('servicesTab');
   const signedIn = useAuthStore((s) => s.status === 'signedIn');
   const postsOn = useFeatureFlag('memberships');
+  const reviewsOn = useFeatureFlag('reviews');
   // `?tab=posts` opens the Posts tab (R3: straight to members-only posts after joining).
   const { tab: tabParam } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(postsOn && tabParam === 'posts' ? 'posts' : 'products');
@@ -209,6 +216,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
     { key: 'products', label: 'Products' },
     ...(postsOn ? [{ key: 'posts' as const, label: postCopy.fanPosts.heading }] : []),
     ...(servicesEnabled ? [{ key: 'services' as const, label: 'Services' }] : []),
+    ...(reviewsOn ? [{ key: 'reviews' as const, label: reviewCopy.list.title }] : []),
     { key: 'about', label: 'About' },
   ];
 
@@ -238,6 +246,8 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
     }
   } else if (tab === 'services') {
     items.push({ kind: 'state', key: 'services', state: 'empty' });
+  } else if (tab === 'reviews') {
+    items.push({ kind: 'reviews', key: 'reviews' });
   } else {
     items.push({ kind: 'about', key: 'about' });
   }
@@ -281,6 +291,8 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     studentBadge={
                       store.studentBadge ? <StudentBadge badge={store.studentBadge} info /> : null
                     }
+                    level={levels ? store.earnerLevel : null}
+                    badges={store.badges ? <StoreBadges badges={store.badges} /> : undefined}
                     following={store.isFollowing}
                     onFollowPress={store.isOwner ? undefined : onFollow}
                     wrapFollow={(b) => <GuideTarget name="store-follow">{b}</GuideTarget>}
@@ -297,6 +309,23 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     }
                     testID="store-header"
                   />
+                  {reviewsOn && store.ratingSummary?.minimumReached ? (
+                    <Pressable
+                      className="self-start px-5 pt-3"
+                      onPress={() => setTab('reviews')}
+                      accessibilityRole="button"
+                      accessibilityLabel={store.ratingSummary.headline}
+                      hitSlop={12}
+                      testID="store-rating">
+                      <RatingLabel
+                        rating={{
+                          average: store.ratingSummary.average,
+                          count: store.ratingSummary.count,
+                          label: store.ratingSummary.headline,
+                        }}
+                      />
+                    </Pressable>
+                  ) : null}
                   <View className="flex-row items-center gap-3 px-5 pt-3">
                     {store.category ? (
                       <Text className="text-sm text-text-muted" testID="store-category">
@@ -380,6 +409,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     imageUrl={item.product.imageUrl}
                     priceFrom={item.product.priceFrom}
                     availability={item.product.availability}
+                    rating={item.product.rating}
                     typeLabel={item.product.typeName}
                     studentLabel={item.product.store.studentBadge?.label}
                     featured={item.product.featured}
@@ -400,6 +430,17 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
               return (
                 <View className="items-center py-4">
                   <ActivityIndicator color={colors.textMuted} />
+                </View>
+              );
+            case 'reviews':
+              return (
+                <View className="px-5 pt-4">
+                  <ReviewsSection
+                    kind="store"
+                    id={store.slug}
+                    summary={store.ratingSummary}
+                    testID="store-reviews"
+                  />
                 </View>
               );
             case 'about':

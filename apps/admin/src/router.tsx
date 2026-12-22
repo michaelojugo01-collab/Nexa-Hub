@@ -6,8 +6,11 @@ import { NotFound, RequireSection, RequireSession } from '@/components/guards';
 import type { AdminSection } from '@nexa/api-contract';
 import { AdjustmentDetailPage, AdjustmentsPage } from '@/pages/AdjustmentsPage';
 import { AdminUsersPage } from '@/pages/AdminUsersPage';
+import { AirdropDetailPage, AirdropsPage } from '@/pages/AirdropsPage';
 import { AuditLogPage } from '@/pages/AuditLogPage';
 import { CampusDetailPage, CampusesPage } from '@/pages/CampusesPage';
+import { ChallengeFormPage } from '@/pages/ChallengeFormPage';
+import { ChallengeDetailPage, ChallengesPage } from '@/pages/ChallengesPage';
 import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
 import { FeaturedPage } from '@/pages/FeaturedPage';
 import { FlagsPage } from '@/pages/FlagsPage';
@@ -15,14 +18,19 @@ import { HomePage } from '@/pages/HomePage';
 import { ImportDetailPage, ImportsPage } from '@/pages/ImportsPage';
 import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
 import { KycCasePage, KycPage } from '@/pages/KycPage';
+import { LeaderboardExclusionsPage } from '@/pages/LeaderboardExclusionsPage';
 import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
 import { ListsPage } from '@/pages/ListsPage';
 import { SubscriptionDetailPage } from '@/pages/MembershipsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
+import { EarnerDetailPage, EarnersPage } from '@/pages/EarnersPage';
 import { PhysicalOrderDetailPage, PhysicalOrdersPage } from '@/pages/PhysicalOrdersPage';
 import { StudentCheckPage, StudentsPage } from '@/pages/StudentsPage';
 import { TipMessagesPage } from '@/pages/TipMessagesPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
+import { ReviewsPage } from '@/pages/ReviewsPage';
+import { BadgesPage } from '@/pages/BadgesPage';
+import { RewardClaimsPage } from '@/pages/RewardClaimsPage';
 import { ReportDetailPage, ReportsPage } from '@/pages/ReportsPage';
 import { SignInPage } from '@/pages/SignInPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
@@ -54,11 +62,23 @@ export const routes: RouteObject[] = [
       { path: 'lists', element: section('lists', <ListsPage />) },
       { path: 'disputes', element: section('disputes', <DisputesPage />) },
       { path: 'disputes/:id', element: section('disputes', <DisputeDetailPage />) },
+      { path: 'earners', element: section('earners', <EarnersPage />) },
+      { path: 'earners/:id', element: section('earners', <EarnerDetailPage />) },
+      { path: 'leaderboards', element: section('leaderboards', <LeaderboardExclusionsPage />) },
+      { path: 'challenges', element: section('challenges', <ChallengesPage />) },
+      { path: 'challenges/new', element: section('challenges', <ChallengeFormPage />) },
+      { path: 'challenges/:id', element: section('challenges', <ChallengeDetailPage />) },
+      { path: 'challenges/:id/edit', element: section('challenges', <ChallengeFormPage />) },
+      { path: 'reward-claims', element: section('reward_claims', <RewardClaimsPage />) },
+      { path: 'airdrops', element: section('airdrops', <AirdropsPage />) },
+      { path: 'airdrops/:id', element: section('airdrops', <AirdropDetailPage />) },
       { path: 'physical-orders', element: section('physical_orders', <PhysicalOrdersPage />) },
       {
         path: 'physical-orders/:id',
         element: section('physical_orders', <PhysicalOrderDetailPage />),
       },
+      { path: 'reviews', element: section('reviews', <ReviewsPage />) },
+      { path: 'badges', element: section('badges', <BadgesPage />) },
       { path: 'kyc', element: section('kyc', <KycPage />) },
       { path: 'kyc/:id', element: section('kyc', <KycCasePage />) },
       { path: 'payouts', element: section('payouts', <PayoutsPage />) },

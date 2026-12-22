@@ -8,6 +8,7 @@ import { BuySheet } from '@/features/checkout/BuySheet';
 import { FollowSeller } from '@/features/campus/FollowSeller';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
+import { setAttributionEntry } from '@/features/attribution/attribution-store';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
@@ -20,6 +21,8 @@ import { StartChatButton } from '@/features/chat/StartChatButton';
 
 import { PhysicalBuyerView } from '@/features/physical/PhysicalBuyerView';
 import { CartButton } from '@/features/cart/CartButton';
+
+import { ReviewsSection } from '@/features/reviews/ReviewsSection';
 
 import { ProductBuyerView } from './ProductBuyerView';
 
@@ -51,6 +54,8 @@ export function ProductScreen() {
   useEffect(() => {
     if (!loaded || viewed.current === loaded.id) return;
     viewed.current = loaded.id;
+    // R6: where the buyer came from, sent with a cart add or order (the server decides).
+    setAttributionEntry(params.src ? parseSource(params.src) : 'product_page');
     track('product_view', {
       productId: loaded.id,
       storeId: loaded.storeInfo.id,
@@ -172,7 +177,12 @@ export function ProductScreen() {
           store: p.storeInfo,
         }}
         onBuy={isService ? undefined : () => buy(p.id)}
-        footer={<AlsoInBundles productId={p.id} />}
+        footer={
+          <>
+            <AlsoInBundles productId={p.id} />
+            <ReviewsSection kind="product" id={p.id} summary={p.ratingSummary} />
+          </>
+        }
         secondary={
           signedIn && p.viewer && !p.viewer.isOwnProduct ? (
             <StartChatButton

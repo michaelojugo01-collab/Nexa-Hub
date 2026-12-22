@@ -24,11 +24,13 @@ import { isOfflineError } from '@/lib/api/error-message';
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
+import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { useTheme } from '@/theme/ThemeProvider';
 import { useGuideScreen, useScreenVisits, useTipWhen } from '@/features/guidance/guide';
 import { GuideTarget } from '@/features/guidance/GuideTarget';
 
+import { AirdropCard } from './AirdropCard';
 import { Amount } from './Amount';
 import { PayoutGuardCard } from './PayoutGuardCard';
 import { copy } from './copy';
@@ -126,6 +128,8 @@ export function EarningsScreen() {
         ListHeaderComponent={
           <View className="gap-4 px-5 pb-2">
             <FirstSaleCard summary={s} items={items} />
+            <AirdropCard />
+            <AnnouncementCard screen="earnings" />
             <Balances summary={s} />
             <NextPayout summary={s} />
             {s.tierLimit ? <TierNotice summary={s} /> : null}

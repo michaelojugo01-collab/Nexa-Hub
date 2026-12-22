@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { track } from '@/lib/analytics';
 import { openInAppHref } from '@/lib/app-links';
 
-import { usePlatform, useRefCode } from './client-state';
+import { usePlatform, useRefCode, useTagging } from './client-state';
 
 const KEY = 'nexa.appBannerDismissed';
 
@@ -25,6 +25,7 @@ function wasDismissed() {
 export function AndroidBanner({ path }: { path: string }) {
   const platform = usePlatform();
   const ref = useRefCode();
+  const tagging = useTagging();
   const [dismissed, setDismissed] = useState(false);
 
   if (platform !== 'android' || dismissed || wasDismissed()) return null;
@@ -55,7 +56,7 @@ export function AndroidBanner({ path }: { path: string }) {
         <p className="text-xs text-text-muted">Faster in the app</p>
       </div>
       <a
-        href={openInAppHref('android', path, ref)}
+        href={openInAppHref('android', path, ref, tagging)}
         onClick={() => track('open_in_app_click', { platform, path, ref })}
         className="rounded-full bg-primary px-4 py-1 font-display text-overline uppercase text-text-inverse"
         data-testid="android-banner-open">

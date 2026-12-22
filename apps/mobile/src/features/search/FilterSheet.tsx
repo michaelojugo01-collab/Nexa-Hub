@@ -16,6 +16,8 @@ import {
   campusScopeLabel,
   emptyFilters,
   nairaInputToKobo,
+  MIN_RATING_CHOICE,
+  MIN_RATING_LABEL,
   SORT_OPTIONS,
   STORE_SORTS,
   type SearchFilters,
@@ -118,7 +120,12 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
 
   const physicalOn = useFeatureFlag('physicalProducts');
   const studentOn = useFeatureFlag('studentMarketplace');
-  const sorts = SORT_OPTIONS.filter((o) => kind === 'products' || STORE_SORTS.includes(o.value));
+  const reviewsOn = useFeatureFlag('reviews');
+  const sorts = SORT_OPTIONS.filter(
+    (o) =>
+      (kind === 'products' || STORE_SORTS.includes(o.value)) &&
+      (reviewsOn || o.value !== 'rating_desc'),
+  );
   const products = kind === 'products';
 
   return (
@@ -154,6 +161,23 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
                 testID={`filter-type-${t.value}`}
               />
             ))}
+          </>
+        ) : null}
+
+        {products && reviewsOn ? (
+          <>
+            <Heading>Rating</Heading>
+            <View className="min-h-12 flex-row items-center gap-3">
+              <Text className="flex-1 text-base text-text">{MIN_RATING_LABEL}</Text>
+              <Toggle
+                value={!!draft.minRating}
+                onValueChange={(on) =>
+                  setDraft({ ...draft, minRating: on ? MIN_RATING_CHOICE : null })
+                }
+                accessibilityLabel="Rated 4 stars and up"
+                testID="filter-min-rating"
+              />
+            </View>
           </>
         ) : null}
 

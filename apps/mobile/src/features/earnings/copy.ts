@@ -77,6 +77,14 @@ export const copy = {
     payoutOn: (date: string) => `Expected payout: ${date}.`,
     dismiss: 'Got it',
   },
+  // R12: a gift from Nexa, never called a sale.
+  airdrop: {
+    hidden: (reason: string) => `Nexa sent you money for ${reason}`,
+    amount: 'Amount',
+    from: 'From',
+    nexa: 'Nexa Hub',
+    dismiss: 'Got it',
+  },
   entryTypes: {
     sale: 'Sale',
     tip: 'Tip',
@@ -85,6 +93,7 @@ export const copy = {
     reversal: 'Reversal',
     payout: 'Payout',
     adjustment: 'Adjustment',
+    airdrop: 'Airdrop',
   } satisfies Record<EarningsEntryType, string>,
   entryStatus: {
     pending: 'Pending',

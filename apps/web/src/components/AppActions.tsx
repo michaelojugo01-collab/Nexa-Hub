@@ -5,7 +5,7 @@ import { appStoreUrl, playStoreUrl } from '@nexa/config/site';
 import { track } from '@/lib/analytics';
 import { IOS_FALLBACK_MS, openInAppHref, storeListingUrl } from '@/lib/app-links';
 
-import { usePlatform, useRefCode } from './client-state';
+import { usePlatform, useRefCode, useTagging } from './client-state';
 
 type Props = {
   /** This page's path, e.g. "/adaezeprints". The app opens the same path. */
@@ -25,6 +25,7 @@ const button =
 export function AppActions({ path, primaryLabel = 'Open in app' }: Props) {
   const platform = usePlatform();
   const ref = useRefCode();
+  const tagging = useTagging();
 
   function onOpen(event: React.MouseEvent<HTMLAnchorElement>) {
     track('open_in_app_click', { platform, path, ref });
@@ -42,7 +43,7 @@ export function AppActions({ path, primaryLabel = 'Open in app' }: Props) {
       () => document.visibilityState === 'hidden' && window.clearTimeout(fallback),
       { once: true },
     );
-    window.location.href = openInAppHref('ios', path, ref);
+    window.location.href = openInAppHref('ios', path, ref, tagging);
   }
 
   return (
@@ -69,7 +70,7 @@ export function AppActions({ path, primaryLabel = 'Open in app' }: Props) {
       ) : (
         <>
           <a
-            href={openInAppHref(platform, path, ref)}
+            href={openInAppHref(platform, path, ref, tagging)}
             onClick={onOpen}
             className={`${button} bg-primary text-text-inverse`}
             data-testid="open-in-app">

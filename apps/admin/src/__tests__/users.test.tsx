@@ -9,7 +9,7 @@ describe('users & sellers table', () => {
     await renderPanel('/users', { as: 'support' });
     const table = await screen.findByTestId('users-table');
     await waitFor(() => expect(within(table).getAllByRole('row').length).toBeGreaterThan(20));
-    expect(screen.getByTestId('users-table-range')).toHaveTextContent(/1–25 of 147/);
+    expect(screen.getByTestId('users-table-range')).toHaveTextContent(/1–25 of 148/);
     // Masked: never a full number or address.
     expect(table.textContent).not.toMatch(/\+234\d{10}/);
     expect(table.textContent).toContain('•••');

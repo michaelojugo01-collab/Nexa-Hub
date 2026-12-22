@@ -1,3 +1,4 @@
+import type { EarnerLevel } from '@nexa/api-contract';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
@@ -9,6 +10,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 import { Avatar } from './Avatar';
 import { Badge } from './Badge';
 import { FollowButton } from './FollowButton';
+import { LevelBadge } from './LevelBadge';
 import { ChromeGradient } from './internal/ChromeGradient';
 import { Text } from './Text';
 
@@ -25,6 +27,10 @@ type StoreHeaderProps = {
   verified?: boolean;
   /** R7: the verified student badge (server-decided), shown under the name. */
   studentBadge?: ReactNode;
+  /** R12: the owner's Earner level (null: none, or the module is off). */
+  level?: EarnerLevel | null;
+  /** R11: the store's badges row, shown instead of the plain Verified badge. */
+  badges?: ReactNode;
   /** Follow state comes from the server; this component only displays it. */
   following?: boolean;
   onFollowPress?: () => void;
@@ -54,6 +60,8 @@ export function StoreHeader({
   productCount,
   verified = false,
   studentBadge,
+  level,
+  badges,
   following = false,
   onFollowPress,
   wrapFollow,
@@ -95,12 +103,14 @@ export function StoreHeader({
         </View>
 
         <View className="gap-1">
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row flex-wrap items-center gap-2">
             <Text accessibilityRole="header" className="text-2xl font-display text-text">
               {name}
             </Text>
-            {verified ? <Badge label="Verified" variant="chrome" /> : null}
+            {verified && !badges ? <Badge label="Verified" variant="chrome" /> : null}
+            {level ? <LevelBadge level={level} testID="store-level" /> : null}
           </View>
+          {badges}
           <Text className="text-sm text-text-muted">@{slug}</Text>
           {studentBadge ?? null}
         </View>

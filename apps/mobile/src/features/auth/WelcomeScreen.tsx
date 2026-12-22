@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { AccentText, AccentWordmark, Button, Text } from '@/components';
 import { useFunnelStep } from '@/features/onboarding/use-funnel-step';
+import { config } from '@/lib/config';
 import { useAuthStore, type SignOutReason } from '@/stores/auth-store';
 import { guestCopy } from '@/features/guest/copy';
 import { useGuestStore } from '@/features/guest/guest-store';
@@ -55,7 +56,7 @@ export function WelcomeScreen() {
           />
         </>
       }>
-      {__DEV__ ? (
+      {config.devTools ? (
         <View className="items-end pt-2">
           <Button
             label="Dev settings"

@@ -265,6 +265,11 @@ export class AdminPartB {
     return null;
   }
 
+  /** R11: reviews and replies are screened with the same words. */
+  keywordHitsOf(text: string) {
+    return this.keywordHits(text);
+  }
+
   /** General keywords by default; R7 campus keywords by list and action. */
   private keywordHits(
     text: string,

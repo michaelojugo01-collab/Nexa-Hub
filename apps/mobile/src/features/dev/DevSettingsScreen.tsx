@@ -10,6 +10,8 @@ import { ImportDevTools } from './ImportDevTools';
 import { MembershipDevTools } from './MembershipDevTools';
 import { CampusDevTools } from './CampusDevTools';
 import { PhysicalOrderDevTools } from './PhysicalOrderDevTools';
+import { EarnerDevTools } from './EarnerDevTools';
+import { ReviewDevTools } from './ReviewDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
@@ -42,7 +44,7 @@ export function DevSettingsScreen() {
   const timings = useTimingStore((s) => s.results);
   const [simulateId, setSimulateId] = useState('prd_006');
   const setFlag = useFlagOverrides((s) => s.setOverride);
-  if (!__DEV__) return <Redirect href="/" />;
+  if (!config.devTools) return <Redirect href="/" />;
 
   /** Swap in a token that the mock server sees as expired: the next request must refresh. */
   const expireAccessToken = async () => {
@@ -166,8 +168,10 @@ export function DevSettingsScreen() {
 
         {user ? <EarningsDevTools userId={user.id} /> : null}
         {user ? <MembershipDevTools userId={user.id} /> : null}
+        {user ? <EarnerDevTools userId={user.id} /> : null}
         <PhysicalOrderDevTools />
         {user ? <CampusDevTools userId={user.id} /> : null}
+        <ReviewDevTools />
         {user ? <DisputeDevTools /> : null}
         {user ? <LegalDevTools /> : null}
         {user ? <ChatDevTools userId={user.id} /> : null}

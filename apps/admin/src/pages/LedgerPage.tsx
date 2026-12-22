@@ -46,6 +46,7 @@ export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   payout_sent: 'Payout sent',
   payout_paid: 'Payout paid',
   adjustment: 'Adjustment',
+  airdrop: 'Airdrop',
 };
 
 /** R1: what kind of order a posting came from. */

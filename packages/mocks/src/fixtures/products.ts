@@ -12,6 +12,7 @@ import type {
 
 import type { PhysicalRecord } from '../products/physical';
 import { campusRecordsFresh } from './campus';
+import { kemiProductRecords } from './kemi-records';
 import { physicalRecordsFresh } from './physical';
 
 import { coverVariants } from './image-variants';
@@ -717,7 +718,13 @@ function toRecord(seed: Seed, i: number): ProductRecord {
 export function productRecordsFresh(): ProductRecord[] {
   // R4: physical fixtures (hidden from buyers unless `physicalProducts` is on).
   // R7: student listings (hidden from buyers unless `studentMarketplace` is on).
-  return [...seeds.map(toRecord), ...physicalRecordsFresh(), ...campusRecordsFresh()];
+  // R6: Kemi Threads' six physical products with a year of stock movements.
+  return [
+    ...seeds.map(toRecord),
+    ...physicalRecordsFresh(),
+    ...campusRecordsFresh(),
+    ...kemiProductRecords(),
+  ];
 }
 
 /** The fixture records as first loaded (read-only use: tests and static data). */

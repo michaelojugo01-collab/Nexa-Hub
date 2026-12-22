@@ -17,6 +17,7 @@ import type { MockAnalyticsServer } from './analytics/server';
 import type { MockStoreServer } from './stores/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
+import type { MockReviewServer } from './reviews/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockCampusServer } from './campus/server';
@@ -26,6 +27,10 @@ import {
   CAMPUS_SERVICES_GROUP,
 } from './campus/data';
 import type { MockPhysicalOrderServer } from './physical/orders';
+import type { MockAirdropServer } from './earner/airdrops';
+import type { MockChallengeServer } from './earner/challenges';
+import type { MockLeaderboardServer } from './earner/leaderboards';
+import type { MockEarnerServer } from './earner/server';
 import { categories, discoverHomeEmpty } from './fixtures';
 
 export type MockScenario = 'default' | 'empty';
@@ -80,6 +85,11 @@ type Ctx = {
   memberships: MockMembershipServer | undefined;
   physicalOrders: MockPhysicalOrderServer | undefined;
   campus: MockCampusServer | undefined;
+  earner: MockEarnerServer | undefined;
+  leaderboards: MockLeaderboardServer | undefined;
+  challenges: MockChallengeServer | undefined;
+  airdrops: MockAirdropServer | undefined;
+  reviews: MockReviewServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -149,6 +159,7 @@ const noCampus = () =>
     code: 'STUDENT_MARKETPLACE_UNAVAILABLE',
     message: 'The student marketplace isn’t available yet.',
   });
+const noEarner = () => error(404, { code: 'NOT_FOUND', message: 'No mock Earner' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
 const noPhysicalOrders = () =>
   error(404, { code: 'NOT_FOUND', message: 'No mock physical orders' });
@@ -162,6 +173,18 @@ async function pageOf<T>(
 ): Promise<MockResponse> {
   const r = await result;
   return r.status === 200 ? paginate(r.body as T[], query, defaultLimit) : r;
+}
+
+/** R11: a review list paginated here, with the server's cached summary on every page. */
+async function summaryPage(
+  result: Promise<{ status: number; body: unknown }>,
+  query: Map<string, string>,
+): Promise<MockResponse> {
+  const r = await result;
+  if (r.status !== 200) return r;
+  const body = r.body as { data: unknown[]; summary: unknown };
+  const page = paginate(body.data, query, 20);
+  return page.status === 200 ? ok({ ...(page.body as object), summary: body.summary }) : page;
 }
 
 /** R3: a channel's messages (oldest first), paginated, with the read-only line. */
@@ -390,6 +413,16 @@ const routes = [
   route('GET', '/v1/analytics/sources', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.sources(authorization, query, flags) : noAnalytics(),
   ),
+  // R6 (proposed): restock list, buyer areas and delivery performance.
+  route('GET', '/v1/analytics/restock', ({ analytics, authorization, flags }) =>
+    analytics ? analytics.restock(authorization, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/areas', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.areas(authorization, query, flags) : noAnalytics(),
+  ),
+  route('GET', '/v1/analytics/delivery', ({ analytics, authorization, query, flags }) =>
+    analytics ? analytics.delivery(authorization, query, flags) : noAnalytics(),
+  ),
   route('GET', '/v1/analytics/heatmap', ({ analytics, authorization, query, flags }) =>
     analytics ? analytics.heatmap(authorization, query, flags) : noAnalytics(),
   ),
@@ -407,6 +440,22 @@ const routes = [
   ),
   route('POST', '/v1/analytics/exports', ({ analytics, authorization, body, flags }) =>
     analytics ? analytics.createExport(authorization, body, flags) : noAnalytics(),
+  ),
+  // R6: tracking links and link clicks (proposed). Literal paths before /{id}.
+  route('POST', '/v1/links/clicks', ({ analytics, body }) =>
+    analytics?.attribution ? analytics.attribution.recordClick(body) : noAnalytics(),
+  ),
+  route('GET', '/v1/tracking-links', ({ analytics, authorization, query }) =>
+    analytics ? analytics.listTrackingLinks(authorization, query) : noAnalytics(),
+  ),
+  route('POST', '/v1/tracking-links', ({ analytics, authorization, body }) =>
+    analytics ? analytics.createTrackingLink(authorization, body) : noAnalytics(),
+  ),
+  route('POST', '/v1/tracking-links/{id}/archive', ({ analytics, authorization, params }) =>
+    analytics ? analytics.archiveTrackingLink(authorization, params.id ?? '') : noAnalytics(),
+  ),
+  route('GET', '/v1/tracking-links/{id}', ({ analytics, authorization, query, params }) =>
+    analytics ? analytics.getTrackingLink(authorization, params.id ?? '', query) : noAnalytics(),
   ),
   route('GET', '/v1/search/suggestions', ({ scenario, search, query, flags }) => {
     if (!search) return noSearch();
@@ -803,6 +852,111 @@ const routes = [
     return library ? library.createReport(authorization, body) : noLibrary();
   }),
 
+  // R11: reviews and badges (proposed; 404 while their flags are off).
+  route('GET', '/v1/orders/{id}/review-eligibility', ({ reviews, authorization, params }) =>
+    reviews ? reviews.eligibility(authorization, params.id ?? '') : noR1(),
+  ),
+  route('POST', '/v1/reviews', ({ reviews, authorization, body }) =>
+    reviews ? reviews.create(authorization, body) : noR1(),
+  ),
+  route('PATCH', '/v1/reviews/{id}', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.update(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('DELETE', '/v1/reviews/{id}', ({ reviews, authorization, params }) =>
+    reviews ? reviews.remove(authorization, params.id ?? '') : noR1(),
+  ),
+  route('PUT', '/v1/reviews/{id}/reply', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.reply(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('POST', '/v1/reviews/{id}/reports', ({ reviews, authorization, params, body }) =>
+    reviews ? reviews.report(authorization, params.id ?? '', body) : noR1(),
+  ),
+  route('GET', '/v1/me/reviews', async ({ reviews, authorization, query }) => {
+    if (!reviews) return noR1();
+    const r = await reviews.mine(authorization);
+    if (r.status !== 200) return r;
+    const body = r.body as { data: unknown[]; waiting: unknown[] };
+    const page = paginate(body.data, query, 20);
+    return page.status === 200
+      ? ok({ ...(page.body as object), waiting: query.get('cursor') ? [] : body.waiting })
+      : page;
+  }),
+  route('GET', '/v1/products/{id}/reviews', ({ reviews, authorization, params, query }) =>
+    reviews
+      ? summaryPage(reviews.publicList(authorization, { productId: params.id ?? '' }, query), query)
+      : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/reviews', ({ reviews, authorization, params, query }) =>
+    reviews
+      ? summaryPage(
+          reviews.publicList(authorization, { storeSlug: params.slug ?? '' }, query),
+          query,
+        )
+      : noR1(),
+  ),
+  route('GET', '/v1/seller/reviews', async ({ reviews, authorization, query }) => {
+    if (!reviews) return noR1();
+    const r = await reviews.sellerList(authorization, query);
+    if (r.status !== 200) return r;
+    const body = r.body as { data: unknown[]; summary: unknown; unrepliedCount: number };
+    const page = paginate(body.data, query, 20);
+    return page.status === 200
+      ? ok({ ...(page.body as object), summary: body.summary, unrepliedCount: body.unrepliedCount })
+      : page;
+  }),
+  route('GET', '/v1/seller/reviews/{id}', ({ reviews, authorization, params }) =>
+    reviews ? reviews.sellerGet(authorization, params.id ?? '') : noR1(),
+  ),
+  route('GET', '/v1/stores/{slug}/badges', ({ reviews, params }) =>
+    reviews ? reviews.storeBadges(params.slug ?? '') : noR1(),
+  ),
+  route('GET', '/v1/me/badges', ({ reviews, authorization }) =>
+    reviews ? reviews.myBadges(authorization) : noR1(),
+  ),
+  route('GET', '/v1/analytics/reviews', ({ reviews, authorization, query }) =>
+    reviews ? reviews.analytics(authorization, query) : noR1(),
+  ),
+  route('GET', '/admin/v1/reviews', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.list(authorization, query), query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/reviews/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.reviews.act(authorization, params.id ?? '', params.action ?? '', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/review-alerts', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.alerts(authorization), query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/review-alerts/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.reviews.actOnAlert(
+            authorization,
+            params.id ?? '',
+            params.action ?? '',
+            body as never,
+          )
+        : noAdmin(),
+  ),
+  route('POST', '/admin/v1/badges/run', ({ admin, authorization, body }) =>
+    admin ? admin.reviews.run(authorization, body as never) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/badges', ({ admin, authorization, query }) =>
+    admin ? pageOf(admin.reviews.candidates(authorization, query), query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/badges/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.reviews.decide(authorization, params.id ?? '', params.action ?? '', body as never)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/badge-criteria', ({ admin, authorization }) =>
+    admin ? admin.reviews.getCriteria(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/badge-criteria', ({ admin, authorization, body }) =>
+    admin ? admin.reviews.putCriteria(authorization, body as never) : noAdmin(),
+  ),
   // R1: tips (proposed). A tip is an order: POST /v1/orders with type tip.
   route('GET', '/v1/stores/{slug}/tip-settings', ({ tips, authorization, params }) =>
     tips ? tips.storeSettings(authorization, params.slug ?? '') : noR1(),
@@ -828,6 +982,146 @@ const routes = [
     tips ? tips.receivedTip(authorization, params.id ?? '') : noR1(),
   ),
 
+  // R12 Earner (proposed).
+  route('GET', '/v1/me/earner', ({ earner, authorization }) =>
+    earner ? earner.getMine(authorization) : noEarner(),
+  ),
+  route('GET', '/v1/me/earner/history', async ({ earner, authorization, query }) => {
+    if (!earner) return noEarner();
+    const all = await earner.history(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/earner/level-ups/{id}/seen', ({ earner, authorization, params }) =>
+    earner ? earner.markSeen(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('GET', '/v1/me/earner/card', ({ earner, authorization, query }) =>
+    earner ? earner.card(authorization, query.get('show') ?? null) : noEarner(),
+  ),
+  // R12 Part B (proposed).
+  route('GET', '/v1/leaderboards', ({ leaderboards }) => leaderboards?.hub() ?? noEarner()),
+  route('GET', '/v1/leaderboards/earners', async ({ leaderboards, authorization, query }) => {
+    if (!leaderboards) return noEarner();
+    const board = await leaderboards.earners(authorization, query);
+    if (!board.body || !('entries' in board.body)) return board as MockResponse;
+    const page = paginate(board.body.entries, query, 20);
+    return page.status === 200 ? ok({ ...board.body.head, ...(page.body as object) }) : page;
+  }),
+  route('GET', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization }) =>
+    leaderboards ? leaderboards.getPrivacy(authorization) : noEarner(),
+  ),
+  route('PUT', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization, body }) =>
+    leaderboards ? leaderboards.setPrivacy(authorization, body) : noEarner(),
+  ),
+  route('GET', '/v1/challenges', async ({ challenges, authorization, query }) => {
+    if (!challenges) return noEarner();
+    const all = await challenges.list(authorization, query.get('status') ?? null);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/challenges/{id}', ({ challenges, authorization, params }) =>
+    challenges ? challenges.get(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('POST', '/v1/challenges/{id}/join', ({ challenges, authorization, params }) =>
+    challenges ? challenges.join(authorization, params.id ?? '') : noEarner(),
+  ),
+  route(
+    'GET',
+    '/v1/challenges/{id}/results',
+    async ({ challenges, authorization, params, query }) => {
+      if (!challenges) return noEarner();
+      const found = await challenges.results(authorization, params.id ?? '');
+      if (!found.body || !('winners' in found.body)) return found as MockResponse;
+      const page = paginate(found.body.winners, query, 20);
+      return page.status === 200 ? ok({ note: found.body.note, ...(page.body as object) }) : page;
+    },
+  ),
+  route('GET', '/v1/me/rewards', async ({ challenges, authorization, query }) => {
+    if (!challenges) return noEarner();
+    const all = await challenges.rewards(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/me/rewards/{id}', ({ challenges, authorization, params }) =>
+    challenges ? challenges.reward(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('POST', '/v1/me/rewards/{id}/claim', ({ challenges, authorization, params, body }) =>
+    challenges ? challenges.claim(authorization, params.id ?? '', body) : noEarner(),
+  ),
+  route('GET', '/v1/me/airdrops', async ({ airdrops, authorization, query }) => {
+    if (!airdrops) return noEarner();
+    const all = await airdrops.mine(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/airdrops/{id}/seen', ({ airdrops, authorization, params }) =>
+    airdrops ? airdrops.markSeen(authorization, params.id ?? '') : noEarner(),
+  ),
+  route('GET', '/admin/v1/leaderboard-exclusions', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listExclusions(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/leaderboard-exclusions', ({ admin, authorization, body }) =>
+    admin ? admin.growth.exclude(authorization, body) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/leaderboard-exclusions/{userId}/remove',
+    ({ admin, authorization, params, body }) =>
+      admin ? admin.growth.include(authorization, params.userId ?? '', body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/challenges', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listChallenges(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/challenges', ({ admin, authorization, body }) =>
+    admin ? admin.growth.createChallenge(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/challenges/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.growth.getChallenge(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('PATCH', '/admin/v1/challenges/{id}', ({ admin, authorization, params, body }) =>
+    admin ? admin.growth.updateChallenge(authorization, params.id ?? '', body) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/challenges/{id}/{action}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.growth.actOnChallenge(authorization, params.id ?? '', params.action ?? '', body)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reward-claims', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listClaims(authorization, query) : noAdmin(),
+  ),
+  route(
+    'POST',
+    '/admin/v1/reward-claims/{id}/{action}',
+    ({ admin, authorization, params, body }) =>
+      admin
+        ? admin.growth.actOnClaim(authorization, params.id ?? '', params.action ?? '', body)
+        : noAdmin(),
+  ),
+  route('GET', '/admin/v1/reward-stock', ({ admin, authorization }) =>
+    admin ? admin.growth.getStock(authorization) : noAdmin(),
+  ),
+  route('PUT', '/admin/v1/reward-stock', ({ admin, authorization, body }) =>
+    admin ? admin.growth.setStock(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/airdrops', ({ admin, authorization, query }) =>
+    admin ? admin.growth.listAirdrops(authorization, query) : noAdmin(),
+  ),
+  route('POST', '/admin/v1/airdrops', ({ admin, authorization, body }) =>
+    admin ? admin.growth.proposeAirdrop(authorization, body) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/airdrops/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.growth.getAirdrop(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/airdrops/{id}/{decision}', ({ admin, authorization, params, body }) =>
+    admin
+      ? admin.growth.decideAirdrop(authorization, params.id ?? '', params.decision ?? '', body)
+      : noAdmin(),
+  ),
+  route('GET', '/admin/v1/earners', ({ admin, authorization, query }) =>
+    admin ? admin.earner.list(authorization, query) : noAdmin(),
+  ),
+  route('GET', '/admin/v1/earners/{id}', ({ admin, authorization, params }) =>
+    admin ? admin.earner.get(authorization, params.id ?? '') : noAdmin(),
+  ),
+  route('POST', '/admin/v1/earners/{id}/fraud-reset', ({ admin, authorization, params, body }) =>
+    admin ? admin.earner.fraudReset(authorization, params.id ?? '', body) : noAdmin(),
+  ),
   // R3 memberships (proposed). Specific paths before `{id}`.
   route('GET', '/v1/stores/{slug}/tiers', ({ memberships, authorization, params }) =>
     memberships ? memberships.storeTiers(authorization, params.slug ?? '') : noMemberships(),
@@ -1852,6 +2146,11 @@ export async function handleMockRequest(
     memberships?: MockMembershipServer;
     physicalOrders?: MockPhysicalOrderServer;
     campus?: MockCampusServer;
+    earner?: MockEarnerServer;
+    leaderboards?: MockLeaderboardServer;
+    challenges?: MockChallengeServer;
+    airdrops?: MockAirdropServer;
+    reviews?: MockReviewServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -1861,6 +2160,11 @@ export async function handleMockRequest(
   // notifications, earnings and analytics already show what renewals did.
   await options.memberships?.tick();
   await options.physicalOrders?.tick();
+  // R12: after everything that can complete or refund a sale.
+  await options.earner?.tick();
+  await options.leaderboards?.tick();
+  await options.challenges?.tick();
+  await options.reviews?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -1895,6 +2199,11 @@ export async function handleMockRequest(
       memberships: options.memberships,
       physicalOrders: options.physicalOrders,
       campus: options.campus,
+      earner: options.earner,
+      leaderboards: options.leaderboards,
+      challenges: options.challenges,
+      airdrops: options.airdrops,
+      reviews: options.reviews,
       headers: request.headers ?? {},
     });
   }

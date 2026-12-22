@@ -11,7 +11,8 @@ import { JsonLd } from '@/components/JsonLd';
 import { PageShell } from '@/components/PageShell';
 import { Price } from '@/components/Price';
 import { RefCodeBox } from '@/components/RefCodeBox';
-import { getProductPage } from '@/lib/data';
+import { Reviews } from '@/components/Reviews';
+import { getProductPage, getReviews } from '@/lib/data';
 import {
   productJsonLd,
   productMetadata,
@@ -64,6 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const product = await load(params);
+  const reviews = await getReviews('product', product.id);
   const path = productPath(product);
   const physical = product.kind === 'physical' ? product.physical : undefined;
   const cover = physical?.photos[0]?.large ?? product.images[0] ?? product.imageUrl;
@@ -76,7 +78,7 @@ export default async function ProductPage({ params }: Props) {
       {productPriceTags(product).map((tag) => (
         <meta key={tag.property} property={tag.property} content={tag.content} />
       ))}
-      <JsonLd data={productJsonLd(product)} />
+      <JsonLd data={productJsonLd(product, reviews)} />
       <div className="relative aspect-square w-full overflow-hidden bg-surface-muted sm:rounded-lg">
         {cover ? (
           <Image
@@ -233,6 +235,8 @@ export default async function ProductPage({ params }: Props) {
           <span className="font-display text-label uppercase text-text">Visit store</span>
         </Link>
       </section>
+
+      {reviews ? <Reviews page={reviews} /> : null}
     </PageShell>
   );
 }

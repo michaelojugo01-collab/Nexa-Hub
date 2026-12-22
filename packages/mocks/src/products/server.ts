@@ -444,6 +444,18 @@ export class MockProductServer {
     this.onStockChange = hooks.onStockChange;
   }
 
+  // ── R11: the reviews mock adds the cached rating (never recalculated here) ──
+  private ratingHook: ((product: ProductRecord) => Partial<Product>) | null = null;
+  private summaryRatingHook: ((product: ProductRecord) => Partial<ProductSummary>) | null = null;
+
+  setReviewHooks(hooks: {
+    summary: (product: ProductRecord) => Partial<ProductSummary>;
+    product: (product: ProductRecord) => Partial<Product>;
+  }) {
+    this.summaryRatingHook = hooks.summary;
+    this.ratingHook = hooks.product;
+  }
+
   physicalOn() {
     return this.flagSource('physicalProducts');
   }
@@ -664,6 +676,7 @@ export class MockProductServer {
       featured: product.featured,
       ...this.physicalSummary(product, pricing.priceKobo),
       ...campusFields,
+      ...(this.summaryRatingHook ? this.summaryRatingHook(product) : {}),
     };
   }
 
@@ -2038,6 +2051,7 @@ export class MockProductServer {
             ? extOf(main.fileName).toUpperCase()
             : null,
       },
+      ...(this.ratingHook ? this.ratingHook(product) : {}),
     };
     return ok(body);
   }
