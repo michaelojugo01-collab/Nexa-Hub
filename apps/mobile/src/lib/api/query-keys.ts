@@ -168,6 +168,21 @@ export const queryKeys = {
   earner: ['earner', 'me'] as const,
   earnerHistory: ['earner', 'history'] as const,
   earnerCard: (show: string) => ['earner', 'card', show] as const,
+  /** R12 Part B. Prefix ['leaderboards'] refreshes the boards and the privacy settings. */
+  leaderboardsAll: ['leaderboards'] as const,
+  leaderboardHub: ['leaderboards', 'hub'] as const,
+  earnerLeaderboards: ['leaderboards', 'earners'] as const,
+  earnerLeaderboard: (month: string | null, category: string | null) =>
+    ['leaderboards', 'earners', month, category] as const,
+  leaderboardPrivacy: ['leaderboards', 'privacy'] as const,
+  challengesAll: ['challenges'] as const,
+  challenges: (status: string) => ['challenges', 'list', status] as const,
+  challenge: (id: string) => ['challenges', 'one', id] as const,
+  challengeResults: (id: string) => ['challenges', 'results', id] as const,
+  rewardsAll: ['rewards'] as const,
+  rewards: ['rewards', 'list'] as const,
+  reward: (id: string) => ['rewards', 'one', id] as const,
+  airdrops: ['airdrops'] as const,
   /** R4 physical products. Prefix ['physical'] refreshes stock reads. */
   physicalCategories: ['physical', 'categories'] as const,
   deliveryAreas: ['physical', 'areas'] as const,

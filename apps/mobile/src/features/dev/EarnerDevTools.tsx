@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, Input, Text } from '@/components';
-import { mockEarner } from '@/lib/api/client';
+import { mockAirdrops, mockChallenges, mockEarner } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { useMockControl } from '@/mocks/mock-control';
 import { toast } from '@/stores/toast-store';
@@ -48,6 +48,22 @@ export function EarnerDevTools({ userId }: { userId: string }) {
         flag="earnerLevels"
         title="Flag: earnerLevels"
         subtitle="Levels, badges, level-up moment, Earner card (off by default)"
+      />
+      <FlagToggle
+        flag="earnerLeaderboards"
+        title="Flag: earnerLeaderboards"
+        subtitle="Discover → Leaderboards and its privacy settings"
+      />
+      <FlagToggle
+        flag="challenges"
+        title="Flag: challenges"
+        subtitle="Store → Challenges: join, progress, winners"
+      />
+      <FlagToggle flag="rewards" title="Flag: rewards" subtitle="Claim a hoodie and follow it" />
+      <FlagToggle
+        flag="airdrops"
+        title="Flag: airdrops"
+        subtitle="Money from Nexa in Earnings, with its moment"
       />
       <Toggle
         title="Shared phone counts as linked"
@@ -105,6 +121,32 @@ export function EarnerDevTools({ userId }: { userId: string }) {
             disabled={!kobo}
             onPress={() => run(() => add(true), 'Linked order added (doesn’t count)')}
             testID="dev-earner-linked"
+          />
+          <Button
+            label="Send me an airdrop"
+            size="sm"
+            variant="secondary"
+            onPress={() =>
+              run(async () => {
+                const sent = await mockAirdrops!.devSend(userId, 1_500_000, 'winning a challenge');
+                if ('error' in sent) throw new Error('A cap is in the way');
+              }, 'Airdrop sent')
+            }
+            testID="dev-earner-airdrop"
+          />
+          <Button
+            label="End my challenges"
+            size="sm"
+            variant="secondary"
+            onPress={() => run(() => mockChallenges!.devEndMine(userId), 'Challenges ended')}
+            testID="dev-earner-end-challenges"
+          />
+          <Button
+            label="Move my reward on"
+            size="sm"
+            variant="secondary"
+            onPress={() => run(() => mockChallenges!.devMoveReward(userId), 'Reward moved on')}
+            testID="dev-earner-move-reward"
           />
         </View>
       </View>

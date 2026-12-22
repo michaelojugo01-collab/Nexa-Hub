@@ -109,6 +109,9 @@ export const mockPhysicalOrders = backend?.physicalOrders ?? null;
 
 /** R12 Earner levels (Dev settings sale tools, tests). */
 export const mockEarner = backend?.earner ?? null;
+export const mockLeaderboards = backend?.leaderboards ?? null;
+export const mockChallenges = backend?.challenges ?? null;
+export const mockAirdrops = backend?.airdrops ?? null;
 
 const transport: FetchLike | undefined = backend
   ? backend.fetch({

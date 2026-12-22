@@ -11,6 +11,8 @@ import { toast } from '@/stores/toast-store';
 import { refreshChat, useOpenChat } from '@/features/chat/use-chat';
 
 import { refreshEarner } from '@/features/earner/use-earner';
+import { queryClient } from '@/lib/api/query-client';
+import { queryKeys } from '@/lib/api/query-keys';
 
 import { setUpChannels } from './channels';
 import { copy } from './copy';
@@ -89,6 +91,17 @@ export function NotificationHost() {
         refreshNotifications();
         // R12: a level-up arrived while the app is open: the moment asks the server again.
         if (target?.type === 'earner') refreshEarner();
+        // R12 Part B: progress, a win, a shipped reward or an airdrop: ask the server again.
+        if (target?.type === 'challenge') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.challengesAll });
+          void queryClient.invalidateQueries({ queryKey: queryKeys.rewardsAll });
+        }
+        if (target?.type === 'reward') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.rewardsAll });
+        }
+        if (target?.type === 'earnings') {
+          void queryClient.invalidateQueries({ queryKey: queryKeys.airdrops });
+        }
       }
       toast.show([title, body].filter(Boolean).join(' — '), 'info', () =>
         opened(data as PushData, 'foreground'),

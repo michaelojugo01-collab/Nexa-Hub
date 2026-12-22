@@ -15,7 +15,10 @@ import { useFeatureFlag } from '@/lib/flags';
 
 /** GET /v1/me/addresses */
 export function useAddresses() {
-  const on = useFeatureFlag('physicalOrders');
+  const orders = useFeatureFlag('physicalOrders');
+  // R12: a won hoodie needs somewhere to go, even while physical orders are off.
+  const rewards = useFeatureFlag('rewards');
+  const on = orders || rewards;
   return useQuery({
     queryKey: queryKeys.addresses,
     queryFn: async () => (await api.listAddresses()).data,

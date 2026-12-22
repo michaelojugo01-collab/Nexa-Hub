@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { DeliveryArea } from '@nexa/api-contract';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -26,6 +26,8 @@ type Fields = Partial<Record<'name' | 'phone' | 'street' | 'state' | 'lga', stri
  * come from the server. The server checks everything again and answers with field errors.
  */
 export function AddressFormScreen() {
+  // R12: the same address book, opened to send a reward (no seller or rider involved).
+  const forReward = useLocalSearchParams<{ for?: string }>().for === 'reward';
   const me = useAuthStore((s) => s.user);
   const areas = useDeliveryAreas();
   const create = useCreateAddress();
@@ -105,7 +107,7 @@ export function AddressFormScreen() {
           value={phone}
           onChangeText={setPhone}
           error={errors.phone}
-          helper={words.phoneHelper}
+          helper={forReward ? words.phoneHelperReward : words.phoneHelper}
           testID="address-phone"
         />
         <Input

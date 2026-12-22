@@ -23,6 +23,8 @@ const TYPES: NotificationTarget['type'][] = [
   'product',
   'physical_sale',
   'earner',
+  'challenge',
+  'reward',
 ];
 
 /** Where a notification's target opens. Anything unknown or incomplete opens the inbox (/notifications). */
@@ -80,6 +82,10 @@ export function hrefFor(target: unknown): Href {
     case 'earner':
       // R12: "You're Gold": the Earner screen (the full-screen moment shows over it once).
       return '/seller/earner' as Href;
+    case 'challenge':
+      return id ? (`/seller/challenges/${id}` as Href) : ('/seller/challenges' as Href);
+    case 'reward':
+      return id ? (`/seller/rewards/${id}` as Href) : ('/seller/rewards' as Href);
     default:
       return '/notifications';
   }

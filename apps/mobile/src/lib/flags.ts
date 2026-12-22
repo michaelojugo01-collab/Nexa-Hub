@@ -33,7 +33,15 @@ export const defaultFlags = {
   reviews: false,
   /** Earner levels (R12): levels, badges, the level-up moment and the Earner card. */
   earnerLevels: false,
-  /** Leaderboards on Discover (R12): top creators and trending products. */
+  /** Earner leaderboards (R12): the hub, monthly ranks and the seller's privacy settings. */
+  earnerLeaderboards: false,
+  /** Challenges (R12): join, progress, results. */
+  challenges: false,
+  /** Rewards (R12): claiming a hoodie won in a challenge and following it. */
+  rewards: false,
+  /** Airdrops (R12): money from Nexa in Earnings, with its own icon and a small moment. */
+  airdrops: false,
+  /** Discovery leaderboards (R10): trending creators and products. */
   leaderboards: false,
   /** Featured collections on Discover (R10). */
   featuredCollections: false,

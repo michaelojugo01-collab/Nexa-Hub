@@ -15,6 +15,7 @@ import { copy as earningsCopy } from '@/features/earnings/copy';
 
 import { useFeatureFlag } from '@/lib/flags';
 
+import { copy as challengeCopy } from '@/features/challenges/copy';
 import { salesCopy } from '@/features/physical-sales/copy';
 import { copy as physicalCopy } from '@/features/physical/copy';
 import { PayoutReminder } from './PayoutReminder';
@@ -37,7 +38,10 @@ function ReleaseModuleCards() {
   const physical = useFeatureFlag('physicalProducts');
   const physicalOrders = useFeatureFlag('physicalOrders');
   const whatsapp = useFeatureFlag('whatsappOrderMessages');
-  if (!tips && !bundles && !imports && !memberships && !physical) return null;
+  const challenges = useFeatureFlag('challenges');
+  const rewards = useFeatureFlag('rewards');
+  if (!tips && !bundles && !imports && !memberships && !physical && !challenges && !rewards)
+    return null;
   const link = (
     path:
       | '/seller/tips'
@@ -46,7 +50,9 @@ function ReleaseModuleCards() {
       | '/seller/memberships'
       | '/seller/inventory'
       | '/seller/orders'
-      | '/seller/whatsapp',
+      | '/seller/whatsapp'
+      | '/seller/challenges'
+      | '/seller/rewards',
     title: string,
     body: string,
     id: string,
@@ -98,6 +104,21 @@ function ReleaseModuleCards() {
             'dashboard-inventory',
           )
         : null}
+      {challenges
+        ? link(
+            '/seller/challenges',
+            challengeCopy.title,
+            challengeCopy.dashboardBody,
+            'dashboard-challenges',
+          )
+        : rewards
+          ? link(
+              '/seller/rewards',
+              challengeCopy.rewards.title,
+              challengeCopy.rewards.dashboardBody,
+              'dashboard-rewards',
+            )
+          : null}
       {bundles
         ? link('/seller/bundles', 'Bundles', 'Sell several products together', 'dashboard-bundles')
         : null}

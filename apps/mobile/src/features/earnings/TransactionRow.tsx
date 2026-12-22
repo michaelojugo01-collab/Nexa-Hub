@@ -26,7 +26,8 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
         ? copy.row.payoutTo(tx.note)
         : null
       : // F12 Part C: an adjustment shows the line the team wrote for the seller.
-        tx.type === 'adjustment'
+        // R12: an airdrop shows what it is for.
+        tx.type === 'adjustment' || tx.type === 'airdrop'
         ? tx.note
         : copy.entryTypes[tx.type],
     tx.buyerFirstName ? copy.row.from(tx.buyerFirstName) : null,
@@ -45,6 +46,14 @@ export function TransactionRow({ tx, onPress }: { tx: EarningsTransaction; onPre
         {tx.type === 'tip' ? (
           // R1: tips have their own icon (and words: "Tip" is in the row's title).
           <Ionicons name="heart" size={18} color={colors.text} testID={`tx-row-${tx.id}-tip`} />
+        ) : tx.type === 'airdrop' ? (
+          // R12: money from Nexa, never drawn like a sale.
+          <Ionicons
+            name="gift-outline"
+            size={18}
+            color={colors.text}
+            testID={`tx-row-${tx.id}-airdrop`}
+          />
         ) : null}
         <View className="flex-1">
           <Text className="text-sm font-display text-text" numberOfLines={1}>

@@ -57,6 +57,10 @@ export type AnalyticsEvent =
       event: 'earner_card_shared';
       props: { shape: string; how: 'share' | 'save'; figures: string[] };
     }
+  | { event: 'leaderboard_viewed'; props: { month: string; category: string | null } }
+  | { event: 'challenge_joined'; props: { challengeId: string } }
+  | { event: 'reward_claimed'; props: { rewardId: string } }
+  | { event: 'airdrop_shown'; props: { airdropId: string } }
   | { event: 'tip_shown'; props: { tipId: string; kind: string } }
   | { event: 'tip_dismissed'; props: { tipId: string } }
   | { event: 'report_problem_started'; props: { orderId: string; entry: ReportEntry } }
