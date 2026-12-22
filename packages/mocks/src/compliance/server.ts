@@ -42,6 +42,7 @@ import {
   SELLER_DOCUMENTS,
   nextVersion,
   type LegalVersion,
+  CAMPAIGN_DOCUMENTS,
 } from './legal-documents';
 
 /**
@@ -308,6 +309,8 @@ export class MockComplianceServer {
         privacy: [LEGAL_V1.privacy],
         seller_agreement: [LEGAL_V1.seller_agreement],
         prohibited_items: [LEGAL_V1.prohibited_items],
+        campaign_terms: [LEGAL_V1.campaign_terms],
+        ugc_licence: [LEGAL_V1.ugc_licence],
       },
       acceptances,
       consents: {},
@@ -355,7 +358,11 @@ export class MockComplianceServer {
     this.loaded ??= this.options.persistence
       .load()
       .then((json) => {
-        if (json) this.db = { ...this.fresh(), ...(JSON.parse(json) as Partial<Db>) };
+        if (!json) return;
+        const fresh = this.fresh();
+        const saved = JSON.parse(json) as Partial<Db>;
+        // Documents added later (R14) are missing from an older saved state.
+        this.db = { ...fresh, ...saved, legal: { ...fresh.legal, ...saved.legal } };
       })
       .catch(() => {
         this.db = this.fresh();
@@ -441,18 +448,36 @@ export class MockComplianceServer {
     };
   }
 
+  /** R14: the campaign documents exist only while `campaigns` is on (set by the backend). */
+  private campaignsOn: () => boolean = () => false;
+  setCampaignsOn(on: () => boolean) {
+    this.campaignsOn = on;
+  }
+  private listed(id: string) {
+    return this.campaignsOn() || !(CAMPAIGN_DOCUMENTS as string[]).includes(id);
+  }
+
+  /** R14: of these documents, the ones whose current version this person hasn't accepted. */
+  async missingOf(userId: string | null, ids: LegalDocumentId[]) {
+    await this.ensureLoaded();
+    return ids
+      .filter((id) => (this.latestAcceptance(userId, id)?.version ?? 0) < this.current(id).version)
+      .map((id) => this.summaryOf(id, userId));
+  }
+
   /** Public, optionally signed in (then with the accepted versions). */
   async listDocuments(authorization: string | undefined): Promise<MockResult<LegalDocumentList>> {
     await this.ensureLoaded();
     const userId = authorization ? ((await this.user(authorization)).user?.id ?? null) : null;
-    const ids = Object.keys(LEGAL_TITLES) as LegalDocumentId[];
+    const ids = (Object.keys(LEGAL_TITLES) as LegalDocumentId[]).filter((id) => this.listed(id));
     return ok({ data: ids.map((id) => this.summaryOf(id, userId)) });
   }
 
   async getDocument(id: string, version?: number): Promise<MockResult<LegalDocument>> {
     await this.ensureLoaded();
     const versions = this.db.legal[id as LegalDocumentId];
-    if (!versions) return err(404, 'NOT_FOUND', 'We couldn’t find that document.');
+    if (!versions || !this.listed(id))
+      return err(404, 'NOT_FOUND', 'We couldn’t find that document.');
     const v = version ? versions.find((x) => x.version === version) : versions.at(-1);
     if (!v) return err(404, 'NOT_FOUND', 'We couldn’t find that version.');
     return ok({

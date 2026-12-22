@@ -242,6 +242,21 @@ type Db = {
   seq: number;
   /** F12 Part C: approved adjustments between platform accounts. */
   platformAdjustments: PlatformAdjustment[];
+  /** R14: paid campaign budgets (payments clearing → campaign escrow + Nexa's fee). */
+  campaignFunding: CampaignFunding[];
+};
+
+/** R14: one paid campaign. `ownerId` is the campaign's owner; the fee is on top of the budget. */
+export type CampaignFunding = {
+  campaignId: string;
+  ownerId: string;
+  orderId: string | null;
+  title: string;
+  budgetKobo: number;
+  feeKobo: number;
+  at: number;
+  /** Nexa's own campaigns are funded from the marketing budget, not by a payment. */
+  fromMarketing?: boolean;
 };
 
 export type MockEarningsServerOptions = {
@@ -531,6 +546,7 @@ export class MockEarningsServer {
       payoutsDisabled: false,
       seq: 1,
       platformAdjustments: [],
+      campaignFunding: [],
     };
     const start = this.realNow();
     const add = (e: Omit<Entry, 'id'>) => {
@@ -1496,7 +1512,7 @@ export class MockEarningsServer {
   async recordSale(order: {
     id: string;
     /** R1: a tip becomes a `tip` entry (fee on the amount paid); bundles are sales. */
-    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical';
+    type?: 'product' | 'bundle' | 'tip' | 'subscription' | 'physical' | 'campaign';
     tip?: { visibility: 'public' | 'private' };
     userId: string;
     productId: string;
@@ -1506,6 +1522,8 @@ export class MockEarningsServer {
     feeKobo: number;
     sellerNetKobo: number;
   }) {
+    // R14: an owner funding a campaign isn't a sale; the campaigns mock records it.
+    if (order.type === 'campaign') return;
     await this.ensureLoaded();
     if (Object.values(this.db.entries).some((e) => e.order?.id === order.id)) return;
     const stores = await this.options.stores.allStoreRecords();
@@ -1718,6 +1736,25 @@ export class MockEarningsServer {
    */
   private syncLedger() {
     const j = this.journal;
+    for (const f of this.db.campaignFunding) {
+      j.post({
+        at: f.at,
+        kind: 'campaign_funding',
+        key: `campaign_funding:${f.campaignId}`,
+        description: `Campaign funded: ${f.title}`,
+        lines: [
+          {
+            account: f.fromMarketing ? 'marketing_budget' : 'payments_clearing',
+            sellerId: null,
+            debit: f.budgetKobo + f.feeKobo,
+            credit: 0,
+          },
+          { account: 'campaign_escrow', sellerId: f.ownerId, debit: 0, credit: f.budgetKobo },
+          { account: 'platform_revenue', sellerId: null, debit: 0, credit: f.feeKobo },
+        ],
+        refs: { orderId: f.orderId, payoutId: null, adjustmentId: null, earningsEntryId: null },
+      });
+    }
     const signed = (
       account: LedgerAccountKey,
       sellerId: string | null,
@@ -1883,6 +1920,18 @@ export class MockEarningsServer {
     }
     this.syncLedger();
     return this.journal;
+  }
+
+  /** R14: a verified campaign payment, once per campaign, posted to the campaign escrow. */
+  async recordCampaignFunding(f: Omit<CampaignFunding, 'at'> & { at?: number }) {
+    await this.ensureLoaded();
+    if (this.db.campaignFunding.some((x) => x.campaignId === f.campaignId)) return false;
+    if (![f.budgetKobo, f.feeKobo].every((k) => Number.isSafeInteger(k) && k >= 0)) {
+      throw new Error(`Bad campaign amounts: ${f.campaignId}`);
+    }
+    this.db.campaignFunding.push({ ...f, at: f.at ?? this.now() });
+    await this.persist();
+    return true;
   }
 
   /** Every seller that has entries or payouts (the explorer's seller filter). */

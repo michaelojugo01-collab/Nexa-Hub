@@ -93,6 +93,11 @@ export const launchCopy = {
         action: 'Import products',
       },
       // R3: optional, only while `memberships` is on.
+      first_campaign: {
+        title: 'Run your first campaign (optional)',
+        why: 'Pay creators to post about what you sell.',
+        action: 'Start a campaign',
+      },
       membership_tier: {
         title: 'Create your first membership tier (optional)',
         why: 'Fans pay monthly for posts, files and updates only members see.',

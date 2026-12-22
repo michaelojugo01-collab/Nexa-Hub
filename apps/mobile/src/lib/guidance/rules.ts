@@ -121,5 +121,8 @@ export function pickTip({ tips, triggered, ctxFor }: PickInput): Tip | null {
 
 /** Fills {name} placeholders with the screen's own server data; unknown ones are left out. */
 export function fillTipText(text: string, vars: Record<string, string> | undefined) {
-  return text.replace(/\{(\w+)\}/g, (_, k: string) => vars?.[k] ?? '').replace(/\s{2,}/g, ' ').trim();
+  return text
+    .replace(/\{(\w+)\}/g, (_, k: string) => vars?.[k] ?? '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }

@@ -19,6 +19,51 @@ export type LeaderboardPage = Schemas['LeaderboardPage'];
 export type LeaderboardPrivacy = Schemas['LeaderboardPrivacy'];
 export type LeaderboardPrivacyUpdate = Schemas['LeaderboardPrivacyUpdate'];
 export type MyRank = Schemas['MyRank'];
+export type CampaignType = Schemas['CampaignType'];
+export type CampaignPlatform = Schemas['CampaignPlatform'];
+export type CampaignState = Schemas['CampaignState'];
+export type SubmissionState = Schemas['SubmissionState'];
+export type SocialAccountStatus = Schemas['SocialAccountStatus'];
+export type CampaignOwner = Schemas['CampaignOwner'];
+export type CampaignPay = Schemas['CampaignPay'];
+export type CampaignBudgetLeft = Schemas['CampaignBudgetLeft'];
+export type CampaignBlock = Schemas['CampaignBlock'];
+export type CampaignSummary = Schemas['CampaignSummary'];
+export type CampaignPage = Schemas['CampaignPage'];
+export type CampaignBrief = Schemas['CampaignBrief'];
+export type CampaignExample = Schemas['CampaignExample'];
+export type CampaignStep = Schemas['CampaignStep'];
+export type CampaignRequirement = Schemas['CampaignRequirement'];
+export type Campaign = Schemas['Campaign'];
+export type CampaignAsset = Schemas['CampaignAsset'];
+export type CampaignAssetList = Schemas['CampaignAssetList'];
+export type CampaignAssetCreate = Schemas['CampaignAssetCreate'];
+export type CampaignAssetCreated = Schemas['CampaignAssetCreated'];
+export type CampaignOptions = Schemas['CampaignOptions'];
+export type CampaignInput = Schemas['CampaignInput'];
+export type CampaignUpdate = Schemas['CampaignUpdate'];
+export type CampaignFieldProblem = Schemas['CampaignFieldProblem'];
+export type CampaignQuote = Schemas['CampaignQuote'];
+export type CampaignEstimateRequest = Schemas['CampaignEstimateRequest'];
+export type CampaignMoney = Schemas['CampaignMoney'];
+export type MyCampaign = Schemas['MyCampaign'];
+export type MyCampaignPage = Schemas['MyCampaignPage'];
+export type CampaignSubmitRequest = Schemas['CampaignSubmitRequest'];
+export type CampaignJoinRequest = Schemas['CampaignJoinRequest'];
+export type SocialAccount = Schemas['SocialAccount'];
+export type SocialAccountList = Schemas['SocialAccountList'];
+export type SocialAccountCreate = Schemas['SocialAccountCreate'];
+export type SubmissionRejectReason = Schemas['SubmissionRejectReason'];
+export type CampaignSubmission = Schemas['CampaignSubmission'];
+export type CampaignSubmissionPage = Schemas['CampaignSubmissionPage'];
+export type CampaignSubmissionCreate = Schemas['CampaignSubmissionCreate'];
+export type SubmissionCheck = Schemas['SubmissionCheck'];
+export type OwnerSubmission = Schemas['OwnerSubmission'];
+export type OwnerSubmissionPage = Schemas['OwnerSubmissionPage'];
+export type SubmissionRejectRequest = Schemas['SubmissionRejectRequest'];
+export type SubmissionEscalateRequest = Schemas['SubmissionEscalateRequest'];
+export type OrderCampaign = Schemas['OrderCampaign'];
+export type ListCampaignsQuery = NonNullable<operations['listCampaigns']['parameters']['query']>;
 export type Challenge = Schemas['Challenge'];
 export type ChallengeSummary = Schemas['ChallengeSummary'];
 export type ChallengeStatus = Schemas['ChallengeStatus'];
@@ -1013,8 +1058,7 @@ export function createApiClient(options: ApiClientOptions) {
     listAnalyticsInsights: (
       range: AnalyticsRangeQuery & { section?: AnalyticsSection },
       call: CallOptions = {},
-    ) =>
-      request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
+    ) => request<AnalyticsInsightPage>('GET', '/v1/analytics/insights', { query: range, ...call }),
     // R6 vendor analytics and attribution (proposed)
     /** Public (use `publicApi`): a tagged link opened; the clickId goes with the cart/order. */
     recordLinkClick: (body: LinkClickRequest) =>
@@ -1515,6 +1559,106 @@ export function createApiClient(options: ApiClientOptions) {
       request<MyAirdropPage>('GET', '/v1/me/airdrops', { query }),
     markAirdropSeen: (id: string) =>
       request<MyAirdrop>('POST', `/v1/me/airdrops/${encodeURIComponent(id)}/seen`),
+
+    // Campaigns (R14, proposed). The server decides money, reach, deadlines and what is allowed.
+    getCampaignOptions: () => request<CampaignOptions>('GET', '/v1/campaigns/options'),
+    listCampaigns: (query: ListCampaignsQuery = {}) =>
+      request<CampaignPage>('GET', '/v1/campaigns', { query }),
+    getCampaign: (id: string) =>
+      request<Campaign>('GET', `/v1/campaigns/${encodeURIComponent(id)}`),
+    joinCampaign: (id: string, body: CampaignJoinRequest) =>
+      request<Campaign>('POST', `/v1/campaigns/${encodeURIComponent(id)}/join`, { body }),
+    listCampaignAssets: (id: string) =>
+      request<CampaignAssetList>('GET', `/v1/campaigns/${encodeURIComponent(id)}/assets`),
+    submitCampaignPost: (id: string, body: CampaignSubmissionCreate, idempotencyKey: string) =>
+      request<CampaignSubmission>('POST', `/v1/campaigns/${encodeURIComponent(id)}/submissions`, {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    listMySubmissions: (
+      query: {
+        campaignId?: string;
+        group?: 'active' | 'done';
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) => request<CampaignSubmissionPage>('GET', '/v1/me/submissions', { query }),
+    getMySubmission: (id: string) =>
+      request<CampaignSubmission>('GET', `/v1/me/submissions/${encodeURIComponent(id)}`),
+    withdrawSubmission: (id: string) =>
+      request<CampaignSubmission>('POST', `/v1/me/submissions/${encodeURIComponent(id)}/withdraw`),
+    listSocialAccounts: () => request<SocialAccountList>('GET', '/v1/me/social-accounts'),
+    addSocialAccount: (body: SocialAccountCreate) =>
+      request<SocialAccount>('POST', '/v1/me/social-accounts', { body }),
+    removeSocialAccount: (id: string) =>
+      request<SocialAccountList>('DELETE', `/v1/me/social-accounts/${encodeURIComponent(id)}`),
+    checkSocialAccount: (id: string) =>
+      request<SocialAccount>('POST', `/v1/me/social-accounts/${encodeURIComponent(id)}/check`),
+    renewSocialAccountCode: (id: string) =>
+      request<SocialAccount>('POST', `/v1/me/social-accounts/${encodeURIComponent(id)}/code`),
+    listMyCampaigns: (query: { cursor?: string; limit?: number } = {}) =>
+      request<MyCampaignPage>('GET', '/v1/me/campaigns', { query }),
+    createCampaign: (type: CampaignType) =>
+      request<MyCampaign>('POST', '/v1/me/campaigns', { body: { type } }),
+    estimateCampaign: (body: CampaignEstimateRequest) =>
+      request<CampaignQuote>('POST', '/v1/me/campaigns/estimate', { body }),
+    getMyCampaign: (id: string) =>
+      request<MyCampaign>('GET', `/v1/me/campaigns/${encodeURIComponent(id)}`),
+    updateCampaign: (id: string, body: CampaignUpdate) =>
+      request<MyCampaign>('PATCH', `/v1/me/campaigns/${encodeURIComponent(id)}`, { body }),
+    deleteCampaign: (id: string) =>
+      request<void>('DELETE', `/v1/me/campaigns/${encodeURIComponent(id)}`),
+    addCampaignAsset: (id: string, body: CampaignAssetCreate) =>
+      request<CampaignAssetCreated>('POST', `/v1/me/campaigns/${encodeURIComponent(id)}/assets`, {
+        body,
+      }),
+    removeCampaignAsset: (id: string, assetId: string) =>
+      request<MyCampaign>(
+        'DELETE',
+        `/v1/me/campaigns/${encodeURIComponent(id)}/assets/${encodeURIComponent(assetId)}`,
+      ),
+    submitCampaign: (id: string, body: CampaignSubmitRequest) =>
+      request<MyCampaign>('POST', `/v1/me/campaigns/${encodeURIComponent(id)}/submit`, { body }),
+    fundCampaign: (id: string, expectedTotal: Money, idempotencyKey: string) =>
+      request<Order>('POST', `/v1/me/campaigns/${encodeURIComponent(id)}/fund`, {
+        body: { expectedTotal },
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    actOnCampaign: (id: string, action: 'pause' | 'resume', expectedVersion: number) =>
+      request<MyCampaign>('POST', `/v1/me/campaigns/${encodeURIComponent(id)}/${action}`, {
+        body: { expectedVersion },
+      }),
+    listCampaignSubmissions: (
+      id: string,
+      query: {
+        group?: 'waiting' | 'approved' | 'rejected' | 'with_nexa';
+        cursor?: string;
+        limit?: number;
+      } = {},
+    ) =>
+      request<OwnerSubmissionPage>(
+        'GET',
+        `/v1/me/campaigns/${encodeURIComponent(id)}/submissions`,
+        { query },
+      ),
+    approveSubmission: (campaignId: string, id: string, expectedVersion: number) =>
+      request<OwnerSubmission>(
+        'POST',
+        `/v1/me/campaigns/${encodeURIComponent(campaignId)}/submissions/${encodeURIComponent(id)}/approve`,
+        { body: { expectedVersion } },
+      ),
+    rejectSubmission: (campaignId: string, id: string, body: SubmissionRejectRequest) =>
+      request<OwnerSubmission>(
+        'POST',
+        `/v1/me/campaigns/${encodeURIComponent(campaignId)}/submissions/${encodeURIComponent(id)}/reject`,
+        { body },
+      ),
+    escalateSubmission: (campaignId: string, id: string, body: SubmissionEscalateRequest) =>
+      request<OwnerSubmission>(
+        'POST',
+        `/v1/me/campaigns/${encodeURIComponent(campaignId)}/submissions/${encodeURIComponent(id)}/escalate`,
+        { body },
+      ),
 
     // Notifications (F9). The server's worker decides who is told and on which channel.
     listNotifications: (query: { cursor?: string; limit?: number } = {}) =>

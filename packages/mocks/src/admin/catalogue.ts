@@ -393,6 +393,25 @@ export const FLAG_CATALOGUE: {
     module: 'R12',
   },
   {
+    key: 'campaigns',
+    name: 'Campaigns',
+    description:
+      'Clipping and UGC campaigns. Part A only: it takes budgets but can’t pay clippers yet. Keep off.',
+    module: 'R14',
+  },
+  {
+    key: 'brandAccounts',
+    name: 'Brand accounts',
+    description: 'Businesses that only run campaigns, with no store (not built yet).',
+    module: 'R14',
+  },
+  {
+    key: 'campaignApiVerification',
+    name: 'Campaign view checks by API',
+    description: 'Official platform APIs instead of manual checks (not built yet).',
+    module: 'R14',
+  },
+  {
     key: 'leaderboards',
     name: 'Leaderboards (discovery)',
     description: 'Top creators and trending products on Discover.',

@@ -113,6 +113,8 @@ export const mockReviews = backend?.reviews ?? null;
 export const mockEarner = backend?.earner ?? null;
 export const mockLeaderboards = backend?.leaderboards ?? null;
 export const mockChallenges = backend?.challenges ?? null;
+/** R14 campaigns: Dev settings plays Nexa (reviews, account checks, decisions) until Part B. */
+export const mockCampaigns = backend?.campaigns ?? null;
 export const mockAirdrops = backend?.airdrops ?? null;
 
 const transport: FetchLike | undefined = backend

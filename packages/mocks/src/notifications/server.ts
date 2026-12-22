@@ -596,6 +596,31 @@ export class MockNotificationServer {
           title: `Your ${product} is on the way`,
           body: e.detail ?? 'Tap to follow it.',
         };
+      // R14: `productTitle` is the campaign; `detail` is the server's sentence. No amounts.
+      case 'campaign_reviewed':
+        return { title: `Nexa reviewed ${product}`, body: e.detail ?? 'Tap to see the result.' };
+      case 'campaign_live':
+        return { title: `${product} is live`, body: 'Clippers can post for it now.' };
+      case 'campaign_submission':
+        return { title: 'New post to check', body: `${e.detail ?? 'A clipper'} · ${product}` };
+      case 'campaign_deadline':
+        return {
+          title: 'A post is waiting for you',
+          body: e.detail ?? `Decide on it soon, or Nexa will decide for ${product}.`,
+        };
+      case 'submission_decided':
+        return { title: product, body: e.detail ?? 'There’s a decision on your post.' };
+      case 'social_account_checked':
+        return { title: 'Your social account', body: e.detail ?? 'We checked your account.' };
+      case 'campaign_budget_low':
+        return { title: `${product}: budget running low`, body: 'Less than 20% is left.' };
+      case 'campaign_budget_exhausted':
+        return {
+          title: `${product}: budget fully committed`,
+          body: 'No new posts for now. Approved posts are still tracked.',
+        };
+      case 'campaign_ended':
+        return { title: `${product} has ended`, body: e.detail ?? 'Tap to see how it went.' };
       case 'airdrop_received':
         return {
           title: 'Nexa sent you money',
@@ -1098,6 +1123,46 @@ export class MockNotificationServer {
       reward_shipped: {
         target: { type: 'reward', id: 'rwd_chl_fx_closers_usr_adaeze' },
         productTitle: 'Earner hoodie',
+      },
+      campaign_reviewed: {
+        target: { type: 'my_campaign', id: 'cmp_fx_adaeze_funding' },
+        productTitle: 'Budget planner launch',
+        detail: 'Approved. Pay the budget to go live.',
+      },
+      campaign_live: {
+        target: { type: 'my_campaign', id: 'cmp_fx_adaeze_clip' },
+        productTitle: 'Clip my design course',
+      },
+      campaign_submission: {
+        target: { type: 'campaign_queue', id: 'cmp_fx_adaeze_clip' },
+        productTitle: 'Clip my design course',
+        detail: '@beatsbytobi',
+      },
+      campaign_deadline: {
+        target: { type: 'campaign_queue', id: 'cmp_fx_adaeze_clip' },
+        productTitle: 'Clip my design course',
+        detail: '12 hours left to decide on @beatsbytobi’s post.',
+      },
+      submission_decided: {
+        target: { type: 'submission', id: 'sub_fx_chidi_live' },
+        productTitle: 'Clip my design course',
+        detail: 'Your post was approved. Keep it up until views lock.',
+      },
+      social_account_checked: {
+        target: { type: 'social_accounts', id: null },
+        detail: '@chidi.cuts is verified. You can submit posts from it.',
+      },
+      campaign_budget_low: {
+        target: { type: 'my_campaign', id: 'cmp_fx_adaeze_clip' },
+        productTitle: 'Clip my design course',
+      },
+      campaign_budget_exhausted: {
+        target: { type: 'my_campaign', id: 'cmp_fx_adaeze_clip' },
+        productTitle: 'Clip my design course',
+      },
+      campaign_ended: {
+        target: { type: 'my_campaign', id: 'cmp_fx_adaeze_clip' },
+        productTitle: 'Clip my design course',
       },
       airdrop_received: {
         target: { type: 'earnings', id: null },

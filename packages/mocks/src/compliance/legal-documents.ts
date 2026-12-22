@@ -25,13 +25,70 @@ export const LEGAL_TITLES: Record<LegalDocumentId, string> = {
   privacy: 'Privacy policy',
   seller_agreement: 'Seller agreement',
   prohibited_items: 'Prohibited items policy',
+  campaign_terms: 'Campaign terms',
+  ugc_licence: 'UGC content licence',
 };
+
+/** R14: accepted before launching or joining a campaign; hidden while `campaigns` is off. */
+export const CAMPAIGN_DOCUMENTS: LegalDocumentId[] = ['campaign_terms', 'ugc_licence'];
 
 /** Everyone accepts these; sellers also accept SELLER_DOCUMENTS. */
 export const ACCOUNT_DOCUMENTS: LegalDocumentId[] = ['terms', 'privacy'];
 export const SELLER_DOCUMENTS: LegalDocumentId[] = ['seller_agreement', 'prohibited_items'];
 
 export const LEGAL_V1: Record<LegalDocumentId, LegalVersion> = {
+  campaign_terms: {
+    version: 1,
+    effectiveDate: '2026-12-22',
+    draft: true,
+    changeSummary: null,
+    sections: [
+      placeholder('campaign terms'),
+      {
+        heading: '1. If you run a campaign',
+        paragraphs: [
+          'Placeholder: paying the budget and the fee up front, Nexa’s review, deciding on posts in time, what happens to unused budget.',
+        ],
+      },
+      {
+        heading: '2. If you post for a campaign',
+        paragraphs: [
+          'Placeholder: your own account only, following the brief, keeping the post up until views lock, no bought views, when you are paid.',
+        ],
+      },
+      {
+        heading: '3. Telling people it’s an ad',
+        paragraphs: [
+          'Placeholder: labelling paid posts (#ad, the platform’s paid-partnership label) and any rule of the advertising regulator. A question for the lawyer.',
+        ],
+      },
+      {
+        heading: '4. Disputes and fraud',
+        paragraphs: ['Placeholder: how Nexa decides, and what happens with fake views.'],
+      },
+    ],
+  },
+  ugc_licence: {
+    version: 1,
+    effectiveDate: '2026-12-22',
+    draft: true,
+    changeSummary: null,
+    sections: [
+      placeholder('UGC content licence'),
+      {
+        heading: '1. What the owner may do',
+        paragraphs: [
+          'Placeholder (suggested): use approved videos on its own channels and in paid ads, worldwide, for 12 months, not exclusively.',
+        ],
+      },
+      {
+        heading: '2. What stays yours',
+        paragraphs: [
+          'Placeholder (suggested): you keep ownership. No resale and no AI training. Only approved videos are covered.',
+        ],
+      },
+    ],
+  },
   terms: {
     version: 1,
     effectiveDate: '2026-12-01',

@@ -470,6 +470,13 @@ export class MockDisputeServer {
         'Tips can’t be refunded in the app. If you were charged twice, get help and our team will sort it out.',
       );
     }
+    if (facts.type === 'campaign') {
+      // R14: unused budget comes back when the campaign settles, not through a refund request.
+      return no(
+        'ORDER_NOT_ELIGIBLE',
+        'Campaign budgets aren’t refunded here. What isn’t used comes back when the campaign ends.',
+      );
+    }
     if (!['paid', 'fulfilled', 'completed'].includes(facts.status) || paidAt === null) {
       return no('ORDER_NOT_ELIGIBLE', 'This order isn’t paid, so there’s nothing to refund.');
     }

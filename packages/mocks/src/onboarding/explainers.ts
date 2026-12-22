@@ -1,3 +1,4 @@
+import { CAMPAIGN_RULES } from '../campaigns/rules';
 import {
   PRODUCT_MIN_PRICE_KOBO,
   RETURN_WINDOW_DAYS,
@@ -135,6 +136,38 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
           'Some posts unlock a set number of days after you join, like lessons in a course.',
           'The days count from when your current membership started. If it ends and you re-join, they count again from the new start.',
           'A locked post shows the date it unlocks for you.',
+        ],
+      },
+    );
+  }
+  if (flagOn('campaigns')) {
+    const r = CAMPAIGN_RULES;
+    out.push(
+      {
+        id: 'campaign_payments',
+        title: 'How clipping pays',
+        paragraphs: [
+          'The owner pays the whole budget before a campaign goes live, and Nexa holds it. When your post is approved, the most it can earn is kept aside for you.',
+          `Your views lock ${r.viewWindowDays} days after you post. Nexa checks the count, then your earnings wait ${r.holdDays} days and go out with the next weekly payout.`,
+          'You get the full rate you see. Nexa’s fee is paid by the owner, on top of the budget.',
+        ],
+      },
+      {
+        id: 'views_lock',
+        title: 'Why views lock',
+        paragraphs: [
+          `Views keep changing, so we count them once, ${r.viewWindowDays} days after you post. That number is what you’re paid for.`,
+          'Until then the count you see is an estimate. It can go down, for example when a platform removes fake views.',
+          'Keep the post up and public until views lock. A deleted or private post earns nothing.',
+        ],
+      },
+      {
+        id: 'ugc_licence',
+        title: 'The content licence',
+        paragraphs: [
+          'You still own the video you make. The licence says what the campaign’s owner may do with it, and for how long.',
+          'You read and accept it once, before you join your first campaign. If it changes, we ask again.',
+          'Only use music, footage and people you have permission to use.',
         ],
       },
     );
@@ -508,6 +541,22 @@ export const ANNOUNCEMENTS: Announcement[] = [
     title: 'Leaderboards are here',
     body: 'See the top earners this month. If you sell, your sales figures stay hidden unless you show them.',
     action: { label: 'See leaderboards', href: '/leaderboards' },
+  },
+  {
+    id: 'ann-campaigns',
+    flag: 'campaigns',
+    screen: 'discover',
+    title: 'Get paid to post',
+    body: 'Clip someone’s content or make your own video, and earn for the views you bring. Every budget is paid before a campaign starts.',
+    action: { label: 'See campaigns', href: '/campaigns' },
+  },
+  {
+    id: 'ann-campaigns-owner',
+    flag: 'campaigns',
+    screen: 'store_tab',
+    title: 'Get people posting about you',
+    body: 'Set a budget and a rate. Creators post, you approve, and you never pay more than your budget.',
+    action: { label: 'Start a campaign', href: '/seller/campaigns' },
   },
   {
     id: 'ann-challenges',

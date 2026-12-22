@@ -47,6 +47,7 @@ export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   payout_paid: 'Payout paid',
   adjustment: 'Adjustment',
   airdrop: 'Airdrop',
+  campaign_funding: 'Campaign funded',
 };
 
 /** R1: what kind of order a posting came from. */
@@ -56,6 +57,7 @@ const ORDER_TYPE_LABEL: Record<OrderType, string> = {
   tip: 'Tip',
   subscription: 'Membership payment',
   physical: 'Physical order',
+  campaign: 'Campaign budget',
 };
 
 /** The accounts' names (the server's), for lines that only carry the key. */

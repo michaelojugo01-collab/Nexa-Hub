@@ -18,6 +18,7 @@ import type { MockStoreServer } from './stores/server';
 import type { MockBundleServer } from './bundles/server';
 import type { MockTipServer } from './tips/server';
 import type { MockReviewServer } from './reviews/server';
+import type { MockCampaignServer } from './campaigns/server';
 import type { MockImportServer } from './imports/server';
 import type { MockMembershipServer } from './memberships/server';
 import type { MockPhysicalOrderServer } from './physical/orders';
@@ -83,6 +84,7 @@ type Ctx = {
   challenges: MockChallengeServer | undefined;
   airdrops: MockAirdropServer | undefined;
   reviews: MockReviewServer | undefined;
+  campaigns: MockCampaignServer | undefined;
   headers: Record<string, string>;
 };
 
@@ -148,6 +150,7 @@ const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock com
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
 const noEarner = () => error(404, { code: 'NOT_FOUND', message: 'No mock Earner' });
+const noCampaigns = () => error(404, { code: 'NOT_FOUND', message: 'No mock campaigns' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });
 const noPhysicalOrders = () =>
   error(404, { code: 'NOT_FOUND', message: 'No mock physical orders' });
@@ -988,6 +991,143 @@ const routes = [
   ),
   route('PUT', '/v1/me/leaderboard-privacy', ({ leaderboards, authorization, body }) =>
     leaderboards ? leaderboards.setPrivacy(authorization, body) : noEarner(),
+  ),
+  // ── Campaigns (R14 Part A, proposed) ──────────────────────────────────────
+  route('GET', '/v1/campaigns/options', ({ campaigns, authorization }) =>
+    campaigns ? campaigns.optionsView(authorization) : noCampaigns(),
+  ),
+  route('GET', '/v1/campaigns', async ({ campaigns, authorization, query }) => {
+    if (!campaigns) return noCampaigns();
+    const all = await campaigns.list(authorization, query);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/campaigns/{id}', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.get(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('POST', '/v1/campaigns/{id}/join', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.join(authorization, params.id ?? '', body) : noCampaigns(),
+  ),
+  route('GET', '/v1/campaigns/{id}/assets', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.assets(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route(
+    'POST',
+    '/v1/campaigns/{id}/submissions',
+    ({ campaigns, authorization, params, body, headers }) =>
+      campaigns
+        ? campaigns.submitPost(authorization, params.id ?? '', body, headers['idempotency-key'])
+        : noCampaigns(),
+  ),
+  route('GET', '/v1/me/submissions', async ({ campaigns, authorization, query }) => {
+    if (!campaigns) return noCampaigns();
+    const all = await campaigns.mySubmissions(authorization, query);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('GET', '/v1/me/submissions/{id}', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.submission(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('POST', '/v1/me/submissions/{id}/withdraw', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.withdraw(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('GET', '/v1/me/social-accounts', ({ campaigns, authorization }) =>
+    campaigns ? campaigns.listAccounts(authorization) : noCampaigns(),
+  ),
+  route('POST', '/v1/me/social-accounts', ({ campaigns, authorization, body }) =>
+    campaigns ? campaigns.addAccount(authorization, body) : noCampaigns(),
+  ),
+  route('DELETE', '/v1/me/social-accounts/{id}', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.removeAccount(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('POST', '/v1/me/social-accounts/{id}/check', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.checkAccount(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('POST', '/v1/me/social-accounts/{id}/code', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.renewCode(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('GET', '/v1/me/campaigns', async ({ campaigns, authorization, query }) => {
+    if (!campaigns) return noCampaigns();
+    const all = await campaigns.listMine(authorization);
+    return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+  }),
+  route('POST', '/v1/me/campaigns', ({ campaigns, authorization, body }) =>
+    campaigns ? campaigns.create(authorization, body) : noCampaigns(),
+  ),
+  route('POST', '/v1/me/campaigns/estimate', ({ campaigns, authorization, body }) =>
+    campaigns ? campaigns.estimate(authorization, body) : noCampaigns(),
+  ),
+  route('GET', '/v1/me/campaigns/{id}', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.getMine(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('PATCH', '/v1/me/campaigns/{id}', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.update(authorization, params.id ?? '', body) : noCampaigns(),
+  ),
+  route('DELETE', '/v1/me/campaigns/{id}', ({ campaigns, authorization, params }) =>
+    campaigns ? campaigns.remove(authorization, params.id ?? '') : noCampaigns(),
+  ),
+  route('POST', '/v1/me/campaigns/{id}/assets', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.addAsset(authorization, params.id ?? '', body) : noCampaigns(),
+  ),
+  route(
+    'DELETE',
+    '/v1/me/campaigns/{id}/assets/{assetId}',
+    ({ campaigns, authorization, params }) =>
+      campaigns
+        ? campaigns.removeAsset(authorization, params.id ?? '', params.assetId ?? '')
+        : noCampaigns(),
+  ),
+  route('POST', '/v1/me/campaigns/{id}/submit', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.submit(authorization, params.id ?? '', body) : noCampaigns(),
+  ),
+  route(
+    'POST',
+    '/v1/me/campaigns/{id}/fund',
+    ({ campaigns, authorization, params, body, headers }) =>
+      campaigns
+        ? campaigns.fund(authorization, params.id ?? '', body, headers['idempotency-key'])
+        : noCampaigns(),
+  ),
+  route('POST', '/v1/me/campaigns/{id}/pause', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.setPaused(authorization, params.id ?? '', true, body) : noCampaigns(),
+  ),
+  route('POST', '/v1/me/campaigns/{id}/resume', ({ campaigns, authorization, params, body }) =>
+    campaigns ? campaigns.setPaused(authorization, params.id ?? '', false, body) : noCampaigns(),
+  ),
+  route(
+    'GET',
+    '/v1/me/campaigns/{id}/submissions',
+    async ({ campaigns, authorization, params, query }) => {
+      if (!campaigns) return noCampaigns();
+      const all = await campaigns.campaignPosts(
+        authorization,
+        params.id ?? '',
+        query.get('group') ?? null,
+      );
+      return Array.isArray(all.body) ? paginate(all.body, query, 20) : (all as MockResponse);
+    },
+  ),
+  route(
+    'POST',
+    '/v1/me/campaigns/{id}/submissions/{submissionId}/approve',
+    ({ campaigns, authorization, params, body }) =>
+      campaigns
+        ? campaigns.approve(authorization, params.id ?? '', params.submissionId ?? '', body)
+        : noCampaigns(),
+  ),
+  route(
+    'POST',
+    '/v1/me/campaigns/{id}/submissions/{submissionId}/reject',
+    ({ campaigns, authorization, params, body }) =>
+      campaigns
+        ? campaigns.reject(authorization, params.id ?? '', params.submissionId ?? '', body)
+        : noCampaigns(),
+  ),
+  route(
+    'POST',
+    '/v1/me/campaigns/{id}/submissions/{submissionId}/escalate',
+    ({ campaigns, authorization, params, body }) =>
+      campaigns
+        ? campaigns.escalate(authorization, params.id ?? '', params.submissionId ?? '', body)
+        : noCampaigns(),
   ),
   route('GET', '/v1/challenges', async ({ challenges, authorization, query }) => {
     if (!challenges) return noEarner();
@@ -2049,6 +2189,7 @@ export async function handleMockRequest(
     challenges?: MockChallengeServer;
     airdrops?: MockAirdropServer;
     reviews?: MockReviewServer;
+    campaigns?: MockCampaignServer;
     scenario?: MockScenario;
     flags?: MockFlags;
   },
@@ -2063,6 +2204,7 @@ export async function handleMockRequest(
   await options.leaderboards?.tick();
   await options.challenges?.tick();
   await options.reviews?.tick();
+  await options.campaigns?.tick();
   for (const r of routes) {
     if (r.method !== request.method) continue;
     const match = r.pattern.exec(pathname);
@@ -2101,6 +2243,7 @@ export async function handleMockRequest(
       challenges: options.challenges,
       airdrops: options.airdrops,
       reviews: options.reviews,
+      campaigns: options.campaigns,
       headers: request.headers ?? {},
     });
   }

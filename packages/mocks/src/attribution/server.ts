@@ -407,6 +407,33 @@ export class MockAttributionServer {
     return ok(link, 201);
   }
 
+  /** R14: one link to the owner's store per campaign, when it goes live. Null while R6 is off. */
+  async campaignLink(storeSlug: string, title: string): Promise<string | null> {
+    await this.ensureLoaded();
+    if (!this.flagOn()) return null;
+    const active = this.allLinks().filter(
+      (l) => l.storeSlug === storeSlug && l.archivedAt === null,
+    );
+    if (active.length >= TRACKING_LINKS_MAX) return null;
+    const base = `Campaign: ${title}`.slice(0, 36);
+    const taken = (n: string) => active.some((l) => l.name.toLowerCase() === n.toLowerCase());
+    let name = base;
+    for (let i = 2; taken(name); i++) name = `${base} ${i}`;
+    const link: TrackingLinkRecord = {
+      id: `tl_${(this.db.seq++).toString(36).padStart(5, '0')}`,
+      storeSlug,
+      name,
+      code: this.newCode(),
+      productId: null,
+      createdAt: this.options.now(),
+      archivedAt: null,
+    };
+    this.db.links.push(link);
+    await this.persist();
+    const tag = { source: 'link', campaign: 'store', linkCode: link.code } as const;
+    return tagLink(`${SITE_ORIGIN}/${storeSlug}`, { ...tag, medium: 'tracking_link' });
+  }
+
   async archive(
     authorization: string | undefined,
     id: string,

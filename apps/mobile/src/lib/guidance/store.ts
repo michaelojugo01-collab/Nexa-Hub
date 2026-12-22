@@ -78,9 +78,7 @@ export const useGuidance = create<GuidanceState>((set) => ({
     return id;
   },
   endVisit: (visitId) =>
-    set((s) =>
-      s.visit?.id === visitId ? { visit: null, triggered: {}, active: null } : {},
-    ),
+    set((s) => (s.visit?.id === visitId ? { visit: null, triggered: {}, active: null } : {})),
   trigger: (tipId, visitId, on, vars) =>
     set((s) => {
       if (s.visit?.id !== visitId) return {};
