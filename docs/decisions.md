@@ -2,6 +2,55 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — OPEN: paid ("Sponsored") placement
+
+Not built and not decided. R10 only has **Featured** items, picked by the Nexa team for free.
+The label's space on the card is kept so a "Sponsored" label could fit later. Before any paid
+placement, the owner decides: whether to sell it, the price and refund rules, how it is
+labelled, advertising rules that apply in Nigeria (lawyer), and whether it can ever touch
+ranking. The explainer line "Nobody can pay to be in your feed without it being labelled" is
+draft copy: change or drop it if the answer is "never sold".
+
+## 2026-12-22 — R10: For You feed, leaderboards and featured collections
+
+Plan approved: "Approved with all your recommendations, use Expo cloud simulators". Built dark
+behind `forYouFeed`, `leaderboards` (moved from R12 to R10) and `featuredCollections`. All
+endpoints are **proposed**. The server scores, orders, labels and explains; the app never ranks,
+filters or counts (`app-tests/r10-no-ranking.test.ts` scans for it).
+
+**Score (mock, `packages/mocks/src/discovery/config.ts`, not final):**
+`(0.25 recency + 0.30 velocity + 0.10 rating + 0.15 trust + 0.20 match) × feedback`. Recency
+halves every 14 days. Pages of 20, at most 2 items per seller per page (featured items don't
+count). Rating is a neutral 0.5 for everyone until reviews exist (R11).
+
+**Decisions:**
+
+1. The feed comes after F10's Home sections; it does not replace them.
+2. Personalisation stays **off by default** (F13 consent). Off means trending and new. An admin
+   preview can force it off but never on against the person's choice.
+3. Not interested hides an item for good; Show fewer from this seller (×0.5) and like this
+   (×0.6) last 30 days. Undo removes the effect.
+4. Featured slots reuse F12 Part C with `placement: home_row | feed`: feed positions 3, 12 and
+   24, a product or a collection, always labelled.
+5. Leaderboards show rank, movement and a Top 1/5/10% badge from sales counts, with at least 3
+   sales in the period. Never earnings or counts. Sellers can opt out (`leaderboardOptOut`, for
+   R8 to reuse); admins can exclude a store with a reason.
+6. Collections: `/c/{slug}` on the web, shared with `src=collection`. An ended one is gone.
+7. Left out until their modules exist: campus filter (R7), services (R9). Members-only post
+   teasers stay out of the feed. Sold-out physical items are excluded; low stock shows.
+8. Changing the weights is super-admin only, needs a reason, is audited, and must add up to 1.
+9. `EXPO_PUBLIC_MOCK_FLAGS` switches flags on in a mock build (ignored without
+   `EXPO_PUBLIC_USE_MOCKS=true`); the EAS profile `screenshots` uses it.
+10. New token `w-rail` (224): the spacing scale stops at 160, so larger `w-*` classes do nothing.
+
+**Found, not changed:** `MessageBubble.tsx` (`w-56`, chat) and `PostCard.tsx` (`w-72`, R3) use
+width classes that don't exist, so those cards take their content's width.
+
+**Owed:** phone screenshots (below), the owner's review of the draft copy
+(`features/{feed,leaderboards,collections}/copy.ts`, the explainer) and of the weights.
+Phone screenshots need the GitHub repository linked to the Expo project: Expo refused both
+builds on 2026-12-22 with "No repository found".
+
 ## 2026-12-21 — R5: physical orders, WhatsApp updates and delivery (contract)
 
 Owner's brief (H10–H12), plan approved 2026-12-21: "Approved, go with all your defaults and

@@ -84,6 +84,10 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 `docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
+**R10 (For You feed, leaderboards, featured collections, admin Discovery) built dark** behind
+`forYouFeed`, `leaderboards`, `featuredCollections` (`docs/decisions.md` 2026-12-22); **awaiting
+the owner's review**; owed: phone screenshots (Expo needs the GitHub repository linked), draft
+copy, the open "Sponsored" decision.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
@@ -101,9 +105,7 @@ Dev settings → Onboarding: reset, jump, switch person, guidance queue, funnel 
 Phases 2–5 are on the default branch; **Phase 5 merged on the owner's word (2026-12-18)**; still
 owed by the owner: timing the targets on a real phone, and the Library menu copy ("Report a
 problem" / "Refund or help with this order").
-**Owner's reminder (2026-11-30): build the For You feed later** (R10 "Discovery feed and featured
-placement": For You on Home, user events, rule-based scoring, featured slots). Raise it whenever
-the next module is being chosen; it is not built yet (F10 has no recommendation engine). No real backend yet (`apps/api` not started): everything runs
+No real backend yet (`apps/api` not started): everything runs
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is
 `claude/expo-react-native-setup-seo81t`. Every module's decisions, defaults ("not final") and
 proposed endpoints are in `docs/decisions.md` (newest first); try-it notes per module in
@@ -220,7 +222,7 @@ Tokens\*
 - No raw colours (`#…`, `rgb(…)`), no raw sizes in style objects, no arbitrary classes
   (`text-[10px]`, `max-w-[80%]`). Use token classes, `useTheme().colors`, or `spacing` /
   `radius` / `layout` / `typeScale` from `@nexa/ui`. Missing a shape? Add a token to the
-  preset (`aspect-4/3`, `max-w-4/5`). Pixel sizes that are data (image export, Open Graph)
+  preset (`aspect-4/3`, `max-w-4/5`, `w-rail`). Spacing classes stop at 40 (160 px): `w-56` does nothing. Pixel sizes that are data (image export, Open Graph)
   get a one-line `eslint-disable` with the reason.
 
 Layout

@@ -232,6 +232,16 @@ shows the fallback to your own rider); `/seller/orders/ord_px_return` → Approv
 sender, WhatsApp down. Admin panel → Physical orders (support): "Needs a decision", Release to
 the seller or Refund the buyer in full (the shared mock server needs the flags on).
 
+**For You, leaderboards and collections (R10) with mocks:** off by default. Turn on
+`forYouFeed`, `leaderboards` and `featuredCollections` in Dev settings, or start the app with
+`EXPO_PUBLIC_MOCK_FLAGS=forYouFeed,leaderboards,featuredCollections`. As **Chidi**: scroll Home to
+"Popular and new"; ⋯ on an item hides it or says why it is there. Profile → Your data choices →
+Personalised recommendations changes the feed to "For You". Discover → Leaderboards and
+Featured collections. As **Adaeze**: Leaderboards shows your rank and the opt-out switch. Dev
+settings can make the feed slow or unavailable. Web: `/c/back-to-school`
+(`MOCK_FLAGS=featuredCollections`). Admin panel → Discovery, and Featured → Placement: For You
+feed. Screenshots: `docs/screenshots/r10/`.
+
 **Identity, legal and privacy (F13) with mocks:** every legal document shows "DRAFT, pending
 legal review" (the text comes from the server, never the app). Sign up with a new number: after
 the code you tick the Terms and Privacy policy (never pre-ticked). Become a seller: the seller
