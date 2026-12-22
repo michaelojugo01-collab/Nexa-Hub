@@ -10,6 +10,7 @@ export { ListItem } from './ListItem';
 export { PriceText } from './PriceText';
 export { ProductCard } from './ProductCard';
 export { Screen } from './Screen';
+export { AppModal } from './AppModal';
 export { Sheet } from './Sheet';
 export { Appear, Skeleton, SkeletonListItem, SkeletonProductCard, SkeletonText } from './Skeleton';
 export { StoreHeader } from './StoreHeader';

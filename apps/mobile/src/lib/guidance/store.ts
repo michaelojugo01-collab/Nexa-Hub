@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { onSignOut } from '@/lib/auth/sign-out';
 import { jsonFile } from '@/lib/json-file';
 
 export type Rect = { x: number; y: number; width: number; height: number };
@@ -150,6 +151,8 @@ export const useGuidance = create<GuidanceState>((set) => ({
     set({ localDismissed: {}, counts: {}, seenStores: [], sessionShown: 0, lastShownAt: null });
   },
 }));
+
+onSignOut(() => useGuidance.getState().resetLocal());
 
 /** A sheet, upload or anything else that must never have a tip over it. */
 export function blockGuidance(owner: string, on: boolean) {

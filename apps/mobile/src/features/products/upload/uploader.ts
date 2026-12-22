@@ -40,6 +40,8 @@ export interface Uploader {
   pause(id: string): void;
   resume(id: string): Promise<void>;
   cancel(id: string): Promise<void>;
+  /** Signing out: stop and forget every job on this phone (nothing is sent to the server). */
+  clear(): Promise<void>;
   get(id: string): UploadJob | undefined;
   all(): UploadJob[];
   subscribe(listener: (job: UploadJob) => void): () => void;
@@ -142,6 +144,8 @@ export function createMultipartUploader(deps: MultipartDeps): Uploader {
   }
 
   function update(job: UploadJob, patch: Partial<UploadJob>, save = true) {
+    // Cancelled while a reply was on its way: it stays cancelled.
+    if (job.status === 'cancelled' && patch.status !== 'cancelled') return;
     Object.assign(job, patch);
     for (const listener of listeners) listener({ ...job });
     if (save) void persist();
@@ -276,6 +280,15 @@ export function createMultipartUploader(deps: MultipartDeps): Uploader {
       }
       update(job, { status: 'cancelled' });
       jobs.delete(id);
+      await persist();
+    },
+    async clear() {
+      for (const job of jobs.values()) {
+        job.status = 'cancelled';
+        controllers.get(job.id)?.abort();
+        for (const listener of listeners) listener({ ...job });
+      }
+      jobs.clear();
       await persist();
     },
     get: (id) => {

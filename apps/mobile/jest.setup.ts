@@ -5,9 +5,12 @@ require('react-native-reanimated').setUpTests?.();
 jest.mock('react-native-gesture-handler/src/handlers/gestures/installUIRuntimeBindings', () => ({
   installUIRuntimeBindings: () => {},
 }));
-jest.mock('react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings', () => ({
-  installUIRuntimeBindings: () => {},
-}));
+jest.mock(
+  'react-native-gesture-handler/lib/module/handlers/gestures/installUIRuntimeBindings',
+  () => ({
+    installUIRuntimeBindings: () => {},
+  }),
+);
 
 // In-memory keychain so session code can be tested end to end. `__keychain` lets tests inspect it.
 jest.mock('@/lib/auth/keychain', () => {
@@ -106,6 +109,17 @@ jest.mock('expo-file-system', () => {
       return true;
     }
     create() {}
+    list() {
+      const names = new Set<string>();
+      for (const uri of files.keys())
+        if (uri.startsWith(`${this.uri}/`))
+          names.add(uri.slice(this.uri.length + 1).split('/')[0]!);
+      return [...names].map((n) => new MockDirectory(this, n));
+    }
+    delete() {
+      for (const uri of [...files.keys()])
+        if (uri === this.uri || uri.startsWith(`${this.uri}/`)) files.delete(uri);
+    }
   }
   return {
     __fs: files,

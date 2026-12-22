@@ -3,6 +3,7 @@ import { isApiError } from '@nexa/api-contract';
 import { onlineManager } from '@tanstack/react-query';
 import { AppState, Platform } from 'react-native';
 
+import { onSignOut } from '@/lib/auth/sign-out';
 import { jsonFile } from '@/lib/json-file';
 
 /**
@@ -125,9 +126,11 @@ export function startEventQueue() {
   };
 }
 
-/** Tests: start from an empty queue. */
+/** Signing out (and tests): start from an empty queue. */
 export function resetEventQueue() {
   queue = [];
   inflight = null;
   queueFile.remove();
 }
+
+onSignOut(resetEventQueue);

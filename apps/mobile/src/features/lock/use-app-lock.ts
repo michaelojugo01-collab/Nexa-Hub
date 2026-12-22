@@ -4,13 +4,15 @@ import { AppState } from 'react-native';
 import { useAuthStore } from '@/stores/auth-store';
 import { useLockStore } from '@/stores/lock-store';
 
-/** Loads lock settings when signed in and re-locks after the app was away too long. */
+/**
+ * Re-locks after the app was away too long. `restoreSession` reads the lock settings before any
+ * screen shows; signing out clears them.
+ */
 export function useAppLock() {
   const status = useAuthStore((s) => s.status);
 
   useEffect(() => {
-    if (status === 'signedIn') void useLockStore.getState().load();
-    else useLockStore.getState().reset();
+    if (status === 'signedOut') useLockStore.getState().reset();
   }, [status]);
 
   useEffect(() => {

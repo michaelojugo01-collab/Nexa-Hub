@@ -2,7 +2,7 @@ import type { LevelUp } from '@nexa/api-contract';
 import { spacing } from '@nexa/ui';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Modal, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import Reanimated, {
   useAnimatedStyle,
   useSharedValue,
@@ -11,7 +11,7 @@ import Reanimated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AccentText, Button, LevelEmblem, Text } from '@/components';
+import { AppModal, AccentText, Button, LevelEmblem, Text } from '@/components';
 import { ChromeGradient } from '@/components/internal/ChromeGradient';
 import { useRequiredLegal } from '@/features/legal/use-legal';
 import { track } from '@/lib/analytics';
@@ -120,7 +120,7 @@ export function LevelUpMoment({ levelUp, onClose }: { levelUp: LevelUp; onClose:
     return () => blockGuidance('level-up', false);
   }, []);
   return (
-    <Modal
+    <AppModal
       visible
       animationType="fade"
       statusBarTranslucent
@@ -173,6 +173,6 @@ export function LevelUpMoment({ levelUp, onClose }: { levelUp: LevelUp; onClose:
           {m.decorative ? <ScreenSweep /> : null}
         </View>
       </ThemeScope>
-    </Modal>
+    </AppModal>
   );
 }

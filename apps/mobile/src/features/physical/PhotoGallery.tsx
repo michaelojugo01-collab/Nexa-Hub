@@ -2,7 +2,6 @@ import type { ImageVariants } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   useWindowDimensions,
@@ -20,7 +19,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, IconButton, Text } from '@/components';
+import { AppModal, Button, IconButton, Text } from '@/components';
 import { ThemeScope } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
@@ -165,7 +164,7 @@ function PhotoZoom({
   }
 
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose}>
+    <AppModal visible animationType="fade" onRequestClose={onClose}>
       <ThemeScope>
         <GestureHandlerRootView className="flex-1">
           <SafeAreaView className="flex-1 bg-bg" testID={testID}>
@@ -206,6 +205,6 @@ function PhotoZoom({
           </SafeAreaView>
         </GestureHandlerRootView>
       </ThemeScope>
-    </Modal>
+    </AppModal>
   );
 }

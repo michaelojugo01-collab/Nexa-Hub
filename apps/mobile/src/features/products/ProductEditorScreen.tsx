@@ -11,10 +11,11 @@ import {
 import { formatKobo, parseNairaToKobo } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  AppModal,
   Button,
   ErrorState,
   IconButton,
@@ -341,7 +342,10 @@ function Editor({
         ) : null}
       </ScrollView>
 
-      <Modal visible={previewing} animationType="slide" onRequestClose={() => setPreviewing(false)}>
+      <AppModal
+        visible={previewing}
+        animationType="slide"
+        onRequestClose={() => setPreviewing(false)}>
         <ThemeScope>
           <SafeAreaView className="flex-1 bg-bg" testID="buyer-preview">
             <View className="flex-row items-center justify-between px-5 py-2">
@@ -357,7 +361,7 @@ function Editor({
             <PreviewAsBuyer product={product} type={type} values={values} />
           </SafeAreaView>
         </ThemeScope>
-      </Modal>
+      </AppModal>
     </Screen>
   );
 }

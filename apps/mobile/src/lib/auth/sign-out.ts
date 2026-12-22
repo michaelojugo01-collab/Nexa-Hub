@@ -1,4 +1,5 @@
 import { queryClient } from '@/lib/api/query-client';
+import { deleteLocalFiles } from './local-files';
 import { useAuthStore, type SignOutReason } from '@/stores/auth-store';
 
 /** Things features keep on the phone for the signed-in user (e.g. library downloads). */
@@ -41,5 +42,6 @@ export async function signOutLocally(reason: SignOutReason | null) {
       // keep signing out
     }
   }
+  deleteLocalFiles();
   await useAuthStore.getState().clear(reason);
 }

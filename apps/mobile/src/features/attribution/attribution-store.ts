@@ -10,6 +10,7 @@ import { create } from 'zustand';
 
 import { publicApi } from '@/lib/api/client';
 import { secureStorage } from '@/lib/auth/secure-storage';
+import { onSignOut } from '@/lib/auth/sign-out';
 import { anonymousId } from '@/lib/events/queue';
 import { readFlag } from '@/lib/flags';
 import { logger } from '@/lib/logger';
@@ -75,6 +76,8 @@ async function keep(kept: KeptTag) {
   useAttributionStore.setState({ kept });
   await secureStorage.setLinkTag(JSON.stringify(kept));
 }
+
+onSignOut(() => useAttributionStore.setState({ kept: null, entry: 'other' }));
 
 /** The public site path of a mapped app route (/store/x → /x, /product/x/y → /x/y), or null. */
 export function sitePathOf(pathname: string): string | null {

@@ -1,5 +1,5 @@
 import { useEffect, useId, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, useWindowDimensions, View } from 'react-native';
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -14,6 +14,7 @@ import { useMotion } from '@/lib/motion/use-motion';
 import { ThemeScope } from '@/theme/ThemeProvider';
 import { blockGuidance } from '@/lib/guidance/store';
 
+import { AppModal } from './AppModal';
 import { Animated } from './internal/animated';
 import { Text } from './Text';
 
@@ -112,7 +113,7 @@ export function Sheet({
   const panelStyle = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
 
   return (
-    <Modal
+    <AppModal
       visible={visible}
       transparent
       animationType="fade"
@@ -161,6 +162,6 @@ export function Sheet({
           </KeyboardAvoidingView>
         </GestureHandlerRootView>
       </ThemeScope>
-    </Modal>
+    </AppModal>
   );
 }

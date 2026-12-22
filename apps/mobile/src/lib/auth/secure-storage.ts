@@ -86,6 +86,11 @@ export const secureStorage = {
         KEYS.checkoutMethod,
         KEYS.firstSaleSeen,
         KEYS.pushDeviceId,
+        KEYS.linkTag,
+        // The lock belongs to the person who set it: the next one can't know the PIN.
+        KEYS.lockMode,
+        KEYS.lockPin,
+        KEYS.lockFailures,
       ].map((k) => keychain.remove(k).catch(() => undefined)),
     );
   },
@@ -129,7 +134,6 @@ export const secureStorage = {
       () => undefined,
     );
   },
-  /** When we last showed our own "turn on notifications" card (per install, JSON). */
   /** R6: the last tagged link click (clickId, tag, time). Survives restarts, not sign-out. */
   async getLinkTag() {
     return get(KEYS.linkTag);
@@ -140,6 +144,7 @@ export const secureStorage = {
     );
   },
 
+  /** When we last showed our own "turn on notifications" card (per install, JSON). */
   async getPushAsk() {
     return get(KEYS.pushAsk);
   },

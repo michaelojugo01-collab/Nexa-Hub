@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 import { api, mockProducts } from '@/lib/api/client';
+import { onSignOut } from '@/lib/auth/sign-out';
 import { config } from '@/lib/config';
 
 import { readPart } from './files';
@@ -44,5 +45,11 @@ export function restoreUploads() {
   restored ??= uploader.restore();
   return restored;
 }
+
+// The files and the list go with `deleteLocalFiles`; this stops what is still being sent.
+onSignOut(() => {
+  restored = null;
+  void uploader.clear();
+});
 
 export type { UploadJob, UploadStatus } from './uploader';

@@ -161,7 +161,8 @@ export default function RootLayout() {
             {signedIn && !onboarding ? <LevelUpHost /> : null}
             {signedIn && !onboarding ? <LegalGate /> : null}
             {signedIn && locked ? <LockScreen /> : null}
-            <ToastHost />
+            {/* A message could show private words over the lock. */}
+            {signedIn && locked ? null : <ToastHost />}
           </ThemeProvider>
         </SafeAreaProvider>
       </QueryClientProvider>

@@ -4,7 +4,9 @@ import { isApiError } from '@nexa/api-contract';
 import { api, publicApi } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
+import { flushEvents } from '@/lib/events/queue';
 import { useAuthStore } from '@/stores/auth-store';
+import { useLockStore } from '@/stores/lock-store';
 
 import { secureStorage } from './secure-storage';
 import { runBeforeSignOut, signOutLocally } from './sign-out';
@@ -22,6 +24,8 @@ export async function restoreSession() {
     return;
   }
   const { user, ...tokens } = stored;
+  // Before any screen can show: whether the app opens locked.
+  await useLockStore.getState().load();
 
   if (user) {
     store.restore({ tokens, user });
@@ -73,6 +77,8 @@ export async function startSession(session: AuthSession) {
 export async function logout() {
   const refreshToken = useAuthStore.getState().refreshToken;
   await runBeforeSignOut(); // e.g. remove this phone's push device, while still signed in
+  // What this person did is sent as them, or dropped: never sent as the next person.
+  await Promise.race([flushEvents(), new Promise((resolve) => setTimeout(resolve, 3000))]);
   if (refreshToken) await publicApi.logout({ refreshToken }).catch(() => undefined);
   await signOutLocally('logout');
 }

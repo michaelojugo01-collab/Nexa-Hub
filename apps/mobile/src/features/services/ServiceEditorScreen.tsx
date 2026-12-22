@@ -11,10 +11,11 @@ import {
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
+  AppModal,
   Button,
   Chip,
   IconButton,
@@ -294,7 +295,10 @@ export function ServiceEditor({
         ) : null}
       </ScrollView>
 
-      <Modal visible={previewing} animationType="slide" onRequestClose={() => setPreviewing(false)}>
+      <AppModal
+        visible={previewing}
+        animationType="slide"
+        onRequestClose={() => setPreviewing(false)}>
         <ThemeScope>
           <SafeAreaView className="flex-1 bg-bg" testID="service-preview">
             <View className="flex-row items-center justify-between px-5 py-2">
@@ -312,7 +316,7 @@ export function ServiceEditor({
             <OwnPreview product={product} />
           </SafeAreaView>
         </ThemeScope>
-      </Modal>
+      </AppModal>
     </Screen>
   );
 }

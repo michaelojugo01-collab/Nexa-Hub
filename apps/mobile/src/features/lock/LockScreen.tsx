@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Text } from '@/components';
@@ -30,6 +30,12 @@ export function LockScreen() {
     if (mode === 'biometric') void tryBiometrics();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
+
+  // Android's back button must not move the screens underneath.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => sub.remove();
+  }, []);
 
   const submitPin = async (value: string) => {
     setChecking(true);

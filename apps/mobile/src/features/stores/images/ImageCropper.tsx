@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import {
   GestureDetector,
   GestureHandlerRootView,
@@ -10,7 +10,7 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Text } from '@/components';
+import { AppModal, Button, Text } from '@/components';
 import { ThemeScope } from '@/theme/ThemeProvider';
 
 import {
@@ -109,7 +109,7 @@ export function ImageCropper({
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
+    <AppModal visible={visible} animationType="slide" onRequestClose={onCancel}>
       <ThemeScope>
         <GestureHandlerRootView className="flex-1">
           <SafeAreaView className="flex-1 bg-primary" testID={testID}>
@@ -154,7 +154,7 @@ export function ImageCropper({
           </SafeAreaView>
         </GestureHandlerRootView>
       </ThemeScope>
-    </Modal>
+    </AppModal>
   );
 }
 
