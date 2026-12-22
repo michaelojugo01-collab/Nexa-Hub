@@ -109,7 +109,8 @@ export function shortDate(iso: string, now = new Date()) {
  * shows as "Tip for {store}". Words only; every amount stays the server's.
  */
 export function orderLine(
-  order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'> & Partial<Pick<Order, 'subscription'>>,
+  order: Pick<Order, 'type' | 'item' | 'tip' | 'bundle'> &
+    Partial<Pick<Order, 'subscription' | 'campaign'>>,
 ) {
   if (order.item) {
     return {
@@ -124,6 +125,19 @@ export function orderLine(
     };
   }
   // R3: a membership payment names the tier and the creator.
+  if (order.type === 'campaign' && order.campaign) {
+    // R14: the budget and fee of one campaign, paid to Nexa.
+    return {
+      title: `Campaign: ${order.campaign.title}`,
+      imageUrl: null,
+      storeName: 'Nexa Hub',
+      storeSlug: '',
+      typeName: 'Campaign budget',
+      productSlug: null,
+      productId: null,
+      contentMode: null,
+    };
+  }
   if (order.type === 'subscription' && order.subscription) {
     const s = order.subscription;
     return {
@@ -163,7 +177,9 @@ export function isReady(order: Pick<Order, 'type' | 'status' | 'entitlementId'>)
 
 /** Where "Open" goes after a purchase: the item, or the library for a bundle; none for a tip. */
 export function openPath(order: Pick<Order, 'type' | 'entitlementId'>): string | null {
-  if (order.type === 'tip' || order.type === 'subscription') return null;
+  if (order.type === 'tip' || order.type === 'subscription' || order.type === 'campaign') {
+    return null;
+  }
   if (order.type === 'bundle') return '/library';
   return order.entitlementId ? `/library/${order.entitlementId}` : null;
 }

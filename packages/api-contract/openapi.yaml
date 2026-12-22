@@ -28873,11 +28873,15 @@ components:
 
     CampaignSubmissionCreate:
       type: object
-      required: [url, accountId, postedAt, confirmed]
+      required: [url, accountId, postedHoursAgo, confirmed]
       properties:
         url: {type: string, format: uri}
         accountId: {type: string}
-        postedAt: {type: string, format: date-time}
+        postedHoursAgo:
+          type: integer
+          minimum: 0
+          description: Hours since posting (0 = just now). Hours, not a time, so a wrong phone clock
+            can't move the views window; whoever checks the post sees the real time.
         caption:
           type: [string, 'null']
           maxLength: 2200

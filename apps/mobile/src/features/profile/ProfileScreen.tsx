@@ -15,6 +15,7 @@ import {
   Text,
   Toggle,
 } from '@/components';
+import { copy as campaignCopy } from '@/features/campaigns/copy';
 import { isOfflineError } from '@/lib/api/error-message';
 import { logout } from '@/lib/auth/session';
 import { config } from '@/lib/config';
@@ -68,6 +69,7 @@ export function ProfileScreen() {
   const setHapticsOn = useHapticsPreference((s) => s.setEnabled);
   const [loggingOut, setLoggingOut] = useState(false);
   const reviewsOn = useFeatureFlag('reviews');
+  const campaignsOn = useFeatureFlag('campaigns');
   const user = me.data;
 
   if (!user) {
@@ -158,6 +160,15 @@ export function ProfileScreen() {
           onPress={() => router.push('/orders')}
           testID="profile-orders"
         />
+        {campaignsOn ? (
+          <ListItem
+            icon="megaphone-outline"
+            title={campaignCopy.profileRow}
+            subtitle={campaignCopy.profileBody}
+            onPress={() => router.push('/campaigns')}
+            testID="profile-earn"
+          />
+        ) : null}
         {reviewsOn ? (
           <ListItem
             icon="star-outline"

@@ -61,6 +61,10 @@ export type AnalyticsEvent =
   | { event: 'challenge_joined'; props: { challengeId: string } }
   | { event: 'reward_claimed'; props: { rewardId: string } }
   | { event: 'airdrop_shown'; props: { airdropId: string } }
+  // R14: ids only, never a link, a handle or an amount.
+  | { event: 'campaign_joined'; props: { campaignId: string } }
+  | { event: 'campaign_post_submitted'; props: { campaignId: string } }
+  | { event: 'campaign_sent_for_review'; props: { campaignId: string } }
   | { event: 'tip_shown'; props: { tipId: string; kind: string } }
   | { event: 'tip_dismissed'; props: { tipId: string } }
   | { event: 'report_problem_started'; props: { orderId: string; entry: ReportEntry } }

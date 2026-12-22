@@ -8,6 +8,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card, ErrorState, RefreshControl, Skeleton, Text } from '@/components';
 import { useCategories } from '@/features/onboarding/use-categories';
+import { copy as campaignCopy } from '@/features/campaigns/copy';
 import { copy as leaderboardCopy } from '@/features/leaderboards/copy';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
@@ -136,9 +137,26 @@ function ReleaseEntries() {
   const visible = RELEASE_ENTRIES.filter(
     (e) => on[e.flag] && !(earners && e.flag === 'leaderboards'),
   );
-  if (!visible.length && !earners) return null;
+  // R14: campaigns for people who post.
+  const campaigns = useFeatureFlag('campaigns');
+  if (!visible.length && !earners && !campaigns) return null;
   return (
     <View className="gap-2 px-5 pt-5">
+      {campaigns ? (
+        <Card
+          onPress={() => router.push('/campaigns')}
+          accessibilityLabel={campaignCopy.title}
+          testID="discover-campaigns">
+          <View className="flex-row items-center gap-3">
+            <Ionicons name="megaphone-outline" size={22} color={colors.text} />
+            <View className="flex-1">
+              <Text className="text-base font-display text-text">{campaignCopy.title}</Text>
+              <Text className="text-sm text-text-muted">{campaignCopy.body}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          </View>
+        </Card>
+      ) : null}
       {earners ? (
         <Card
           onPress={() => router.push('/leaderboards')}

@@ -1128,9 +1128,9 @@ export class MockCampaignServer {
       return err(400, 'POST_NOT_FOUND', `That post isn’t from @${account.handle} on ${platform}.`);
 
     const now = this.now();
-    const postedAt = Date.parse(String(body.postedAt ?? ''));
-    if (!Number.isFinite(postedAt)) return bad('Say when you posted it.');
-    if (postedAt > now + 5 * 60_000) return bad('The posting time is in the future.');
+    const hoursAgo = count(body.postedHoursAgo);
+    if (hoursAgo === null) return bad('Say when you posted it.');
+    const postedAt = now - hoursAgo * HOUR;
     if (now - postedAt > RULES.submitWithinHours * HOUR)
       return err(
         400,

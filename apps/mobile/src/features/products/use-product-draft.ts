@@ -82,7 +82,9 @@ export function valuesFromProduct(product: OwnProduct): DraftValues {
     tags: product.tags,
     priceText: product.price ? koboToNairaInput(product.price.amountKobo) : '',
     pricingMode: product.pricing?.mode ?? 'fixed',
-    minimumText: product.pricing?.minimum ? koboToNairaInput(product.pricing.minimum.amountKobo) : '',
+    minimumText: product.pricing?.minimum
+      ? koboToNairaInput(product.pricing.minimum.amountKobo)
+      : '',
     suggestedText: product.pricing?.suggested
       ? koboToNairaInput(product.pricing.suggested.amountKobo)
       : '',
@@ -132,7 +134,11 @@ export function toPatch(values: DraftValues, product: OwnProduct): ProductUpdate
     if (pwyw) {
       const min = parseNairaToKobo(values.minimumText);
       const suggested = parseNairaToKobo(values.suggestedText);
-      if (min !== null && min >= PRODUCT_MIN_PRICE_KOBO && min !== product.pricing.minimum?.amountKobo) {
+      if (
+        min !== null &&
+        min >= PRODUCT_MIN_PRICE_KOBO &&
+        min !== product.pricing.minimum?.amountKobo
+      ) {
         patch.minimumPrice = { amountKobo: min, currency: 'NGN' };
       }
       if (

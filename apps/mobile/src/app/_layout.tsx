@@ -115,6 +115,8 @@ export default function RootLayout() {
                   <Stack.Screen name="posts" />
                   {/* R12: leaderboards (behind `earnerLeaderboards`); guests can look too. */}
                   <Stack.Screen name="leaderboards" />
+                  {/* R14: Get paid to post (behind `campaigns`); guests can look, joining asks. */}
+                  <Stack.Screen name="campaigns" />
                 </Stack.Protected>
                 {/* F13: legal documents open anywhere (sign-up shows them before an account exists). */}
                 <Stack.Screen name="legal/[id]" />

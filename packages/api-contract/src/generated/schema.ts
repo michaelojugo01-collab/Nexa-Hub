@@ -15802,8 +15802,8 @@ export interface components {
       /** Format: uri */
       url: string;
       accountId: string;
-      /** Format: date-time */
-      postedAt: string;
+      /** @description Hours since posting (0 = just now). Hours, not a time, so a wrong phone clock can't move the views window; whoever checks the post sees the real time. */
+      postedHoursAgo: number;
       caption?: string | null;
       /** @description The clipper ticked the requirements and that the post stays up until the views lock. */
       confirmed: boolean;

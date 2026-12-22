@@ -122,7 +122,7 @@ const send = (t: T, api: ApiClient, id: string, accountId: string, handle: strin
     {
       url: `https://www.tiktok.com/@${handle}/video/${++video}`,
       accountId,
-      postedAt: new Date(t.earnings.now()).toISOString(),
+      postedHoursAgo: 0,
       caption: 'So good #Letters',
       confirmed: true,
       ...more,
@@ -396,10 +396,10 @@ describe('who can submit what', () => {
       code('POST_NOT_FOUND'),
     );
     await expect(
-      post({ postedAt: new Date(t.earnings.now() - 25 * HOUR).toISOString() }),
+      post({ postedHoursAgo: 25 }),
     ).rejects.toEqual(code('POSTED_OUTSIDE_WINDOW'));
     await expect(
-      post({ postedAt: new Date(t.earnings.now() - HOUR).toISOString() }),
+      post({ postedHoursAgo: 1 }),
     ).rejects.toEqual(code('POSTED_OUTSIDE_WINDOW')); // before the campaign went live
     await expect(post({ confirmed: false })).rejects.toEqual(code('VALIDATION_ERROR'));
     const url = 'https://www.tiktok.com/@chidi.cuts/video/7300000000000007777';
@@ -414,7 +414,7 @@ describe('who can submit what', () => {
     const body = {
       url: 'https://www.tiktok.com/@chidi.cuts/video/7300000000000008888',
       accountId: 'soc_fx_chidi_tt',
-      postedAt: new Date(t.earnings.now()).toISOString(),
+      postedHoursAgo: 0,
       confirmed: true,
     };
     const k = key();

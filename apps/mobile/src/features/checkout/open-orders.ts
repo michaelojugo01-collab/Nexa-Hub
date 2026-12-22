@@ -74,6 +74,10 @@ export function refreshAfterPaid(order: Order) {
   if (order.type === 'subscription') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.memberships });
   }
+  // R14: the campaign goes live once its budget is paid.
+  if (order.type === 'campaign') {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.campaignsAll });
+  }
   // R5: the server empties the cart once the order is paid; ask for it again.
   if (order.type === 'physical') {
     void queryClient.invalidateQueries({ queryKey: queryKeys.cart });

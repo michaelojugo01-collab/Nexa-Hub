@@ -9,6 +9,7 @@ import { ChatDevTools } from './ChatDevTools';
 import { ImportDevTools } from './ImportDevTools';
 import { MembershipDevTools } from './MembershipDevTools';
 import { PhysicalOrderDevTools } from './PhysicalOrderDevTools';
+import { CampaignDevTools } from './CampaignDevTools';
 import { EarnerDevTools } from './EarnerDevTools';
 import { ReviewDevTools } from './ReviewDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
@@ -168,6 +169,7 @@ export function DevSettingsScreen() {
         {user ? <EarningsDevTools userId={user.id} /> : null}
         {user ? <MembershipDevTools userId={user.id} /> : null}
         {user ? <EarnerDevTools userId={user.id} /> : null}
+        <CampaignDevTools />
         <PhysicalOrderDevTools />
         <ReviewDevTools />
         {user ? <DisputeDevTools /> : null}

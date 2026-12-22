@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, PriceText, Screen, Skeleton, Text } from '@/components';
@@ -106,7 +106,16 @@ export function OrderDetailScreen() {
             testID="order-detail-receipt"
           />
         ) : null}
-        {phase === 'paid' || phase === 'refunded' || phase === 'disputed' ? (
+        {o.campaign ? (
+          <Button
+            label="See my campaign"
+            variant="secondary"
+            onPress={() => router.push(`/seller/campaigns/${o.campaign!.campaignId}` as Href)}
+            testID="order-detail-campaign"
+          />
+        ) : null}
+        {/* R14: a campaign's budget isn't a purchase from a seller: no chat, no refund request. */}
+        {!o.campaign && (phase === 'paid' || phase === 'refunded' || phase === 'disputed') ? (
           <StartChatButton
             to={{ storeSlug: orderLine(o).storeSlug }}
             context={{ orderId: o.id }}
@@ -125,7 +134,7 @@ export function OrderDetailScreen() {
             testID="order-detail-dispute"
           />
         ) : null}
-        {phase === 'paid' && (!o.dispute || !o.dispute.open) ? (
+        {!o.campaign && phase === 'paid' && (!o.dispute || !o.dispute.open) ? (
           <View className="flex-row items-center gap-1">
             <View className="flex-1">
               <Button

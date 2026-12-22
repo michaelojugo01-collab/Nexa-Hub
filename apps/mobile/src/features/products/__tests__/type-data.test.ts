@@ -37,10 +37,26 @@ describe('product types come from data', () => {
     for (const t of productTypes) {
       expect(t.modes.length).toBeGreaterThan(0);
       expect(t.defaultCategorySlug).toBeTruthy();
-      if (t.modes.some((m) => m !== 'LINK' && m !== 'PHYSICAL')) expect(t.files?.extensions.length).toBeGreaterThan(0);
+      if (t.modes.some((m) => m !== 'LINK' && m !== 'PHYSICAL'))
+        expect(t.files?.extensions.length).toBeGreaterThan(0);
     }
     expect(productTypes.map((t) => t.code).sort()).toEqual(
-      ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12', 'I4', 'H1'].sort(),
+      [
+        'A1',
+        'A2',
+        'A3',
+        'A4',
+        'A5',
+        'A6',
+        'A7',
+        'A8',
+        'A9',
+        'A10',
+        'A11',
+        'A12',
+        'I4',
+        'H1',
+      ].sort(),
     );
   });
 });
