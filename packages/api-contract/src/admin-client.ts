@@ -314,8 +314,8 @@ export function createAdminClient(options: AdminClientOptions) {
       request<AdminReferralReview>('POST', `/admin/v1/referral-reviews/${enc(id)}/decision`, {
         body,
       }),
-    listAmbassadors: (call: Call = {}) =>
-      request<AdminAmbassadorPage>('GET', '/admin/v1/ambassadors', { ...call }),
+    listAmbassadors: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
+      request<AdminAmbassadorPage>('GET', '/admin/v1/ambassadors', { query, ...call }),
     setAmbassador: (userId: string, body: AdminAmbassadorRequest) =>
       request<AdminAmbassador>('PUT', `/admin/v1/users/${enc(userId)}/ambassador`, { body }),
     removeAmbassador: (userId: string, body: AdminActionRequest) =>

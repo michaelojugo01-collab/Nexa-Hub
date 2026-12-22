@@ -17,6 +17,8 @@ import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
 import { ListsPage } from '@/pages/ListsPage';
 import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
 import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
+import { AmbassadorsPage } from '@/pages/AmbassadorsPage';
+import { ReferralReviewPage, ReferralReviewsPage } from '@/pages/ReferralReviewsPage';
 import { ReportDetailPage, ReportsPage } from '@/pages/ReportsPage';
 import { SignInPage } from '@/pages/SignInPage';
 import { UserDetailPage } from '@/pages/UserDetailPage';
@@ -55,6 +57,9 @@ export const routes: RouteObject[] = [
       { path: 'adjustments', element: section('adjustments', <AdjustmentsPage />) },
       { path: 'adjustments/:id', element: section('adjustments', <AdjustmentDetailPage />) },
       { path: 'featured', element: section('featured', <FeaturedPage />) },
+      { path: 'referrals', element: section('referrals', <ReferralReviewsPage />) },
+      { path: 'referrals/:id', element: section('referrals', <ReferralReviewPage />) },
+      { path: 'ambassadors', element: section('ambassadors', <AmbassadorsPage />) },
       { path: 'flags', element: section('flags', <FlagsPage />) },
       { path: 'kill-switches', element: section('kill_switches', <KillSwitchesPage />) },
       { path: 'audit-log', element: section('audit_log', <AuditLogPage />) },
