@@ -90,7 +90,8 @@ challenges, hoodie claims, airdrops, and their admin sections) behind `earnerLea
 `challenges`, `rewards`, `airdrops`. `docs/decisions.md` 2026-12-22, screenshots
 `docs/screenshots/r12/`. One server `reached` event per level drives everything; volume is private;
 a hidden amount is never sent; airdrops need two admins, have caps and never count as sales.
-**Awaiting the owner's money review.** Needs a new development build (expo-media-library).
+**Awaiting the owner's money review.** Needs a new development build (expo-media-library). Owed: the
+app screenshots on Android (no device reachable; `docs/screenshots/r12/README.md` has the list).
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
