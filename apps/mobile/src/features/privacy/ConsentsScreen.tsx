@@ -6,6 +6,9 @@ import { InlineNotice } from '@/features/auth/InlineNotice';
 import { formatLegalDate } from '@/features/legal/use-legal';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
+import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
+import { useFeatureFlag } from '@/lib/flags';
+import { useState } from 'react';
 
 import { copy } from './copy';
 import { useConsents, useUpdateConsent } from './use-privacy';
@@ -15,10 +18,17 @@ export function ConsentsScreen() {
   const consents = useConsents();
   const update = useUpdateConsent();
   const { colors } = useTheme();
+  const feedOn = useFeatureFlag('forYouFeed');
+  const [explainer, setExplainer] = useState(false);
 
   return (
     <Screen scroll padded={false} edges={[]} testID="consents-screen">
       <Stack.Screen options={{ title: copy.consents.title }} />
+      <ExplainerSheet
+        id={explainer ? 'feed' : null}
+        onClose={() => setExplainer(false)}
+        testID="consent-feed-explainer-sheet"
+      />
       {!consents.data ? (
         consents.isError ? (
           <ErrorState
@@ -54,6 +64,16 @@ export function ConsentsScreen() {
                   />
                 </View>
                 <Text className="text-sm text-text-muted">{c.description}</Text>
+                {c.key === 'personalisation' && feedOn ? (
+                  <Button
+                    label={copy.consents.howFeedWorks}
+                    variant="ghost"
+                    size="sm"
+                    className="self-start"
+                    onPress={() => setExplainer(true)}
+                    testID="consent-feed-explainer"
+                  />
+                ) : null}
                 {c.updatedAt ? (
                   <Text className="text-xs text-text-subtle" testID={`consent-${c.key}-updated`}>
                     {copy.consents.updated(formatLegalDate(c.updatedAt))}

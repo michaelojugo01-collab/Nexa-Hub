@@ -33,10 +33,12 @@ export const defaultFlags = {
   reviews: false,
   /** Earner levels (R12): level-up notifications. */
   earnerLevels: false,
-  /** Leaderboards on Discover (R12): top creators and trending products. */
+  /** Leaderboards on Discover (R10): top creators and trending products, seller opt-out. */
   leaderboards: false,
-  /** Featured collections on Discover (R10). */
+  /** Featured collections (R10): Discover rail, Home section, collection pages. */
   featuredCollections: false,
+  /** For You feed on Home (R10): rule-based, labelled featured items, feedback and undo. */
+  forYouFeed: false,
   /** Student marketplace on Discover (R7). */
   studentMarketplace: false,
   /** Physical products and delivery (R4/R5): their analytics (stock-outs, delivery times). */

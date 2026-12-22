@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ProductSummary } from '@nexa/api-contract';
 import type { UseInfiniteQueryResult, InfiniteData } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -10,7 +9,11 @@ import { Card, ErrorState, RefreshControl, Skeleton, Text } from '@/components';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
-import { useFeatureFlag, type FlagKey } from '@/lib/flags';
+import { useFeatureFlag } from '@/lib/flags';
+import { PressableScale } from '@/components/internal/PressableScale';
+import { CollectionRail } from '@/features/collections/CollectionRail';
+import { collectionCopy } from '@/features/collections/copy';
+import { useCollections } from '@/features/collections/use-collections';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
 import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
@@ -96,58 +99,71 @@ function ListSection({
   );
 }
 
-const RELEASE_ENTRIES: {
-  flag: FlagKey;
-  title: string;
-  body: string;
-  icon: ComponentProps<typeof Ionicons>['name'];
-}[] = [
-  {
-    flag: 'leaderboards',
-    title: 'Leaderboards',
-    body: 'Top creators and trending products.',
-    icon: 'podium-outline',
-  },
-  {
-    flag: 'featuredCollections',
-    title: 'Featured collections',
-    body: 'Hand-picked by the Nexa team.',
-    icon: 'sparkles-outline',
-  },
-  {
-    flag: 'studentMarketplace',
-    title: 'Student marketplace',
-    body: 'Buy and sell on your campus.',
-    icon: 'school-outline',
-  },
-];
-
-/** Release modules (R12, R10, R7) behind flags, off by default; on, a "coming soon" card. */
-function ReleaseEntries() {
+/** R7 (not built): student marketplace, a "coming soon" card while its flag is on. */
+function StudentEntry() {
   const { colors } = useTheme();
-  const on = {
-    leaderboards: useFeatureFlag('leaderboards'),
-    featuredCollections: useFeatureFlag('featuredCollections'),
-    studentMarketplace: useFeatureFlag('studentMarketplace'),
-  } as Partial<Record<FlagKey, boolean>>;
-  const visible = RELEASE_ENTRIES.filter((e) => on[e.flag]);
-  if (!visible.length) return null;
+  if (!useFeatureFlag('studentMarketplace')) return null;
   return (
-    <View className="gap-2 px-5 pt-5">
-      {visible.map((e) => (
-        <Card
-          key={e.flag}
-          testID={`discover-entry-${e.flag}`}
-          accessibilityLabel={`${e.title}, coming soon`}>
-          <View className="flex-row items-center gap-3">
-            <Ionicons name={e.icon} size={22} color={colors.text} />
-            <View className="flex-1">
-              <Text className="text-base font-display text-text">{e.title}</Text>
-              <Text className="text-sm text-text-muted">{e.body} Coming soon.</Text>
-            </View>
+    <View className="px-5 pt-5">
+      <Card
+        testID="discover-entry-studentMarketplace"
+        accessibilityLabel="Student marketplace, coming soon">
+        <View className="flex-row items-center gap-3">
+          <Ionicons name="school-outline" size={22} color={colors.text} accessible={false} />
+          <View className="flex-1">
+            <Text className="text-base font-display text-text">Student marketplace</Text>
+            <Text className="text-sm text-text-muted">
+              Buy and sell on your campus. Coming soon.
+            </Text>
           </View>
-        </Card>
-      ))}
+        </View>
+      </Card>
+    </View>
+  );
+}
+
+/** R10 (`leaderboards`): the way into Leaderboards. */
+function LeaderboardsEntry() {
+  const { colors } = useTheme();
+  if (!useFeatureFlag('leaderboards')) return null;
+  return (
+    <View className="px-5 pt-5">
+      <PressableScale
+        onPress={() => router.push('/leaderboards')}
+        accessibilityRole="button"
+        accessibilityLabel="Leaderboards. Top creators and trending products."
+        className="flex-row items-center gap-3 rounded-lg border border-border bg-surface p-4"
+        testID="discover-entry-leaderboards">
+        <Ionicons name="podium-outline" size={22} color={colors.text} accessible={false} />
+        <View className="flex-1">
+          <Text className="text-base font-display text-text">Leaderboards</Text>
+          <Text className="text-sm text-text-muted">Top creators and trending products.</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={colors.textSubtle} accessible={false} />
+      </PressableScale>
+    </View>
+  );
+}
+
+/** R10 (`featuredCollections`): the server's live collections as a rail. */
+function CollectionsSection() {
+  const on = useFeatureFlag('featuredCollections');
+  const collections = useCollections();
+  const items = collections.data?.pages[0]?.data ?? [];
+  if (!on || !items.length) return null;
+  return (
+    <View testID="discover-collections">
+      <SectionHeader title={collectionCopy.railTitle} />
+      <CollectionRail
+        collections={items}
+        testID="discover-collections-rail"
+        onPress={(c) =>
+          router.push({
+            pathname: '/collections/[slug]',
+            params: { slug: c.slug, src: 'discover' },
+          })
+        }
+      />
     </View>
   );
 }
@@ -158,6 +174,7 @@ export function DiscoverScreen() {
   const categories = useCategories();
   const trending = useTrending();
   const fresh = useNewArrivals();
+  const collections = useCollections();
   const [pulling, setPulling] = useState(false);
 
   return (
@@ -169,7 +186,12 @@ export function DiscoverScreen() {
             refreshing={pulling}
             onRefresh={async () => {
               setPulling(true);
-              await Promise.all([trending.refetch(), fresh.refetch(), categories.refetch()]);
+              await Promise.all([
+                trending.refetch(),
+                fresh.refetch(),
+                categories.refetch(),
+                collections.refetch(),
+              ]);
               setPulling(false);
             }}
           />
@@ -203,7 +225,9 @@ export function DiscoverScreen() {
             />
           ) : null}
         </View>
-        <ReleaseEntries />
+        <LeaderboardsEntry />
+        <CollectionsSection />
+        <StudentEntry />
         <ListSection title="Trending this week" list="trending" query={trending} online={online} />
         <ListSection title="New arrivals" list="new" query={fresh} online={online} />
       </ScrollView>
