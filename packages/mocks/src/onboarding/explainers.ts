@@ -108,9 +108,9 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
       id: 'verified_badge',
       title: 'How to get the Verified badge',
       paragraphs: [
-        'Verified means Nexa checked this seller’s identity and track record. Each night we check: identity verified (Tier 1), at least 90 days on Nexa, at least 20 completed sales, disputes under 2% of orders in the last 90 days and no strikes in 180 days.',
+        'Verified means Nexa checked this seller’s identity and track record. Each night we check your identity, how long you’ve been on Nexa, your completed sales, your disputes and any strikes. Your Badges screen shows the exact numbers and how close you are.',
         'When everything is met, our team reviews the store and approves the badge. It can be removed if the criteria stop being met.',
-        '“100+ sold” is given automatically after 100 completed sales.',
+        '“100+ sold” is given automatically once you have enough completed sales.',
       ],
     });
   }

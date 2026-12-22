@@ -1,5 +1,6 @@
 import type { AdminPermission, AdminSection } from '@nexa/api-contract';
 import {
+  Award,
   BadgeCheck,
   Banknote,
   BookOpen,
@@ -9,6 +10,7 @@ import {
   Home,
   ListChecks,
   type LucideIcon,
+  MessageSquareText,
   MessageSquareWarning,
   Package,
   Power,
@@ -32,6 +34,8 @@ export const SECTIONS: { key: AdminSection; label: string; path: string; icon: L
   { key: 'lists', label: 'Lists', path: '/lists', icon: ListChecks },
   { key: 'disputes', label: 'Disputes', path: '/disputes', icon: Gavel },
   { key: 'physical_orders', label: 'Physical orders', path: '/physical-orders', icon: Package },
+  { key: 'reviews', label: 'Reviews', path: '/reviews', icon: MessageSquareText },
+  { key: 'badges', label: 'Badges', path: '/badges', icon: Award },
   { key: 'kyc', label: 'Identity checks', path: '/kyc', icon: BadgeCheck },
   { key: 'payouts', label: 'Payouts', path: '/payouts', icon: Banknote },
   { key: 'ledger', label: 'Ledger', path: '/ledger', icon: BookOpen },

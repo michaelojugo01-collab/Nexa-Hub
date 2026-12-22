@@ -10,7 +10,9 @@ import { PageShell } from '@/components/PageShell';
 import { BundleRow } from '@/components/BundleRow';
 import { ProductCard } from '@/components/ProductCard';
 import { RefCodeBox } from '@/components/RefCodeBox';
-import { getFeaturedStoreSlugs, getStorePage } from '@/lib/data';
+import { Reviews } from '@/components/Reviews';
+import { StoreBadges } from '@/components/StoreBadges';
+import { getFeaturedStoreSlugs, getReviews, getStorePage } from '@/lib/data';
 import { storeJsonLd, storeMetadata, storePath } from '@/lib/seo';
 
 type Props = { params: Promise<{ store: string }> };
@@ -35,6 +37,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function StorePage({ params }: Props) {
   const { store, products, bundles } = await load((await params).store);
+  const reviews = await getReviews('store', store.slug);
   const path = storePath(store);
   const banner = store.banner?.large ?? store.coverUrl;
 
@@ -65,11 +68,7 @@ export default async function StorePage({ params }: Props) {
         <div>
           <h1 className="flex flex-wrap items-center gap-2 font-display text-title uppercase text-text">
             {store.name}
-            {store.verified ? (
-              <span className="rounded-full bg-accent-muted px-2 py-0.5 font-display text-overline uppercase text-text">
-                Verified
-              </span>
-            ) : null}
+            <StoreBadges store={store} />
           </h1>
           <p className="text-sm text-text-muted">@{store.slug}</p>
         </div>
@@ -121,6 +120,8 @@ export default async function StorePage({ params }: Props) {
           </p>
         )}
       </section>
+
+      {reviews ? <Reviews page={reviews} showProduct /> : null}
     </PageShell>
   );
 }
