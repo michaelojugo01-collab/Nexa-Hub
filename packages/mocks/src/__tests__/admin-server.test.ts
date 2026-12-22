@@ -187,6 +187,7 @@ describe('admin permission matrix (server enforced)', () => {
       'reward_claims',
       'airdrops',
       'imports',
+      'referrals',
       'flags',
       'kill_switches',
       'audit_log',

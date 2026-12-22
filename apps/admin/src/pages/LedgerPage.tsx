@@ -39,13 +39,15 @@ export const KIND_LABEL: Record<LedgerPostingKind, string> = {
   tip: 'Tip',
   subscription: 'Membership payment',
   release: 'Hold period ended',
-  hold: 'Chargeback hold',
+  hold: 'Held',
   hold_release: 'Hold released',
   refund: 'Refund',
   reversal: 'Chargeback lost',
   payout_sent: 'Payout sent',
   payout_paid: 'Payout paid',
   adjustment: 'Adjustment',
+  referral: 'Referral commission',
+  ambassador: 'Ambassador pay',
   airdrop: 'Airdrop',
 };
 

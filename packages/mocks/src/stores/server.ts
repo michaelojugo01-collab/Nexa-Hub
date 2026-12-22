@@ -414,7 +414,19 @@ export class MockStoreServer {
     if (record.visibility === 'private' && record.ownerId !== viewer.viewerId) {
       return err(403, 'STORE_PRIVATE', 'This store is private.');
     }
-    return ok(this.view(record, viewer.viewerId, slug));
+    const view = this.view(record, viewer.viewerId, slug);
+    // R8: the "Top referrer" badge (the referral mock decides; null when the flag is off).
+    const badge = (await this.affiliateBadgeLookup?.(record.ownerId)) ?? null;
+    return ok(badge ? { ...view, affiliateBadge: badge } : view);
+  }
+
+  private affiliateBadgeLookup:
+    ((ownerId: string) => Promise<{ label: string; explainer: string } | null>) | null = null;
+
+  setAffiliateBadgeLookup(
+    lookup: (ownerId: string) => Promise<{ label: string; explainer: string } | null>,
+  ) {
+    this.affiliateBadgeLookup = lookup;
   }
 
   async getMyStore(authorization: string | undefined) {

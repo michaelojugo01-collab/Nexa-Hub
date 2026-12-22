@@ -2,6 +2,7 @@ import type { components, operations } from './generated/schema';
 import { createRequester, type FetchLike } from './client';
 
 type S = components['schemas'];
+type Campus = S['Campus'];
 
 export type AdminRole = S['AdminRole'];
 export type AdminSection = S['AdminSection'];
@@ -164,6 +165,16 @@ export type ReservedNamesQuery = Q<'adminListReservedNames'>;
 export type NameClaimsQuery = Q<'adminListNameClaims'>;
 export type AdminDisputesQuery = Q<'adminListDisputes'>;
 export type KycQuery = Q<'adminListKyc'>;
+export type AdminReferralSignal = S['AdminReferralSignal'];
+export type AdminReferralParty = S['AdminReferralParty'];
+export type AdminReferralReview = S['AdminReferralReview'];
+export type AdminReferralReviewPage = S['AdminReferralReviewPage'];
+export type AdminReferralDecision = S['AdminReferralDecision'];
+export type AdminAmbassadorRequest = S['AdminAmbassadorRequest'];
+export type AdminAmbassador = S['AdminAmbassador'];
+export type AdminAmbassadorPage = S['AdminAmbassadorPage'];
+export type AdminAmbassadorMonth = S['AdminAmbassadorMonth'];
+export type ReferralReviewsQuery = Q<'adminListReferralReviews'>;
 export type AdminPayoutsQuery = Q<'adminListPayouts'>;
 export type LedgerEntriesQuery = Q<'adminLedgerEntries'>;
 export type AdjustmentsQuery = Q<'adminListAdjustments'>;
@@ -511,6 +522,28 @@ export function createAdminClient(options: AdminClientOptions) {
       request<AdminAccount>('POST', `/admin/v1/admin-users/${enc(id)}/role`, { body }),
     adminAccountAction: (id: string, action: AdminAccountAction, body: AdminActionRequest) =>
       request<AdminAccount>('POST', `/admin/v1/admin-users/${enc(id)}/${action}`, { body }),
+    // Referrals and ambassadors (R8, proposed).
+    listReferralReviews: (query: ReferralReviewsQuery = {}, call: Call = {}) =>
+      request<AdminReferralReviewPage>('GET', '/admin/v1/referral-reviews', { query, ...call }),
+    getReferralReview: (id: string) =>
+      request<AdminReferralReview>('GET', `/admin/v1/referral-reviews/${enc(id)}`),
+    decideReferralReview: (id: string, body: AdminReferralDecision) =>
+      request<AdminReferralReview>('POST', `/admin/v1/referral-reviews/${enc(id)}/decision`, {
+        body,
+      }),
+    listAmbassadors: (query: { cursor?: string; limit?: number } = {}, call: Call = {}) =>
+      request<AdminAmbassadorPage>('GET', '/admin/v1/ambassadors', { query, ...call }),
+    setAmbassador: (userId: string, body: AdminAmbassadorRequest) =>
+      request<AdminAmbassador>('PUT', `/admin/v1/users/${enc(userId)}/ambassador`, { body }),
+    removeAmbassador: (userId: string, body: AdminActionRequest) =>
+      request<AdminAmbassador>('DELETE', `/admin/v1/users/${enc(userId)}/ambassador`, { body }),
+    getAmbassadorMonth: (month: string) =>
+      request<AdminAmbassadorMonth>('GET', `/admin/v1/ambassador-months/${enc(month)}`),
+    approveAmbassadorMonth: (month: string, body: AdminActionRequest) =>
+      request<AdminAmbassadorMonth>('POST', `/admin/v1/ambassador-months/${enc(month)}/approvals`, {
+        body,
+      }),
+    listCampuses: () => request<Campus[]>('GET', '/admin/v1/campuses'),
   };
 }
 

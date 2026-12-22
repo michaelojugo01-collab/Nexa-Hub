@@ -187,7 +187,7 @@ function TierCard({ v }: { v: Verification }) {
             </Text>
           ) : null}
         </View>
-      ) : (
+      ) : v.nextTier ? null : (
         <Text className="text-xs text-text-muted" testID="verification-no-limit">
           {copy.hub.noLimit}
         </Text>

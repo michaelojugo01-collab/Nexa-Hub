@@ -42,6 +42,8 @@ export type AnalyticsEvent =
   | { event: 'content_opened'; props: { productId: string } }
   | { event: 'share_tapped'; props: { productId: string | null; storeId: string | null } }
   | { event: 'follow'; props: { storeId: string } }
+  // R8: which share channel was used (no code, link or personal data).
+  | { event: 'referral_share'; props: { channel: string; source: 'referral' | 'ambassador' } }
   | { event: 'unfollow'; props: { storeId: string } }
   // Onboarding Phase 5: the funnel, to time the targets (sign-up to a verified account under
   // 90 s, seller sign-up to a first product under 5 min, a problem reported in 3 taps). Only

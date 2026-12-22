@@ -39,6 +39,7 @@ import { RatingLabel } from '@/features/reviews/Stars';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { ShareStoreSheet } from './ShareStoreSheet';
+import { AffiliateBadgeChip } from '@/features/referrals/AffiliateBadgeChip';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { useFollowStore } from './use-follow-store';
 import { useStore } from './use-store';
@@ -294,6 +295,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                     followerCount={store.followerCount}
                     productCount={store.productCount}
                     verified={store.verified}
+                    badge={<AffiliateBadgeChip badge={store.affiliateBadge} />}
                     level={levels ? store.earnerLevel : null}
                     badges={store.badges ? <StoreBadges badges={store.badges} /> : undefined}
                     following={store.isFollowing}
