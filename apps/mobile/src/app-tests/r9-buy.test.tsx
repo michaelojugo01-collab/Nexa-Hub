@@ -78,9 +78,7 @@ describe('ordering a service (R9)', () => {
     await fireEvent.press(success);
     await elapse(1_000);
     expect(await screen.findByTestId('service-success', {}, T)).toBeTruthy();
-    expect(screen.getByTestId('service-success-line')).toHaveTextContent(
-      /send your brief/,
-    );
+    expect(screen.getByTestId('service-success-line')).toHaveTextContent(/send your brief/);
 
     await fireEvent.press(screen.getByTestId('service-success-brief'));
     await elapse(300);

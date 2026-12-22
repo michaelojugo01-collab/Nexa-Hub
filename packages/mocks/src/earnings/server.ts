@@ -1566,7 +1566,7 @@ export class MockEarningsServer {
    * Refunded while in escrow (declined, late, no brief, dispute): the sale and its refund both
    * settle now, so they net to zero in "available". Never after release (that is a reversal).
    */
-  async refundService(orderId: string) {
+  async refundService(orderId: string, type: 'refund' | 'reversal' = 'refund') {
     await this.ensureLoaded();
     const s = this.saleOf(orderId);
     if (!s) return null;
@@ -1575,7 +1575,7 @@ export class MockEarningsServer {
       s.releaseLabel = null;
       s.availableAt = this.now();
     }
-    return this.recordRefund(orderId, 'refund');
+    return this.recordRefund(orderId, type);
   }
 
   /** R9 tests and the admin view: is this order's sale still in escrow? */

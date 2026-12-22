@@ -1,4 +1,9 @@
-import type { RequirementKind, ServiceFormat, ServiceSalesTab } from '@nexa/api-contract';
+import type {
+  RequirementKind,
+  ServiceFormat,
+  ServiceSalesTab,
+  ServiceDeclineRequest,
+} from '@nexa/api-contract';
 
 /**
  * R9 services: the app's own words in one place (propose changes to the owner as a list).
@@ -195,6 +200,41 @@ export const copy = {
     countdownSoon: 'Auto-approves in less than a minute',
     left: { days: 'd', hours: 'h', minutes: 'm' },
     help: 'Get help with this order',
+    report: 'Report a problem',
+    seeProblem: 'See the problem',
+    cancelLate: 'Cancel for a full refund',
+  },
+  cancelLate: {
+    title: 'Cancel this order?',
+    body: 'The seller is late, so you can get all your money back. They won’t be able to deliver after this.',
+    amount: 'Refund',
+    yes: 'Yes, cancel and refund me',
+    no: 'Keep waiting',
+    done: 'Cancelled. Your refund is on its way.',
+  },
+  decline: {
+    open: 'Can’t take this order',
+    until: (when: string) => `You can decline until ${when}.`,
+    title: 'Decline this order?',
+    body: 'The buyer gets a full refund and you won’t be paid for it.',
+    reason: 'Why?',
+    reasons: {
+      too_busy: 'I’m too busy',
+      outside_skills: 'It’s not something I do',
+      unclear_brief: 'The brief isn’t clear enough',
+      other: 'Something else',
+    } satisfies Record<ServiceDeclineRequest['reason'], string>,
+    note: 'Note to the buyer (optional)',
+    yes: 'Decline and refund',
+    done: 'Declined. The buyer was refunded.',
+  },
+  noBrief: {
+    open: 'Cancel: no brief',
+    title: 'Cancel this order?',
+    body: 'The brief hasn’t arrived in 7 days. The buyer gets a full refund and you won’t be paid for it.',
+    yes: 'Yes, cancel and refund',
+    no: 'Keep waiting',
+    done: 'Cancelled. The buyer was refunded.',
   },
   approve: {
     title: 'Approve this work?',

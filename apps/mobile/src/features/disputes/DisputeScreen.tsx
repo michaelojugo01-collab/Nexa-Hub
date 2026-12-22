@@ -72,7 +72,10 @@ export function DisputeScreen() {
   const seller = d.viewerRole === 'seller';
   const deadline = d.respondBy ? deadlineWords(d.respondBy) : null;
   const now = (seller ? copy.status.sellerNow : copy.status.buyerNow)[d.status](deadline);
-  const next = (seller ? copy.status.sellerNext : copy.status.buyerNext)[d.status];
+  const service = d.orderType === 'service';
+  const next =
+    (service ? (seller ? copy.service.sellerNext : copy.service.buyerNext)[d.status] : undefined) ??
+    (seller ? copy.status.sellerNext : copy.status.buyerNext)[d.status];
   const title =
     d.kind === 'chargeback'
       ? copy.status.chargebackTitle
@@ -186,12 +189,18 @@ export function DisputeScreen() {
             </Fact>
           ) : null}
           {d.details ? <Text className="text-sm text-text">{d.details}</Text> : null}
-          {!seller ? (
+          {!seller || service ? (
             <Button
               label={copy.status.seeOrder}
               variant="ghost"
               size="sm"
-              onPress={() => router.push(`/orders/${d.orderId}`)}
+              onPress={() =>
+                router.push(
+                  seller
+                    ? { pathname: '/seller/services/[id]', params: { id: d.orderId } }
+                    : `/orders/${d.orderId}`,
+                )
+              }
               testID="dispute-see-order"
             />
           ) : null}
@@ -223,7 +232,9 @@ export function DisputeScreen() {
         title={copy.status.cancelTitle}
         testID="dispute-cancel-sheet">
         <View className="gap-3 pb-2">
-          <Text className="text-sm text-text">{copy.status.cancelBody}</Text>
+          <Text className="text-sm text-text">
+            {service ? copy.service.cancelBody : copy.status.cancelBody}
+          </Text>
           {cancel.isError ? (
             <Text className="text-sm text-error">{errorMessage(cancel.error)}</Text>
           ) : null}

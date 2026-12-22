@@ -68,6 +68,30 @@ export function ServiceDevTools() {
             <Text className="text-xs text-text-muted">
               {o.stage} · {o.money}
             </Text>
+            {o.stage === 'in_progress' || o.stage === 'revision' ? (
+              <Button
+                label="Make it late"
+                size="sm"
+                variant="secondary"
+                onPress={async () => {
+                  await mockServices!.devMakeLate(o.orderId);
+                  await after('Late: the buyer can cancel now');
+                }}
+                testID={`dev-service-${o.orderId}-late`}
+              />
+            ) : null}
+            {o.stage === 'needs_requirements' ? (
+              <Button
+                label="7 days with no brief"
+                size="sm"
+                variant="secondary"
+                onPress={async () => {
+                  await mockServices!.devNoBrief(o.orderId);
+                  await after('The seller can cancel now');
+                }}
+                testID={`dev-service-${o.orderId}-no-brief`}
+              />
+            ) : null}
             {o.stage === 'delivered' ? (
               <View className="flex-row flex-wrap gap-2">
                 <Button

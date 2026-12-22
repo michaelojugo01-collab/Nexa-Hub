@@ -249,6 +249,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     products,
     orders,
     earnings,
+    disputes,
     persistence: persist('nexa-mock-services-v1.json'),
     flagOn,
     whatsappOf: (slug) => physicalOrders.storeWhatsappOf(slug),

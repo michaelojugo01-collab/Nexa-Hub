@@ -51,6 +51,32 @@ export const ESCALATION_WINDOW_DAYS = 7;
 /** Proposed (F8): a failed provider refund is retried after an hour. */
 export const REFUND_RETRY_MINUTES = 60;
 
+/** R9: the reasons a service order takes (in the order to show them). */
+const SERVICE_REASONS: RefundReason[] = [
+  'not_as_described',
+  'poor_quality',
+  'not_delivered',
+  'other',
+];
+
+/**
+ * R9: what the services mock does when a case on a service order changes. The money of a
+ * service sits in escrow, so a case pauses its timer, and the outcome refunds or releases it.
+ */
+export type ServiceCases = {
+  /** May the buyer report a problem now? Null = yes. `deadline`: until when. */
+  check(orderId: string): Promise<{
+    deadline: string | null;
+    no: { code: string; message: string; disputeId: string | null } | null;
+  }>;
+  opened(orderId: string, disputeId: string, kind: DisputeKind): Promise<void>;
+  /** The request ended with no refund: the money goes to the seller. */
+  released(orderId: string, how: 'nexa' | 'not_escalated'): Promise<void>;
+  /** The buyer withdrew it, or the seller won the bank dispute: carry on where it was. */
+  resumed(orderId: string, why: 'withdrawn' | 'chargeback_won'): Promise<void>;
+  refunded(orderId: string, entry: 'refund' | 'reversal'): Promise<void>;
+};
+
 /**
  * SERVER ONLY. Buyers over the refund abuse limit. The real server works this out from each
  * buyer's refund rate; the threshold is never sent to the app, not even in messages.
@@ -206,6 +232,17 @@ export class MockDisputeServer {
     this.db = this.fresh();
     options.auth.onReset(() => this.reset());
     options.orders.setCaseProvider((orderId) => this.caseForOrder(orderId));
+  }
+
+  private serviceCases: ServiceCases | null = null;
+
+  /** R9: the services mock follows its orders' cases (escrow, timers, stages). */
+  setServiceCases(cases: ServiceCases) {
+    this.serviceCases = cases;
+  }
+
+  private async isService(orderId: string) {
+    return (await this.options.orders.refundFacts(orderId))?.type === 'service';
   }
 
   private now() {
@@ -369,6 +406,9 @@ export class MockDisputeServer {
         d.status = 'closed';
         d.closedAt = now;
         this.event(d, 'system', 'closed', 'Not sent to Nexa within 7 days. No refund.');
+        if (await this.isService(d.orderId)) {
+          await this.serviceCases?.released(d.orderId, 'not_escalated');
+        }
         this.notify(d.buyerId, d.id, 'closed');
         changed = true;
       } else if (d.status === 'refund_failed' && d.refund?.retryAt && now >= d.refund.retryAt) {
@@ -377,6 +417,11 @@ export class MockDisputeServer {
       }
     }
     if (changed) await this.persist();
+  }
+
+  /** R9: deadlines run when Earnings is read too (a case that ends releases escrow). */
+  async tick() {
+    await this.advance();
   }
 
   // ── Eligibility (the server's rules) ──────────────────────────────────────
@@ -452,7 +497,7 @@ export class MockDisputeServer {
         'Your bank is already disputing this payment, so it can’t be refunded here too.',
       );
     }
-    if (existing && existing.status !== 'cancelled') {
+    if (existing && existing.status !== 'cancelled' && facts.type !== 'service') {
       return no(
         'REFUND_ALREADY_REQUESTED',
         'You already asked for a refund on this order.',
@@ -471,11 +516,33 @@ export class MockDisputeServer {
       );
     }
     if (facts.type === 'service') {
-      // R9: a service order has its own steps (approve, changes, report a problem: Part B).
-      return no(
-        'ORDER_NOT_ELIGIBLE',
-        'Service orders have their own steps. Open the order to approve it or ask for changes.',
-      );
+      // R9-D8: only after delivery, until the automatic approval, once per delivery.
+      const answer = await this.serviceCases?.check(facts.id);
+      const service = {
+        deadline: answer?.deadline ?? null,
+        reasons: [...SERVICE_REASONS],
+        note: 'The money stays held by Nexa until this is settled.',
+      };
+      if (!answer || answer.no) {
+        return {
+          ...no(
+            answer?.no?.code ?? 'ORDER_NOT_ELIGIBLE',
+            answer?.no?.message ?? 'You can’t report a problem on this order now.',
+            answer?.no?.disputeId ?? null,
+          ),
+          ...service,
+        };
+      }
+      if (OVER_ABUSE_LIMIT.has(buyerId)) {
+        return {
+          ...no(
+            'REFUND_NOT_ALLOWED',
+            'We can’t take this request in the app. Get help and our team will look at it.',
+          ),
+          ...service,
+        };
+      }
+      return { ...base, ...service, allowed: true, code: null, message: null };
     }
     if (!['paid', 'fulfilled', 'completed'].includes(facts.status) || paidAt === null) {
       return no('ORDER_NOT_ELIGIBLE', 'This order isn’t paid, so there’s nothing to refund.');
@@ -514,7 +581,10 @@ export class MockDisputeServer {
     await this.advance();
     const { user, facts, error } = await this.options.orders.ownOrder(authorization, orderId);
     if (error) return error;
-    if (reason && !REASONS.includes(reason as RefundReason)) {
+    if (
+      reason &&
+      !(facts.type === 'service' ? SERVICE_REASONS : REASONS).includes(reason as RefundReason)
+    ) {
       return err(400, 'VALIDATION_ERROR', 'Choose what went wrong.');
     }
     return ok(await this.check(user.id, facts, reason as RefundReason | undefined));
@@ -707,16 +777,23 @@ export class MockDisputeServer {
     let earningsEffect: Dispute['earningsEffect'] = null;
     let usage: Dispute['usage'] = null;
     if (role === 'seller') {
-      const message =
-        d.status === 'refunded'
-          ? `${net} was removed from your earnings.`
-          : d.kind === 'chargeback' && open
-            ? d.held
-              ? `${net} is on hold while the bank decides.`
-              : `${net} will be removed from your earnings if the bank sides with the buyer.`
-            : open
-              ? `${net} will be removed from your earnings if the buyer is refunded.`
-              : 'Nothing was removed from your earnings.';
+      const escrow =
+        facts.type === 'service' && (await this.options.earnings.escrowOf(d.orderId))?.inEscrow;
+      const message = escrow
+        ? `${net} stays in escrow until this is settled. It goes back to the buyer if they’re refunded.`
+        : facts.type === 'service' && d.status === 'refunded' && d.kind === 'request'
+          ? `${net} went back from escrow. Nothing was taken from your available money.`
+          : facts.type === 'service' && !open && d.status !== 'refunded'
+            ? `${net} was released to your earnings.`
+            : d.status === 'refunded'
+              ? `${net} was removed from your earnings.`
+              : d.kind === 'chargeback' && open
+                ? d.held
+                  ? `${net} is on hold while the bank decides.`
+                  : `${net} will be removed from your earnings if the bank sides with the buyer.`
+                : open
+                  ? `${net} will be removed from your earnings if the buyer is refunded.`
+                  : 'Nothing was removed from your earnings.';
       earningsEffect = { amount: money(facts.sellerNetKobo), message };
       const u = await this.usage(facts.entitlementId);
       usage = u ? { summary: u.summary } : null;
@@ -725,6 +802,7 @@ export class MockDisputeServer {
     return {
       id: d.id,
       orderId: d.orderId,
+      orderType: facts.type,
       kind: d.kind,
       status: d.status,
       open,
@@ -838,7 +916,9 @@ export class MockDisputeServer {
       if (again) return ok(await this.view(this.db.disputes[again]!, 'buyer'), 200);
     }
     const reason = body.reason as RefundReason;
-    if (!REASONS.includes(reason)) return err(400, 'VALIDATION_ERROR', 'Choose what went wrong.');
+    if (!(facts.type === 'service' ? SERVICE_REASONS : REASONS).includes(reason)) {
+      return err(400, 'VALIDATION_ERROR', 'Choose what went wrong.');
+    }
     const details = typeof body.details === 'string' ? body.details.trim() : '';
     if (details.length > REFUND_DETAILS_MAX) {
       return err(
@@ -886,6 +966,8 @@ export class MockDisputeServer {
     this.attach(d, evidenceIds, 'buyer');
     this.event(d, 'buyer', 'refund_requested', details || null, evidenceIds);
     if (idempotencyKey) this.db.keys[`${user.id}:${idempotencyKey}`] = d.id;
+    // R9: the 72-hour timer stops and the money stays in escrow while the case is open.
+    if (facts.type === 'service') await this.serviceCases?.opened(orderId, d.id, 'request');
     this.notify(sellerId, d.id, 'refund_requested');
     await this.persist();
     return ok(await this.view(d, 'buyer'), 201);
@@ -1051,7 +1133,11 @@ export class MockDisputeServer {
     d.status = 'cancelled';
     d.closedAt = this.now();
     this.event(d, 'buyer', 'cancelled');
-    await this.options.orders.setDisputeState(d.orderId, 'restore');
+    if (await this.isService(d.orderId)) {
+      await this.serviceCases?.resumed(d.orderId, 'withdrawn');
+    } else {
+      await this.options.orders.setDisputeState(d.orderId, 'restore');
+    }
     this.notify(d.sellerId, d.id, 'closed');
     await this.persist();
     return ok(await this.view(d, role));
@@ -1101,12 +1187,18 @@ export class MockDisputeServer {
     }
     d.status = 'refunded';
     d.closedAt = this.now();
-    await this.options.orders.setDisputeState(d.orderId, 'refunded');
+    const service = facts.type === 'service';
+    if (service) {
+      // R9: out of escrow (or reversed after release), and the order's own record of it.
+      await this.serviceCases?.refunded(d.orderId, entry);
+    } else {
+      await this.options.orders.setDisputeState(d.orderId, 'refunded');
+    }
     // Every entitlement the order granted (a bundle: every item it added) is revoked.
     for (const id of facts.entitlementIds) await this.options.library.setState(id, 'revoked');
-    await this.options.earnings.recordRefund(d.orderId, entry);
+    if (!service) await this.options.earnings.recordRefund(d.orderId, entry);
     if (entry === 'refund') this.event(d, 'system', 'refunded');
-    this.event(d, 'system', 'access_removed');
+    if (!service) this.event(d, 'system', 'access_removed');
     this.event(d, 'system', 'earnings_adjusted');
     this.notify(d.buyerId, d.id, 'refunded');
     this.notify(d.sellerId, d.id, 'refunded');
@@ -1147,7 +1239,8 @@ export class MockDisputeServer {
       this.event(d, 'admin', 'admin_decided_no_refund', d.decisionNote);
       d.status = 'decided_no_refund';
       d.closedAt = this.now();
-      await this.options.orders.setDisputeState(d.orderId, 'restore');
+      if (await this.isService(d.orderId)) await this.serviceCases?.released(d.orderId, 'nexa');
+      else await this.options.orders.setDisputeState(d.orderId, 'restore');
       this.notify(d.buyerId, d.id, 'decided_no_refund');
       this.notify(d.sellerId, d.id, 'decided_no_refund');
     }
@@ -1194,7 +1287,8 @@ export class MockDisputeServer {
       'chargeback_opened',
       'The buyer’s bank opened a dispute about this payment.',
     );
-    await this.options.orders.setDisputeState(target, 'disputed');
+    if (facts.type === 'service') await this.serviceCases?.opened(target, d.id, 'chargeback');
+    else await this.options.orders.setDisputeState(target, 'disputed');
     this.notify(d.sellerId, d.id, 'chargeback_opened');
     await this.persist();
     return d.id;
@@ -1215,7 +1309,11 @@ export class MockDisputeServer {
         'The bank sided with the seller. Nothing was removed.',
       );
       await this.options.earnings.releaseHold(d.orderId);
-      await this.options.orders.setDisputeState(d.orderId, 'restore');
+      if (await this.isService(d.orderId)) {
+        await this.serviceCases?.resumed(d.orderId, 'chargeback_won');
+      } else {
+        await this.options.orders.setDisputeState(d.orderId, 'restore');
+      }
       this.notify(d.sellerId, d.id, 'chargeback_closed');
     } else {
       this.event(

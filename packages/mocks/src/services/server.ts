@@ -7,6 +7,7 @@ import {
   SERVICE_FILE_MAX_BYTES,
   SERVICE_NOTE_MAX,
   SERVICE_REVISION_NOTE_MIN,
+  type DisputeKind,
   type NotificationEvent,
   type NotificationTarget,
   type Order,
@@ -32,6 +33,7 @@ import type { MockEarningsServer } from '../earnings/server';
 import { findProductType } from '../fixtures';
 import { mockLog as logger } from '../log';
 import { platformFeeKobo } from '../orders/fees';
+import type { MockDisputeServer } from '../disputes/server';
 import type { MockOrderServer } from '../orders/server';
 import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
@@ -130,6 +132,11 @@ export type ServiceOrderRecord = {
   money: MoneyState;
   moneyAt: number | null;
   timeline: TimelineRecord[];
+  /** F8: the latest case on this order, and the delivery it was about (one per delivery). */
+  disputeId?: string | null;
+  disputedDelivery?: string | null;
+  /** While a case is open: the stage to go back to and when the timers stopped. */
+  paused?: { stage: ServiceStage; at: number } | null;
 };
 
 type Db = {
@@ -157,6 +164,8 @@ export type MockServiceServerOptions = {
   products: MockProductServer;
   orders: MockOrderServer;
   earnings: MockEarningsServer;
+  /** F8: problems on service orders are ordinary disputes. */
+  disputes?: MockDisputeServer;
   persistence: MockPersistence;
   flagOn?: (flag: string) => boolean;
   /** The store's verified WhatsApp number (R5), for the wa.me link. */
@@ -211,8 +220,19 @@ export class MockServiceServer {
       info: (id) => this.buyerInfo(id),
       visible: () => this.on(),
     });
+    options.disputes?.setServiceCases({
+      check: (id) => this.problemCheck(id),
+      opened: (id, disputeId, kind) => this.disputeOpened(id, disputeId, kind),
+      released: (id, how) => this.disputeReleased(id, how),
+      resumed: (id, why) => this.disputeResumed(id, why),
+      refunded: (id, entry) => this.disputeRefunded(id, entry),
+    });
     // Reading Earnings runs the timers first, so an approval that is due shows as released.
-    options.earnings.addTicker(() => this.tick());
+    options.earnings.addTicker(async () => {
+      await this.tick();
+      // A case nobody took to Nexa in time ends there too, and its money moves.
+      await options.disputes?.tick();
+    });
   }
 
   setNotifier(notify: Notify) {
@@ -568,8 +588,9 @@ export class MockServiceServer {
   }
 
   /**
-   * The ONLY way money leaves escrow to the seller (Part A): the buyer approved a delivery, or
-   * 72 hours passed after it. Both need the order to be `delivered`.
+   * How money leaves escrow to the seller without Nexa: the buyer approved a delivery, or
+   * 72 hours passed after it. Both need the order to be `delivered`. (The other way is a
+   * decision: `disputeReleased`, or an admin's audited force release.)
    */
   private async release(rec: ServiceOrderRecord, how: 'buyer' | 'auto') {
     if (rec.stage !== 'delivered' || rec.money !== 'in_escrow') return;
@@ -608,6 +629,8 @@ export class MockServiceServer {
         deliveryId: null,
       },
     );
+    // Spec Part 5: confirmed, and released in the same step.
+    await this.options.orders.setServiceStatus(rec.orderId, 'confirmed');
     await this.options.orders.setServiceStatus(rec.orderId, 'released');
     await this.options.earnings.releaseService(rec.orderId);
     await this.tell(
@@ -627,6 +650,8 @@ export class MockServiceServer {
     type: 'declined' | 'cancelled_late' | 'cancelled_no_brief',
     title: string,
     text: string | null,
+    tellBuyer: string | null,
+    tellSeller: string | null,
   ) {
     if (rec.money !== 'in_escrow') return;
     rec.stage = 'refunded';
@@ -643,6 +668,178 @@ export class MockServiceServer {
     );
     await this.options.orders.setServiceStatus(rec.orderId, 'refunded');
     await this.options.earnings.refundService(rec.orderId);
+    if (tellBuyer) await this.tell(rec, 'buyer', 'service_cancelled', tellBuyer);
+    if (tellSeller) await this.tell(rec, 'seller', 'service_cancelled', tellSeller);
+  }
+
+  // ── Problems (F8) ─────────────────────────────────────────────────────────
+
+  /** R9-D8: after a delivery, until it approves itself, once per delivery. */
+  private async problemCheck(orderId: string) {
+    await this.ensureLoaded();
+    await this.tick();
+    const rec = this.db.orders[orderId];
+    const deadline = rec ? this.iso(rec.autoReleaseAt) : null;
+    const no = (code: string, message: string, disputeId: string | null = null) => ({
+      deadline,
+      no: { code, message, disputeId },
+    });
+    if (!this.on() || !rec) return no('ORDER_NOT_ELIGIBLE', 'We couldn’t find that order.');
+    if (rec.stage === 'disputed') {
+      return no(
+        'REFUND_ALREADY_REQUESTED',
+        'You already reported a problem with this order.',
+        rec.disputeId ?? null,
+      );
+    }
+    if (rec.stage === 'completed') {
+      const auto = rec.timeline.some((e) => e.type === 'auto_approved');
+      return auto
+        ? no(
+            'DISPUTE_WINDOW_CLOSED',
+            'Problems can be reported within 72 hours of delivery. This order is complete.',
+          )
+        : no('ALREADY_RELEASED', 'This order is complete and the seller has been paid.');
+    }
+    if (rec.stage === 'refunded') {
+      return no('ORDER_NOT_ELIGIBLE', 'This order was already refunded.');
+    }
+    if (rec.stage !== 'delivered') {
+      return no(
+        'NOT_DELIVERED',
+        'You can report a problem once the seller delivers. If they’re late, you can cancel from the order.',
+      );
+    }
+    if (rec.disputedDelivery === rec.deliveries.at(-1)!.id) {
+      return no(
+        'REFUND_ALREADY_REQUESTED',
+        'You already reported this delivery and cancelled it. You can still ask for changes or approve it.',
+        rec.disputeId ?? null,
+      );
+    }
+    return { deadline, no: null };
+  }
+
+  /** A case opened: every timer stops and the money stays where it is. */
+  private async disputeOpened(orderId: string, disputeId: string, kind: DisputeKind) {
+    await this.ensureLoaded();
+    const rec = this.db.orders[orderId];
+    if (!rec) return;
+    rec.disputeId = disputeId;
+    if (kind === 'request') rec.disputedDelivery = rec.deliveries.at(-1)?.id ?? null;
+    if (rec.money === 'in_escrow' && rec.stage !== 'disputed') {
+      rec.paused = { stage: rec.stage, at: this.now() };
+      rec.stage = 'disputed';
+      await this.options.earnings.setEscrowLabel(
+        orderId,
+        kind === 'request'
+          ? 'In escrow. On hold while a problem is settled.'
+          : 'In escrow. On hold while the bank decides.',
+      );
+    }
+    this.event(
+      rec,
+      kind === 'request' ? 'buyer' : 'system',
+      'disputed',
+      kind === 'request' ? 'Problem reported' : 'The buyer’s bank opened a dispute',
+      'The money stays held until this is settled.',
+    );
+    await this.options.orders.setDisputeState(orderId, 'disputed');
+    await this.persist();
+  }
+
+  /** The case ended with no refund: confirmed, so the escrow goes to the seller. */
+  private async disputeReleased(orderId: string, how: 'nexa' | 'not_escalated' | 'forced') {
+    await this.ensureLoaded();
+    const rec = this.db.orders[orderId];
+    if (!rec || rec.money !== 'in_escrow') return;
+    const now = this.now();
+    rec.stage = 'completed';
+    rec.money = 'released';
+    rec.moneyAt = now;
+    rec.autoReleaseAt = null;
+    rec.dueAt = null;
+    rec.paused = null;
+    this.event(
+      rec,
+      'nexa',
+      'released',
+      'Money released to the seller',
+      how === 'not_escalated'
+        ? 'The seller declined the refund and Nexa wasn’t asked to review it.'
+        : how === 'nexa'
+          ? 'Nexa reviewed the problem and decided there’s no refund.'
+          : 'Nexa released it.',
+    );
+    await this.options.orders.setServiceStatus(orderId, 'confirmed');
+    await this.options.orders.setServiceStatus(orderId, 'released');
+    await this.options.earnings.releaseService(orderId);
+    await this.persist();
+    await this.tell(
+      rec,
+      'seller',
+      'service_released',
+      `${naira(rec.netKobo)} for ${rec.title} is in your earnings.`,
+    );
+  }
+
+  /** Carry on where it stopped: the time that was left is still left. */
+  private async disputeResumed(orderId: string, why: 'withdrawn' | 'chargeback_won') {
+    await this.ensureLoaded();
+    const rec = this.db.orders[orderId];
+    if (!rec) return;
+    await this.options.orders.setDisputeState(orderId, 'restore');
+    if (rec.stage === 'disputed' && rec.paused) {
+      const away = this.now() - rec.paused.at;
+      rec.stage = rec.paused.stage;
+      if (rec.autoReleaseAt !== null) rec.autoReleaseAt += away;
+      if (rec.dueAt !== null) rec.dueAt += away;
+      if (rec.lateFor !== null && rec.dueAt !== null && rec.lateFor === rec.dueAt - away) {
+        rec.lateFor = rec.dueAt;
+      }
+      rec.paused = null;
+      await this.options.earnings.setEscrowLabel(
+        orderId,
+        rec.autoReleaseAt !== null
+          ? `In escrow. Releases when the buyer approves, or on ${whenLabel(rec.autoReleaseAt)}.`
+          : 'In escrow. Releases when the buyer approves, or 72 hours after you deliver.',
+      );
+    }
+    this.event(
+      rec,
+      why === 'withdrawn' ? 'buyer' : 'nexa',
+      'dispute_closed',
+      why === 'withdrawn' ? 'Problem report cancelled' : 'The bank sided with the seller',
+      rec.stage === 'delivered' && rec.autoReleaseAt !== null
+        ? `Approves itself on ${whenLabel(rec.autoReleaseAt)} if there’s no problem.`
+        : null,
+    );
+    await this.persist();
+  }
+
+  /** The buyer was refunded (F8 decided it): in full, from escrow or as a reversal. */
+  private async disputeRefunded(orderId: string, entry: 'refund' | 'reversal') {
+    await this.ensureLoaded();
+    const rec = this.db.orders[orderId];
+    if (!rec || rec.money === 'refunded') return;
+    rec.stage = 'refunded';
+    rec.money = 'refunded';
+    rec.moneyAt = this.now();
+    rec.autoReleaseAt = null;
+    rec.dueAt = null;
+    rec.paused = null;
+    this.event(
+      rec,
+      'nexa',
+      'refunded',
+      'Refunded in full',
+      entry === 'refund'
+        ? `${naira(rec.priceKobo)} back to the buyer`
+        : 'The buyer’s bank took the payment back.',
+    );
+    await this.options.orders.setServiceStatus(orderId, 'refunded');
+    await this.options.earnings.refundService(orderId, entry);
+    await this.persist();
   }
 
   // ── Views ─────────────────────────────────────────────────────────────────
@@ -700,10 +897,26 @@ export class MockServiceServer {
           ? 'Completed. The seller has been paid'
           : 'Completed. The money is in your earnings';
       case 'disputed':
-        return 'Nexa is looking at a problem with this order';
+        return as === 'buyer'
+          ? 'You reported a problem. The money stays held until it’s settled'
+          : `${rec.buyerFirstName} reported a problem with this order`;
       case 'refunded':
         return as === 'buyer' ? 'Refunded in full' : 'Refunded to the buyer';
     }
+  }
+
+  private dueLabel(rec: ServiceOrderRecord, as: 'buyer' | 'seller', now: number) {
+    const due = whenLabel(rec.dueAt!);
+    if (!this.isLate(rec, now)) return `${rec.stage === 'revision' ? 'Changes due' : 'Due'} ${due}`;
+    const from = rec.dueAt! + LATE_CANCEL_AFTER_MS;
+    if (as === 'seller') {
+      return now >= from
+        ? `It was due ${due}. ${rec.buyerFirstName} can cancel for a full refund until you deliver.`
+        : `It was due ${due}. ${rec.buyerFirstName} can cancel for a full refund from ${whenLabel(from)}.`;
+    }
+    return now >= from
+      ? `It was due ${due}. You can cancel now for a full refund, or keep waiting.`
+      : `It was due ${due}. You can cancel for a full refund from ${whenLabel(from)}.`;
   }
 
   private isLate(rec: ServiceOrderRecord, now: number) {
@@ -721,6 +934,14 @@ export class MockServiceServer {
       case 'not_paid':
         return { amount, state: 'not_paid', label: 'Not paid yet', releasesAt: null };
       case 'in_escrow':
+        if (rec.stage === 'disputed') {
+          return {
+            amount,
+            state: 'in_escrow',
+            label: 'Held by Nexa until the problem is settled.',
+            releasesAt: null,
+          };
+        }
         return {
           amount,
           state: 'in_escrow',
@@ -767,8 +988,8 @@ export class MockServiceServer {
       addNote: open,
       approve: buyer && beforeRelease,
       requestRevision: buyer && beforeRelease && rec.revisionsUsed < rec.pkg.revisions,
-      // Part B: reporting a problem on a service goes through F8 (not built in Part A).
-      reportProblem: false,
+      // R9-D8: through F8, once per delivery.
+      reportProblem: buyer && beforeRelease && rec.disputedDelivery !== rec.deliveries.at(-1)?.id,
       cancelLate: buyer && working && rec.dueAt !== null && now >= rec.dueAt + LATE_CANCEL_AFTER_MS,
       deliver: !buyer && working,
       decline:
@@ -825,7 +1046,7 @@ export class MockServiceServer {
       dueAt: working ? this.iso(rec.dueAt) : null,
       dueLabel:
         working && rec.dueAt !== null
-          ? `${rec.stage === 'revision' ? 'Changes due' : 'Due'} ${whenLabel(rec.dueAt)}`
+          ? this.dueLabel(rec, as, now)
           : rec.stage === 'needs_requirements'
             ? `Due ${rec.pkg.deliveryDays === 1 ? '1 day' : `${rec.pkg.deliveryDays} days`} after the brief`
             : null,
@@ -876,6 +1097,7 @@ export class MockServiceServer {
       },
       whatsappUrl: phone ? `https://wa.me/${phone.replace(/\D/g, '')}` : null,
       retainer: null,
+      disputeId: rec.disputeId ?? null,
       can: this.can(rec, as, now),
     };
   }
@@ -906,8 +1128,10 @@ export class MockServiceServer {
         return 'Done';
       case 'refunded':
         return 'Refunded';
+      case 'disputed':
+        return 'See the problem and answer';
       default:
-        return 'Nexa is looking at it';
+        return 'Waiting for payment';
     }
   }
 
@@ -1095,6 +1319,13 @@ export class MockServiceServer {
             'The money for this order has already been released to the seller.',
           );
     }
+    if (rec.stage === 'disputed') {
+      return err(
+        409,
+        'ORDER_NOT_DELIVERABLE',
+        'You reported a problem with this order. Cancel the report first to approve it.',
+      );
+    }
     if (rec.stage === 'refunded')
       return err(409, 'ORDER_NOT_DELIVERABLE', 'This order was refunded.');
     return err(
@@ -1148,6 +1379,7 @@ export class MockServiceServer {
     // R9-D6: 3 days, or the package's delivery time if shorter.
     rec.dueAt = now + Math.min(REVISION_DAYS, rec.pkg.deliveryDays) * DAY;
     const left = rec.pkg.revisions - rec.revisionsUsed;
+    await this.options.orders.setServiceStatus(id, 'paid_in_escrow');
     this.event(
       rec,
       'buyer',
@@ -1189,7 +1421,15 @@ export class MockServiceServer {
         { cancelableAt: new Date(at).toISOString() },
       );
     }
-    await this.refund(rec, 'buyer', 'cancelled_late', 'Cancelled: the seller was late', null);
+    await this.refund(
+      rec,
+      'buyer',
+      'cancelled_late',
+      'Cancelled: the seller was late',
+      null,
+      null,
+      `${rec.buyerFirstName} cancelled ${rec.title} because it was late. They were refunded in full.`,
+    );
     await this.persist();
     return ok(await this.buyerView(rec));
   }
@@ -1420,6 +1660,7 @@ export class MockServiceServer {
     rec.deliveries.push(delivery);
     rec.stage = 'delivered';
     rec.autoReleaseAt = now + AUTO_RELEASE_MS;
+    await this.options.orders.setServiceStatus(id, 'delivered');
     this.db.deliverKeys[`${id}:${key}`] = { fingerprint, deliveryId: delivery.id };
     this.event(
       rec,
@@ -1477,7 +1718,7 @@ export class MockServiceServer {
     const reason = body.reason as keyof typeof DECLINE_WORDS;
     if (!(reason in DECLINE_WORDS)) return err(400, 'VALIDATION_ERROR', 'Choose a reason.');
     const note = typeof body.note === 'string' ? body.note.trim() : '';
-    if (note.length > 300) return err(400, 'VALIDATION_ERROR', 'Keep the note to 300 characters.');
+    if (note.length > 280) return err(400, 'VALIDATION_ERROR', 'Keep the note to 280 characters.');
     if (!this.can(rec, 'seller', this.now()).decline) {
       return err(
         409,
@@ -1485,7 +1726,15 @@ export class MockServiceServer {
         'You can decline within 24 hours of payment. Deliver the work or talk to the buyer.',
       );
     }
-    await this.refund(rec, 'seller', 'declined', 'The seller declined', DECLINE_WORDS[reason]);
+    await this.refund(
+      rec,
+      'seller',
+      'declined',
+      'The seller declined',
+      note ? `${DECLINE_WORDS[reason]} “${note}”` : DECLINE_WORDS[reason],
+      `The seller couldn’t take ${rec.title}. You were refunded ${naira(rec.priceKobo)} in full.`,
+      null,
+    );
     await this.persist();
     return ok(await this.sellerView(rec));
   }
@@ -1510,6 +1759,8 @@ export class MockServiceServer {
       'seller',
       'cancelled_no_brief',
       'Cancelled: no brief after 7 days',
+      null,
+      `${rec.title} was cancelled because the brief didn’t arrive. You were refunded ${naira(rec.priceKobo)} in full.`,
       null,
     );
     await this.persist();
@@ -1555,6 +1806,28 @@ export class MockServiceServer {
     const wait = rec.autoReleaseAt - this.now();
     if (wait > 0) await this.options.earnings.advanceTime(wait);
     await this.tick();
+    return true;
+  }
+
+  /** Dev: the due date passed 25 hours ago, so the buyer may cancel (R9-D4). */
+  async devMakeLate(orderId: string) {
+    await this.ensureLoaded();
+    const rec = this.db.orders[orderId];
+    if (!rec || rec.dueAt === null) return false;
+    if (rec.stage !== 'in_progress' && rec.stage !== 'revision') return false;
+    rec.dueAt = this.now() - LATE_CANCEL_AFTER_MS - HOUR;
+    await this.tick();
+    await this.persist();
+    return true;
+  }
+
+  /** Dev: the brief is 7 days late, so the seller may cancel (R9-D9). */
+  async devNoBrief(orderId: string) {
+    await this.ensureLoaded();
+    const rec = this.db.orders[orderId];
+    if (!rec || rec.stage !== 'needs_requirements') return false;
+    rec.paidAt = this.now() - NO_BRIEF_CANCEL_MS - HOUR;
+    await this.persist();
     return true;
   }
 

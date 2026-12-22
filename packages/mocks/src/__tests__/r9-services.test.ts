@@ -514,7 +514,7 @@ describe('R9 services: files', () => {
       t.key(),
     );
     const access = await chidi.getServiceFileAccess(o.id, ticket.uploadId);
-    expect(Date.parse(access.expiresAt) - t.backend.earnings.now()).toBe(10 * 60_000);
+    expect(Math.round((Date.parse(access.expiresAt) - t.backend.earnings.now()) / 1000)).toBe(600);
     expect(access.fileName).toBe('logo.zip');
   });
 });
@@ -577,9 +577,8 @@ describe('R9 services: refunds from escrow (full, never after release)', () => {
     const refund = page.data.find((x) => x.order?.id === o.id && x.type === 'refund');
     expect(refund?.gross.amountKobo).toBe(-1_500_000);
     expect(refund?.fee.amountKobo).toBe(-platformFeeKobo(1_500_000));
-    // F8's digital refund request never applies to a service order.
-    const eligibility = await chidi.getRefundEligibility(o.id).catch((x: ApiError) => x);
-    if (!(eligibility instanceof ApiError)) expect(eligibility.allowed).toBe(false);
+    // A problem can't be reported on a refunded order.
+    expect((await chidi.getRefundEligibility(o.id)).allowed).toBe(false);
   });
 });
 

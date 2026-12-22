@@ -1,6 +1,7 @@
 import type {
   Order,
   SellerServiceOrder,
+  ServiceDeclineRequest,
   ServiceDeliveryRequest,
   ServiceRequirementsInput,
   ServiceSalesTab,
@@ -43,7 +44,10 @@ export function useSaveRequirements(orderId: string) {
 }
 
 export type BuyerAction =
-  { type: 'approve' } | { type: 'revise'; note: string } | { type: 'note'; text: string };
+  | { type: 'approve' }
+  | { type: 'cancelLate' }
+  | { type: 'revise'; note: string }
+  | { type: 'note'; text: string };
 
 /** Approve (releases the money), ask for changes, or add a note. */
 export function useBuyerServiceAction(orderId: string) {
@@ -51,9 +55,11 @@ export function useBuyerServiceAction(orderId: string) {
     mutationFn: (a: BuyerAction) =>
       a.type === 'approve'
         ? api.approveServiceOrder(orderId)
-        : a.type === 'revise'
-          ? api.requestServiceRevision(orderId, { note: a.note })
-          : api.addServiceOrderNote(orderId, { text: a.text }),
+        : a.type === 'cancelLate'
+          ? api.cancelLateServiceOrder(orderId)
+          : a.type === 'revise'
+            ? api.requestServiceRevision(orderId, { note: a.note })
+            : api.addServiceOrderNote(orderId, { text: a.text }),
     onSuccess: applyOrder,
     // A refusal means the order moved on (the 72 hours passed): ask again.
     onError: () => void queryClient.invalidateQueries({ queryKey: queryKeys.order(orderId) }),
@@ -91,15 +97,22 @@ function applySale(sale: SellerServiceOrder) {
 }
 
 export type SellerAction =
-  { type: 'deliver'; body: ServiceDeliveryRequest; key: string } | { type: 'note'; text: string };
+  | { type: 'deliver'; body: ServiceDeliveryRequest; key: string }
+  | { type: 'note'; text: string }
+  | { type: 'decline'; body: ServiceDeclineRequest }
+  | { type: 'cancelNoBrief' };
 
-/** Deliver (one Idempotency-Key per attempt) or add a note. */
+/** Deliver (one Idempotency-Key per attempt), add a note, or give the order back (refunds). */
 export function useSellerServiceAction(id: string) {
   return useMutation({
     mutationFn: (a: SellerAction) =>
       a.type === 'deliver'
         ? api.deliverServiceOrder(id, a.body, a.key)
-        : api.addServiceSaleNote(id, { text: a.text }),
+        : a.type === 'decline'
+          ? api.declineServiceOrder(id, a.body)
+          : a.type === 'cancelNoBrief'
+            ? api.cancelServiceOrderNoBrief(id)
+            : api.addServiceSaleNote(id, { text: a.text }),
     onSuccess: applySale,
     onError: () => void queryClient.invalidateQueries({ queryKey: queryKeys.serviceSale(id) }),
   });

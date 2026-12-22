@@ -14453,10 +14453,12 @@ components:
     # ── Refunds and disputes (F8) ──────────────────────────────────────────
     RefundReason:
       type: string
-      enum: [cant_open, not_as_described, no_access, charged_twice, other]
+      enum: [cant_open, not_as_described, no_access, charged_twice, poor_quality, not_delivered, other]
       description: |
+        Which ones an order takes comes from the server (`RefundEligibility.reasons`).
         cant_open = "Can't open or broken file"; not_as_described; no_access = "Didn't get
-        access"; charged_twice; other = "Something else".
+        access"; charged_twice; other = "Something else". R9 (proposed), service orders only:
+        poor_quality, not_delivered = "What I got isn't the work I paid for".
 
     DisputeKind:
       type: string
@@ -14676,6 +14678,9 @@ components:
       properties:
         id:
           type: string
+        orderType:
+          description: R9 (proposed). What kind of order this is about (the app picks its words by it).
+          $ref: '#/components/schemas/OrderType'
         orderId:
           type: string
         kind:
@@ -14799,13 +14804,22 @@ components:
       type: object
       required: [allowed, code, message, deadline, orderedAt, disputeId]
       properties:
+        reasons:
+          type: array
+          description: R9 (proposed). The reasons this order takes, in order to show. Absent = the digital ones.
+          items:
+            $ref: '#/components/schemas/RefundReason'
+        note:
+          type: [string, 'null']
+          description: R9 (proposed). The server's line about the deadline and the money.
         allowed:
           type: boolean
         code:
           type: [string, 'null']
           description: |
             When not allowed: REFUND_WINDOW_CLOSED, CONTENT_SUBSTANTIALLY_USED,
-            REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE.
+            REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE. Service
+            orders (R9): NOT_DELIVERED, DISPUTE_WINDOW_CLOSED or ALREADY_RELEASED.
         message:
           type: [string, 'null']
           description: Plain words for the buyer, with the date where it matters.
@@ -14937,6 +14951,7 @@ components:
         - service_revision_requested
         - service_auto_approve_soon
         - service_released
+        - service_cancelled
       x-catalogue:
         sale: { category: sales, channels: [push, in_app, email], locked: [in_app], module: F7 }
         tip_received: { category: sales, channels: [push, in_app, email], locked: [in_app], module: R1, flag: tips }
@@ -14985,6 +15000,7 @@ components:
         service_revision_requested: { category: sales, channels: [push, in_app], locked: [in_app], module: R9, flag: services }
         service_auto_approve_soon: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R9, flag: services }
         service_released: { category: sales, channels: [push, in_app], locked: [in_app], module: R9, flag: services }
+        service_cancelled: { category: orders, channels: [push, in_app, email], locked: [in_app], module: R9, flag: services }
 
     NotificationTarget:
       type: object
@@ -23426,6 +23442,7 @@ components:
               cancelled_late,
               cancelled_no_brief,
               disputed,
+              dispute_closed,
               refunded,
               payment_failed,
             ]
@@ -23489,8 +23506,11 @@ components:
         R9 (proposed). The service part of an order. Every amount, date, countdown target and
         label comes from the server; the app only shows them.
       required:
-        [productId, productSlug, title, coverUrl, package, format, formatLabel, stage, statusLine, requirements, dueAt, dueLabel, late, cancelableAt, declineClosesAt, autoReleaseAt, disputeClosesAt, revisions, deliveries, timeline, money, buyerProtection, buyer, seller, whatsappUrl, retainer, can]
+        [productId, productSlug, title, coverUrl, package, format, formatLabel, stage, statusLine, requirements, dueAt, dueLabel, late, cancelableAt, declineClosesAt, autoReleaseAt, disputeClosesAt, revisions, deliveries, timeline, money, buyerProtection, buyer, seller, whatsappUrl, retainer, disputeId, can]
       properties:
+        disputeId:
+          type: [string, 'null']
+          description: The latest problem reported on this order (F8, GET /v1/disputes/{id}), or null.
         productId:
           type: string
         productSlug:

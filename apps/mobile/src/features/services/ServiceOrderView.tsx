@@ -9,8 +9,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Badge, Button, Card, PriceText, Screen, Sheet, Text } from '@/components';
-import { InlineNotice } from '@/features/auth/InlineNotice';
+import { Badge, Button, Card, PriceText, Screen, Text } from '@/components';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
@@ -20,6 +19,7 @@ import { haptics } from '@/lib/haptics';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
+import { ConfirmSheet } from './ConfirmSheet';
 import { copy } from './copy';
 import { Countdown } from './Countdown';
 import { DeliveryCard, MoneyCard, ServiceTimeline, WriteSheet } from './OrderParts';
@@ -27,7 +27,7 @@ import { SERVICE_STAGE } from './stage';
 import { useBuyerServiceAction } from './use-services';
 
 const words = copy.order;
-type OpenSheet = 'approve' | 'revise' | 'note' | null;
+type OpenSheet = 'approve' | 'cancelLate' | 'revise' | 'note' | null;
 
 /**
  * A service order for the buyer (R9): where it is, the delivery, the countdown to automatic
@@ -69,6 +69,13 @@ export function ServiceOrderView({ order }: { order: Order }) {
       onPress={() => open('approve')}
       fullWidth
       testID="service-order-approve"
+    />
+  ) : info.stage === 'disputed' && info.disputeId ? (
+    <Button
+      label={words.seeProblem}
+      onPress={() => router.push({ pathname: '/disputes/[id]', params: { id: info.disputeId! } })}
+      fullWidth
+      testID="service-order-problem"
     />
   ) : info.can.submitRequirements ? (
     <Button label={words.sendBrief} onPress={brief} fullWidth testID="service-order-brief" />
@@ -120,6 +127,16 @@ export function ServiceOrderView({ order }: { order: Order }) {
           ) : null}
         </Card>
 
+        {info.can.cancelLate ? (
+          <Button
+            label={words.cancelLate}
+            variant="secondary"
+            onPress={() => open('cancelLate')}
+            fullWidth
+            testID="service-order-cancel-late"
+          />
+        ) : null}
+
         {latest ? (
           <DeliveryCard orderId={order.id} delivery={latest} testID="service-order-delivery" />
         ) : null}
@@ -144,6 +161,18 @@ export function ServiceOrderView({ order }: { order: Order }) {
               <InfoButton explainer="service_revisions" testID="service-order-revisions-info" />
             </View>
           </View>
+        ) : null}
+
+        {info.can.reportProblem ? (
+          <Button
+            label={words.report}
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/orders/[id]/report', params: { id: order.id } })
+            }
+            fullWidth
+            testID="service-order-report"
+          />
         ) : null}
 
         <MoneyCard money={info.money} title={words.money} testID="service-order-money" />
@@ -220,6 +249,16 @@ export function ServiceOrderView({ order }: { order: Order }) {
               testID="service-order-receipt"
             />
           ) : null}
+          {info.disputeId && info.stage !== 'disputed' ? (
+            <Button
+              label={words.seeProblem}
+              variant="ghost"
+              onPress={() =>
+                router.push({ pathname: '/disputes/[id]', params: { id: info.disputeId! } })
+              }
+              testID="service-order-problem"
+            />
+          ) : null}
           <Button
             label={words.help}
             variant="ghost"
@@ -229,40 +268,46 @@ export function ServiceOrderView({ order }: { order: Order }) {
         </View>
       </View>
 
-      <Sheet
+      <ConfirmSheet
         visible={sheet === 'approve'}
         onClose={() => setSheet(null)}
         title={copy.approve.title}
+        body={copy.approve.body}
+        yes={copy.approve.yes}
+        no={copy.approve.no}
+        onYes={() => run({ type: 'approve' }, copy.approve.done)}
+        pending={action.isPending}
+        error={error}
         testID="service-approve">
-        <View className="gap-4 pb-2">
-          <Text className="text-body text-text">{copy.approve.body}</Text>
-          <View className="flex-row items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
-            <Text className="flex-1 text-body-sm text-text-muted">{copy.approve.amount}</Text>
-            <PriceText
-              amountKobo={info.money.amount.amountKobo}
-              size="lg"
-              testID="service-approve-amount"
-            />
-          </View>
-          {error ? (
-            <InlineNotice tone="error" message={error} testID="service-approve-error" />
-          ) : null}
-          <Button
-            label={copy.approve.yes}
-            onPress={() => run({ type: 'approve' }, copy.approve.done)}
-            loading={action.isPending}
-            fullWidth
-            testID="service-approve-yes"
-          />
-          <Button
-            label={copy.approve.no}
-            variant="secondary"
-            onPress={() => setSheet(null)}
-            fullWidth
-            testID="service-approve-no"
+        <View className="flex-row items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
+          <Text className="flex-1 text-body-sm text-text-muted">{copy.approve.amount}</Text>
+          <PriceText
+            amountKobo={info.money.amount.amountKobo}
+            size="lg"
+            testID="service-approve-amount"
           />
         </View>
-      </Sheet>
+      </ConfirmSheet>
+      <ConfirmSheet
+        visible={sheet === 'cancelLate'}
+        onClose={() => setSheet(null)}
+        title={copy.cancelLate.title}
+        body={copy.cancelLate.body}
+        yes={copy.cancelLate.yes}
+        no={copy.cancelLate.no}
+        onYes={() => run({ type: 'cancelLate' }, copy.cancelLate.done)}
+        pending={action.isPending}
+        error={error}
+        testID="service-cancel-late">
+        <View className="flex-row items-center justify-between gap-3 rounded-lg bg-surface-muted p-4">
+          <Text className="flex-1 text-body-sm text-text-muted">{copy.cancelLate.amount}</Text>
+          <PriceText
+            amountKobo={info.money.amount.amountKobo}
+            size="lg"
+            testID="service-cancel-late-amount"
+          />
+        </View>
+      </ConfirmSheet>
 
       <WriteSheet
         key={`revise-${info.revisions.used}`}

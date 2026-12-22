@@ -44,6 +44,7 @@ export const EVENT_ICON = {
   cancelled_late: 'close-circle-outline',
   cancelled_no_brief: 'close-circle-outline',
   disputed: 'people-outline',
+  dispute_closed: 'checkmark-circle-outline',
   refunded: 'arrow-undo-outline',
   payment_failed: 'close-circle-outline',
 } as const satisfies Record<ServiceTimelineEvent['type'], string>;

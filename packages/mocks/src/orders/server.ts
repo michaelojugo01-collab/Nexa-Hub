@@ -280,7 +280,7 @@ const PHYSICAL_PAID: OrderStatus[] = [
   'returned',
 ];
 /** R9: a service order after payment, before any refund (the "Paid" filter). */
-const SERVICE_PAID: OrderStatus[] = ['paid_in_escrow', 'released'];
+const SERVICE_PAID: OrderStatus[] = ['paid_in_escrow', 'delivered', 'confirmed', 'released'];
 /** F6 and R5 start at `pending`; R9 service orders at `pending_payment` (Part 5). */
 const AWAITING_PAYMENT: OrderStatus[] = ['pending', 'pending_payment'];
 
@@ -1769,7 +1769,11 @@ export class MockOrderServer {
   async latestPaidOrderIds() {
     await this.ensureLoaded();
     return Object.values(this.db.orders)
-      .filter((o) => PAID.includes(o.status))
+      .filter(
+        (o) =>
+          PAID.includes(o.status) ||
+          (this.typeOf(o) === 'service' && SERVICE_PAID.includes(o.status)),
+      )
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((o) => o.id);
   }

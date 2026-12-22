@@ -14,6 +14,7 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
 import { DeliverSheet } from './DeliverSheet';
+import { GiveBack } from './GiveBack';
 import { BriefAnswers, DeliveryCard, MoneyCard, ServiceTimeline, WriteSheet } from './OrderParts';
 import { SERVICE_STAGE } from './stage';
 import { useSellerServiceAction, useServiceSale } from './use-services';
@@ -70,6 +71,13 @@ function SaleView({ sale }: { sale: SellerServiceOrder }) {
       }}
       fullWidth
       testID="service-sale-deliver"
+    />
+  ) : info.stage === 'disputed' && info.disputeId ? (
+    <Button
+      label={copy.order.seeProblem}
+      onPress={() => router.push({ pathname: '/disputes/[id]', params: { id: info.disputeId! } })}
+      fullWidth
+      testID="service-sale-problem"
     />
   ) : undefined;
 
@@ -161,6 +169,8 @@ function SaleView({ sale }: { sale: SellerServiceOrder }) {
             />
           ) : null}
         </View>
+
+        <GiveBack sale={sale} />
 
         <ServiceTimeline info={info} viewer="seller" testID="service-sale-timeline" />
         {info.money.state === 'in_escrow' || info.money.state === 'released' ? (

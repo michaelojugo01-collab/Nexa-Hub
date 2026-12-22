@@ -378,6 +378,7 @@ export const NOTIFICATION_CATALOGUE: Record<NotificationEvent, CatalogueEntry> =
   service_revision_requested: quiet('sales', 'R9', 'services'),
   service_auto_approve_soon: money('orders', 'R9', 'services'),
   service_released: quiet('sales', 'R9', 'services'),
+  service_cancelled: money('orders', 'R9', 'services'),
 };
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [

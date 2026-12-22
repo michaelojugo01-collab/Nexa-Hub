@@ -714,6 +714,8 @@ export class MockNotificationServer {
           title: 'Money released',
           body: e.detail ?? `${buyer} approved ${product}. The money is now available.`,
         };
+      case 'service_cancelled':
+        return { title: 'Order cancelled', body: e.detail ?? `${product} was cancelled.` };
       case 'message_received': {
         const who = e.senderName ?? 'Someone';
         if (e.count && e.count > 1) return { title: who, body: `${who} sent ${e.count} messages.` };
@@ -1194,6 +1196,11 @@ export class MockNotificationServer {
         target: { type: 'service_sale', id: 'ord_sv_released' },
         productTitle: 'Logo design',
         buyerFirstName: 'Chidi',
+      },
+      service_cancelled: {
+        target: { type: 'order', id: 'ord_sv_brief' },
+        productTitle: 'Logo design',
+        detail: 'Adaeze Prints couldn’t take Logo design. You were refunded in full.',
       },
     };
     return this.publish({ event, userId, ...sample[event] });

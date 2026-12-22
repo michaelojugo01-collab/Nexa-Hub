@@ -8378,11 +8378,20 @@ export interface components {
       isOwnProduct: boolean;
     };
     /**
-     * @description cant_open = "Can't open or broken file"; not_as_described; no_access = "Didn't get
-     *     access"; charged_twice; other = "Something else".
+     * @description Which ones an order takes comes from the server (`RefundEligibility.reasons`).
+     *     cant_open = "Can't open or broken file"; not_as_described; no_access = "Didn't get
+     *     access"; charged_twice; other = "Something else". R9 (proposed), service orders only:
+     *     poor_quality, not_delivered = "What I got isn't the work I paid for".
      * @enum {string}
      */
-    RefundReason: 'cant_open' | 'not_as_described' | 'no_access' | 'charged_twice' | 'other';
+    RefundReason:
+      | 'cant_open'
+      | 'not_as_described'
+      | 'no_access'
+      | 'charged_twice'
+      | 'poor_quality'
+      | 'not_delivered'
+      | 'other';
     /**
      * @description request = the buyer asked in the app; chargeback = the buyer's bank opened a dispute.
      * @enum {string}
@@ -8517,6 +8526,8 @@ export interface components {
     };
     Dispute: {
       id: string;
+      /** @description R9 (proposed). What kind of order this is about (the app picks its words by it). */
+      orderType?: components['schemas']['OrderType'];
       orderId: string;
       kind: components['schemas']['DisputeKind'];
       status: components['schemas']['DisputeStatus'];
@@ -8580,10 +8591,15 @@ export interface components {
       evidenceIds?: string[];
     };
     RefundEligibility: {
+      /** @description R9 (proposed). The reasons this order takes, in order to show. Absent = the digital ones. */
+      reasons?: components['schemas']['RefundReason'][];
+      /** @description R9 (proposed). The server's line about the deadline and the money. */
+      note?: string | null;
       allowed: boolean;
       /**
        * @description When not allowed: REFUND_WINDOW_CLOSED, CONTENT_SUBSTANTIALLY_USED,
-       *     REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE.
+       *     REFUND_ALREADY_REQUESTED, REFUND_NOT_ALLOWED or ORDER_NOT_ELIGIBLE. Service
+       *     orders (R9): NOT_DELIVERED, DISPUTE_WINDOW_CLOSED or ALREADY_RELEASED.
        */
       code: string | null;
       /** @description Plain words for the buyer, with the date where it matters. */
@@ -8682,7 +8698,8 @@ export interface components {
       | 'service_delivered'
       | 'service_revision_requested'
       | 'service_auto_approve_soon'
-      | 'service_released';
+      | 'service_released'
+      | 'service_cancelled';
     /** @description Where a tap goes. Unknown types open the inbox. */
     NotificationTarget: {
       /** @enum {string} */
@@ -13040,6 +13057,7 @@ export interface components {
         | 'cancelled_late'
         | 'cancelled_no_brief'
         | 'disputed'
+        | 'dispute_closed'
         | 'refunded'
         | 'payment_failed';
       /** @description The server's short heading, e.g. "Chidi asked for changes". */
@@ -13080,6 +13098,8 @@ export interface components {
      *     label comes from the server; the app only shows them.
      */
     ServiceOrderInfo: {
+      /** @description The latest problem reported on this order (F8, GET /v1/disputes/{id}), or null. */
+      disputeId: string | null;
       productId: string;
       productSlug: string;
       title: string;
