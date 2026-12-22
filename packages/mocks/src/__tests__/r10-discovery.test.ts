@@ -222,13 +222,15 @@ describe('For You feed', () => {
     const fewer = await chidi.sendFeedFeedback({ itemId: first.id, action: 'fewer_from_seller' });
     expect(fewer.message).toMatch(/fewer from/);
     const preview = await backend.discovery.preview('usr_chidi', null);
-    const own = preview!.items.filter((i) => i.storeName === fewer.message.split('from ')[1]!.replace('.', ''));
+    const own = preview!.items.filter(
+      (i) => i.storeName === fewer.message.split('from ')[1]!.replace('.', ''),
+    );
     for (const i of own) if (i.breakdown) expect(i.breakdown.multiplier).toBeLessThan(1);
     // Featured and guest items have no feedback actions.
     expect(flat.filter((i) => i.featured).every((i) => i.actions.length === 0)).toBe(true);
-    expect(await code(chidi.sendFeedFeedback({ itemId: 'fi_nope', action: 'not_interested' }))).toBe(
-      'NOT_FOUND',
-    );
+    expect(
+      await code(chidi.sendFeedFeedback({ itemId: 'fi_nope', action: 'not_interested' })),
+    ).toBe('NOT_FOUND');
   });
 
   it('personalisation: off by default (trending + new), on uses interests and events', async () => {
@@ -242,10 +244,14 @@ describe('For You feed', () => {
     await chidi.updateConsents({ consents: { personalisation: true } });
     page = await chidi.getFeed();
     expect(page.personalised).toBe(true);
-    expect(page.data.some((i) => i.reason.text === 'Because you like Design & branding')).toBe(true);
+    expect(page.data.some((i) => i.reason.text === 'Because you like Design & branding')).toBe(
+      true,
+    );
 
     // F11 events teach categories only while the consent is on.
-    const product = (await backend.products.listedRecords()).find((p) => p.categorySlug === 'music')!;
+    const product = (await backend.products.listedRecords()).find(
+      (p) => p.categorySlug === 'music',
+    )!;
     await chidi.sendEvents({
       events: [
         {
@@ -315,13 +321,13 @@ describe('leaderboards', () => {
     const kemi = await admin('kemi@nexahub.ng');
     const bisi = await admin('bisi@nexahub.ng');
     expect(
-      await code(bisi.createLeaderboardExclusion({ storeSlug: 'adaezeprints', reason: REASON })),
+      await code(bisi.createDiscoveryExclusion({ storeSlug: 'adaezeprints', reason: REASON })),
     ).toBe('FORBIDDEN_ROLE');
-    const ex = await kemi.createLeaderboardExclusion({ storeSlug: 'adaezeprints', reason: REASON });
+    const ex = await kemi.createDiscoveryExclusion({ storeSlug: 'adaezeprints', reason: REASON });
     expect((await adaeze.listTopCreators({ period: 'month' })).me?.message).toBe(
       'Your store isn’t on leaderboards right now.',
     );
-    await kemi.removeLeaderboardExclusion(ex.id, { reason: REASON, expectedVersion: ex.version });
+    await kemi.removeDiscoveryExclusion(ex.id, { reason: REASON, expectedVersion: ex.version });
     expect((await adaeze.listTopCreators({ period: 'month' })).me?.rank).toBeGreaterThan(0);
   });
 });
@@ -357,7 +363,9 @@ describe('featured collections', () => {
     const draft = await kemi.createCollection({ title: 'Wedding season', reason: REASON });
     expect(draft).toMatchObject({ status: 'draft', slug: 'wedding-season' });
     expect(
-      await code(kemi.collectionAction(draft.id, 'publish', { reason: REASON, expectedVersion: 1 })),
+      await code(
+        kemi.collectionAction(draft.id, 'publish', { reason: REASON, expectedVersion: 1 }),
+      ),
     ).toBe('INVALID_STATE');
     const ids = (await backend.products.listedRecords()).slice(0, 5).map((p) => p.id);
     const now = backend.earnings.now();
@@ -373,7 +381,11 @@ describe('featured collections', () => {
     expect(edited.items.map((i) => i.id)).toEqual(ids);
     expect(
       await code(
-        kemi.updateCollection(draft.id, { productIds: ['prd_nope'], reason: REASON, expectedVersion: 2 }),
+        kemi.updateCollection(draft.id, {
+          productIds: ['prd_nope'],
+          reason: REASON,
+          expectedVersion: 2,
+        }),
       ),
     ).toBe('VALIDATION_ERROR');
     const live = await kemi.collectionAction(draft.id, 'publish', {
@@ -411,7 +423,13 @@ describe('feed weights and preview (admin)', () => {
     const kemi = await admin('kemi@nexahub.ng');
     const ola = await admin('ola@nexahub.ng');
     const w = await kemi.getFeedWeights();
-    expect(w.weights).toEqual({ recency: 0.25, velocity: 0.3, rating: 0.1, trust: 0.15, match: 0.2 });
+    expect(w.weights).toEqual({
+      recency: 0.25,
+      velocity: 0.3,
+      rating: 0.1,
+      trust: 0.15,
+      match: 0.2,
+    });
     expect(w.can.edit).toBe(false);
     const next = { recency: 0.3, velocity: 0.3, rating: 0.1, trust: 0.1, match: 0.2 };
     expect(
@@ -426,7 +444,11 @@ describe('feed weights and preview (admin)', () => {
         }),
       ),
     ).toBe('VALIDATION_ERROR');
-    const saved = await ola.updateFeedWeights({ weights: next, reason: REASON, expectedVersion: 1 });
+    const saved = await ola.updateFeedWeights({
+      weights: next,
+      reason: REASON,
+      expectedVersion: 1,
+    });
     expect(saved).toMatchObject({ weights: next, version: 2 });
     const log = await ola.listAuditLog({ targetType: 'feed_weights' } as never);
     expect(log.data[0]).toMatchObject({ action: 'feed.weights', before: { recency: 0.25 } });

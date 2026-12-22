@@ -39,7 +39,7 @@ describe('Leaderboards (R10)', () => {
     await signInAs(ADAEZE);
     const page = await api.listTopCreators({ period: 'week' });
     expect(page.data.length).toBeGreaterThan(0);
-    await open('/leaderboards');
+    await open('/discover/leaderboards');
     const top = page.data[0]!;
     const row = await screen.findByTestId(`leaderboard-row-${top.store.slug}`, {}, T);
     expect(screen.getByTestId(`leaderboard-row-${top.store.slug}-rank`)).toHaveTextContent(
@@ -69,7 +69,7 @@ describe('Leaderboards (R10)', () => {
     useFlagOverrides.getState().setOverride('leaderboards', true);
     await signInAs(ADAEZE);
     const spy = jest.spyOn(api, 'listProductLeaderboard');
-    await open('/leaderboards');
+    await open('/discover/leaderboards');
     await screen.findByTestId('leaderboard-tab', {}, T);
     await fireEvent.press(screen.getByTestId('leaderboard-tab-products'));
     await fireEvent.press(screen.getByTestId('leaderboard-period-month'));

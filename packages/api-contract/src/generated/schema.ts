@@ -6692,13 +6692,13 @@ export interface paths {
      * Stores kept off leaderboards (R10, proposed)
      * @description `featured.view`.
      */
-    get: operations['adminListLeaderboardExclusions'];
+    get: operations['adminListDiscoveryExclusions'];
     put?: never;
     /**
      * Keep a store off leaderboards (R10, proposed)
      * @description `leaderboards.exclude`. Reason required; audited.
      */
-    post: operations['adminCreateLeaderboardExclusion'];
+    post: operations['adminCreateDiscoveryExclusion'];
     delete?: never;
     options?: never;
     head?: never;
@@ -6719,7 +6719,7 @@ export interface paths {
      * Let a store back on leaderboards (R10, proposed)
      * @description `leaderboards.exclude`. Reason and `expectedVersion`; audited.
      */
-    delete: operations['adminRemoveLeaderboardExclusion'];
+    delete: operations['adminRemoveDiscoveryExclusion'];
     options?: never;
     head?: never;
     patch?: never;
@@ -13127,7 +13127,7 @@ export interface components {
       personalised: boolean;
       items: components['schemas']['FeedPreviewItem'][];
     };
-    LeaderboardExclusion: {
+    DiscoveryExclusion: {
       id: string;
       store: {
         id: string;
@@ -13145,12 +13145,12 @@ export interface components {
         remove: boolean;
       };
     };
-    LeaderboardExclusionPage: {
-      data: components['schemas']['LeaderboardExclusion'][];
+    DiscoveryExclusionPage: {
+      data: components['schemas']['DiscoveryExclusion'][];
       nextCursor: string | null;
       total: number;
     };
-    LeaderboardExclusionCreate: {
+    DiscoveryExclusionCreate: {
       storeSlug: string;
       reason: string;
     };
@@ -24805,7 +24805,7 @@ export interface operations {
       404: components['responses']['NotFound'];
     };
   };
-  adminListLeaderboardExclusions: {
+  adminListDiscoveryExclusions: {
     parameters: {
       query?: {
         cursor?: components['parameters']['AdminCursor'];
@@ -24823,14 +24823,14 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['LeaderboardExclusionPage'];
+          'application/json': components['schemas']['DiscoveryExclusionPage'];
         };
       };
       401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
-  adminCreateLeaderboardExclusion: {
+  adminCreateDiscoveryExclusion: {
     parameters: {
       query?: never;
       header?: never;
@@ -24839,7 +24839,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['LeaderboardExclusionCreate'];
+        'application/json': components['schemas']['DiscoveryExclusionCreate'];
       };
     };
     responses: {
@@ -24849,7 +24849,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['LeaderboardExclusion'];
+          'application/json': components['schemas']['DiscoveryExclusion'];
         };
       };
       400: components['responses']['AdminReasonRequired'];
@@ -24858,7 +24858,7 @@ export interface operations {
       409: components['responses']['AdminConflict'];
     };
   };
-  adminRemoveLeaderboardExclusion: {
+  adminRemoveDiscoveryExclusion: {
     parameters: {
       query?: never;
       header?: never;
@@ -24879,7 +24879,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          'application/json': components['schemas']['LeaderboardExclusion'];
+          'application/json': components['schemas']['DiscoveryExclusion'];
         };
       };
       400: components['responses']['AdminReasonRequired'];

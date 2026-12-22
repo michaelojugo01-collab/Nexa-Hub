@@ -5,7 +5,7 @@ import {
   type AdminCollectionStatus,
   type FeedWeightValues,
   type FeedWeights,
-  type LeaderboardExclusion,
+  type DiscoveryExclusion,
 } from '@nexa/api-contract';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -639,9 +639,9 @@ function Preview({
 function Exclusions({ canEdit, onChange }: { canEdit: boolean; onChange: OnChange }) {
   const [slug, setSlug] = useState('');
   const list = useInfiniteQuery({
-    queryKey: queryKeys.leaderboardExclusions,
+    queryKey: queryKeys.discoveryExclusions,
     queryFn: ({ pageParam, signal }) =>
-      adminApi.listLeaderboardExclusions({ cursor: pageParam, limit: 50 }, { signal }),
+      adminApi.listDiscoveryExclusions({ cursor: pageParam, limit: 50 }, { signal }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
@@ -656,19 +656,19 @@ function Exclusions({ canEdit, onChange }: { canEdit: boolean; onChange: OnChang
       destructive: true,
       testId: 'exclusion-dialog',
       run: async (reason) => {
-        await adminApi.createLeaderboardExclusion({ storeSlug, reason });
+        await adminApi.createDiscoveryExclusion({ storeSlug, reason });
         setSlug('');
       },
     });
   };
-  const remove = (x: LeaderboardExclusion) =>
+  const remove = (x: DiscoveryExclusion) =>
     onChange({
       title: `Put ${x.store.name} back on the leaderboards`,
       description: 'It can rank again, unless the seller has opted out.',
       confirmLabel: 'Put back',
       testId: 'exclusion-remove-dialog',
       run: (reason) =>
-        adminApi.removeLeaderboardExclusion(x.id, { reason, expectedVersion: x.version }),
+        adminApi.removeDiscoveryExclusion(x.id, { reason, expectedVersion: x.version }),
     });
   if (list.isPending) return <LoadingRows />;
   if (!list.data) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;

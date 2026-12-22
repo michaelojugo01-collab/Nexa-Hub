@@ -129,7 +129,7 @@ function LeaderboardsEntry() {
   return (
     <View className="px-5 pt-5">
       <PressableScale
-        onPress={() => router.push('/leaderboards')}
+        onPress={() => router.push('/discover/leaderboards')}
         accessibilityRole="button"
         accessibilityLabel="Leaderboards. Top creators and trending products."
         className="flex-row items-center gap-3 rounded-lg border border-border bg-surface p-4"

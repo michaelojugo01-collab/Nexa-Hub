@@ -2,11 +2,16 @@ import type {
   AdminCollection,
   FeedWeights,
   FeedWeightValues,
-  LeaderboardExclusion,
+  DiscoveryExclusion,
 } from '@nexa/api-contract';
 
 import type { MockResult } from '../auth/server';
-import { FEED_FEATURED_POSITIONS, FEED_MAX_PER_SELLER, FEED_PAGE_SIZE, RECENCY_HALF_LIFE_DAYS } from '../discovery/config';
+import {
+  FEED_FEATURED_POSITIONS,
+  FEED_MAX_PER_SELLER,
+  FEED_PAGE_SIZE,
+  RECENCY_HALF_LIFE_DAYS,
+} from '../discovery/config';
 import type { CollectionRecord, ExclusionRecord, MockDiscoveryServer } from '../discovery/server';
 import type { Account, MockAdminServer } from './server';
 
@@ -212,7 +217,11 @@ export class AdminDiscovery {
         return err(400, 'VALIDATION_ERROR', 'Send the items as a list of product ids, once each.');
       }
       if (body.productIds.length > COLLECTION_MAX_ITEMS) {
-        return err(400, 'VALIDATION_ERROR', `A collection holds up to ${COLLECTION_MAX_ITEMS} items.`);
+        return err(
+          400,
+          'VALIDATION_ERROR',
+          `A collection holds up to ${COLLECTION_MAX_ITEMS} items.`,
+        );
       }
       const added = (body.productIds as string[]).filter((p) => !c.productIds.includes(p));
       for (const p of added) {
@@ -414,7 +423,7 @@ export class AdminDiscovery {
 
   // ── Leaderboard exclusions ────────────────────────────────────────────────
 
-  private async exclusionView(e: ExclusionRecord, account: Account): Promise<LeaderboardExclusion> {
+  private async exclusionView(e: ExclusionRecord, account: Account): Promise<DiscoveryExclusion> {
     const store = await this.d.storeBySlug(e.storeSlug);
     return {
       id: e.id,

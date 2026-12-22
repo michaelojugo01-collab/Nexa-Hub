@@ -49,7 +49,7 @@ export const queryKeys = {
   feedWeights: ['admin', 'discovery', 'weights'] as const,
   feedPreview: (userId: string, forceOff: boolean) =>
     ['admin', 'discovery', 'preview', userId, forceOff] as const,
-  leaderboardExclusions: ['admin', 'discovery', 'exclusions'] as const,
+  discoveryExclusions: ['admin', 'discovery', 'exclusions'] as const,
   keywords: ['admin', 'lists', 'keywords'] as const,
   reservedNames: (query: ReservedNamesQuery) => ['admin', 'lists', 'reserved', query] as const,
   nameClaims: (query: NameClaimsQuery) => ['admin', 'lists', 'claims', query] as const,

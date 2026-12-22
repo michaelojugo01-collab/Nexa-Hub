@@ -129,9 +129,9 @@ export type FeedWeightsUpdate = S['FeedWeightsUpdate'];
 export type FeedScoreBreakdown = S['FeedScoreBreakdown'];
 export type FeedPreviewItem = S['FeedPreviewItem'];
 export type FeedPreview = S['FeedPreview'];
-export type LeaderboardExclusion = S['LeaderboardExclusion'];
-export type LeaderboardExclusionPage = S['LeaderboardExclusionPage'];
-export type LeaderboardExclusionCreate = S['LeaderboardExclusionCreate'];
+export type DiscoveryExclusion = S['DiscoveryExclusion'];
+export type DiscoveryExclusionPage = S['DiscoveryExclusionPage'];
+export type DiscoveryExclusionCreate = S['DiscoveryExclusionCreate'];
 export type PlatformMetric = S['PlatformMetric'];
 export type PlatformMetrics = S['PlatformMetrics'];
 export type AdminAccount = S['AdminAccount'];
@@ -152,7 +152,7 @@ export type FeaturedQuery = Q<'adminListFeatured'>;
 export type MetricsQuery = Q<'adminMetrics'>;
 export type AdminCollectionsQuery = Q<'adminListCollections'>;
 export type FeedPreviewQuery = Q<'adminPreviewFeed'>;
-export type LeaderboardExclusionsQuery = Q<'adminListLeaderboardExclusions'>;
+export type DiscoveryExclusionsQuery = Q<'adminListDiscoveryExclusions'>;
 export type AdminAccountsQuery = Q<'adminListAdminUsers'>;
 export type AdminAccountAction = 'disable' | 'enable' | 'reset-two-step';
 export type AdminUsersQuery = NonNullable<operations['adminListUsers']['parameters']['query']>;
@@ -389,15 +389,15 @@ export function createAdminClient(options: AdminClientOptions) {
       request<FeedWeights>('PUT', '/admin/v1/feed/weights', { body }),
     previewFeed: (query: FeedPreviewQuery = {}, call: Call = {}) =>
       request<FeedPreview>('GET', '/admin/v1/feed/preview', { query, ...call }),
-    listLeaderboardExclusions: (query: LeaderboardExclusionsQuery = {}, call: Call = {}) =>
-      request<LeaderboardExclusionPage>('GET', '/admin/v1/leaderboards/exclusions', {
+    listDiscoveryExclusions: (query: DiscoveryExclusionsQuery = {}, call: Call = {}) =>
+      request<DiscoveryExclusionPage>('GET', '/admin/v1/leaderboards/exclusions', {
         query,
         ...call,
       }),
-    createLeaderboardExclusion: (body: LeaderboardExclusionCreate) =>
-      request<LeaderboardExclusion>('POST', '/admin/v1/leaderboards/exclusions', { body }),
-    removeLeaderboardExclusion: (id: string, body: AdminActionRequest) =>
-      request<LeaderboardExclusion>('DELETE', `/admin/v1/leaderboards/exclusions/${enc(id)}`, {
+    createDiscoveryExclusion: (body: DiscoveryExclusionCreate) =>
+      request<DiscoveryExclusion>('POST', '/admin/v1/leaderboards/exclusions', { body }),
+    removeDiscoveryExclusion: (id: string, body: AdminActionRequest) =>
+      request<DiscoveryExclusion>('DELETE', `/admin/v1/leaderboards/exclusions/${enc(id)}`, {
         body,
       }),
 

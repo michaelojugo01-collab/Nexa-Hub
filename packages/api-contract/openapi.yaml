@@ -11292,7 +11292,7 @@ paths:
   /admin/v1/leaderboards/exclusions:
     get:
       tags: [Admin]
-      operationId: adminListLeaderboardExclusions
+      operationId: adminListDiscoveryExclusions
       summary: Stores kept off leaderboards (R10, proposed)
       x-status: proposed
       description: '`featured.view`.'
@@ -11305,14 +11305,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LeaderboardExclusionPage'
+                $ref: '#/components/schemas/DiscoveryExclusionPage'
         '401':
           $ref: '#/components/responses/AdminUnauthenticated'
         '403':
           $ref: '#/components/responses/AdminForbidden'
     post:
       tags: [Admin]
-      operationId: adminCreateLeaderboardExclusion
+      operationId: adminCreateDiscoveryExclusion
       summary: Keep a store off leaderboards (R10, proposed)
       x-status: proposed
       description: '`leaderboards.exclude`. Reason required; audited.'
@@ -11321,14 +11321,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LeaderboardExclusionCreate'
+              $ref: '#/components/schemas/DiscoveryExclusionCreate'
       responses:
         '201':
           description: Excluded
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LeaderboardExclusion'
+                $ref: '#/components/schemas/DiscoveryExclusion'
         '400':
           $ref: '#/components/responses/AdminReasonRequired'
         '401':
@@ -11341,7 +11341,7 @@ paths:
   /admin/v1/leaderboards/exclusions/{id}:
     delete:
       tags: [Admin]
-      operationId: adminRemoveLeaderboardExclusion
+      operationId: adminRemoveDiscoveryExclusion
       summary: Let a store back on leaderboards (R10, proposed)
       x-status: proposed
       description: '`leaderboards.exclude`. Reason and `expectedVersion`; audited.'
@@ -11359,7 +11359,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LeaderboardExclusion'
+                $ref: '#/components/schemas/DiscoveryExclusion'
         '400':
           $ref: '#/components/responses/AdminReasonRequired'
         '401':
@@ -23637,7 +23637,7 @@ components:
           items:
             $ref: '#/components/schemas/FeedPreviewItem'
 
-    LeaderboardExclusion:
+    DiscoveryExclusion:
       type: object
       required: [id, store, reason, createdBy, createdAt, removedAt, version, can]
       properties:
@@ -23672,20 +23672,20 @@ components:
             remove:
               type: boolean
 
-    LeaderboardExclusionPage:
+    DiscoveryExclusionPage:
       type: object
       required: [data, nextCursor, total]
       properties:
         data:
           type: array
           items:
-            $ref: '#/components/schemas/LeaderboardExclusion'
+            $ref: '#/components/schemas/DiscoveryExclusion'
         nextCursor:
           type: [string, 'null']
         total:
           type: integer
 
-    LeaderboardExclusionCreate:
+    DiscoveryExclusionCreate:
       type: object
       required: [storeSlug, reason]
       properties:

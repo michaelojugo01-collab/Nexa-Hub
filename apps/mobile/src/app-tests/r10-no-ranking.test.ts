@@ -8,7 +8,7 @@ import { join, relative } from 'node:path';
  * scoring, per-seller counting and filtering by anything but "can this app draw it".
  */
 const root = join(__dirname, '..');
-const dirs = ['features/feed', 'features/leaderboards', 'features/collections'].map((d) =>
+const dirs = ['features/feed', 'features/discovery-leaderboards', 'features/collections'].map((d) =>
   join(root, d),
 );
 
