@@ -2,6 +2,44 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-22 — R9 Part A: the app (services and escrow)
+
+Steps 3–9 of Part A, still dark behind `services`. Screens live in `apps/mobile/src/features/services/`
+(listing editor, service page, brief, buyer tracker, seller inbox, order and Deliver); all words are in
+its `copy.ts`. Screenshots: `docs/screenshots/r9/`.
+
+**The app decides nothing about money.** Buttons follow the server's `can` flags. Amounts, fees, due
+dates, "revisions left", the escrow sentences and the release time are shown as sent. The countdown
+only formats the time left until `autoReleaseAt`; at zero the app asks the server what happened.
+Approve asks first. "You receive" in the editor shows only when the server has saved that exact price.
+
+**Contract changes in this step (proposed).** Owner-only `ServiceDetails.gallery` (asset id and image
+address) replaces `galleryAssetIds` in responses (`ServiceUpdate.galleryAssetIds` stays the input);
+`GET /v1/products?kind=service` (the store's Services tab); explainers `service_escrow`,
+`service_approval`, `service_revisions`; checklist item `first_service`; announcement `ann-services`.
+
+**Defaults (not final).**
+- The gallery reuses R4's photo manager over the listing's cover uploads; a picture joins the gallery
+  once the server has checked it.
+- An unfinished package or question stays on the phone until it is complete; everything else saves as
+  the seller types.
+- "Ongoing work" is hidden in the editor until `retainers` is on.
+- A delivered file opens with a fresh 10-minute link, then the phone's share sheet; only the last
+  opened file is kept, and signing out removes it.
+- The seller's inbox opens on In progress.
+- While in escrow the seller's line reads "Released when {buyer} approves, or 72 hours after you
+  deliver", and names the date after delivery.
+
+**Not in Part A.** No buttons yet for late cancel, seller decline, no-brief cancel or reporting a
+problem (the mock endpoints for the first three exist). The Library's Services tab is still a
+placeholder, and the public web page shows a service's price and description but not its packages.
+
+**Also fixed.** Hairlines (`h-px`, `w-px`) had no size token, so dividers on receipts, sale details and
+the ₦ field didn't draw; the F8/R5 order timeline had lost its circles and line for the same reason.
+
+**To review (owner):** the money path (checkout, escrow, approve, 72-hour release, Earnings), the
+words in `features/services/copy.ts` and the three explainers, and the defaults R9-D1 to D12.
+
 ## 2026-12-21 — R9: services and escrow (contract)
 
 Owner's brief (E1, E2, E5, E6, E8), plan approved 2026-12-21: "Approved, go with all your

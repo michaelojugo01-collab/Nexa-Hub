@@ -84,6 +84,13 @@ store's verified number, physical trust sheet) built dark** behind `courierDeliv
 `docs/screenshots/r5/`). **R5 (Parts A and B) merged to the default branch on the owner's word
 (2026-12-21)**, still dark behind its flags; the money review of Parts A and B stands; open:
 who keeps the courier fee.
+**R9 Part A (services and escrow: listing editor with packages and questions, service page,
+checkout, brief, buyer tracker with approve/changes/72-hour countdown, seller inbox and Deliver, "In
+escrow" in Earnings) built dark** behind `services` (`retainers` for Part B); app code in
+`features/services`, mock in `packages/mocks/src/services/`, `docs/decisions.md` 2026-12-21 and
+2026-12-22, screenshots `docs/screenshots/r9/`; **awaiting the owner's money review; Part B waits for
+it** (F8 disputes, late cancel, decline, no-brief cancel, retainers, campus, Library tab, F11 section,
+admin). Service money sits in the ledger's `escrow_hold` and never moves before approval or the timer.
 **UI/UX polish done** (owner's brief, 2026-12-03, four phases): brand black/white/chrome, Nexa
 Bogle + Black Ops One via `AccentText`, light/dark tokens, Design tab, `docs/design/ui-audit.md`,
 `useMotion`, `lib/haptics.ts`, 20 px edges, `Screen footer` thumb-zone actions, `StepProgress`,
