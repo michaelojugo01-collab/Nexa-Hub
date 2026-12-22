@@ -1,6 +1,7 @@
 import type {
   Category,
   DiscoverHome,
+  HomeCollectionSection,
   HomePostSection,
   HomeSection,
   ProductPage,
@@ -140,6 +141,13 @@ export class MockSearchServer {
   }
 
   private supportedSource: ((userId: string) => Promise<HomePostSection['items']>) | null = null;
+  /** R10: Home's "Featured collections" section (null while the flag is off). */
+  private collectionsSource: (() => Promise<HomeCollectionSection | null>) | null = null;
+
+  setCollectionsSource(source: () => Promise<HomeCollectionSection | null>) {
+    this.collectionsSource = source;
+  }
+
 
   /** R3: Home's "From creators you support" (posts from the memberships mock). */
   setSupportedPostsSource(source: (userId: string) => Promise<HomePostSection['items']>) {
@@ -230,6 +238,11 @@ export class MockSearchServer {
       vocabulary,
     };
     return this.index;
+  }
+
+  /** R10: the same sales the trending list uses (feed velocity and leaderboards). */
+  salesLast7Days() {
+    return this.recentSales();
   }
 
   /** Sales in the last 7 days per product: F6 orders and F7 earnings (deduplicated) + catalogue. */
@@ -674,6 +687,8 @@ export class MockSearchServer {
         items: this.productResults(featured.slice(0, HOME_ITEMS), index),
       });
     }
+    const collections = await this.collectionsSource?.();
+    if (collections) sections.push(collections);
     sections.push({
       id: 'sec_trending',
       type: 'trending',

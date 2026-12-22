@@ -24695,19 +24695,20 @@ components:
             kind: product
             product:
               id: prd_001
-              storeId: str_001
-              storeSlug: adaeze-designs
-              storeName: Adaeze Designs
+              slug: ankara-patterns-vol-1
               title: Ankara Patterns Vol. 1
               typeCode: A4
-              typeName: Design asset
-              categorySlug: design
+              typeName: Design assets
+              contentMode: DOWNLOAD_LIMITED
               price: { amountKobo: 250000, currency: NGN }
-              coverUrl: https://picsum.photos/seed/prd_001/800/600
-              visibility: public
+              compareAtPrice: null
+              imageUrl: https://picsum.photos/seed/prd_001/800/600
+              image: null
+              store: { slug: adaezeprints, name: Adaeze Prints }
+              featured: false
             store: null
             collection: null
-            reason: { code: because_you_like, text: Because you like Design }
+            reason: { code: because_you_like, text: Because you like Design & branding }
             featured: null
             actions: [not_interested, fewer_from_seller, fewer_like_this]
           - id: fi_col_back-to-school

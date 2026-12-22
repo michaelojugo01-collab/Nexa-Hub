@@ -21,6 +21,7 @@ import type { MockMembershipServer } from './memberships/server';
 import type { MockPhysicalOrderServer } from './physical/orders';
 import { MockProductServer } from './products/server';
 import { MockStoreServer } from './stores/server';
+import type { MockDiscoveryServer } from './discovery/server';
 
 export type MockFetchOptions = {
   /** Artificial latency per request, so loading states are visible. */
@@ -64,6 +65,7 @@ export type MockFetchOptions = {
   memberships?: MockMembershipServer;
   /** R5 physical orders (proposed). */
   physicalOrders?: MockPhysicalOrderServer;
+  discovery?: MockDiscoveryServer;
   /** Latency read on every request (Dev settings "4G (throttled)"); overrides delayMs. */
   getDelayMs?: () => number;
   /** Read on every request so the Dev settings toggles apply immediately. */
@@ -123,6 +125,7 @@ export function createMockFetch({
   onboarding,
   memberships,
   physicalOrders,
+  discovery,
   getDelayMs,
   random = Math.random,
 }: MockFetchOptions = {}): FetchLike {
@@ -187,6 +190,7 @@ export function createMockFetch({
         onboarding,
         memberships,
         physicalOrders,
+        discovery,
         scenario,
         flags,
       },

@@ -157,9 +157,9 @@ export const CONSENT_TEXT: Record<ConsentKey, { title: string; description: stri
       'Occasional messages about new features, offers and featured stores. Off by default. We never sell your data.',
   },
   personalisation: {
-    title: 'Personalised suggestions',
+    title: 'Personalised recommendations',
     description:
-      'Use what you view and buy to suggest products. Off by default; you still see popular and new products.',
+      'Use what you view, the stores you follow and the interests you chose to pick your For You feed. Off by default; you still see popular and new products.',
   },
 };
 
@@ -613,6 +613,12 @@ export class MockComplianceServer {
   }
 
   // ── Consents ──────────────────────────────────────────────────────────────
+
+  /** R10: may this user's feed be personalised (the F13 consent, off by default)? */
+  async personalisationOn(userId: string) {
+    await this.ensureLoaded();
+    return this.db.consents[userId]?.personalisation?.granted ?? false;
+  }
 
   private consentViews(userId: string): Consent[] {
     const mine = this.db.consents[userId] ?? {};

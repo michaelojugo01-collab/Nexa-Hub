@@ -1,5 +1,6 @@
 import type { MockComplianceServer } from '../compliance/server';
 import { AdminKyc } from './kyc';
+import { AdminDiscovery } from './discovery';
 import { AdminPartC } from './part-c';
 import { AdminPhysical } from './physical';
 import {
@@ -206,6 +207,8 @@ export class MockAdminServer {
   readonly kyc: AdminKyc;
   /** Payouts, ledger, adjustments, featured, metrics, admin accounts (Part C). */
   readonly partC: AdminPartC;
+  /** R10: collections, feed weights and preview, leaderboard exclusions. */
+  readonly discovery: AdminDiscovery;
   /** R5 Part B: physical orders, couriers, WhatsApp log. */
   readonly physical: AdminPhysical;
 
@@ -217,6 +220,7 @@ export class MockAdminServer {
     this.partB = new AdminPartB(this);
     this.kyc = new AdminKyc(this);
     this.partC = new AdminPartC(this);
+    this.discovery = new AdminDiscovery(this);
     this.physical = new AdminPhysical(this);
   }
 
@@ -258,6 +262,11 @@ export class MockAdminServer {
   }
 
   /** @internal Part B: a removed listing adds a strike to the seller. */
+  /** R10: strikes keep a seller out of the feed, leaderboards and collections. */
+  strikesOf(userId: string) {
+    return this.db.strikes.get(userId) ?? 0;
+  }
+
   addStrike(userId: string) {
     this.db.strikes.set(userId, (this.db.strikes.get(userId) ?? 0) + 1);
   }

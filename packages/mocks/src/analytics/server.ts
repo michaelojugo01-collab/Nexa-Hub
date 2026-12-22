@@ -1350,6 +1350,10 @@ export class MockAnalyticsServer {
       'unfollow',
       'open_in_app',
       'search',
+      // R10 feed events (props: item id, position, dwell band; never personal data).
+      'feed_impression',
+      'feed_click',
+      'item_dwell',
     ];
     if (!e || !TYPES.includes(e.type)) return 'unknown type';
     if (!e.anonymousId || Number.isNaN(Date.parse(e.at))) return 'missing id or time';
