@@ -15,6 +15,7 @@ import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useFlagByName } from '@/lib/flags';
+import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 
 /** DATA_NOT_READY: the server is still preparing the figures; ask again after it says. */
@@ -112,10 +113,17 @@ export function useDismissInsight() {
   return useMutation({
     mutationFn: (id: string) => api.dismissAnalyticsInsight(id),
     onMutate: (id) => {
-      queryClient.setQueriesData<{ data: { id: string }[] }>(
-        { queryKey: ['analytics', 'insights'] },
-        (page) => (page ? { ...page, data: page.data.filter((i) => i.id !== id) } : page),
+      const key = { queryKey: ['analytics', 'insights'] };
+      const before = queryClient.getQueriesData<{ data: { id: string }[] }>(key);
+      queryClient.setQueriesData<{ data: { id: string }[] }>(key, (page) =>
+        page ? { ...page, data: page.data.filter((i) => i.id !== id) } : page,
       );
+      return { before };
+    },
+    // Not saved: the tip comes back, with the reason.
+    onError: (error, _id, context) => {
+      context?.before.forEach(([key, page]) => queryClient.setQueryData(key, page));
+      toast.show(errorMessage(error), 'error');
     },
   });
 }

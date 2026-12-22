@@ -5,8 +5,10 @@ import Reanimated from 'react-native-reanimated';
 
 import { Button, Card, IconButton, Text } from '@/components';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFlagByName } from '@/lib/flags';
 import { useMotion } from '@/lib/motion/use-motion';
+import { toast } from '@/stores/toast-store';
 
 import { guidanceCopy } from './copy';
 import { useAnnouncements } from './use-announcements';
@@ -30,7 +32,11 @@ export function AnnouncementCard({ screen, className }: { screen: string; classN
     : undefined;
   if (!item) return null;
   const testID = `announcement-${item.id}`;
-  const close = () => update.mutate({ dismiss: [`announcement:${item.id}`] });
+  const close = () =>
+    update.mutate(
+      { dismiss: [`announcement:${item.id}`] },
+      { onError: (error) => toast.show(errorMessage(error), 'error') },
+    );
   return (
     <Reanimated.View entering={m.entering('fade')} className={className}>
       <Card className="gap-2" testID={testID}>

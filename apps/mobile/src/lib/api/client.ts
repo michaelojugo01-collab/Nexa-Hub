@@ -26,6 +26,8 @@ import {
 } from '@/mocks/mock-control';
 import { useAuthStore } from '@/stores/auth-store';
 
+import { refuseOffline } from './offline-transport';
+
 if (config.useMocks) setMockLogger(logger);
 
 /**
@@ -127,7 +129,7 @@ export const mockChallenges = backend?.challenges ?? null;
 export const mockCampaigns = backend?.campaigns ?? null;
 export const mockAirdrops = backend?.airdrops ?? null;
 
-const transport: FetchLike | undefined = backend
+const send: FetchLike = backend
   ? backend.fetch({
       delayMs: config.mockDelayMs,
       failureRate: config.mockFailureRate,
@@ -143,7 +145,9 @@ const transport: FetchLike | undefined = backend
         return { ...flags, deviceOverride: flags.actAsNewDevice ? OTHER_DEVICE_ID : null };
       },
     })
-  : undefined;
+  : (url, init) => fetch(url, init);
+
+const transport = refuseOffline(send);
 
 /** Where requests go: the shared mock server when set, else the API (or the in-process mock). */
 const baseUrl = (config.useMocks && config.mockServerUrl) || config.apiUrl;

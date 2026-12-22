@@ -16,11 +16,12 @@ import {
   Toggle,
 } from '@/components';
 import { copy as campaignCopy } from '@/features/campaigns/copy';
-import { isOfflineError } from '@/lib/api/error-message';
+import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { logout } from '@/lib/auth/session';
 import { config } from '@/lib/config';
 import { formatNigerianPhone } from '@/lib/phone';
 import { useAuthStore } from '@/stores/auth-store';
+import { toast } from '@/stores/toast-store';
 import { useThemePreference } from '@/theme/theme-preference';
 import { useHapticsPreference } from '@/lib/haptics';
 import { copy as earningsCopy } from '@/features/earnings/copy';
@@ -288,7 +289,10 @@ export function ProfileScreen() {
             onPress={() =>
               restore.mutate(
                 { restore: ['card:checklist'] },
-                { onSuccess: () => router.navigate('/') },
+                {
+                  onSuccess: () => router.navigate('/'),
+                  onError: (error) => toast.show(errorMessage(error), 'error'),
+                },
               )
             }
             testID="profile-setup-guide"

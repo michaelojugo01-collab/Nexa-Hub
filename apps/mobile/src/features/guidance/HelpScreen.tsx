@@ -107,7 +107,10 @@ export function HelpScreen() {
                 onPress={() =>
                   restore.mutate(
                     { restore: ['card:checklist'] },
-                    { onSuccess: () => router.navigate('/') },
+                    {
+                      onSuccess: () => router.navigate('/'),
+                      onError: (error) => toast.show(errorMessage(error), 'error'),
+                    },
                   )
                 }
                 testID="help-setup-guide"
