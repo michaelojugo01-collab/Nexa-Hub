@@ -30,7 +30,8 @@ export async function restoreSession() {
   if (user) {
     store.restore({ tokens, user });
     useAuthStore.setState({ localAvatarUri });
-    void refreshMe();
+    // The saved profile is enough to start with; a server in trouble is not a crash.
+    void refreshMe().catch(() => undefined);
     return;
   }
 
