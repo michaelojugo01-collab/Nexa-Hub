@@ -14,11 +14,13 @@ import {
   Toggle,
 } from '@/components';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
+import { GuestGate } from '@/features/guest/GuestGate';
 import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { SellerOnly } from '@/features/profile/SellerOnly';
 import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
+import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 
 import { copy } from './copy';
@@ -33,11 +35,15 @@ const words = copy.privacy;
  */
 export function LeaderboardPrivacyScreen() {
   const on = useFeatureFlag('earnerLeaderboards');
+  const guest = useAuthStore((s) => s.status === 'signedOut');
   const privacy = useLeaderboardPrivacy();
   const update = useUpdateLeaderboardPrivacy();
   const [explaining, setExplaining] = useState(false);
   const loadHidden = useHideAmounts((s) => s.load);
   useEffect(() => void loadHidden(), [loadHidden]);
+  // A link can bring somebody here before signing in.
+  if (guest)
+    return <GuestGate reason="sell" returnTo="/leaderboards/privacy" testID="lb-privacy-guest" />;
   // The server decides who has this choice (sellers only).
   if (errorCode(privacy.error) === 'NOT_SELLER') return <SellerOnly />;
 

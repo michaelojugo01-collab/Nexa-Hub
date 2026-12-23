@@ -51,6 +51,13 @@ describe('guest browsing (onboarding D1)', () => {
     expect(await screen.findByTestId('guest-profile-empty')).toBeOnTheScreen();
   });
 
+  it('Leaderboard privacy asks a guest for an account, not “Something went wrong”', async () => {
+    useFlagOverrides.setState({ overrides: { earnerLeaderboards: true } });
+    await renderRouter('./src/app', { initialUrl: '/leaderboards/privacy' });
+    expect(await screen.findByTestId('lb-privacy-guest')).toBeOnTheScreen();
+    useFlagOverrides.setState({ overrides: {} });
+  });
+
   it('asks for an account on Buy, then brings the buyer back to the product with the buy sheet open', async () => {
     useGuestStore.setState({ browsing: true });
     const router = await start();
