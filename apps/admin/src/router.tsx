@@ -1,47 +1,94 @@
-import type { ReactNode } from 'react';
+import { lazy, type ComponentType, type ReactNode } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router';
 
 import { AppShell } from '@/components/AppShell';
 import { NotFound, RequireSection, RequireSession } from '@/components/guards';
 import type { AdminSection } from '@nexa/api-contract';
-import { AdjustmentDetailPage, AdjustmentsPage } from '@/pages/AdjustmentsPage';
-import { AdminUsersPage } from '@/pages/AdminUsersPage';
-import { AirdropDetailPage, AirdropsPage } from '@/pages/AirdropsPage';
-import { AuditLogPage } from '@/pages/AuditLogPage';
-import { CampaignDetailPage } from '@/pages/CampaignDetailPage';
-import { CampaignPostPage } from '@/pages/CampaignPostPage';
-import { CampaignsPage } from '@/pages/CampaignsPage';
-import { CampusDetailPage, CampusesPage } from '@/pages/CampusesPage';
-import { ChallengeFormPage } from '@/pages/ChallengeFormPage';
-import { ChallengeDetailPage, ChallengesPage } from '@/pages/ChallengesPage';
-import { DisputeDetailPage, DisputesPage } from '@/pages/DisputesPage';
-import { DiscoveryPage } from '@/pages/DiscoveryPage';
-import { FeaturedPage } from '@/pages/FeaturedPage';
-import { FlagsPage } from '@/pages/FlagsPage';
 import { HomePage } from '@/pages/HomePage';
-import { ImportDetailPage, ImportsPage } from '@/pages/ImportsPage';
-import { KillSwitchesPage } from '@/pages/KillSwitchesPage';
-import { KycCasePage, KycPage } from '@/pages/KycPage';
-import { LeaderboardExclusionsPage } from '@/pages/LeaderboardExclusionsPage';
-import { LedgerPage, LedgerPostingPage } from '@/pages/LedgerPage';
-import { ListsPage } from '@/pages/ListsPage';
-import { SubscriptionDetailPage } from '@/pages/MembershipsPage';
-import { ModerationItemPage, ModerationPage } from '@/pages/ModerationPage';
-import { EarnerDetailPage, EarnersPage } from '@/pages/EarnersPage';
-import { ServiceOrderDetailPage, ServiceOrdersPage } from '@/pages/ServiceOrdersPage';
-import { PhysicalOrderDetailPage, PhysicalOrdersPage } from '@/pages/PhysicalOrdersPage';
-import { StudentCheckPage, StudentsPage } from '@/pages/StudentsPage';
-import { TipMessagesPage } from '@/pages/TipMessagesPage';
-import { PayoutDetailPage, PayoutsPage } from '@/pages/PayoutsPage';
-import { AmbassadorsPage } from '@/pages/AmbassadorsPage';
-import { ReferralReviewPage, ReferralReviewsPage } from '@/pages/ReferralReviewsPage';
-import { ReviewsPage } from '@/pages/ReviewsPage';
-import { BadgesPage } from '@/pages/BadgesPage';
-import { RewardClaimsPage } from '@/pages/RewardClaimsPage';
-import { ReportDetailPage, ReportsPage } from '@/pages/ReportsPage';
 import { SignInPage } from '@/pages/SignInPage';
-import { UserDetailPage } from '@/pages/UserDetailPage';
-import { UsersPage } from '@/pages/UsersPage';
+
+/**
+ * One file per page, fetched when it is first opened (audit F-02): the sign-in page doesn't wait for
+ * the whole panel. `AppShell` shows the loading rows, and what to do if a file can't be fetched.
+ */
+function page<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return lazy(async () => ({ default: (await load())[name] }));
+}
+
+const adjustmentsPage = () => import('@/pages/AdjustmentsPage');
+const AdjustmentDetailPage = page(adjustmentsPage, 'AdjustmentDetailPage');
+const AdjustmentsPage = page(adjustmentsPage, 'AdjustmentsPage');
+const AdminUsersPage = page(() => import('@/pages/AdminUsersPage'), 'AdminUsersPage');
+const airdropsPage = () => import('@/pages/AirdropsPage');
+const AirdropDetailPage = page(airdropsPage, 'AirdropDetailPage');
+const AirdropsPage = page(airdropsPage, 'AirdropsPage');
+const AuditLogPage = page(() => import('@/pages/AuditLogPage'), 'AuditLogPage');
+const CampaignDetailPage = page(() => import('@/pages/CampaignDetailPage'), 'CampaignDetailPage');
+const CampaignPostPage = page(() => import('@/pages/CampaignPostPage'), 'CampaignPostPage');
+const CampaignsPage = page(() => import('@/pages/CampaignsPage'), 'CampaignsPage');
+const campusesPage = () => import('@/pages/CampusesPage');
+const CampusDetailPage = page(campusesPage, 'CampusDetailPage');
+const CampusesPage = page(campusesPage, 'CampusesPage');
+const ChallengeFormPage = page(() => import('@/pages/ChallengeFormPage'), 'ChallengeFormPage');
+const challengesPage = () => import('@/pages/ChallengesPage');
+const ChallengeDetailPage = page(challengesPage, 'ChallengeDetailPage');
+const ChallengesPage = page(challengesPage, 'ChallengesPage');
+const disputesPage = () => import('@/pages/DisputesPage');
+const DisputeDetailPage = page(disputesPage, 'DisputeDetailPage');
+const DisputesPage = page(disputesPage, 'DisputesPage');
+const DiscoveryPage = page(() => import('@/pages/DiscoveryPage'), 'DiscoveryPage');
+const FeaturedPage = page(() => import('@/pages/FeaturedPage'), 'FeaturedPage');
+const FlagsPage = page(() => import('@/pages/FlagsPage'), 'FlagsPage');
+const importsPage = () => import('@/pages/ImportsPage');
+const ImportDetailPage = page(importsPage, 'ImportDetailPage');
+const ImportsPage = page(importsPage, 'ImportsPage');
+const KillSwitchesPage = page(() => import('@/pages/KillSwitchesPage'), 'KillSwitchesPage');
+const kycPage = () => import('@/pages/KycPage');
+const KycCasePage = page(kycPage, 'KycCasePage');
+const KycPage = page(kycPage, 'KycPage');
+const LeaderboardExclusionsPage = page(
+  () => import('@/pages/LeaderboardExclusionsPage'),
+  'LeaderboardExclusionsPage',
+);
+const ledgerPage = () => import('@/pages/LedgerPage');
+const LedgerPage = page(ledgerPage, 'LedgerPage');
+const LedgerPostingPage = page(ledgerPage, 'LedgerPostingPage');
+const ListsPage = page(() => import('@/pages/ListsPage'), 'ListsPage');
+const SubscriptionDetailPage = page(
+  () => import('@/pages/MembershipsPage'),
+  'SubscriptionDetailPage',
+);
+const moderationPage = () => import('@/pages/ModerationPage');
+const ModerationItemPage = page(moderationPage, 'ModerationItemPage');
+const ModerationPage = page(moderationPage, 'ModerationPage');
+const earnersPage = () => import('@/pages/EarnersPage');
+const EarnerDetailPage = page(earnersPage, 'EarnerDetailPage');
+const EarnersPage = page(earnersPage, 'EarnersPage');
+const serviceOrdersPage = () => import('@/pages/ServiceOrdersPage');
+const ServiceOrderDetailPage = page(serviceOrdersPage, 'ServiceOrderDetailPage');
+const ServiceOrdersPage = page(serviceOrdersPage, 'ServiceOrdersPage');
+const physicalOrdersPage = () => import('@/pages/PhysicalOrdersPage');
+const PhysicalOrderDetailPage = page(physicalOrdersPage, 'PhysicalOrderDetailPage');
+const PhysicalOrdersPage = page(physicalOrdersPage, 'PhysicalOrdersPage');
+const studentsPage = () => import('@/pages/StudentsPage');
+const StudentCheckPage = page(studentsPage, 'StudentCheckPage');
+const StudentsPage = page(studentsPage, 'StudentsPage');
+const TipMessagesPage = page(() => import('@/pages/TipMessagesPage'), 'TipMessagesPage');
+const payoutsPage = () => import('@/pages/PayoutsPage');
+const PayoutDetailPage = page(payoutsPage, 'PayoutDetailPage');
+const PayoutsPage = page(payoutsPage, 'PayoutsPage');
+const AmbassadorsPage = page(() => import('@/pages/AmbassadorsPage'), 'AmbassadorsPage');
+const referralReviewsPage = () => import('@/pages/ReferralReviewsPage');
+const ReferralReviewPage = page(referralReviewsPage, 'ReferralReviewPage');
+const ReferralReviewsPage = page(referralReviewsPage, 'ReferralReviewsPage');
+const ReviewsPage = page(() => import('@/pages/ReviewsPage'), 'ReviewsPage');
+const BadgesPage = page(() => import('@/pages/BadgesPage'), 'BadgesPage');
+const RewardClaimsPage = page(() => import('@/pages/RewardClaimsPage'), 'RewardClaimsPage');
+const reportsPage = () => import('@/pages/ReportsPage');
+const ReportDetailPage = page(reportsPage, 'ReportDetailPage');
+const ReportsPage = page(reportsPage, 'ReportsPage');
+const UserDetailPage = page(() => import('@/pages/UserDetailPage'), 'UserDetailPage');
+const UsersPage = page(() => import('@/pages/UsersPage'), 'UsersPage');
 
 const section = (key: AdminSection, element: ReactNode) => (
   <RequireSection section={key}>{element}</RequireSection>

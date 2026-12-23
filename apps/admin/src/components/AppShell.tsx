@@ -1,9 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { LogOut } from 'lucide-react';
-import { NavLink, Outlet } from 'react-router';
+import { NavLink, Outlet, useLocation } from 'react-router';
 
 import { EnvironmentBadge } from '@/components/EnvironmentBadge';
 import { GlobalSearch } from '@/components/GlobalSearch';
+import { PageLoader } from '@/components/PageLoader';
 import { ErrorState, LoadingRows, OfflineBanner } from '@/components/states';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import { useMe } from '@/lib/use-me';
 /** Sidebar (only the role's sections), search, role and environment badges, idle sign-out. */
 export function AppShell() {
   const me = useMe();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const timeout = me.data?.idleTimeoutSec ?? 900;
   const idle = useIdleSignOut(timeout, () => void signOut(queryClient, 'idle'));
@@ -89,7 +91,9 @@ export function AppShell() {
         </header>
         <main className="flex-1 overflow-y-auto bg-bg">
           <div className="mx-auto flex max-w-content flex-col gap-6 p-6">
-            <Outlet />
+            <PageLoader key={location.pathname}>
+              <Outlet />
+            </PageLoader>
           </div>
         </main>
       </div>
