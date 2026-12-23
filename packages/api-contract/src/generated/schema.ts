@@ -10287,10 +10287,25 @@ export interface components {
         rows?: number;
         /** @description FILE_TOO_LARGE. */
         maxBytes?: number;
-        /** @description REQUIRED_COLUMN_MISSING (R2, proposed). */
-        fields?: string[];
+        /**
+         * @description What to correct, by field. REQUIRED_COLUMN_MISSING (R2, proposed): the column names.
+         *     VALIDATION_ERROR on a campaign (R14, proposed): one problem per field. Other
+         *     VALIDATION_ERRORs (R5, proposed): the problem by field name.
+         */
+        fields?:
+          | string[]
+          | components['schemas']['CampaignFieldProblem'][]
+          | {
+              [key: string]: string;
+            };
         /** @description IMPORT_IN_PROGRESS (R2, proposed). */
         importId?: string;
+        /** @description PRICE_CHANGED on a campaign budget (R14, proposed) — the total now. */
+        total?: components['schemas']['Money'];
+        /** @description LISTING_BLOCKED_ACADEMIC (R7, proposed) — the words that stopped the listing. */
+        matched?: string[];
+        /** @description SCHOOL_NOT_LISTED (R7, proposed) — the part of the email after the @. */
+        domain?: string;
         /**
          * Format: date-time
          * @description CONTENT_LOCKED_UNTIL (R3, proposed).
@@ -15576,6 +15591,8 @@ export interface components {
     AdminTipMessagePage: {
       data: components['schemas']['AdminTipMessage'][];
       nextCursor: string | null;
+      /** @description How many match the filters. */
+      total: number;
     };
     /** @enum {string} */
     ImportKind: 'products' | 'customers';
@@ -15982,6 +15999,8 @@ export interface components {
     AdminImportPage: {
       data: components['schemas']['AdminImport'][];
       nextCursor: string | null;
+      /** @description How many match the filters. */
+      total: number;
     };
     AdminImportDetail: components['schemas']['AdminImport'] & {
       fileName: string;
@@ -18523,6 +18542,8 @@ export interface components {
     AdminStudentVerificationPage: {
       data: components['schemas']['AdminStudentVerification'][];
       nextCursor: string | null;
+      /** @description How many match the filters. */
+      total: number;
     };
     AdminStudentRejectRequest: {
       reason: string;
@@ -24571,6 +24592,7 @@ export interface operations {
           'application/json': components['schemas']['Dispute'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['DisputeConflict'];
@@ -24604,6 +24626,7 @@ export interface operations {
           'application/json': components['schemas']['Dispute'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['DisputeConflict'];
@@ -30374,6 +30397,7 @@ export interface operations {
           'application/json': components['schemas']['Subscription'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['MembershipConflict'];
@@ -30408,6 +30432,7 @@ export interface operations {
           'application/json': components['schemas']['Subscription'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['MembershipConflict'];
@@ -30560,6 +30585,7 @@ export interface operations {
           'application/json': components['schemas']['CardUpdateStart'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['MembershipConflict'];
@@ -32052,6 +32078,7 @@ export interface operations {
           'application/json': components['schemas']['Order'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['PhysicalOrderConflict'];
@@ -32159,6 +32186,7 @@ export interface operations {
           'application/json': components['schemas']['ReturnInfo'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['PhysicalOrderConflict'];
     };
@@ -32284,6 +32312,7 @@ export interface operations {
           'application/json': components['schemas']['SellerOrder'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['PhysicalOrderConflict'];
     };
@@ -32484,6 +32513,7 @@ export interface operations {
           'application/json': components['schemas']['SellerOrder'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['PhysicalOrderConflict'];
     };
@@ -32525,6 +32555,7 @@ export interface operations {
           'application/json': components['schemas']['SellerOrder'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['PhysicalOrderConflict'];
       429: components['responses']['RateLimited'];
@@ -33220,6 +33251,7 @@ export interface operations {
           'application/json': components['schemas']['Order'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['ServiceOrderConflict'];
@@ -33296,6 +33328,7 @@ export interface operations {
           'application/json': components['schemas']['Order'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['ServiceOrderConflict'];
@@ -33542,6 +33575,7 @@ export interface operations {
           'application/json': components['schemas']['SellerServiceOrder'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['ServiceOrderConflict'];
@@ -33575,6 +33609,7 @@ export interface operations {
           'application/json': components['schemas']['SellerServiceOrder'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['ServiceOrderConflict'];

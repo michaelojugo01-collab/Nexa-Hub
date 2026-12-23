@@ -3880,6 +3880,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Dispute'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -3905,6 +3907,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Dispute'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -9804,6 +9808,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Subscription'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -9828,6 +9834,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Subscription'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -9960,6 +9968,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CardUpdateStart'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -11291,6 +11301,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -11382,6 +11394,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReturnInfo'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
@@ -11500,6 +11514,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
@@ -11681,6 +11697,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
@@ -11714,6 +11732,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
@@ -12385,6 +12405,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -12451,6 +12473,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -12685,6 +12709,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerServiceOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -12710,6 +12736,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerServiceOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -18247,13 +18275,35 @@ components:
               type: integer
               description: FILE_TOO_LARGE.
             fields:
-              type: array
-              description: REQUIRED_COLUMN_MISSING (R2, proposed).
-              items:
-                type: string
+              description: |
+                What to correct, by field. REQUIRED_COLUMN_MISSING (R2, proposed): the column names.
+                VALIDATION_ERROR on a campaign (R14, proposed): one problem per field. Other
+                VALIDATION_ERRORs (R5, proposed): the problem by field name.
+              oneOf:
+                - type: array
+                  items:
+                    type: string
+                - type: array
+                  minItems: 1
+                  items:
+                    $ref: '#/components/schemas/CampaignFieldProblem'
+                - type: object
+                  additionalProperties:
+                    type: string
             importId:
               type: string
               description: IMPORT_IN_PROGRESS (R2, proposed).
+            total:
+              $ref: '#/components/schemas/Money'
+              description: PRICE_CHANGED on a campaign budget (R14, proposed) — the total now.
+            matched:
+              type: array
+              items:
+                type: string
+              description: LISTING_BLOCKED_ACADEMIC (R7, proposed) — the words that stopped the listing.
+            domain:
+              type: string
+              description: SCHOOL_NOT_LISTED (R7, proposed) — the part of the email after the @.
             unlocksAt:
               type: string
               format: date-time
@@ -27737,7 +27787,7 @@ components:
 
     AdminTipMessagePage:
       type: object
-      required: [data, nextCursor]
+      required: [data, nextCursor, total]
       properties:
         data:
           type: array
@@ -27745,6 +27795,9 @@ components:
             $ref: '#/components/schemas/AdminTipMessage'
         nextCursor:
           type: [string, 'null']
+        total:
+          type: integer
+          description: How many match the filters.
 
 
     # ── R2 Imports (proposed) ─────────────────────────────────────────────────────────────────
@@ -28553,7 +28606,7 @@ components:
 
     AdminImportPage:
       type: object
-      required: [data, nextCursor]
+      required: [data, nextCursor, total]
       properties:
         data:
           type: array
@@ -28561,6 +28614,9 @@ components:
             $ref: '#/components/schemas/AdminImport'
         nextCursor:
           type: [string, 'null']
+        total:
+          type: integer
+          description: How many match the filters.
 
     AdminImportDetail:
       allOf:
@@ -33540,7 +33596,7 @@ components:
 
     AdminStudentVerificationPage:
       type: object
-      required: [data, nextCursor]
+      required: [data, nextCursor, total]
       properties:
         data:
           type: array
@@ -33548,6 +33604,9 @@ components:
             $ref: '#/components/schemas/AdminStudentVerification'
         nextCursor:
           type: [string, 'null']
+        total:
+          type: integer
+          description: How many match the filters.
 
     AdminStudentRejectRequest:
       type: object
