@@ -63,11 +63,11 @@ Three more were found and fixed in Stage 6:
 
 | Measure                                               | Before                    | After               |
 | ----------------------------------------------------- | ------------------------- | ------------------- |
-| App tests                                             | 2,188                     | @APP@               |
-| Mock server tests                                     | 672                       | @MOCK@              |
-| Admin tests                                           | 159                       | @ADMIN@             |
-| Website tests                                         | 76                        | @WEB@               |
-| App test coverage, lines                              | 81.2%                     | @COV@               |
+| App tests                                             | 2,188                     | being measured      |
+| Mock server tests                                     | 672                       | being measured      |
+| Admin tests                                           | 159                       | being measured      |
+| Website tests                                         | 76                        | being measured      |
+| App test coverage, lines                              | 81.2%                     | being measured      |
 | Automatic checks on a push                            | None                      | Yes                 |
 | Android JavaScript, release                           | 7.7 MB (start of Stage 5) | 6.7 MB              |
 | Android JavaScript with the mocks                     | 14.1 MB                   | 13.2 MB             |
