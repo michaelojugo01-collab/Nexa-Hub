@@ -22,7 +22,7 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 | 3     | Approved clean-up and merges                            | Done, 2026-12-23                        |
 | 4     | UI/UX pass, navigation, copy, flows timed again         | Done, 2026-12-23: waiting for the owner |
 | 5     | Approved additions                                      | Done, 2026-12-23: waiting for the owner |
-| 6     | Final QA, after screenshots, final report, Phase 0 list | Not started                             |
+| 6     | Final QA, after screenshots, final report, Phase 0 list | Done, 2026-12-23: waiting for the owner |
 
 ## How the checks were run
 
@@ -98,9 +98,20 @@ Additions 1 and 2 were done in Stage 2. Screenshots: `docs/screenshots/audit/aft
 
 For the backend, **not changed**: `Error.details.fields` has three shapes in the contract (one would be better).
 
+## Stage 6 list
+
+- [x] Every screen as every kind of user, each module alone, offline, slow network, every admin role
+- [x] Sizes, load times and the four flows against the baseline
+- [x] `docs/screenshots/audit/after/`: every main screen, light and dark, next to the before picture
+- [x] `docs/audit/final-report.md`, with what is open and the Phase 0 list
+- [x] Found and fixed: Leaderboard privacy for guests, search alignment, a missing test for S-05
+
+**The pass is finished.** What is left needs the owner or a phone.
+
 ## Waiting for the owner
 
-- Go-ahead for Stage 6 (final QA and report).
+- Merge `ccr-f54b80b6-shf2yr` into the default branch.
+- **S-09:** a yes to `expo-crypto`, for a secure device ID.
 - **Protect the default branch** on GitHub so nothing merges with a failing check (steps in `docs/ci.md`).
 - **Sentry** (or another crash service): a new library and account, so it needs a yes.
 - **Support contact:** an email address, a WhatsApp number, or both, to replace "coming soon" (Stage 4).

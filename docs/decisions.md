@@ -2,6 +2,12 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-23 — Final front-end pass, Stage 6 (owner: "Go ahead with stage 6")
+
+- The pass is closed with two small findings open: B-08 (support contact) and S-09 (device ID, needs `expo-crypto`).
+- The Part 8 budgets that need a phone (cold start, install size, 60 fps) are **not confirmed**. Browser figures are only
+  used to compare before and after. Numbers and open points: `docs/audit/final-report.md`.
+
 ## 2026-12-23 — Final front-end pass, Stage 5 (owner: "Go ahead with stage 5")
 
 1. **Maintenance and forced updates** (addition 3): one small public endpoint, `GET /v1/app-status` (proposed). The server

@@ -131,7 +131,7 @@ Phases 2–5 are on the default branch; **Phase 5 merged on the owner's word (20
 owed by the owner: timing the targets on a real phone, and the Library menu copy ("Report a
 problem" / "Refund or help with this order").
 **Final front-end pass** (audit, fixes, polish before the backend): read `docs/audit/progress.md`
-first; Stages 0–5 done (2026-12-23), Stage 6 (final QA) next. The boards of R8, R10, R12 and R14 are now tabs of
+first; all stages done (2026-12-23), see `docs/audit/final-report.md`. The boards of R8, R10, R12 and R14 are now tabs of
 one Rankings page (`/leaderboards`, `features/leaderboards/RankingsScreen.tsx`).
 No real backend yet (`apps/api` not started): everything runs
 on `packages/mocks`. Work happens on Claude branches; the repo's default branch is

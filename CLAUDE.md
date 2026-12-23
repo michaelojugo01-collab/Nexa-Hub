@@ -42,8 +42,8 @@ by Metro: after adding a route, run `npx expo start` once (any port) before `pnp
 
 ## Status
 
-Read `docs/audit/progress.md` first (the final front-end pass under way), then `docs/status.md` for what
-exists, what is dark behind flags and what is owed.
+The final front-end pass is finished: read `docs/audit/final-report.md` (what is open, the Phase 0 list), then
+`docs/status.md` for what exists, what is dark behind flags and what is owed.
 
 - Front ends are done against the mocks: F0–F13, Chat, the onboarding redesign and release modules R1–R12
   and R14 (all behind flags, off). R13 isn't built. There is no real backend yet (`apps/api` not started).

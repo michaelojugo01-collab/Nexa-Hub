@@ -126,3 +126,5 @@ than a person: compare the two columns, not the seconds with the targets.
 - No flow got longer in taps. The seconds are within the script's normal spread (Home to Earnings gave 1.3 and 1.4 s on
   the two builds in another run). Stage 4 made screens easier to read and find, not these flows shorter.
 - Choosing and uploading a file, and the final Publish, can't run in the browser build: they need a phone or an emulator.
+
+The closing figures, measured again at the end of Stage 6, are in `final-report.md`.
