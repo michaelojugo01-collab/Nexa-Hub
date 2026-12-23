@@ -64,8 +64,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Nexa Hub to use photos from your library for your profile, store and product covers.",
-          "cameraPermission": "Allow Nexa Hub to use the camera to photograph your ID or proof of address for identity verification.",
+          "photosPermission": "Allow Nexa Hub to use the photos you choose for your profile, store, products, messages, channel posts, problem reports and campaigns.",
+          "cameraPermission": "Allow Nexa Hub to use the camera to photograph your products, and your ID or proof of address for identity verification.",
           "microphonePermission": false
         }
       ],
