@@ -637,6 +637,7 @@ export type ProductIdeaPage = Schemas['ProductIdeaPage'];
 export type ExplainerId = Schemas['ExplainerId'];
 export type Explainer = Schemas['Explainer'];
 export type Explainers = Schemas['Explainers'];
+export type RuleLine = Schemas['RuleLine'];
 export type Guide = Schemas['Guide'];
 export type Tip = Schemas['Tip'];
 export type TipKind = Schemas['TipKind'];

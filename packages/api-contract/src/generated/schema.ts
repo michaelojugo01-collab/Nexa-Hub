@@ -14031,7 +14031,38 @@ export interface components {
       /** @description May contain {date}, filled by the app from the screen's own server data. */
       text: string;
     };
+    /**
+     * @description One rule in the server's words, with the server's number in it ("The seller has 48 hours to
+     *     answer."). The app shows it where it matters and never types the number itself.
+     * @example {
+     *       "id": "seller_answer",
+     *       "text": "The seller has 48 hours to answer."
+     *     }
+     */
+    RuleLine: {
+      /**
+       * @description The app skips ids it doesn't know.
+       * @enum {string}
+       */
+      id:
+        | 'min_price'
+        | 'membership_tiers'
+        | 'membership_price'
+        | 'attribution'
+        | 'clicks'
+        | 'seller_answer'
+        | 'payout_pause'
+        | 'device_limit'
+        | 'device_removal'
+        | 'stock_hold'
+        | 'file_replaced'
+        | 'rights_takedown'
+        | 'days_left';
+      text: string;
+    };
     Explainers: {
+      /** @description PROPOSED. Short rule lines shown next to forms and buttons. */
+      rules?: components['schemas']['RuleLine'][];
       version: string;
       explainers: components['schemas']['Explainer'][];
       /** @description "How buying works", shown before the first buy (seen as `sheet:how-buying-works`). */

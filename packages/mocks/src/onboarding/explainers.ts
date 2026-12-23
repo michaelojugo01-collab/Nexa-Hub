@@ -1,18 +1,24 @@
 import { CAMPAIGN_RULES } from '../campaigns/rules';
 import { CAMPUS_SAFETY_TIPS, ORIGINAL_WORK_RULE } from '../campus/data';
 import {
+  DEVICE_REMOVAL_COOLDOWN_DAYS,
+  LIBRARY_DEVICE_LIMIT,
   PRODUCT_MIN_PRICE_KOBO,
+  STOCK_RESERVATION_MS,
   RETURN_WINDOW_DAYS,
   EARNER_LEVELS,
   R1_MIN_AMOUNT_KOBO,
   type Announcement,
   type Explainers,
+  type RuleLine,
 } from '@nexa/api-contract';
 
 import { REFERRAL_ATTACH_WINDOW_DAYS, REFERRAL_COMMISSION_PERCENT } from '../referrals/rules';
-import { REFUND_WINDOW_DAYS } from '../disputes/server';
+import { ATTRIBUTION_WINDOW_MS, CLICK_REPEAT_MS } from '../attribution/server';
+import { REFUND_WINDOW_DAYS, SELLER_RESPONSE_HOURS } from '../disputes/server';
 import { platformFeeKobo, TIP_FEE_LABEL, tipFeeKobo } from '../orders/fees';
 import {
+  ACCOUNT_CHANGE_HOLD_HOURS,
   DIGITAL_HOLD_DAYS,
   FEE_LABEL,
   MINIMUM_PAYOUT_KOBO,
@@ -26,7 +32,13 @@ import {
   LATE_CANCEL_AFTER_MS,
   REVISION_DAYS,
 } from '../services/rules';
-import { CARD_RETRY_DAYS, GRACE_DAYS, REMINDER_DAYS_BEFORE } from '../memberships/rules';
+import {
+  CARD_RETRY_DAYS,
+  GRACE_DAYS,
+  MAX_LIVE_TIERS,
+  REMINDER_DAYS_BEFORE,
+  TIER_MIN_PRICE_KOBO,
+} from '../memberships/rules';
 import { FEED_MAX_PER_SELLER, FEWER_FROM_SELLER } from '../discovery/config';
 
 /**
@@ -39,7 +51,12 @@ const naira = (kobo: number) =>
   `₦${(kobo / 100).toLocaleString('en-NG', { maximumFractionDigits: 2 })}`;
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
-export const EXPLAINERS_VERSION = '2026-12-11';
+export const EXPLAINERS_VERSION = '2026-12-23';
+
+/** Rules with no constant of their own elsewhere in the mock. */
+const REPLACED_FILE_DAYS = 30;
+const RIGHTS_TAKEDOWN_HOURS = 48;
+const DAYS_LEFT_BASIS = 28;
 
 /** "For someone paying ₦1,500, our fee is ₦85 and you receive ₦1,415." (the server's maths) */
 function example(lead: string, priceKobo: number, feeKobo: number) {
@@ -306,6 +323,53 @@ function releaseExplainers(flagOn: (flag: string) => boolean): Explainers['expla
   return out;
 }
 
+/** Rules the app shows next to its forms and buttons, with the server's own numbers. */
+function ruleLines(): RuleLine[] {
+  const minutes = (ms: number) => `${ms / 60_000} minutes`;
+  return [
+    { id: 'min_price', text: `${naira(PRODUCT_MIN_PRICE_KOBO)} or more` },
+    {
+      id: 'membership_tiers',
+      text: `You can have up to ${MAX_LIVE_TIERS}, from ${naira(TIER_MIN_PRICE_KOBO)} a month.`,
+    },
+    {
+      id: 'membership_price',
+      text: `Monthly. The lowest is ${naira(TIER_MIN_PRICE_KOBO)}.`,
+    },
+    {
+      id: 'attribution',
+      text: `Orders, units and revenue are exact: from orders made within ${days(ATTRIBUTION_WINDOW_MS / 86_400_000)} of opening a link. The last link opened counts.`,
+    },
+    {
+      id: 'clicks',
+      text: `Clicks are estimated: repeat opens within ${minutes(CLICK_REPEAT_MS)} count once.`,
+    },
+    { id: 'seller_answer', text: `The seller has ${SELLER_RESPONSE_HOURS} hours to answer.` },
+    {
+      id: 'payout_pause',
+      text: `After a change, payouts pause for ${ACCOUNT_CHANGE_HOLD_HOURS} hours to protect you if someone else got into your account.`,
+    },
+    { id: 'device_limit', text: `Up to ${LIBRARY_DEVICE_LIMIT} devices per item` },
+    {
+      id: 'device_removal',
+      text: `You can remove one device every ${days(DEVICE_REMOVAL_COOLDOWN_DAYS)}.`,
+    },
+    {
+      id: 'stock_hold',
+      text: `They come back after ${minutes(STOCK_RESERVATION_MS)} if the buyer doesn’t pay.`,
+    },
+    {
+      id: 'file_replaced',
+      text: `The old one stays available to them for ${days(REPLACED_FILE_DAYS)}.`,
+    },
+    {
+      id: 'rights_takedown',
+      text: `Nexa Hub removes content within ${RIGHTS_TAKEDOWN_HOURS} hours of a valid claim.`,
+    },
+    { id: 'days_left', text: `Days left use your sales in the last ${days(DAYS_LEFT_BASIS)}.` },
+  ];
+}
+
 export function explainers(flagOn: (flag: string) => boolean = () => false): Explainers {
   const min = naira(MINIMUM_PAYOUT_KOBO);
   const hold = days(DIGITAL_HOLD_DAYS);
@@ -316,6 +380,7 @@ export function explainers(flagOn: (flag: string) => boolean = () => false): Exp
     version: release.length
       ? `${EXPLAINERS_VERSION}+${release.map((e) => e.id).join('+')}`
       : EXPLAINERS_VERSION,
+    rules: ruleLines(),
     explainers: [
       ...release,
       {
