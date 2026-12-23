@@ -1,0 +1,53 @@
+# The backend on your own machine: `docker compose up` starts everything, then `pnpm api:reset` fills it.
+# Ports are open to this machine only. No password here protects anything real: never copy this to a server.
+name: nexa
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: nexa, POSTGRES_DB: nexa, POSTGRES_HOST_AUTH_METHOD: trust }
+    ports: ['127.0.0.1:5433:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck: { test: pg_isready -U nexa, interval: 2s, retries: 30 }
+
+  redis:
+    image: redis:7-alpine
+    # noeviction: a queue must never lose a job to make room.
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    ports: ['127.0.0.1:6380:6379']
+    volumes: ['redis:/data']
+    healthcheck: { test: redis-cli ping, interval: 2s, retries: 30 }
+
+  # Stands in for Cloudflare R2: the same S3 way of working, private files and signed links.
+  files:
+    image: chrislusf/seaweedfs:4.59
+    command: mini -dir=/data -ip.bind=0.0.0.0 -s3.port=9000 -bucket=nexa-local -admin.ui=false
+    environment: { AWS_ACCESS_KEY_ID: nexa-local, AWS_SECRET_ACCESS_KEY: local-files-only }
+    ports: ['127.0.0.1:9000:9000']
+    volumes: ['files:/data']
+    healthcheck: { test: nc -z 127.0.0.1 9000, interval: 3s, retries: 30 }
+
+  api: &program
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: nexa-api
+    env_file: apps/api/.env.example
+    environment: &inside
+      DATABASE_URL: postgresql://nexa@postgres:5432/nexa
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://files:9000
+    ports: ['127.0.0.1:4000:4000']
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      files: { condition: service_healthy }
+
+  worker:
+    <<: *program
+    command: [node, dist/worker.js]
+    ports: []
+    healthcheck: { disable: true }
+
+volumes:
+  postgres:
+  redis:
+  files:

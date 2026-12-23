@@ -3,7 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
 
-/** The pattern to copy for a real queue. It does nothing. Try it: `pnpm --filter @nexa/api job:example`. */
+/** The pattern to copy for a real queue. It does nothing. Try it: `pnpm api:smoke`. */
 export const EXAMPLE_QUEUE = 'example';
 export type ExampleJob = { note: string };
 

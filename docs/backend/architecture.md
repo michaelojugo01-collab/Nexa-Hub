@@ -98,7 +98,7 @@ provider's words. All have a time limit, a pause after repeated failures, and no
 | `PushProvider`     | Push                                                         | Expo, over FCM and APNs                                   | The inbox still has it             |
 | `IdentityVerifier` | BVN, NIN, papers                                             | Smile ID, Dojah or Prembly                                | A person checks                    |
 | `CourierProvider`  | Price, booking, tracking                                     | Open (D-64)                                               | Seller delivery and pickup stay    |
-| `FileStorage`      | Uploads, private links                                       | Cloudflare R2 (MinIO on a laptop)                         | Uploads pause                      |
+| `FileStorage`      | Uploads, private links                                       | Cloudflare R2 (SeaweedFS on a laptop)                     | Uploads pause                      |
 | `VideoProvider`    | Video and audio streaming                                    | Cloudflare Stream or Mux                                  | "Being prepared"                   |
 | `ListingSuggester` | Suggestions from a photo                                     | Open (D-68)                                               | The seller types; it never blocks  |
 | `ViewVerifier`     | Campaign view counts                                         | **By a person first**; then TikTok, YouTube, Instagram, X | Back to a person. Never scrape     |

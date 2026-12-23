@@ -15,11 +15,11 @@ const page = join(here, 'dist/api-docs.html');
 const script = join(here, 'dist/redoc.standalone.js');
 
 const redocly = (command, out) =>
-  execFileSync(
-    'redocly',
-    [command, 'nexa@v1', '--config', 'lint.redocly.yaml', '-o', out],
-    { cwd: here, stdio: 'inherit', env: { ...process.env, REDOCLY_TELEMETRY: 'off' } },
-  );
+  execFileSync('redocly', [command, 'nexa@v1', '--config', 'lint.redocly.yaml', '-o', out], {
+    cwd: here,
+    stdio: 'inherit',
+    env: { ...process.env, REDOCLY_TELEMETRY: 'off' },
+  });
 redocly('build-docs', 'dist/api-docs.html');
 if (process.argv.includes('--json')) redocly('bundle', 'dist/openapi.json');
 

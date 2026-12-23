@@ -29,7 +29,7 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a postgresql:// address'),
   REDIS_URL: z.string().regex(/^rediss?:\/\//, 'must be a redis:// address'),
 
-  // Files: Cloudflare R2, or MinIO on a laptop
+  // Files: Cloudflare R2, or SeaweedFS on a laptop
   S3_ENDPOINT: z.url(),
   S3_REGION: z.string().default('auto'),
   S3_BUCKET: z.string().min(1),
