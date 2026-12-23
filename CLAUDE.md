@@ -33,6 +33,7 @@ class-variance-authority, clsx, tailwind-merge, lucide-react, vite, jsdom, Testi
 runs the mock server. **No new libraries without asking first.**
 
 Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`,
+`pnpm check:api` (generated types are fresh), `pnpm check:secrets`,
 `pnpm mock:server` (shared mock on :4010; the admin panel: `pnpm --filter @nexa/admin dev`).
 Add app packages with `npx expo install <pkg>` inside `apps/mobile` (in the cloud container the proxy
 blocks Expo's version API: use `EXPO_OFFLINE=1 npx expo install <pkg>`, which uses the SDK's
@@ -155,6 +156,12 @@ exists, what is dark behind flags and what is owed.
 - Release builds leave out the mocks, Dev settings and the pretend checkout (`release-stubs.js`). A new runtime
   import from `@nexa/mocks` needs a stand-in in `src/mocks/release/`; check with
   `pnpm --filter @nexa/mobile check:release-bundle`.
+- CI (`.github/workflows/ci.yml`, `docs/ci.md`) runs all of this on every push. Mock tests check every answer against
+  `openapi.yaml` (`contract-setup.ts`): a mismatch means the contract or the mock is wrong, so fix that, not the check.
+- `AppStatusGate` (`GET /v1/app-status`) covers the app for maintenance or a forced update. Crashes go only through
+  `lib/crash-reports.ts` (cleaned, nothing personal; `docs/crash-reporting.md`). Admin pages are lazy (`router.tsx`).
+- Icons: `import Ionicons from '@expo/vector-icons/Ionicons'`, never the whole package (a test refuses it). Opening the
+  camera or photos somewhere new: name the use in `app.json` too (a test checks).
 - A module whose flag is off answers 404 `FEATURE_OFF` (`featureOff()` in the mocks). Never run Prettier on
   `openapi.yaml`: it rewrites the whole file.
 - A rule with a number in it (limits, days, hours, prices) is the server's sentence: `useRule(id)` / `RuleNote`

@@ -21,7 +21,7 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 | 2     | Fix P0 and P1, with regression tests                    | Done, 2026-12-22: waiting for the owner |
 | 3     | Approved clean-up and merges                            | Done, 2026-12-23                        |
 | 4     | UI/UX pass, navigation, copy, flows timed again         | Done, 2026-12-23: waiting for the owner |
-| 5     | Approved additions                                      | Approved, not started                   |
+| 5     | Approved additions                                      | Done, 2026-12-23: waiting for the owner |
 | 6     | Final QA, after screenshots, final report, Phase 0 list | Not started                             |
 
 ## How the checks were run
@@ -82,9 +82,26 @@ Found on the way, **not changed**:
   are off (the app hides the screens). Suggested for the backend: `FEATURE_OFF` too, except the endpoint that takes a
   sign-up code, which must keep accepting codes (D3).
 
+## Stage 5 list
+
+- [x] Addition 8, C-03: checks on GitHub for every push (`docs/ci.md`); the mock's answers are checked against the contract
+      in every mock test (517 of 535 operations)
+- [x] Addition 3: maintenance and forced-update pages (`GET /v1/app-status`, proposed)
+- [x] Addition 4: crash reporting hooks, nothing sent yet (`docs/crash-reporting.md`)
+- [x] F-01 smaller app; lazy start ready but off until measured on a phone (`docs/audit/start-up.md`)
+- [x] F-02 the admin panel fetches each section when opened (first load 1,066 to 645 KB)
+- [x] W-01 store addresses in capitals; R-01 permission texts
+- [x] T-03 tests: app lock and its settings, share kit, cropper, supporters, received tip, email sign-in, referral lists
+- [x] Found while testing: a server error at start-up was an uncaught error
+
+Additions 1 and 2 were done in Stage 2. Screenshots: `docs/screenshots/audit/after/stage-5/`.
+
+For the backend, **not changed**: `Error.details.fields` has three shapes in the contract (one would be better).
+
 ## Waiting for the owner
 
-- Go-ahead for Stage 5.
-
+- Go-ahead for Stage 6 (final QA and report).
+- **Protect the default branch** on GitHub so nothing merges with a failing check (steps in `docs/ci.md`).
+- **Sentry** (or another crash service): a new library and account, so it needs a yes.
 - **Support contact:** an email address, a WhatsApp number, or both, to replace "coming soon" (Stage 4).
 - An Android emulator or phone (cold start, install size, scrolling, restart mid-flow, the lock over open sheets).

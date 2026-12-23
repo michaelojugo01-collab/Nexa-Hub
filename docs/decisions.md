@@ -2,6 +2,19 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-23 — Final front-end pass, Stage 5 (owner: "Go ahead with stage 5")
+
+1. **Maintenance and forced updates** (addition 3): one small public endpoint, `GET /v1/app-status` (proposed). The server
+   compares versions and writes the words. During maintenance every other `/v1` endpoint answers 503 `MAINTENANCE`. A failed
+   check or an unknown state never closes the app. The page covers the screens without closing them. The admin panel keeps
+   working. No switch in the admin panel yet: that would be a new feature.
+2. **Crash hooks** (addition 4): our own cleaned report, never the raw error, so a service can be connected in one line
+   without personal data. Nothing is sent today.
+3. **Contract check**: a small schema reader in the mock tests instead of a new library.
+4. **Lazy start stays off** until it is measured on a phone: it changes the order in which the app starts.
+5. **Capitals in web addresses** redirect permanently (308) and keep the query, so referral codes survive.
+6. **QR logos in SVG are left out of the app** (unused, and they bring a CSS parser): `apps/mobile/svg-css-stub.js`.
+
 ## 2026-12-23 — Final front-end pass, Stage 4 (owner: "Go ahead with stage 4")
 
 Every wording change is in `docs/audit/copy-changes.md`.
