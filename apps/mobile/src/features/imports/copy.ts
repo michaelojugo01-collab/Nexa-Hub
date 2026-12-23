@@ -12,10 +12,10 @@ export const copy = {
   start: {
     title: { products: 'Move your products', customers: 'Bring your customers' },
     headline: 'Your listings in about a minute. Files you re-upload.',
-    body: 'Upload a CSV file from another platform or our template. Every product arrives as a draft, so nothing goes live until you check it.',
+    body: 'Upload a CSV from another platform, or use our template. Products arrive as drafts: nothing goes live until you say so.',
     customersHeadline: 'Bring the people who already buy from you.',
     customersBody:
-      'Upload a CSV of your customers. Nobody gets a message unless you choose to send one invite email later.',
+      'Upload a CSV of your customers. Nobody gets a message unless you choose to send one invite email.',
     sourceTitle: 'Where is your file from?',
     sourceHelp: 'This only helps us match the columns. You can change any match next.',
     unconfirmed: 'Unconfirmed',
@@ -135,8 +135,7 @@ export const copy = {
   },
   finish: {
     title: 'Finish your products',
-    intro:
-      'Imported products are drafts. Fix what each one misses, then publish. Every product goes through the usual checks.',
+    intro: 'Your products are drafts. Fix what’s missing, then publish. The usual checks apply.',
     selectAll: 'Select all ready',
     clear: 'Clear selection',
     selected: (n: number) => `${n} selected`,

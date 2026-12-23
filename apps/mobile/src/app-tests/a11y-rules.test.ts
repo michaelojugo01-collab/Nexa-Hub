@@ -82,3 +82,11 @@ it('gives icon-only buttons a 48-point touch area', () => {
     .map((p) => p.where);
   expect(offenders).toEqual([]);
 });
+
+it('draws no pressable shorter than 40 points (A-01; hitSlop makes up the 48)', () => {
+  const offenders = all
+    .filter((p) => /className="[^"]*\b(min-)?h-[4-9]\b|'(min-)?h-[4-9] /.test(p.tag))
+    .filter((p) => !/\bw-[4-9]\b/.test(p.tag))
+    .map((p) => p.where);
+  expect(offenders).toEqual([]);
+});

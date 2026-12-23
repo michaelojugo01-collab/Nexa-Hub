@@ -15,6 +15,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { BuySheet } from '@/features/checkout/BuySheet';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { useReturnTo } from '@/features/stores/return-to';
@@ -44,11 +45,10 @@ export function BundleScreen() {
     if (signedIn && on) void refetch();
   }, [signedIn, on, refetch]);
 
+  if (!on) return <NotAvailableScreen testID="bundle-unavailable" />;
+
   let body;
-  if (
-    !on ||
-    (query.isError && ['NOT_FOUND', 'FEATURE_OFF'].includes(errorCode(query.error) ?? ''))
-  ) {
+  if (query.isError && ['NOT_FOUND', 'FEATURE_OFF'].includes(errorCode(query.error) ?? '')) {
     body = (
       <EmptyState
         className="flex-1"

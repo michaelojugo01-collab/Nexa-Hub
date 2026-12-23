@@ -211,13 +211,14 @@ export function HeatmapBlock({ hidden }: { hidden: boolean }) {
       <View className="flex-row gap-2" accessibilityLabel="Show">
         {HEAT_METRICS.map((m) => (
           <Pressable
+            hitSlop={4}
             key={m.key}
             onPress={() => setMetric(m.key)}
             accessibilityRole="button"
             accessibilityState={{ selected: metric === m.key }}
             testID={`timing-metric-${m.key}`}
             className={cn(
-              'h-8 justify-center rounded-full border px-3',
+              'h-10 justify-center rounded-full border px-4',
               metric === m.key ? 'border-primary bg-primary' : 'border-border bg-surface',
             )}>
             <Text className={cn('text-xs', metric === m.key ? 'text-text-inverse' : 'text-text')}>

@@ -264,6 +264,7 @@ export function ProductsTableScreen({ scope = 'all' }: { scope?: 'all' | 'physic
           const selected = s.key === sort;
           return (
             <Pressable
+              hitSlop={4}
               key={s.key}
               onPress={() => pickSort(s.key)}
               accessibilityRole="button"
@@ -271,7 +272,7 @@ export function ProductsTableScreen({ scope = 'all' }: { scope?: 'all' | 'physic
               accessibilityLabel={`Sort by ${s.label}${selected ? (order === 'desc' ? ', highest first' : ', lowest first') : ''}`}
               testID={`products-sort-${s.key}`}
               className={cn(
-                'h-8 flex-row items-center gap-1 rounded-full border px-3',
+                'h-10 flex-row items-center gap-1 rounded-full border px-4',
                 selected ? 'border-primary bg-primary' : 'border-border bg-surface',
               )}>
               <Text className={cn('text-xs', selected ? 'text-text-inverse' : 'text-text')}>

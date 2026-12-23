@@ -84,6 +84,6 @@ describe('student marketplace flag off (R7)', () => {
     useFlagOverrides.setState({ overrides: {} });
     await signInAs(CHIDI);
     await openApp('/student-marketplace');
-    expect(await screen.findByTestId('campus-unavailable-state', {}, T)).toBeTruthy();
+    expect(await screen.findByTestId('campus-unavailable', {}, T)).toBeTruthy();
   });
 });

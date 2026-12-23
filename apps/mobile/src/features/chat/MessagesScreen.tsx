@@ -19,6 +19,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
+import { NEWEST_FIRST } from '@/lib/newest-first';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -191,6 +192,7 @@ export function MessagesScreen() {
         <View className="flex-1">{empty}</View>
       ) : (
         <FlashList<Conversation>
+          maintainVisibleContentPosition={NEWEST_FIRST}
           testID="chats-list"
           data={items}
           keyExtractor={(c) => c.id}

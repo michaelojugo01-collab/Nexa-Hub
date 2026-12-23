@@ -106,7 +106,7 @@ export const copy = {
     retryAt: (when: string) => `You can try again from ${when}.`,
     tryAgain: 'Try again',
     updateBank: 'Update bank account',
-    contactSupport: 'Contact support',
+    contactSupport: 'Get help',
     backToHub: 'Back to verification',
     numberOnFile: 'Number checked',
   },

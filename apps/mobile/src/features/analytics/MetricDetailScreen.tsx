@@ -65,12 +65,13 @@ function Chip({
 }) {
   return (
     <Pressable
+      hitSlop={4}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
       testID={testID}
       className={cn(
-        'h-8 justify-center rounded-full border px-3',
+        'h-10 justify-center rounded-full border px-4',
         selected ? 'border-primary bg-primary' : 'border-border bg-surface',
       )}>
       <Text className={cn('text-xs', selected ? 'text-text-inverse' : 'text-text')}>{label}</Text>
@@ -99,13 +100,12 @@ export function MetricInfoSheet({
         <Text className="text-base text-text">{def.description}</Text>
         {isEstimated(def) ? (
           <Text className="text-sm text-text-muted">
-            Estimated figures come from how people use the app and your web links. Your own visits
-            and bots are left out. They are never added to your money totals.
+            Estimated from how people use the app and your links. Your own visits and bots are left
+            out, and these never touch your money totals.
           </Text>
         ) : def.kind === 'money' ? (
           <Text className="text-sm text-text-muted">
-            Worked out from the same records as your Earnings screens, so the totals match to the
-            kobo.
+            From the same records as Earnings, so the totals match to the kobo.
           </Text>
         ) : null}
       </View>
@@ -245,7 +245,7 @@ export function MetricDetailScreen() {
         ) : snapshot ? (
           <View className="gap-3 rounded-md bg-surface-muted p-3" testID="metric-snapshot">
             <Text className="text-sm text-text">
-              This is today’s figure from your Earnings screen. It doesn’t change with the range.
+              Today’s figure from Earnings. It doesn’t change with the dates.
             </Text>
             <Button
               label="Open Earnings"

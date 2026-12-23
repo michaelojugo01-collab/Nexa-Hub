@@ -37,6 +37,9 @@ describe('campaigns for people who post (R14)', () => {
     await press('campaign-join');
     const join = await screen.findByTestId('join-confirm', {}, T);
     expect(join).toBeDisabled();
+    // One state everywhere (U-06): joined is joined, only the documents are left.
+    expect(join).toHaveTextContent('Accept and carry on');
+    expect(screen.queryByText('Before you join')).toBeNull();
     expect(screen.getByTestId('campaign-documents-draft')).toBeOnTheScreen();
     await press('campaign-documents-tick');
     await press('join-confirm');

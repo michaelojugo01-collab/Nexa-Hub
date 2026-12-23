@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { SubscriptionAlert } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Button, Card, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -19,14 +19,17 @@ const SHOWN = 2;
  * Banners for memberships that need the fan (R3): a renewal that didn't go through (Pay now,
  * one tap, straight to the payment) or one that just ended (Re-join). The words are the
  * server's and never shame; the app only picks the button for the server's `action`.
- * `storeSlug` keeps only that creator's alert (the creator page).
+ * Home has the full card; `compact` (Library, the creator page) is one line that opens Manage,
+ * so one problem isn't told in full everywhere (O-03). `storeSlug` keeps only that creator's alert (the creator page).
  */
 export function MembershipAlerts({
   storeSlug,
+  compact = false,
   className,
   testID = 'membership-alerts',
 }: {
   storeSlug?: string;
+  compact?: boolean;
   className?: string;
   testID?: string;
 }) {
@@ -35,6 +38,15 @@ export function MembershipAlerts({
   const all = alerts.data?.data ?? [];
   const list = storeSlug ? all.filter((a) => a.storeSlug === storeSlug) : all;
   if (!list.length) return null;
+  if (compact) {
+    return (
+      <View className={className ?? 'px-5'} testID={testID}>
+        {list.slice(0, SHOWN).map((a) => (
+          <AlertLine key={a.subscriptionId} alert={a} testID={`${testID}-${a.subscriptionId}`} />
+        ))}
+      </View>
+    );
+  }
   const shown = list.slice(0, SHOWN);
   const more = list.length - shown.length;
 
@@ -67,6 +79,33 @@ export function MembershipAlerts({
         />
       ) : null}
     </View>
+  );
+}
+
+/** One line: whose membership and what is wrong, in the server's words. Opens Manage. */
+function AlertLine({ alert, testID }: { alert: SubscriptionAlert; testID: string }) {
+  const { colors } = useTheme();
+  const due = alert.action === 'pay_now';
+  return (
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: '/memberships/[id]', params: { id: alert.subscriptionId } })
+      }
+      accessibilityRole="button"
+      accessibilityLabel={`${alert.storeName}. ${alert.title}`}
+      className="min-h-12 flex-row items-center gap-2"
+      testID={testID}>
+      <Ionicons
+        name={due ? 'time-outline' : 'refresh-outline'}
+        size={18}
+        color={due ? colors.warning : colors.textMuted}
+        accessible={false}
+      />
+      <Text className="flex-1 text-body-sm text-text" numberOfLines={2}>
+        {alert.storeName}: {alert.title}
+      </Text>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} accessible={false} />
+    </Pressable>
   );
 }
 

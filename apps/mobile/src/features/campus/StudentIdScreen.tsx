@@ -27,7 +27,7 @@ export function StudentIdScreen() {
     return (
       <>
         <Stack.Screen options={{ title: copy.title }} />
-        <CampusUnavailable bar={false} />
+        <CampusUnavailable />
       </>
     );
   }

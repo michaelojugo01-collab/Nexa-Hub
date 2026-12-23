@@ -14,6 +14,7 @@ import {
   ErrorState,
   RefreshControl,
   Screen,
+  ScreenHeader,
   Skeleton,
   Text,
 } from '@/components';
@@ -279,38 +280,30 @@ export function EarningsScreen() {
 
 function Header({ hidden, onToggle }: { hidden: boolean; onToggle: () => void }) {
   const { colors } = useTheme();
-  const seller = isSeller(useAuthStore((s) => s.user));
   return (
-    <View className="flex-row items-center gap-3 px-5 py-2">
-      <Pressable
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace(seller ? '/store' : '/profile')
-        }
-        accessibilityRole="button"
-        accessibilityLabel={copy.common.back}
-        hitSlop={12}
-        testID="earnings-back">
-        <Ionicons name="arrow-back" size={24} color={colors.text} />
-      </Pressable>
-      <Text accessibilityRole="header" className="flex-1 text-xl font-display text-text">
-        {copy.earnings.title}
-      </Text>
-      <GuideTarget name="earnings-hide-amounts">
-        <Pressable
-          onPress={onToggle}
-          accessibilityRole="switch"
-          accessibilityState={{ checked: hidden }}
-          accessibilityLabel={hidden ? copy.earnings.show : copy.earnings.hide}
-          hitSlop={8}
-          testID="earnings-hide-toggle">
-          <Ionicons
-            name={hidden ? 'eye-off-outline' : 'eye-outline'}
-            size={24}
-            color={colors.text}
-          />
-        </Pressable>
-      </GuideTarget>
-    </View>
+    <ScreenHeader
+      title={copy.earnings.title}
+      backLabel={copy.common.back}
+      testID="earnings-header"
+      backTestID="earnings-back"
+      right={
+        <GuideTarget name="earnings-hide-amounts">
+          <Pressable
+            onPress={onToggle}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: hidden }}
+            accessibilityLabel={hidden ? copy.earnings.show : copy.earnings.hide}
+            className="-mr-3 h-12 w-12 items-center justify-center"
+            testID="earnings-hide-toggle">
+            <Ionicons
+              name={hidden ? 'eye-off-outline' : 'eye-outline'}
+              size={22}
+              color={colors.text}
+            />
+          </Pressable>
+        </GuideTarget>
+      }
+    />
   );
 }
 

@@ -33,8 +33,8 @@ export function DownloadsScreen() {
       ) : (
         <ScrollView contentContainerClassName="pb-8">
           <Text className="px-5 py-3 text-xs text-text-muted">
-            Downloads are saved inside Nexa Hub only, not in your phone’s Downloads folder. Deleting
-            one frees space but doesn’t give the download back.
+            Downloads stay inside Nexa Hub, not in your phone’s Downloads folder. Deleting one frees
+            space but doesn’t give the download back.
           </Text>
           {entries.map((e) => {
             const item = (cachedLibraryItem(e.entitlementId) ?? e.item) as LibraryItem;

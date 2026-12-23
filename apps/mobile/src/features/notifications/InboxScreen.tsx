@@ -16,6 +16,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
+import { NEWEST_FIRST } from '@/lib/newest-first';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { isOfflineError } from '@/lib/api/error-message';
@@ -153,6 +154,7 @@ export function InboxScreen() {
         </View>
       ) : (
         <FlashList<Row>
+          maintainVisibleContentPosition={NEWEST_FIRST}
           testID="inbox-list"
           data={rows}
           ListHeaderComponent={header}

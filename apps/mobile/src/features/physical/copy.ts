@@ -135,7 +135,7 @@ export const copy = {
   variants: {
     title: 'Sizes and colours',
     intro:
-      'Add up to 2 options, like size and colour. Each pairing gets its own stock and, if you like, its own price.',
+      'Add up to 2 options, like size and colour. Each mix gets its own stock and, if you like, its own price.',
     unavailable: 'Physical items aren’t available yet.',
     optionName: 'Option name',
     presets: ['Size', 'Colour', 'Style'],

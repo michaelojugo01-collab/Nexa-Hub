@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { lightColors } from '@nexa/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -11,8 +11,8 @@ import {
   CopyButton,
   EmptyState,
   ErrorState,
-  IconButton,
   Screen,
+  ScreenHeader,
   Sheet,
   Skeleton,
   Text,
@@ -70,22 +70,13 @@ export function TrackingLinkScreen() {
   }
 
   const header = (
-    <View className="flex-row items-center gap-2 px-5 py-2">
-      <IconButton
-        icon="arrow-back"
-        accessibilityLabel={copy.back}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/seller/links'))}
-        className="-ml-3"
-        testID="tracking-link-back"
-      />
-      <Text
-        className="flex-1 font-display text-title uppercase text-text"
-        accessibilityRole="header"
-        numberOfLines={1}>
-        {link?.name ?? copy.title}
-      </Text>
-      {on ? <HideAmountsButton /> : null}
-    </View>
+    <ScreenHeader
+      title={link?.name ?? copy.title}
+      right={on ? <HideAmountsButton /> : undefined}
+      fallback="/seller/links"
+      testID="tracking-link-header"
+      backTestID="tracking-link-back"
+    />
   );
 
   if (!on) {

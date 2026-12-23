@@ -8,8 +8,7 @@ export const copy = {
     chats: 'Chats',
     requests: 'Requests',
     emptyTitle: 'No messages yet',
-    emptyBody:
-      'Your chats with sellers and buyers show up here. Start one from a store, a product or someone’s profile.',
+    emptyBody: 'Your chats show up here. Start one from a store, a product or a profile.',
     emptyAction: 'Find a store',
     requestsEmptyTitle: 'No message requests',
     requestsEmptyBody: 'When someone new messages you, it waits here until you accept.',
@@ -74,7 +73,7 @@ export const copy = {
     unblock: 'Unblock',
     report: 'Report',
     safety:
-      'Stay safe: keep payments inside Nexa Hub. If someone asks you to pay outside the app, you lose buyer protection and refunds.',
+      'Stay safe: pay only inside Nexa Hub. Pay outside the app and you lose buyer protection and refunds.',
     blockTitle: (name: string) => `Block ${name}?`,
     blockBody:
       'They won’t be able to message you, and you won’t be able to message them. They won’t be told.',
@@ -108,7 +107,7 @@ export const copy = {
     profileSubtitle: 'Read receipts and blocked people',
     readReceipts: 'Read receipts',
     readReceiptsBody:
-      'Show “Seen” when you’ve read a message. If you turn this off, you won’t see when others have read yours either.',
+      'Show “Seen” when you’ve read a message. Turn it off and you won’t see it from others either.',
     blocked: 'Blocked people',
     blockedEmpty: 'You haven’t blocked anyone.',
     unblock: 'Unblock',

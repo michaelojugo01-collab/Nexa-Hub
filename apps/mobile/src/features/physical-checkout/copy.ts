@@ -80,7 +80,7 @@ export const checkoutCopy = {
   askNexa: 'Ask Nexa to decide',
   askNexaTitle: 'Ask Nexa to decide?',
   askNexaBody:
-    'Someone at Nexa will look at your photos, the seller’s reason and the order, then decide. Your money stays held until then.',
+    'Someone at Nexa will check your photos, the seller’s reason and the order, then decide. Your money stays held until then.',
   askNexaNote: 'Anything to add? (optional)',
   askNexaYes: 'Ask Nexa',
   askNexaDone: 'Sent to Nexa. We’ll tell you what we decide.',

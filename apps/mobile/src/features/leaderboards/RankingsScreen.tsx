@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { ErrorState, Screen } from '@/components';
+import { ChipRow, ErrorState, Screen } from '@/components';
 import { SalesBoard } from '@/features/discovery-leaderboards/SalesBoard';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
@@ -13,7 +13,7 @@ import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 
-import { BoardSkeleton, Filters } from './board-parts';
+import { BoardSkeleton } from './board-parts';
 import { ClippersBoard } from './ClippersBoard';
 import { copy } from './copy';
 import { EarnersBoard } from './EarnersBoard';
@@ -96,7 +96,7 @@ export function RankingsScreen() {
       />
       {tabs.length > 1 ? (
         <View className="py-3">
-          <Filters
+          <ChipRow
             label={copy.title}
             options={tabs}
             value={waiting ? (params.tab ?? null) : (tab ?? null)}

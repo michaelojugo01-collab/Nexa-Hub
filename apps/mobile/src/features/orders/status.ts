@@ -28,6 +28,8 @@ export const ORDER_STATUS = {
   pending: { label: 'Pending', variant: 'warning' },
   failed: { label: 'Failed', variant: 'error' },
   paid: { label: 'Paid', variant: 'success' },
+  /** The seller's words for the same moment: the order waits for them. */
+  newOrder: { label: 'New order', variant: 'warning' },
   waitingForSeller: { label: 'Waiting for seller', variant: 'warning' },
   needsBrief: { label: 'Needs brief', variant: 'warning', icon: 'create-outline' },
   beingPrepared: { label: 'Being prepared', variant: 'info', icon: 'cube-outline' },

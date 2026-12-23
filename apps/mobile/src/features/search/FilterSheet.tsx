@@ -228,6 +228,7 @@ function FilterBody({ onClose, filters, kind, facets, lockCategory, onApply }: P
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={`${r.label}, ${r.count} results`}
+                    hitSlop={4}
                     testID={`filter-price-${r.label}`}
                     className={cn(
                       'h-10 justify-center rounded-full border px-3 active:opacity-80',

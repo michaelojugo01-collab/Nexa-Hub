@@ -15,3 +15,9 @@ export const STAGE: Record<PhysicalStage, OrderStatusChip> = {
   returns: ORDER_STATUS.return,
   cancelled: ORDER_STATUS.cancelled,
 };
+
+/** The same, on the seller's side: an order to accept is theirs to act on. */
+export const SELLER_STAGE: Record<PhysicalStage, OrderStatusChip> = {
+  ...STAGE,
+  to_accept: ORDER_STATUS.newOrder,
+};

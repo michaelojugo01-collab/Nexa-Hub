@@ -126,48 +126,60 @@ function StudentEntry() {
   );
 }
 
-/** R14 (`campaigns`): the way into Get paid to post. */
-function CampaignsEntry() {
+/**
+ * One row for earning and rankings (O-04): Get paid to post (`campaigns`) and Rankings (a public
+ * board on, R10 or R12), side by side when both are on.
+ */
+function EarnAndRankings() {
   const { colors } = useTheme();
-  if (!useFeatureFlag('campaigns')) return null;
-  return (
-    <View className="px-5 pt-5">
-      <Card
-        onPress={() => router.push('/campaigns')}
-        accessibilityLabel={campaignCopy.title}
-        testID="discover-campaigns">
-        <View className="flex-row items-center gap-3">
-          <Ionicons name="megaphone-outline" size={22} color={colors.text} />
-          <View className="flex-1">
-            <Text className="text-base font-display text-text">{campaignCopy.title}</Text>
-            <Text className="text-sm text-text-muted">{campaignCopy.body}</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+  const campaigns = useFeatureFlag('campaigns');
+  const rankings = useAnyFlag(['leaderboards', 'earnerLeaderboards']);
+  const both = campaigns && rankings;
+  if (!campaigns && !rankings) return null;
+  const tile = (
+    path: '/campaigns' | '/leaderboards',
+    icon: 'megaphone-outline' | 'podium-outline',
+    title: string,
+    body: string,
+    testID: string,
+  ) => (
+    <Card
+      onPress={() => router.push(path)}
+      accessibilityLabel={`${title}. ${body}`}
+      className="flex-1 justify-center"
+      testID={testID}>
+      <View className="flex-row items-center gap-3">
+        <Ionicons name={icon} size={22} color={colors.text} accessible={false} />
+        <View className="flex-1">
+          <Text className="text-base font-display text-text">{title}</Text>
+          {both ? null : <Text className="text-sm text-text-muted">{body}</Text>}
         </View>
-      </Card>
-    </View>
-  );
-}
-
-/** The way into Rankings, while one of its public boards is on (R10, R12). */
-function RankingsEntry() {
-  const { colors } = useTheme();
-  if (!useAnyFlag(['leaderboards', 'earnerLeaderboards'])) return null;
-  return (
-    <View className="px-5 pt-5">
-      <Card
-        onPress={() => router.push('/leaderboards')}
-        accessibilityLabel={`${leaderboardCopy.title}. ${leaderboardCopy.discoverBody}`}
-        testID="discover-rankings">
-        <View className="flex-row items-center gap-3">
-          <Ionicons name="podium-outline" size={22} color={colors.text} accessible={false} />
-          <View className="flex-1">
-            <Text className="text-base font-display text-text">{leaderboardCopy.title}</Text>
-            <Text className="text-sm text-text-muted">{leaderboardCopy.discoverBody}</Text>
-          </View>
+        {both ? null : (
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} accessible={false} />
-        </View>
-      </Card>
+        )}
+      </View>
+    </Card>
+  );
+  return (
+    <View className="flex-row gap-3 px-5 pt-5" testID="discover-earn-row">
+      {campaigns
+        ? tile(
+            '/campaigns',
+            'megaphone-outline',
+            campaignCopy.title,
+            campaignCopy.body,
+            'discover-campaigns',
+          )
+        : null}
+      {rankings
+        ? tile(
+            '/leaderboards',
+            'podium-outline',
+            leaderboardCopy.title,
+            leaderboardCopy.discoverBody,
+            'discover-rankings',
+          )
+        : null}
     </View>
   );
 }
@@ -252,8 +264,7 @@ export function DiscoverScreen() {
             />
           ) : null}
         </View>
-        <CampaignsEntry />
-        <RankingsEntry />
+        <EarnAndRankings />
         <CollectionsSection />
         <StudentEntry />
         <ListSection title="Trending this week" list="trending" query={trending} online={online} />

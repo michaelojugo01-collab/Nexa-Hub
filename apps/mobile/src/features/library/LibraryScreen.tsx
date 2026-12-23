@@ -12,7 +12,9 @@ import {
   ErrorState,
   Input,
   RefreshControl,
+  IconButton,
   Screen,
+  ScreenHeader,
   Skeleton,
   Text,
 } from '@/components';
@@ -33,6 +35,7 @@ import {
   refreshDownloadSnapshot,
   useDownloadStore,
 } from './downloads';
+import { useAttention } from '@/features/guidance/use-attention';
 import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
 import { MyServiceOrders } from '@/features/services/MyServiceOrders';
 import { SubscriptionsList } from '@/features/memberships/SubscriptionsList';
@@ -136,8 +139,8 @@ const PREFETCH = 3;
  * Offline it shows only what is downloaded on this phone.
  */
 export function LibraryScreen() {
-  const { colors } = useTheme();
   const online = useOnline();
+  const attention = useAttention();
   const subscriptions = useFeatureFlag('memberships');
   const services = useFeatureFlag('services');
   const [tab, setTab] = useState<LibraryTab>('products');
@@ -255,27 +258,20 @@ export function LibraryScreen() {
 
   return (
     <Screen padded={false} edges={['top']} testID="library-screen">
-      <View className="flex-row items-center gap-3 px-5 py-2">
-        <Pressable
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          hitSlop={12}
-          testID="library-back">
-          <Ionicons name="arrow-back" size={24} color={colors.text} />
-        </Pressable>
-        <Text accessibilityRole="header" className="flex-1 text-xl font-display text-text">
-          Library
-        </Text>
-        <Pressable
-          onPress={() => router.push('/library/downloads')}
-          accessibilityRole="button"
-          accessibilityLabel="Downloads on this phone"
-          hitSlop={8}
-          testID="library-downloads">
-          <Ionicons name="cloud-download-outline" size={24} color={colors.text} />
-        </Pressable>
-      </View>
+      <ScreenHeader
+        title="Library"
+        right={
+          <IconButton
+            icon="cloud-download-outline"
+            onPress={() => router.push('/library/downloads')}
+            accessibilityLabel="Downloads on this phone"
+            className="-mr-3"
+            testID="library-downloads"
+          />
+        }
+        testID="library-header"
+        backTestID="library-back"
+      />
 
       {offline ? (
         <Text
@@ -285,7 +281,7 @@ export function LibraryScreen() {
         </Text>
       ) : (
         <>
-          <MembershipAlerts className="gap-2 px-5 pb-3" testID="library-membership-alerts" />
+          <MembershipAlerts compact className="px-5 pb-3" testID="library-membership-alerts" />
           {tabs.length > 1 ? (
             <View className="flex-row gap-2 px-5 pb-2" accessibilityRole="tablist">
               {tabs.map((t) => (
@@ -310,7 +306,7 @@ export function LibraryScreen() {
           ) : null}
           {tab === 'products' ? (
             <View className="px-5">
-              <AnnouncementCard screen="library" className="pb-3" />
+              <AnnouncementCard screen="library" hold={attention === 'payment'} className="pb-3" />
               <WaitingReviewPrompt className="pb-3" />
             </View>
           ) : null}

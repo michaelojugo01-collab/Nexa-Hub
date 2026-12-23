@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   ErrorState,
+  ListGroup,
   ListItem,
   Screen,
   Sheet,
@@ -163,252 +164,261 @@ export function ProfileScreen() {
 
       {seller ? <EarnerSummary className="mb-4" testID="profile-earner" /> : null}
 
-      <Card flush className="mb-4 px-5">
-        <ListItem
-          icon="library-outline"
-          title="Library"
-          subtitle="Everything you’ve bought"
-          onPress={() => router.push('/library')}
-          testID="profile-library"
-        />
-        <ListItem
-          icon="receipt-outline"
-          title="Orders"
-          subtitle="Payments and receipts"
-          onPress={() => router.push('/orders')}
-          testID="profile-orders"
-        />
-        {campaignsOn ? (
+      <View className="gap-6">
+        <ListGroup title="Buying">
           <ListItem
-            icon="megaphone-outline"
-            title={campaignCopy.profileRow}
-            subtitle={campaignCopy.profileBody}
-            onPress={() => router.push('/campaigns')}
-            testID="profile-earn"
+            icon="library-outline"
+            title="Library"
+            subtitle="Everything you’ve bought"
+            onPress={() => router.push('/library')}
+            testID="profile-library"
           />
-        ) : null}
-        {reviewsOn ? (
           <ListItem
-            icon="star-outline"
-            title={reviewCopy.mine.title}
-            subtitle="Reviews you wrote and orders to review"
-            onPress={() => router.push('/account/reviews' as Href)}
-            testID="profile-reviews"
+            icon="receipt-outline"
+            title="Orders"
+            subtitle="Payments and receipts"
+            onPress={() => router.push('/orders')}
+            testID="profile-orders"
           />
-        ) : null}
-        <ListItem
-          icon="flag-outline"
-          title={disputeCopy.myRequests.title}
-          subtitle={disputeCopy.myRequests.profileSubtitle}
-          onPress={() => router.push('/disputes')}
-          testID="profile-requests"
-          last
-        />
-      </Card>
-
-      <Card flush className="px-5">
-        <ListItem
-          icon="storefront-outline"
-          title={seller ? 'Your store' : 'Start selling'}
-          subtitle={
-            seller ? 'Products, sales and payouts' : 'Your store and first product in 5 minutes'
-          }
-          onPress={() => router.push(seller ? '/store' : '/seller/launch')}
-          testID="profile-seller-row"
-        />
-        {referrals ? (
           <ListItem
-            icon="gift-outline"
-            title={referralCopy.profileRow}
-            subtitle={referralCopy.profileRowBody}
-            onPress={() => router.push('/account/refer')}
-            testID="profile-refer"
+            icon="flag-outline"
+            title={disputeCopy.myRequests.title}
+            subtitle={disputeCopy.myRequests.profileSubtitle}
+            onPress={() => router.push('/disputes')}
+            testID="profile-requests"
           />
-        ) : null}
-        {ambassador ? (
-          <ListItem
-            icon="school-outline"
-            title={referralCopy.ambassador.title}
-            subtitle={referralCopy.ambassador.profileRowBody}
-            onPress={() => router.push('/account/ambassador')}
-            testID="profile-ambassador"
-          />
-        ) : null}
-        {leaderboard && !referrals ? (
-          // With Refer and earn on, the list is reached from there.
-          <ListItem
-            icon="trophy-outline"
-            title={referralCopy.board.title}
-            subtitle={referralCopy.board.rowBody}
-            onPress={() => router.push('/leaderboards?tab=referrers')}
-            testID="profile-leaderboard"
-          />
-        ) : null}
-        {!seller && payAccess === 'yes' ? (
-          // R8: a buyer with referral or ambassador pay.
-          <ListItem
-            icon="cash-outline"
-            title={earningsCopy.dashboard.title}
-            subtitle={earningsCopy.dashboard.payeeBody}
-            onPress={() => router.push('/seller/earnings')}
-            testID="profile-earnings"
-          />
-        ) : null}
-        {payAccess === 'yes' && !guard ? (
-          <ListItem
-            icon="shield-checkmark-outline"
-            title={verificationCopy.hub.title}
-            subtitle={verificationCopy.hub.profileSubtitle}
-            onPress={() => router.push('/seller/verification')}
-            testID="profile-verification"
-          />
-        ) : null}
-        {studentOn ? (
-          <ListItem
-            icon="school-outline"
-            title={campusCopy.verify.title}
-            subtitle={campusCopy.verify.profileBody}
-            onPress={() => router.push('/account/student-verification')}
-            testID="profile-student-verification"
-          />
-        ) : null}
-        {studentOn ? (
-          <ListItem
-            icon="map-outline"
-            title={campusCopy.settings.title}
-            subtitle={myCampus.campus?.name ?? campusCopy.settings.none}
-            onPress={() => router.push('/student-marketplace/campus')}
-            testID="profile-campus"
-          />
-        ) : null}
-        {guideHidden ? (
-          <ListItem
-            icon="list-outline"
-            title={launchCopy.checklist.profileRow}
-            subtitle={launchCopy.checklist.profileRowBody}
-            onPress={() =>
-              restore.mutate(
-                { restore: ['card:checklist'] },
-                {
-                  onSuccess: () => router.navigate('/'),
-                  onError: (error) => toast.show(errorMessage(error), 'error'),
-                },
-              )
-            }
-            testID="profile-setup-guide"
-          />
-        ) : null}
-        <ListItem
-          icon="help-buoy-outline"
-          title={guidanceCopy.help.profileRow}
-          subtitle={guidanceCopy.help.profileRowBody}
-          onPress={() => router.push('/account/help')}
-          testID="profile-help"
-        />
-        <ListItem
-          icon="compass-outline"
-          title={onboardingCopy.profileRow}
-          subtitle={intent ? onboardingCopy.intentWords[intent] : 'Not chosen'}
-          onPress={() => setIntentSheet(true)}
-          testID="profile-intent"
-        />
-        <ListItem
-          icon="create-outline"
-          title="Edit profile"
-          onPress={() => router.push('/account/edit-profile')}
-          testID="profile-edit"
-        />
-        <ListItem
-          icon="mail-outline"
-          title="Email"
-          subtitle={
-            user.email ? `${user.email}${user.emailVerified ? '' : ' · not verified'}` : 'Not added'
-          }
-          onPress={() => router.push('/account/email')}
-          testID="profile-email"
-        />
-        {user.phone ? (
-          <ListItem icon="call-outline" title="Phone" subtitle={formatNigerianPhone(user.phone)} />
-        ) : null}
-        <ListItem
-          icon="notifications-outline"
-          title={notificationCopy.prefs.title}
-          subtitle={notificationCopy.prefs.profileSubtitle}
-          onPress={() => router.push('/account/notifications')}
-          testID="profile-notifications"
-        />
-        <ListItem
-          icon="eye-off-outline"
-          title={chatCopy.privacy.title}
-          subtitle={chatCopy.privacy.profileSubtitle}
-          onPress={() => router.push('/account/privacy')}
-          testID="profile-privacy"
-        />
-        <ListItem
-          icon="contrast-outline"
-          title="Appearance"
-          subtitle={appearanceLabels[themePreference]}
-          onPress={() => setAppearanceSheet(true)}
-          testID="profile-appearance"
-        />
-        <ListItem
-          icon="phone-portrait-outline"
-          title="Vibration"
-          subtitle="A light buzz for taps that matter"
-          right={
-            <Toggle
-              value={hapticsOn}
-              onValueChange={setHapticsOn}
-              accessibilityLabel="Vibration"
-              testID="profile-haptics-switch"
+          {reviewsOn ? (
+            <ListItem
+              icon="star-outline"
+              title={reviewCopy.mine.title}
+              subtitle="Reviews you wrote and orders to review"
+              onPress={() => router.push('/account/reviews' as Href)}
+              testID="profile-reviews"
             />
-          }
-          testID="profile-haptics"
-        />
-        <ListItem
-          icon="lock-closed-outline"
-          title="App lock"
-          onPress={() => router.push('/account/app-lock')}
-          testID="profile-app-lock"
-          last
-        />
-      </Card>
-
-      <Card flush className="mt-4 px-5">
-        <ListItem
-          icon="document-text-outline"
-          title={legalCopy.list.title}
-          subtitle={legalCopy.list.profileSubtitle}
-          onPress={() => router.push('/account/legal')}
-          testID="profile-legal"
-        />
-        <ListItem
-          icon="options-outline"
-          title={privacyCopy.consents.title}
-          subtitle={privacyCopy.consents.profileSubtitle}
-          onPress={() => router.push('/account/consents')}
-          testID="profile-consents"
-        />
-        <ListItem
-          icon="download-outline"
-          title="Export my data"
-          onPress={() => router.push('/account/data-export')}
-          testID="profile-export"
-        />
-        <ListItem
-          icon="trash-outline"
-          title="Delete account"
-          onPress={() => router.push('/account/delete')}
-          testID="profile-delete"
-        />
-        <ListItem
-          icon="log-out-outline"
-          title="Log out"
-          onPress={() => setLogoutSheet(true)}
-          testID="profile-logout"
-          last
-        />
-      </Card>
+          ) : null}
+        </ListGroup>
+        <ListGroup title="Earning">
+          <ListItem
+            icon="storefront-outline"
+            title={seller ? 'Your store' : 'Start selling'}
+            subtitle={
+              seller ? 'Products, sales and payouts' : 'Your store and first product in 5 minutes'
+            }
+            onPress={() => router.push(seller ? '/store' : '/seller/launch')}
+            testID="profile-seller-row"
+          />
+          {payAccess === 'yes' ? (
+            // Sellers, and buyers with referral or ambassador pay (R8).
+            <ListItem
+              icon="cash-outline"
+              title={earningsCopy.dashboard.title}
+              subtitle={seller ? earningsCopy.dashboard.body : earningsCopy.dashboard.payeeBody}
+              onPress={() => router.push('/seller/earnings')}
+              testID="profile-earnings"
+            />
+          ) : null}
+          {referrals ? (
+            <ListItem
+              icon="gift-outline"
+              title={referralCopy.profileRow}
+              subtitle={referralCopy.profileRowBody}
+              onPress={() => router.push('/account/refer')}
+              testID="profile-refer"
+            />
+          ) : null}
+          {ambassador ? (
+            <ListItem
+              icon="school-outline"
+              title={referralCopy.ambassador.title}
+              subtitle={referralCopy.ambassador.profileRowBody}
+              onPress={() => router.push('/account/ambassador')}
+              testID="profile-ambassador"
+            />
+          ) : null}
+          {campaignsOn ? (
+            <ListItem
+              icon="megaphone-outline"
+              title={campaignCopy.profileRow}
+              subtitle={campaignCopy.profileBody}
+              onPress={() => router.push('/campaigns')}
+              testID="profile-earn"
+            />
+          ) : null}
+          {leaderboard && !referrals ? (
+            // With Refer and earn on, the list is reached from there.
+            <ListItem
+              icon="trophy-outline"
+              title={referralCopy.board.title}
+              subtitle={referralCopy.board.rowBody}
+              onPress={() => router.push('/leaderboards?tab=referrers')}
+              testID="profile-leaderboard"
+            />
+          ) : null}
+        </ListGroup>
+        <ListGroup title="You">
+          <ListItem
+            icon="create-outline"
+            title="Edit profile"
+            onPress={() => router.push('/account/edit-profile')}
+            testID="profile-edit"
+          />
+          <ListItem
+            icon="mail-outline"
+            title="Email"
+            subtitle={
+              user.email
+                ? `${user.email}${user.emailVerified ? '' : ' · not verified'}`
+                : 'Not added'
+            }
+            onPress={() => router.push('/account/email')}
+            testID="profile-email"
+          />
+          {user.phone ? (
+            <ListItem
+              icon="call-outline"
+              title="Phone"
+              subtitle={formatNigerianPhone(user.phone)}
+            />
+          ) : null}
+          {payAccess === 'yes' && !guard ? (
+            <ListItem
+              icon="shield-checkmark-outline"
+              title={verificationCopy.hub.title}
+              subtitle={verificationCopy.hub.profileSubtitle}
+              onPress={() => router.push('/seller/verification')}
+              testID="profile-verification"
+            />
+          ) : null}
+          {studentOn ? (
+            <ListItem
+              icon="school-outline"
+              title={campusCopy.verify.title}
+              subtitle={campusCopy.verify.profileBody}
+              onPress={() => router.push('/account/student-verification')}
+              testID="profile-student-verification"
+            />
+          ) : null}
+          {studentOn ? (
+            <ListItem
+              icon="map-outline"
+              title={campusCopy.settings.title}
+              subtitle={myCampus.campus?.name ?? campusCopy.settings.none}
+              onPress={() => router.push('/student-marketplace/campus')}
+              testID="profile-campus"
+            />
+          ) : null}
+          <ListItem
+            icon="compass-outline"
+            title={onboardingCopy.profileRow}
+            subtitle={intent ? onboardingCopy.intentWords[intent] : 'Not chosen'}
+            onPress={() => setIntentSheet(true)}
+            testID="profile-intent"
+          />
+        </ListGroup>
+        <ListGroup title="Settings">
+          <ListItem
+            icon="notifications-outline"
+            title={notificationCopy.prefs.title}
+            subtitle={notificationCopy.prefs.profileSubtitle}
+            onPress={() => router.push('/account/notifications')}
+            testID="profile-notifications"
+          />
+          <ListItem
+            icon="eye-off-outline"
+            title={chatCopy.privacy.title}
+            subtitle={chatCopy.privacy.profileSubtitle}
+            onPress={() => router.push('/account/privacy')}
+            testID="profile-privacy"
+          />
+          <ListItem
+            icon="contrast-outline"
+            title="Appearance"
+            subtitle={appearanceLabels[themePreference]}
+            onPress={() => setAppearanceSheet(true)}
+            testID="profile-appearance"
+          />
+          <ListItem
+            icon="phone-portrait-outline"
+            title="Vibration"
+            subtitle="A light buzz for taps that matter"
+            right={
+              <Toggle
+                value={hapticsOn}
+                onValueChange={setHapticsOn}
+                accessibilityLabel="Vibration"
+                testID="profile-haptics-switch"
+              />
+            }
+            testID="profile-haptics"
+          />
+          <ListItem
+            icon="lock-closed-outline"
+            title="App lock"
+            onPress={() => router.push('/account/app-lock')}
+            testID="profile-app-lock"
+          />
+        </ListGroup>
+        <ListGroup title="Help and legal">
+          <ListItem
+            icon="help-buoy-outline"
+            title={guidanceCopy.help.profileRow}
+            subtitle={guidanceCopy.help.profileRowBody}
+            onPress={() => router.push('/account/help')}
+            testID="profile-help"
+          />
+          {guideHidden ? (
+            <ListItem
+              icon="list-outline"
+              title={launchCopy.checklist.profileRow}
+              subtitle={launchCopy.checklist.profileRowBody}
+              onPress={() =>
+                restore.mutate(
+                  { restore: ['card:checklist'] },
+                  {
+                    onSuccess: () => router.navigate('/'),
+                    onError: (error) => toast.show(errorMessage(error), 'error'),
+                  },
+                )
+              }
+              testID="profile-setup-guide"
+            />
+          ) : null}
+          <ListItem
+            icon="document-text-outline"
+            title={legalCopy.list.title}
+            subtitle={legalCopy.list.profileSubtitle}
+            onPress={() => router.push('/account/legal')}
+            testID="profile-legal"
+          />
+          <ListItem
+            icon="options-outline"
+            title={privacyCopy.consents.title}
+            subtitle={privacyCopy.consents.profileSubtitle}
+            onPress={() => router.push('/account/consents')}
+            testID="profile-consents"
+          />
+          <ListItem
+            icon="download-outline"
+            title="Export my data"
+            onPress={() => router.push('/account/data-export')}
+            testID="profile-export"
+          />
+          <ListItem
+            icon="trash-outline"
+            title="Delete account"
+            onPress={() => router.push('/account/delete')}
+            testID="profile-delete"
+          />
+        </ListGroup>
+        <ListGroup>
+          <ListItem
+            icon="log-out-outline"
+            title="Log out"
+            onPress={() => setLogoutSheet(true)}
+            testID="profile-logout"
+          />
+        </ListGroup>
+      </View>
 
       {config.devTools ? (
         <Card flush className="mt-4 px-5">

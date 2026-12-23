@@ -233,7 +233,7 @@ function Action({ campaign: c }: { campaign: Campaign }) {
         />
       ) : c.canJoin || accept ? (
         <Button
-          label={accept ? copy.join.title : words.join}
+          label={accept ? copy.join.updatedTitle : words.join}
           fullWidth
           onPress={() =>
             signedIn ? go('/campaigns/[id]/join') : promptSignUp('campaign', `/campaigns/${c.id}`)

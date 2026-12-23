@@ -26,6 +26,8 @@ type GuidanceState = {
   /** Visits per screen and stores opened, kept on the phone ("second visit" triggers). */
   counts: Record<string, number>;
   seenStores: string[];
+  /** The one "New" card of the day: which one, and the day it was first shown (O-01). */
+  announcement: { id: string; day: string } | null;
   /** Dev settings and tests: tips off entirely. */
   disabled: boolean;
 
@@ -38,6 +40,7 @@ type GuidanceState = {
   restoreLocal: (keys: string[]) => void;
   block: (owner: string, on: boolean) => void;
   setTarget: (name: string, rect: Rect | null) => void;
+  claimAnnouncement: (id: string, day: string) => void;
   setDisabled: (disabled: boolean) => void;
   resetSession: () => void;
   /** Counts a visit to a screen (or a store page) and returns the new count. */
@@ -47,14 +50,20 @@ type GuidanceState = {
   resetLocal: () => void;
 };
 
-type Saved = { dismissed: string[]; counts: Record<string, number>; seenStores: string[] };
+type Saved = {
+  dismissed: string[];
+  counts: Record<string, number>;
+  seenStores: string[];
+  announcement?: GuidanceState['announcement'];
+};
 const file = jsonFile<Saved>('nexa-guidance.json');
 const saved = () => file.read() ?? { dismissed: [], counts: {}, seenStores: [] };
-function save(s: Pick<GuidanceState, 'localDismissed' | 'counts' | 'seenStores'>) {
+function save(s: Pick<GuidanceState, 'localDismissed' | 'counts' | 'seenStores' | 'announcement'>) {
   file.write({
     dismissed: Object.keys(s.localDismissed),
     counts: s.counts,
     seenStores: s.seenStores.slice(-20),
+    announcement: s.announcement,
   });
 }
 
@@ -71,6 +80,7 @@ export const useGuidance = create<GuidanceState>((set) => ({
   localDismissed: Object.fromEntries(saved().dismissed.map((k) => [k, true as const])),
   counts: saved().counts,
   seenStores: saved().seenStores,
+  announcement: saved().announcement ?? null,
   disabled: false,
 
   startVisit: (screen, now) => {
@@ -124,6 +134,13 @@ export const useGuidance = create<GuidanceState>((set) => ({
       else delete targets[name];
       return { targets };
     }),
+  claimAnnouncement: (id, day) =>
+    set((s) => {
+      if (s.announcement?.day === day) return {};
+      const announcement = { id, day };
+      save({ ...s, announcement });
+      return { announcement };
+    }),
   setDisabled: (disabled) => set({ disabled, active: null }),
   resetSession: () => set({ sessionShown: 0, lastShownAt: null, active: null }),
   countVisit: (key) => {
@@ -148,7 +165,14 @@ export const useGuidance = create<GuidanceState>((set) => ({
   },
   resetLocal: () => {
     file.remove();
-    set({ localDismissed: {}, counts: {}, seenStores: [], sessionShown: 0, lastShownAt: null });
+    set({
+      localDismissed: {},
+      counts: {},
+      seenStores: [],
+      announcement: null,
+      sessionShown: 0,
+      lastShownAt: null,
+    });
   },
 }));
 

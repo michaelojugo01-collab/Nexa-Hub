@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { fontFamily, typeScale } from '@nexa/ui';
+import { fontFamily, spacing, typeScale } from '@nexa/ui';
 import { Tabs } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import type { ColorValue } from 'react-native';
@@ -12,6 +12,7 @@ import { isSeller } from '@/features/profile/is-seller';
 import { haptics } from '@/lib/haptics';
 import { useMotion } from '@/lib/motion/use-motion';
 import { useAuthStore } from '@/stores/auth-store';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/theme/ThemeProvider';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -73,6 +74,7 @@ export default function TabsLayout() {
   // Guidance: a "New" dot on Messages until its intro card is closed (server data).
   const messagesDot = useDotTip('messages-tab').show;
 
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenListeners={{ tabPress: () => haptics.selection() }}
@@ -80,7 +82,13 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSubtle,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          // Labels never touch the screen's edge, also on phones with no gesture area (U-14).
+          height: spacing[14] + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, spacing[1]),
+        },
         sceneStyle: { backgroundColor: colors.bg },
         // Counts are information, not alarms: primary contrast, not red (status colour).
         tabBarBadgeStyle: {

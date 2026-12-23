@@ -27,7 +27,7 @@ function Form({ campaign: c }: { campaign: Campaign }) {
       {
         onSuccess: () => {
           track('campaign_joined', { campaignId: c.id });
-          toast.show(copy.join.done, 'success');
+          toast.show(c.joined ? copy.join.accepted : copy.join.done, 'success');
           router.back();
         },
       },
@@ -39,7 +39,7 @@ function Form({ campaign: c }: { campaign: Campaign }) {
       edges={['top', 'bottom']}
       footer={
         <Button
-          label={copy.join.next}
+          label={c.joined ? copy.join.accept : copy.join.next}
           fullWidth
           disabled={!accepted}
           loading={join.isPending}
@@ -56,10 +56,14 @@ function Form({ campaign: c }: { campaign: Campaign }) {
       <View className="gap-5 px-5 py-5">
         <View className="gap-2">
           <Text accessibilityRole="header" className="font-display text-title text-text">
-            {copy.join.title}
+            {c.joined ? copy.join.updatedTitle : copy.join.title}
           </Text>
           <Text className="text-body text-text-muted">
-            {c.documents.length ? copy.join.body : copy.join.again}
+            {!c.documents.length
+              ? copy.join.again
+              : c.joined
+                ? copy.join.updatedBody
+                : copy.join.body}
           </Text>
         </View>
         {c.payNote ? <Notice body={c.payNote} testID="join-pay-note" /> : null}

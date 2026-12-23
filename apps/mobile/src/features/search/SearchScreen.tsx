@@ -293,6 +293,7 @@ export function SearchScreen() {
                   onPress={() => setRoute(filters, t.key)}
                   accessibilityRole="tab"
                   accessibilityState={{ selected: kind === t.key }}
+                  hitSlop={4}
                   testID={`search-tab-${t.key}`}
                   className={cn(
                     'h-10 flex-1 items-center justify-center rounded-full border',

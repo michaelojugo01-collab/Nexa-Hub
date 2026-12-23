@@ -14,14 +14,15 @@ import { ScrollView, View } from 'react-native';
 import {
   Button,
   Chip,
-  EmptyState,
   ErrorState,
   IconButton,
   Input,
   Screen,
+  ScreenHeader,
   Skeleton,
   Text,
 } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { useOwnProduct } from '@/features/products/use-own-product';
 import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -71,18 +72,7 @@ export function VariantEditorScreen() {
   const on = useFeatureFlag('physicalProducts');
   const product = useOwnProduct(id);
 
-  if (!on) {
-    return (
-      <Screen testID="variants-unavailable" edges={['top', 'bottom']}>
-        <EmptyState
-          className="flex-1"
-          icon="cube-outline"
-          title={words.unavailable}
-          testID="variants-unavailable-empty"
-        />
-      </Screen>
-    );
-  }
+  if (!on) return <NotAvailableScreen testID="variants-unavailable-empty" />;
   if (product.isPending) {
     return (
       <Screen testID="variants-loading" edges={['top', 'bottom']}>
@@ -204,20 +194,13 @@ function VariantEditor({ product, onReload }: { product: OwnProduct; onReload: (
           testID="variants-save"
         />
       }>
-      <View className="flex-row items-center gap-2 py-2">
-        <IconButton
-          icon="arrow-back"
-          accessibilityLabel={copy.editor.close}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
-          className="-ml-3"
-          testID="variants-back"
-        />
-        <Text
-          className="flex-1 font-display text-title uppercase text-text"
-          accessibilityRole="header">
-          {words.title}
-        </Text>
-      </View>
+      <ScreenHeader
+        title={words.title}
+        fallback="/store"
+        className="-mx-5"
+        testID="variants-header"
+        backTestID="variants-back"
+      />
       <ScrollView
         className="flex-1"
         contentContainerClassName="gap-5 pb-8 pt-2"

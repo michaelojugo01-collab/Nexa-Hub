@@ -10,13 +10,14 @@ import {
   Card,
   EmptyState,
   ErrorState,
-  IconButton,
   ListItem,
   Screen,
+  ScreenHeader,
   Sheet,
   Skeleton,
   Text,
 } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorCode, errorMessage } from '@/lib/api/error-message';
@@ -61,6 +62,7 @@ export function PostScreen() {
     const lock = postLockOf(post.error);
     if (lock) return <LockedPost lock={lock} postId={id} />;
     const code = errorCode(post.error);
+    if (code === 'FEATURE_OFF') return <NotAvailableScreen testID="post-unavailable" />;
     body =
       code === 'NOT_FOUND' ? (
         <EmptyState
@@ -68,12 +70,6 @@ export function PostScreen() {
           title={copy.fanPosts.notFound}
           description={copy.fanPosts.notFoundBody}
           testID="post-not-found"
-        />
-      ) : code === 'FEATURE_OFF' ? (
-        <EmptyState
-          icon="lock-closed-outline"
-          title={copy.fanPosts.unavailable}
-          testID="post-unavailable"
         />
       ) : (
         <ErrorState
@@ -238,14 +234,7 @@ function LockedPost({
           />
         ) : undefined
       }>
-      <View className="flex-row items-center px-5 py-1">
-        <IconButton
-          icon="chevron-back"
-          accessibilityLabel="Back"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-          testID="post-locked-back"
-        />
-      </View>
+      <ScreenHeader title={copy.fanPosts.barTitle} backTestID="post-locked-back" />
       <View className="flex-1 items-center justify-center gap-3 px-6">
         <Ionicons
           name={lock.code === 'CONTENT_LOCKED_UNTIL' ? 'time-outline' : 'lock-closed-outline'}

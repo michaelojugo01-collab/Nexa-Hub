@@ -1,11 +1,12 @@
 import type { FeedItem, HomeSection } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { spacing } from '@nexa/ui';
 
 import { Appear, Button, EmptyState, ErrorState, RefreshControl, Screen, Text } from '@/components';
+import { NEWEST_FIRST } from '@/lib/newest-first';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openProduct, openStore } from '@/features/discover/navigation';
@@ -30,6 +31,8 @@ import { isHomeEmpty, toHomeRows, type HomeRow } from './home-items';
 import { HomeSkeleton } from './HomeSkeleton';
 import { SellerStrip } from './SellerStrip';
 import { WelcomeCard } from './WelcomeCard';
+import { blockGuidance } from '@/lib/guidance/store';
+import { useAttention } from '@/features/guidance/use-attention';
 import { MembershipAlerts } from '@/features/memberships/MembershipAlerts';
 import { PostRail } from '@/features/memberships/PostRail';
 import { SetupChecklist } from '@/features/launch/SetupChecklist';
@@ -173,6 +176,14 @@ const isFeedRow = (row: Row): row is FeedRow => row.kind.startsWith('feed-');
  */
 export function HomeScreen() {
   const online = useOnline();
+  const attention = useAttention();
+  // No tip on top of a payment problem either: tips come last (audit, section 6).
+  useFocusEffect(
+    useCallback(() => {
+      blockGuidance('home-attention', attention === 'payment');
+      return () => blockGuidance('home-attention', false);
+    }, [attention]),
+  );
   const seller = useAuthStore((s) => isSeller(s.user));
   const signedIn = useAuthStore((s) => s.status === 'signedIn');
   const { data, error, isPending, isError, refetch, isRefetching } = useDiscoverHome();
@@ -232,9 +243,10 @@ export function HomeScreen() {
       {!online && data ? <OfflineBanner /> : null}
       <DeletionBanner />
       {signedIn ? <MembershipAlerts testID="home-membership-alerts" /> : null}
-      {signedIn ? <SetupChecklist testID="home-checklist" /> : null}
-      {signedIn ? <WelcomeCard /> : null}
-      <AnnouncementCard screen="home" className="px-5" />
+      {/* One thing at a time (audit, section 6): a payment problem, then the checklist. */}
+      {signedIn && attention !== 'payment' ? <SetupChecklist testID="home-checklist" /> : null}
+      {signedIn && !attention ? <WelcomeCard /> : null}
+      <AnnouncementCard screen="home" className="px-5" hold={attention !== null} />
       {seller ? <SellerStrip /> : null}
       <LibraryShortcut />
       {seller && rows.length ? (
@@ -277,6 +289,7 @@ export function HomeScreen() {
   } else {
     body = (
       <FlashList<Row>
+        maintainVisibleContentPosition={NEWEST_FIRST}
         testID="home-list"
         data={rows}
         keyExtractor={(row) => row.key}

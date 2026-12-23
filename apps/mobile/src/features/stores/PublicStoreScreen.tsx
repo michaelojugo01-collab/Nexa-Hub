@@ -13,6 +13,7 @@ import {
   ErrorState,
   ProductCard,
   Screen,
+  ScreenHeader,
   Skeleton,
   StoreHeader,
   Text,
@@ -139,19 +140,7 @@ export function PublicStoreScreen() {
 }
 
 function TopBar() {
-  const { colors } = useTheme();
-  return (
-    <View className="flex-row items-center px-5 py-2">
-      <Pressable
-        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        hitSlop={12}
-        testID="store-back">
-        <Ionicons name="arrow-back" size={24} color={colors.text} />
-      </Pressable>
-    </View>
-  );
+  return <ScreenHeader testID="store-top-bar" backTestID="store-back" />;
 }
 
 function StoreSkeleton() {

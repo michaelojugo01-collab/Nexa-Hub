@@ -12,11 +12,12 @@ import {
   Chip,
   EmptyState,
   ErrorState,
-  IconButton,
   Screen,
+  ScreenHeader,
   Skeleton,
   Text,
 } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
@@ -60,20 +61,13 @@ export function InventoryScreen() {
 
   const header = (
     <View className="gap-3 pb-3">
-      <View className="flex-row items-center gap-2 py-2">
-        <IconButton
-          icon="arrow-back"
-          accessibilityLabel={copy.editor.back}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
-          className="-ml-3"
-          testID="inventory-back"
-        />
-        <Text
-          className="flex-1 font-display text-title uppercase text-text"
-          accessibilityRole="header">
-          {words.title}
-        </Text>
-      </View>
+      <ScreenHeader
+        title={words.title}
+        fallback="/store"
+        className="-mx-5"
+        testID="inventory-header"
+        backTestID="inventory-back"
+      />
       {on ? (
         <View className="flex-row gap-2" testID="inventory-filters">
           {FILTERS.map((f) => (
@@ -90,19 +84,7 @@ export function InventoryScreen() {
     </View>
   );
 
-  if (!on) {
-    return (
-      <Screen testID="inventory" edges={['top', 'bottom']}>
-        {header}
-        <EmptyState
-          className="flex-1"
-          icon="cube-outline"
-          title={words.unavailable}
-          testID="inventory-unavailable"
-        />
-      </Screen>
-    );
-  }
+  if (!on) return <NotAvailableScreen testID="inventory-unavailable" />;
 
   return (
     <Screen testID="inventory" edges={['top', 'bottom']}>

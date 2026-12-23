@@ -93,7 +93,7 @@ describe('chat safety, photos and pushes', () => {
     await openApp('/chat/cnv_fx_ngozi');
     await fireEvent.press(await find('chat-info-open'));
     await elapse(600);
-    expect(await find('chat-info-safety')).toHaveTextContent(/keep payments inside Nexa Hub/);
+    expect(await find('chat-info-safety')).toHaveTextContent(/pay only inside Nexa Hub/);
     await fireEvent.press(screen.getByTestId('chat-info-block'));
     await fireEvent.press(await find('chat-info-block-confirm'));
     await waitFor(async () =>

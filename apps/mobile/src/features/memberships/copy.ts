@@ -252,7 +252,7 @@ export const copy = {
     addTier: 'Add a tier',
     drip: 'Unlock later',
     dripHint:
-      'Members see this a set number of days after they join. Someone who joins today waits the full time; long-time members see it straight away.',
+      'Members see this some days after they join. New members wait; long-time members see it straight away.',
     dripDays: 'Days after joining',
     dripDaysHelp: 'From 1 to 365 days.',
     dripInvalid: 'Choose 1 to 365 days.',
@@ -302,6 +302,7 @@ export const copy = {
   },
   fanPosts: {
     heading: 'Posts',
+    barTitle: 'Post',
     seeAll: 'See all posts',
     allTitle: (store: string) => `Posts from ${store}`,
     empty: 'No posts yet',

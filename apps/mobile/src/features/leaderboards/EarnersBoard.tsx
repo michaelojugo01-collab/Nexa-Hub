@@ -5,13 +5,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Card, EmptyState, ErrorState, RefreshControl, Text } from '@/components';
+import { Button, Card, ChipRow, EmptyState, ErrorState, RefreshControl, Text } from '@/components';
 import { openStore } from '@/features/discover/navigation';
 import { Amount } from '@/features/earnings/Amount';
 import { track } from '@/lib/analytics';
 import { errorMessage } from '@/lib/api/error-message';
 
-import { BoardSkeleton, Filters, MonthFilter } from './board-parts';
+import { BoardSkeleton, MonthFilter } from './board-parts';
 import { copy } from './copy';
 import { LeaderboardRow } from './LeaderboardRow';
 import { useEarnerLeaderboard } from './use-leaderboards';
@@ -70,7 +70,7 @@ export function EarnersBoard({
     <View className="gap-4 pb-3 pt-1">
       <View className="gap-2">
         <MonthFilter hub={hub} month={month} />
-        <Filters
+        <ChipRow
           label={copy.category}
           options={[
             { key: null, label: copy.all },

@@ -40,7 +40,7 @@ export function ProductActionsSheet({
 
   function confirmUnpublish() {
     const message =
-      'It disappears from your store, Nexa Hub and search. People who already bought it keep access in their library. You can republish it any time.';
+      'It leaves your store and search. People who bought it keep it. You can publish it again any time.';
     if (Platform.OS === 'web') return doUnpublish();
     Alert.alert('Unpublish this product?', message, [
       { text: 'Cancel', style: 'cancel' },

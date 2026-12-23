@@ -74,7 +74,12 @@ export function StoreMemberships({
         </View>
       ) : null}
 
-      <MembershipAlerts storeSlug={storeSlug} className="gap-2" testID={`${testID}-alert`} />
+      <MembershipAlerts
+        compact
+        storeSlug={storeSlug}
+        className="gap-2"
+        testID={`${testID}-alert`}
+      />
       {sub ? (
         <Card className="flex-row items-center gap-3" testID={`${testID}-mine`}>
           <View className="flex-1 gap-1">

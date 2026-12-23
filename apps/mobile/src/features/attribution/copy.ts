@@ -1,9 +1,10 @@
 /** R6 tracking links: every word on these screens (propose changes to the owner as a list). */
 export const copy = {
   title: 'Tracking links',
+  dashboardBody: 'See which posts and places bring your sales',
   back: 'Back',
   intro:
-    'Give each place you share its own link: your Instagram bio, a WhatsApp status, a flyer. Each link counts its own clicks and orders.',
+    'One link for each place you share: Instagram bio, WhatsApp status, a flyer. Each counts its own clicks and orders.',
   tabs: { active: 'Active', archived: 'Archived' },
   newLink: 'New tracking link',
   empty: {

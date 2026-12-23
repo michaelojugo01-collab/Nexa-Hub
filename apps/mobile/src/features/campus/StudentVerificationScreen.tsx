@@ -47,7 +47,7 @@ export function StudentVerificationScreen() {
     return (
       <>
         <Stack.Screen options={{ title: copy.title }} />
-        <CampusUnavailable bar={false} />
+        <CampusUnavailable />
       </>
     );
   }

@@ -497,8 +497,8 @@ function PwywFields({ values, update }: StepProps) {
   return (
     <View className="gap-4" testID="product-pwyw">
       <Text className="text-body-sm text-text-muted">
-        Buyers choose how much to pay, from your minimum up. We suggest your price and preselect it.
-        Our fee is worked out on what each buyer actually pays.
+        Buyers choose what to pay, from your minimum up. We suggest your price first. Our fee is on
+        what each buyer pays.
       </Text>
       <Input
         label="Minimum price"

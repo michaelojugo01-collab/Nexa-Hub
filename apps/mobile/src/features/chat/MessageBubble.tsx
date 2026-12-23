@@ -115,11 +115,11 @@ export function MessageBubble({
             </Text>
             <PriceText amountKobo={m.order.price.amountKobo} />
             {buyerSide ? (
-              <View className="flex-row gap-3 pt-1">
+              <View className="flex-row gap-4">
                 <Pressable
                   onPress={() => router.push(`/orders/${m.order!.orderId}`)}
                   accessibilityRole="link"
-                  hitSlop={12}
+                  className="min-h-12 justify-center"
                   testID={`message-${m.id}-order-open`}>
                   <Text className="text-xs font-display text-text underline">
                     {copy.chat.viewOrder}
@@ -133,7 +133,7 @@ export function MessageBubble({
                     })
                   }
                   accessibilityRole="link"
-                  hitSlop={12}
+                  className="min-h-12 justify-center"
                   testID={`message-${m.id}-order-report`}>
                   <Text className="text-xs font-display text-text underline">
                     {copy.chat.reportProblem}

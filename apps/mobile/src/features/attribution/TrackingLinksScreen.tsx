@@ -4,14 +4,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { RuleNote } from '@/features/guidance/RuleNote';
 import {
   Badge,
   Button,
   EmptyState,
   ErrorState,
-  IconButton,
   Screen,
+  ScreenHeader,
   SegmentedControl,
   Skeleton,
   Text,
@@ -112,20 +113,12 @@ export function TrackingLinksScreen() {
 
   const header = (
     <View className="gap-3 pb-3">
-      <View className="flex-row items-center gap-2 px-5 py-2">
-        <IconButton
-          icon="arrow-back"
-          accessibilityLabel={copy.back}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
-          className="-ml-3"
-          testID="tracking-links-back"
-        />
-        <Text
-          className="flex-1 font-display text-title uppercase text-text"
-          accessibilityRole="header">
-          {copy.title}
-        </Text>
-      </View>
+      <ScreenHeader
+        title={copy.title}
+        fallback="/store"
+        testID="tracking-links-header"
+        backTestID="tracking-links-back"
+      />
       {on ? (
         <>
           <Text className="px-5 text-body text-text-muted">{copy.intro}</Text>
@@ -146,19 +139,7 @@ export function TrackingLinksScreen() {
     </View>
   );
 
-  if (!on) {
-    return (
-      <Screen testID="tracking-links" edges={['top', 'bottom']} padded={false}>
-        {header}
-        <EmptyState
-          className="flex-1"
-          icon="link-outline"
-          title={copy.unavailable}
-          testID="tracking-links-unavailable"
-        />
-      </Screen>
-    );
-  }
+  if (!on) return <NotAvailableScreen testID="tracking-links-unavailable" />;
 
   return (
     <Screen

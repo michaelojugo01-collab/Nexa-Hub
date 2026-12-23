@@ -82,7 +82,7 @@ export const copy = {
   },
   brief: {
     intro:
-      'What do you need from the buyer before you can start? They answer after paying, and your delivery time starts when they send it.',
+      'What do you need before you can start? Buyers answer after paying. Your delivery time starts when they send it.',
     none: 'No questions yet. Without any, your delivery time starts as soon as the buyer pays.',
     add: 'Add a question',
     kinds: {
@@ -181,7 +181,7 @@ export const copy = {
     addFile: 'Add a file',
     confirmTitle: 'Send your brief?',
     confirmBody:
-      'You can’t change your answers after this, but you can always add a note to the order. The delivery time starts now.',
+      'You can’t change your answers after this, but you can add notes. The delivery time starts now.',
     confirmYes: 'Send it',
     confirmNo: 'Keep editing',
     doneTitle: 'Your brief is in',
@@ -276,7 +276,7 @@ export const copy = {
   note: {
     title: 'Add a note',
     label: 'Your note',
-    body: 'Notes are saved in the order for both of you. This isn’t a chat, so the other person may take a while to see it.',
+    body: 'Notes stay in the order for both of you. It isn’t a chat, so a reply may take a while.',
     send: 'Add note',
     done: 'Note added',
   },

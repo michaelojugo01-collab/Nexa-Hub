@@ -4,7 +4,7 @@ import { FlashList } from '@shopify/flash-list';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
+import { ErrorState, Screen, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { useFeatureFlag } from '@/lib/flags';
@@ -31,7 +31,7 @@ import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
 import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 
-import { SECTIONS, sectionTitle } from './sections';
+import { SECTIONS } from './sections';
 import { ProductsTableScreen } from './ProductsTableScreen';
 import { EmptyAnalytics, OfflineNote, ProcessingCard } from './states';
 import {
@@ -361,16 +361,7 @@ function MetricSection({ section }: { section: string }) {
   if (!known && !SECTIONS.some((s) => s.key === section)) return <NotAvailableScreen />;
 
   if (!known || !plan || (catalogue.data && !defs.length && !known.standalone)) {
-    return (
-      <Screen padded={false} testID="analytics-section">
-        <TopBar title={sectionTitle(section)} />
-        <EmptyState
-          title="Not available yet"
-          description="This part of your analytics is coming soon."
-          testID="analytics-section-unavailable"
-        />
-      </Screen>
-    );
+    return <NotAvailableScreen testID="analytics-section-unavailable" />;
   }
 
   const breakdowns = plan.breakdowns

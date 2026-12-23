@@ -3,19 +3,12 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
-import {
-  Button,
-  Chip,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  Screen,
-  Skeleton,
-  Text,
-} from '@/components';
+import { Button, Chip, EmptyState, ErrorState, Screen, ScreenHeader, Skeleton } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { OrderCard } from '@/features/orders/OrderCard';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
+import { useWorkTab } from '@/lib/use-work-tab';
 import { toast } from '@/stores/toast-store';
 
 import { copy } from './copy';
@@ -24,39 +17,43 @@ import { useServiceSales } from './use-services';
 
 const words = copy.sales;
 const TABS = Object.keys(words.tabs) as ServiceSalesTab[];
+/** Where the seller has something to do first, then what waits for the buyer. */
+const WORK: ServiceSalesTab[] = [
+  'in_progress',
+  'revisions',
+  'disputed',
+  'needs_requirements',
+  'delivered',
+  'completed',
+];
 
 /** /seller/services: the seller's service orders by tab, in the server's order and counts. */
 export function ServiceSalesScreen() {
   const on = useFeatureFlag('services');
-  const [tab, setTab] = useState<ServiceSalesTab>('in_progress');
+  const { tab, choose, settle } = useWorkTab<ServiceSalesTab>('in_progress', WORK);
   const sales = useServiceSales(tab);
   // The counts come with every tab: keep the last ones while another tab loads.
   const fresh = sales.data?.pages[0]?.counts;
   const [counts, setCounts] = useState(fresh);
   if (fresh && fresh !== counts) setCounts(fresh);
+  settle(fresh);
   const rows = sales.data?.pages.flatMap((p) => p.data) ?? [];
 
   useEffect(() => {
     if (sales.isRefetchError) toast.show(words.refreshFailed, 'error');
   }, [sales.isRefetchError]);
 
+  if (!on) return <NotAvailableScreen testID="service-sales-unavailable" />;
   return (
     <Screen testID="service-sales" edges={['top', 'bottom']}>
       <View className="gap-3 pb-3">
-        <View className="flex-row items-center gap-2 py-2">
-          <IconButton
-            icon="arrow-back"
-            accessibilityLabel={words.back}
-            onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
-            className="-ml-3"
-            testID="service-sales-back"
-          />
-          <Text
-            className="flex-1 font-display text-title uppercase text-text"
-            accessibilityRole="header">
-            {words.title}
-          </Text>
-        </View>
+        <ScreenHeader
+          title={words.title}
+          fallback="/store"
+          className="-mx-5"
+          testID="service-sales-header"
+          backTestID="service-sales-back"
+        />
         {on ? (
           <ScrollView
             horizontal
@@ -69,21 +66,14 @@ export function ServiceSalesScreen() {
                 key={t}
                 label={words.tabCount(words.tabs[t], counts?.[t] ?? 0)}
                 selected={tab === t}
-                onPress={() => setTab(t)}
+                onPress={() => choose(t)}
                 testID={`service-sales-tab-${t}`}
               />
             ))}
           </ScrollView>
         ) : null}
       </View>
-      {!on ? (
-        <EmptyState
-          className="flex-1"
-          icon="briefcase-outline"
-          title={words.unavailable}
-          testID="service-sales-unavailable"
-        />
-      ) : sales.isPending ? (
+      {sales.isPending ? (
         <View className="gap-3" testID="service-sales-loading">
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} className="h-32 w-full" />

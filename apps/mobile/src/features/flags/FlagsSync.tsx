@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { publicApi } from '@/lib/api/client';
+import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
-import { useServerFlags } from '@/lib/flags';
+import { useFlagOverrides, useServerFlags } from '@/lib/flags';
 
 const FIVE_MINUTES = 5 * 60_000;
 
@@ -23,5 +24,21 @@ export function FlagsSync() {
   useEffect(() => {
     if (query.data) setValues(query.data.flags);
   }, [query.data, setValues]);
+
+  // A module switched on or off changes other answers too (product counts, badges, Home), so
+  // saved answers from before the change are asked for again (U-04).
+  const overrides = JSON.stringify(useFlagOverrides((s) => s.overrides));
+  const server = query.data ? JSON.stringify(query.data.flags) : null;
+  const known = useRef({ overrides, server });
+  useEffect(() => {
+    const before = known.current;
+    known.current = { overrides, server };
+    const changed =
+      before.overrides !== overrides || (before.server !== null && before.server !== server);
+    if (!changed) return;
+    void queryClient.invalidateQueries({
+      predicate: (q) => q.queryKey[0] !== queryKeys.appFlags[0],
+    });
+  }, [overrides, server]);
   return null;
 }

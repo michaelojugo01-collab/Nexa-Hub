@@ -1,10 +1,11 @@
 import type { StockMovement } from '@nexa/api-contract';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { useRule } from '@/features/guidance/use-explainers';
-import { Button, EmptyState, ErrorState, IconButton, Screen, Skeleton, Text } from '@/components';
+import { Button, EmptyState, ErrorState, Screen, ScreenHeader, Skeleton, Text } from '@/components';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 
@@ -44,37 +45,16 @@ export function StockItemScreen() {
   }, [item, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const header = (
-    <View className="flex-row items-center gap-2 py-2">
-      <IconButton
-        icon="arrow-back"
-        accessibilityLabel={copy.editor.back}
-        onPress={() =>
-          router.canGoBack() ? router.back() : router.replace('/seller/inventory' as never)
-        }
-        className="-ml-3"
-        testID="stock-back"
-      />
-      <Text
-        className="flex-1 font-display text-title uppercase text-text"
-        accessibilityRole="header">
-        {words.title}
-      </Text>
-    </View>
+    <ScreenHeader
+      title={words.title}
+      fallback={'/seller/inventory' as never}
+      className="-mx-5"
+      testID="stock-header"
+      backTestID="stock-back"
+    />
   );
 
-  if (!on) {
-    return (
-      <Screen testID="stock-item" edges={['top', 'bottom']}>
-        {header}
-        <EmptyState
-          className="flex-1"
-          icon="cube-outline"
-          title={copy.inventory.unavailable}
-          testID="stock-unavailable"
-        />
-      </Screen>
-    );
-  }
+  if (!on) return <NotAvailableScreen testID="stock-unavailable" />;
   if (inventory.isPending || (!item && (hasNextPage || isFetchingNextPage))) {
     return (
       <Screen testID="stock-item" edges={['top', 'bottom']}>

@@ -32,6 +32,21 @@ describe('one of each', () => {
     ]);
   });
 
+  it('draws Back with one icon, in ScreenHeader (a few screens have their own bar)', () => {
+    expect(using(/"arrow-back"|'arrow-back'/)).toEqual([
+      'components/ScreenHeader.tsx',
+      'features/auth/AuthHeader.tsx',
+      'features/chat/ChatScreen.tsx',
+      // The editors: a step count, and Back saves the draft.
+      'features/physical/PhysicalEditorScreen.tsx',
+      'features/products/ProductEditorScreen.tsx',
+      'features/search/SearchScreen.tsx',
+      'features/services/ServiceEditorScreen.tsx',
+    ]);
+    // Only the calendar's "previous month".
+    expect(using(/"chevron-back"/)).toEqual(['features/analytics/CustomRangeSheet.tsx']);
+  });
+
   it('shares links and pictures only through lib/share', () => {
     expect(using(/\bShare\.share\(|wa\.me\/\?text|\.toDataURL\(/)).toEqual(['lib/share.ts']);
   });

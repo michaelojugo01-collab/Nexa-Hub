@@ -13,6 +13,7 @@ import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-on
 import { isSeller } from '@/features/profile/is-seller';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { useMyStore } from '@/features/stores/use-my-store';
+import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/stores/auth-store';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -60,7 +61,13 @@ function whyOf(item: SellerChecklist['items'][number]) {
  * all are done and is gone after the first payout (server). Dismissible; Profile brings it
  * back ("Show setup guide").
  */
-export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string }) {
+export function SetupChecklist({
+  className,
+  testID = 'setup-checklist',
+}: {
+  className?: string;
+  testID?: string;
+}) {
   const onboarding = useOnboarding();
   const update = useUpdateOnboarding();
   const seller = useAuthStore((s) => isSeller(s.user));
@@ -117,7 +124,7 @@ export function SetupChecklist({ testID = 'setup-checklist' }: { testID?: string
   const shown = expanded ? checklist.items : todo.slice(0, NEXT_COUNT);
 
   return (
-    <View className="px-5" testID={testID}>
+    <View className={cn('px-5', className)} testID={testID}>
       <Card flush className="overflow-hidden px-5 pt-4">
         <Sweep percent={checklist.progressPercent} />
         <View className="flex-row items-center gap-3 pb-2">

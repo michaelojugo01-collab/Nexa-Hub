@@ -34,8 +34,8 @@ export function ExportSheet({ visible, onClose }: { visible: boolean; onClose: (
       testID="analytics-export-sheet">
       <View className="gap-4">
         <Text className="text-sm text-text-muted">
-          One row per day for the range you chose: sales, fees, refunds and earnings (exact, the
-          same as your statement) and views and conversion (estimated). Buyers aren’t included.
+          One row a day: sales, fees, refunds and earnings (exact, as on your statement), plus views
+          and conversion (estimated). No buyer details.
         </Text>
         <Button
           label="Export and share"

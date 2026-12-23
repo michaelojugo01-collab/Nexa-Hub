@@ -49,7 +49,7 @@ export function ResultsToolbar({
             onPress={onOpenFilters}
             accessibilityRole="button"
             accessibilityLabel={activeCount ? `Filters, ${activeCount} on` : 'Filters and sort'}
-            hitSlop={8}
+            hitSlop={4}
             testID={`${testID}-filters`}
             className="h-10 flex-row items-center gap-1 rounded-full border border-border px-3 active:opacity-80">
             <Ionicons name="options-outline" size={18} color={colors.text} />
@@ -71,7 +71,8 @@ export function ResultsToolbar({
               accessibilityRole="button"
               accessibilityLabel={`Remove filter: ${chip.label}`}
               testID={`${testID}-chip-${chip.key}`}
-              className="h-8 flex-row items-center gap-1 rounded-full bg-primary px-3 active:opacity-80">
+              hitSlop={4}
+              className="h-10 flex-row items-center gap-1 rounded-full bg-primary px-3 active:opacity-80">
               <Text className="text-sm text-text-inverse" numberOfLines={1}>
                 {chip.label}
               </Text>

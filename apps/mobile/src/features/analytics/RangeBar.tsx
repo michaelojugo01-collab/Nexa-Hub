@@ -1,6 +1,6 @@
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Chip, Text, Toggle } from '@/components';
+import { ChipRow, Text, Toggle } from '@/components';
 
 import { RANGE_OPTIONS, useAnalyticsRange } from './range-store';
 
@@ -21,25 +21,25 @@ export function RangeBar({
   const compare = useAnalyticsRange((s) => s.compare);
   const setRange = useAnalyticsRange((s) => s.setRange);
   const setCompare = useAnalyticsRange((s) => s.setCompare);
-  const chip = (id: string, label: string, selected: boolean, onPress: () => void) => (
-    <Chip key={id} label={label} selected={selected} onPress={onPress} testID={`${testID}-${id}`} />
-  );
+  const options: { key: string; label: string }[] = [
+    ...RANGE_OPTIONS,
+    ...(onCustom
+      ? [{ key: 'custom', label: key === 'custom' && from && to ? `${from} – ${to}` : 'Custom…' }]
+      : []),
+  ];
   return (
-    <View className="gap-2 border-b border-border bg-bg pb-2" testID={testID}>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-2 px-5">
-        {RANGE_OPTIONS.map((o) => chip(o.key, o.label, key === o.key, () => setRange(o.key)))}
-        {onCustom
-          ? chip(
-              'custom',
-              key === 'custom' && from && to ? `${from} – ${to}` : 'Custom…',
-              key === 'custom',
-              onCustom,
-            )
-          : null}
-      </ScrollView>
+    <View className="gap-2 border-b border-border bg-bg pb-2" testID={`${testID}-bar`}>
+      <ChipRow
+        label="Period"
+        options={options}
+        value={key as string}
+        onChange={(next) => {
+          if (next === 'custom') return onCustom?.();
+          const option = RANGE_OPTIONS.find((o) => o.key === next);
+          if (option) setRange(option.key);
+        }}
+        testID={testID}
+      />
       {comparable ? (
         <View className="flex-row items-center justify-between px-5">
           <Text className="text-sm text-text-muted">Compare with the previous period</Text>

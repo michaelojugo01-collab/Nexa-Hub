@@ -22,8 +22,7 @@ export function TickBox({ checked, onChange, label, disabled, testID }: Props) {
       accessibilityRole="checkbox"
       accessibilityState={{ checked, disabled }}
       accessibilityLabel={label}
-      hitSlop={8}
-      className="flex-row items-start gap-2 py-1"
+      className="min-h-12 flex-row items-start gap-2 py-3"
       testID={testID}>
       <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={22} color={colors.text} />
       <Text className="flex-1 text-sm text-text">{label}</Text>

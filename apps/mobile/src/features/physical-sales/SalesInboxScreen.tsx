@@ -1,22 +1,15 @@
 import type { SellerOrder, SellerOrderTab } from '@nexa/api-contract';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
-import {
-  Button,
-  Chip,
-  EmptyState,
-  ErrorState,
-  IconButton,
-  Screen,
-  Skeleton,
-  Text,
-} from '@/components';
-import { STAGE } from '@/features/physical-checkout/stage';
+import { Button, Chip, EmptyState, ErrorState, Screen, ScreenHeader, Skeleton } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
+import { SELLER_STAGE } from '@/features/physical-checkout/stage';
 import { OrderCard } from '@/features/orders/OrderCard';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
+import { useWorkTab } from '@/lib/use-work-tab';
 import { toast } from '@/stores/toast-store';
 
 import { salesCopy as words } from './copy';
@@ -31,13 +24,24 @@ const TABS: SellerOrderTab[] = [
   'returns',
   'done',
 ];
+/** Where the seller has something to do first, then what is on its way. */
+const WORK: SellerOrderTab[] = [
+  'to_accept',
+  'to_pack',
+  'to_dispatch',
+  'returns',
+  'in_transit',
+  'delivered',
+  'done',
+];
 
 /** /seller/orders: the seller's physical orders by tab, in the server's order, with its counts. */
 export function SalesInboxScreen() {
   const on = useFeatureFlag('physicalOrders');
-  const [tab, setTab] = useState<SellerOrderTab>('to_accept');
+  const { tab, choose, settle } = useWorkTab<SellerOrderTab>('to_accept', WORK);
   const sales = usePhysicalSales(tab);
   const counts = sales.data?.pages[0]?.counts;
+  settle(counts);
   const rows = sales.data?.pages.flatMap((p) => p.data) ?? [];
 
   useEffect(() => {
@@ -46,20 +50,13 @@ export function SalesInboxScreen() {
 
   const header = (
     <View className="gap-3 pb-3">
-      <View className="flex-row items-center gap-2 py-2">
-        <IconButton
-          icon="arrow-back"
-          accessibilityLabel={words.back}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/store'))}
-          className="-ml-3"
-          testID="sales-back"
-        />
-        <Text
-          className="flex-1 font-display text-title uppercase text-text"
-          accessibilityRole="header">
-          {words.title}
-        </Text>
-      </View>
+      <ScreenHeader
+        title={words.title}
+        fallback="/store"
+        className="-mx-5"
+        testID="sales-header"
+        backTestID="sales-back"
+      />
       {on ? (
         <ScrollView
           horizontal
@@ -72,7 +69,7 @@ export function SalesInboxScreen() {
               key={t}
               label={words.tabCount(words.tabs[t], counts?.[t] ?? 0)}
               selected={tab === t}
-              onPress={() => setTab(t)}
+              onPress={() => choose(t)}
               testID={`sales-tab-${t}`}
             />
           ))}
@@ -81,19 +78,7 @@ export function SalesInboxScreen() {
     </View>
   );
 
-  if (!on) {
-    return (
-      <Screen testID="sales" edges={['top', 'bottom']}>
-        {header}
-        <EmptyState
-          className="flex-1"
-          icon="cube-outline"
-          title={words.unavailable}
-          testID="sales-unavailable"
-        />
-      </Screen>
-    );
-  }
+  if (!on) return <NotAvailableScreen testID="sales-unavailable" />;
 
   return (
     <Screen testID="sales" edges={['top', 'bottom']}>
@@ -155,7 +140,7 @@ function SaleRow({ sale }: { sale: SellerOrder }) {
       meta={who}
       extra={others > 0 ? `${sale.number} · ${words.moreItems(others)}` : sale.number}
       amountKobo={sale.total.amountKobo}
-      status={STAGE[sale.stage]}
+      status={SELLER_STAGE[sale.stage]}
       line={sale.statusLine}
       accessibilityLabel={words.rowLabel(sale.number, sale.buyerFirstName, sale.statusLine)}
       onPress={() => router.push({ pathname: '/seller/orders/[id]', params: { id: sale.id } })}

@@ -41,9 +41,7 @@ describe('Create/Store tab', () => {
     await renderWithProviders(<StoreTabScreen />, { queryClient });
     expect(await screen.findByTestId('store-dashboard')).toBeOnTheScreen();
     expect(screen.getByText('Adaeze Prints')).toBeOnTheScreen();
-    expect(screen.getByTestId('dashboard-stats')).toHaveTextContent(
-      /12480\s*Followers\s*7\s*Products/,
-    );
+    expect(screen.getByLabelText('12480 followers, 7 products')).toBeOnTheScreen();
     // Adaeze already has a payout account (F7), so no reminder for her.
     await waitFor(() => expect(screen.queryByTestId('payout-reminder')).not.toBeOnTheScreen());
     expect(screen.getByTestId('dashboard-earnings')).toBeOnTheScreen();
@@ -64,7 +62,7 @@ describe('Create/Store tab', () => {
     await fireEvent(screen.getByTestId('dashboard-visibility'), 'valueChange', false);
     expect(await screen.findByText('Private')).toBeOnTheScreen();
     expect(screen.getByTestId('dashboard-visibility-help')).toHaveTextContent(
-      /only you can see your store/,
+      /Only you can see your store/,
     );
   });
 

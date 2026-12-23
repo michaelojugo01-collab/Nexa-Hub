@@ -31,6 +31,7 @@ export function CategoryPills({ categories, onPress, selected, testID }: Props) 
             accessibilityRole="button"
             accessibilityLabel={item.name}
             accessibilityState={{ selected: selected === item.slug }}
+            hitSlop={4}
             testID={`${testID}-${item.slug}`}
             className={cn(
               'h-10 justify-center rounded-full border px-5 active:opacity-80',

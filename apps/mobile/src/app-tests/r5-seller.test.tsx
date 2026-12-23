@@ -61,7 +61,7 @@ describe('seller orders (R5)', () => {
   it('accept, pack, send it with a rider, add an update, mark delivered; money held until the buyer confirms', async () => {
     await signInAs(ADAEZE);
     await openApp('/seller/orders/ord_px_paid');
-    expect(await screen.findByTestId('sale-stage', {}, T)).toHaveTextContent(/Waiting for seller/);
+    expect(await screen.findByTestId('sale-stage', {}, T)).toHaveTextContent(/New order/);
     // Before accepting: the area only, no address or phone.
     expect(screen.getByTestId('sale-after-accept')).toBeTruthy();
     expect(screen.queryByTestId('sale-address')).toBeNull();

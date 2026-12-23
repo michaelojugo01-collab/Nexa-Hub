@@ -4,7 +4,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Badge, Button, Card, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
+import { Badge, Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
@@ -28,18 +29,12 @@ export function ServiceSaleScreen() {
   const on = useFeatureFlag('services');
   const sale = useServiceSale(id);
 
-  if (sale.data && on) return <SaleView sale={sale.data} />;
+  if (!on) return <NotAvailableScreen testID="service-sale-unavailable" />;
+  if (sale.data) return <SaleView sale={sale.data} />;
   return (
     <Screen padded={false} edges={['top', 'bottom']} testID="service-sale">
       <ItemHeader title={words.orderTitle} testID="service-sale-header" />
-      {!on ? (
-        <EmptyState
-          className="flex-1"
-          icon="briefcase-outline"
-          title={words.unavailable}
-          testID="service-sale-unavailable"
-        />
-      ) : sale.isPending ? (
+      {sale.isPending ? (
         <View className="gap-4 px-5 py-4" testID="service-sale-loading">
           <Skeleton className="h-32 w-full" />
           <Skeleton className="h-40 w-full" />

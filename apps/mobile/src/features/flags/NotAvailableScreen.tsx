@@ -8,7 +8,7 @@ import { flagsCopy as copy } from './copy';
  * One page for a link that leads nowhere: a part of the app that isn't open yet (its release
  * flag is off) or an address that doesn't exist. It never names the part that is closed.
  */
-export function NotAvailableScreen() {
+export function NotAvailableScreen({ testID = 'not-available-state' }: { testID?: string }) {
   const back = useCanGoBack();
   return (
     <Screen
@@ -30,7 +30,7 @@ export function NotAvailableScreen() {
         actionLabel={back ? copy.back : undefined}
         onAction={back ? () => router.back() : undefined}
         className="flex-1"
-        testID="not-available-state"
+        testID={testID}
       />
     </Screen>
   );

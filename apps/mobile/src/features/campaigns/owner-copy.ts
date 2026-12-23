@@ -129,7 +129,7 @@ export const ownerCopy = {
     end: 'End campaign',
     endTitle: 'End this campaign now?',
     endBody:
-      'No new posts. Posts you’ve approved still count views and get paid. When they’re done, the rest goes back to you.',
+      'No new posts. Approved posts still count views and get paid. After that, the rest comes back to you.',
     ended: 'Campaign ended',
     endRefund: 'Going back to you, for now',
     refund: 'Going back to you',

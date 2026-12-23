@@ -109,7 +109,7 @@ describe('seller analytics screens (F11)', () => {
     expect(await screen.findByTestId('metric-chart')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('metric-info-open'));
     await tick(700);
-    expect(screen.getByTestId('metric-info')).toHaveTextContent(/Estimated figures come from/);
+    expect(screen.getByTestId('metric-info')).toHaveTextContent(/Estimated from how people use/);
 
     await act(async () => appRouter.push('/seller/analytics/sales' as never));
     expect(

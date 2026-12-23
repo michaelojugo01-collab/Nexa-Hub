@@ -15,7 +15,6 @@ import {
   Button,
   Card,
   CopyButton,
-  EmptyState,
   ErrorState,
   Input,
   PriceText,
@@ -24,6 +23,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { dateTime } from '@/features/checkout/order-ui';
 import { newIdempotencyKey } from '@/features/checkout/keys';
@@ -32,7 +32,7 @@ import { campusCopy } from '@/features/campus/copy';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { ChoiceRow } from '@/features/physical-checkout/ChoiceRow';
 import { ReturnCard } from '@/features/physical-checkout/ReturnCard';
-import { STAGE } from '@/features/physical-checkout/stage';
+import { SELLER_STAGE } from '@/features/physical-checkout/stage';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { haptics } from '@/lib/haptics';
@@ -73,19 +73,7 @@ export function SaleScreen() {
   const on = useFeatureFlag('physicalOrders');
   const sale = usePhysicalSale(id);
 
-  if (!on) {
-    return (
-      <Screen padded={false} edges={['top', 'bottom']} testID="sale">
-        <ItemHeader title={words.title} testID="sale-header" />
-        <EmptyState
-          className="flex-1"
-          icon="cube-outline"
-          title={words.unavailable}
-          testID="sale-unavailable"
-        />
-      </Screen>
-    );
-  }
+  if (!on) return <NotAvailableScreen testID="sale-unavailable" />;
   if (sale.isPending) {
     return (
       <Screen padded={false} edges={['top', 'bottom']} testID="sale">
@@ -130,7 +118,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
   // One key per accept or dispatch attempt (a retry after a network error reuses it).
   const keys = useRef<Record<string, string>>({});
   const keyFor = (k: string) => (keys.current[k] ??= newIdempotencyKey(`sale-${k}`));
-  const stage = STAGE[sale.stage];
+  const stage = SELLER_STAGE[sale.stage];
   const f = sale.fulfilment;
   const can = sale.can;
   const ret = sale.return;

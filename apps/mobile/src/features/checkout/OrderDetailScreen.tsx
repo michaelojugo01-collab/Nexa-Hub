@@ -271,11 +271,11 @@ export function OrderHelpScreen() {
       <ItemHeader title="Help with an order" testID="order-help-header" />
       <View className="gap-3 px-5 py-4">
         <Text className="text-base text-text">
-          To ask for a refund, open the order and tap “Report a problem”. Support is coming soon.
+          For a refund or any problem, open the order and tap “Report a problem”.
         </Text>
         <Text className="text-sm text-text-muted">
-          If a payment left your account but the item isn’t in your library after an hour, keep your
-          payment reference: support will ask for it.
+          Paid, but it isn’t in your library after an hour? Open the order to check the payment
+          again, and keep your payment reference.
         </Text>
       </View>
     </Screen>

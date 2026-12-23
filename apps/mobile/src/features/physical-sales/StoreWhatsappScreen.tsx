@@ -4,7 +4,8 @@ import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Badge, Button, EmptyState, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
+import { Badge, Button, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { OtpInput } from '@/features/auth/OtpInput';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -33,19 +34,7 @@ export function StoreWhatsappScreen() {
   const setting = useStoreWhatsapp();
   const title = <Stack.Screen options={{ title: words.title }} />;
 
-  if (!on) {
-    return (
-      <Screen padded={false} edges={['bottom']} testID="store-whatsapp">
-        {title}
-        <EmptyState
-          className="flex-1"
-          icon="logo-whatsapp"
-          title={words.unavailable}
-          testID="store-whatsapp-unavailable"
-        />
-      </Screen>
-    );
-  }
+  if (!on) return <NotAvailableScreen testID="store-whatsapp-unavailable" />;
   if (!setting.data) {
     return (
       <Screen padded={false} edges={['bottom']} testID="store-whatsapp">

@@ -141,7 +141,7 @@ export const copy = {
       closed: 'Nothing else to do.',
       cancelled: 'Nothing else to do.',
       chargeback_open:
-        'Add photos or a note that show the buyer got what they paid for (for example, their download in your sales). Nexa sends them to the bank.',
+        'Show that the buyer got what they paid for: photos, or a note about their download. Nexa sends it to the bank.',
     } satisfies Record<DisputeStatus, string>,
     whatNext: 'What happens next',
     timeline: 'Timeline',

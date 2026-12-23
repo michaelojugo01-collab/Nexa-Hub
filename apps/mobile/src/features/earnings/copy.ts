@@ -80,7 +80,7 @@ export const copy = {
     notice: (tier: number, limit: string) =>
       tier === 0
         ? `You can receive up to ${limit} until you verify your identity.`
-        : `You can receive up to ${limit} a month at your verification level. Add your documents to remove the limit.`,
+        : `You can receive up to ${limit} a month. Add your documents to remove the limit.`,
     received: (received: string, limit: string) => `${received} of ${limit} received so far.`,
     action: (tier: number) => (tier === 0 ? 'Verify your identity' : 'Add documents'),
   },
@@ -174,7 +174,7 @@ export const copy = {
     help: 'Get help',
     helpTitle: 'Help with a payout',
     helpBody:
-      'Support is coming soon. Keep the payout reference: we’ll ask for it. Your earnings stay recorded.',
+      'Your earnings stay recorded, whatever happens to a payout. Keep the payout reference: our team will ask for it.',
   },
   bank: {
     title: 'Bank account',
@@ -203,7 +203,7 @@ export const copy = {
     blocked: 'This account can’t be used for payouts.',
     otpTitle: 'Confirm it’s you',
     otpBody: (sentTo: string) =>
-      `Changing where we send your money is a security step. Enter the 6-digit code we sent to ${sentTo}.`,
+      `To keep your money safe, enter the 6-digit code we sent to ${sentTo}.`,
     otpSending: 'Sending a code…',
     otpChecking: 'Checking your code…',
     otpResend: 'Resend code',

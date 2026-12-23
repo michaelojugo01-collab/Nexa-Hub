@@ -72,7 +72,7 @@ export function useProductUpload(product: OwnProduct, kind: AssetKind) {
     if (network.type === 'CELLULAR' && file.size > MOBILE_DATA_WARNING_BYTES) {
       const go = await confirm(
         'Upload on mobile data?',
-        `This file is ${formatBytes(file.size)}. Uploading uses your data plan. You can wait for Wi-Fi: the upload can also pause and continue later.`,
+        `This file is ${formatBytes(file.size)}. Uploading uses your data. You can wait for Wi-Fi, or pause and carry on later.`,
         'Upload now',
       );
       if (!go) return;
