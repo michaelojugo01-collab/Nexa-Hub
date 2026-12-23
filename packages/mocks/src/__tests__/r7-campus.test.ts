@@ -92,9 +92,7 @@ describe('R7 flag off: nothing anywhere', () => {
   it('hides campuses, badges, services, student listings and the Home section', async () => {
     const t = setup(['physicalProducts', 'physicalOrders']);
     const chidi = await t.as(CHIDI);
-    expect((await t.raw(null, 'GET', '/v1/campuses')).body.code).toBe(
-      'FEATURE_OFF',
-    );
+    expect((await t.raw(null, 'GET', '/v1/campuses')).body.code).toBe('FEATURE_OFF');
     expect((await chidi.call('GET', '/v1/me/student-verification')).status).toBe(404);
     expect((await chidi.call('GET', '/v1/student-marketplace?campusId=cmp_unilag')).status).toBe(
       404,

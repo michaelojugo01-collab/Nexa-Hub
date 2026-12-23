@@ -397,12 +397,8 @@ describe('who can submit what', () => {
     await expect(post({ url: 'https://example.com/video/1' })).rejects.toEqual(
       code('POST_NOT_FOUND'),
     );
-    await expect(
-      post({ postedHoursAgo: 25 }),
-    ).rejects.toEqual(code('POSTED_OUTSIDE_WINDOW'));
-    await expect(
-      post({ postedHoursAgo: 1 }),
-    ).rejects.toEqual(code('POSTED_OUTSIDE_WINDOW')); // before the campaign went live
+    await expect(post({ postedHoursAgo: 25 })).rejects.toEqual(code('POSTED_OUTSIDE_WINDOW'));
+    await expect(post({ postedHoursAgo: 1 })).rejects.toEqual(code('POSTED_OUTSIDE_WINDOW')); // before the campaign went live
     await expect(post({ confirmed: false })).rejects.toEqual(code('VALIDATION_ERROR'));
     const url = 'https://www.tiktok.com/@chidi.cuts/video/7300000000000007777';
     await post({ url });

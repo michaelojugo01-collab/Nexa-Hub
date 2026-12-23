@@ -28,7 +28,10 @@ test('finance freezes a scheduled payout (typing the seller’s name), then unfr
   await page.getByTestId('payout-freeze').click();
   await page.getByTestId('payout-freeze-dialog-reason').fill(REASON);
   await expect(page.getByTestId('payout-freeze-dialog-confirm')).toBeDisabled();
-  const name = (await page.getByTestId('payout-freeze-dialog').locator('label span.font-semibold').textContent())!;
+  const name = (await page
+    .getByTestId('payout-freeze-dialog')
+    .locator('label span.font-semibold')
+    .textContent())!;
   await page.getByTestId('payout-freeze-dialog-typed').fill(name);
   await page.getByTestId('payout-freeze-dialog-confirm').click();
   await expect(page.getByTestId('payout-status')).toContainText('Frozen');

@@ -3,10 +3,10 @@
 One set of font files for the app (embedded at build time by the `expo-font` config plugin),
 the public web pages (F3) and the admin panel.
 
-| File | Family / PostScript name | Use | Size |
-| --- | --- | --- | --- |
-| `nexa-bogle/NexaBogle-Regular.ttf` | Nexa Bogle / `NexaBogle-Regular` | Interface: titles, headers, labels, buttons, tabs, prices and numbers | 20 KB |
-| `black-ops-one/BlackOpsOne-Regular.ttf` | Black Ops One / `BlackOpsOne-Regular` | The single accent, only through `AccentText` (24 px and up) | 78 KB |
+| File                                    | Family / PostScript name              | Use                                                                   | Size  |
+| --------------------------------------- | ------------------------------------- | --------------------------------------------------------------------- | ----- |
+| `nexa-bogle/NexaBogle-Regular.ttf`      | Nexa Bogle / `NexaBogle-Regular`      | Interface: titles, headers, labels, buttons, tabs, prices and numbers | 20 KB |
+| `black-ops-one/BlackOpsOne-Regular.ttf` | Black Ops One / `BlackOpsOne-Regular` | The single accent, only through `AccentText` (24 px and up)           | 78 KB |
 
 Long and user-written text (descriptions, chat, helper and error lines, legal text) uses the
 phone's own font (Roboto / San Francisco): no download, every character covered.

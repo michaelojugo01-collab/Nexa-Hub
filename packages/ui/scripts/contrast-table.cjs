@@ -13,7 +13,8 @@ const rows = (theme) =>
     )
     .join('\n');
 
-const head = '| Foreground | Background | Used for | Needs | Ratio | |\n| --- | --- | --- | --- | --- | --- |';
+const head =
+  '| Foreground | Background | Used for | Needs | Ratio | |\n| --- | --- | --- | --- | --- | --- |';
 const md = `# Contrast table
 
 Generated from \`packages/ui\` by \`node packages/ui/scripts/contrast-table.cjs\`; checked on
