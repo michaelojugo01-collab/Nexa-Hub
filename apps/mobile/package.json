@@ -81,7 +81,6 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "reset-project": "node ./scripts/reset-project.js",
     "dev:client": "expo start --dev-client",
     "dev:go": "expo start --go"
   },

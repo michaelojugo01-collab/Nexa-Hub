@@ -100,10 +100,4 @@ export async function retryOffline() {
   }
 }
 
-export function discard(clientMessageId: string) {
-  useOutbox.setState((s) => ({
-    items: s.items.filter((x) => x.clientMessageId !== clientMessageId),
-  }));
-}
-
 onSignOut(() => useOutbox.setState({ items: [] }));

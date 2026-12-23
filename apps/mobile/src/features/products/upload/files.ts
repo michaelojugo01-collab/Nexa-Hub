@@ -13,15 +13,6 @@ export function keepForUpload(sourceUri: string, fileName: string): string {
   return target.uri;
 }
 
-export function removeUploadCopy(uri: string) {
-  try {
-    const file = new File(uri);
-    if (file.exists && uri.includes('/uploads/')) file.delete();
-  } catch {
-    // Already gone.
-  }
-}
-
 /** One part of a file, read from disk only when it is sent. */
 export function readPart(fileUri: string, offset: number, length: number): Uint8Array {
   const handle = new File(fileUri).open();

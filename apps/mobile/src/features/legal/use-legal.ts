@@ -44,13 +44,6 @@ export function useRequiredLegal(enabled: boolean) {
   });
 }
 
-export function useLegalAcceptances() {
-  return useQuery({
-    queryKey: queryKeys.legalAcceptances,
-    queryFn: () => api.listMyLegalAcceptances(),
-  });
-}
-
 /** POST /v1/legal/acceptances with the versions the app showed. */
 export function useAcceptLegal() {
   return useMutation({

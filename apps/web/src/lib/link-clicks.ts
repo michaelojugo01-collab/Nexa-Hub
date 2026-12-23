@@ -67,8 +67,3 @@ export function withTag(path: string, tag: LinkTag | null, click: string | null)
   const tagged = tagLink(path, tag);
   return click ? `${tagged}&nxc=${encodeURIComponent(click)}` : tagged;
 }
-
-/** Tests only. */
-export function resetWebClick() {
-  setClickId(null);
-}

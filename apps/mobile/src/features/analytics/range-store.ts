@@ -35,15 +35,6 @@ export const useAnalyticsRange = create<RangeState>((set) => ({
   setCompare: (compare) => set({ compare }),
 }));
 
-/** The query every analytics read sends (all time has no previous period). */
-export function toRangeQuery(
-  s: Pick<RangeState, 'key' | 'from' | 'to' | 'compare'>,
-): AnalyticsRangeQuery {
-  return s.key === 'custom'
-    ? { range: 'custom', from: s.from ?? undefined, to: s.to ?? undefined, compare: s.compare }
-    : { range: s.key, compare: s.key === 'all' ? false : s.compare };
-}
-
 /** The current range query (stable object while the store doesn't change). */
 export function useRangeQuery(): AnalyticsRangeQuery {
   const key = useAnalyticsRange((s) => s.key);

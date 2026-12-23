@@ -91,11 +91,6 @@ export function uploadIdOf(state: ImageUploadState) {
   return state.status === 'uploaded' ? state.uploadId : undefined;
 }
 
-/** Local preview of a finished upload. */
-export function uploadedUri(state: ImageUploadState) {
-  return state.status === 'uploaded' ? state.localUri : null;
-}
-
 export function isUploadBusy(state: ImageUploadState) {
   return state.status === 'preparing' || state.status === 'uploading';
 }

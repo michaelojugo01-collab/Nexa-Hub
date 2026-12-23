@@ -61,7 +61,3 @@ DropdownMenuCheckboxItem.displayName = 'DropdownMenuCheckboxItem';
 export function DropdownMenuLabel({ children }: { children: React.ReactNode }) {
   return <Menu.Label className="px-2 py-1.5 text-xs text-text-muted">{children}</Menu.Label>;
 }
-
-export function DropdownMenuSeparator() {
-  return <Menu.Separator className="my-1 h-px bg-border" />;
-}

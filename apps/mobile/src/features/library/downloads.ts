@@ -1,4 +1,4 @@
-import { isApiError, type ContentKind, type LibraryItem } from '@nexa/api-contract';
+import { isApiError, type LibraryItem } from '@nexa/api-contract';
 import { Directory, File, Paths, type DownloadTask } from 'expo-file-system';
 import { create } from 'zustand';
 
@@ -404,5 +404,3 @@ export function clearDownloads() {
     // ignore
   }
 }
-
-export const viewableKinds: ContentKind[] = ['pdf', 'video', 'audio', 'image'];

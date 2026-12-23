@@ -79,8 +79,6 @@ export const mockServer: MockAuthServer | null = backend?.auth ?? null;
 export const mockStores: MockStoreServer | null = backend?.stores ?? null;
 /** The fake products backend (F4): uploads, scanning, publishing. */
 export const mockProducts: MockProductServer | null = backend?.products ?? null;
-/** The fake search and discovery backend (F10), over the generated catalogue. */
-export const mockSearch = backend?.search ?? null;
 /** The fake campus backend (R7): campuses, student checks, the student marketplace. */
 export const mockCampus = backend?.campus ?? null;
 /** The fake library backend (F5): entitlements, signed URLs, devices, downloads, reports. */
@@ -101,9 +99,6 @@ export const mockNotifications = backend?.notifications ?? null;
 export const mockAdmin = backend?.admin ?? null;
 /** F13: legal, consents, verification, data rights. */
 export const mockCompliance = backend?.compliance ?? null;
-/** R1 mocks (tips, bundles), for tests and Dev settings. */
-export const mockTips = backend?.tips ?? null;
-export const mockBundles = backend?.bundles ?? null;
 /** R2 imports by CSV: the app's mock uploader hands it the file's bytes. */
 export const mockImports = backend?.imports ?? null;
 /** Onboarding (proposed): guidance state and the lifecycle nudges (Dev settings). */

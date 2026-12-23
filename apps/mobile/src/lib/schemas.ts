@@ -65,10 +65,6 @@ export const interestsSchema = z
   .max(MAX_INTERESTS, `Choose up to ${MAX_INTERESTS}`)
   .refine((tags) => new Set(tags).size === tags.length, 'Each interest can only be chosen once');
 
-export const otpCodeSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code');
-
-export const pinSchema = z.string().regex(/^\d{4}$/, 'Enter 4 digits');
-
 /** Onboarding: name + username */
 export const nameUsernameSchema = z.object({
   displayName: displayNameSchema,
@@ -166,5 +162,3 @@ export const productDetailsSchema = z.object({
   tags: productTagsSchema,
   price: priceNairaSchema,
 });
-
-export type ProductDetailsInput = z.input<typeof productDetailsSchema>;

@@ -6,7 +6,6 @@ import type {
 } from '@nexa/api-contract';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
-import { newIdempotencyKey } from '@/features/checkout/keys';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
@@ -140,11 +139,6 @@ export function useUpdateCard() {
   return useMutation({
     mutationFn: (id: string) => api.updateSubscriptionCard(id),
   });
-}
-
-/** One idempotency key per subscription action screen (join, pay, change tier). */
-export function newMembershipKey(kind: 'join' | 'pay' | 'chg') {
-  return newIdempotencyKey(kind);
 }
 
 /**
