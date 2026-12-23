@@ -20,6 +20,10 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     useMocks: process.env.EXPO_PUBLIC_USE_MOCKS === 'true',
   });
   if (stub) return { type: 'sourceFile', filePath: stub };
+  // A CSS parser we never use (audit F-01).
+  if (moduleName === 'react-native-svg/css' && context.originModulePath.includes('qrcode-svg')) {
+    return { type: 'sourceFile', filePath: require('path').join(__dirname, 'svg-css-stub.js') };
+  }
   if (
     UNUSED_OPTIONAL_PEERS.some((re) => re.test(moduleName)) &&
     context.originModulePath.includes(`expo-router${require('path').sep}build`)
@@ -30,5 +34,18 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     ? resolveRequest(context, moduleName, platform)
     : context.resolveRequest(context, moduleName, platform);
 };
+
+/**
+ * Lazy start (audit F-01): each part of the app is loaded when first used, not all at once. Off until it
+ * is measured on a real phone, because it changes the order in which things start:
+ * NEXA_LAZY_START=1 turns it on for one build. docs/audit/start-up.md has the numbers so far.
+ */
+if (process.env.NEXA_LAZY_START === '1') {
+  const { getTransformOptions } = config.transformer;
+  config.transformer.getTransformOptions = async (...args) => {
+    const options = await getTransformOptions(...args);
+    return { ...options, transform: { ...options.transform, inlineRequires: true } };
+  };
+}
 
 module.exports = withNativeWind(config, { input: './src/global.css' });

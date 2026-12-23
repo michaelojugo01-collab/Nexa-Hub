@@ -1,5 +1,5 @@
 import type { OwnPost, PostUpdate, PostVisibility } from '@nexa/api-contract';
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
