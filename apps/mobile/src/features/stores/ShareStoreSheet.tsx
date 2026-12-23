@@ -1,16 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { lightColors } from '@nexa/ui';
 import * as Clipboard from 'expo-clipboard';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { Linking, Platform, Pressable, Share, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { shareTag, tagLink, type LinkTagSource } from '@nexa/api-contract';
-import QRCode from 'react-native-qrcode-svg';
 
 import { Button, Sheet, Text } from '@/components';
+import { QrCard } from '@/features/share/QrCard';
 import { logger } from '@/lib/logger';
+import { shareLink, shareOnWhatsapp, sharePng, type SvgRef } from '@/lib/share';
 import { storeLinkLabel, storeUrl } from '@/lib/store-links';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -45,11 +43,6 @@ type ShareStoreSheetProps = {
   product?: { slug: string; title: string };
 };
 
-/** The part of react-native-svg's Svg instance we use (getRef gives us the Svg). */
-type SvgRef = { toDataURL: (callback: (base64: string) => void) => void };
-
-const QR_SIZE = 200;
-
 /**
  * Share a store: copy the link, the OS share sheet (WhatsApp, Instagram, SMS…), and a QR code
  * that can be shared or saved as an image (the OS sheet offers "Save image" / "Save to Files").
@@ -83,7 +76,7 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
     const link = linkFor(source);
     try {
       if (source === 'whatsapp') {
-        await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(messageFor(link))}`);
+        await shareOnWhatsapp(messageFor(link));
       } else if (source === 'x') {
         await Linking.openURL(
           `https://x.com/intent/post?text=${encodeURIComponent(`Check out ${name} on Nexa Hub`)}&url=${encodeURIComponent(link)}`,
@@ -95,7 +88,7 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
           'success',
         );
       } else {
-        await shareLink(link);
+        await openShareSheet(link);
       }
     } catch (error) {
       logger.warn('Share target failed', error);
@@ -111,18 +104,16 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
     });
   }
 
-  async function shareLink(link = linkFor('other')) {
+  async function openShareSheet(link = linkFor('other')) {
     const message = messageFor(link);
     track('share_tapped', { productId: null, storeId: null });
     try {
-      // iOS shows the url as a rich link; Android only reads `message`.
-      await Share.share(
-        Platform.select({
-          ios: { message: `Check out ${name} on Nexa Hub`, url: link },
-          default: { message },
-        }),
-        { dialogTitle: `Share ${name}` },
-      );
+      await shareLink({
+        url: link,
+        message,
+        iosMessage: `Check out ${name} on Nexa Hub`,
+        title: `Share ${name}`,
+      });
     } catch (error) {
       logger.warn('Share failed', error);
       toast.show('Couldn’t open sharing. Copy the link instead.', 'error');
@@ -133,23 +124,11 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
     if (!qr.current) return;
     setSharingQr(true);
     try {
-      const base64 = await new Promise<string>((resolve) => qr.current!.toDataURL(resolve));
-      const file = new File(
-        Paths.cache,
-        `nexa-${store.slug}${product ? `-${product.slug}` : ''}-qr.png`,
-      );
-      if (file.exists) file.delete();
-      file.create();
-      await file.write(base64, { encoding: 'base64' });
-      if (!(await Sharing.isAvailableAsync())) {
-        toast.show('Sharing isn’t available on this device.', 'error');
-        return;
-      }
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'image/png',
-        UTI: 'public.png',
-        dialogTitle: `${name} QR code`,
+      const shared = await sharePng(qr.current, {
+        fileName: `nexa-${store.slug}${product ? `-${product.slug}` : ''}-qr.png`,
+        title: `${name} QR code`,
       });
+      if (!shared) toast.show('Sharing isn’t available on this device.', 'error');
     } catch (error) {
       logger.warn('QR share failed', error);
       toast.show('Couldn’t share the QR code. Please try again.', 'error');
@@ -216,49 +195,27 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
 
         <Button
           label="Share link"
-          onPress={() => void (tagged ? shareTo('other') : shareLink(plainUrl))}
+          onPress={() => void (tagged ? shareTo('other') : openShareSheet(plainUrl))}
           icon={<Ionicons name="share-outline" size={18} color={colors.textInverse} />}
           fullWidth
           accessibilityHint="Opens your phone’s share options, like WhatsApp or Instagram"
           testID="share-native"
         />
 
-        <View className="items-center gap-3 rounded-md border border-border p-4">
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={`QR code for ${label}`}
-            testID="share-qr">
-            <QRCode
-              // F11: scans are counted as the "QR code" traffic source.
-              value={
-                tagged
-                  ? tagLink(`${plainUrl}?src=qr`, shareTag('qr', campaign))
-                  : `${plainUrl}?src=qr`
-              }
-              size={QR_SIZE}
-              // Dark on light in both themes: many scanners can't read an inverted code.
-              color={lightColors.text}
-              backgroundColor={lightColors.surface}
-              quietZone={12}
-              ecl="M"
-              getRef={(ref: SvgRef | null) => {
-                qr.current = ref;
-              }}
-            />
-          </View>
-          <Text className="text-center text-xs text-text-muted">
-            Print it or put it on your flyers. Scanning opens your store.
-          </Text>
-          <Button
-            label="Share or save QR image"
-            variant="secondary"
-            size="sm"
-            loading={sharingQr}
-            onPress={shareQr}
-            testID="share-qr-image"
-          />
-        </View>
+        <QrCard
+          // F11: scans are counted as the "QR code" traffic source.
+          value={
+            tagged ? tagLink(`${plainUrl}?src=qr`, shareTag('qr', campaign)) : `${plainUrl}?src=qr`
+          }
+          label={label}
+          hint="Print it or put it on your flyers. Scanning opens your store."
+          shareLabel="Share or save QR image"
+          busy={sharingQr}
+          onShare={() => void shareQr()}
+          svgRef={qr}
+          testID="share-qr"
+          shareTestID="share-qr-image"
+        />
       </View>
     </Sheet>
   );

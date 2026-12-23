@@ -69,16 +69,3 @@ export function ImportsGate({
     </Screen>
   );
 }
-
-/** A thin progress bar for the upload and the job (values come from the server or the PUT). */
-export function ProgressBar({ percent, testID }: { percent: number; testID: string }) {
-  return (
-    <View
-      className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
-      accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: percent }}
-      testID={testID}>
-      <View className="h-full bg-primary" style={{ width: `${percent}%` }} />
-    </View>
-  );
-}

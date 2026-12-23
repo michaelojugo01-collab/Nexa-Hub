@@ -36,7 +36,9 @@ describe('guest browsing (onboarding D1)', () => {
   it('opens Home from Welcome with "Look around first", with a Sign in button instead of the bell', async () => {
     await start();
     await fireEvent.press(await screen.findByTestId('welcome-look-around'));
-    expect(await screen.findByTestId('home-guest-sign-in', {}, { timeout: 10_000 })).toBeOnTheScreen();
+    expect(
+      await screen.findByTestId('home-guest-sign-in', {}, { timeout: 10_000 }),
+    ).toBeOnTheScreen();
     expect(useGuestStore.getState().browsing).toBe(true);
   });
 

@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   ErrorState,
+  ProgressBar,
   Screen,
   SelectionMark,
   Sheet,
@@ -24,7 +25,7 @@ import { isApiError } from '@nexa/api-contract';
 
 import { copy } from './copy';
 import { shareImportFile } from './import-file';
-import { ImportFlowHeader, ImportsGate, ProgressBar } from './ImportFlow';
+import { ImportFlowHeader, ImportsGate } from './ImportFlow';
 import { chooseCsvFile } from './pick-csv';
 import { uploadImportFile } from './upload-import-file';
 import { useImportSources } from './use-imports';

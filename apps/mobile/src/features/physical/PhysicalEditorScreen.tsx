@@ -19,6 +19,7 @@ import {
   Button,
   Card,
   Chip,
+  EditRow,
   IconButton,
   Input,
   PriceText,
@@ -668,19 +669,22 @@ function PublishStep({
           ) : null}
         </View>
       </View>
-      <SummaryRow
+      <EditRow
+        editLabel={copy.publish.edit}
         label={copy.publish.photos}
         value={copy.photos.count(physical?.photos.length ?? 0, 5)}
         onEdit={() => onEdit('photos')}
         testID="summary-photos"
       />
-      <SummaryRow
+      <EditRow
+        editLabel={copy.publish.edit}
         label={copy.publish.category}
         value={categoryName ?? '—'}
         onEdit={() => onEdit('details')}
         testID="summary-category"
       />
-      <SummaryRow
+      <EditRow
+        editLabel={copy.publish.edit}
         label={copy.publish.delivery}
         value={
           physical?.delivery.options
@@ -713,35 +717,6 @@ function PublishStep({
         />
       ) : null}
       <InlineNotice tone="info" message={copy.publish.ordersLater} testID="physical-orders-later" />
-    </View>
-  );
-}
-
-function SummaryRow({
-  label,
-  value,
-  onEdit,
-  testID,
-}: {
-  label: string;
-  value: string;
-  onEdit: () => void;
-  testID: string;
-}) {
-  return (
-    <View className="flex-row items-start gap-3 border-b border-border pb-3" testID={testID}>
-      <View className="flex-1 gap-1">
-        <Text className="font-display text-label uppercase text-text-muted">{label}</Text>
-        <Text className="text-body text-text">{value}</Text>
-      </View>
-      <Button
-        label={copy.publish.edit}
-        size="sm"
-        variant="ghost"
-        onPress={onEdit}
-        accessibilityLabel={`${copy.publish.edit} ${label}`}
-        testID={`${testID}-edit`}
-      />
     </View>
   );
 }

@@ -23,7 +23,9 @@ describe('seller screens opened by a buyer', () => {
     expect(await screen.findByTestId('seller-only', {}, { timeout: 10_000 })).toBeOnTheScreen();
     expect(screen.queryByTestId('earnings-error')).toBeNull();
     fireEvent.press(screen.getByTestId('seller-only-state-action'));
-    expect(await screen.findByTestId('store-buyer-state', {}, { timeout: 10_000 })).toBeOnTheScreen();
+    expect(
+      await screen.findByTestId('store-buyer-state', {}, { timeout: 10_000 }),
+    ).toBeOnTheScreen();
   });
 
   it('still opens store setup, the first seller screen', async () => {

@@ -1,26 +1,22 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { SellerServiceOrder, ServiceSalesTab } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
 import {
-  Badge,
   Button,
-  Card,
   Chip,
   EmptyState,
   ErrorState,
   IconButton,
-  PriceText,
   Screen,
   Skeleton,
   Text,
 } from '@/components';
+import { OrderCard } from '@/features/orders/OrderCard';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
 import { SERVICE_STAGE } from './stage';
@@ -137,46 +133,18 @@ export function ServiceSalesScreen() {
 }
 
 function SaleRow({ sale }: { sale: SellerServiceOrder }) {
-  const { colors } = useTheme();
   const info = sale.service;
-  const stage = SERVICE_STAGE[info.stage];
-  const id = `service-sales-row-${sale.id}`;
   return (
-    <Card
-      onPress={() => router.push({ pathname: '/seller/services/[id]', params: { id: sale.id } })}
+    <OrderCard
+      title={info.title}
+      meta={`${info.buyer.firstName} · ${info.package.name}`}
+      amountKobo={info.money.amount.amountKobo}
+      status={SERVICE_STAGE[info.stage]}
+      line={info.late ? null : sale.nextAction}
+      due={info.late ? { label: sale.nextAction, late: true } : null}
       accessibilityLabel={words.rowLabel(info.title, info.buyer.firstName, sale.nextAction)}
-      testID={id}>
-      <View className="flex-row items-center gap-3">
-        <View className="flex-1 gap-2">
-          <View className="flex-row items-start justify-between gap-3">
-            <Text className="flex-1 font-display text-label text-text" numberOfLines={2}>
-              {info.title}
-            </Text>
-            <PriceText
-              amountKobo={info.money.amount.amountKobo}
-              size="sm"
-              testID={`${id}-amount`}
-            />
-          </View>
-          <Text className="text-caption text-text-muted">
-            {`${info.buyer.firstName} · ${info.package.name}`}
-          </Text>
-          <View className="flex-row">
-            <Badge
-              label={stage.label}
-              variant={stage.variant}
-              icon={stage.icon}
-              testID={`${id}-stage`}
-            />
-          </View>
-          <Text
-            className={info.late ? 'text-body-sm text-error' : 'text-body-sm text-text'}
-            testID={`${id}-next`}>
-            {sale.nextAction}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} accessible={false} />
-      </View>
-    </Card>
+      onPress={() => router.push({ pathname: '/seller/services/[id]', params: { id: sale.id } })}
+      testID={`service-sales-row-${sale.id}`}
+    />
   );
 }

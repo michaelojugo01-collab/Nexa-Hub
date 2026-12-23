@@ -1,7 +1,7 @@
 import type { AmbassadorPeriod } from '@nexa/api-contract';
 import { View } from 'react-native';
 
-import { Badge, Card, Text } from '@/components';
+import { Badge, Card, ProgressBar, Text } from '@/components';
 import { Amount } from '@/features/earnings/Amount';
 
 import { copy, periodChip } from './copy';
@@ -29,14 +29,11 @@ export function PeriodCard({
 
       <View className="gap-2">
         {/* The bar's fill is the server's progressPercent, as is. */}
-        <View
-          className="h-2 overflow-hidden rounded-full bg-surface-muted"
-          accessibilityRole="progressbar"
-          accessibilityLabel={p.progressLabel}
-          accessibilityValue={{ min: 0, max: 100, now: p.progressPercent }}
-          testID="ambassador-progress">
-          <View className="h-2 bg-primary" style={{ width: `${p.progressPercent}%` }} />
-        </View>
+        <ProgressBar
+          percent={p.progressPercent}
+          label={p.progressLabel}
+          testID="ambassador-progress"
+        />
         <Text className="text-body-sm text-text-muted" testID="ambassador-progress-label">
           {p.progressLabel}
         </Text>

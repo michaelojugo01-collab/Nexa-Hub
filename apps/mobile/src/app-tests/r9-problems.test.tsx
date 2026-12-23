@@ -44,8 +44,6 @@ async function finish() {
   useFlagOverrides.setState({ overrides: {} });
 }
 
-const HOUR = 3_600_000;
-
 /** R9 Part B: a problem with a delivery, a late seller, and giving an order back. */
 describe('problems on a service order (R9)', () => {
   beforeEach(async () => {

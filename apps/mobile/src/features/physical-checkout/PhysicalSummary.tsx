@@ -3,7 +3,7 @@ import type { PhysicalOrderInfo } from '@nexa/api-contract';
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-import { PriceText, Text } from '@/components';
+import { DetailRow, PriceText, Text } from '@/components';
 import { campusCopy } from '@/features/campus/copy';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -54,14 +54,14 @@ export function PhysicalSummary({
       </View>
 
       <View className="gap-2 border-t border-border pt-3">
-        <Row label={words.subtotal}>
+        <DetailRow label={words.subtotal}>
           <PriceText
             amountKobo={info.subtotal.amountKobo}
             size="sm"
             testID={`${testID}-subtotal`}
           />
-        </Row>
-        <Row label={`${words.delivery} · ${info.delivery.label}`}>
+        </DetailRow>
+        <DetailRow label={`${words.delivery} · ${info.delivery.label}`}>
           {info.deliveryFee ? (
             <PriceText
               amountKobo={info.deliveryFee.amountKobo}
@@ -73,10 +73,10 @@ export function PhysicalSummary({
               {words.free}
             </Text>
           )}
-        </Row>
-        <Row label={words.total} strong>
+        </DetailRow>
+        <DetailRow label={words.total} strong>
           <PriceText amountKobo={info.total.amountKobo} testID={`${testID}-total`} />
-        </Row>
+        </DetailRow>
       </View>
 
       {info.address ? (
@@ -121,30 +121,6 @@ export function PhysicalSummary({
         />
         <Text className="flex-1 text-body-sm text-text">{info.buyerProtection}</Text>
       </View>
-    </View>
-  );
-}
-
-function Row({
-  label,
-  strong = false,
-  children,
-}: {
-  label: string;
-  strong?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <View className="flex-row items-center justify-between gap-3">
-      <Text
-        className={
-          strong
-            ? 'flex-1 font-display text-subheading text-text'
-            : 'flex-1 text-body-sm text-text-muted'
-        }>
-        {label}
-      </Text>
-      {children}
     </View>
   );
 }

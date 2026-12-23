@@ -1,22 +1,11 @@
 import type { Order } from '@nexa/api-contract';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, View } from 'react-native';
 
-import {
-  Badge,
-  Button,
-  Card,
-  Chip,
-  EmptyState,
-  ErrorState,
-  RefreshControl,
-  Skeleton,
-  Text,
-} from '@/components';
+import { Button, Chip, EmptyState, ErrorState, RefreshControl, Skeleton } from '@/components';
+import { OrderCard } from '@/features/orders/OrderCard';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
 import { FileRow } from './OrderFiles';
@@ -104,54 +93,28 @@ export function MyServiceOrders({ testID = 'library-services' }: { testID?: stri
 }
 
 function ServiceOrderRow({ order }: { order: Order }) {
-  const { colors } = useTheme();
   const info = order.service;
   if (!info) return null;
-  const stage = SERVICE_STAGE[info.stage];
   const id = `library-service-${order.id}`;
   const files = info.deliveries.at(-1)?.files ?? [];
   return (
-    <Card className="gap-3" testID={id}>
-      <Pressable
-        onPress={() => router.push({ pathname: '/orders/[id]', params: { id: order.id } })}
-        accessibilityRole="button"
-        accessibilityLabel={words.open(info.title, info.statusLine)}
-        className="min-h-12 flex-row items-center gap-3 active:opacity-80"
-        testID={`${id}-open`}>
-        <View className="flex-1 gap-2">
-          <View className="gap-0.5">
-            <Text className="font-display text-label text-text" numberOfLines={2}>
-              {info.title}
-            </Text>
-            <Text className="text-body-sm text-text-muted" numberOfLines={1}>
-              {`${info.package.name} · ${info.seller.storeName}`}
-            </Text>
-            {info.retainer ? (
-              <Text className="text-body-sm text-text-muted">
-                {copy.order.month(info.retainer.cycle, info.retainer.periodLabel)}
-              </Text>
-            ) : null}
-          </View>
-          <Badge
-            className="self-start"
-            label={stage.label}
-            variant={stage.variant}
-            icon={stage.icon}
-            testID={`${id}-stage`}
-          />
-          <Text className="text-body-sm text-text">{info.statusLine}</Text>
-          {info.dueLabel ? (
-            <Text
-              className={info.late ? 'text-body-sm text-error' : 'text-body-sm text-text-muted'}>
-              {info.dueLabel}
-            </Text>
-          ) : null}
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} accessible={false} />
-      </Pressable>
-      {files.map((f, i) => (
-        <FileRow key={f.id} orderId={order.id} file={f} testID={`${id}-file-${i}`} />
-      ))}
-    </Card>
+    <OrderCard
+      title={info.title}
+      meta={`${info.package.name} · ${info.seller.storeName}`}
+      extra={
+        info.retainer ? copy.order.month(info.retainer.cycle, info.retainer.periodLabel) : null
+      }
+      status={SERVICE_STAGE[info.stage]}
+      line={info.statusLine}
+      due={info.dueLabel ? { label: info.dueLabel, late: info.late } : null}
+      accessibilityLabel={words.open(info.title, info.statusLine)}
+      onPress={() => router.push({ pathname: '/orders/[id]', params: { id: order.id } })}
+      testID={id}>
+      {files.length
+        ? files.map((f, i) => (
+            <FileRow key={f.id} orderId={order.id} file={f} testID={`${id}-file-${i}`} />
+          ))
+        : null}
+    </OrderCard>
   );
 }

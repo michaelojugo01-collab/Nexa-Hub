@@ -1,32 +1,18 @@
 import type { ServiceStage, ServiceTimelineEvent } from '@nexa/api-contract';
 
-import type { BadgeVariant } from '@/components/Badge';
+import { ORDER_STATUS, type OrderStatusChip } from '@/features/orders/status';
 
-type Icon =
-  | 'card-outline'
-  | 'close-circle-outline'
-  | 'create-outline'
-  | 'hammer-outline'
-  | 'refresh-outline'
-  | 'gift-outline'
-  | 'checkmark-done-outline'
-  | 'people-outline'
-  | 'arrow-undo-outline';
-
-/** Words and an icon for the server's stage (a status is never colour alone). */
-export const SERVICE_STAGE: Record<
-  ServiceStage,
-  { label: string; variant: BadgeVariant; icon: Icon }
-> = {
-  awaiting_payment: { label: 'Not paid', variant: 'neutral', icon: 'card-outline' },
-  payment_closed: { label: 'Not paid', variant: 'neutral', icon: 'close-circle-outline' },
-  needs_requirements: { label: 'Needs brief', variant: 'warning', icon: 'create-outline' },
-  in_progress: { label: 'In progress', variant: 'info', icon: 'hammer-outline' },
-  revision: { label: 'Changes', variant: 'info', icon: 'refresh-outline' },
-  delivered: { label: 'Delivered', variant: 'success', icon: 'gift-outline' },
-  completed: { label: 'Completed', variant: 'success', icon: 'checkmark-done-outline' },
-  disputed: { label: 'In dispute', variant: 'warning', icon: 'people-outline' },
-  refunded: { label: 'Refunded', variant: 'neutral', icon: 'arrow-undo-outline' },
+/** The server's stage of a service order, in the shared wording. */
+export const SERVICE_STAGE: Record<ServiceStage, OrderStatusChip> = {
+  awaiting_payment: ORDER_STATUS.notPaid,
+  payment_closed: ORDER_STATUS.notPaid,
+  needs_requirements: ORDER_STATUS.needsBrief,
+  in_progress: ORDER_STATUS.inProgress,
+  revision: ORDER_STATUS.changes,
+  delivered: ORDER_STATUS.delivered,
+  completed: ORDER_STATUS.completed,
+  disputed: ORDER_STATUS.inDispute,
+  refunded: ORDER_STATUS.refunded,
 };
 
 export const EVENT_ICON = {

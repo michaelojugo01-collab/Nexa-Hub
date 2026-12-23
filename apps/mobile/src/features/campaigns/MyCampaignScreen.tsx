@@ -10,6 +10,7 @@ import {
   CopyButton,
   EmptyState,
   ListItem,
+  ProgressBar,
   Screen,
   Sheet,
   Text,
@@ -51,14 +52,11 @@ function Budget({ money: m }: { money: NonNullable<MyCampaign['money']> }) {
         <Amount value={m.remaining} size="xl" testID="budget-remaining" />
       </View>
       {/* Spent, then kept for approved posts: both widths are the server's. */}
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={`${words.spent} ${m.spentPercent}%, ${words.committed} ${m.committedPercent}%`}
-        className="h-2 flex-row overflow-hidden rounded-full bg-surface-muted">
-        <View className="h-full bg-primary" style={{ width: `${m.spentPercent}%` }} />
-        <View className="h-full bg-border-strong" style={{ width: `${m.committedPercent}%` }} />
-      </View>
+      <ProgressBar
+        percent={m.spentPercent}
+        secondPercent={m.committedPercent}
+        label={`${words.spent} ${m.spentPercent}%, ${words.committed} ${m.committedPercent}%`}
+      />
       <View className="gap-2">
         {row(words.budget, m.budget, 'total')}
         {row(words.spent, m.spent, 'spent')}

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
-import { Badge, Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
+import { Badge, Button, Card, ErrorState, ProgressBar, Screen, Skeleton, Text } from '@/components';
 import type { BadgeVariant } from '@/components/Badge';
 import { Amount } from '@/features/earnings/Amount';
 import { ItemHeader } from '@/features/library/ItemHeader';
@@ -170,17 +170,11 @@ function TierCard({ v }: { v: Verification }) {
             <Text className="text-xs text-text-muted">{limit.periodLabel}</Text>
           </View>
           {/* The bar's fill is the server's progressPercent, as is. */}
-          <View
-            className="h-2 overflow-hidden rounded-full bg-surface-muted"
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 0, max: 100, now: limit.progressPercent }}
-            testID="verification-progress">
-            <View
-              className={limit.reached ? 'h-2 bg-warning' : 'h-2 bg-primary'}
-              style={{ width: `${limit.progressPercent}%` }}
-              testID="verification-progress-fill"
-            />
-          </View>
+          <ProgressBar
+            percent={limit.progressPercent}
+            tone={limit.reached ? 'warning' : 'primary'}
+            testID="verification-progress"
+          />
           {limit.reached ? (
             <Text className="text-xs text-warning" testID="verification-limit-reached">
               {copy.hub.limitReached}

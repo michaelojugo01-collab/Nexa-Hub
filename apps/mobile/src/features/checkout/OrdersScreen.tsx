@@ -44,7 +44,7 @@ export function OrdersScreen() {
     empty = (
       <View className="gap-3 px-5 pt-2" testID="orders-loading">
         {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-14 w-full" />
+          <Skeleton key={i} className="h-28 w-full" />
         ))}
       </View>
     );
@@ -112,7 +112,9 @@ export function OrdersScreen() {
           keyExtractor={(o) => o.id}
           renderItem={({ item, index }) => (
             <Appear index={entrance(index)}>
-              <OrderRow order={item} onPress={() => router.push(`/orders/${item.id}`)} />
+              <View className="px-5 pb-3">
+                <OrderRow order={item} onPress={() => router.push(`/orders/${item.id}`)} />
+              </View>
             </Appear>
           )}
           onEndReached={() => {

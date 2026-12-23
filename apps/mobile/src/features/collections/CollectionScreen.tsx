@@ -1,6 +1,6 @@
 import { isApiError, type ProductSummary } from '@nexa/api-contract';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Platform, Share, View } from 'react-native';
+import { View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { Badge, EmptyState, ErrorState, IconButton, Screen, Skeleton, Text } from '@/components';
@@ -9,6 +9,7 @@ import { ProductGrid } from '@/features/discover/ProductGrid';
 import { TopBar } from '@/features/discover/TopBar';
 import { track } from '@/lib/analytics';
 import { logger } from '@/lib/logger';
+import { shareLink } from '@/lib/share';
 import { useOnline } from '@/lib/use-online';
 import { toast } from '@/stores/toast-store';
 
@@ -30,13 +31,12 @@ export function CollectionScreen() {
     if (!c) return;
     track('share_tapped', { productId: null, storeId: null });
     try {
-      await Share.share(
-        Platform.select({
-          ios: { message: c.title, url: c.shareUrl },
-          default: { message: copy.shareMessage(c.title, c.shareUrl) },
-        }),
-        { dialogTitle: copy.share },
-      );
+      await shareLink({
+        url: c.shareUrl,
+        message: copy.shareMessage(c.title, c.shareUrl),
+        iosMessage: c.title,
+        title: copy.share,
+      });
     } catch (error) {
       logger.warn('Share failed', error);
       toast.show('Couldn’t open sharing.', 'error');

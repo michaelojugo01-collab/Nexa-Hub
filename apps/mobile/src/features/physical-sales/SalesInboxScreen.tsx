@@ -1,27 +1,23 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { SellerOrder, SellerOrderTab } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, ScrollView, View } from 'react-native';
 
 import {
-  Badge,
   Button,
-  Card,
   Chip,
   EmptyState,
   ErrorState,
   IconButton,
-  PriceText,
   Screen,
   Skeleton,
   Text,
 } from '@/components';
 import { STAGE } from '@/features/physical-checkout/stage';
+import { OrderCard } from '@/features/orders/OrderCard';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
-import { useTheme } from '@/theme/ThemeProvider';
 
 import { salesCopy as words } from './copy';
 import { usePhysicalSales } from './use-physical-sales';
@@ -150,45 +146,20 @@ export function SalesInboxScreen() {
 }
 
 function SaleRow({ sale }: { sale: SellerOrder }) {
-  const { colors } = useTheme();
-  const stage = STAGE[sale.stage];
   const first = sale.lines[0];
   const others = sale.lines.length - 1;
-  const id = `sales-row-${sale.id}`;
+  const who = sale.buyerArea ? `${sale.buyerFirstName} · ${sale.buyerArea}` : sale.buyerFirstName;
   return (
-    <Card
-      onPress={() => router.push({ pathname: '/seller/orders/[id]', params: { id: sale.id } })}
+    <OrderCard
+      title={first ? `${first.quantity} × ${first.title}` : sale.number}
+      meta={who}
+      extra={others > 0 ? `${sale.number} · ${words.moreItems(others)}` : sale.number}
+      amountKobo={sale.total.amountKobo}
+      status={STAGE[sale.stage]}
+      line={sale.statusLine}
       accessibilityLabel={words.rowLabel(sale.number, sale.buyerFirstName, sale.statusLine)}
-      testID={id}>
-      <View className="flex-row items-start gap-3">
-        <View className="flex-1 gap-1">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="font-display text-label uppercase text-text-muted">{sale.number}</Text>
-            <PriceText amountKobo={sale.total.amountKobo} size="sm" testID={`${id}-total`} />
-          </View>
-          <Text className="text-body text-text" numberOfLines={1}>
-            {first ? `${first.quantity} × ${first.title}` : ''}
-          </Text>
-          {others > 0 ? (
-            <Text className="text-caption text-text-muted">{words.moreItems(others)}</Text>
-          ) : null}
-          <Text className="text-caption text-text-muted">
-            {sale.buyerArea ? `${sale.buyerFirstName} · ${sale.buyerArea}` : sale.buyerFirstName}
-          </Text>
-          <View className="flex-row">
-            <Badge
-              label={stage.label}
-              variant={stage.variant}
-              icon={stage.icon}
-              testID={`${id}-stage`}
-            />
-          </View>
-          <Text className="text-body-sm text-text" testID={`${id}-line`}>
-            {sale.statusLine}
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-      </View>
-    </Card>
+      onPress={() => router.push({ pathname: '/seller/orders/[id]', params: { id: sale.id } })}
+      testID={`sales-row-${sale.id}`}
+    />
   );
 }

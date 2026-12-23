@@ -3,7 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 
 import { seedServiceOrders } from '@nexa/mocks';
 
-import { api, mockEarnings, mockOrders, mockServer, mockServices } from '@/lib/api/client';
+import { mockOrders, mockServer, mockServices } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { useFlagOverrides } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
@@ -43,8 +43,6 @@ async function finish() {
   await act(async () => {});
   useFlagOverrides.setState({ overrides: {} });
 }
-
-const HOUR = 3_600_000;
 
 const PAGE = '/product/bimpestitches/knotless-braids';
 
@@ -88,7 +86,7 @@ describe('campus services and the Library (R9)', () => {
     expect(screen.queryByTestId('library-service-ord_sv_released')).toBeNull();
     await fireEvent.press(screen.getByTestId('library-services-past'));
     expect(await screen.findByTestId('library-service-ord_sv_released', {}, T)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('library-service-ord_sv_released-open'));
+    await fireEvent.press(screen.getByTestId('library-service-ord_sv_released'));
     expect(await screen.findByTestId('service-order-stage', {}, T)).toHaveTextContent(/Completed/);
   });
 });

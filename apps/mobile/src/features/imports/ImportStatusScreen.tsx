@@ -8,6 +8,7 @@ import {
   Card,
   ErrorState,
   PendingPulse,
+  ProgressBar,
   Screen,
   Sheet,
   Skeleton,
@@ -17,7 +18,7 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 
 import { copy } from './copy';
-import { ImportFlowHeader, ImportsGate, ProgressBar } from './ImportFlow';
+import { ImportFlowHeader, ImportsGate } from './ImportFlow';
 import { ImportStatusBadge } from './OutcomeBadge';
 import { useCancelImport, useImport } from './use-imports';
 

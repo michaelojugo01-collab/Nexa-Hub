@@ -8,7 +8,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { Button, Card, Input, PriceText, Sheet, Text } from '@/components';
+import { Button, Card, EventTimeline, Input, PriceText, Sheet, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { whenWords } from '@/features/disputes/dispute-ui';
 import { InfoButton } from '@/features/guidance/InfoButton';
@@ -108,7 +108,6 @@ export function ServiceTimeline({
   viewer: 'buyer' | 'seller';
   testID: string;
 }) {
-  const { colors } = useTheme();
   const who = (actor: ServiceTimelineEvent['actor']) =>
     actor === viewer
       ? copy.you
@@ -122,32 +121,16 @@ export function ServiceTimeline({
       <Text accessibilityRole="header" className="font-display text-subheading text-text">
         {copy.order.timeline}
       </Text>
-      <View testID={testID} accessibilityRole="list">
-        {info.timeline.map((e, i) => (
-          <View
-            key={e.id}
-            className="flex-row gap-3"
-            accessible
-            accessibilityLabel={[e.title, who(e.actor), whenWords(e.at), e.text]
-              .filter(Boolean)
-              .join(', ')}
-            testID={`${testID}-${i}`}>
-            <View className="items-center">
-              <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-muted">
-                <Ionicons name={EVENT_ICON[e.type]} size={14} color={colors.text} />
-              </View>
-              {i < info.timeline.length - 1 ? <View className="w-px flex-1 bg-border" /> : null}
-            </View>
-            <View className="flex-1 gap-1 pb-5">
-              <Text className="text-body text-text">{e.title}</Text>
-              <Text className="text-caption text-text-muted">
-                {`${who(e.actor)} · ${whenWords(e.at)}`}
-              </Text>
-              {e.text ? <Text className="text-body-sm text-text">{e.text}</Text> : null}
-            </View>
-          </View>
-        ))}
-      </View>
+      <EventTimeline
+        testID={testID}
+        items={info.timeline.map((e) => ({
+          id: e.id,
+          icon: EVENT_ICON[e.type],
+          title: e.title,
+          meta: `${who(e.actor)} · ${whenWords(e.at)}`,
+          note: e.text,
+        }))}
+      />
     </View>
   );
 }

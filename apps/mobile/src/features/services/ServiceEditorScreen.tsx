@@ -18,6 +18,7 @@ import {
   AppModal,
   Button,
   Chip,
+  EditRow,
   IconButton,
   Input,
   PriceText,
@@ -504,19 +505,22 @@ function PublishStep({
         fullWidth
         testID="service-preview-open"
       />
-      <SummaryRow
+      <EditRow
+        editLabel={copy.publish.edit}
         label={copy.publish.category}
         value={category?.name ?? '—'}
         onEdit={() => onEdit('basics')}
         testID="service-summary-category"
       />
-      <SummaryRow
+      <EditRow
+        editLabel={copy.publish.edit}
         label={copy.publish.gallery}
         value={copy.brief.count(service?.gallery?.length ?? 0, 5)}
         onEdit={() => onEdit('gallery')}
         testID="service-summary-gallery"
       />
-      <SummaryRow
+      <EditRow
+        editLabel={copy.publish.edit}
         label={copy.publish.packages}
         onEdit={() => onEdit('packages')}
         testID="service-summary-packages">
@@ -528,8 +532,9 @@ function PublishStep({
             <PriceText amountKobo={p.price.amountKobo} size="sm" />
           </View>
         ))}
-      </SummaryRow>
-      <SummaryRow
+      </EditRow>
+      <EditRow
+        editLabel={copy.publish.edit}
         label={copy.publish.questions}
         value={service?.requirements.map((q) => q.prompt).join('\n') || copy.publish.noQuestions}
         onEdit={() => onEdit('brief')}
@@ -559,38 +564,6 @@ function PublishStep({
           onChange={(originalWork) => update({ originalWork })}
         />
       ) : null}
-    </View>
-  );
-}
-
-function SummaryRow({
-  label,
-  value,
-  children,
-  onEdit,
-  testID,
-}: {
-  label: string;
-  value?: string;
-  children?: React.ReactNode;
-  onEdit: () => void;
-  testID: string;
-}) {
-  return (
-    <View className="gap-1 border-b border-border pb-3" testID={testID}>
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="font-display text-label uppercase text-text-muted">{label}</Text>
-        <Button
-          label={copy.publish.edit}
-          size="sm"
-          variant="ghost"
-          onPress={onEdit}
-          accessibilityLabel={`${copy.publish.edit} ${label}`}
-          className="-mr-4"
-          testID={`${testID}-edit`}
-        />
-      </View>
-      {value !== undefined ? <Text className="text-body text-text">{value}</Text> : children}
     </View>
   );
 }

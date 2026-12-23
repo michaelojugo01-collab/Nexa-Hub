@@ -25,7 +25,7 @@ import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { ChallengeBadge, ProgressBar, rewardIcon, TimeLeft } from './challenge-ui';
+import { ChallengeBadge, ChallengeProgressBar, rewardIcon, TimeLeft } from './challenge-ui';
 import { copy } from './copy';
 import { useChallenge, useJoinChallenge } from './use-challenges';
 
@@ -91,7 +91,7 @@ function Details({ challenge: c }: { challenge: Challenge }) {
           <Text variant="overline" className="text-text-muted">
             {copy.progress}
           </Text>
-          <ProgressBar progress={c.progress} marks testID="challenge-progress" />
+          <ChallengeProgressBar progress={c.progress} marks testID="challenge-progress" />
         </Card>
       ) : null}
 

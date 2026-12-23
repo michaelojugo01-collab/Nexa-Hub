@@ -52,12 +52,16 @@ describe('seller setup checklist (server-driven)', () => {
 
   it('can be dismissed, and Profile brings it back ("Show setup guide")', async () => {
     const router = await newSellerOnHome();
-    await fireEvent.press(await screen.findByTestId('home-checklist-dismiss', {}, { timeout: 10_000 }));
+    await fireEvent.press(
+      await screen.findByTestId('home-checklist-dismiss', {}, { timeout: 10_000 }),
+    );
     await waitFor(() => expect(screen.queryByTestId('home-checklist')).toBeNull());
     expect((await api.getOnboarding()).dismissed).toContain('card:checklist');
 
     await act(async () => appRouter.push('/profile'));
-    await fireEvent.press(await screen.findByTestId('profile-setup-guide', {}, { timeout: 10_000 }));
+    await fireEvent.press(
+      await screen.findByTestId('profile-setup-guide', {}, { timeout: 10_000 }),
+    );
     await waitFor(() => expect(router.getPathname()).toBe('/'));
     expect(await screen.findByTestId('home-checklist', {}, { timeout: 10_000 })).toBeOnTheScreen();
     expect((await api.getOnboarding()).dismissed).not.toContain('card:checklist');

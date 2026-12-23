@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   Chip,
+  DetailRow,
   EmptyState,
   ErrorState,
   Screen,
@@ -89,16 +90,16 @@ export function ReceivedTipScreen() {
             )}
           </View>
           <Text className="text-caption text-text-muted">{dateTime(t.createdAt)}</Text>
-          <Row label={copy.received.amount}>
+          <DetailRow label={copy.received.amount}>
             <Amount value={t.amount} testID="received-tip-amount" />
-          </Row>
-          <Row label={copy.received.fee}>
+          </DetailRow>
+          <DetailRow label={copy.received.fee}>
             <Amount value={t.fee} size="sm" tone="muted" testID="received-tip-fee" />
-          </Row>
+          </DetailRow>
           <Text className="text-caption text-text-muted">{t.feeLabel}</Text>
-          <Row label={copy.received.net}>
+          <DetailRow label={copy.received.net}>
             <Amount value={t.net} testID="received-tip-net" />
-          </Row>
+          </DetailRow>
         </Card>
         <Card className="gap-2" testID="received-tip-message">
           <Text variant="overline" className="text-text-muted">
@@ -146,15 +147,6 @@ export function ReceivedTipScreen() {
       <View className="px-5 py-4">{body}</View>
       <ReportTipSheet tipId={id} visible={reporting} onClose={() => setReporting(false)} />
     </Screen>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View className="flex-row items-center justify-between gap-3">
-      <Text className="text-body-sm text-text-muted">{label}</Text>
-      {children}
-    </View>
   );
 }
 

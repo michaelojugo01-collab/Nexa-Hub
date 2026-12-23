@@ -1,35 +1,24 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { fontFamily, lightColors } from '@nexa/ui';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { useRef, useState, type ReactNode } from 'react';
-import { Linking, Platform, Share, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { View } from 'react-native';
 import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 
 import { Button, Screen, Text } from '@/components';
 import { track } from '@/lib/analytics';
+import { QrCard } from '@/features/share/QrCard';
 import { logger } from '@/lib/logger';
+import { shareLink, shareOnWhatsapp, sharePng, type SvgRef } from '@/lib/share';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
 
-/** The part of react-native-svg's Svg instance we use. */
-type SvgRef = {
-  toDataURL: (
-    callback: (base64: string) => void,
-    options?: { width: number; height: number },
-  ) => void;
-};
-
 // Image export sizes are data (the PNG's pixels and the drawing's own units), not layout.
 // eslint-disable-next-line no-restricted-syntax -- exported image size, data not layout
 const CARD = { width: 1080, height: 1080, preview: 240 };
-const QR_SIZE = 180;
 
-// Both pictures leave the phone, so they always use the light theme: a white-on-black QR code
-// can't be read by many scanners, and the card must look the same whoever shares it.
+// The card leaves the phone, so it always uses the light theme's colours, whoever shares it.
 const INK = lightColors.text;
 const PAPER = lightColors.surface;
 
@@ -67,7 +56,7 @@ export function ShareKit({
   async function whatsapp() {
     track('referral_share', { channel: 'whatsapp', source });
     try {
-      await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
+      await shareOnWhatsapp(message);
     } catch {
       toast.show(copy.kit.whatsappMissing, 'info');
       await other();
@@ -77,9 +66,7 @@ export function ShareKit({
   async function other() {
     track('referral_share', { channel: 'other', source });
     try {
-      await Share.share(Platform.select({ ios: { message, url: link }, default: { message } }), {
-        dialogTitle: copy.kit.title,
-      });
+      await shareLink({ url: link, message, title: copy.kit.title });
     } catch (error) {
       logger.warn('Share failed', error);
       toast.show(copy.kit.failed, 'error');
@@ -92,22 +79,12 @@ export function ShareKit({
     setBusy(which);
     track('referral_share', { channel: which === 'qr' ? 'qr_image' : 'card_image', source });
     try {
-      const base64 = await new Promise<string>((resolve) =>
-        ref.toDataURL(resolve, { width: CARD.width, height: CARD.height }),
-      );
-      const file = new File(Paths.cache, `nexa-${code.toLowerCase()}-${which}.png`);
-      if (file.exists) file.delete();
-      file.create();
-      await file.write(base64, { encoding: 'base64' });
-      if (!(await Sharing.isAvailableAsync())) {
-        toast.show(copy.kit.failed, 'error');
-        return;
-      }
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'image/png',
-        UTI: 'public.png',
-        dialogTitle: which === 'qr' ? copy.kit.qr : copy.kit.card,
+      const shared = await sharePng(ref, {
+        fileName: `nexa-${code.toLowerCase()}-${which}.png`,
+        title: which === 'qr' ? copy.kit.qr : copy.kit.card,
+        size: { width: CARD.width, height: CARD.height },
       });
+      if (!shared) toast.show(copy.kit.failed, 'error');
     } catch (error) {
       logger.warn('Image share failed', error);
       toast.show(copy.kit.failed, 'error');
@@ -140,35 +117,18 @@ export function ShareKit({
           testID="share-kit-other"
         />
 
-        <View className="items-center gap-3 rounded-md border border-border p-4">
-          <Text variant="label">{copy.kit.qr}</Text>
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={`QR code for ${label}`}
-            testID="share-kit-qr">
-            <QRCode
-              value={`${link}&src=qr`}
-              size={QR_SIZE}
-              color={INK}
-              backgroundColor={PAPER}
-              quietZone={12}
-              ecl="M"
-              getRef={(ref: SvgRef | null) => {
-                qr.current = ref;
-              }}
-            />
-          </View>
-          <Text className="text-center text-caption text-text-muted">{copy.kit.qrHint}</Text>
-          <Button
-            label={copy.kit.qrShare}
-            variant="secondary"
-            size="sm"
-            loading={busy === 'qr'}
-            onPress={() => void shareImage('qr')}
-            testID="share-kit-qr-share"
-          />
-        </View>
+        <QrCard
+          value={`${link}&src=qr`}
+          label={label}
+          title={copy.kit.qr}
+          hint={copy.kit.qrHint}
+          shareLabel={copy.kit.qrShare}
+          busy={busy === 'qr'}
+          onShare={() => void shareImage('qr')}
+          svgRef={qr}
+          testID="share-kit-qr"
+          shareTestID="share-kit-qr-share"
+        />
 
         <View className="items-center gap-3 rounded-md border border-border p-4">
           <Text variant="label">{copy.kit.card}</Text>

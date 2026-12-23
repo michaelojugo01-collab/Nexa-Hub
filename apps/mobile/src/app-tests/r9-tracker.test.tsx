@@ -135,7 +135,7 @@ describe('a buyer’s service order (R9)', () => {
       T,
     );
     await act(async () => appRouter.push('/orders'));
-    expect(await screen.findByTestId('order-row-ord_sv_delivered-chip', {}, T)).toHaveTextContent(
+    expect(await screen.findByTestId('order-row-ord_sv_delivered-status', {}, T)).toHaveTextContent(
       /Delivered/,
     );
   });

@@ -20,10 +20,11 @@ import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
 import { logger } from '@/lib/logger';
+import type { SvgRef } from '@/lib/share';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { saveCard, shareCard, type SvgRef } from './card-image';
+import { saveCard, shareCard } from './card-image';
 import { copy } from './copy';
 import { EarnerCardArt, type CardShape } from './EarnerCardArt';
 import { useEarnerCard, useEarnerOn } from './use-earner';

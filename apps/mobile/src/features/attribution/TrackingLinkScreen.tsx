@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { lightColors } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Share, View } from 'react-native';
+import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import {
@@ -25,6 +25,7 @@ import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { logger } from '@/lib/logger';
+import { shareLink } from '@/lib/share';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -50,12 +51,7 @@ export function TrackingLinkScreen() {
   async function share() {
     if (!link) return;
     try {
-      await Share.share(
-        Platform.select({
-          ios: { message: link.name, url: link.url },
-          default: { message: link.url },
-        }),
-      );
+      await shareLink({ url: link.url, message: link.url, iosMessage: link.name });
     } catch (error) {
       logger.warn('Share failed', error);
       toast.show('Couldn’t open sharing. Copy the link instead.', 'error');

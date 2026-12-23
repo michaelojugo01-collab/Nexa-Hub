@@ -8,6 +8,7 @@ import {
   Badge,
   Button,
   Card,
+  DetailRow,
   EmptyState,
   ErrorState,
   PriceText,
@@ -234,19 +235,19 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
         ) : null}
 
         <Card className="gap-3" testID="manage-facts">
-          <Row label={words.tier} testID="manage-tier">
+          <DetailRow label={words.tier} testID="manage-tier">
             <Text className="text-body text-text">{sub.tier.name}</Text>
-          </Row>
-          <Row label={copy.manage.price} testID="manage-price">
+          </DetailRow>
+          <DetailRow label={copy.manage.price} testID="manage-price">
             <View className="flex-row items-baseline gap-1">
               <PriceText amountKobo={sub.price.amountKobo} />
               <Text className="text-caption text-text-muted">{copy.manage.perMonth}</Text>
             </View>
-          </Row>
+          </DetailRow>
           {facts.map((f) => (
-            <Row key={f.testID} label={f.label} testID={f.testID}>
+            <DetailRow key={f.testID} label={f.label} testID={f.testID}>
               <Text className="text-body text-text">{f.value}</Text>
-            </Row>
+            </DetailRow>
           ))}
           {sub.pendingChange ? (
             <Text className="text-body-sm text-text-muted" testID="manage-pending-change">
@@ -363,23 +364,6 @@ function Manage({ sub, refreshing }: { sub: Subscription; refreshing: boolean })
         </View>
       </Sheet>
     </Screen>
-  );
-}
-
-function Row({
-  label,
-  children,
-  testID,
-}: {
-  label: string;
-  children: React.ReactNode;
-  testID: string;
-}) {
-  return (
-    <View className="flex-row items-center justify-between gap-3" testID={testID}>
-      <Text className="text-body-sm text-text-muted">{label}</Text>
-      <View className="flex-shrink items-end">{children}</View>
-    </View>
   );
 }
 

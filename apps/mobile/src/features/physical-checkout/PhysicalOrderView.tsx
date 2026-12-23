@@ -4,7 +4,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Badge, Button, Card, CopyButton, Input, Screen, Sheet, Text } from '@/components';
+import {
+  Badge,
+  Button,
+  Card,
+  CopyButton,
+  EventTimeline,
+  Input,
+  Screen,
+  Sheet,
+  Text,
+} from '@/components';
 import { ReviewPromptCard } from '@/features/reviews/ReviewPromptCard';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { SafetyTips } from '@/features/campus/SafetyTips';
@@ -174,18 +184,16 @@ export function PhysicalOrderView({ order }: { order: Order }) {
             <Text accessibilityRole="header" className="font-display text-subheading text-text">
               {words.updates}
             </Text>
-            {[...f.events].reverse().map((e) => (
-              <View key={e.id} className="flex-row gap-3">
-                <Ionicons name="ellipse" size={8} color={colors.textMuted} accessible={false} />
-                <View className="flex-1">
-                  <Text className="text-body-sm text-text">
-                    {e.label}
-                    {e.note ? ` · ${e.note}` : ''}
-                  </Text>
-                  <Text className="text-caption text-text-muted">{dateTime(e.at)}</Text>
-                </View>
-              </View>
-            ))}
+            <EventTimeline
+              testID="physical-order-courier"
+              items={[...f.events].reverse().map((e) => ({
+                id: e.id,
+                icon: 'navigate-outline',
+                title: e.label,
+                meta: dateTime(e.at),
+                note: e.note,
+              }))}
+            />
           </View>
         ) : null}
 

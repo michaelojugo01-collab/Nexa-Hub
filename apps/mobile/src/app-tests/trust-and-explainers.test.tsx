@@ -61,7 +61,9 @@ describe('"How buying works" (first buy) and concept explainers', () => {
     await signInAs('+2348093330002');
     applyMe(await api.updateMe({ displayName: 'Ada Obi', username: 'ada_obi2' }));
     await openApp(`${SHEA}?buy=1`);
-    expect(await screen.findByTestId('trust-sheet-continue', {}, { timeout: 10_000 })).toBeOnTheScreen();
+    expect(
+      await screen.findByTestId('trust-sheet-continue', {}, { timeout: 10_000 }),
+    ).toBeOnTheScreen();
     expect(screen.queryByTestId('buy-sheet-pay')).toBeNull();
     await settle();
     await fireEvent.press(screen.getByTestId('trust-sheet-continue'));
@@ -79,7 +81,9 @@ describe('"How buying works" (first buy) and concept explainers', () => {
   it('the "i" on Earnings opens the server’s explainer', async () => {
     await signInAs(ADAEZE);
     await openApp('/seller/earnings');
-    await fireEvent.press(await screen.findByTestId('earnings-pending-info', {}, { timeout: 10_000 }));
+    await fireEvent.press(
+      await screen.findByTestId('earnings-pending-info', {}, { timeout: 10_000 }),
+    );
     await settle();
     expect(await screen.findByTestId('earnings-pending-info-sheet-p0')).toHaveTextContent(
       /pending for 3 days/,

@@ -30,3 +30,6 @@ export { BottomBar } from './Screen';
 export { StepProgress } from './StepProgress';
 export { Celebration, SuccessMark } from './Celebration';
 export { PendingPulse } from './PendingPulse';
+export { ProgressBar } from './ProgressBar';
+export { DetailRow, EditRow } from './DetailRow';
+export { EventTimeline } from './EventTimeline';

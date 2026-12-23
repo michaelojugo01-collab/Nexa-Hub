@@ -25,9 +25,9 @@ type StoreHeaderProps = {
   followerCount: number;
   productCount: number;
   verified?: boolean;
-  /** R7: the verified student badge (server-decided), shown under the name. */
+  /** R7: the verified student badge (server-decided), last in the row. */
   studentBadge?: ReactNode;
-  /** Next to Verified (e.g. the Top referrer badge). */
+  /** After the level (the Top referrer badge). */
   badge?: ReactNode;
   /** R12: the owner's Earner level (null: none, or the module is off). */
   level?: EarnerLevel | null;
@@ -106,17 +106,17 @@ export function StoreHeader({
         </View>
 
         <View className="gap-1">
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Text accessibilityRole="header" className="text-2xl font-display text-text">
-              {name}
-            </Text>
-            {verified && !badges ? <Badge label="Verified" variant="chrome" /> : null}
+          <Text accessibilityRole="header" className="text-2xl font-display text-text">
+            {name}
+          </Text>
+          <Text className="text-sm text-text-muted">@{slug}</Text>
+          {/* Always in this order (audit D-02): the store's checks, level, Top referrer, student. */}
+          <View className="flex-row flex-wrap items-center gap-2" testID="store-header-badges">
+            {badges ?? (verified ? <Badge label="Verified" variant="chrome" /> : null)}
             {level ? <LevelBadge level={level} testID="store-level" /> : null}
             {badge}
+            {studentBadge ?? null}
           </View>
-          {badges}
-          <Text className="text-sm text-text-muted">@{slug}</Text>
-          {studentBadge ?? null}
         </View>
 
         {location ? (

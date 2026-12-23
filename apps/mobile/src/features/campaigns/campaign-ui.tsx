@@ -14,7 +14,16 @@ import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactElement, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Badge, Card, ErrorState, ListItem, RefreshControl, Skeleton, Text } from '@/components';
+import {
+  Badge,
+  Card,
+  ErrorState,
+  ListItem,
+  ProgressBar,
+  RefreshControl,
+  Skeleton,
+  Text,
+} from '@/components';
 import { DraftBanner } from '@/features/legal/DraftBanner';
 import { TickBox } from '@/features/legal/TickBox';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -78,15 +87,7 @@ export function Bar({
 }) {
   return (
     <View className="gap-1.5">
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={label}
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
-        className="h-2 overflow-hidden rounded-full bg-surface-muted"
-        testID={`${testID}-bar`}>
-        <View className="h-full rounded-full bg-primary" style={{ width: `${percent}%` }} />
-      </View>
+      <ProgressBar percent={percent} label={label} testID={`${testID}-bar`} />
       <Text className="text-caption text-text-muted" testID={`${testID}-label`}>
         {label}
       </Text>

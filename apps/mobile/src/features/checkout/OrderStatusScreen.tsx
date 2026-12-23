@@ -5,7 +5,7 @@ import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Share, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import {
   Button,
@@ -27,6 +27,7 @@ import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { errorMessage } from '@/lib/api/error-message';
+import { shareLink } from '@/lib/share';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -316,11 +317,13 @@ function Success({ order }: { order: Order }) {
           <Button
             label="Share"
             variant="ghost"
-            onPress={() =>
-              void Share.share({
-                message: `I just got “${line.title}” from ${line.storeName} on Nexa Hub: https://${site.domain}/${line.storeSlug}/${line.productSlug}`,
-              })
-            }
+            onPress={() => {
+              const url = `https://${site.domain}/${line.storeSlug}/${line.productSlug}`;
+              const words = `I just got “${line.title}” from ${line.storeName} on Nexa Hub`;
+              shareLink({ url, message: `${words}: ${url}`, iosMessage: words }).catch(() =>
+                toast.show('Couldn’t open sharing.', 'error'),
+              );
+            }}
             fullWidth
             testID="order-success-share"
           />

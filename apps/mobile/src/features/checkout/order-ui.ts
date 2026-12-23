@@ -1,6 +1,6 @@
 import type { Order, PaymentFailureCode, PaymentMethod, PaymentStatus } from '@nexa/api-contract';
 
-import type { BadgeVariant } from '@/components/Badge';
+import { ORDER_STATUS, type OrderStatusChip } from '@/features/orders/status';
 
 /**
  * Words for the server's order and payment states. These only label what the server
@@ -50,17 +50,14 @@ export function phaseOf(order: Order): OrderPhase {
   return 'failed';
 }
 
-// Neutral states still get an icon: a status is never shown by colour alone.
-export const chipFor: Record<
-  OrderPhase,
-  { label: string; variant: BadgeVariant; icon?: 'arrow-undo' | 'ellipse-outline' }
-> = {
-  paid: { label: 'Paid', variant: 'success' },
-  pending: { label: 'Pending', variant: 'warning' },
-  not_started: { label: 'Not paid', variant: 'neutral', icon: 'ellipse-outline' },
-  failed: { label: 'Failed', variant: 'error' },
-  refunded: { label: 'Refunded', variant: 'neutral', icon: 'arrow-undo' },
-  disputed: { label: 'In dispute', variant: 'warning' },
+/** The order's phase, in the shared wording. */
+export const chipFor: Record<OrderPhase, OrderStatusChip> = {
+  paid: ORDER_STATUS.paid,
+  pending: ORDER_STATUS.pending,
+  not_started: ORDER_STATUS.notPaid,
+  failed: ORDER_STATUS.failed,
+  refunded: ORDER_STATUS.refunded,
+  disputed: ORDER_STATUS.inDispute,
 };
 
 const failureTitles: Record<PaymentFailureCode, string> = {

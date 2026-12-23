@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, ProgressBar, Text } from '@/components';
 
 import { formatBytes } from './product-ui';
 import type { UploadJob } from './upload';
@@ -38,13 +38,7 @@ export function UploadProgress({
       <Text className="text-sm text-text" numberOfLines={1}>
         {job.fileName}
       </Text>
-      <View
-        className="h-2 w-full overflow-hidden rounded-full bg-surface-muted"
-        accessibilityRole="progressbar"
-        accessibilityValue={{ min: 0, max: 100, now: pct }}
-        testID={`${testID}-bar`}>
-        <View className="h-full bg-primary" style={{ width: `${pct}%` }} />
-      </View>
+      <ProgressBar percent={pct} testID={`${testID}-bar`} />
       <Text
         className={job.status === 'failed' ? 'text-sm text-error' : 'text-sm text-text-muted'}
         accessibilityLiveRegion="polite"

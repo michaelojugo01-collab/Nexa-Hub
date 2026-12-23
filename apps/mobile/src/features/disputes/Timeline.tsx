@@ -1,11 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 import type { TimelineActor, TimelineEvent, TimelineEventType } from '@nexa/api-contract';
-import { Image } from 'expo-image';
 import type { ComponentProps } from 'react';
-import { StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components';
-import { useTheme } from '@/theme/ThemeProvider';
+import { EventTimeline } from '@/components';
 
 import { copy } from './copy';
 import { whenWords } from './dispute-ui';
@@ -48,10 +45,7 @@ const icons: Partial<Record<TimelineEventType, IconName>> = {
   problem_reported: 'alert-circle-outline',
 };
 
-/**
- * The order's timeline: every state change and note, oldest first, with who and when. It is
- * a record, not a conversation: no replies, no typing, no read receipts.
- */
+/** The order's timeline: every state change and note, oldest first, with who and when. */
 export function Timeline({
   events,
   viewer,
@@ -62,53 +56,18 @@ export function Timeline({
   viewer: 'buyer' | 'seller';
   testID?: string;
 }) {
-  const { colors } = useTheme();
   const who = (actor: TimelineActor) => (actor === viewer ? copy.you : copy.actors[actor]);
   return (
-    <View testID={testID} accessibilityRole="list">
-      {events.map((e, i) => (
-        <View
-          key={e.id}
-          className="flex-row gap-3"
-          testID={`${testID}-${i}`}
-          accessible
-          accessibilityLabel={`${copy.events[e.type]}, ${who(e.actor)}, ${whenWords(e.at)}`}>
-          <View className="items-center">
-            <View className="h-8 w-8 items-center justify-center rounded-full bg-surface-muted">
-              <Ionicons name={icons[e.type] ?? 'ellipse-outline'} size={14} color={colors.text} />
-            </View>
-            {i < events.length - 1 ? <View className="w-px flex-1 bg-border" /> : null}
-          </View>
-          <View className="flex-1 gap-1 pb-4">
-            <Text className="text-sm text-text" testID={`${testID}-${i}-type`}>
-              {copy.events[e.type]}
-            </Text>
-            <Text className="text-xs text-text-muted" testID={`${testID}-${i}-meta`}>
-              {who(e.actor)} · {whenWords(e.at)}
-            </Text>
-            {e.note ? (
-              <Text className="text-sm text-text" testID={`${testID}-${i}-note`}>
-                {e.note}
-              </Text>
-            ) : null}
-            {e.evidence.length ? (
-              <View className="flex-row flex-wrap gap-2">
-                {e.evidence.map((ev) => (
-                  <View key={ev.id} className="h-14 w-14 overflow-hidden rounded-sm">
-                    <Image
-                      source={{ uri: ev.url }}
-                      style={StyleSheet.absoluteFill}
-                      contentFit="cover"
-                      cachePolicy="none"
-                      accessibilityLabel={copy.status.evidence}
-                    />
-                  </View>
-                ))}
-              </View>
-            ) : null}
-          </View>
-        </View>
-      ))}
-    </View>
+    <EventTimeline
+      testID={testID}
+      items={events.map((e) => ({
+        id: e.id,
+        icon: icons[e.type] ?? 'ellipse-outline',
+        title: copy.events[e.type],
+        meta: `${who(e.actor)} · ${whenWords(e.at)}`,
+        note: e.note,
+        images: e.evidence.map((ev) => ({ id: ev.id, url: ev.url, label: copy.status.evidence })),
+      }))}
+    />
   );
 }

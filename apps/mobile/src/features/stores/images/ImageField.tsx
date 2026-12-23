@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { Button, Text } from '@/components';
+import { Button, ProgressBar, Text } from '@/components';
 import { cn } from '@/lib/cn';
 import { uploadLimits } from '@/lib/upload-limits';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -104,13 +104,7 @@ export function ImageField({
       </Pressable>
 
       {state.status === 'uploading' ? (
-        <View
-          className="h-1 w-full overflow-hidden rounded-full bg-surface-muted"
-          accessibilityRole="progressbar"
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-          testID={`${testID}-progress`}>
-          <View className="h-full bg-primary" style={{ width: `${progress * 100}%` }} />
-        </View>
+        <ProgressBar percent={Math.round(progress * 100)} size="sm" testID={`${testID}-progress`} />
       ) : null}
 
       {state.status === 'failed' ? (

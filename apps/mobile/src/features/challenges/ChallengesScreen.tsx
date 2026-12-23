@@ -25,7 +25,7 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { ChallengeBadge, ProgressBar, rewardIcon, TimeLeft } from './challenge-ui';
+import { ChallengeBadge, ChallengeProgressBar, rewardIcon, TimeLeft } from './challenge-ui';
 import { copy } from './copy';
 import { useChallenges } from './use-challenges';
 
@@ -49,7 +49,9 @@ function ChallengeCard({ challenge: c }: { challenge: ChallengeSummary }) {
         </View>
         <ChallengeBadge challenge={c} testID={`${testID}-badge`} />
       </View>
-      {c.progress ? <ProgressBar progress={c.progress} testID={`${testID}-progress`} /> : null}
+      {c.progress ? (
+        <ChallengeProgressBar progress={c.progress} testID={`${testID}-progress`} />
+      ) : null}
       <View className="flex-row items-center gap-2">
         <Ionicons name={rewardIcon[c.reward.type]} size={18} color={colors.text} />
         <Text className="flex-1 text-body-sm text-text" numberOfLines={1}>

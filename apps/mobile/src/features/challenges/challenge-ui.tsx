@@ -3,7 +3,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps } from 'react';
 import { View } from 'react-native';
 
-import { Badge, Text } from '@/components';
+import { Badge, ProgressBar, Text } from '@/components';
 import { shortDate } from '@/features/earnings/earnings-ui';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { cn } from '@/lib/cn';
@@ -68,7 +68,7 @@ export function ChallengeBadge({
  * The bar, its marks and the server's words ("7 of 10 sales"). Nothing here is worked out: the
  * percentage and each mark's `reached` arrive ready. "Hide amounts" uses the server's other line.
  */
-export function ProgressBar({
+export function ChallengeProgressBar({
   progress: p,
   marks = false,
   testID,
@@ -83,15 +83,11 @@ export function ProgressBar({
   const label = hidden ? p.hiddenLabel : p.label;
   return (
     <View className="gap-2">
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={`${copy.progress}, ${label}`}
-        accessibilityValue={{ min: 0, max: 100, now: p.percent }}
-        className="h-2 overflow-hidden rounded-full bg-surface-muted"
-        testID={`${testID}-bar`}>
-        <View className="h-full rounded-full bg-primary" style={{ width: `${p.percent}%` }} />
-      </View>
+      <ProgressBar
+        percent={p.percent}
+        label={`${copy.progress}, ${label}`}
+        testID={`${testID}-bar`}
+      />
       <Text className="text-body-sm text-text" testID={`${testID}-label`}>
         {label}
       </Text>

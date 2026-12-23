@@ -399,7 +399,7 @@ describe('checkout (F6)', () => {
     await act(async () => appRouter.push('/orders'));
     const order = await onlyOrder();
     expect(
-      await screen.findByTestId(`order-row-${order.id}-chip`, {}, { timeout: 10_000 }),
+      await screen.findByTestId(`order-row-${order.id}-status`, {}, { timeout: 10_000 }),
     ).toHaveTextContent('Paid');
     await fireEvent.press(screen.getByTestId('orders-filter-failed'));
     expect(await screen.findByTestId('orders-empty', {}, { timeout: 10_000 })).toBeTruthy();

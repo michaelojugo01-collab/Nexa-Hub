@@ -3,7 +3,7 @@ import { useQuery, type InfiniteData } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { Badge, Button, Card, EmptyState, Screen, Skeleton, Text } from '@/components';
+import { Badge, Button, Card, DetailRow, EmptyState, Screen, Skeleton, Text } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
@@ -70,62 +70,62 @@ export function SaleDetailScreen() {
             {t.type === 'airdrop' ? (
               // R12: a gift has no price, fee or buyer.
               <>
-                <Row label={copy.airdrop.amount}>
+                <DetailRow label={copy.airdrop.amount}>
                   <Amount value={t.net} size="lg" testID="sale-detail-net" />
-                </Row>
-                <Row label={copy.airdrop.from}>
+                </DetailRow>
+                <DetailRow label={copy.airdrop.from}>
                   <Text className="text-sm text-text">{copy.airdrop.nexa}</Text>
-                </Row>
+                </DetailRow>
               </>
             ) : t.type === 'referral' || t.type === 'ambassador' || t.type === 'campaign' ? (
               // R8 and R14: referral, ambassador and campaign pay has no sale price or fee.
-              <Row label={copy.sale.net}>
+              <DetailRow label={copy.sale.net}>
                 <Amount value={t.net} size="lg" testID="sale-detail-net" />
-              </Row>
+              </DetailRow>
             ) : (
               <>
-                <Row label={copy.sale.gross}>
+                <DetailRow label={copy.sale.gross}>
                   <Amount value={t.gross} testID="sale-detail-gross" />
-                </Row>
-                <Row label={t.feeLabel ? `${copy.sale.fee} (${t.feeLabel})` : copy.sale.fee}>
+                </DetailRow>
+                <DetailRow label={t.feeLabel ? `${copy.sale.fee} (${t.feeLabel})` : copy.sale.fee}>
                   <Amount value={t.fee} testID="sale-detail-fee" />
-                </Row>
+                </DetailRow>
                 <View className="h-px bg-border" />
-                <Row label={copy.sale.net}>
+                <DetailRow label={copy.sale.net}>
                   <Amount value={t.net} size="lg" testID="sale-detail-net" />
-                </Row>
+                </DetailRow>
               </>
             )}
           </Card>
           <Card className="gap-3">
-            <Row label={copy.sale.status}>
+            <DetailRow label={copy.sale.status}>
               <Badge label={copy.entryStatus[t.status]} testID="sale-detail-status" />
-            </Row>
+            </DetailRow>
             {t.availableAt ? (
-              <Row label={copy.sale.availableFrom}>
+              <DetailRow label={copy.sale.availableFrom}>
                 <Text className="text-sm text-text" testID="sale-detail-available">
                   {longDate(t.availableAt)}
                 </Text>
-              </Row>
+              </DetailRow>
             ) : null}
             {t.releaseLabel ? (
               <Text className="text-sm text-text-muted" testID="sale-detail-release">
                 {t.releaseLabel}
               </Text>
             ) : null}
-            <Row label={copy.sale.date}>
+            <DetailRow label={copy.sale.date}>
               <Text className="text-sm text-text">{dateTime(t.createdAt)}</Text>
-            </Row>
+            </DetailRow>
             {t.buyerFirstName ? (
-              <Row label={copy.sale.buyer}>
+              <DetailRow label={copy.sale.buyer}>
                 <Text className="text-sm text-text">{t.buyerFirstName}</Text>
-              </Row>
+              </DetailRow>
             ) : null}
-            <Row label={copy.sale.payout}>
+            <DetailRow label={copy.sale.payout}>
               <Text className="text-sm text-text" testID="sale-detail-payout">
                 {t.payoutId ?? copy.sale.payoutNone}
               </Text>
-            </Row>
+            </DetailRow>
             {t.note ? <Text className="text-sm text-text-muted">{t.note}</Text> : null}
           </Card>
           {t.payoutId ? (
@@ -144,14 +144,5 @@ export function SaleDetailScreen() {
         </View>
       )}
     </Screen>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View className="flex-row items-center justify-between gap-3">
-      <Text className="flex-1 text-sm text-text-muted">{label}</Text>
-      {children}
-    </View>
   );
 }

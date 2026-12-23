@@ -16,7 +16,7 @@ import Svg, {
 import { WordmarkSvgText } from '@/components';
 import { chevronPaths } from '@/components/internal/chevrons';
 
-import type { SvgRef } from './card-image';
+import type { SvgRef } from '@/lib/share';
 import { CARD_SIZE } from './card-size';
 import { copy } from './copy';
 
