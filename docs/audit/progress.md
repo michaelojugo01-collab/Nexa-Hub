@@ -106,11 +106,10 @@ For the backend, **not changed**: `Error.details.fields` has three shapes in the
 - [x] `docs/audit/final-report.md`, with what is open and the Phase 0 list
 - [x] Found and fixed: Leaderboard privacy for guests, search alignment, a missing test for S-05
 
-**The pass is finished.** What is left needs the owner or a phone.
+**The pass is finished** and merged to the default branch on the owner's word (2026-12-23). What is left needs the owner or a phone.
 
 ## Waiting for the owner
 
-- Merge `ccr-f54b80b6-shf2yr` into the default branch.
 - **S-09:** a yes to `expo-crypto`, for a secure device ID.
 - **Protect the default branch** on GitHub so nothing merges with a failing check (steps in `docs/ci.md`).
 - **Sentry** (or another crash service): a new library and account, so it needs a yes.

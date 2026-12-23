@@ -9,7 +9,7 @@ screen, before and after: `docs/screenshots/audit/after/README.md`.
   open: B-08 waits for a support contact, S-09 for a yes to a small library.
 - **Nothing was measured on a phone.** Cold start, install size, 60 fps scrolling, screen readers and a real app restart
   can't be checked in the cloud container. The Part 8 budgets are therefore **not confirmed**. This is the main gap.
-- Everything is on the branch `ccr-f54b80b6-shf2yr`. The default branch doesn't have it yet.
+- Everything is merged to the default branch (2026-12-23, on the owner's word).
 
 ## What was found and fixed
 
@@ -149,7 +149,8 @@ Ready:
 
 Before or during Phase 0:
 
-- [ ] Merge this branch into the default branch, and protect it.
+- [x] Merge this branch into the default branch.
+- [ ] Protect the default branch (`docs/ci.md`).
 - [ ] Decide the payment provider, how funds are held and the identity provider (`docs/launch-readiness.md`).
 - [ ] Set the real domain and store identifiers in `packages/config/site.ts`.
 - [ ] Choose a support contact.
