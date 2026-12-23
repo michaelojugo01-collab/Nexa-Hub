@@ -6,12 +6,12 @@ import { copy } from './copy';
 
 export type CardResult = 'done' | 'no_access' | 'unavailable';
 
-const fileName = (shape: CardShape) => `nexa-earner-card-${shape}.png`;
+const cardName = (shape: CardShape) => `earner-card-${shape}`;
 
 /** The phone's share sheet: WhatsApp (status), Instagram (stories), and the rest. */
 export async function shareCard(svg: SvgRef, shape: CardShape): Promise<CardResult> {
   const shared = await sharePng(svg, {
-    fileName: fileName(shape),
+    name: cardName(shape),
     title: copy.card.title,
     size: CARD_SIZE[shape],
   });
@@ -26,6 +26,6 @@ export async function saveCard(svg: SvgRef, shape: CardShape): Promise<CardResul
     require('expo-media-library') as typeof import('expo-media-library');
   const { granted } = await requestPermissionsAsync(true);
   if (!granted) return 'no_access';
-  await Asset.create(await writePng(svg, fileName(shape), CARD_SIZE[shape]));
+  await Asset.create(await writePng(svg, cardName(shape), CARD_SIZE[shape]));
   return 'done';
 }

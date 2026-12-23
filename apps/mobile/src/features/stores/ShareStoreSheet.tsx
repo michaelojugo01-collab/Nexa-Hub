@@ -125,7 +125,7 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
     setSharingQr(true);
     try {
       const shared = await sharePng(qr.current, {
-        fileName: `nexa-${store.slug}${product ? `-${product.slug}` : ''}-qr.png`,
+        name: `${store.slug}${product ? `-${product.slug}` : ''}-qr`,
         title: `${name} QR code`,
       });
       if (!shared) toast.show('Sharing isn’t available on this device.', 'error');

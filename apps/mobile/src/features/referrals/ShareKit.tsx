@@ -80,7 +80,7 @@ export function ShareKit({
     track('referral_share', { channel: which === 'qr' ? 'qr_image' : 'card_image', source });
     try {
       const shared = await sharePng(ref, {
-        fileName: `nexa-${code.toLowerCase()}-${which}.png`,
+        name: `${code.toLowerCase()}-${which}`,
         title: which === 'qr' ? copy.kit.qr : copy.kit.card,
         size: { width: CARD.width, height: CARD.height },
       });

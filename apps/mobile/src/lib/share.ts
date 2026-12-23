@@ -36,14 +36,17 @@ export async function shareOnWhatsapp(message: string) {
   await Linking.openURL(`https://wa.me/?text=${encodeURIComponent(message)}`);
 }
 
-/** Writes a drawing as a PNG in the cache and returns its address. */
+/**
+ * Writes a drawing as `nexa-{name}.png` in the cache and returns its address. The name's shape is
+ * fixed here so that signing out always deletes it (lib/auth/local-files.ts).
+ */
 export async function writePng(
   svg: SvgRef,
-  fileName: string,
+  name: string,
   size?: { width: number; height: number },
 ): Promise<string> {
   const base64 = await new Promise<string>((resolve) => svg.toDataURL(resolve, size));
-  const file = new File(Paths.cache, fileName);
+  const file = new File(Paths.cache, `nexa-${name}.png`);
   if (file.exists) file.delete();
   file.create();
   await file.write(base64, { encoding: 'base64' });
@@ -53,10 +56,10 @@ export async function writePng(
 /** Shares a drawing as a picture. False: this device can't share files. */
 export async function sharePng(
   svg: SvgRef,
-  options: { fileName: string; title: string; size?: { width: number; height: number } },
+  options: { name: string; title: string; size?: { width: number; height: number } },
 ): Promise<boolean> {
   if (!(await Sharing.isAvailableAsync())) return false;
-  await Sharing.shareAsync(await writePng(svg, options.fileName, options.size), {
+  await Sharing.shareAsync(await writePng(svg, options.name, options.size), {
     mimeType: 'image/png',
     UTI: 'public.png',
     dialogTitle: options.title,
