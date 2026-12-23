@@ -14,6 +14,8 @@
     "typecheck": "pnpm -r --parallel run typecheck",
     "test": "pnpm -r run test",
     "generate:api": "pnpm --filter @nexa/api-contract generate",
+    "check:api": "pnpm generate:api && git diff --exit-code -- packages/api-contract/src/generated",
+    "check:secrets": "node scripts/check-secrets.mjs && node --test scripts/check-secrets.test.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
