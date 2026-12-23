@@ -484,3 +484,23 @@ jest.mock('@/lib/api/query-client', () => {
   });
   return actual;
 });
+
+// Timers a test file leaves running (a poll, a cache's clean-up, a delayed save) are stopped when it
+// ends (audit T-02): otherwise they fire into the next file and keep Jest's workers from exiting.
+{
+  const running = new Set<ReturnType<typeof setTimeout>>();
+  for (const name of ['setTimeout', 'setInterval'] as const) {
+    const real = global[name] as (...args: unknown[]) => ReturnType<typeof setTimeout>;
+    const tracked = (...args: unknown[]) => {
+      const timer = real(...args);
+      running.add(timer);
+      return timer;
+    };
+    global[name] = Object.assign(tracked, real) as never;
+  }
+  const stop = global.clearTimeout;
+  afterAll(() => {
+    for (const timer of running) stop(timer);
+    running.clear();
+  });
+}

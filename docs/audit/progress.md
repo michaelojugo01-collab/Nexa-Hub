@@ -60,7 +60,7 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
       order row and one status wording
 - [x] C-01, C-04 errors and the two product lists in the contract; C-02 `FEATURE_OFF`; C-06 one domain
 - [x] S-08 release builds without the mocks (`pnpm --filter @nexa/mobile check:release-bundle`)
-- [x] T-02 the slow paging tests use less data (1.5 s to 0.3 s)
+- [x] T-02 the slow paging tests use less data (1.5 s to 0.3 s); timers a test file leaves running are stopped when it ends
 - [x] X-01 launch tracker, `docs/status.md`, one screenshots rule
 
 Screenshots: `docs/screenshots/audit/after/stage-3/`.
