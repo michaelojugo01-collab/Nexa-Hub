@@ -66,6 +66,18 @@ describe('shell', () => {
     }
   });
 
+  it('groups the menu, which scrolls on its own (U-11)', async () => {
+    await renderPanel('/', { as: 'super_admin' });
+    const sidebar = await screen.findByTestId('sidebar');
+    expect(
+      within(sidebar)
+        .getAllByRole('group')
+        .map((g) => g.getAttribute('aria-label')),
+    ).toEqual(['Overview', 'People', 'Trust and safety', 'Orders and money', 'Growth', 'System']);
+    expect(sidebar.className).toMatch(/overflow-y-auto/);
+    expect(sidebar.className).toMatch(/min-h-0/);
+  });
+
   it('signs out and clears the session', async () => {
     const { user } = await renderPanel('/', { as: 'moderator' });
     await user.click(await screen.findByTestId('sign-out'));

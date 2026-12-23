@@ -1,3 +1,4 @@
+import type { RuleLine } from '@nexa/api-contract';
 import { useQuery } from '@tanstack/react-query';
 
 import { adminApi } from './api';
@@ -13,4 +14,9 @@ export function useMe() {
     enabled: !!token,
     staleTime: 60_000,
   });
+}
+
+/** One rule in the server's words, with its number (M-03). Empty until the server has answered. */
+export function useRule(id: RuleLine['id']) {
+  return useMe().data?.rules.find((r) => r.id === id)?.text ?? '';
 }

@@ -31,7 +31,7 @@ import { formatDateTime, ROLE_LABEL } from '@/lib/format';
 import { nairaTextToKobo } from '@/lib/naira';
 import { queryKeys } from '@/lib/query-keys';
 import { hasPermission } from '@/lib/sections';
-import { useMe } from '@/lib/use-me';
+import { useMe, useRule } from '@/lib/use-me';
 import { useUrlState } from '@/lib/url-state';
 
 const PAGE_SIZE = 25;
@@ -242,11 +242,12 @@ function ProposeDialog({
   onOpenChange: (o: boolean) => void;
   onDone: (a: Adjustment) => void;
 }) {
+  const rule = useRule('admin_adjustment_approval');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         title="Propose an adjustment"
-        description="Another finance admin (a super-admin above ₦500,000) must approve it before it posts. The seller sees only the line you write for them."
+        description={`Another finance admin must approve it before it posts. ${rule} The seller sees only the line you write for them.`}
         testId="propose-dialog">
         <ProposeForm onOpenChange={onOpenChange} onDone={onDone} />
       </DialogContent>
@@ -476,7 +477,7 @@ export function AdjustmentDetailPage() {
             {a.proposedBy.id === myId
               ? 'You proposed this, so someone else has to approve it.'
               : a.needsSuperAdmin
-                ? 'Above ₦500,000: a super-admin has to approve this.'
+                ? 'This is over the limit, so a super-admin has to approve it.'
                 : 'Waiting for an admin who can approve adjustments.'}
           </p>
         </Card>

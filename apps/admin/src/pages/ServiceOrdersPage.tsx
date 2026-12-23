@@ -19,6 +19,7 @@ import { adminApi } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import { queryKeys } from '@/lib/query-keys';
 import { useUrlState } from '@/lib/url-state';
+import { useRule } from '@/lib/use-me';
 
 /**
  * R9 Part B: service orders and their escrow. The server runs the timers and says what this
@@ -107,6 +108,7 @@ export function ServiceOrdersPage() {
     cursor: url.cursor,
     limit: PAGE_SIZE,
   };
+  const rule = useRule('admin_escrow_release');
   const list = useQuery({
     queryKey: queryKeys.serviceOrders(query),
     queryFn: () => adminApi.listServiceOrders(query),
@@ -114,10 +116,7 @@ export function ServiceOrdersPage() {
   });
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Service orders"
-        description="Work paid for up front. The money stays in escrow until the buyer approves, or 72 hours after delivery."
-      />
+      <PageHeader title="Service orders" description={`Work paid for up front. ${rule}`} />
       <DataTable
         testId="service-orders-table"
         columns={columns}

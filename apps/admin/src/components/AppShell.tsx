@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { cn } from '@/lib/cn';
 import { ROLE_LABEL } from '@/lib/format';
-import { visibleSections } from '@/lib/sections';
+import { visibleGroups } from '@/lib/sections';
 import { signOut } from '@/lib/sign-out';
 import { useIdleSignOut } from '@/lib/use-idle';
 import { useMe } from '@/lib/use-me';
@@ -26,31 +26,41 @@ export function AppShell() {
   if (!me.data)
     return <ErrorState error={me.error} onRetry={() => void me.refetch()} testId="shell-error" />;
 
-  const sections = visibleSections(me.data.sections);
+  const groups = visibleGroups(me.data.sections);
 
   return (
-    <div className="flex h-full">
+    <div className="flex h-full overflow-hidden">
       <aside className="flex w-sidebar shrink-0 flex-col border-r border-border bg-surface-muted">
         <div className="flex items-center justify-between px-4 py-4">
           <span className="text-base font-semibold text-text">Nexa Admin</span>
           <EnvironmentBadge />
         </div>
-        <nav aria-label="Sections" className="flex flex-col gap-0.5 px-2" data-testid="sidebar">
-          {sections.map((s) => (
-            <NavLink
-              key={s.key}
-              to={s.path}
-              end={s.path === '/'}
-              data-testid={`nav-${s.key}`}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text-muted hover:bg-surface hover:text-text',
-                  isActive && 'bg-surface font-medium text-text',
-                )
-              }>
-              <s.icon aria-hidden className="h-4 w-4" />
-              {s.label}
-            </NavLink>
+        <nav
+          aria-label="Sections"
+          className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-2 pb-6"
+          data-testid="sidebar">
+          {groups.map((g) => (
+            <div key={g.title} role="group" aria-label={g.title} className="flex flex-col gap-0.5">
+              <p aria-hidden className="px-3 pb-1 text-xs font-medium text-text-subtle">
+                {g.title}
+              </p>
+              {g.sections.map((s) => (
+                <NavLink
+                  key={s.key}
+                  to={s.path}
+                  end={s.path === '/'}
+                  data-testid={`nav-${s.key}`}
+                  className={({ isActive }) =>
+                    cn(
+                      'flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text-muted hover:bg-surface hover:text-text',
+                      isActive && 'bg-surface font-medium text-text',
+                    )
+                  }>
+                  <s.icon aria-hidden className="h-4 w-4" />
+                  {s.label}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>
