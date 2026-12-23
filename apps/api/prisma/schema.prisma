@@ -1,0 +1,4385 @@
+// Nexa Hub database: DRAFT for the backend engineer (Phase 0). Described in docs/backend/data-model.md.
+//
+// - No migration exists and none has been applied anywhere. The engineer makes the first one.
+// - Money is a whole number of kobo in a BigInt column that ends in `_kobo`. Times are UTC.
+// - Enum words are the contract's own (packages/api-contract/openapi.yaml), so nothing is translated.
+// - Tables marked RAW SQL ONLY are here to be read. The money and stock code writes them itself.
+// - Prisma can't say everything: checks, partial unique indexes and the ledger's triggers are listed in
+//   the document and go into the migration by hand.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// One account. The phone number is the sign-in.
+model User {
+  id                      String                   @id @default(uuid(7)) @db.Uuid
+  phone                   String                   @unique
+  email                   String?                  @unique
+  emailVerifiedAt         DateTime?                @map("email_verified_at") @db.Timestamptz(3)
+  status                  UserStatus               @default(active)
+  statusNote              String?                  @map("status_note")
+  isAdult                 Boolean?                 @map("is_adult")
+  deactivatedAt           DateTime?                @map("deactivated_at") @db.Timestamptz(3)
+  version                 Int                      @default(1)
+  createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profile                 Profile?                 @relation("profiles_user_id")
+  userRoles               UserRole[]               @relation("user_roles_user_id")
+  devices                 Device[]                 @relation("devices_user_id")
+  otpCodes                OtpCode[]                @relation("otp_codes_user_id")
+  refreshTokens           RefreshToken[]           @relation("refresh_tokens_user_id")
+  stepUpTokens            StepUpToken[]            @relation("step_up_tokens_user_id")
+  identityChecks          IdentityCheck[]          @relation("identity_checks_user_id")
+  verificationDocuments   VerificationDocument[]   @relation("verification_documents_user_id")
+  userTier                UserTier?                @relation("user_tiers_user_id")
+  legalAcceptances        LegalAcceptance[]        @relation("legal_acceptances_user_id")
+  consents                Consent[]                @relation("consents_user_id")
+  dataExports             DataExport[]             @relation("data_exports_user_id")
+  accountDeletions        AccountDeletion[]        @relation("account_deletions_user_id")
+  guidanceState           GuidanceState?           @relation("guidance_state_user_id")
+  uploads                 Upload[]                 @relation("uploads_owner_id")
+  store                   Store?                   @relation("stores_owner_id")
+  follows                 Follow[]                 @relation("follows_user_id")
+  stockMovements          StockMovement[]          @relation("stock_movements_actor_id")
+  restockAlerts           RestockAlert[]           @relation("restock_alerts_user_id")
+  entitlements            Entitlement[]            @relation("entitlements_user_id")
+  ordersAsBuyer           Order[]                  @relation("orders_buyer_id")
+  ordersAsSeller          Order[]                  @relation("orders_seller_id")
+  savedCards              SavedCard[]              @relation("saved_cards_user_id")
+  ledgerAccounts          LedgerAccount[]          @relation("ledger_accounts_owner_id")
+  earnings                Earning[]                @relation("earnings_user_id")
+  payoutAccounts          PayoutAccount[]          @relation("payout_accounts_user_id")
+  payouts                 Payout[]                 @relation("payouts_user_id")
+  subscriptions           Subscription[]           @relation("subscriptions_user_id")
+  channelReads            ChannelRead[]            @relation("channel_reads_user_id")
+  serviceFiles            ServiceFile[]            @relation("service_files_uploaded_by_id")
+  addresses               Address[]                @relation("addresses_user_id")
+  cart                    Cart?                    @relation("carts_user_id")
+  deliveryQuotes          DeliveryQuote[]          @relation("delivery_quotes_user_id")
+  disputeEvidence         DisputeEvidence[]        @relation("dispute_evidence_added_by_id")
+  reviews                 Review[]                 @relation("reviews_author_id")
+  reports                 Report[]                 @relation("reports_reporter_id")
+  strikes                 Strike[]                 @relation("strikes_user_id")
+  notifications           Notification[]           @relation("notifications_user_id")
+  notificationDeliveries  NotificationDelivery[]   @relation("notification_deliveries_user_id")
+  notificationPreferences NotificationPreference[] @relation("notification_preferences_user_id")
+  orderUpdateSetting      OrderUpdateSetting?      @relation("order_update_settings_user_id")
+  conversationsAsUserA    Conversation[]           @relation("conversations_user_a_id")
+  conversationsAsUserB    Conversation[]           @relation("conversations_user_b_id")
+  conversationMembers     ConversationMember[]     @relation("conversation_members_user_id")
+  messages                Message[]                @relation("messages_sender_id")
+  userBlocksAsBlocker     UserBlock[]              @relation("user_blocks_blocker_id")
+  userBlocksAsBlocked     UserBlock[]              @relation("user_blocks_blocked_id")
+  feedFeedback            FeedFeedback[]           @relation("feed_feedback_user_id")
+  leaderboardSnapshots    LeaderboardSnapshot[]    @relation("leaderboard_snapshots_user_id")
+  leaderboardExclusions   LeaderboardExclusion[]   @relation("leaderboard_exclusions_user_id")
+  referralCodes           ReferralCode[]           @relation("referral_codes_user_id")
+  referralsAsReferrer     Referral[]               @relation("referrals_referrer_id")
+  referralAsReferred      Referral?                @relation("referrals_referred_id")
+  ambassador              Ambassador?              @relation("ambassadors_user_id")
+  earnerTotal             EarnerTotal?             @relation("earner_totals_user_id")
+  levelEvents             LevelEvent[]             @relation("level_events_user_id")
+  challengeProgress       ChallengeProgress[]      @relation("challenge_progress_user_id")
+  rewardClaims            RewardClaim[]            @relation("reward_claims_user_id")
+  airdropRecipients       AirdropRecipient[]       @relation("airdrop_recipients_user_id")
+  pickupPoints            PickupPoint[]            @relation("pickup_points_suggested_by_id")
+  userCampus              UserCampus?              @relation("user_campuses_user_id")
+  studentVerification     StudentVerification?     @relation("student_verifications_user_id")
+  imports                 Import[]                 @relation("imports_user_id")
+  importConsents          ImportConsent[]          @relation("import_consents_user_id")
+  importContacts          ImportContact[]          @relation("import_contacts_seller_id")
+  importUnsubscribes      ImportUnsubscribe[]      @relation("import_unsubscribes_seller_id")
+  brandAccount            BrandAccount?            @relation("brand_accounts_user_id")
+  campaigns               Campaign[]               @relation("campaigns_owner_id")
+  campaignParticipants    CampaignParticipant[]    @relation("campaign_participants_user_id")
+  socialAccounts          SocialAccount[]          @relation("social_accounts_user_id")
+  submissions             Submission[]             @relation("submissions_user_id")
+  clipperBlocks           ClipperBlock[]           @relation("clipper_blocks_user_id")
+  analyticsDashboard      AnalyticsDashboard?      @relation("analytics_dashboards_user_id")
+  reservedNames           ReservedName[]           @relation("reserved_names_held_for_id")
+  nameClaims              NameClaim[]              @relation("name_claims_user_id")
+
+  @@index([status, createdAt])
+  @@map("users")
+}
+
+/// What others may see of a person.
+model Profile {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  userId         String   @unique @map("user_id") @db.Uuid
+  user           User     @relation("profiles_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  username       String   @unique
+  displayName    String   @map("display_name")
+  bio            String?
+  avatarUploadId String?  @map("avatar_upload_id") @db.Uuid
+  avatarUpload   Upload?  @relation("profiles_avatar_upload_id", fields: [avatarUploadId], references: [id], onDelete: Restrict)
+  interests      String[]
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([avatarUploadId])
+  @@map("profiles")
+}
+
+/// Buyer or seller. The server reads it on every call.
+model UserRole {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  user      User       @relation("user_roles_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  role      PersonRole
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, role])
+  @@map("user_roles")
+}
+
+/// One install of the app, and its push token.
+model Device {
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  userId             String?             @map("user_id") @db.Uuid
+  user               User?               @relation("devices_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  installId          String              @map("install_id")
+  platform           DevicePlatform
+  appVersion         String              @map("app_version")
+  pushToken          String?             @unique @map("push_token")
+  lastSeenAt         DateTime            @map("last_seen_at") @db.Timestamptz(3)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refreshTokens      RefreshToken[]      @relation("refresh_tokens_device_id")
+  entitlementDevices EntitlementDevice[] @relation("entitlement_devices_device_id")
+  contentDownloads   ContentDownload[]   @relation("content_downloads_device_id")
+  contentAccessLog   ContentAccessLog[]  @relation("content_access_log_device_id")
+
+  @@unique([userId, installId])
+  @@map("devices")
+}
+
+/// One code sent by SMS, WhatsApp or email. Only its hash is kept.
+model OtpCode {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  userId          String?     @map("user_id") @db.Uuid
+  user            User?       @relation("otp_codes_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  destinationHash String      @map("destination_hash")
+  channel         OtpDelivery
+  purpose         OtpUse
+  codeHash        String      @map("code_hash")
+  attempts        Int         @default(0)
+  expiresAt       DateTime    @map("expires_at") @db.Timestamptz(3)
+  consumedAt      DateTime?   @map("consumed_at") @db.Timestamptz(3)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([destinationHash, createdAt])
+  @@index([userId])
+  @@map("otp_codes")
+}
+
+/// A session on one device. Using an old token ends the whole family.
+model RefreshToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation("refresh_tokens_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  deviceId  String    @map("device_id") @db.Uuid
+  device    Device    @relation("refresh_tokens_device_id", fields: [deviceId], references: [id], onDelete: Restrict)
+  familyId  String    @map("family_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  rotatedAt DateTime? @map("rotated_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([familyId])
+  @@index([userId])
+  @@index([deviceId])
+  @@map("refresh_tokens")
+}
+
+/// Proof of a fresh code for one sensitive action.
+model StepUpToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation("step_up_tokens_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash")
+  action    String
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("step_up_tokens")
+}
+
+/// One BVN or NIN check. Never the number itself: a keyed hash and the last four.
+model IdentityCheck {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  userId       String             @map("user_id") @db.Uuid
+  user         User               @relation("identity_checks_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  kind         IdentityNumberKind
+  numberHmac   String             @map("number_hmac")
+  lastFour     String             @map("last_four")
+  provider     String
+  providerRef  String?            @map("provider_ref")
+  status       Tier1Status
+  failureCode  String?            @map("failure_code")
+  reviewedById String?            @map("reviewed_by_id") @db.Uuid
+  reviewedBy   AdminUser?         @relation("identity_checks_reviewed_by_id", fields: [reviewedById], references: [id], onDelete: Restrict)
+  decidedAt    DateTime?          @map("decided_at") @db.Timestamptz(3)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([numberHmac])
+  @@index([reviewedById])
+  @@map("identity_checks")
+}
+
+/// A paper for Tier 2, or a manual check.
+model VerificationDocument {
+  id           String                     @id @default(uuid(7)) @db.Uuid
+  userId       String                     @map("user_id") @db.Uuid
+  user         User                       @relation("verification_documents_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  kind         VerificationDocumentKind
+  uploadId     String                     @map("upload_id") @db.Uuid
+  upload       Upload                     @relation("verification_documents_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  status       VerificationDocumentStatus @default(uploaded)
+  note         String?
+  reviewedById String?                    @map("reviewed_by_id") @db.Uuid
+  reviewedBy   AdminUser?                 @relation("verification_documents_reviewed_by_id", fields: [reviewedById], references: [id], onDelete: Restrict)
+  decidedAt    DateTime?                  @map("decided_at") @db.Timestamptz(3)
+  createdAt    DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([uploadId])
+  @@index([reviewedById])
+  @@map("verification_documents")
+}
+
+/// The level the payout limits read.
+model UserTier {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  user      User     @relation("user_tiers_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  tier      Int      @default(0)
+  since     DateTime @db.Timestamptz(3)
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("user_tiers")
+}
+
+/// One version of one text.
+model LegalDocument {
+  id                            String                @id @default(uuid(7)) @db.Uuid
+  key                           LegalDocumentId
+  version                       String
+  body                          String
+  isDraft                       Boolean               @default(true) @map("is_draft")
+  publishedAt                   DateTime?             @map("published_at") @db.Timestamptz(3)
+  createdAt                     DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                     DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  legalAcceptances              LegalAcceptance[]     @relation("legal_acceptances_document_id")
+  campaignParticipantsAsTerms   CampaignParticipant[] @relation("campaign_participants_terms_id")
+  campaignParticipantsAsLicence CampaignParticipant[] @relation("campaign_participants_licence_id")
+
+  @@unique([key, version])
+  @@map("legal_documents")
+}
+
+/// Who accepted which version, when and where.
+model LegalAcceptance {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  user       User          @relation("legal_acceptances_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  documentId String        @map("document_id") @db.Uuid
+  document   LegalDocument @relation("legal_acceptances_document_id", fields: [documentId], references: [id], onDelete: Restrict)
+  appVersion String?       @map("app_version")
+  installId  String?       @map("install_id")
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, documentId])
+  @@index([documentId])
+  @@map("legal_acceptances")
+}
+
+/// Every change of a consent. The newest row counts.
+model Consent {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  user      User       @relation("consents_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  key       ConsentKey
+  granted   Boolean
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, key, createdAt])
+  @@map("consents")
+}
+
+/// A copy of a person's data.
+model DataExport {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation("data_exports_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  status    String
+  uploadId  String?   @map("upload_id") @db.Uuid
+  upload    Upload?   @relation("data_exports_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([uploadId])
+  @@map("data_exports")
+}
+
+/// Closed now, deleted after 30 days.
+model AccountDeletion {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation("account_deletions_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  deleteAfter DateTime  @map("delete_after") @db.Timestamptz(3)
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([deleteAfter])
+  @@index([userId])
+  @@map("account_deletions")
+}
+
+/// What the setup guide, tips and cards have shown.
+model GuidanceState {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  user      User     @relation("guidance_state_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  answers   Json
+  dismissed String[]
+  seen      Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("guidance_state")
+}
+
+/// Every file: its purpose sets size, type, privacy and how long it is kept.
+model Upload {
+  id                    String                 @id @default(uuid(7)) @db.Uuid
+  ownerId               String?                @map("owner_id") @db.Uuid
+  owner                 User?                  @relation("uploads_owner_id", fields: [ownerId], references: [id], onDelete: Restrict)
+  purpose               String
+  storageKey            String                 @unique @map("storage_key")
+  contentType           String                 @map("content_type")
+  sizeBytes             BigInt                 @map("size_bytes")
+  status                AssetStatus            @default(uploading)
+  providerUploadId      String?                @map("provider_upload_id")
+  deleteAfter           DateTime?              @map("delete_after") @db.Timestamptz(3)
+  createdAt             DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  profiles              Profile[]              @relation("profiles_avatar_upload_id")
+  verificationDocuments VerificationDocument[] @relation("verification_documents_upload_id")
+  dataExports           DataExport[]           @relation("data_exports_upload_id")
+  storesAsAvatarUpload  Store[]                @relation("stores_avatar_upload_id")
+  storesAsBannerUpload  Store[]                @relation("stores_banner_upload_id")
+  productAssets         ProductAsset[]         @relation("product_assets_upload_id")
+  bundles               Bundle[]               @relation("bundles_cover_upload_id")
+  watermarkedFiles      WatermarkedFile[]      @relation("watermarked_files_upload_id")
+  postAttachments       PostAttachment[]       @relation("post_attachments_upload_id")
+  serviceFiles          ServiceFile[]          @relation("service_files_upload_id")
+  disputeEvidence       DisputeEvidence[]      @relation("dispute_evidence_upload_id")
+  reviewPhotos          ReviewPhoto[]          @relation("review_photos_upload_id")
+  messagePhotos         MessagePhoto[]         @relation("message_photos_upload_id")
+  studentVerifications  StudentVerification[]  @relation("student_verifications_upload_id")
+  imports               Import[]               @relation("imports_upload_id")
+  campaignAssets        CampaignAsset[]        @relation("campaign_assets_upload_id")
+  viewSnapshots         ViewSnapshot[]         @relation("view_snapshots_screenshot_upload_id")
+
+  @@index([status, createdAt])
+  @@index([ownerId])
+  @@map("uploads")
+}
+
+/// One per seller.
+model Store {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  ownerId            String           @unique @map("owner_id") @db.Uuid
+  owner              User             @relation("stores_owner_id", fields: [ownerId], references: [id], onDelete: Restrict)
+  slug               String           @unique
+  name               String
+  bio                String?
+  categoryId         String?          @map("category_id") @db.Uuid
+  category           Category?        @relation("stores_category_id", fields: [categoryId], references: [id], onDelete: Restrict)
+  avatarUploadId     String?          @map("avatar_upload_id") @db.Uuid
+  avatarUpload       Upload?          @relation("stores_avatar_upload_id", fields: [avatarUploadId], references: [id], onDelete: Restrict)
+  bannerUploadId     String?          @map("banner_upload_id") @db.Uuid
+  bannerUpload       Upload?          @relation("stores_banner_upload_id", fields: [bannerUploadId], references: [id], onDelete: Restrict)
+  visibility         StoreVisibility  @default(public)
+  followerCount      Int              @default(0) @map("follower_count")
+  slugChangedAt      DateTime?        @map("slug_changed_at") @db.Timestamptz(3)
+  whatsappPhone      String?          @map("whatsapp_phone")
+  whatsappVerifiedAt DateTime?        @map("whatsapp_verified_at") @db.Timestamptz(3)
+  deliveryDefaults   Json?            @map("delivery_defaults")
+  leaderboardOptOut  Boolean          @default(false) @map("leaderboard_opt_out")
+  membersPublic      Boolean          @default(true) @map("members_public")
+  version            Int              @default(1)
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  follows            Follow[]         @relation("follows_store_id")
+  slugRedirects      SlugRedirect[]   @relation("slug_redirects_store_id")
+  products           Product[]        @relation("products_store_id")
+  bundles            Bundle[]         @relation("bundles_store_id")
+  orders             Order[]          @relation("orders_store_id")
+  tips               Tip[]            @relation("tips_store_id")
+  tipSetting         TipSetting?      @relation("tip_settings_store_id")
+  membershipTiers    MembershipTier[] @relation("membership_tiers_store_id")
+  subscriptions      Subscription[]   @relation("subscriptions_store_id")
+  posts              Post[]           @relation("posts_store_id")
+  broadcasts         Broadcast[]      @relation("broadcasts_store_id")
+  channelReads       ChannelRead[]    @relation("channel_reads_store_id")
+  carts              Cart[]           @relation("carts_store_id")
+  deliveryQuotes     DeliveryQuote[]  @relation("delivery_quotes_store_id")
+  reviews            Review[]         @relation("reviews_store_id")
+  ratingSummary      RatingSummary?   @relation("rating_summaries_store_id")
+  badgeAwards        BadgeAward[]     @relation("badge_awards_store_id")
+  conversations      Conversation[]   @relation("conversations_store_id")
+  searchDocument     SearchDocument?  @relation("search_documents_store_id")
+  feedFeedback       FeedFeedback[]   @relation("feed_feedback_store_id")
+  analyticsDaily     AnalyticsDaily[] @relation("analytics_daily_store_id")
+  trackingLinks      TrackingLink[]   @relation("tracking_links_store_id")
+
+  @@index([categoryId])
+  @@index([avatarUploadId])
+  @@index([bannerUploadId])
+  @@map("stores")
+}
+
+/// Who follows which store.
+model Follow {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation("follows_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  storeId   String   @map("store_id") @db.Uuid
+  store     Store    @relation("follows_store_id", fields: [storeId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, storeId])
+  @@index([storeId, createdAt])
+  @@map("follows")
+}
+
+/// An old link that still works. Never given to anyone else.
+model SlugRedirect {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  slug      String   @unique
+  storeId   String   @map("store_id") @db.Uuid
+  store     Store    @relation("slug_redirects_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([storeId])
+  @@map("slug_redirects")
+}
+
+/// Shop categories, and what may not be sold.
+model Category {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  slug         String    @unique
+  name         String
+  group        String?
+  isProhibited Boolean   @default(false) @map("is_prohibited")
+  sort         Int       @default(0)
+  version      Int       @default(1)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  stores       Store[]   @relation("stores_category_id")
+  products     Product[] @relation("products_category_id")
+
+  @@map("categories")
+}
+
+/// Kinds of product, as data (F4).
+model ProductType {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  code      String      @unique
+  name      String
+  kind      ProductKind
+  rules     Json
+  isActive  Boolean     @default(true) @map("is_active")
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  products  Product[]   @relation("products_type_id")
+
+  @@map("product_types")
+}
+
+/// One model for digital, physical and service listings.
+model Product {
+  id                   String                @id @default(uuid(7)) @db.Uuid
+  storeId              String                @map("store_id") @db.Uuid
+  store                Store                 @relation("products_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  typeId               String                @map("type_id") @db.Uuid
+  type                 ProductType           @relation("products_type_id", fields: [typeId], references: [id], onDelete: Restrict)
+  categoryId           String?               @map("category_id") @db.Uuid
+  category             Category?             @relation("products_category_id", fields: [categoryId], references: [id], onDelete: Restrict)
+  kind                 ProductKind
+  contentMode          ContentMode           @map("content_mode")
+  slug                 String
+  title                String
+  description          String?
+  state                ProductState          @default(draft)
+  visibility           ProductVisibility     @default(public)
+  priceKobo            BigInt?               @map("price_kobo")
+  pricing              PricingKind           @default(fixed)
+  minimumKobo          BigInt?               @map("minimum_kobo")
+  suggestedKobo        BigInt?               @map("suggested_kobo")
+  rightsDeclaredAt     DateTime?             @map("rights_declared_at") @db.Timestamptz(3)
+  originalWorkAt       DateTime?             @map("original_work_at") @db.Timestamptz(3)
+  reviewNote           String?               @map("review_note")
+  campusId             String?               @map("campus_id") @db.Uuid
+  campus               Campus?               @relation("products_campus_id", fields: [campusId], references: [id], onDelete: Restrict)
+  importedFromId       String?               @map("imported_from_id") @db.Uuid
+  importedFrom         ImportItem?           @relation("products_imported_from_id", fields: [importedFromId], references: [id], onDelete: Restrict)
+  details              Json?
+  publishedAt          DateTime?             @map("published_at") @db.Timestamptz(3)
+  version              Int                   @default(1)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  productLink          ProductLink?          @relation("product_links_product_id")
+  productAssets        ProductAsset[]        @relation("product_assets_product_id")
+  productTags          ProductTag[]          @relation("product_tags_product_id")
+  productVariants      ProductVariant[]      @relation("product_variants_product_id")
+  restockAlerts        RestockAlert[]        @relation("restock_alerts_product_id")
+  bundleItems          BundleItem[]          @relation("bundle_items_product_id")
+  servicePackages      ServicePackage[]      @relation("service_packages_product_id")
+  serviceQuestions     ServiceQuestion[]     @relation("service_questions_product_id")
+  entitlements         Entitlement[]         @relation("entitlements_product_id")
+  orderItems           OrderItem[]           @relation("order_items_product_id")
+  reviews              Review[]              @relation("reviews_product_id")
+  ratingSummary        RatingSummary?        @relation("rating_summaries_product_id")
+  searchDocument       SearchDocument?       @relation("search_documents_product_id")
+  featuredSlots        FeaturedSlot[]        @relation("featured_slots_product_id")
+  collectionItems      CollectionItem[]      @relation("collection_items_product_id")
+  feedFeedback         FeedFeedback[]        @relation("feed_feedback_product_id")
+  feedScore            FeedScore?            @relation("feed_scores_product_id")
+  leaderboardSnapshots LeaderboardSnapshot[] @relation("leaderboard_snapshots_product_id")
+  analyticsDaily       AnalyticsDaily[]      @relation("analytics_daily_product_id")
+  trackingLinks        TrackingLink[]        @relation("tracking_links_product_id")
+
+  @@unique([storeId, slug])
+  @@index([state, visibility, publishedAt])
+  @@index([categoryId, state, publishedAt])
+  @@index([typeId])
+  @@index([campusId])
+  @@index([importedFromId])
+  @@map("products")
+}
+
+/// The link of a LINK product. Its own table, so a public query can't leak it.
+model ProductLink {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  productId    String   @unique @map("product_id") @db.Uuid
+  product      Product  @relation("product_links_product_id", fields: [productId], references: [id], onDelete: Cascade)
+  urlEncrypted String   @map("url_encrypted")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("product_links")
+}
+
+/// Main file, cover, previews and photos.
+model ProductAsset {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  productId        String            @map("product_id") @db.Uuid
+  product          Product           @relation("product_assets_product_id", fields: [productId], references: [id], onDelete: Cascade)
+  uploadId         String            @map("upload_id") @db.Uuid
+  upload           Upload            @relation("product_assets_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  kind             AssetKind
+  position         Int               @default(0)
+  facts            Json?
+  replacedAt       DateTime?         @map("replaced_at") @db.Timestamptz(3)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  watermarkedFiles WatermarkedFile[] @relation("watermarked_files_asset_id")
+
+  @@index([productId, kind, position])
+  @@index([uploadId])
+  @@map("product_assets")
+}
+
+/// Words a seller adds.
+model Tag {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  name        String       @unique
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  productTags ProductTag[] @relation("product_tags_tag_id")
+
+  @@map("tags")
+}
+
+/// Which product has which tag.
+model ProductTag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation("product_tags_product_id", fields: [productId], references: [id], onDelete: Cascade)
+  tagId     String   @map("tag_id") @db.Uuid
+  tag       Tag      @relation("product_tags_tag_id", fields: [tagId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([productId, tagId])
+  @@index([tagId])
+  @@map("product_tags")
+}
+
+/// Size, colour and so on. A product without options has one.
+model ProductVariant {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  productId         String             @map("product_id") @db.Uuid
+  product           Product            @relation("product_variants_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  options           Json
+  sku               String?
+  priceKobo         BigInt?            @map("price_kobo")
+  archivedAt        DateTime?          @map("archived_at") @db.Timestamptz(3)
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  inventory         Inventory?         @relation("inventory_variant_id")
+  stockMovements    StockMovement[]    @relation("stock_movements_variant_id")
+  stockReservations StockReservation[] @relation("stock_reservations_variant_id")
+  orderItems        OrderItem[]        @relation("order_items_variant_id")
+  cartItems         CartItem[]         @relation("cart_items_variant_id")
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+/// The stock row that is locked. Available = on hand − reserved.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model Inventory {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  variantId    String         @unique @map("variant_id") @db.Uuid
+  variant      ProductVariant @relation("inventory_variant_id", fields: [variantId], references: [id], onDelete: Restrict)
+  onHand       Int            @default(0) @map("on_hand")
+  reserved     Int            @default(0)
+  lowThreshold Int            @default(3) @map("low_threshold")
+  version      Int            @default(1)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("inventory")
+}
+
+/// Every change of stock, in the same transaction.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model StockMovement {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  variantId      String              @map("variant_id") @db.Uuid
+  variant        ProductVariant      @relation("stock_movements_variant_id", fields: [variantId], references: [id], onDelete: Restrict)
+  delta          Int
+  reason         StockMovementReason
+  orderId        String?             @map("order_id") @db.Uuid
+  order          Order?              @relation("stock_movements_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  actorId        String?             @map("actor_id") @db.Uuid
+  actor          User?               @relation("stock_movements_actor_id", fields: [actorId], references: [id], onDelete: Restrict)
+  idempotencyKey String?             @unique @map("idempotency_key")
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([variantId, createdAt])
+  @@index([orderId])
+  @@index([actorId])
+  @@map("stock_movements")
+}
+
+/// Items held for 15 minutes while someone pays.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model StockReservation {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  variantId   String         @map("variant_id") @db.Uuid
+  variant     ProductVariant @relation("stock_reservations_variant_id", fields: [variantId], references: [id], onDelete: Restrict)
+  orderId     String         @map("order_id") @db.Uuid
+  order       Order          @relation("stock_reservations_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  quantity    Int
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+  releasedAt  DateTime?      @map("released_at") @db.Timestamptz(3)
+  committedAt DateTime?      @map("committed_at") @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([orderId, variantId])
+  @@index([expiresAt])
+  @@index([variantId])
+  @@map("stock_reservations")
+}
+
+/// Tell me when it is back.
+model RestockAlert {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation("restock_alerts_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  productId  String    @map("product_id") @db.Uuid
+  product    Product   @relation("restock_alerts_product_id", fields: [productId], references: [id], onDelete: Cascade)
+  notifiedAt DateTime? @map("notified_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, productId])
+  @@index([productId])
+  @@map("restock_alerts")
+}
+
+/// Several of one seller's products at one price.
+model Bundle {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  storeId       String       @map("store_id") @db.Uuid
+  store         Store        @relation("bundles_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  slug          String
+  title         String
+  description   String?
+  priceKobo     BigInt       @map("price_kobo")
+  state         BundleState  @default(draft)
+  coverUploadId String?      @map("cover_upload_id") @db.Uuid
+  coverUpload   Upload?      @relation("bundles_cover_upload_id", fields: [coverUploadId], references: [id], onDelete: Restrict)
+  version       Int          @default(1)
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bundleItems   BundleItem[] @relation("bundle_items_bundle_id")
+  orderItems    OrderItem[]  @relation("order_items_bundle_id")
+  reviews       Review[]     @relation("reviews_bundle_id")
+
+  @@unique([storeId, slug])
+  @@index([coverUploadId])
+  @@map("bundles")
+}
+
+/// What is in a bundle.
+model BundleItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  bundleId  String   @map("bundle_id") @db.Uuid
+  bundle    Bundle   @relation("bundle_items_bundle_id", fields: [bundleId], references: [id], onDelete: Cascade)
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation("bundle_items_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([bundleId, productId])
+  @@index([productId])
+  @@map("bundle_items")
+}
+
+/// One to three packages of a service (R9).
+model ServicePackage {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  productId     String         @map("product_id") @db.Uuid
+  product       Product        @relation("service_packages_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  name          String
+  priceKobo     BigInt         @map("price_kobo")
+  deliveryDays  Int            @map("delivery_days")
+  revisions     Int
+  includes      String[]
+  isRetainer    Boolean        @default(false) @map("is_retainer")
+  position      Int            @default(0)
+  archivedAt    DateTime?      @map("archived_at") @db.Timestamptz(3)
+  version       Int            @default(1)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  orderItems    OrderItem[]    @relation("order_items_package_id")
+  subscriptions Subscription[] @relation("subscriptions_package_id")
+
+  @@index([productId, position])
+  @@map("service_packages")
+}
+
+/// What the seller asks the buyer first.
+model ServiceQuestion {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  product   Product  @relation("service_questions_product_id", fields: [productId], references: [id], onDelete: Cascade)
+  prompt    String
+  kind      String
+  choices   String[]
+  required  Boolean  @default(true)
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([productId])
+  @@map("service_questions")
+}
+
+/// The right to open something. Every open asks this table.
+model Entitlement {
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  userId             String              @map("user_id") @db.Uuid
+  user               User                @relation("entitlements_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  productId          String              @map("product_id") @db.Uuid
+  product            Product             @relation("entitlements_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  orderItemId        String              @map("order_item_id") @db.Uuid
+  orderItem          OrderItem           @relation("entitlements_order_item_id", fields: [orderItemId], references: [id], onDelete: Restrict)
+  status             EntitlementStatus   @default(active)
+  expiresAt          DateTime?           @map("expires_at") @db.Timestamptz(3)
+  revokedAt          DateTime?           @map("revoked_at") @db.Timestamptz(3)
+  downloadsUsed      Int                 @default(0) @map("downloads_used")
+  downloadLimit      Int?                @map("download_limit")
+  version            Int                 @default(1)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  entitlementDevices EntitlementDevice[] @relation("entitlement_devices_entitlement_id")
+  watermarkedFiles   WatermarkedFile[]   @relation("watermarked_files_entitlement_id")
+  contentDownloads   ContentDownload[]   @relation("content_downloads_entitlement_id")
+  contentAccessLog   ContentAccessLog[]  @relation("content_access_log_entitlement_id")
+  libraryProgress    LibraryProgress?    @relation("library_progress_entitlement_id")
+
+  @@unique([orderItemId, productId])
+  @@index([userId, status, createdAt])
+  @@index([productId])
+  @@map("entitlements")
+}
+
+/// Phones an item was opened on.
+model EntitlementDevice {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  entitlementId String      @map("entitlement_id") @db.Uuid
+  entitlement   Entitlement @relation("entitlement_devices_entitlement_id", fields: [entitlementId], references: [id], onDelete: Cascade)
+  deviceId      String      @map("device_id") @db.Uuid
+  device        Device      @relation("entitlement_devices_device_id", fields: [deviceId], references: [id], onDelete: Restrict)
+  removedAt     DateTime?   @map("removed_at") @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([entitlementId, deviceId])
+  @@index([deviceId])
+  @@map("entitlement_devices")
+}
+
+/// The buyer's own stamped copy.
+model WatermarkedFile {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  entitlementId String       @map("entitlement_id") @db.Uuid
+  entitlement   Entitlement  @relation("watermarked_files_entitlement_id", fields: [entitlementId], references: [id], onDelete: Restrict)
+  assetId       String       @map("asset_id") @db.Uuid
+  asset         ProductAsset @relation("watermarked_files_asset_id", fields: [assetId], references: [id], onDelete: Restrict)
+  uploadId      String?      @map("upload_id") @db.Uuid
+  upload        Upload?      @relation("watermarked_files_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  status        String
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([entitlementId, assetId])
+  @@index([assetId])
+  @@index([uploadId])
+  @@map("watermarked_files")
+}
+
+/// Counted downloads.
+model ContentDownload {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  entitlementId String      @map("entitlement_id") @db.Uuid
+  entitlement   Entitlement @relation("content_downloads_entitlement_id", fields: [entitlementId], references: [id], onDelete: Restrict)
+  deviceId      String      @map("device_id") @db.Uuid
+  device        Device      @relation("content_downloads_device_id", fields: [deviceId], references: [id], onDelete: Restrict)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entitlementId, createdAt])
+  @@index([deviceId])
+  @@map("content_downloads")
+}
+
+/// Every signed link given out.
+model ContentAccessLog {
+  id            String      @id @default(uuid(7)) @db.Uuid
+  entitlementId String      @map("entitlement_id") @db.Uuid
+  entitlement   Entitlement @relation("content_access_log_entitlement_id", fields: [entitlementId], references: [id], onDelete: Restrict)
+  deviceId      String?     @map("device_id") @db.Uuid
+  device        Device?     @relation("content_access_log_device_id", fields: [deviceId], references: [id], onDelete: Restrict)
+  result        String
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entitlementId, createdAt])
+  @@index([deviceId])
+  @@map("content_access_log")
+}
+
+/// The last page or second.
+model LibraryProgress {
+  id              String      @id @default(uuid(7)) @db.Uuid
+  entitlementId   String      @unique @map("entitlement_id") @db.Uuid
+  entitlement     Entitlement @relation("library_progress_entitlement_id", fields: [entitlementId], references: [id], onDelete: Cascade)
+  position        Int         @default(0)
+  total           Int?
+  clientUpdatedAt DateTime    @map("client_updated_at") @db.Timestamptz(3)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("library_progress")
+}
+
+/// One row per key and person: the request's hash and its first answer.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model IdempotencyKey {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  scope       String
+  key         String
+  requestHash String    @map("request_hash")
+  statusCode  Int?      @map("status_code")
+  response    Json?
+  lockedUntil DateTime? @map("locked_until") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+/// One purchase from one seller. Prices are a copy taken at purchase.
+model Order {
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  buyerId             String               @map("buyer_id") @db.Uuid
+  buyer               User                 @relation("orders_buyer_id", fields: [buyerId], references: [id], onDelete: Restrict)
+  sellerId            String               @map("seller_id") @db.Uuid
+  seller              User                 @relation("orders_seller_id", fields: [sellerId], references: [id], onDelete: Restrict)
+  storeId             String?              @map("store_id") @db.Uuid
+  store               Store?               @relation("orders_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  type                OrderType
+  status              OrderStatus          @default(pending)
+  priceKobo           BigInt               @map("price_kobo")
+  platformFeeKobo     BigInt               @map("platform_fee_kobo")
+  deliveryKobo        BigInt               @default(0) @map("delivery_kobo")
+  courierKobo         BigInt               @default(0) @map("courier_kobo")
+  sellerNetKobo       BigInt               @map("seller_net_kobo")
+  paidAt              DateTime?            @map("paid_at") @db.Timestamptz(3)
+  completedAt         DateTime?            @map("completed_at") @db.Timestamptz(3)
+  closedAt            DateTime?            @map("closed_at") @db.Timestamptz(3)
+  campaignId          String?              @map("campaign_id") @db.Uuid
+  campaign            Campaign?            @relation("orders_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  version             Int                  @default(1)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  stockMovements      StockMovement[]      @relation("stock_movements_order_id")
+  stockReservations   StockReservation[]   @relation("stock_reservations_order_id")
+  orderItems          OrderItem[]          @relation("order_items_order_id")
+  orderEvents         OrderEvent[]         @relation("order_events_order_id")
+  payments            Payment[]            @relation("payments_order_id")
+  tip                 Tip?                 @relation("tips_order_id")
+  ledgerTransactions  LedgerTransaction[]  @relation("ledger_transactions_order_id")
+  earnings            Earning[]            @relation("earnings_order_id")
+  refunds             Refund[]             @relation("refunds_order_id")
+  referralEarnings    ReferralEarning[]    @relation("referral_earnings_order_id")
+  subscriptionInvoice SubscriptionInvoice? @relation("subscription_invoices_order_id")
+  serviceOrder        ServiceOrder?        @relation("service_orders_order_id")
+  fulfilment          Fulfilment?          @relation("fulfilments_order_id")
+  returns             Return[]             @relation("returns_order_id")
+  disputes            Dispute[]            @relation("disputes_order_id")
+  review              Review?              @relation("reviews_order_id")
+  whatsappMessages    WhatsappMessage[]    @relation("whatsapp_messages_order_id")
+  orderAttribution    OrderAttribution?    @relation("order_attributions_order_id")
+
+  @@index([buyerId, createdAt])
+  @@index([sellerId, status, createdAt])
+  @@index([status, updatedAt])
+  @@index([storeId])
+  @@index([campaignId])
+  @@map("orders")
+}
+
+/// What was bought, as it was then.
+model OrderItem {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  orderId       String          @map("order_id") @db.Uuid
+  order         Order           @relation("order_items_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  productId     String?         @map("product_id") @db.Uuid
+  product       Product?        @relation("order_items_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  bundleId      String?         @map("bundle_id") @db.Uuid
+  bundle        Bundle?         @relation("order_items_bundle_id", fields: [bundleId], references: [id], onDelete: Restrict)
+  variantId     String?         @map("variant_id") @db.Uuid
+  variant       ProductVariant? @relation("order_items_variant_id", fields: [variantId], references: [id], onDelete: Restrict)
+  packageId     String?         @map("package_id") @db.Uuid
+  package       ServicePackage? @relation("order_items_package_id", fields: [packageId], references: [id], onDelete: Restrict)
+  quantity      Int             @default(1)
+  unitPriceKobo BigInt          @map("unit_price_kobo")
+  snapshot      Json
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  entitlements  Entitlement[]   @relation("entitlements_order_item_id")
+
+  @@index([productId, createdAt])
+  @@index([orderId])
+  @@index([bundleId])
+  @@index([variantId])
+  @@index([packageId])
+  @@map("order_items")
+}
+
+/// The timeline both sides see.
+model OrderEvent {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  orderId   String        @map("order_id") @db.Uuid
+  order     Order         @relation("order_events_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  actor     TimelineActor
+  type      String
+  note      String?
+  data      Json?
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+/// One attempt to pay.
+model Payment {
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  orderId            String              @map("order_id") @db.Uuid
+  order              Order               @relation("payments_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  provider           PaymentProviderName
+  providerRef        String              @map("provider_ref")
+  method             PaymentMethod
+  status             PaymentStatus       @default(initiated)
+  amountKobo         BigInt              @map("amount_kobo")
+  providerFeeKobo    BigInt?             @map("provider_fee_kobo")
+  verifiedAt         DateTime?           @map("verified_at") @db.Timestamptz(3)
+  expiresAt          DateTime?           @map("expires_at") @db.Timestamptz(3)
+  version            Int                 @default(1)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  paymentEvents      PaymentEvent[]      @relation("payment_events_payment_id")
+  ledgerTransactions LedgerTransaction[] @relation("ledger_transactions_payment_id")
+  refunds            Refund[]            @relation("refunds_payment_id")
+  chargebacks        Chargeback[]        @relation("chargebacks_payment_id")
+
+  @@unique([provider, providerRef])
+  @@index([orderId])
+  @@index([status, createdAt])
+  @@map("payments")
+}
+
+/// Every provider message as received. Handled once.
+model WebhookEvent {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  provider      String
+  eventId       String         @map("event_id")
+  type          String
+  payload       Json
+  signatureOk   Boolean        @map("signature_ok")
+  processedAt   DateTime?      @map("processed_at") @db.Timestamptz(3)
+  attempts      Int            @default(0)
+  lastError     String?        @map("last_error")
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  paymentEvents PaymentEvent[] @relation("payment_events_webhook_event_id")
+
+  @@unique([provider, eventId])
+  @@index([processedAt, createdAt])
+  @@map("webhook_events")
+}
+
+/// What changed on a payment, and which message said so.
+model PaymentEvent {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  paymentId      String         @map("payment_id") @db.Uuid
+  payment        Payment        @relation("payment_events_payment_id", fields: [paymentId], references: [id], onDelete: Restrict)
+  webhookEventId String?        @map("webhook_event_id") @db.Uuid
+  webhookEvent   WebhookEvent?  @relation("payment_events_webhook_event_id", fields: [webhookEventId], references: [id], onDelete: Restrict)
+  fromStatus     PaymentStatus? @map("from_status")
+  toStatus       PaymentStatus  @map("to_status")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([paymentId, createdAt])
+  @@index([webhookEventId])
+  @@map("payment_events")
+}
+
+/// The provider's token for renewals. Never card details.
+model SavedCard {
+  id             String              @id @default(uuid(7)) @db.Uuid
+  userId         String              @map("user_id") @db.Uuid
+  user           User                @relation("saved_cards_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  provider       PaymentProviderName
+  tokenEncrypted String              @map("token_encrypted")
+  brand          String?
+  lastFour       String              @map("last_four")
+  expiresMonth   String?             @map("expires_month")
+  revokedAt      DateTime?           @map("revoked_at") @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  subscriptions  Subscription[]      @relation("subscriptions_saved_card_id")
+
+  @@index([userId])
+  @@map("saved_cards")
+}
+
+/// The words that came with a tip.
+model Tip {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  orderId    String    @unique @map("order_id") @db.Uuid
+  order      Order     @relation("tips_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  storeId    String    @map("store_id") @db.Uuid
+  store      Store     @relation("tips_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  message    String?
+  visibility TipShown
+  hiddenAt   DateTime? @map("hidden_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([storeId, createdAt])
+  @@map("tips")
+}
+
+/// A creator's tip button.
+model TipSetting {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  storeId   String   @unique @map("store_id") @db.Uuid
+  store     Store    @relation("tip_settings_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  enabled   Boolean  @default(false)
+  thankYou  String?  @map("thank_you")
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("tip_settings")
+}
+
+/// One row per account and owner.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model LedgerAccount {
+  id                               String               @id @default(uuid(7)) @db.Uuid
+  key                              LedgerAccountKey
+  provider                         PaymentProviderName?
+  ownerId                          String?              @map("owner_id") @db.Uuid
+  owner                            User?                @relation("ledger_accounts_owner_id", fields: [ownerId], references: [id], onDelete: Restrict)
+  campaignId                       String?              @map("campaign_id") @db.Uuid
+  campaign                         Campaign?            @relation("ledger_accounts_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  currency                         String               @default("NGN")
+  normalSide                       LedgerSide           @map("normal_side")
+  balanceKobo                      BigInt               @default(0) @map("balance_kobo")
+  createdAt                        DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ledgerEntries                    LedgerEntry[]        @relation("ledger_entries_account_id")
+  ledgerAdjustmentsAsDebitAccount  LedgerAdjustment[]   @relation("ledger_adjustments_debit_account_id")
+  ledgerAdjustmentsAsCreditAccount LedgerAdjustment[]   @relation("ledger_adjustments_credit_account_id")
+
+  @@index([ownerId])
+  @@index([campaignId])
+  @@map("ledger_accounts")
+}
+
+/// One money event. Its entries add up to zero.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model LedgerTransaction {
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  kind                LedgerPostingKind
+  idempotencyKey      String               @unique @map("idempotency_key")
+  description         String
+  occurredAt          DateTime             @map("occurred_at") @db.Timestamptz(3)
+  orderId             String?              @map("order_id") @db.Uuid
+  order               Order?               @relation("ledger_transactions_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  paymentId           String?              @map("payment_id") @db.Uuid
+  payment             Payment?             @relation("ledger_transactions_payment_id", fields: [paymentId], references: [id], onDelete: Restrict)
+  payoutId            String?              @map("payout_id") @db.Uuid
+  payout              Payout?              @relation("ledger_transactions_payout_id", fields: [payoutId], references: [id], onDelete: Restrict)
+  refundId            String?              @map("refund_id") @db.Uuid
+  refund              Refund?              @relation("ledger_transactions_refund_id", fields: [refundId], references: [id], onDelete: Restrict)
+  adjustmentId        String?              @map("adjustment_id") @db.Uuid
+  adjustment          LedgerAdjustment?    @relation("ledger_transactions_adjustment_id", fields: [adjustmentId], references: [id], onDelete: Restrict)
+  campaignId          String?              @map("campaign_id") @db.Uuid
+  campaign            Campaign?            @relation("ledger_transactions_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  reversesId          String?              @map("reverses_id") @db.Uuid
+  reverses            LedgerTransaction?   @relation("ledger_transactions_reverses_id", fields: [reversesId], references: [id], onDelete: Restrict)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  ledgerTransactions  LedgerTransaction[]  @relation("ledger_transactions_reverses_id")
+  ledgerEntries       LedgerEntry[]        @relation("ledger_entries_transaction_id")
+  earning             Earning?             @relation("earnings_transaction_id")
+  reconciliationItems ReconciliationItem[] @relation("reconciliation_items_transaction_id")
+  airdropRecipient    AirdropRecipient?    @relation("airdrop_recipients_transaction_id")
+  campaignSettlement  CampaignSettlement?  @relation("campaign_settlements_transaction_id")
+
+  @@index([occurredAt])
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([payoutId])
+  @@index([refundId])
+  @@index([adjustmentId])
+  @@index([campaignId])
+  @@index([reversesId])
+  @@map("ledger_transactions")
+}
+
+/// One debit or credit. Never changed or deleted.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model LedgerEntry {
+  id            String            @id @default(uuid(7)) @db.Uuid
+  transactionId String            @map("transaction_id") @db.Uuid
+  transaction   LedgerTransaction @relation("ledger_entries_transaction_id", fields: [transactionId], references: [id], onDelete: Restrict)
+  accountId     String            @map("account_id") @db.Uuid
+  account       LedgerAccount     @relation("ledger_entries_account_id", fields: [accountId], references: [id], onDelete: Restrict)
+  side          LedgerSide
+  amountKobo    BigInt            @map("amount_kobo")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([accountId, createdAt])
+  @@index([transactionId])
+  @@map("ledger_entries")
+}
+
+/// One line of a person's Earnings, tied to its posting.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model Earning {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  userId          String            @map("user_id") @db.Uuid
+  user            User              @relation("earnings_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  type            EarningsEntryType
+  status          EarningsStatus
+  grossKobo       BigInt            @map("gross_kobo")
+  feeKobo         BigInt            @map("fee_kobo")
+  netKobo         BigInt            @map("net_kobo")
+  orderId         String?           @map("order_id") @db.Uuid
+  order           Order?            @relation("earnings_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  transactionId   String            @unique @map("transaction_id") @db.Uuid
+  transaction     LedgerTransaction @relation("earnings_transaction_id", fields: [transactionId], references: [id], onDelete: Restrict)
+  availableAt     DateTime?         @map("available_at") @db.Timestamptz(3)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  holds           Hold[]            @relation("holds_earning_id")
+  payoutItems     PayoutItem[]      @relation("payout_items_earning_id")
+  referralEarning ReferralEarning?  @relation("referral_earnings_earning_id")
+
+  @@index([userId, createdAt])
+  @@index([userId, status, availableAt])
+  @@index([orderId])
+  @@map("earnings")
+}
+
+/// Why money waits, and what lets it go.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model Hold {
+  id         String     @id @default(uuid(7)) @db.Uuid
+  earningId  String     @map("earning_id") @db.Uuid
+  earning    Earning    @relation("holds_earning_id", fields: [earningId], references: [id], onDelete: Restrict)
+  reason     HoldReason
+  releaseAt  DateTime?  @map("release_at") @db.Timestamptz(3)
+  releasedAt DateTime?  @map("released_at") @db.Timestamptz(3)
+  releasedBy String?    @map("released_by")
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([releaseAt])
+  @@index([earningId])
+  @@map("holds")
+}
+
+/// The seller's bank account. The number is encrypted.
+model PayoutAccount {
+  id                     String    @id @default(uuid(7)) @db.Uuid
+  userId                 String    @map("user_id") @db.Uuid
+  user                   User      @relation("payout_accounts_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  bankCode               String    @map("bank_code")
+  accountNumberEncrypted String    @map("account_number_encrypted")
+  lastFour               String    @map("last_four")
+  accountName            String    @map("account_name")
+  recipientRef           String?   @map("recipient_ref")
+  heldUntil              DateTime? @map("held_until") @db.Timestamptz(3)
+  replacedAt             DateTime? @map("replaced_at") @db.Timestamptz(3)
+  version                Int       @default(1)
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  payouts                Payout[]  @relation("payouts_payout_account_id")
+
+  @@index([userId])
+  @@map("payout_accounts")
+}
+
+/// One transfer to one person.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model Payout {
+  id                 String               @id @default(uuid(7)) @db.Uuid
+  userId             String               @map("user_id") @db.Uuid
+  user               User                 @relation("payouts_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  payoutAccountId    String               @map("payout_account_id") @db.Uuid
+  payoutAccount      PayoutAccount        @relation("payouts_payout_account_id", fields: [payoutAccountId], references: [id], onDelete: Restrict)
+  status             PayoutStatus         @default(scheduled)
+  amountKobo         BigInt               @map("amount_kobo")
+  scheduledFor       DateTime             @map("scheduled_for") @db.Timestamptz(3)
+  provider           PaymentProviderName?
+  providerRef        String?              @unique @map("provider_ref")
+  idempotencyKey     String               @unique @map("idempotency_key")
+  attempts           Int                  @default(0)
+  retryAt            DateTime?            @map("retry_at") @db.Timestamptz(3)
+  frozenBy           FrozenBy?            @map("frozen_by")
+  pausedAt           DateTime?            @map("paused_at") @db.Timestamptz(3)
+  notice             String?
+  paidAt             DateTime?            @map("paid_at") @db.Timestamptz(3)
+  version            Int                  @default(1)
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ledgerTransactions LedgerTransaction[]  @relation("ledger_transactions_payout_id")
+  payoutItems        PayoutItem[]         @relation("payout_items_payout_id")
+  payoutEvents       PayoutEvent[]        @relation("payout_events_payout_id")
+
+  @@index([status, scheduledFor])
+  @@index([userId, createdAt])
+  @@index([payoutAccountId])
+  @@map("payouts")
+}
+
+/// Which earnings a payout covers.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model PayoutItem {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  payoutId   String   @map("payout_id") @db.Uuid
+  payout     Payout   @relation("payout_items_payout_id", fields: [payoutId], references: [id], onDelete: Restrict)
+  earningId  String   @map("earning_id") @db.Uuid
+  earning    Earning  @relation("payout_items_earning_id", fields: [earningId], references: [id], onDelete: Restrict)
+  amountKobo BigInt   @map("amount_kobo")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([payoutId, earningId])
+  @@index([earningId])
+  @@map("payout_items")
+}
+
+/// What happened to a payout.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model PayoutEvent {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  payoutId   String        @map("payout_id") @db.Uuid
+  payout     Payout        @relation("payout_events_payout_id", fields: [payoutId], references: [id], onDelete: Restrict)
+  fromStatus PayoutStatus? @map("from_status")
+  toStatus   PayoutStatus  @map("to_status")
+  reason     String?
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([payoutId, createdAt])
+  @@map("payout_events")
+}
+
+/// Money going back to a buyer.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model Refund {
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  orderId             String               @map("order_id") @db.Uuid
+  order               Order                @relation("refunds_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  paymentId           String               @map("payment_id") @db.Uuid
+  payment             Payment              @relation("refunds_payment_id", fields: [paymentId], references: [id], onDelete: Restrict)
+  disputeId           String?              @map("dispute_id") @db.Uuid
+  dispute             Dispute?             @relation("refunds_dispute_id", fields: [disputeId], references: [id], onDelete: Restrict)
+  amountKobo          BigInt               @map("amount_kobo")
+  status              RefundStatus         @default(pending)
+  providerRef         String?              @unique @map("provider_ref")
+  idempotencyKey      String               @unique @map("idempotency_key")
+  retryAt             DateTime?            @map("retry_at") @db.Timestamptz(3)
+  completedAt         DateTime?            @map("completed_at") @db.Timestamptz(3)
+  version             Int                  @default(1)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ledgerTransactions  LedgerTransaction[]  @relation("ledger_transactions_refund_id")
+  campaignSettlements CampaignSettlement[] @relation("campaign_settlements_refund_id")
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@index([paymentId])
+  @@index([disputeId])
+  @@map("refunds")
+}
+
+/// The buyer's bank asks for the money back.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model Chargeback {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  paymentId   String           @map("payment_id") @db.Uuid
+  payment     Payment          @relation("chargebacks_payment_id", fields: [paymentId], references: [id], onDelete: Restrict)
+  providerRef String           @unique @map("provider_ref")
+  amountKobo  BigInt           @map("amount_kobo")
+  status      ChargebackStatus @default(open)
+  dueAt       DateTime?        @map("due_at") @db.Timestamptz(3)
+  decidedAt   DateTime?        @map("decided_at") @db.Timestamptz(3)
+  version     Int              @default(1)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, dueAt])
+  @@index([paymentId])
+  @@map("chargebacks")
+}
+
+/// Commission on one sale.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model ReferralEarning {
+  id         String                @id @default(uuid(7)) @db.Uuid
+  referralId String                @map("referral_id") @db.Uuid
+  referral   Referral              @relation("referral_earnings_referral_id", fields: [referralId], references: [id], onDelete: Restrict)
+  orderId    String                @map("order_id") @db.Uuid
+  order      Order                 @relation("referral_earnings_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  earningId  String?               @unique @map("earning_id") @db.Uuid
+  earning    Earning?              @relation("referral_earnings_earning_id", fields: [earningId], references: [id], onDelete: Restrict)
+  amountKobo BigInt                @map("amount_kobo")
+  status     ReferralEarningStatus
+  createdAt  DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([referralId, orderId])
+  @@index([orderId])
+  @@map("referral_earnings")
+}
+
+/// A correction by two people.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model LedgerAdjustment {
+  id                 String              @id @default(uuid(7)) @db.Uuid
+  debitAccountId     String              @map("debit_account_id") @db.Uuid
+  debitAccount       LedgerAccount       @relation("ledger_adjustments_debit_account_id", fields: [debitAccountId], references: [id], onDelete: Restrict)
+  creditAccountId    String              @map("credit_account_id") @db.Uuid
+  creditAccount      LedgerAccount       @relation("ledger_adjustments_credit_account_id", fields: [creditAccountId], references: [id], onDelete: Restrict)
+  amountKobo         BigInt              @map("amount_kobo")
+  status             AdjustmentStatus    @default(pending)
+  sellerNote         String?             @map("seller_note")
+  reason             String
+  proposedById       String              @map("proposed_by_id") @db.Uuid
+  proposedBy         AdminUser           @relation("ledger_adjustments_proposed_by_id", fields: [proposedById], references: [id], onDelete: Restrict)
+  decidedById        String?             @map("decided_by_id") @db.Uuid
+  decidedBy          AdminUser?          @relation("ledger_adjustments_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt          DateTime?           @map("decided_at") @db.Timestamptz(3)
+  expiresAt          DateTime            @map("expires_at") @db.Timestamptz(3)
+  idempotencyKey     String              @unique @map("idempotency_key")
+  version            Int                 @default(1)
+  createdAt          DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ledgerTransactions LedgerTransaction[] @relation("ledger_transactions_adjustment_id")
+
+  @@index([status, createdAt])
+  @@index([debitAccountId])
+  @@index([creditAccountId])
+  @@index([proposedById])
+  @@index([decidedById])
+  @@map("ledger_adjustments")
+}
+
+/// The provider's own list of movements.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model ProviderStatementLine {
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  provider            PaymentProviderName
+  providerRef         String               @map("provider_ref")
+  kind                String
+  amountKobo          BigInt               @map("amount_kobo")
+  feeKobo             BigInt               @default(0) @map("fee_kobo")
+  occurredAt          DateTime             @map("occurred_at") @db.Timestamptz(3)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  reconciliationItems ReconciliationItem[] @relation("reconciliation_items_statement_line_id")
+
+  @@unique([provider, providerRef, kind])
+  @@map("provider_statement_lines")
+}
+
+/// A difference between the provider and the ledger.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model ReconciliationItem {
+  id              String                 @id @default(uuid(7)) @db.Uuid
+  day             DateTime               @db.Date
+  statementLineId String?                @map("statement_line_id") @db.Uuid
+  statementLine   ProviderStatementLine? @relation("reconciliation_items_statement_line_id", fields: [statementLineId], references: [id], onDelete: Restrict)
+  transactionId   String?                @map("transaction_id") @db.Uuid
+  transaction     LedgerTransaction?     @relation("reconciliation_items_transaction_id", fields: [transactionId], references: [id], onDelete: Restrict)
+  differenceKobo  BigInt                 @map("difference_kobo")
+  status          String
+  note            String?
+  resolvedById    String?                @map("resolved_by_id") @db.Uuid
+  resolvedBy      AdminUser?             @relation("reconciliation_items_resolved_by_id", fields: [resolvedById], references: [id], onDelete: Restrict)
+  version         Int                    @default(1)
+  createdAt       DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, day])
+  @@index([statementLineId])
+  @@index([transactionId])
+  @@index([resolvedById])
+  @@map("reconciliation_items")
+}
+
+/// What a member can join.
+model MembershipTier {
+  id                         String         @id @default(uuid(7)) @db.Uuid
+  storeId                    String         @map("store_id") @db.Uuid
+  store                      Store          @relation("membership_tiers_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  name                       String
+  description                String?
+  priceKobo                  BigInt         @map("price_kobo")
+  benefits                   String[]
+  state                      TierState      @default(live)
+  position                   Int            @default(0)
+  version                    Int            @default(1)
+  createdAt                  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                  DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  subscriptionsAsTier        Subscription[] @relation("subscriptions_tier_id")
+  subscriptionsAsPendingTier Subscription[] @relation("subscriptions_pending_tier_id")
+  posts                      Post[]         @relation("posts_tier_id")
+
+  @@index([storeId, state, position])
+  @@map("membership_tiers")
+}
+
+/// One person's membership or retainer. Keeps the price they joined at.
+model Subscription {
+  id                   String                @id @default(uuid(7)) @db.Uuid
+  userId               String                @map("user_id") @db.Uuid
+  user                 User                  @relation("subscriptions_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  storeId              String                @map("store_id") @db.Uuid
+  store                Store                 @relation("subscriptions_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  tierId               String?               @map("tier_id") @db.Uuid
+  tier                 MembershipTier?       @relation("subscriptions_tier_id", fields: [tierId], references: [id], onDelete: Restrict)
+  packageId            String?               @map("package_id") @db.Uuid
+  package              ServicePackage?       @relation("subscriptions_package_id", fields: [packageId], references: [id], onDelete: Restrict)
+  status               SubscriptionStatus    @default(pending)
+  priceKobo            BigInt                @map("price_kobo")
+  method               PaymentMethod
+  savedCardId          String?               @map("saved_card_id") @db.Uuid
+  savedCard            SavedCard?            @relation("subscriptions_saved_card_id", fields: [savedCardId], references: [id], onDelete: Restrict)
+  startedAt            DateTime?             @map("started_at") @db.Timestamptz(3)
+  currentPeriodEnd     DateTime?             @map("current_period_end") @db.Timestamptz(3)
+  graceUntil           DateTime?             @map("grace_until") @db.Timestamptz(3)
+  cancelAtPeriodEnd    Boolean               @default(false) @map("cancel_at_period_end")
+  pendingTierId        String?               @map("pending_tier_id") @db.Uuid
+  pendingTier          MembershipTier?       @relation("subscriptions_pending_tier_id", fields: [pendingTierId], references: [id], onDelete: Restrict)
+  endedAt              DateTime?             @map("ended_at") @db.Timestamptz(3)
+  version              Int                   @default(1)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  subscriptionInvoices SubscriptionInvoice[] @relation("subscription_invoices_subscription_id")
+  serviceOrders        ServiceOrder[]        @relation("service_orders_subscription_id")
+
+  @@index([status, currentPeriodEnd])
+  @@index([storeId, status])
+  @@index([userId])
+  @@index([tierId])
+  @@index([packageId])
+  @@index([savedCardId])
+  @@index([pendingTierId])
+  @@map("subscriptions")
+}
+
+/// One month to pay.
+model SubscriptionInvoice {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  subscriptionId String        @map("subscription_id") @db.Uuid
+  subscription   Subscription  @relation("subscription_invoices_subscription_id", fields: [subscriptionId], references: [id], onDelete: Restrict)
+  kind           InvoiceKind
+  status         InvoiceStatus @default(pending)
+  amountKobo     BigInt        @map("amount_kobo")
+  periodStart    DateTime      @map("period_start") @db.Timestamptz(3)
+  periodEnd      DateTime      @map("period_end") @db.Timestamptz(3)
+  orderId        String?       @unique @map("order_id") @db.Uuid
+  order          Order?        @relation("subscription_invoices_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  attempts       Int           @default(0)
+  nextRetryAt    DateTime?     @map("next_retry_at") @db.Timestamptz(3)
+  paidAt         DateTime?     @map("paid_at") @db.Timestamptz(3)
+  version        Int           @default(1)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([subscriptionId, kind, periodStart])
+  @@index([status, nextRetryAt])
+  @@map("subscription_invoices")
+}
+
+/// A creator's post.
+model Post {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  storeId         String           @map("store_id") @db.Uuid
+  store           Store            @relation("posts_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  title           String?
+  body            String
+  state           PostState        @default(draft)
+  visibility      PostVisibility
+  tierId          String?          @map("tier_id") @db.Uuid
+  tier            MembershipTier?  @relation("posts_tier_id", fields: [tierId], references: [id], onDelete: Restrict)
+  dripDays        Int?             @map("drip_days")
+  publishedAt     DateTime?        @map("published_at") @db.Timestamptz(3)
+  removedAt       DateTime?        @map("removed_at") @db.Timestamptz(3)
+  version         Int              @default(1)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  postAttachments PostAttachment[] @relation("post_attachments_post_id")
+
+  @@index([storeId, state, publishedAt])
+  @@index([tierId])
+  @@map("posts")
+}
+
+/// Files of a post, view only.
+model PostAttachment {
+  id        String             @id @default(uuid(7)) @db.Uuid
+  postId    String             @map("post_id") @db.Uuid
+  post      Post               @relation("post_attachments_post_id", fields: [postId], references: [id], onDelete: Cascade)
+  uploadId  String             @map("upload_id") @db.Uuid
+  upload    Upload             @relation("post_attachments_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  kind      PostAttachmentKind
+  position  Int                @default(0)
+  createdAt DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([postId])
+  @@index([uploadId])
+  @@map("post_attachments")
+}
+
+/// One message to members.
+model Broadcast {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  storeId        String    @map("store_id") @db.Uuid
+  store          Store     @relation("broadcasts_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  body           String
+  recipients     Int
+  idempotencyKey String    @unique @map("idempotency_key")
+  sentAt         DateTime? @map("sent_at") @db.Timestamptz(3)
+  removedAt      DateTime? @map("removed_at") @db.Timestamptz(3)
+  version        Int       @default(1)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([storeId, sentAt])
+  @@map("broadcasts")
+}
+
+/// How far a fan has read.
+model ChannelRead {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation("channel_reads_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  storeId    String   @map("store_id") @db.Uuid
+  store      Store    @relation("channel_reads_store_id", fields: [storeId], references: [id], onDelete: Cascade)
+  lastReadAt DateTime @map("last_read_at") @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, storeId])
+  @@index([storeId])
+  @@map("channel_reads")
+}
+
+/// The service part of an order, with its timers.
+model ServiceOrder {
+  id                String            @id @default(uuid(7)) @db.Uuid
+  orderId           String            @unique @map("order_id") @db.Uuid
+  order             Order             @relation("service_orders_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  packageSnapshot   Json              @map("package_snapshot")
+  subscriptionId    String?           @map("subscription_id") @db.Uuid
+  subscription      Subscription?     @relation("service_orders_subscription_id", fields: [subscriptionId], references: [id], onDelete: Restrict)
+  stage             ServiceStage
+  requirements      Json?
+  requirementsAt    DateTime?         @map("requirements_at") @db.Timestamptz(3)
+  dueAt             DateTime?         @map("due_at") @db.Timestamptz(3)
+  autoReleaseAt     DateTime?         @map("auto_release_at") @db.Timestamptz(3)
+  pausedMsLeft      Int?              @map("paused_ms_left")
+  revisionsUsed     Int               @default(0) @map("revisions_used")
+  decided           String?
+  version           Int               @default(1)
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  serviceDeliveries ServiceDelivery[] @relation("service_deliveries_service_order_id")
+  serviceFiles      ServiceFile[]     @relation("service_files_service_order_id")
+
+  @@index([stage, autoReleaseAt])
+  @@index([stage, dueAt])
+  @@index([subscriptionId])
+  @@map("service_orders")
+}
+
+/// What the seller handed over.
+model ServiceDelivery {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  serviceOrderId String        @map("service_order_id") @db.Uuid
+  serviceOrder   ServiceOrder  @relation("service_deliveries_service_order_id", fields: [serviceOrderId], references: [id], onDelete: Restrict)
+  number         Int
+  note           String?
+  links          String[]
+  idempotencyKey String        @unique @map("idempotency_key")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  serviceFiles   ServiceFile[] @relation("service_files_delivery_id")
+
+  @@unique([serviceOrderId, number])
+  @@map("service_deliveries")
+}
+
+/// Files of a brief or a delivery.
+model ServiceFile {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  serviceOrderId String           @map("service_order_id") @db.Uuid
+  serviceOrder   ServiceOrder     @relation("service_files_service_order_id", fields: [serviceOrderId], references: [id], onDelete: Restrict)
+  deliveryId     String?          @map("delivery_id") @db.Uuid
+  delivery       ServiceDelivery? @relation("service_files_delivery_id", fields: [deliveryId], references: [id], onDelete: Restrict)
+  uploadId       String           @map("upload_id") @db.Uuid
+  upload         Upload           @relation("service_files_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  uploadedById   String           @map("uploaded_by_id") @db.Uuid
+  uploadedBy     User             @relation("service_files_uploaded_by_id", fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([serviceOrderId])
+  @@index([deliveryId])
+  @@index([uploadId])
+  @@index([uploadedById])
+  @@map("service_files")
+}
+
+/// The buyer's address book.
+model Address {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation("addresses_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String
+  line      String
+  area      String
+  state     String
+  isDefault Boolean   @default(false) @map("is_default")
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+/// One open cart per buyer, from one seller.
+model Cart {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @unique @map("user_id") @db.Uuid
+  user      User       @relation("carts_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  storeId   String?    @map("store_id") @db.Uuid
+  store     Store?     @relation("carts_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  cartItems CartItem[] @relation("cart_items_cart_id")
+
+  @@index([storeId])
+  @@map("carts")
+}
+
+/// Lines in the cart.
+model CartItem {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  cartId      String         @map("cart_id") @db.Uuid
+  cart        Cart           @relation("cart_items_cart_id", fields: [cartId], references: [id], onDelete: Cascade)
+  variantId   String         @map("variant_id") @db.Uuid
+  variant     ProductVariant @relation("cart_items_variant_id", fields: [variantId], references: [id], onDelete: Restrict)
+  quantity    Int
+  attribution Json?
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([cartId, variantId])
+  @@index([variantId])
+  @@map("cart_items")
+}
+
+/// A delivery price, good for 15 minutes.
+model DeliveryQuote {
+  id          String         @id @default(uuid(7)) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid
+  user        User           @relation("delivery_quotes_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  storeId     String         @map("store_id") @db.Uuid
+  store       Store          @relation("delivery_quotes_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  method      DeliveryMethod
+  provider    String?
+  service     String?
+  priceKobo   BigInt         @map("price_kobo")
+  etaDaysMax  Int?           @map("eta_days_max")
+  details     Json
+  expiresAt   DateTime       @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  fulfilments Fulfilment[]   @relation("fulfilments_quote_id")
+
+  @@index([userId])
+  @@index([storeId])
+  @@map("delivery_quotes")
+}
+
+/// The delivery part of an order, with its timers.
+model Fulfilment {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  orderId         String         @unique @map("order_id") @db.Uuid
+  order           Order          @relation("fulfilments_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  method          DeliveryMethod
+  stage           PhysicalStage
+  quoteId         String?        @map("quote_id") @db.Uuid
+  quote           DeliveryQuote? @relation("fulfilments_quote_id", fields: [quoteId], references: [id], onDelete: Restrict)
+  addressSnapshot Json?          @map("address_snapshot")
+  campus          Json?
+  pickupCodeHash  String?        @map("pickup_code_hash")
+  acceptBy        DateTime?      @map("accept_by") @db.Timestamptz(3)
+  autoConfirmAt   DateTime?      @map("auto_confirm_at") @db.Timestamptz(3)
+  deliveredAt     DateTime?      @map("delivered_at") @db.Timestamptz(3)
+  confirmedAt     DateTime?      @map("confirmed_at") @db.Timestamptz(3)
+  confirmedBy     String?        @map("confirmed_by")
+  version         Int            @default(1)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  shipments       Shipment[]     @relation("shipments_fulfilment_id")
+
+  @@index([stage, acceptBy])
+  @@index([stage, autoConfirmAt])
+  @@index([quoteId])
+  @@map("fulfilments")
+}
+
+/// One booking with a courier.
+model Shipment {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  fulfilmentId   String          @map("fulfilment_id") @db.Uuid
+  fulfilment     Fulfilment      @relation("shipments_fulfilment_id", fields: [fulfilmentId], references: [id], onDelete: Restrict)
+  provider       String
+  providerRef    String          @map("provider_ref")
+  trackingNumber String?         @map("tracking_number")
+  costKobo       BigInt          @map("cost_kobo")
+  status         String
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  shipmentEvents ShipmentEvent[] @relation("shipment_events_shipment_id")
+
+  @@unique([provider, providerRef])
+  @@index([fulfilmentId])
+  @@map("shipments")
+}
+
+/// The courier's steps.
+model ShipmentEvent {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  shipmentId      String            @map("shipment_id") @db.Uuid
+  shipment        Shipment          @relation("shipment_events_shipment_id", fields: [shipmentId], references: [id], onDelete: Restrict)
+  type            ShipmentEventType
+  providerEventId String            @unique @map("provider_event_id")
+  occurredAt      DateTime          @map("occurred_at") @db.Timestamptz(3)
+  note            String?
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([shipmentId, occurredAt])
+  @@map("shipment_events")
+}
+
+/// Sending something back, or a problem with it.
+model Return {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  orderId         String            @map("order_id") @db.Uuid
+  order           Order             @relation("returns_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  kind            ReturnKind
+  reason          String
+  note            String?
+  status          ReturnStatus      @default(requested)
+  respondBy       DateTime?         @map("respond_by") @db.Timestamptz(3)
+  escalateBy      DateTime?         @map("escalate_by") @db.Timestamptz(3)
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  disputeEvidence DisputeEvidence[] @relation("dispute_evidence_return_id")
+
+  @@unique([orderId, kind])
+  @@index([status, respondBy])
+  @@map("returns")
+}
+
+/// A refund request or a bank dispute.
+model Dispute {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  orderId         String            @map("order_id") @db.Uuid
+  order           Order             @relation("disputes_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  kind            DisputeKind
+  status          DisputeStatus     @default(requested)
+  reason          RefundReason?
+  details         String?
+  respondBy       DateTime?         @map("respond_by") @db.Timestamptz(3)
+  escalateBy      DateTime?         @map("escalate_by") @db.Timestamptz(3)
+  decidedById     String?           @map("decided_by_id") @db.Uuid
+  decidedBy       AdminUser?        @relation("disputes_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt       DateTime?         @map("decided_at") @db.Timestamptz(3)
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  refunds         Refund[]          @relation("refunds_dispute_id")
+  disputeEvidence DisputeEvidence[] @relation("dispute_evidence_dispute_id")
+  disputeNotes    DisputeNote[]     @relation("dispute_notes_dispute_id")
+
+  @@index([status, respondBy])
+  @@index([orderId])
+  @@index([decidedById])
+  @@map("disputes")
+}
+
+/// Photos from either side.
+model DisputeEvidence {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  disputeId String?  @map("dispute_id") @db.Uuid
+  dispute   Dispute? @relation("dispute_evidence_dispute_id", fields: [disputeId], references: [id], onDelete: Restrict)
+  returnId  String?  @map("return_id") @db.Uuid
+  return    Return?  @relation("dispute_evidence_return_id", fields: [returnId], references: [id], onDelete: Restrict)
+  uploadId  String   @map("upload_id") @db.Uuid
+  upload    Upload   @relation("dispute_evidence_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  addedById String   @map("added_by_id") @db.Uuid
+  addedBy   User     @relation("dispute_evidence_added_by_id", fields: [addedById], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([disputeId])
+  @@index([returnId])
+  @@index([uploadId])
+  @@index([addedById])
+  @@map("dispute_evidence")
+}
+
+/// Notes on the case.
+model DisputeNote {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  disputeId String        @map("dispute_id") @db.Uuid
+  dispute   Dispute       @relation("dispute_notes_dispute_id", fields: [disputeId], references: [id], onDelete: Restrict)
+  author    TimelineActor
+  authorId  String?       @map("author_id") @db.Uuid
+  body      String
+  internal  Boolean       @default(false)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([disputeId, createdAt])
+  @@map("dispute_notes")
+}
+
+/// One per finished order.
+model Review {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  orderId      String          @unique @map("order_id") @db.Uuid
+  order        Order           @relation("reviews_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  productId    String?         @map("product_id") @db.Uuid
+  product      Product?        @relation("reviews_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  bundleId     String?         @map("bundle_id") @db.Uuid
+  bundle       Bundle?         @relation("reviews_bundle_id", fields: [bundleId], references: [id], onDelete: Restrict)
+  storeId      String          @map("store_id") @db.Uuid
+  store        Store           @relation("reviews_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  authorId     String          @map("author_id") @db.Uuid
+  author       User            @relation("reviews_author_id", fields: [authorId], references: [id], onDelete: Restrict)
+  stars        Int
+  body         String?
+  status       OwnReviewStatus @default(published)
+  editedAt     DateTime?       @map("edited_at") @db.Timestamptz(3)
+  deletedAt    DateTime?       @map("deleted_at") @db.Timestamptz(3)
+  version      Int             @default(1)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  reviewPhotos ReviewPhoto[]   @relation("review_photos_review_id")
+  reviewReply  ReviewReply?    @relation("review_replies_review_id")
+
+  @@index([productId, status, createdAt])
+  @@index([storeId, status, createdAt])
+  @@index([bundleId])
+  @@index([authorId])
+  @@map("reviews")
+}
+
+/// Up to three, physical orders only.
+model ReviewPhoto {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  reviewId  String   @map("review_id") @db.Uuid
+  review    Review   @relation("review_photos_review_id", fields: [reviewId], references: [id], onDelete: Cascade)
+  uploadId  String   @map("upload_id") @db.Uuid
+  upload    Upload   @relation("review_photos_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([reviewId])
+  @@index([uploadId])
+  @@map("review_photos")
+}
+
+/// The seller's one answer.
+model ReviewReply {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  reviewId  String   @unique @map("review_id") @db.Uuid
+  review    Review   @relation("review_replies_review_id", fields: [reviewId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("review_replies")
+}
+
+/// Averages, worked out again after each change.
+model RatingSummary {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  productId    String?  @unique @map("product_id") @db.Uuid
+  product      Product? @relation("rating_summaries_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  storeId      String?  @unique @map("store_id") @db.Uuid
+  store        Store?   @relation("rating_summaries_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  count        Int      @default(0)
+  starsTotal   Int      @default(0) @map("stars_total")
+  distribution Json
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("rating_summaries")
+}
+
+/// Someone flags a product, message, review, post or person.
+model Report {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  reporterId  String       @map("reporter_id") @db.Uuid
+  reporter    User         @relation("reports_reporter_id", fields: [reporterId], references: [id], onDelete: Restrict)
+  targetType  String       @map("target_type")
+  targetId    String       @map("target_id") @db.Uuid
+  reason      String
+  details     String?
+  status      ReportStatus @default(received)
+  decidedById String?      @map("decided_by_id") @db.Uuid
+  decidedBy   AdminUser?   @relation("reports_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  version     Int          @default(1)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([reporterId, targetType, targetId])
+  @@index([status, createdAt])
+  @@index([decidedById])
+  @@map("reports")
+}
+
+/// Things a moderator must look at.
+model ModerationItem {
+  id          String           @id @default(uuid(7)) @db.Uuid
+  targetType  String           @map("target_type")
+  targetId    String           @map("target_id") @db.Uuid
+  source      ModerationSource
+  status      ModerationStatus @default(pending)
+  matched     String[]
+  note        String?
+  decidedById String?          @map("decided_by_id") @db.Uuid
+  decidedBy   AdminUser?       @relation("moderation_queue_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt   DateTime?        @map("decided_at") @db.Timestamptz(3)
+  version     Int              @default(1)
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([decidedById])
+  @@map("moderation_queue")
+}
+
+/// A rule was broken.
+model Strike {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation("strikes_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  reason    String
+  givenById String    @map("given_by_id") @db.Uuid
+  givenBy   AdminUser @relation("strikes_given_by_id", fields: [givenById], references: [id], onDelete: Restrict)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([givenById])
+  @@map("strikes")
+}
+
+/// The rules a super-admin can change.
+model BadgeCriterion {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  code      BadgeCode @unique
+  rules     Json
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("badge_criteria")
+}
+
+/// Who has which badge.
+model BadgeAward {
+  id          String      @id @default(uuid(7)) @db.Uuid
+  storeId     String      @map("store_id") @db.Uuid
+  store       Store       @relation("badge_awards_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  code        BadgeCode
+  status      BadgeStatus
+  awardedAt   DateTime?   @map("awarded_at") @db.Timestamptz(3)
+  removedAt   DateTime?   @map("removed_at") @db.Timestamptz(3)
+  decidedById String?     @map("decided_by_id") @db.Uuid
+  decidedBy   AdminUser?  @relation("badge_awards_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  version     Int         @default(1)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([storeId, code])
+  @@index([code, status])
+  @@index([decidedById])
+  @@map("badge_awards")
+}
+
+/// Something happened. Written with the change itself, sent later.
+model OutboxEvent {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  topic             String
+  key               String             @unique
+  payload           Json
+  publishedAt       DateTime?          @map("published_at") @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  notificationEvent NotificationEvent? @relation("notification_events_outbox_event_id")
+
+  @@index([publishedAt, createdAt])
+  @@map("outbox_events")
+}
+
+/// One event from the catalogue.
+model NotificationEvent {
+  id                     String                 @id @default(uuid(7)) @db.Uuid
+  event                  String
+  outboxEventId          String?                @unique @map("outbox_event_id") @db.Uuid
+  outboxEvent            OutboxEvent?           @relation("notification_events_outbox_event_id", fields: [outboxEventId], references: [id], onDelete: Restrict)
+  payload                Json
+  createdAt              DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  notifications          Notification[]         @relation("notifications_event_id")
+  notificationDeliveries NotificationDelivery[] @relation("notification_deliveries_event_id")
+
+  @@map("notification_events")
+}
+
+/// One line in someone's inbox.
+model Notification {
+  id         String               @id @default(uuid(7)) @db.Uuid
+  userId     String               @map("user_id") @db.Uuid
+  user       User                 @relation("notifications_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  eventId    String               @map("event_id") @db.Uuid
+  event      NotificationEvent    @relation("notifications_event_id", fields: [eventId], references: [id], onDelete: Restrict)
+  category   NotificationCategory
+  title      String
+  body       String
+  target     Json?
+  groupKey   String?              @map("group_key")
+  groupCount Int                  @default(1) @map("group_count")
+  readAt     DateTime?            @map("read_at") @db.Timestamptz(3)
+  createdAt  DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, eventId])
+  @@index([userId, readAt, createdAt])
+  @@index([userId, createdAt])
+  @@index([eventId])
+  @@map("notifications")
+}
+
+/// One push, email or SMS.
+model NotificationDelivery {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  userId      String              @map("user_id") @db.Uuid
+  user        User                @relation("notification_deliveries_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  eventId     String              @map("event_id") @db.Uuid
+  event       NotificationEvent   @relation("notification_deliveries_event_id", fields: [eventId], references: [id], onDelete: Restrict)
+  channel     NotificationChannel
+  status      String
+  providerRef String?             @map("provider_ref")
+  error       String?
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, eventId, channel])
+  @@index([eventId])
+  @@map("notification_deliveries")
+}
+
+/// What a person wants, by category and channel.
+model NotificationPreference {
+  id        String               @id @default(uuid(7)) @db.Uuid
+  userId    String               @map("user_id") @db.Uuid
+  user      User                 @relation("notification_preferences_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  category  NotificationCategory
+  channel   NotificationChannel
+  enabled   Boolean
+  createdAt DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([userId, category, channel])
+  @@map("notification_preferences")
+}
+
+/// Order updates sent by template.
+model WhatsappMessage {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  orderId     String   @map("order_id") @db.Uuid
+  order       Order    @relation("whatsapp_messages_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  template    String
+  phoneMasked String   @map("phone_masked")
+  providerRef String?  @unique @map("provider_ref")
+  status      String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([orderId, template])
+  @@map("whatsapp_messages")
+}
+
+/// WhatsApp updates, off until chosen.
+model OrderUpdateSetting {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  user      User     @relation("order_update_settings_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  enabled   Boolean  @default(false)
+  phone     String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("order_update_settings")
+}
+
+/// One chat between two people.
+model Conversation {
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  userAId             String               @map("user_a_id") @db.Uuid
+  userA               User                 @relation("conversations_user_a_id", fields: [userAId], references: [id], onDelete: Restrict)
+  userBId             String               @map("user_b_id") @db.Uuid
+  userB               User                 @relation("conversations_user_b_id", fields: [userBId], references: [id], onDelete: Restrict)
+  storeId             String?              @map("store_id") @db.Uuid
+  store               Store?               @relation("conversations_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  isRequest           Boolean              @default(false) @map("is_request")
+  acceptedAt          DateTime?            @map("accepted_at") @db.Timestamptz(3)
+  lastMessageAt       DateTime?            @map("last_message_at") @db.Timestamptz(3)
+  version             Int                  @default(1)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  conversationMembers ConversationMember[] @relation("conversation_members_conversation_id")
+  messages            Message[]            @relation("messages_conversation_id")
+
+  @@unique([userAId, userBId, storeId])
+  @@index([userBId])
+  @@index([storeId])
+  @@map("conversations")
+}
+
+/// Each side's own settings.
+model ConversationMember {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  conversationId String       @map("conversation_id") @db.Uuid
+  conversation   Conversation @relation("conversation_members_conversation_id", fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String       @map("user_id") @db.Uuid
+  user           User         @relation("conversation_members_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  lastReadAt     DateTime?    @map("last_read_at") @db.Timestamptz(3)
+  muted          Boolean      @default(false)
+  deletedBefore  DateTime?    @map("deleted_before") @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+  @@map("conversation_members")
+}
+
+/// One message.
+model Message {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  conversationId  String         @map("conversation_id") @db.Uuid
+  conversation    Conversation   @relation("messages_conversation_id", fields: [conversationId], references: [id], onDelete: Restrict)
+  senderId        String         @map("sender_id") @db.Uuid
+  sender          User           @relation("messages_sender_id", fields: [senderId], references: [id], onDelete: Restrict)
+  clientMessageId String         @map("client_message_id")
+  body            String?
+  card            Json?
+  warning         String?
+  unsentAt        DateTime?      @map("unsent_at") @db.Timestamptz(3)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  messagePhotos   MessagePhoto[] @relation("message_photos_message_id")
+
+  @@unique([senderId, clientMessageId])
+  @@index([conversationId, createdAt])
+  @@map("messages")
+}
+
+/// Photos in a message.
+model MessagePhoto {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  messageId String   @map("message_id") @db.Uuid
+  message   Message  @relation("message_photos_message_id", fields: [messageId], references: [id], onDelete: Cascade)
+  uploadId  String   @map("upload_id") @db.Uuid
+  upload    Upload   @relation("message_photos_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([messageId])
+  @@index([uploadId])
+  @@map("message_photos")
+}
+
+/// Works both ways, never told.
+model UserBlock {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  blockerId String   @map("blocker_id") @db.Uuid
+  blocker   User     @relation("user_blocks_blocker_id", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String   @map("blocked_id") @db.Uuid
+  blocked   User     @relation("user_blocks_blocked_id", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
+}
+
+/// One searchable row per public listing or store. Full-text and trigram indexes.
+model SearchDocument {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String?  @unique @map("product_id") @db.Uuid
+  product   Product? @relation("search_documents_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  storeId   String?  @unique @map("store_id") @db.Uuid
+  store     Store?   @relation("search_documents_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  text      String
+  facets    Json
+  score     Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("search_documents")
+}
+
+/// Places on Home and in the feed, chosen by Nexa.
+model FeaturedSlot {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  placement    FeaturedPlacement
+  position     Int
+  productId    String?            @map("product_id") @db.Uuid
+  product      Product?           @relation("featured_slots_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  collectionId String?            @map("collection_id") @db.Uuid
+  collection   Collection?        @relation("featured_slots_collection_id", fields: [collectionId], references: [id], onDelete: Restrict)
+  startsAt     DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime           @map("ends_at") @db.Timestamptz(3)
+  status       FeaturedSlotStatus
+  createdById  String             @map("created_by_id") @db.Uuid
+  createdBy    AdminUser          @relation("featured_slots_created_by_id", fields: [createdById], references: [id], onDelete: Restrict)
+  version      Int                @default(1)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([placement, startsAt, endsAt])
+  @@index([productId])
+  @@index([collectionId])
+  @@index([createdById])
+  @@map("featured_slots")
+}
+
+/// A hand-picked list.
+model Collection {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  slug            String           @unique
+  title           String
+  intro           String?
+  publishedAt     DateTime?        @map("published_at") @db.Timestamptz(3)
+  endsAt          DateTime?        @map("ends_at") @db.Timestamptz(3)
+  version         Int              @default(1)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  featuredSlots   FeaturedSlot[]   @relation("featured_slots_collection_id")
+  collectionItems CollectionItem[] @relation("collection_items_collection_id")
+
+  @@map("collections")
+}
+
+/// What is in it.
+model CollectionItem {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  collectionId String     @map("collection_id") @db.Uuid
+  collection   Collection @relation("collection_items_collection_id", fields: [collectionId], references: [id], onDelete: Cascade)
+  productId    String     @map("product_id") @db.Uuid
+  product      Product    @relation("collection_items_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  position     Int        @default(0)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([collectionId, productId])
+  @@index([productId])
+  @@map("collection_items")
+}
+
+/// Not interested, or show less.
+model FeedFeedback {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  user      User      @relation("feed_feedback_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  productId String?   @map("product_id") @db.Uuid
+  product   Product?  @relation("feed_feedback_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  storeId   String?   @map("store_id") @db.Uuid
+  store     Store?    @relation("feed_feedback_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, createdAt])
+  @@index([productId])
+  @@index([storeId])
+  @@map("feed_feedback")
+}
+
+/// Worked out ahead by a job.
+model FeedScore {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @unique @map("product_id") @db.Uuid
+  product   Product  @relation("feed_scores_product_id", fields: [productId], references: [id], onDelete: Cascade)
+  recency   Float
+  velocity  Float
+  rating    Float
+  trust     Float
+  scoredAt  DateTime @map("scored_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feed_scores")
+}
+
+/// How the score is mixed.
+model FeedWeight {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  weights   Json
+  active    Boolean  @default(true)
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feed_weights")
+}
+
+/// One board for one period, already ranked.
+model LeaderboardSnapshot {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  board        LeaderboardBoard
+  period       String
+  userId       String?          @map("user_id") @db.Uuid
+  user         User?            @relation("leaderboard_snapshots_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  productId    String?          @map("product_id") @db.Uuid
+  product      Product?         @relation("leaderboard_snapshots_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  rank         Int
+  previousRank Int?             @map("previous_rank")
+  value        BigInt
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([board, period, rank])
+  @@index([userId])
+  @@index([productId])
+  @@map("leaderboard_snapshots")
+}
+
+/// People and stores Nexa leaves out.
+model LeaderboardExclusion {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  board       LeaderboardBoard?
+  userId      String            @map("user_id") @db.Uuid
+  user        User              @relation("leaderboard_exclusions_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  reason      String
+  createdById String            @map("created_by_id") @db.Uuid
+  createdBy   AdminUser         @relation("leaderboard_exclusions_created_by_id", fields: [createdById], references: [id], onDelete: Restrict)
+  endedAt     DateTime?         @map("ended_at") @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([createdById])
+  @@map("leaderboard_exclusions")
+}
+
+/// Someone's code. An old one keeps working for 90 days.
+model ReferralCode {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @map("user_id") @db.Uuid
+  user      User       @relation("referral_codes_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  code      String     @unique
+  retiredAt DateTime?  @map("retired_at") @db.Timestamptz(3)
+  version   Int        @default(1)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  referrals Referral[] @relation("referrals_code_id")
+
+  @@index([userId])
+  @@map("referral_codes")
+}
+
+/// Who brought whom.
+model Referral {
+  id               String            @id @default(uuid(7)) @db.Uuid
+  referrerId       String            @map("referrer_id") @db.Uuid
+  referrer         User              @relation("referrals_referrer_id", fields: [referrerId], references: [id], onDelete: Restrict)
+  referredId       String            @unique @map("referred_id") @db.Uuid
+  referred         User              @relation("referrals_referred_id", fields: [referredId], references: [id], onDelete: Restrict)
+  codeId           String            @map("code_id") @db.Uuid
+  code             ReferralCode      @relation("referrals_code_id", fields: [codeId], references: [id], onDelete: Restrict)
+  status           ReferralStatus    @default(signed_up)
+  reviewSignals    Json?             @map("review_signals")
+  decidedById      String?           @map("decided_by_id") @db.Uuid
+  decidedBy        AdminUser?        @relation("referrals_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  version          Int               @default(1)
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  referralEarnings ReferralEarning[] @relation("referral_earnings_referral_id")
+
+  @@index([referrerId, status])
+  @@index([codeId])
+  @@index([decidedById])
+  @@map("referrals")
+}
+
+/// Campus ambassadors.
+model Ambassador {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  userId            String             @unique @map("user_id") @db.Uuid
+  user              User               @relation("ambassadors_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  campusId          String             @map("campus_id") @db.Uuid
+  campus            Campus             @relation("ambassadors_campus_id", fields: [campusId], references: [id], onDelete: Restrict)
+  startedAt         DateTime           @map("started_at") @db.Timestamptz(3)
+  endedAt           DateTime?          @map("ended_at") @db.Timestamptz(3)
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  ambassadorPeriods AmbassadorPeriod[] @relation("ambassador_periods_ambassador_id")
+
+  @@index([campusId])
+  @@map("ambassadors")
+}
+
+/// One ambassador, one month.
+model AmbassadorPeriod {
+  id            String                 @id @default(uuid(7)) @db.Uuid
+  ambassadorId  String                 @map("ambassador_id") @db.Uuid
+  ambassador    Ambassador             @relation("ambassador_periods_ambassador_id", fields: [ambassadorId], references: [id], onDelete: Restrict)
+  month         String
+  verifiedCount Int                    @default(0) @map("verified_count")
+  baseKobo      BigInt                 @default(0) @map("base_kobo")
+  bonusKobo     BigInt                 @default(0) @map("bonus_kobo")
+  status        AmbassadorPeriodStatus @default(open)
+  version       Int                    @default(1)
+  createdAt     DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([ambassadorId, month])
+  @@map("ambassador_periods")
+}
+
+/// The levels and their lines.
+model EarnerLevel {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  key           EarnerLevelKey @unique
+  thresholdKobo BigInt         @map("threshold_kobo")
+  position      Int
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("earner_levels")
+}
+
+/// A seller's finished sales so far.
+model EarnerTotal {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  userId     String          @unique @map("user_id") @db.Uuid
+  user       User            @relation("earner_totals_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  volumeKobo BigInt          @default(0) @map("volume_kobo")
+  level      EarnerLevelKey?
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("earner_totals")
+}
+
+/// A level reached, once.
+model LevelEvent {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  user      User           @relation("level_events_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  level     EarnerLevelKey
+  kind      String
+  seenAt    DateTime?      @map("seen_at") @db.Timestamptz(3)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([userId, level, kind])
+  @@map("level_events")
+}
+
+/// A goal with a reward.
+model Challenge {
+  id                String              @id @default(uuid(7)) @db.Uuid
+  title             String
+  description       String
+  metric            ChallengeMetric
+  goal              BigInt
+  reward            RewardType
+  winnerLimit       Int?                @map("winner_limit")
+  eligibility       Json?
+  startsAt          DateTime            @map("starts_at") @db.Timestamptz(3)
+  endsAt            DateTime            @map("ends_at") @db.Timestamptz(3)
+  status            String
+  version           Int                 @default(1)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+  challengeProgress ChallengeProgress[] @relation("challenge_progress_challenge_id")
+  rewardClaims      RewardClaim[]       @relation("reward_claims_challenge_id")
+  airdrops          Airdrop[]           @relation("airdrops_challenge_id")
+
+  @@index([status, endsAt])
+  @@map("challenges")
+}
+
+/// Who joined, and how far.
+model ChallengeProgress {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  challengeId String    @map("challenge_id") @db.Uuid
+  challenge   Challenge @relation("challenge_progress_challenge_id", fields: [challengeId], references: [id], onDelete: Restrict)
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation("challenge_progress_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  progress    BigInt    @default(0)
+  reachedAt   DateTime? @map("reached_at") @db.Timestamptz(3)
+  wonAt       DateTime? @map("won_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([challengeId, userId])
+  @@index([challengeId, reachedAt])
+  @@index([userId])
+  @@map("challenge_progress")
+}
+
+/// A prize to send.
+model RewardClaim {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  challengeId     String            @map("challenge_id") @db.Uuid
+  challenge       Challenge         @relation("reward_claims_challenge_id", fields: [challengeId], references: [id], onDelete: Restrict)
+  userId          String            @map("user_id") @db.Uuid
+  user            User              @relation("reward_claims_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  reward          RewardType
+  status          RewardClaimStatus @default(to_claim)
+  size            HoodieSize?
+  addressSnapshot Json?             @map("address_snapshot")
+  version         Int               @default(1)
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([challengeId, userId])
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("reward_claims")
+}
+
+/// Hoodies left.
+model RewardStock {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  size      HoodieSize @unique
+  quantity  Int        @default(0)
+  version   Int        @default(1)
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("reward_stock")
+}
+
+/// Money from Nexa to chosen sellers. Two people.
+model Airdrop {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  amountKobo        BigInt             @map("amount_kobo")
+  sellerReason      String             @map("seller_reason")
+  reason            String
+  challengeId       String?            @map("challenge_id") @db.Uuid
+  challenge         Challenge?         @relation("airdrops_challenge_id", fields: [challengeId], references: [id], onDelete: Restrict)
+  status            AirdropStatus      @default(pending)
+  proposedById      String             @map("proposed_by_id") @db.Uuid
+  proposedBy        AdminUser          @relation("airdrops_proposed_by_id", fields: [proposedById], references: [id], onDelete: Restrict)
+  decidedById       String?            @map("decided_by_id") @db.Uuid
+  decidedBy         AdminUser?         @relation("airdrops_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  expiresAt         DateTime           @map("expires_at") @db.Timestamptz(3)
+  idempotencyKey    String             @unique @map("idempotency_key")
+  version           Int                @default(1)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  airdropRecipients AirdropRecipient[] @relation("airdrop_recipients_airdrop_id")
+
+  @@index([challengeId])
+  @@index([proposedById])
+  @@index([decidedById])
+  @@map("airdrops")
+}
+
+/// One posting for each person.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model AirdropRecipient {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  airdropId     String             @map("airdrop_id") @db.Uuid
+  airdrop       Airdrop            @relation("airdrop_recipients_airdrop_id", fields: [airdropId], references: [id], onDelete: Restrict)
+  userId        String             @map("user_id") @db.Uuid
+  user          User               @relation("airdrop_recipients_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  transactionId String?            @unique @map("transaction_id") @db.Uuid
+  transaction   LedgerTransaction? @relation("airdrop_recipients_transaction_id", fields: [transactionId], references: [id], onDelete: Restrict)
+  seenAt        DateTime?          @map("seen_at") @db.Timestamptz(3)
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([airdropId, userId])
+  @@index([userId])
+  @@map("airdrop_recipients")
+}
+
+/// Schools.
+model Campus {
+  id                   String                @id @default(uuid(7)) @db.Uuid
+  name                 String
+  type                 CampusType
+  city                 String
+  state                String
+  isActive             Boolean               @default(true) @map("is_active")
+  version              Int                   @default(1)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  products             Product[]             @relation("products_campus_id")
+  ambassadors          Ambassador[]          @relation("ambassadors_campus_id")
+  campusEmailDomains   CampusEmailDomain[]   @relation("campus_email_domains_campus_id")
+  pickupPoints         PickupPoint[]         @relation("pickup_points_campus_id")
+  userCampuses         UserCampus[]          @relation("user_campuses_campus_id")
+  studentVerifications StudentVerification[] @relation("student_verifications_campus_id")
+
+  @@map("campuses")
+}
+
+/// School addresses that prove a student.
+model CampusEmailDomain {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  campusId    String    @map("campus_id") @db.Uuid
+  campus      Campus    @relation("campus_email_domains_campus_id", fields: [campusId], references: [id], onDelete: Cascade)
+  domain      String    @unique
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  version     Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([campusId])
+  @@map("campus_email_domains")
+}
+
+/// Public places to meet.
+model PickupPoint {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  campusId      String          @map("campus_id") @db.Uuid
+  campus        Campus          @relation("pickup_points_campus_id", fields: [campusId], references: [id], onDelete: Restrict)
+  name          String
+  kind          PickupPointKind
+  status        String
+  suggestedById String?         @map("suggested_by_id") @db.Uuid
+  suggestedBy   User?           @relation("pickup_points_suggested_by_id", fields: [suggestedById], references: [id], onDelete: Restrict)
+  version       Int             @default(1)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([campusId, status])
+  @@index([suggestedById])
+  @@map("pickup_points")
+}
+
+/// The campus someone browses.
+model UserCampus {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  user      User     @relation("user_campuses_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  campusId  String   @map("campus_id") @db.Uuid
+  campus    Campus   @relation("user_campuses_campus_id", fields: [campusId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([campusId])
+  @@map("user_campuses")
+}
+
+/// Proof of being a student, good for 12 months.
+model StudentVerification {
+  id              String                    @id @default(uuid(7)) @db.Uuid
+  userId          String                    @unique @map("user_id") @db.Uuid
+  user            User                      @relation("student_verifications_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  campusId        String                    @map("campus_id") @db.Uuid
+  campus          Campus                    @relation("student_verifications_campus_id", fields: [campusId], references: [id], onDelete: Restrict)
+  method          String
+  status          StudentVerificationStatus @default(not_started)
+  schoolEmailHash String?                   @unique @map("school_email_hash")
+  uploadId        String?                   @map("upload_id") @db.Uuid
+  upload          Upload?                   @relation("student_verifications_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  saysAdult       Boolean?                  @map("says_adult")
+  verifiedAt      DateTime?                 @map("verified_at") @db.Timestamptz(3)
+  expiresAt       DateTime?                 @map("expires_at") @db.Timestamptz(3)
+  version         Int                       @default(1)
+  createdAt       DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([expiresAt])
+  @@index([campusId])
+  @@index([uploadId])
+  @@map("student_verifications")
+}
+
+/// One CSV file.
+model Import {
+  id             String          @id @default(uuid(7)) @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
+  user           User            @relation("imports_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  kind           ImportKind
+  source         String
+  uploadId       String          @map("upload_id") @db.Uuid
+  upload         Upload          @relation("imports_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  mapping        Json?
+  status         ImportStatus
+  counts         Json?
+  expiresAt      DateTime?       @map("expires_at") @db.Timestamptz(3)
+  version        Int             @default(1)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  importItems    ImportItem[]    @relation("import_items_import_id")
+  importContacts ImportContact[] @relation("import_contacts_import_id")
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([uploadId])
+  @@map("imports")
+}
+
+/// One row of the file.
+model ImportItem {
+  id        String         @id @default(uuid(7)) @db.Uuid
+  importId  String         @map("import_id") @db.Uuid
+  import    Import         @relation("import_items_import_id", fields: [importId], references: [id], onDelete: Cascade)
+  rowNumber Int            @map("row_number")
+  outcome   ImportOutcome?
+  problems  String[]
+  data      Json
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+  products  Product[]      @relation("products_imported_from_id")
+
+  @@unique([importId, rowNumber])
+  @@map("import_items")
+}
+
+/// The seller's promise, with the exact text.
+model ImportConsent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation("import_consents_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  purpose     String
+  textVersion String    @map("text_version")
+  usedAt      DateTime? @map("used_at") @db.Timestamptz(3)
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("import_consents")
+}
+
+/// A seller's old customers. Deleted after 90 days.
+model ImportContact {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  importId       String    @map("import_id") @db.Uuid
+  import         Import    @relation("import_contacts_import_id", fields: [importId], references: [id], onDelete: Cascade)
+  sellerId       String    @map("seller_id") @db.Uuid
+  seller         User      @relation("import_contacts_seller_id", fields: [sellerId], references: [id], onDelete: Restrict)
+  emailEncrypted String    @map("email_encrypted")
+  emailHash      String    @map("email_hash")
+  name           String?
+  invitedAt      DateTime? @map("invited_at") @db.Timestamptz(3)
+  deleteAfter    DateTime  @map("delete_after") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([sellerId, emailHash])
+  @@index([deleteAfter])
+  @@index([importId])
+  @@map("import_contacts")
+}
+
+/// Never write to this address for this seller again.
+model ImportUnsubscribe {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  sellerId  String   @map("seller_id") @db.Uuid
+  seller    User     @relation("import_unsubscribes_seller_id", fields: [sellerId], references: [id], onDelete: Restrict)
+  emailHash String   @map("email_hash")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([sellerId, emailHash])
+  @@map("import_unsubscribes")
+}
+
+/// A business that runs campaigns.
+model BrandAccount {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  userId      String     @unique @map("user_id") @db.Uuid
+  user        User       @relation("brand_accounts_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  name        String
+  cacNumber   String?    @map("cac_number")
+  details     Json?
+  state       BrandState @default(pending)
+  decidedById String?    @map("decided_by_id") @db.Uuid
+  decidedBy   AdminUser? @relation("brand_accounts_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  decidedAt   DateTime?  @map("decided_at") @db.Timestamptz(3)
+  version     Int        @default(1)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  campaigns   Campaign[] @relation("campaigns_brand_id")
+
+  @@index([state, createdAt])
+  @@index([decidedById])
+  @@map("brand_accounts")
+}
+
+/// A paid brief for clippers or creators.
+model Campaign {
+  id                   String                @id @default(uuid(7)) @db.Uuid
+  ownerId              String?               @map("owner_id") @db.Uuid
+  owner                User?                 @relation("campaigns_owner_id", fields: [ownerId], references: [id], onDelete: Restrict)
+  brandId              String?               @map("brand_id") @db.Uuid
+  brand                BrandAccount?         @relation("campaigns_brand_id", fields: [brandId], references: [id], onDelete: Restrict)
+  isNexa               Boolean               @default(false) @map("is_nexa")
+  type                 CampaignType
+  state                CampaignState         @default(draft)
+  title                String
+  brief                Json
+  platforms            CampaignPlatform[]
+  rateKobo             BigInt?               @map("rate_kobo")
+  fixedFeeKobo         BigInt?               @map("fixed_fee_kobo")
+  minimumViews         Int                   @default(0) @map("minimum_views")
+  maxPerSubmissionKobo BigInt?               @map("max_per_submission_kobo")
+  maxPerCreatorKobo    BigInt?               @map("max_per_creator_kobo")
+  budgetKobo           BigInt?               @map("budget_kobo")
+  feeKobo              BigInt?               @map("fee_kobo")
+  eligibility          Json?
+  trackingLinkId       String?               @map("tracking_link_id") @db.Uuid
+  trackingLink         TrackingLink?         @relation("campaigns_tracking_link_id", fields: [trackingLinkId], references: [id], onDelete: Restrict)
+  fundBy               DateTime?             @map("fund_by") @db.Timestamptz(3)
+  startsAt             DateTime?             @map("starts_at") @db.Timestamptz(3)
+  endsAt               DateTime?             @map("ends_at") @db.Timestamptz(3)
+  fundedAt             DateTime?             @map("funded_at") @db.Timestamptz(3)
+  version              Int                   @default(1)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+  orders               Order[]               @relation("orders_campaign_id")
+  ledgerAccounts       LedgerAccount[]       @relation("ledger_accounts_campaign_id")
+  ledgerTransactions   LedgerTransaction[]   @relation("ledger_transactions_campaign_id")
+  campaignAssets       CampaignAsset[]       @relation("campaign_assets_campaign_id")
+  campaignReviews      CampaignReview[]      @relation("campaign_reviews_campaign_id")
+  campaignParticipants CampaignParticipant[] @relation("campaign_participants_campaign_id")
+  submissions          Submission[]          @relation("submissions_campaign_id")
+  budgetReservations   BudgetReservation[]   @relation("budget_reservations_campaign_id")
+  campaignSettlement   CampaignSettlement?   @relation("campaign_settlements_campaign_id")
+
+  @@index([state, endsAt])
+  @@index([ownerId, createdAt])
+  @@index([brandId])
+  @@index([trackingLinkId])
+  @@map("campaigns")
+}
+
+/// Pictures and videos to use.
+model CampaignAsset {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  campaignId String   @map("campaign_id") @db.Uuid
+  campaign   Campaign @relation("campaign_assets_campaign_id", fields: [campaignId], references: [id], onDelete: Cascade)
+  uploadId   String?  @map("upload_id") @db.Uuid
+  upload     Upload?  @relation("campaign_assets_upload_id", fields: [uploadId], references: [id], onDelete: Restrict)
+  url        String?
+  position   Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([campaignId])
+  @@index([uploadId])
+  @@map("campaign_assets")
+}
+
+/// Nexa's decisions on a campaign.
+model CampaignReview {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  campaignId String    @map("campaign_id") @db.Uuid
+  campaign   Campaign  @relation("campaign_reviews_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  adminId    String    @map("admin_id") @db.Uuid
+  admin      AdminUser @relation("campaign_reviews_admin_id", fields: [adminId], references: [id], onDelete: Restrict)
+  decision   String
+  ownerNote  String?   @map("owner_note")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([campaignId, createdAt])
+  @@index([adminId])
+  @@map("campaign_reviews")
+}
+
+/// Who joined, and which terms they accepted.
+model CampaignParticipant {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  campaignId String         @map("campaign_id") @db.Uuid
+  campaign   Campaign       @relation("campaign_participants_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  userId     String         @map("user_id") @db.Uuid
+  user       User           @relation("campaign_participants_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  termsId    String         @map("terms_id") @db.Uuid
+  terms      LegalDocument  @relation("campaign_participants_terms_id", fields: [termsId], references: [id], onDelete: Restrict)
+  licenceId  String?        @map("licence_id") @db.Uuid
+  licence    LegalDocument? @relation("campaign_participants_licence_id", fields: [licenceId], references: [id], onDelete: Restrict)
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([campaignId, userId])
+  @@index([userId])
+  @@index([termsId])
+  @@index([licenceId])
+  @@map("campaign_participants")
+}
+
+/// A linked TikTok, Instagram, YouTube or X account.
+model SocialAccount {
+  id                  String               @id @default(uuid(7)) @db.Uuid
+  userId              String               @map("user_id") @db.Uuid
+  user                User                 @relation("social_accounts_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  platform            CampaignPlatform
+  handle              String
+  status              SocialAccountStatus  @default(code_pending)
+  followers           Int?
+  verifiedAt          DateTime?            @map("verified_at") @db.Timestamptz(3)
+  removedAt           DateTime?            @map("removed_at") @db.Timestamptz(3)
+  version             Int                  @default(1)
+  createdAt           DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  socialAccountChecks SocialAccountCheck[] @relation("social_account_checks_social_account_id")
+  submissions         Submission[]         @relation("submissions_social_account_id")
+
+  @@index([userId])
+  @@index([status, createdAt])
+  @@map("social_accounts")
+}
+
+/// One ownership check: a code in the bio.
+model SocialAccountCheck {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  socialAccountId String        @map("social_account_id") @db.Uuid
+  socialAccount   SocialAccount @relation("social_account_checks_social_account_id", fields: [socialAccountId], references: [id], onDelete: Restrict)
+  codeHash        String        @map("code_hash")
+  expiresAt       DateTime      @map("expires_at") @db.Timestamptz(3)
+  result          String?
+  checkedById     String?       @map("checked_by_id") @db.Uuid
+  checkedBy       AdminUser?    @relation("social_account_checks_checked_by_id", fields: [checkedById], references: [id], onDelete: Restrict)
+  createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([socialAccountId])
+  @@index([checkedById])
+  @@map("social_account_checks")
+}
+
+/// One post sent to one campaign.
+model Submission {
+  id                String                  @id @default(uuid(7)) @db.Uuid
+  campaignId        String                  @map("campaign_id") @db.Uuid
+  campaign          Campaign                @relation("submissions_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  userId            String                  @map("user_id") @db.Uuid
+  user              User                    @relation("submissions_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  socialAccountId   String                  @map("social_account_id") @db.Uuid
+  socialAccount     SocialAccount           @relation("submissions_social_account_id", fields: [socialAccountId], references: [id], onDelete: Restrict)
+  platform          CampaignPlatform
+  platformPostId    String                  @map("platform_post_id")
+  url               String
+  postedAt          DateTime                @map("posted_at") @db.Timestamptz(3)
+  state             SubmissionState         @default(submitted)
+  decideBy          DateTime?               @map("decide_by") @db.Timestamptz(3)
+  lockAt            DateTime?               @map("lock_at") @db.Timestamptz(3)
+  lockedViews       BigInt?                 @map("locked_views")
+  payKobo           BigInt?                 @map("pay_kobo")
+  holdUntil         DateTime?               @map("hold_until") @db.Timestamptz(3)
+  rejectReason      SubmissionRejectReason? @map("reject_reason")
+  disputeUntil      DateTime?               @map("dispute_until") @db.Timestamptz(3)
+  version           Int                     @default(1)
+  createdAt         DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+  submissionEvents  SubmissionEvent[]       @relation("submission_events_submission_id")
+  budgetReservation BudgetReservation?      @relation("budget_reservations_submission_id")
+  viewSnapshots     ViewSnapshot[]          @relation("view_snapshots_submission_id")
+
+  @@unique([platform, platformPostId])
+  @@index([campaignId, state, createdAt])
+  @@index([userId, createdAt])
+  @@index([state, decideBy])
+  @@index([state, lockAt])
+  @@index([socialAccountId])
+  @@map("submissions")
+}
+
+/// The post's timeline.
+model SubmissionEvent {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  submissionId String        @map("submission_id") @db.Uuid
+  submission   Submission    @relation("submission_events_submission_id", fields: [submissionId], references: [id], onDelete: Restrict)
+  actor        TimelineActor
+  type         String
+  note         String?
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([submissionId, createdAt])
+  @@map("submission_events")
+}
+
+/// Budget kept aside for one approved post.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model BudgetReservation {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  submissionId String           @unique @map("submission_id") @db.Uuid
+  submission   Submission       @relation("budget_reservations_submission_id", fields: [submissionId], references: [id], onDelete: Restrict)
+  campaignId   String           @map("campaign_id") @db.Uuid
+  campaign     Campaign         @relation("budget_reservations_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  amountKobo   BigInt           @map("amount_kobo")
+  state        ReservationState @default(reserved)
+  paidKobo     BigInt           @default(0) @map("paid_kobo")
+  closedAt     DateTime?        @map("closed_at") @db.Timestamptz(3)
+  version      Int              @default(1)
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([campaignId, state])
+  @@map("budget_reservations")
+}
+
+/// A count of views, and who or what gave it.
+model ViewSnapshot {
+  id                 String     @id @default(uuid(7)) @db.Uuid
+  submissionId       String     @map("submission_id") @db.Uuid
+  submission         Submission @relation("view_snapshots_submission_id", fields: [submissionId], references: [id], onDelete: Restrict)
+  source             ViewSource
+  views              BigInt
+  stillUp            Boolean    @map("still_up")
+  isFinal            Boolean    @default(false) @map("is_final")
+  screenshotUploadId String?    @map("screenshot_upload_id") @db.Uuid
+  screenshotUpload   Upload?    @relation("view_snapshots_screenshot_upload_id", fields: [screenshotUploadId], references: [id], onDelete: Restrict)
+  checkedById        String?    @map("checked_by_id") @db.Uuid
+  checkedBy          AdminUser? @relation("view_snapshots_checked_by_id", fields: [checkedById], references: [id], onDelete: Restrict)
+  createdAt          DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([submissionId, createdAt])
+  @@index([screenshotUploadId])
+  @@index([checkedById])
+  @@map("view_snapshots")
+}
+
+/// The end of a campaign: what goes back.
+/// RAW SQL ONLY: written by the owning module’s own SQL in one transaction, never through Prisma.
+model CampaignSettlement {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  campaignId      String             @unique @map("campaign_id") @db.Uuid
+  campaign        Campaign           @relation("campaign_settlements_campaign_id", fields: [campaignId], references: [id], onDelete: Restrict)
+  paidKobo        BigInt             @map("paid_kobo")
+  unusedKobo      BigInt             @map("unused_kobo")
+  feeReturnedKobo BigInt             @map("fee_returned_kobo")
+  refundId        String?            @map("refund_id") @db.Uuid
+  refund          Refund?            @relation("campaign_settlements_refund_id", fields: [refundId], references: [id], onDelete: Restrict)
+  transactionId   String?            @unique @map("transaction_id") @db.Uuid
+  transaction     LedgerTransaction? @relation("campaign_settlements_transaction_id", fields: [transactionId], references: [id], onDelete: Restrict)
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([refundId])
+  @@map("campaign_settlements")
+}
+
+/// People who may not join.
+model ClipperBlock {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation("clipper_blocks_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  reason      String
+  blockedById String    @map("blocked_by_id") @db.Uuid
+  blockedBy   AdminUser @relation("clipper_blocks_blocked_by_id", fields: [blockedById], references: [id], onDelete: Restrict)
+  endedAt     DateTime? @map("ended_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([blockedById])
+  @@map("clipper_blocks")
+}
+
+/// What people do. No names, phones or emails. Split by month.
+model UserEvent {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  occurredAt  DateTime  @map("occurred_at") @db.Timestamptz(3)
+  type        EventType
+  anonymousId String?   @map("anonymous_id")
+  userId      String?   @map("user_id") @db.Uuid
+  productId   String?   @map("product_id") @db.Uuid
+  storeId     String?   @map("store_id") @db.Uuid
+  source      String?
+  platform    String?
+  data        Json?
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([storeId, type, occurredAt])
+  @@index([productId, type, occurredAt])
+  @@map("user_events")
+}
+
+/// Totals for one store, one Lagos day.
+model AnalyticsDaily {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  storeId   String   @map("store_id") @db.Uuid
+  store     Store    @relation("analytics_daily_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  productId String?  @map("product_id") @db.Uuid
+  product   Product? @relation("analytics_daily_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  day       DateTime @db.Date
+  metric    String
+  dimension String   @default("")
+  value     BigInt
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([storeId, metric, day])
+  @@index([productId])
+  @@map("analytics_daily")
+}
+
+/// The seller's chosen cards.
+model AnalyticsDashboard {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  user      User     @relation("analytics_dashboards_user_id", fields: [userId], references: [id], onDelete: Cascade)
+  widgets   String[]
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("analytics_dashboards")
+}
+
+/// A seller's own link with a name.
+model TrackingLink {
+  id         String      @id @default(uuid(7)) @db.Uuid
+  storeId    String      @map("store_id") @db.Uuid
+  store      Store       @relation("tracking_links_store_id", fields: [storeId], references: [id], onDelete: Restrict)
+  code       String      @unique
+  name       String
+  productId  String?     @map("product_id") @db.Uuid
+  product    Product?    @relation("tracking_links_product_id", fields: [productId], references: [id], onDelete: Restrict)
+  archivedAt DateTime?   @map("archived_at") @db.Timestamptz(3)
+  version    Int         @default(1)
+  createdAt  DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+  campaigns  Campaign[]  @relation("campaigns_tracking_link_id")
+  linkClicks LinkClick[] @relation("link_clicks_tracking_link_id")
+
+  @@unique([storeId, name])
+  @@index([productId])
+  @@map("tracking_links")
+}
+
+/// One visit by a tagged link.
+model LinkClick {
+  id                String             @id @default(uuid(7)) @db.Uuid
+  trackingLinkId    String?            @map("tracking_link_id") @db.Uuid
+  trackingLink      TrackingLink?      @relation("link_clicks_tracking_link_id", fields: [trackingLinkId], references: [id], onDelete: Restrict)
+  clickId           String             @unique @map("click_id")
+  tags              Json
+  occurredAt        DateTime           @map("occurred_at") @db.Timestamptz(3)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  orderAttributions OrderAttribution[] @relation("order_attributions_link_click_id")
+
+  @@index([trackingLinkId, occurredAt])
+  @@map("link_clicks")
+}
+
+/// Where a sale came from, fixed at purchase.
+model OrderAttribution {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  orderId     String     @unique @map("order_id") @db.Uuid
+  order       Order      @relation("order_attributions_order_id", fields: [orderId], references: [id], onDelete: Restrict)
+  linkClickId String?    @map("link_click_id") @db.Uuid
+  linkClick   LinkClick? @relation("order_attributions_link_click_id", fields: [linkClickId], references: [id], onDelete: Restrict)
+  source      String
+  tags        Json?
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([linkClickId])
+  @@map("order_attributions")
+}
+
+/// Staff. Separate from the app's accounts.
+model AdminUser {
+  id                            String                 @id @default(uuid(7)) @db.Uuid
+  email                         String                 @unique
+  name                          String
+  passwordHash                  String                 @map("password_hash")
+  twoStepSecretEncrypted        String?                @map("two_step_secret_encrypted")
+  role                          AdminRole
+  disabledAt                    DateTime?              @map("disabled_at") @db.Timestamptz(3)
+  version                       Int                    @default(1)
+  createdAt                     DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                     DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+  identityChecks                IdentityCheck[]        @relation("identity_checks_reviewed_by_id")
+  verificationDocuments         VerificationDocument[] @relation("verification_documents_reviewed_by_id")
+  ledgerAdjustmentsAsProposedBy LedgerAdjustment[]     @relation("ledger_adjustments_proposed_by_id")
+  ledgerAdjustmentsAsDecidedBy  LedgerAdjustment[]     @relation("ledger_adjustments_decided_by_id")
+  reconciliationItems           ReconciliationItem[]   @relation("reconciliation_items_resolved_by_id")
+  disputes                      Dispute[]              @relation("disputes_decided_by_id")
+  reports                       Report[]               @relation("reports_decided_by_id")
+  moderationQueue               ModerationItem[]       @relation("moderation_queue_decided_by_id")
+  strikes                       Strike[]               @relation("strikes_given_by_id")
+  badgeAwards                   BadgeAward[]           @relation("badge_awards_decided_by_id")
+  featuredSlots                 FeaturedSlot[]         @relation("featured_slots_created_by_id")
+  leaderboardExclusions         LeaderboardExclusion[] @relation("leaderboard_exclusions_created_by_id")
+  referrals                     Referral[]             @relation("referrals_decided_by_id")
+  airdropsAsProposedBy          Airdrop[]              @relation("airdrops_proposed_by_id")
+  airdropsAsDecidedBy           Airdrop[]              @relation("airdrops_decided_by_id")
+  brandAccounts                 BrandAccount[]         @relation("brand_accounts_decided_by_id")
+  campaignReviews               CampaignReview[]       @relation("campaign_reviews_admin_id")
+  socialAccountChecks           SocialAccountCheck[]   @relation("social_account_checks_checked_by_id")
+  viewSnapshots                 ViewSnapshot[]         @relation("view_snapshots_checked_by_id")
+  clipperBlocks                 ClipperBlock[]         @relation("clipper_blocks_blocked_by_id")
+  adminSessions                 AdminSession[]         @relation("admin_sessions_admin_id")
+  auditLog                      AuditLog[]             @relation("audit_log_admin_id")
+  nameClaimsAsFiledBy           NameClaim[]            @relation("name_claims_filed_by_id")
+  nameClaimsAsDecidedBy         NameClaim[]            @relation("name_claims_decided_by_id")
+
+  @@map("admin_users")
+}
+
+/// A signed-in panel.
+model AdminSession {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  adminId      String    @map("admin_id") @db.Uuid
+  admin        AdminUser @relation("admin_sessions_admin_id", fields: [adminId], references: [id], onDelete: Restrict)
+  tokenHash    String    @unique @map("token_hash")
+  lastActiveAt DateTime  @map("last_active_at") @db.Timestamptz(3)
+  expiresAt    DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt    DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([adminId])
+  @@map("admin_sessions")
+}
+
+/// Every admin change, reveal, export and sign-in. Never edited.
+model AuditLog {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  adminId    String?         @map("admin_id") @db.Uuid
+  admin      AdminUser?      @relation("audit_log_admin_id", fields: [adminId], references: [id], onDelete: Restrict)
+  role       AdminRole?
+  action     String
+  targetType AuditTargetType @map("target_type")
+  targetId   String          @map("target_id")
+  reason     String?
+  before     Json?
+  after      Json?
+  requestId  String?         @map("request_id")
+  createdAt  DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([targetType, targetId, createdAt])
+  @@index([adminId, createdAt])
+  @@map("audit_log")
+}
+
+/// On or off, for everyone.
+model FeatureFlag {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  enabled   Boolean  @default(false)
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("feature_flags")
+}
+
+/// Stop one thing now.
+model KillSwitch {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  key       KillSwitchKey @unique
+  enabled   Boolean       @default(true)
+  message   String?
+  version   Int           @default(1)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("kill_switches")
+}
+
+/// Maintenance, and the oldest app allowed.
+model AppStatus {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  maintenance    Boolean  @default(false)
+  message        String?
+  minimumIos     String?  @map("minimum_ios")
+  minimumAndroid String?  @map("minimum_android")
+  version        Int      @default(1)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("app_status")
+}
+
+/// Words that hold or stop a listing.
+model ScreeningWord {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  list      String
+  word      String
+  action    String
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([list, word])
+  @@map("screening_words")
+}
+
+/// Names nobody may take.
+model ReservedName {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @unique
+  reason    String
+  heldForId String?  @map("held_for_id") @db.Uuid
+  heldFor   User?    @relation("reserved_names_held_for_id", fields: [heldForId], references: [id], onDelete: Restrict)
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([heldForId])
+  @@map("reserved_names")
+}
+
+/// Someone proves a name is theirs. Two people.
+model NameClaim {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  name        String
+  userId      String     @map("user_id") @db.Uuid
+  user        User       @relation("name_claims_user_id", fields: [userId], references: [id], onDelete: Restrict)
+  evidence    String
+  status      String
+  filedById   String     @map("filed_by_id") @db.Uuid
+  filedBy     AdminUser  @relation("name_claims_filed_by_id", fields: [filedById], references: [id], onDelete: Restrict)
+  decidedById String?    @map("decided_by_id") @db.Uuid
+  decidedBy   AdminUser? @relation("name_claims_decided_by_id", fields: [decidedById], references: [id], onDelete: Restrict)
+  version     Int        @default(1)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([filedById])
+  @@index([decidedById])
+  @@map("name_claims")
+}
+
+/// One card on a screen.
+model Announcement {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  key       String    @unique
+  flag      String?
+  content   Json
+  startsAt  DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime? @map("ends_at") @db.Timestamptz(3)
+  version   Int       @default(1)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("announcements")
+}
+
+/// Help texts and rules shown in the app.
+model Explainer {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  key       String   @unique
+  content   Json
+  version   Int      @default(1)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("explainers")
+}
+
+/// The contract’s `AdjustmentStatus`.
+enum AdjustmentStatus {
+  pending
+  approved
+  rejected
+  expired
+}
+
+/// The contract’s `AdminRole`.
+enum AdminRole {
+  support
+  finance
+  moderator
+  super_admin
+}
+
+/// The contract’s `AirdropStatus`.
+enum AirdropStatus {
+  pending
+  sent
+  rejected
+  expired
+}
+
+/// The contract’s `AmbassadorPeriodStatus`.
+enum AmbassadorPeriodStatus {
+  open
+  awaiting_approval
+  approved
+  paid
+}
+
+/// The contract’s `AssetKind`.
+enum AssetKind {
+  main
+  cover
+  preview
+  photo
+}
+
+/// The contract’s `AssetStatus`.
+enum AssetStatus {
+  uploading
+  scanning
+  processing
+  ready
+  rejected
+}
+
+/// The contract’s `AuditTargetType`.
+enum AuditTargetType {
+  user
+  flag
+  kill_switch
+  export
+  admin_session
+  product
+  report
+  prohibited_category
+  keyword
+  reserved_name
+  name_claim
+  dispute
+  kyc_case
+  payout
+  adjustment
+  featured_slot
+  admin_user
+  campaign
+  campaign_limit
+  campaign_post
+  social_account
+  brand
+  tip_message
+  import
+  subscription
+  order
+  earner
+  challenge
+  reward_claim
+  reward_stock
+  airdrop
+  review
+  review_alert
+  badge
+  badge_criteria
+  referral_review
+  ambassador
+  ambassador_month
+  collection
+  feed_weights
+  leaderboard_exclusion
+  student_verification
+  campus
+}
+
+/// The contract’s `BadgeCode`.
+enum BadgeCode {
+  verified
+  student
+  sold_100
+  affiliate
+  earner_level
+}
+
+/// The contract’s `BadgeStatus`.
+enum BadgeStatus {
+  earned
+  pending_approval
+  in_progress
+  removed
+}
+
+/// The contract’s `BrandState`.
+enum BrandState {
+  none
+  pending
+  approved
+  rejected
+}
+
+/// The contract’s `BundleState`.
+enum BundleState {
+  draft
+  live
+  unpublished
+}
+
+/// The contract’s `CampaignPlatform`.
+enum CampaignPlatform {
+  tiktok
+  instagram
+  youtube
+  x
+}
+
+/// The contract’s `CampaignState`.
+enum CampaignState {
+  draft
+  in_review
+  rejected
+  awaiting_funding
+  scheduled
+  live
+  paused
+  budget_exhausted
+  ended
+  settled
+}
+
+/// The contract’s `CampaignType`.
+enum CampaignType {
+  clipping
+  ugc_views
+  ugc_fixed
+}
+
+/// The contract’s `CampusType`.
+enum CampusType {
+  university
+  polytechnic
+  college_of_education
+}
+
+/// The contract’s `ChallengeMetric`.
+enum ChallengeMetric {
+  sales_count
+  sales_volume
+}
+
+/// Backend only.
+enum ChargebackStatus {
+  open
+  won
+  lost
+}
+
+/// The contract’s `ConsentKey`.
+enum ConsentKey {
+  marketing
+  personalisation
+}
+
+/// The contract’s `ContentMode`.
+enum ContentMode {
+  STREAM_ONLY
+  DOWNLOAD_LIMITED
+  LINK
+  PHYSICAL
+  SERVICE
+}
+
+/// The contract’s `DeliveryMethod`.
+enum DeliveryMethod {
+  pickup
+  seller_delivery
+  courier
+}
+
+/// Backend only.
+enum DevicePlatform {
+  ios
+  android
+  web
+}
+
+/// The contract’s `DisputeKind`.
+enum DisputeKind {
+  request
+  chargeback
+}
+
+/// The contract’s `DisputeStatus`.
+enum DisputeStatus {
+  requested
+  seller_approved
+  seller_declined
+  escalated
+  decided_refund
+  decided_no_refund
+  refunding
+  refunded
+  refund_failed
+  closed
+  cancelled
+  chargeback_open
+}
+
+/// The contract’s `EarnerLevelKey`.
+enum EarnerLevelKey {
+  bronze
+  silver
+  gold
+  platinum
+}
+
+/// The contract’s `EarningsEntryType`.
+enum EarningsEntryType {
+  sale
+  tip
+  subscription
+  refund
+  reversal
+  payout
+  adjustment
+  airdrop
+  referral
+  ambassador
+  campaign
+}
+
+/// The contract’s `EarningsStatus`.
+enum EarningsStatus {
+  pending
+  available
+  paid
+  on_hold
+  in_escrow
+}
+
+/// The contract’s `EntitlementStatus`.
+enum EntitlementStatus {
+  active
+  expired
+  revoked
+}
+
+/// The contract’s `EventType`.
+enum EventType {
+  store_view
+  product_view
+  buy_tapped
+  checkout_started
+  payment_succeeded
+  content_opened
+  share_tapped
+  follow
+  unfollow
+  open_in_app
+  search
+  add_to_cart
+  cart_viewed
+  feed_impression
+  feed_click
+  item_dwell
+}
+
+/// The contract’s `FeaturedPlacement`.
+enum FeaturedPlacement {
+  home_row
+  feed
+}
+
+/// The contract’s `FeaturedSlotStatus`.
+enum FeaturedSlotStatus {
+  scheduled
+  live
+  ended
+  removed
+}
+
+/// Backend only.
+enum FrozenBy {
+  attempts
+  admin
+}
+
+/// Backend only.
+enum HoldReason {
+  hold_period
+  delivery
+  escrow
+  review
+  chargeback
+  age
+  identity
+}
+
+/// The contract’s `HoodieSize`.
+enum HoodieSize {
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+/// Backend only.
+enum IdentityNumberKind {
+  bvn
+  nin
+}
+
+/// The contract’s `ImportKind`.
+enum ImportKind {
+  products
+  customers
+}
+
+/// The contract’s `ImportOutcome`.
+enum ImportOutcome {
+  imported
+  needs_attention
+  skipped
+}
+
+/// The contract’s `ImportStatus`.
+enum ImportStatus {
+  ready_for_review
+  running
+  completed
+  cancelled
+  failed
+}
+
+/// The contract’s `InvoiceKind`.
+enum InvoiceKind {
+  first
+  renewal
+  upgrade
+}
+
+/// The contract’s `InvoiceStatus`.
+enum InvoiceStatus {
+  pending
+  paid
+  failed
+  retrying
+  void
+}
+
+/// The contract’s `KillSwitchKey`.
+enum KillSwitchKey {
+  checkout
+  payouts
+  signups
+  publishing
+  uploads
+}
+
+/// Backend only.
+enum LeaderboardBoard {
+  referrers
+  creators
+  products
+  earners
+  clippers
+}
+
+/// The contract’s `LedgerAccountKey`, and what only the ledger needs.
+enum LedgerAccountKey {
+  payments_clearing
+  seller_pending
+  seller_available
+  escrow_hold
+  platform_revenue
+  referral_payable
+  processor_fees
+  refunds
+  payouts_clearing
+  marketing_budget
+  campaign_escrow
+  courier_payable
+  seller_receivable
+  tax_payable
+  nexa_bank
+}
+
+/// The contract’s `LedgerPostingKind`, and what only the ledger needs.
+enum LedgerPostingKind {
+  sale
+  tip
+  subscription
+  release
+  hold
+  hold_release
+  refund
+  reversal
+  payout_sent
+  payout_paid
+  adjustment
+  airdrop
+  campaign_funding
+  referral
+  ambassador
+  campaign
+  campaign_refund
+  provider_fee
+  courier_paid
+  refund_sent
+  duplicate_payment
+  chargeback
+  chargeback_won
+  payout_returned
+  recovery
+  write_off
+  tax
+  own_funds
+}
+
+/// Backend only.
+enum LedgerSide {
+  debit
+  credit
+}
+
+/// The contract’s `LegalDocumentId`.
+enum LegalDocumentId {
+  terms
+  privacy
+  seller_agreement
+  prohibited_items
+  campaign_terms
+  ugc_licence
+  referral_terms
+}
+
+/// The contract’s `ModerationSource`.
+enum ModerationSource {
+  keyword
+  report
+  category_change
+  academic_flag
+  academic_block
+}
+
+/// The contract’s `ModerationStatus`.
+enum ModerationStatus {
+  pending
+  approved
+  rejected
+}
+
+/// The contract’s `NotificationCategory`.
+enum NotificationCategory {
+  sales
+  orders
+  payouts
+  disputes
+  security
+  updates
+  messages
+}
+
+/// The contract’s `NotificationChannel`.
+enum NotificationChannel {
+  push
+  in_app
+  email
+  sms
+}
+
+/// The contract’s `OrderStatus`.
+enum OrderStatus {
+  pending
+  paid
+  fulfilled
+  completed
+  refunded
+  disputed
+  accepted
+  dispatched
+  delivered
+  confirmed
+  returned
+  pending_payment
+  paid_in_escrow
+  released
+}
+
+/// The contract’s `OrderType`.
+enum OrderType {
+  product
+  bundle
+  tip
+  subscription
+  physical
+  campaign
+  service
+}
+
+/// Backend only.
+enum OtpDelivery {
+  sms
+  whatsapp
+  email
+}
+
+/// Backend only.
+enum OtpUse {
+  sign_in
+  step_up
+  email
+  student_email
+  whatsapp_number
+}
+
+/// The contract’s `OwnReviewStatus`.
+enum OwnReviewStatus {
+  published
+  held
+  hidden_refunded
+  hidden
+}
+
+/// The contract’s `PaymentMethod`.
+enum PaymentMethod {
+  card
+  bank_transfer
+  ussd
+}
+
+/// Backend only.
+enum PaymentProviderName {
+  flutterwave
+  paystack
+}
+
+/// The contract’s `PaymentStatus`.
+enum PaymentStatus {
+  initiated
+  pending
+  successful
+  failed
+  cancelled
+  expired
+}
+
+/// The contract’s `PayoutStatus`.
+enum PayoutStatus {
+  scheduled
+  processing
+  paid
+  failed
+  retrying
+  frozen
+}
+
+/// Backend only.
+enum PersonRole {
+  buyer
+  seller
+}
+
+/// The contract’s `PhysicalStage`.
+enum PhysicalStage {
+  awaiting_payment
+  to_accept
+  to_pack
+  to_dispatch
+  in_transit
+  ready_for_pickup
+  delivered
+  done
+  returns
+  cancelled
+}
+
+/// The contract’s `PickupPointKind`.
+enum PickupPointKind {
+  gate
+  faculty
+  library
+  student_centre
+  other_public
+}
+
+/// The contract’s `PostAttachmentKind`.
+enum PostAttachmentKind {
+  image
+  file
+  audio
+  video
+}
+
+/// The contract’s `PostState`.
+enum PostState {
+  draft
+  published
+}
+
+/// The contract’s `PostVisibility`.
+enum PostVisibility {
+  public
+  followers
+  tier
+}
+
+/// Backend only.
+enum PricingKind {
+  fixed
+  pwyw
+}
+
+/// The contract’s `ProductKind`.
+enum ProductKind {
+  digital
+  physical
+  service
+}
+
+/// The contract’s `ProductState`.
+enum ProductState {
+  draft
+  pending_review
+  live
+  unpublished
+}
+
+/// The contract’s `ProductVisibility`.
+enum ProductVisibility {
+  public
+  unlisted
+}
+
+/// The contract’s `ReferralEarningStatus`.
+enum ReferralEarningStatus {
+  held
+  pending
+  available
+  paid
+  reversed
+  recovered
+  voided
+}
+
+/// The contract’s `ReferralStatus`.
+enum ReferralStatus {
+  signed_up
+  verified
+  selling
+  under_review
+  not_counted
+}
+
+/// The contract’s `RefundReason`.
+enum RefundReason {
+  cant_open
+  not_as_described
+  no_access
+  charged_twice
+  poor_quality
+  not_delivered
+  other
+}
+
+/// Backend only.
+enum RefundStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+/// The contract’s `ReportStatus`.
+enum ReportStatus {
+  received
+  reviewing
+  resolved
+}
+
+/// Backend only.
+enum ReservationState {
+  reserved
+  paid
+  released
+}
+
+/// Backend only.
+enum ReturnKind {
+  return
+  problem
+}
+
+/// The contract’s `ReturnStatus`.
+enum ReturnStatus {
+  requested
+  approved
+  declined
+  escalated
+  received
+  refunded
+  closed
+}
+
+/// The contract’s `RewardClaimStatus`.
+enum RewardClaimStatus {
+  to_claim
+  claimed
+  address_confirmed
+  shipped
+  delivered
+}
+
+/// The contract’s `RewardType`.
+enum RewardType {
+  badge
+  hoodie
+  airdrop
+  featured_slot
+}
+
+/// The contract’s `ServiceStage`.
+enum ServiceStage {
+  awaiting_payment
+  payment_closed
+  needs_requirements
+  in_progress
+  revision
+  delivered
+  completed
+  disputed
+  refunded
+}
+
+/// The contract’s `ShipmentEventType`.
+enum ShipmentEventType {
+  picked_up
+  in_transit
+  out_for_delivery
+  delivered
+  failed_attempt
+  returned_to_sender
+}
+
+/// The contract’s `SocialAccountStatus`.
+enum SocialAccountStatus {
+  code_pending
+  checking
+  verified
+  failed
+  expired
+}
+
+/// The contract’s `StockMovementReason`.
+enum StockMovementReason {
+  restock
+  correction
+  damaged
+  sold_elsewhere
+  returned
+  other
+  order
+  reservation_released
+  listing_created
+  variants_changed
+  admin
+}
+
+/// Backend only.
+enum StoreVisibility {
+  public
+  private
+}
+
+/// The contract’s `StudentVerificationStatus`.
+enum StudentVerificationStatus {
+  not_started
+  pending
+  verified
+  rejected
+  expired
+}
+
+/// The contract’s `SubmissionRejectReason`.
+enum SubmissionRejectReason {
+  missing_requirement
+  wrong_content
+  low_quality
+  brand_unsafe
+  not_original
+  other
+}
+
+/// The contract’s `SubmissionState`.
+enum SubmissionState {
+  submitted
+  pending_owner
+  approved_tracking
+  rejected
+  escalated
+  withdrawn
+  views_locked
+  verified
+  not_qualified
+  earnings_pending
+  paid
+  voided
+}
+
+/// The contract’s `SubscriptionStatus`.
+enum SubscriptionStatus {
+  pending
+  active
+  renewing
+  past_due
+  lapsed
+  cancelled_active
+  ended
+}
+
+/// The contract’s `Tier1Status`.
+enum Tier1Status {
+  not_started
+  verified
+  manual_review
+  rejected
+}
+
+/// The contract’s `TierState`.
+enum TierState {
+  live
+  archived
+}
+
+/// The contract’s `TimelineActor`.
+enum TimelineActor {
+  buyer
+  seller
+  admin
+  system
+}
+
+/// Backend only.
+enum TipShown {
+  public
+  private
+}
+
+/// Backend only.
+enum UserStatus {
+  active
+  restricted
+  suspended
+  deactivated
+  deleted
+}
+
+/// The contract’s `VerificationDocumentKind`.
+enum VerificationDocumentKind {
+  government_id
+  proof_of_address
+  cac_certificate
+}
+
+/// The contract’s `VerificationDocumentStatus`.
+enum VerificationDocumentStatus {
+  missing
+  uploaded
+  in_review
+  approved
+  rejected
+}
+
+/// Backend only.
+enum ViewSource {
+  person
+  tiktok
+  youtube
+  instagram
+  x
+}
