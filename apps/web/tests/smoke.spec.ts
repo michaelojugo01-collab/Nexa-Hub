@@ -122,3 +122,15 @@ test('profile page at /@username', async ({ page }) => {
     'https://nexahub.app/@adaeze',
   );
 });
+
+test('an address in capitals goes to the lower-case page and keeps ?ref (audit W-01)', async ({
+  page,
+  request,
+}) => {
+  const res = await request.get('/ADAEZEPRINTS?ref=Tolu1', { maxRedirects: 0 });
+  expect(res.status()).toBe(308);
+  expect(res.headers()['location']).toMatch(/\/adaezeprints\?ref=Tolu1$/);
+  await page.goto('/ADAEZEPRINTS/Ankara-Print-Pattern-Pack-40-Designs');
+  await expect(page).toHaveURL(/\/adaezeprints\/ankara-print-pattern-pack-40-designs$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Ankara');
+});
