@@ -33,7 +33,8 @@ class-variance-authority, clsx, tailwind-merge, lucide-react, vite, jsdom, Testi
 runs the mock server. **No new libraries without asking first.**
 
 Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`,
-`pnpm check:api` (generated types are fresh), `pnpm check:secrets`,
+`pnpm check:api` (generated types are fresh), `pnpm lint:api` (the contract's rules), `pnpm docs:api` (its pages, in
+`packages/api-contract/dist/`), `pnpm check:secrets`,
 `pnpm mock:server` (shared mock on :4010; the admin panel: `pnpm --filter @nexa/admin dev`).
 Add app packages with `npx expo install <pkg>` inside `apps/mobile` (in the cloud container the proxy
 blocks Expo's version API: use `EXPO_OFFLINE=1 npx expo install <pkg>`, which uses the SDK's

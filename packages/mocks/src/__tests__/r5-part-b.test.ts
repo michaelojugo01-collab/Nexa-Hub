@@ -389,6 +389,22 @@ describe('R5 Part B: returns', () => {
     await t.ledgerMatches(adaeze);
   });
 
+  it('declined, and the buyer asks Nexa: it waits for a decision and pays nobody', async () => {
+    const t = setup();
+    const chidi = await t.as(CHIDI);
+    const adaeze = await t.as(ADAEZE);
+    const id = await t.delivered(chidi, adaeze);
+    await chidi.requestReturn(id, {
+      reason: 'wrong_item',
+      photoUploadIds: await t.photos(chidi, 1),
+    });
+    await adaeze.actOnReturn(id, 'decline', { reason: 'The photos show the right item.' });
+    const asked = await chidi.escalateReturn(id, { note: 'It is the wrong colour.' });
+    expect(asked.status).toBe('escalated');
+    await t.hours(24 * 10);
+    expect((await chidi.getOrder(id)).physical?.release.state).toBe('held');
+  });
+
   it('a seller who doesn’t answer in 48 hours sends it to Nexa', async () => {
     const t = setup();
     const chidi = await t.as(CHIDI);

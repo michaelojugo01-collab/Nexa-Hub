@@ -452,6 +452,20 @@ describe('who can submit what', () => {
 });
 
 describe('decisions', () => {
+  it('the owner can ask Nexa to decide at once', async () => {
+    const t = setup();
+    const owner = await t.as(ADAEZE);
+    const chidi = await t.as(CHIDI);
+    const c = await live(t, owner);
+    await chidi.joinCampaign(c.id, ACCEPT);
+    const s = await send(t, chidi, c.id, 'soc_fx_chidi_tt', 'chidi.cuts');
+    await owner.escalateSubmission(c.id, s.id, {
+      expectedVersion: 1,
+      message: 'I can’t tell if this is my clip.',
+    });
+    expect((await chidi.getMySubmission(s.id)).state).toBe('escalated');
+  });
+
   it('48 hours without a decision sends it to Nexa, after one reminder', async () => {
     const t = setup();
     const owner = await t.as(ADAEZE);

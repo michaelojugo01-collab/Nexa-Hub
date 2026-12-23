@@ -93,7 +93,7 @@ function setup(on: string[] = ALL, jobMs = 0) {
     return api.confirmImport(imp.id, imp.version, key());
   }
   async function rows(api: ApiClient, id: string) {
-    return (await api.listImportRows(id, { limit: 100 } as never)).data;
+    return (await api.listImportRows(id)).data;
   }
   async function consent(
     api: ApiClient,
@@ -222,7 +222,7 @@ describe('product imports (R2)', () => {
     expect(records.every((p) => p.imported?.importId === done.id)).toBe(true);
     expect(records[0]!.price).toEqual({ amountKobo: 500_000, currency: 'NGN' });
     // Files are re-uploaded by the seller: every draft needs its file.
-    const todo = await amaka.getImportTodo(done.id, { limit: 100 } as never);
+    const todo = await amaka.getImportTodo(done.id);
     expect(todo.totals).toMatchObject({
       ready: 0,
       total: 50,

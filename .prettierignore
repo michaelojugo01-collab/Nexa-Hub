@@ -7,3 +7,4 @@ docs/*.pdf
 **/playwright-report/**
 **/test-results/**
 packages/api-contract/openapi.yaml
+packages/api-contract/examples/

@@ -1,0 +1,975 @@
+{
+  "actOnReturn": {
+    "value": {
+      "reason": "The photos show the right item."
+    }
+  },
+  "addCampaignAsset": {
+    "value": {
+      "kind": "video",
+      "title": "Raw footage",
+      "contentType": "video/mp4",
+      "sizeBytes": 5000000
+    }
+  },
+  "addDisputeEvidence": {
+    "value": {
+      "evidenceIds": [
+        "evd_167or"
+      ]
+    }
+  },
+  "addDisputeNote": {
+    "value": {
+      "note": "Here is more."
+    }
+  },
+  "addServiceSaleNote": {
+    "value": {
+      "text": "Starting today."
+    }
+  },
+  "addSocialAccount": {
+    "value": {
+      "platform": "tiktok",
+      "handle": "@kemi.sews"
+    }
+  },
+  "addSubmissionInsights": {
+    "value": {
+      "contentType": "image/png",
+      "sizeBytes": 200000
+    }
+  },
+  "adminActOnCampaign": {
+    "value": {
+      "reason": "Checked against the post itself.",
+      "expectedVersion": 1
+    }
+  },
+  "adminActOnCampaignPost": {
+    "value": {
+      "reason": "Checked against the post itself.",
+      "expectedVersion": 1,
+      "stillUp": true,
+      "views": 8000
+    }
+  },
+  "adminActOnChallenge": {
+    "value": {
+      "reason": "Agreed with the marketing team.",
+      "expectedVersion": 1
+    }
+  },
+  "adminActOnPhysicalOrder": {
+    "value": {
+      "reason": "Checked the tracking, the photos and both sides’ notes.",
+      "expectedVersion": 6
+    }
+  },
+  "adminActOnReview": {
+    "value": {
+      "reason": "False claim of copying, no evidence.",
+      "expectedVersion": 1
+    }
+  },
+  "adminActOnReviewAlert": {
+    "value": {
+      "reason": "Burst of new accounts, same words.",
+      "expectedVersion": 1
+    }
+  },
+  "adminActOnRewardClaim": {
+    "value": {
+      "reason": "Agreed with the marketing team.",
+      "expectedVersion": 3,
+      "trackingNote": "GIG 123, two days"
+    }
+  },
+  "adminActOnServiceOrder": {
+    "value": {
+      "reason": "Read the brief and both deliveries before deciding.",
+      "expectedVersion": 4
+    }
+  },
+  "adminAdminUserAction": {
+    "value": {
+      "reason": "Checked the payout history and the seller’s bank details.",
+      "expectedVersion": 2
+    }
+  },
+  "adminApproveAmbassadorMonth": {
+    "value": {
+      "reason": "Checked every verified sign-up for the month.",
+      "expectedVersion": 1
+    }
+  },
+  "adminApproveKyc": {
+    "value": {
+      "reason": "Checked the vendor result against the payout account.",
+      "expectedVersion": 1
+    }
+  },
+  "adminApproveStudent": {
+    "value": {
+      "reason": "Checked the student ID photo against the profile name.",
+      "expectedVersion": 1
+    }
+  },
+  "adminBlockClipper": {
+    "value": {
+      "reason": "Bought views on three posts."
+    }
+  },
+  "adminCancelImport": {
+    "value": {
+      "reason": "Stuck for five hours, seller asked.",
+      "expectedVersion": 3
+    }
+  },
+  "adminCancelSubscription": {
+    "value": {
+      "reason": "Fan asked support to stop the membership.",
+      "expectedVersion": 1,
+      "when": "period_end"
+    }
+  },
+  "adminChangeAdminRole": {
+    "value": {
+      "role": "support",
+      "reason": "Checked the payout history and the seller’s bank details.",
+      "expectedVersion": 1
+    }
+  },
+  "adminCreateAdminUser": {
+    "value": {
+      "name": "Tolu Ade",
+      "email": "tolu@nexahub.ng",
+      "role": "support",
+      "reason": "Checked the payout history and the seller’s bank details."
+    }
+  },
+  "adminCreateCampus": {
+    "value": {
+      "reason": "Asked for by the campus team.",
+      "name": "Test State University",
+      "shortName": "TSU",
+      "city": "Ikeja",
+      "state": "lagos",
+      "type": "university",
+      "emailDomains": [
+        {
+          "domain": "student.tsu.edu.ng",
+          "confirmed": false
+        }
+      ]
+    }
+  },
+  "adminCreateChallenge": {
+    "value": {
+      "name": "Ten sales in May",
+      "description": "Make ten sales before the month ends.",
+      "metric": "sales_count",
+      "target": 10,
+      "startsAt": "2026-12-25T14:33:39.129Z",
+      "endsAt": "2027-01-22T14:33:39.129Z",
+      "eligibility": {
+        "categorySlugs": [],
+        "campusSlugs": [],
+        "levels": []
+      },
+      "rewardType": "badge",
+      "rewardTitle": "Ten sales badge",
+      "rewardDescription": "Shown on your store.",
+      "winnerLimit": null
+    }
+  },
+  "adminCreateCollection": {
+    "value": {
+      "title": "Wedding season",
+      "reason": "Planned for the December campaign on Discover."
+    }
+  },
+  "adminCreateDiscoveryExclusion": {
+    "value": {
+      "storeSlug": "adaezeprints",
+      "reason": "Planned for the December campaign on Discover."
+    }
+  },
+  "adminCreateFeatured": {
+    "value": {
+      "placement": "feed",
+      "position": 24,
+      "productId": "prd_003",
+      "startsAt": "2026-12-23T14:34:02.816Z",
+      "endsAt": "2026-12-24T14:34:01.823Z",
+      "reason": "Planned for the December campaign on Discover."
+    }
+  },
+  "adminDecideAdjustment": {
+    "value": {
+      "reason": "Checked the payout history and the seller’s bank details.",
+      "expectedVersion": 1
+    }
+  },
+  "adminDecideAirdrop": {
+    "value": {
+      "reason": "Agreed with the marketing team.",
+      "expectedVersion": 1
+    }
+  },
+  "adminDecideBadge": {
+    "value": {
+      "reason": "Checked identity and dispute history.",
+      "expectedVersion": 1
+    }
+  },
+  "adminDecideBrand": {
+    "value": {
+      "reason": "Checked against the post itself.",
+      "expectedVersion": 1
+    }
+  },
+  "adminDecideReferralReview": {
+    "value": {
+      "decision": "approve",
+      "reason": "Checked both accounts: separate people and phones.",
+      "expectedVersion": 1
+    }
+  },
+  "adminDecideSocialAccount": {
+    "value": {
+      "reason": "The code is in the bio.",
+      "expectedVersion": 3,
+      "followers": 1200
+    }
+  },
+  "adminDecideTipMessage": {
+    "value": {
+      "reason": "Friendly, nothing against the rules.",
+      "expectedVersion": 1
+    }
+  },
+  "adminExcludeFromLeaderboards": {
+    "value": {
+      "userId": "usr_kola",
+      "reason": "Agreed with the marketing team."
+    }
+  },
+  "adminIncludeInLeaderboards": {
+    "value": {
+      "reason": "Agreed with the marketing team.",
+      "expectedVersion": 1
+    }
+  },
+  "adminKycDocumentUrl": {
+    "value": {
+      "reason": "Checked the vendor result against the payout account."
+    }
+  },
+  "adminKycReveal": {
+    "value": {
+      "reason": "Checked the vendor result against the payout account."
+    }
+  },
+  "adminOpenServiceFile": {
+    "value": {
+      "reason": "Read the brief and both deliveries before deciding."
+    }
+  },
+  "adminPayoutAction": {
+    "value": {
+      "reason": "Checked the payout history and the seller’s bank details.",
+      "expectedVersion": 1
+    }
+  },
+  "adminProposeAdjustment": {
+    "value": {
+      "debit": {
+        "account": "marketing_budget",
+        "sellerId": null
+      },
+      "credit": {
+        "account": "seller_available",
+        "sellerId": "usr_adaeze"
+      },
+      "amountKobo": 46746,
+      "sellerNote": "Goodwill credit for a slow payout",
+      "reason": "Checked the payout history and the seller’s bank details.",
+      "idempotencyKey": "walk-0-key"
+    }
+  },
+  "adminProposeAirdrop": {
+    "value": {
+      "sellerIds": [
+        "usr_adaeze"
+      ],
+      "amountKobo": 1500000,
+      "sellerReason": "winning a challenge",
+      "reason": "Agreed with the marketing team.",
+      "idempotencyKey": "key-0.0577943266696026",
+      "challengeId": "chl_fx_closers"
+    }
+  },
+  "adminProposeCampaign": {
+    "value": {
+      "type": "ugc_fixed",
+      "title": "Nexa for students",
+      "description": "Show how you sell to people on your campus with Nexa Hub.",
+      "categorySlug": "business",
+      "dos": [
+        "Show your store"
+      ],
+      "hashtag": null,
+      "assetUrl": null,
+      "platforms": [
+        "tiktok"
+      ],
+      "rateKobo": 1000000,
+      "maxPerSubmissionKobo": null,
+      "budgetKobo": 20000000,
+      "days": 14,
+      "reason": "Agreed in the weekly plan.",
+      "idempotencyKey": "nexa-students-1"
+    }
+  },
+  "adminPublishCollection": {
+    "value": {
+      "reason": "Planned for the December campaign on Discover.",
+      "expectedVersion": 2
+    }
+  },
+  "adminReinstateUser": {
+    "value": {
+      "reason": "Checked with the person and the logs.",
+      "expectedVersion": 2
+    }
+  },
+  "adminRejectStudent": {
+    "value": {
+      "reason": "Checked the student ID photo against the profile name.",
+      "expectedVersion": 1,
+      "studentMessage": "The photo is cut off. Upload the whole front of your ID."
+    }
+  },
+  "adminRemoveAmbassador": {
+    "value": {
+      "reason": "Checked with the person and the logs.",
+      "expectedVersion": 1
+    }
+  },
+  "adminRemoveDiscoveryExclusion": {
+    "value": {
+      "reason": "Planned for the December campaign on Discover.",
+      "expectedVersion": 1
+    }
+  },
+  "adminRemoveFeatured": {
+    "value": {
+      "reason": "Checked the payout history and the seller’s bank details.",
+      "expectedVersion": 1
+    }
+  },
+  "adminRemoveReservedName": {
+    "value": {
+      "reason": "Checked the listing, the reports and the store history."
+    }
+  },
+  "adminRunBadgeJob": {
+    "value": {
+      "reason": "Re-check after a strike.",
+      "expectedVersion": 0
+    }
+  },
+  "adminSetAmbassador": {
+    "value": {
+      "campusId": "cmp_unilag",
+      "reason": "Approved campus ambassador for UNILAG.",
+      "expectedVersion": 0
+    }
+  },
+  "adminStudentDocumentLink": {
+    "value": {
+      "reason": "Checked the student ID photo against the profile name."
+    }
+  },
+  "adminSuspendUser": {
+    "value": {
+      "reason": "Checked the payout history and the seller’s bank details.",
+      "expectedVersion": 1
+    }
+  },
+  "adminUpdateBadgeCriteria": {
+    "value": {
+      "criteria": {
+        "verifiedMinSales": 30
+      },
+      "reason": "Raise the bar a bit.",
+      "expectedVersion": 1
+    }
+  },
+  "adminUpdateCampaignLimit": {
+    "value": {
+      "limitKobo": 250000000,
+      "reason": "Checked against the post itself.",
+      "expectedVersion": 1
+    }
+  },
+  "adminUpdateCampus": {
+    "value": {
+      "reason": "Checked the student ID photo against the profile name.",
+      "expectedVersion": 1,
+      "emailDomains": [
+        {
+          "domain": "live.unilag.edu.ng",
+          "confirmed": true
+        }
+      ]
+    }
+  },
+  "adminUpdateChallenge": {
+    "value": {
+      "name": "Ten sales in May",
+      "description": "Make ten sales before the month ends.",
+      "metric": "sales_count",
+      "target": 12,
+      "startsAt": "2026-12-25T14:33:39.129Z",
+      "endsAt": "2027-01-22T14:33:39.129Z",
+      "eligibility": {
+        "categorySlugs": [],
+        "campusSlugs": [],
+        "levels": []
+      },
+      "rewardType": "badge",
+      "rewardTitle": "Ten sales badge",
+      "rewardDescription": "Shown on your store.",
+      "winnerLimit": null,
+      "expectedVersion": 1
+    }
+  },
+  "adminUpdateCollection": {
+    "value": {
+      "coverUrl": "https://picsum.photos/seed/wedding/1200/800",
+      "curatorNote": "Everything for the big day.",
+      "productIds": [
+        "prd_001"
+      ],
+      "startsAt": "2026-12-23T14:35:04.460Z",
+      "endsAt": "2026-12-30T14:34:04.460Z",
+      "reason": "Planned for the December campaign on Discover.",
+      "expectedVersion": 1
+    }
+  },
+  "adminUpdateFeedWeights": {
+    "value": {
+      "weights": {
+        "recency": 0.3,
+        "velocity": 0.3,
+        "rating": 0.1,
+        "trust": 0.1,
+        "match": 0.2
+      },
+      "reason": "Planned for the December campaign on Discover.",
+      "expectedVersion": 1
+    }
+  },
+  "adminUpdateKeyword": {
+    "value": {
+      "status": "retired",
+      "reason": "Checked the listing, the reports and the store history.",
+      "expectedVersion": 1
+    }
+  },
+  "adminUpdateRewardStock": {
+    "value": {
+      "items": [
+        {
+          "size": "S",
+          "stock": 4
+        }
+      ],
+      "reason": "Asked for by the campus team.",
+      "expectedVersion": 1
+    }
+  },
+  "applyBrand": {
+    "value": {
+      "name": "Bright Kitchen",
+      "website": null,
+      "about": "We make spice mixes for busy cooks.",
+      "contactName": "Chidi Okafor",
+      "contactRole": "Founder",
+      "cacNumber": null
+    }
+  },
+  "approveSubmission": {
+    "value": {
+      "expectedVersion": 1
+    }
+  },
+  "archiveTier": {
+    "value": {
+      "expectedVersion": 1,
+      "confirm": true
+    }
+  },
+  "attachReferral": {
+    "value": {
+      "code": "ADAEZE",
+      "source": "link",
+      "deviceId": "dev-0"
+    }
+  },
+  "blockUser": {
+    "value": {
+      "userId": "usr_ngozi"
+    }
+  },
+  "bulkUpdateImportDrafts": {
+    "value": {
+      "productIds": [
+        "prd_1dxm7x1"
+      ],
+      "price": {
+        "amountKobo": 5000,
+        "currency": "NGN"
+      }
+    }
+  },
+  "changeSubscriptionTier": {
+    "value": {
+      "tierId": "tier_fx_ad_3",
+      "expectedChargeNow": {
+        "amountKobo": 237097,
+        "currency": "NGN"
+      }
+    }
+  },
+  "claimReward": {
+    "value": {
+      "size": "L",
+      "addressId": "adr_1iegn"
+    }
+  },
+  "completeProductUpload": {
+    "value": {
+      "parts": [
+        {
+          "partNumber": 1,
+          "etag": "\"mpu_3zqovds-1\""
+        }
+      ]
+    }
+  },
+  "confirmImport": {
+    "value": {
+      "expectedVersion": 1
+    }
+  },
+  "createAmbassadorStatement": {
+    "value": {
+      "format": "csv"
+    }
+  },
+  "createBundle": {
+    "value": {
+      "title": "Two guides"
+    }
+  },
+  "createCampaign": {
+    "value": {
+      "type": "ugc_views"
+    }
+  },
+  "createPost": {
+    "value": {
+      "title": "Members’ Q&A",
+      "body": "Ask me anything."
+    }
+  },
+  "disputeSubmission": {
+    "value": {
+      "message": "The sound is clear on my phone."
+    }
+  },
+  "endCampaign": {
+    "value": {
+      "expectedVersion": 5
+    }
+  },
+  "escalateDispute": {
+    "value": {
+      "note": "Still broken."
+    }
+  },
+  "escalateReturn": {
+    "value": {
+      "note": "It is the wrong colour."
+    }
+  },
+  "escalateSubmission": {
+    "value": {
+      "expectedVersion": 1,
+      "message": "I can’t tell if this is my clip."
+    }
+  },
+  "estimateCampaign": {
+    "value": {
+      "type": "clipping",
+      "budget": {
+        "amountKobo": 10000000,
+        "currency": "NGN"
+      },
+      "ratePerThousand": {
+        "amountKobo": 100000,
+        "currency": "NGN"
+      },
+      "fixedFee": null,
+      "maxPerSubmission": {
+        "amountKobo": 2000000,
+        "currency": "NGN"
+      },
+      "maxPerCreator": null
+    }
+  },
+  "fundCampaign": {
+    "value": {
+      "expectedTotal": {
+        "amountKobo": 11000000,
+        "currency": "NGN"
+      }
+    }
+  },
+  "joinCampaign": {
+    "value": {
+      "acceptances": [
+        {
+          "documentId": "campaign_terms",
+          "version": 1
+        }
+      ],
+      "appVersion": "1.0.0"
+    }
+  },
+  "markChannelRead": {
+    "value": {
+      "lastReadMessageId": "bc_fx_ad_3"
+    }
+  },
+  "markConversationRead": {
+    "value": {
+      "upToMessageId": "msg_ifel6"
+    }
+  },
+  "markPhysicalSaleDelivered": {
+    "value": {}
+  },
+  "pauseCampaign": {
+    "value": {
+      "expectedVersion": 6
+    }
+  },
+  "publishImportDrafts": {
+    "value": {
+      "productIds": [
+        "prd_1gqr042"
+      ]
+    }
+  },
+  "publishProduct": {
+    "value": {
+      "visibility": "public"
+    }
+  },
+  "putPayoutAccount": {
+    "value": {
+      "resolveId": "rsv_qushct"
+    }
+  },
+  "recordImportConsent": {
+    "value": {
+      "purpose": "customer_email",
+      "textVersion": "2026-12-17.draft",
+      "confirmed": true,
+      "importId": "imp_39k8qm"
+    }
+  },
+  "rejectSubmission": {
+    "value": {
+      "expectedVersion": 1,
+      "reason": "low_quality"
+    }
+  },
+  "reorderTiers": {
+    "value": {
+      "tierIds": [
+        "tier_1287b"
+      ]
+    }
+  },
+  "requestChatUpload": {
+    "value": {
+      "contentType": "image/jpeg",
+      "sizeBytes": 1000
+    }
+  },
+  "requestImportUpload": {
+    "value": {
+      "kind": "customers",
+      "fileName": "customers.csv",
+      "contentType": "text/csv",
+      "sizeBytes": 277,
+      "consentId": "icn_1v4y77"
+    }
+  },
+  "requestLibraryDownload": {
+    "value": {}
+  },
+  "requestRestockAlert": {
+    "value": {}
+  },
+  "resumeCampaign": {
+    "value": {
+      "expectedVersion": 7
+    }
+  },
+  "saveAnalyticsDashboard": {
+    "value": {
+      "widgets": [
+        {
+          "metric": "orders"
+        }
+      ]
+    }
+  },
+  "saveImportMapping": {
+    "value": {
+      "mapping": [
+        {
+          "field": "title",
+          "column": "title"
+        }
+      ],
+      "categories": [
+        {
+          "value": "Food",
+          "categorySlug": "books"
+        }
+      ],
+      "expectedVersion": 1
+    }
+  },
+  "sendBroadcast": {
+    "value": {
+      "audience": {
+        "minTierId": null
+      },
+      "body": "Sale this weekend!",
+      "link": null,
+      "expectedRecipients": 12
+    }
+  },
+  "sendFeedFeedback": {
+    "value": {
+      "itemId": "fi_prd_g0001",
+      "action": "not_interested"
+    }
+  },
+  "sendImportInvite": {
+    "value": {
+      "consentId": "icn_9h66gn",
+      "expectedRecipients": 5
+    }
+  },
+  "setClipperPrivacy": {
+    "value": {
+      "hidden": true
+    }
+  },
+  "setDeliveryDefaults": {
+    "value": {
+      "options": [
+        {
+          "kind": "pickup",
+          "areas": [
+            "oyo"
+          ],
+          "fee": null,
+          "etaDays": null,
+          "note": null
+        }
+      ]
+    }
+  },
+  "setReferralCode": {
+    "value": {
+      "code": "myshop2026"
+    }
+  },
+  "startImport": {
+    "value": {
+      "kind": "products",
+      "uploadId": "iup_14d1af",
+      "source": "other",
+      "consentId": null
+    }
+  },
+  "startPostAttachment": {
+    "value": {
+      "kind": "file",
+      "fileName": "guide.pdf",
+      "contentType": "application/pdf",
+      "sizeBytes": 1000000
+    }
+  },
+  "submitCampaign": {
+    "value": {
+      "expectedVersion": 2,
+      "acceptances": [
+        {
+          "documentId": "campaign_terms",
+          "version": 1
+        }
+      ],
+      "appVersion": "1.0.0"
+    }
+  },
+  "submitCampaignPost": {
+    "value": {
+      "url": "https://www.tiktok.com/@chidi.cuts/video/7400000000001",
+      "accountId": "soc_fx_chidi_tt",
+      "postedHoursAgo": 0,
+      "caption": "So good #Letters",
+      "confirmed": true
+    }
+  },
+  "updateAddress": {
+    "value": {
+      "name": "Chidi Test",
+      "phone": "08055550000",
+      "street": "12 Test Close",
+      "state": "lagos",
+      "lga": "Ikeja",
+      "notes": "Blue gate"
+    }
+  },
+  "updateCampaign": {
+    "value": {
+      "title": "Clip my new course",
+      "description": "Short clips from my new lettering course, please.",
+      "categorySlug": "design",
+      "brief": {
+        "dos": [
+          "Keep it under a minute"
+        ],
+        "donts": [],
+        "caption": null,
+        "hashtag": "Letters",
+        "mention": null
+      },
+      "platforms": [
+        "tiktok"
+      ],
+      "ratePerThousand": {
+        "amountKobo": 50000,
+        "currency": "NGN"
+      },
+      "budget": {
+        "amountKobo": 90000000,
+        "currency": "NGN"
+      },
+      "maxPerSubmission": {
+        "amountKobo": 2500000,
+        "currency": "NGN"
+      },
+      "endsAt": "2027-01-12T14:33:42.231Z",
+      "maxPerCreator": {
+        "amountKobo": 6000000,
+        "currency": "NGN"
+      },
+      "expectedVersion": 2
+    }
+  },
+  "updateChatSettings": {
+    "value": {
+      "readReceipts": false
+    }
+  },
+  "updateConversation": {
+    "value": {
+      "muted": true
+    }
+  },
+  "updateLeaderboardPrivacy": {
+    "value": {
+      "hideEarnings": false
+    }
+  },
+  "updateLeaderboardSettings": {
+    "value": {
+      "optOut": false
+    }
+  },
+  "updateMembershipSettings": {
+    "value": {
+      "showSubscriberCount": false
+    }
+  },
+  "updatePost": {
+    "value": {
+      "visibility": "tier",
+      "minTierId": "tier_fx_ad_2",
+      "dripDays": 7,
+      "expectedVersion": 1
+    }
+  },
+  "updateProduct": {
+    "value": {
+      "categorySlug": "social-services",
+      "service": {
+        "format": "files",
+        "packages": [
+          {
+            "name": "Audit",
+            "price": {
+              "amountKobo": 1000000,
+              "currency": "NGN"
+            },
+            "deliveryDays": 3,
+            "revisions": 1,
+            "includes": [
+              "A written report"
+            ]
+          }
+        ],
+        "requirements": [
+          {
+            "kind": "short_text",
+            "prompt": "Your Instagram handle",
+            "required": true
+          }
+        ]
+      }
+    }
+  },
+  "updateReferralSettings": {
+    "value": {
+      "leaderboardOptOut": true
+    }
+  },
+  "updateReview": {
+    "value": {
+      "rating": 4
+    }
+  },
+  "updateTier": {
+    "value": {
+      "expectedVersion": 1,
+      "price": {
+        "amountKobo": 200000,
+        "currency": "NGN"
+      },
+      "confirmPriceChange": true
+    }
+  }
+}

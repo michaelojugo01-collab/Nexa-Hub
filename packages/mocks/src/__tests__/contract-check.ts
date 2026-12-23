@@ -21,8 +21,17 @@ export type Schema = Record<string, unknown> & {
   additionalProperties?: boolean | Schema;
 };
 type Answer = { $ref?: string; content?: Record<string, { schema?: Schema }> };
+type Parameter = {
+  $ref?: string;
+  name: string;
+  in: string;
+  required?: boolean;
+  schema?: Schema;
+};
 type Operation = {
   operationId: string;
+  parameters?: Parameter[];
+  requestBody?: Answer & { required?: boolean };
   responses: Record<string, Answer>;
   'x-error-codes'?: unknown;
 };
@@ -57,7 +66,7 @@ function deref<T extends { $ref?: string }>(node: T): T {
 const KNOWN = new Set(
   (
     '$ref type properties required items enum const allOf oneOf anyOf additionalProperties discriminator ' +
-    'format pattern minimum maximum minLength maxLength minItems maxItems uniqueItems ' +
+    'format pattern minimum maximum minLength maxLength minItems maxItems uniqueItems minProperties ' +
     'description example examples default title deprecated readOnly writeOnly'
   ).split(' '),
 );
@@ -124,6 +133,7 @@ export function check(schema: Schema, value: unknown, at = 'body', whole = false
     if (s.items) value.forEach((v) => out.push(...check(s.items!, v, `${at}[]`, whole)));
   } else if (value && typeof value === 'object') {
     const object = value as Record<string, unknown>;
+    if (Object.keys(object).length < Number(s.minProperties ?? 0)) out.push(`${at}: is empty`);
     for (const name of s.required ?? [])
       if (object[name] === undefined) out.push(`${at}.${name}: missing`);
     for (const [name, v] of Object.entries(object)) {
@@ -163,9 +173,17 @@ const routes = Object.entries(contract.paths).flatMap(([path, methods]) =>
     .filter(([method]) => /^(get|post|put|patch|delete)$/.test(method))
     .map(([method, operation]) => ({
       method: method.toUpperCase(),
-      re: new RegExp(`^${path.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '[^/]+')}$`),
+      re: new RegExp(
+        `^${path.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '([^/]+)')}$`,
+      ),
+      names: [...path.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!),
       wild: (path.match(/\{/g) ?? []).length,
       operation,
+      // Parameters may sit on the path, for every method.
+      parameters: [
+        ...((methods as unknown as { parameters?: Parameter[] }).parameters ?? []),
+        ...(operation.parameters ?? []),
+      ].map((p) => deref(p)),
     })),
 );
 routes.sort((a, b) => a.wild - b.wild); // `/me` before `/{id}`
@@ -192,4 +210,54 @@ export function checkAnswer(op: Operation, status: number, body: unknown): strin
   if (!media?.schema)
     return body === null || body === undefined ? [] : [`${status}: should have no JSON body`];
   return check(media.schema, body, 'body', true).map((p) => `${status} ${p}`);
+}
+
+/** A query value arrives as text: read it as the type the contract gives it. */
+function fromQuery(schema: Schema | undefined, text: string): unknown {
+  const s = schema ? deref(schema) : {};
+  const type = [s.type].flat()[0];
+  if (type === 'integer' || type === 'number') return text.trim() === '' ? text : Number(text);
+  if (type === 'boolean') return text === 'true' ? true : text === 'false' ? false : text;
+  if (type === 'array') return text.split(',').map((t) => fromQuery(s.items, t));
+  return text;
+}
+
+/**
+ * What is wrong with one request the mock accepted. Refused ones aren't checked: tests send bad
+ * requests on purpose.
+ */
+export function checkRequest(
+  op: Operation,
+  url: string,
+  headers: Headers,
+  body: unknown,
+): string[] {
+  const out: string[] = [];
+  const route = routes.find((r) => r.operation === op)!;
+  const known = route.parameters;
+  const query = new URL(url, 'https://mock.local').searchParams;
+  for (const [name, text] of query) {
+    const p = known.find((k) => k.in === 'query' && k.name === name);
+    if (!p) out.push(`request ?${name}: not in the contract`);
+    else if (p.schema) out.push(...check(p.schema, fromQuery(p.schema, text), `request ?${name}`));
+  }
+  const values = route.re.exec(url.replace(/^[a-z]+:\/\/[^/]+/i, '').split('?')[0]!) ?? [];
+  route.names.forEach((name, i) => {
+    const p = known.find((k) => k.in === 'path' && k.name === name);
+    const value = decodeURIComponent(values[i + 1] ?? '');
+    if (!p) out.push(`request {${name}}: not in the contract`);
+    else if (p.schema) out.push(...check(p.schema, value, `request {${name}}`));
+  });
+  for (const p of known) {
+    if (!p.required) continue;
+    if (p.in === 'query' && !query.has(p.name)) out.push(`request ?${p.name}: missing`);
+    if (p.in === 'header' && !headers.has(p.name)) out.push(`request ${p.name} header: missing`);
+  }
+  const wanted = op.requestBody && deref(op.requestBody);
+  const schema = wanted?.content?.['application/json']?.schema;
+  if (body === undefined) {
+    if (wanted?.required) out.push('request body: missing');
+  } else if (schema) out.push(...check(schema, body, 'request body', true));
+  else if (!wanted) out.push('request body: the contract has none');
+  return out;
 }

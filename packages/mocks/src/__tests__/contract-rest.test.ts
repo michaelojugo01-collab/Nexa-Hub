@@ -97,6 +97,12 @@ describe('every other read', () => {
     ['guest', '/v1/stores/adaezeprints/reviews'],
     ['guest', '/v1/stores/adaezeprints/badges'],
     ['chidi', '/v1/me/submissions'],
+    ['adaeze', '/v1/payout-account'],
+    ['adaeze', '/v1/me/tip-settings'],
+    ['guest', '/v1/stores/adaezeprints/bundles'],
+    ['adaeze', '/v1/bundles'],
+    ['admin', '/admin/v1/campuses'],
+    ['guest', '/v1/campaigns/options'],
   ])('%s GET %s', async (who, path) => {
     expect(await call(who, 'GET', path)).toBeTruthy();
   });
@@ -195,6 +201,125 @@ describe('every other action', () => {
       maxPerSubmission: money(20_000),
       maxPerCreator: null,
     });
+  });
+
+  it('a receipt sent again and an email check', async () => {
+    const paid = await first('chidi', '/v1/orders');
+    await call('chidi', 'POST', `/v1/orders/${paid.id}/receipt-email`);
+    await call('chidi', 'PATCH', '/v1/me', { email: 'chidi.new@example.com' });
+    await call('chidi', 'POST', '/v1/me/email/verification');
+  });
+
+  it('a case note, a restriction lifted, an ambassador removed', async () => {
+    await call('chidi', 'POST', '/v1/disputes/dsp_fx_review/notes', { note: 'Here is more.' });
+    const reason = 'Checked with the person and the logs.';
+    const at = '/admin/v1/users/usr_kemi';
+    let user = await call('admin', 'GET', at);
+    await call('admin', 'POST', `${at}/restrict`, { reason, expectedVersion: user.version });
+    user = await call('admin', 'GET', at);
+    await call('admin', 'POST', `${at}/reinstate`, { reason, expectedVersion: user.version });
+    const tolu = await first('admin', '/admin/v1/ambassadors');
+    user = await call('admin', 'GET', `/admin/v1/users/${tolu.userId}`);
+    await call('admin', 'DELETE', `/admin/v1/users/${tolu.userId}/ambassador`, {
+      reason,
+      expectedVersion: user.version,
+    });
+  });
+
+  it('a bundle taken off sale, a tip message kept', async () => {
+    const live = ((await call('adaeze', 'GET', '/v1/bundles')).data as Json[]).find(
+      (b) => b.state === 'live',
+    )!;
+    await call('adaeze', 'POST', `/v1/bundles/${live.id}/unpublish`);
+    const tip = await first('admin', '/admin/v1/tip-messages');
+    await call('admin', 'POST', `/admin/v1/tip-messages/${tip.id}/keep`, {
+      reason: 'Friendly, nothing against the rules.',
+      expectedVersion: tip.version,
+    });
+  });
+
+  it('the cart: a line changed and removed; order updates; a back-in-stock alert stopped', async () => {
+    const cart = await call('chidi', 'POST', '/v1/cart/items', {
+      productId: 'prd_p01',
+      variantId: null,
+      quantity: 1,
+    });
+    const line = `/v1/cart/items/${(cart.lines as Json[])[0]!.id}`;
+    await call('chidi', 'PATCH', line, { quantity: 2 });
+    await call('chidi', 'DELETE', line);
+    await call('chidi', 'PUT', '/v1/me/order-updates', { whatsapp: true, phone: PHONES.chidi });
+    await call('chidi', 'DELETE', '/v1/products/prd_p01/restock-alerts');
+  });
+
+  it('a member changes card', async () => {
+    await call('chidi', 'POST', '/v1/me/subscriptions/sub_fx_chidi_ad/update-card');
+  });
+
+  it('a campus, a challenge draft, the hoodie stock', async () => {
+    const reason = 'Asked for by the campus team.';
+    await call('admin', 'POST', '/admin/v1/campuses', {
+      reason,
+      name: 'Test State University',
+      shortName: 'TSU',
+      city: 'Ikeja',
+      state: 'lagos',
+      type: 'university',
+      emailDomains: [{ domain: 'student.tsu.edu.ng', confirmed: false }],
+    });
+    const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    const draft = {
+      name: 'Ten sales in May',
+      description: 'Make ten sales before the month ends.',
+      metric: 'sales_count',
+      target: 10,
+      startsAt: day(2),
+      endsAt: day(30),
+      eligibility: { categorySlugs: [], campusSlugs: [], levels: [] },
+      rewardType: 'badge',
+      rewardTitle: 'Ten sales badge',
+      rewardDescription: 'Shown on your store.',
+      winnerLimit: null,
+    };
+    const made = await call('admin', 'POST', '/admin/v1/challenges', draft);
+    await call('admin', 'PATCH', `/admin/v1/challenges/${made.id}`, {
+      ...draft,
+      target: 12,
+      expectedVersion: made.version,
+    });
+    const stock = await call('admin', 'GET', '/admin/v1/reward-stock');
+    await call('admin', 'PUT', '/admin/v1/reward-stock', {
+      items: stock.items,
+      reason,
+      expectedVersion: stock.version,
+    });
+  });
+
+  it('a campaign draft: a link removed, then the draft; a social account checked and removed', async () => {
+    const c = await call('adaeze', 'POST', '/v1/me/campaigns', { type: 'clipping' });
+    const at = `/v1/me/campaigns/${c.id}`;
+    await call('adaeze', 'POST', `${at}/assets`, {
+      kind: 'link',
+      title: 'Lesson 1',
+      url: 'https://youtube.com/watch?v=abc',
+    });
+    const asset = (await call('adaeze', 'GET', at)).assets[0] as Json;
+    await call('adaeze', 'DELETE', `${at}/assets/${asset.id}`);
+    await call('adaeze', 'DELETE', at);
+
+    const account = await call('kemi', 'POST', '/v1/me/social-accounts', {
+      platform: 'tiktok',
+      handle: '@kemi.sews',
+    });
+    await call('kemi', 'POST', `/v1/me/social-accounts/${account.id}/check`);
+    const waiting = (
+      (await call('admin', 'GET', '/admin/v1/campaign-accounts')).data as Json[]
+    ).find((a) => a.id === account.id)!;
+    await call('admin', 'POST', `/admin/v1/campaign-accounts/${account.id}/verify`, {
+      reason: 'The code is in the bio.',
+      expectedVersion: waiting.version,
+      followers: 1200,
+    });
+    await call('kemi', 'DELETE', `/v1/me/social-accounts/${account.id}`);
   });
 
   it('the app: refresh, sign out; the panel: sign out', async () => {

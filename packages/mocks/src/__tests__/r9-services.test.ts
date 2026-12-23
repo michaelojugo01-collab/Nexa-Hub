@@ -638,6 +638,8 @@ describe('R9 services: seller inbox, notes and notifications', () => {
       chidi.addServiceOrderNote('ord_sv_working', { text: 'x'.repeat(1001) }),
       'VALIDATION_ERROR',
     );
+    const asked = await chidi.addServiceOrderNote('ord_sv_working', { text: 'Blue, please.' });
+    expect(asked.service!.timeline.at(-1)?.type).toBe('note');
     // No order chat: notes only; no phone numbers or emails in the service part.
     const json = JSON.stringify((await chidi.getOrder('ord_sv_working')).service);
     expect(json).not.toMatch(/\+234|@/);

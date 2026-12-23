@@ -18601,6 +18601,7 @@ export interface components {
     AdminCampusPage: {
       data: components['schemas']['AdminCampus'][];
       nextCursor: string | null;
+      total: number;
     };
     AdminCampusCreate: {
       reason: string;
@@ -23503,6 +23504,7 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -23525,6 +23527,7 @@ export interface operations {
         };
         content?: never;
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -23615,6 +23618,7 @@ export interface operations {
           'application/json': components['schemas']['OwnProduct'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -23638,6 +23642,7 @@ export interface operations {
           'application/json': components['schemas']['OwnProduct'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       /** @description Not ready (same codes as publish) */
       409: {
@@ -25445,7 +25450,15 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          /**
+           * @example {
+           *       "code": "UNAUTHENTICATED",
+           *       "message": "The signature doesn’t match."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
       };
     };
   };
@@ -25476,7 +25489,15 @@ export interface operations {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          /**
+           * @example {
+           *       "code": "UNAUTHENTICATED",
+           *       "message": "The signature doesn’t match."
+           *     }
+           */
+          'application/json': components['schemas']['Error'];
+        };
       };
     };
   };
@@ -29220,6 +29241,7 @@ export interface operations {
         };
         content?: never;
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['BundleProblem'];
     };
@@ -29288,6 +29310,7 @@ export interface operations {
         };
       };
       400: components['responses']['BundleProblem'];
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -29311,6 +29334,7 @@ export interface operations {
           'application/json': components['schemas']['OwnBundle'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -29366,6 +29390,7 @@ export interface operations {
         };
       };
       400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['AdminConflict'];
@@ -29994,6 +30019,7 @@ export interface operations {
           'application/json': components['schemas']['AdminImportPage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -30017,6 +30043,7 @@ export interface operations {
           'application/json': components['schemas']['AdminImportDetail'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -30046,6 +30073,7 @@ export interface operations {
         };
       };
       400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['AdminConflict'];
@@ -31025,6 +31053,7 @@ export interface operations {
           'application/json': components['schemas']['PostPage'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -31049,6 +31078,7 @@ export interface operations {
           'application/json': components['schemas']['Post'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       403: components['responses']['ContentLocked'];
       404: components['responses']['NotFound'];
     };
@@ -31270,6 +31300,7 @@ export interface operations {
           'application/json': components['schemas']['AdminUserMemberships'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -31294,6 +31325,7 @@ export interface operations {
           'application/json': components['schemas']['AdminSubscriptionDetail'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -31331,6 +31363,7 @@ export interface operations {
         };
       };
       400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
       409: components['responses']['AdminConflict'];
@@ -31357,9 +31390,7 @@ export interface operations {
            *         {
            *           "slug": "fashion",
            *           "name": "Fashion",
-           *           "description": "Clothes",
-           *           "shoes": null,
-           *           "bags and jewellery.": null
+           *           "description": "Clothes, shoes, bags and jewellery."
            *         },
            *         {
            *           "slug": "beauty-skincare",
@@ -31779,6 +31810,7 @@ export interface operations {
           'application/json': components['schemas']['AdminProductInventory'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -32080,7 +32112,7 @@ export interface operations {
          *       "addressId": "adr_chidi_home",
          *       "quoteId": "dq_seller_lagos_7",
          *       "whatsappUpdates": {
-         *         "enabled": true,
+         *         "whatsapp": true,
          *         "phone": "+2348055550000"
          *       }
          *     }
@@ -32522,8 +32554,7 @@ export interface operations {
         /**
          * @example {
          *       "event": "out_for_delivery",
-         *       "note": "Musa is on his way",
-         *       "about 30 minutes.": null
+         *       "note": "Musa is on his way, about 30 minutes."
          *     }
          */
         'application/json': components['schemas']['TrackingUpdateRequest'];
@@ -32826,6 +32857,7 @@ export interface operations {
           'application/json': components['schemas']['AdminPhysicalOrderPage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -32849,6 +32881,7 @@ export interface operations {
           'application/json': components['schemas']['AdminPhysicalOrder'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -32879,6 +32912,7 @@ export interface operations {
         };
       };
       400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -32907,6 +32941,7 @@ export interface operations {
           'application/json': components['schemas']['AdminServiceOrderPage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -32930,6 +32965,7 @@ export interface operations {
           'application/json': components['schemas']['AdminServiceOrderDetail'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -32960,6 +32996,7 @@ export interface operations {
         };
       };
       400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -32992,6 +33029,7 @@ export interface operations {
         };
       };
       400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -33014,6 +33052,7 @@ export interface operations {
           'application/json': components['schemas']['AdminCourierStatus'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -33038,6 +33077,7 @@ export interface operations {
           'application/json': components['schemas']['AdminWhatsappMessagePage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -33065,9 +33105,7 @@ export interface operations {
            *         {
            *           "slug": "design",
            *           "name": "Design and branding",
-           *           "description": "Logos",
-           *           "flyers": null,
-           *           "social media designs.": null,
+           *           "description": "Logos, flyers, social media designs.",
            *           "group": "general"
            *         },
            *         {
@@ -33621,8 +33659,7 @@ export interface operations {
         /**
          * @example {
          *       "reason": "too_busy",
-         *       "note": "Fully booked this week",
-         *       "sorry!": null
+         *       "note": "Fully booked this week, sorry!"
          *     }
          */
         'application/json': components['schemas']['ServiceDeclineRequest'];
@@ -34966,6 +35003,7 @@ export interface operations {
           'application/json': components['schemas']['ReviewPage'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -34998,6 +35036,7 @@ export interface operations {
           'application/json': components['schemas']['ReviewPage'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -35014,8 +35053,7 @@ export interface operations {
       content: {
         /**
          * @example {
-         *       "text": "Thank you",
-         *       "Chidi. Glad the maps helped!": null
+         *       "text": "Thank you, Chidi. Glad the maps helped!"
          *     }
          */
         'application/json': components['schemas']['ReviewReplyUpsert'];
@@ -35147,6 +35185,7 @@ export interface operations {
           'application/json': components['schemas']['StoreBadges'];
         };
       };
+      401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
     };
   };
@@ -35217,6 +35256,7 @@ export interface operations {
           'application/json': components['schemas']['AdminReviewPage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -35246,6 +35286,7 @@ export interface operations {
         };
       };
       400: components['responses']['AdminReasonRequired'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -35271,6 +35312,7 @@ export interface operations {
           'application/json': components['schemas']['AdminReviewAlertPage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -35299,6 +35341,7 @@ export interface operations {
           'application/json': components['schemas']['AdminReviewAlert'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -35325,6 +35368,7 @@ export interface operations {
           'application/json': components['schemas']['AdminBadgeCandidatePage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -35353,6 +35397,7 @@ export interface operations {
           'application/json': components['schemas']['AdminBadgeCandidate'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -35379,6 +35424,7 @@ export interface operations {
           'application/json': components['schemas']['BadgeJobResult'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -35400,6 +35446,7 @@ export interface operations {
           'application/json': components['schemas']['BadgeCriteria'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -35426,6 +35473,7 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -35673,6 +35721,7 @@ export interface operations {
           'application/json': components['schemas']['AdminEarnerPage'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
   };
@@ -35696,6 +35745,7 @@ export interface operations {
           'application/json': components['schemas']['AdminEarnerDetail'];
         };
       };
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -35734,6 +35784,7 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
+      401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };

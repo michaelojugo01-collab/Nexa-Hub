@@ -34,6 +34,7 @@ jobs:
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:secrets
+      - run: pnpm lint:api
       - run: pnpm check:api
       - run: pnpm format:check
       - run: pnpm typecheck

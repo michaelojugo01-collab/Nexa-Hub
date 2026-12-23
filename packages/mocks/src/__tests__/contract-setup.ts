@@ -1,11 +1,13 @@
 import { appendFileSync } from 'node:fs';
 import { afterEach, vi } from 'vitest';
 
-import { checkAnswer, operationFor } from './contract-check';
+import { checkAnswer, checkRequest, operationFor } from './contract-check';
 
 const problems = new Set<string>();
 /** `CONTRACT_REPORT=file pnpm test` writes every problem and every operation used, and fails nothing. */
 const report = process.env.CONTRACT_REPORT;
+/** `CONTRACT_EXAMPLES=file` keeps every accepted call, for `scripts/contract-examples.mjs`. */
+const examples = process.env.CONTRACT_EXAMPLES;
 
 vi.mock('../mock-fetch', async (original) => {
   const real = await original<typeof import('../mock-fetch')>();
@@ -28,6 +30,20 @@ vi.mock('../mock-fetch', async (original) => {
         for (const p of checkAnswer(operation, res.status, body))
           // Sent on purpose: Home must skip a section type it doesn't know.
           if (!p.includes('"campaign_banner"')) problems.add(`${operation.operationId} ${p}`);
+        if (res.ok) {
+          const sent =
+            typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined;
+          const headers = new Headers(init.headers as Record<string, string>);
+          for (const p of checkRequest(operation, String(url), headers, sent))
+            // Sent on purpose: the server must ignore what only it decides.
+            if (!p.startsWith('request body.welcome'))
+              problems.add(`${operation.operationId} ${p}`);
+          if (examples)
+            appendFileSync(
+              examples,
+              `${JSON.stringify([operation.operationId, res.status, sent, body])}\n`,
+            );
+        }
         return res;
       };
     },
@@ -39,5 +55,5 @@ afterEach(() => {
   problems.clear();
   if (!found.length) return;
   if (report) appendFileSync(report, found.map((p) => `${p}\n`).join(''));
-  else throw new Error(`Answers that don’t match openapi.yaml:\n${found.join('\n')}`);
+  else throw new Error(`Requests or answers that don’t match openapi.yaml:\n${found.join('\n')}`);
 });

@@ -1,0 +1,33 @@
+# Contract linting: `pnpm lint:api`. Our own rules are in lint-rules.mjs (docs/backend/contract-review.md).
+# Not named redocly.yaml: the types generator would read it and stop at our rules.
+telemetry: 'off'
+plugins:
+  - ./lint-rules.mjs
+apis:
+  nexa@v1:
+    root: ./openapi.yaml
+extends:
+  - recommended-strict
+rules:
+  info-license: off
+  # `/v1/me/campaigns/estimate` beside `/{id}`: ids are never those words, and the fixed path wins.
+  no-ambiguous-paths: off
+  # Our own rule is stricter about which errors an endpoint names.
+  operation-4xx-response: off
+  # Made from the mock server's real answers: packages/mocks/scripts/contract-examples.mjs.
+  no-invalid-media-type-examples: error
+  operation-operationId: error
+  operation-operationId-unique: error
+  operation-summary: error
+  operation-tag-defined: error
+  tag-description: error
+  no-path-trailing-slash: error
+  no-unused-components: error
+  path-parameters-defined: error
+  nexa/admin-sign-in: error
+  nexa/error-shape: error
+  nexa/not-signed-in: error
+  nexa/list-page: error
+  nexa/money-in-kobo: error
+  nexa/names: error
+  nexa/moves-money: error
