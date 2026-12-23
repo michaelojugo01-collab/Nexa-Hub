@@ -2,9 +2,16 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-23 — Secure device ID (owner: "Yes, add expo-crypto for the device ID")
+
+- S-09 is closed: the ID that refresh tokens are tied to is a random UUID from the phone's secure source (`expo-crypto`,
+  the version bundled with SDK 58). A phone that already has an ID keeps it, so nobody is signed out.
+- It is native code: an installed development build must be made again.
+- Payment keys and message IDs keep the ordinary generator: they stop repeats and aren't secrets.
+
 ## 2026-12-23 — Final front-end pass, Stage 6 (owner: "Go ahead with stage 6")
 
-- The pass is closed with two small findings open: B-08 (support contact) and S-09 (device ID, needs `expo-crypto`).
+- The pass is closed with one small finding open: B-08 (support contact). S-09 was closed the same day (above).
 - The Part 8 budgets that need a phone (cold start, install size, 60 fps) are **not confirmed**. Browser figures are only
   used to compare before and after. Numbers and open points: `docs/audit/final-report.md`.
 

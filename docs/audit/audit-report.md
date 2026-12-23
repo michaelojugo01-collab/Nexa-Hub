@@ -240,4 +240,4 @@ Already open in `decisions.md` and `launch-readiness.md`, and still blocking som
 | 5. Approved additions      | Whichever of 2 to 9 you approve, CI first. F-01, F-02, W-01, R-01, C-03 and T-03 go here                                                                                | M      |
 | 6. Final QA                | After screenshots, final report, "ready for backend Phase 0" checklist, docs                                                                                            | M      |
 
-Approved by the owner on 2026-12-22. All stages are done: every finding's outcome is in `final-report.md` (B-08 and S-09 are open).
+Approved by the owner on 2026-12-22. All stages are done: every finding's outcome is in `final-report.md` (only B-08 is open).

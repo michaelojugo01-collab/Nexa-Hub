@@ -103,6 +103,7 @@ For the backend, **not changed**: `Error.details.fields` has three shapes in the
 - [x] Every screen as every kind of user, each module alone, offline, slow network, every admin role
 - [x] Sizes, load times and the four flows against the baseline
 - [x] `docs/screenshots/audit/after/`: every main screen, light and dark, next to the before picture
+- [x] S-09 secure device ID (`expo-crypto`, on the owner's word)
 - [x] `docs/audit/final-report.md`, with what is open and the Phase 0 list
 - [x] Found and fixed: Leaderboard privacy for guests, search alignment, a missing test for S-05
 
@@ -110,7 +111,6 @@ For the backend, **not changed**: `Error.details.fields` has three shapes in the
 
 ## Waiting for the owner
 
-- **S-09:** a yes to `expo-crypto`, for a secure device ID.
 - **Protect the default branch** on GitHub so nothing merges with a failing check (steps in `docs/ci.md`).
 - **Sentry** (or another crash service): a new library and account, so it needs a yes.
 - **Support contact:** an email address, a WhatsApp number, or both, to replace "coming soon" (Stage 4).

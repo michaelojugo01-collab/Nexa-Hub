@@ -25,7 +25,7 @@ expo-clipboard, expo-sharing, expo-file-system, react-native-svg, react-native-q
 expo-document-picker, expo-video, expo-audio, react-native-pdf (+ react-native-blob-util),
 expo-screen-capture, expo-web-browser, expo-print, expo-notifications, expo-device,
 react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gradient), expo-haptics
-(only via `lib/haptics.ts`), expo-media-library (R12, add-only, Save to photos). Local native module:
+(only via `lib/haptics.ts`), expo-crypto (the device ID), expo-media-library (R12, add-only, Save to photos). Local native module:
 `apps/mobile/modules/sms-retriever` (Android). Web libraries: next, tailwindcss 3 (+ postcss,
 autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
 @tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),

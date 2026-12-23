@@ -29,6 +29,11 @@ jest.mock('@/lib/auth/keychain', () => {
   };
 });
 
+// expo-crypto is native: Node's own secure source stands in for it.
+jest.mock('expo-crypto', () => ({
+  randomUUID: jest.fn(() => jest.requireActual<typeof import('crypto')>('crypto').randomUUID()),
+}));
+
 // Network state: online by default. Tests that need offline mock '@/lib/use-online'.
 jest.mock('expo-network', () => ({
   useNetworkState: () => ({ isConnected: true, isInternetReachable: true, type: 'WIFI' }),

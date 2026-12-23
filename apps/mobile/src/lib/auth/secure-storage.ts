@@ -1,4 +1,6 @@
 import type { Me, TokenPair } from '@nexa/api-contract';
+import { randomUUID } from 'expo-crypto';
+
 import { keychain } from './keychain';
 
 /**
@@ -152,11 +154,14 @@ export const secureStorage = {
     await keychain.set(KEYS.pushAsk, json).catch(() => undefined);
   },
 
-  /** A random ID per install, sent with verify/refresh so refresh tokens are device-bound. */
+  /**
+   * An ID per install, sent with verify/refresh so refresh tokens are device-bound. It must not be
+   * guessable, so it comes from the phone's secure random source (audit S-09).
+   */
   async getDeviceId() {
     const existing = await get(KEYS.deviceId);
     if (existing) return existing;
-    const id = `dev_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+    const id = `dev_${randomUUID()}`;
     await keychain.set(KEYS.deviceId, id);
     return id;
   },

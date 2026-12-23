@@ -5,8 +5,8 @@ screen, before and after: `docs/screenshots/audit/after/README.md`.
 
 ## In short
 
-- **All 5 P0 and all 9 P1 findings are fixed**, each with a regression test. Of the 51 smaller ones, 49 are done and two are
-  open: B-08 waits for a support contact, S-09 for a yes to a small library.
+- **All 5 P0 and all 9 P1 findings are fixed**, each with a regression test. Of the 51 smaller ones, 50 are done and one is
+  open: B-08 waits for a support contact.
 - **Nothing was measured on a phone.** Cold start, install size, 60 fps scrolling, screen readers and a real app restart
   can't be checked in the cloud container. The Part 8 budgets are therefore **not confirmed**. This is the main gap.
 - Everything is merged to the default branch (2026-12-23, on the owner's word).
@@ -18,7 +18,7 @@ screen, before and after: `docs/screenshots/audit/after/README.md`.
 | P0       | 5     | 5     | 0        |
 | P1       | 9     | 9     | 0        |
 | P2       | 36    | 35    | 1 (B-08) |
-| P3       | 15    | 14    | 1 (S-09) |
+| P3       | 15    | 15    | 0        |
 
 The ones that mattered most:
 
@@ -120,7 +120,6 @@ Not walked by hand to the end, only by their automated tests: a service order, a
 | Cold start (under 3 s), install size (under 60 MB), 60 fps scrolling, screen readers, screenshot blocking, the lock over open sheets, a real restart | Need a phone or an emulator, and a first build of the app: none has been made                           | Owner, then Claude |
 | Lazy start, which should make the app open faster                                                                                                    | Ready but off until it is measured on a phone (`start-up.md`)                                           | Same               |
 | B-08: Help still says support is "coming soon"                                                                                                       | Needs an email address or a WhatsApp number                                                             | Owner              |
-| S-09: the phone's device ID comes from an ordinary random number                                                                                     | A secure one needs `expo-crypto`, a new library. Worth doing before real accounts exist                 | Owner              |
 | Android copies the app's files, downloads included, to the phone's cloud backup                                                                      | Your decision since the security review; I suggest switching it off (`docs/app-security-review.md`, 11) | Owner              |
 | Crash reports aren't sent anywhere                                                                                                                   | Needs a service, such as Sentry: a library and an account                                               | Owner              |
 | The default branch isn't protected                                                                                                                   | A GitHub setting (`docs/ci.md`)                                                                         | Owner              |

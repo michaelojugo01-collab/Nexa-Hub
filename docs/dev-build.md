@@ -1,7 +1,8 @@
 # Development build
 
 From F5 on, the app uses native code that Expo Go doesn't include (`react-native-pdf`,
-`react-native-blob-util`, `expo-screen-capture` with FLAG_SECURE, background audio). So day-to-day
+`react-native-blob-util`, `expo-screen-capture` with FLAG_SECURE, background audio, and `expo-crypto` since
+2026-12-23: a build made before that can't start this code). So day-to-day
 work runs on a **development build**: your own debug app with the same native modules as the
 release, which loads JavaScript from `pnpm dev`.
 
