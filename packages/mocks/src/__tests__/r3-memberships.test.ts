@@ -93,9 +93,9 @@ async function code(p: Promise<unknown>) {
 describe('R3 memberships: flags', () => {
   it('with the flag off there is no trace: no tiers, no renewals, nothing in earnings', async () => {
     const { as, anon, backend, days } = setup([]);
-    expect(await code(anon.listStoreTiers('adaezeprints'))).toBe('MEMBERSHIPS_UNAVAILABLE');
+    expect(await code(anon.listStoreTiers('adaezeprints'))).toBe('FEATURE_OFF');
     const adaeze = await as(ADAEZE);
-    expect(await code(adaeze.listMyTiers())).toBe('MEMBERSHIPS_UNAVAILABLE');
+    expect(await code(adaeze.listMyTiers())).toBe('FEATURE_OFF');
     const before = await adaeze.listEarningsTransactions();
     await days(40); // every fixture member would renew
     await backend.memberships.tick();

@@ -4,6 +4,7 @@ import type { MockResult } from '../auth/server';
 import type { MockEarningsServer } from '../earnings/server';
 import { monthKey } from './months';
 import { DAY, err, GrowthServer, iso, money, naira, ok, type GrowthOptions } from './shared';
+import { featureOff } from '../feature-off';
 
 /**
  * R12 Part B airdrops (M4; all proposed): real money from Nexa's marketing budget to sellers.
@@ -296,7 +297,7 @@ export class MockAirdropServer extends GrowthServer<Db> {
   // ── Seller endpoints ──────────────────────────────────────────────────────
 
   private async start(authorization: string | undefined) {
-    if (!this.on()) return { error: err(404, 'NOT_FOUND', 'Airdrops aren’t available yet.') };
+    if (!this.on()) return { error: featureOff('Airdrops aren’t available yet.') };
     const found = await this.seller(authorization, 'Airdrops are for sellers.');
     if (!found.error) await this.ready();
     return found;

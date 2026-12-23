@@ -31,6 +31,7 @@ import {
   type CampusRecord,
   type PickupPointRecord,
 } from './data';
+import { featureOff } from '../feature-off';
 
 /**
  * R7 student marketplace (all proposed, `studentMarketplace`), acting like the real server:
@@ -42,7 +43,7 @@ import {
  *   used only here and returned masked to its owner.
  * - Under-18 (decision R7-1): the "18 or older?" answer; payouts wait for an adult's details.
  * - Campus-first order: same campus, then the same city, then everyone.
- * - Behind the flag: with it off every endpoint answers STUDENT_MARKETPLACE_UNAVAILABLE and no
+ * - Behind the flag: with it off every endpoint answers FEATURE_OFF and no
  *   badge, campus or service shows anywhere.
  */
 
@@ -111,8 +112,7 @@ const err = (
   body: details ? { code, message, details } : { code, message },
 });
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
-const off = () =>
-  err(404, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'The student marketplace isn’t available yet.');
+const off = () => featureOff('The student marketplace isn’t available yet.');
 const noCampus = () => err(404, 'CAMPUS_NOT_FOUND', 'We couldn’t find that campus. Search again.');
 
 const norm = (s: string) =>

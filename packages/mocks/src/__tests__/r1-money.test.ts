@@ -123,7 +123,7 @@ describe('tips (R1)', () => {
     expect(await code(tipTo(chidi, 'adaezeprints', 50_000_001))).toBe('AMOUNT_TOO_HIGH');
     expect(await code(tipTo(chidi, 'adaezeprints', 10_000))).toBe('OK');
     flags.delete('tips');
-    expect(await code(tipTo(chidi, 'adaezeprints', 50_000))).toBe('TIPS_DISABLED');
+    expect(await code(tipTo(chidi, 'adaezeprints', 50_000))).toBe('FEATURE_OFF');
     const settings = await chidi.getStoreTipSettings('adaezeprints');
     expect(settings.enabled).toBe(false);
   });
@@ -396,7 +396,7 @@ describe('bundles (R1)', () => {
 
   it('flag off: every bundle endpoint answers 404', async () => {
     const { anon } = setup(['tips']);
-    expect(await code(anon.getPublicBundle('kolacreates', 'brand-in-a-box'))).toBe('NOT_FOUND');
-    expect(await code(anon.listStoreBundles('kolacreates'))).toBe('NOT_FOUND');
+    expect(await code(anon.getPublicBundle('kolacreates', 'brand-in-a-box'))).toBe('FEATURE_OFF');
+    expect(await code(anon.listStoreBundles('kolacreates'))).toBe('FEATURE_OFF');
   });
 });

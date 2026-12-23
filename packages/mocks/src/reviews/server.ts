@@ -39,6 +39,7 @@ import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { badgeFixtures, fixtureSellerFacts, seedReviews } from './fixtures';
 import { fixtureDevices, linkSignals, type LinkSignal } from './signals';
+import { featureOff } from '../feature-off';
 
 /**
  * R11 reviews and badges (all proposed), acting like the real server:
@@ -212,7 +213,7 @@ const err = (status: number, code: string, message: string): MockResult<never> =
 });
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const notFound = () => err(404, 'NOT_FOUND', 'We couldn’t find that.');
-const off = () => err(404, 'NOT_FOUND', 'No mock for this release module');
+const off = () => featureOff();
 
 const emptyAgg = (): Agg => ({ count: 0, sum: 0, dist: [0, 0, 0, 0, 0] });
 /** One decimal, the way the server rounds (the app never rounds). */

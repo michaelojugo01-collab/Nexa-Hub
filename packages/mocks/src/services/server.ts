@@ -64,6 +64,7 @@ import {
 import type { ServiceFact } from '../analytics/facts';
 import type { RetainerService } from '../memberships/fixtures';
 import { shortDay } from '../memberships/rules';
+import { featureOff } from '../feature-off';
 
 /**
  * R9 services and escrow (proposed; docs/decisions.md 2026-12-21, R9).
@@ -222,7 +223,7 @@ const err = (
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
 const notFound = () => err(404, 'NOT_FOUND', 'We couldn’t find that order.');
-const off = () => err(503, 'SERVICES_DISABLED', 'Services aren’t available yet.');
+const off = () => featureOff('Services aren’t available yet.');
 
 const OPEN_STAGES: ServiceStage[] = ['needs_requirements', 'in_progress', 'revision', 'delivered'];
 const TAB_STAGES: Record<ServiceSalesTab, ServiceStage[]> = {

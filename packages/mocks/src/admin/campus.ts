@@ -11,6 +11,7 @@ import { campusView, type CampusRecord, type PickupPointRecord } from '../campus
 import type { MockCampusServer } from '../campus/server';
 import { KYC_DOCUMENT_LINK_TTL_MS } from './kyc';
 import type { Account, MockAdminServer } from './server';
+import { featureOff } from '../feature-off';
 
 const err = (status: number, code: string, message: string): MockResult<never> => ({
   status,
@@ -38,7 +39,7 @@ const DOMAIN = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/;
  * super-admin) and campus management (`campuses.view`, `campuses.manage`: super-admin). Every
  * change takes a reason and `expectedVersion` and is audited; ID photos open through a signed
  * 5-minute link, audited with its reason. School emails are masked. While
- * `studentMarketplace` is off the endpoints answer STUDENT_MARKETPLACE_UNAVAILABLE.
+ * `studentMarketplace` is off the endpoints answer FEATURE_OFF.
  */
 export class AdminCampusPart {
   constructor(private readonly core: MockAdminServer) {}
@@ -61,11 +62,7 @@ export class AdminCampusPart {
 
   private async ready(): Promise<MockCampusServer | MockResult<never>> {
     if (!this.campus || !this.on()) {
-      return err(
-        404,
-        'STUDENT_MARKETPLACE_UNAVAILABLE',
-        'The student marketplace isn’t available yet.',
-      );
+      return featureOff('The student marketplace isn’t available yet.');
     }
     await this.campus.ensureLoaded();
     return this.campus;

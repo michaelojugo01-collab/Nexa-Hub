@@ -93,7 +93,7 @@ describe('R7 flag off: nothing anywhere', () => {
     const t = setup(['physicalProducts', 'physicalOrders']);
     const chidi = await t.as(CHIDI);
     expect((await t.raw(null, 'GET', '/v1/campuses')).body.code).toBe(
-      'STUDENT_MARKETPLACE_UNAVAILABLE',
+      'FEATURE_OFF',
     );
     expect((await chidi.call('GET', '/v1/me/student-verification')).status).toBe(404);
     expect((await chidi.call('GET', '/v1/student-marketplace?campusId=cmp_unilag')).status).toBe(
@@ -472,7 +472,7 @@ describe('R7 listings: original work, academic keywords, services', () => {
       );
     }
     // Every other kind of service waits for R9.
-    expect(await code(temi.api.createProduct({ typeCode: 'S1' }))).toBe('SERVICES_UNAVAILABLE');
+    expect(await code(temi.api.createProduct({ typeCode: 'S1' }))).toBe('FEATURE_OFF');
     expect(
       await code(
         temi.api.updateProduct(p.id, {

@@ -8858,7 +8858,7 @@ paths:
         written) and suggests a mapping from the `source` preset or by detection. Nothing is
         created until confirm. One open import per kind per seller (IMPORT_IN_PROGRESS).
         Errors: FILE_NOT_CSV, ENCODING_UNSUPPORTED, TOO_MANY_ROWS (500 products, 5,000
-        customers), CONSENT_REQUIRED (customers), IMPORTS_DISABLED.
+        customers), CONSENT_REQUIRED (customers), FEATURE_OFF.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -10876,7 +10876,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
-          $ref: '#/components/responses/PhysicalOrdersOff'
+          $ref: '#/components/responses/FeatureOff'
     delete:
       tags: [PhysicalOrders]
       operationId: clearCart
@@ -12052,8 +12052,8 @@ paths:
                   - { slug: design, name: Design and branding, description: Logos, flyers, social media designs., group: general }
                   - { slug: campus-tutoring, name: Tutoring, description: Lessons and exam prep from students., group: campus }
                 nextCursor: null
-        '503':
-          $ref: '#/components/responses/ServicesDisabled'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/checkout/service:
     post:
@@ -12113,8 +12113,6 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/ServiceOrderConflict'
-        '503':
-          $ref: '#/components/responses/ServicesDisabled'
 
   /v1/orders/{id}/requirements:
     parameters:
@@ -12621,7 +12619,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CampusPage'
         '404':
-          $ref: '#/components/responses/StudentMarketplaceOff'
+          $ref: '#/components/responses/FeatureOff'
         '429':
           $ref: '#/components/responses/RateLimited'
 
@@ -12740,7 +12738,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
-          $ref: '#/components/responses/StudentMarketplaceOff'
+          $ref: '#/components/responses/FeatureOff'
     put:
       tags: [Campus]
       operationId: setMyCampus
@@ -12795,7 +12793,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
-          $ref: '#/components/responses/StudentMarketplaceOff'
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/me/student-verification/email:
     post:
@@ -13155,7 +13153,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '404':
-          $ref: '#/components/responses/DiscoveryOff'
+          $ref: '#/components/responses/FeatureOff'
         '503':
           $ref: '#/components/responses/FeedUnavailable'
 
@@ -13250,7 +13248,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '404':
-          $ref: '#/components/responses/DiscoveryOff'
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/leaderboards/products:
     get:
@@ -13277,7 +13275,7 @@ paths:
         '400':
           $ref: '#/components/responses/ValidationError'
         '404':
-          $ref: '#/components/responses/DiscoveryOff'
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/me/store/leaderboard:
     patch:
@@ -13328,7 +13326,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CollectionPage'
         '404':
-          $ref: '#/components/responses/DiscoveryOff'
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/collections/{slug}:
     get:
@@ -36845,8 +36843,11 @@ components:
         type: string
 
   responses:
-    DiscoveryOff:
-      description: This part of discovery isn't switched on (R10, proposed; its flag is off)
+    FeatureOff:
+      description: |
+        The module isn't switched on: its release flag is off. Every endpoint of a closed module has
+        this one answer. A kill switch is different (503, paused for now), and so is a seller's own
+        choice (409 TIPS_DISABLED).
       content:
         application/json:
           schema:
@@ -36903,10 +36904,6 @@ components:
                 code: REQUIRED_COLUMN_MISSING
                 message: Choose a column for Title and Price.
                 details: { fields: [title, price] }
-            disabled:
-              value:
-                code: IMPORTS_DISABLED
-                message: Importing isn't available right now.
             inProgress:
               value:
                 code: IMPORT_IN_PROGRESS
@@ -37504,10 +37501,6 @@ components:
               value:
                 code: PAYMENT_METHOD_REQUIRED
                 message: Add a card to renew automatically, or pay this month by transfer.
-            membershipsUnavailable:
-              value: { code: MEMBERSHIPS_UNAVAILABLE, message: Memberships aren’t available yet. }
-            broadcastDisabled:
-              value: { code: BROADCAST_DISABLED, message: Broadcasts aren’t available yet. }
             notAMember:
               value: { code: NOT_A_MEMBER, message: Join a tier to see this. }
     MembershipConflict:
@@ -37600,8 +37593,6 @@ components:
               value:
                 code: SUGGESTION_UNAVAILABLE
                 message: We couldn’t suggest anything from this photo. Type your own title.
-            physicalUnavailable:
-              value: { code: PHYSICAL_UNAVAILABLE, message: Physical products aren’t available yet. }
     StockConflict:
       description: The stock or the variants changed since the seller looked (R4, proposed)
       content:
@@ -37619,13 +37610,6 @@ components:
             outOfStock:
               value: { code: OUT_OF_STOCK, message: This just sold out. }
 
-    PhysicalOrdersOff:
-      description: Physical orders are not switched on (R5, proposed, `physicalOrders` off)
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          example: { code: PHYSICAL_ORDERS_UNAVAILABLE, message: Buying physical items isn’t available yet. }
     CartConflict:
       description: The cart can't take this (R5, proposed)
       content:
@@ -37802,21 +37786,7 @@ components:
             useServiceCheckout:
               value: { code: USE_SERVICE_CHECKOUT, message: Choose a package to buy this service. }
 
-    ServicesDisabled:
-      description: Services are switched off (R9, `services` flag off)
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          example: { code: SERVICES_DISABLED, message: Services aren’t available yet. }
 
-    StudentMarketplaceOff:
-      description: The student marketplace is not switched on (R7, proposed, `studentMarketplace` off)
-      content:
-        application/json:
-          schema:
-            $ref: '#/components/schemas/Error'
-          example: { code: STUDENT_MARKETPLACE_UNAVAILABLE, message: The student marketplace isn’t available yet. }
     CampusNotFound:
       description: No such campus (R7, proposed)
       content:

@@ -86,8 +86,8 @@ describe('R9 services: listings', () => {
     const t = setup([]);
     const adaeze = await t.as(ADAEZE);
     expect((await adaeze.listProductTypes()).data.some((x) => x.kind === 'service')).toBe(false);
-    await rejects(adaeze.listServiceCategories(), 'SERVICES_DISABLED');
-    await rejects(adaeze.createProduct({ typeCode: 'S1' }), 'SERVICES_UNAVAILABLE');
+    await rejects(adaeze.listServiceCategories(), 'FEATURE_OFF');
+    await rejects(adaeze.createProduct({ typeCode: 'S1' }), 'FEATURE_OFF');
     t.flags.add('services');
     expect((await adaeze.listProductTypes()).data.filter((x) => x.kind === 'service')).toHaveLength(
       2,
@@ -150,7 +150,7 @@ describe('R9 services: listings', () => {
     );
     await rejects(
       adaeze.updateProduct(draft.id, { service: { packages: [pkg({ retainer: true })] } }),
-      'RETAINERS_UNAVAILABLE',
+      'FEATURE_OFF',
     );
     await rejects(
       adaeze.updateProduct(draft.id, {

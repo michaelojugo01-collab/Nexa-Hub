@@ -81,6 +81,7 @@ import {
   WAITING,
   when,
 } from './rules';
+import { featureOff } from '../feature-off';
 
 /**
  * R14 (all PROPOSED): campaigns from draft to settled, social accounts, posts, the owner's
@@ -269,7 +270,7 @@ type Options = {
   verifier?: ViewVerifier;
 };
 
-const off = () => err(404, 'NOT_FOUND', 'Campaigns aren’t available yet.');
+const off = () => featureOff('Campaigns aren’t available yet.');
 const missing = () => err(404, 'NOT_FOUND', 'We couldn’t find that campaign.');
 const noPost = () => err(404, 'NOT_FOUND', 'We couldn’t find that post.');
 const invalid = (message = 'That isn’t possible any more. Refresh to see what changed.') =>

@@ -637,10 +637,10 @@ describe('dark by default', () => {
   it('with the flag off there is no endpoint, document or ledger trace', async () => {
     const t = setup([]);
     const api = await t.as(ADAEZE);
-    await expect(t.anon.listCampaigns()).rejects.toEqual(code('NOT_FOUND'));
-    await expect(t.anon.getCampaignOptions()).rejects.toEqual(code('NOT_FOUND'));
-    await expect(api.listMyCampaigns()).rejects.toEqual(code('NOT_FOUND'));
-    await expect(api.listSocialAccounts()).rejects.toEqual(code('NOT_FOUND'));
+    await expect(t.anon.listCampaigns()).rejects.toEqual(code('FEATURE_OFF'));
+    await expect(t.anon.getCampaignOptions()).rejects.toEqual(code('FEATURE_OFF'));
+    await expect(api.listMyCampaigns()).rejects.toEqual(code('FEATURE_OFF'));
+    await expect(api.listSocialAccounts()).rejects.toEqual(code('FEATURE_OFF'));
     const docs = (await t.anon.listLegalDocuments()).data.map((d) => d.id);
     expect(docs).not.toContain('campaign_terms');
     expect((await t.earnings.ledger()).balance('campaign_escrow')).toBe(0);

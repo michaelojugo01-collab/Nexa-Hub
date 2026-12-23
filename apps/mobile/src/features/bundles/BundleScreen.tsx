@@ -45,7 +45,10 @@ export function BundleScreen() {
   }, [signedIn, on, refetch]);
 
   let body;
-  if (!on || (query.isError && errorCode(query.error) === 'NOT_FOUND')) {
+  if (
+    !on ||
+    (query.isError && ['NOT_FOUND', 'FEATURE_OFF'].includes(errorCode(query.error) ?? ''))
+  ) {
     body = (
       <EmptyState
         className="flex-1"

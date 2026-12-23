@@ -59,7 +59,7 @@ describe('R9 campus services', () => {
       { productId: p.id, packageId: pkg.id, expectedPrice: pkg.price },
       'r9-campus-key-0001',
     );
-    expect(await codeOf(buy)).toBe('SERVICES_DISABLED');
+    expect(await codeOf(buy)).toBe('FEATURE_OFF');
   });
 
   it('services on: bookable, with safety tips only when in person', async () => {

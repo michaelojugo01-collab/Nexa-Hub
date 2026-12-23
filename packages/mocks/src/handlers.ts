@@ -36,6 +36,7 @@ import type { MockChallengeServer } from './earner/challenges';
 import type { MockLeaderboardServer } from './earner/leaderboards';
 import type { MockEarnerServer } from './earner/server';
 import { categories, discoverHomeEmpty } from './fixtures';
+import { featureOff } from './feature-off';
 
 export type MockScenario = 'default' | 'empty';
 
@@ -165,11 +166,7 @@ const noOnboarding = () => error(404, { code: 'NOT_FOUND', message: 'No mock onb
 const noCompliance = () => error(404, { code: 'NOT_FOUND', message: 'No mock compliance' });
 const noAdmin = () => error(404, { code: 'NOT_FOUND', message: 'No mock admin' });
 const noR1 = () => error(404, { code: 'NOT_FOUND', message: 'No mock for this release module' });
-const noCampus = () =>
-  error(404, {
-    code: 'STUDENT_MARKETPLACE_UNAVAILABLE',
-    message: 'The student marketplace isn’t available yet.',
-  });
+const noCampus = () => featureOff('The student marketplace isn’t available yet.');
 const noEarner = () => error(404, { code: 'NOT_FOUND', message: 'No mock Earner' });
 const noCampaigns = () => error(404, { code: 'NOT_FOUND', message: 'No mock campaigns' });
 const noMemberships = () => error(404, { code: 'NOT_FOUND', message: 'No mock memberships' });

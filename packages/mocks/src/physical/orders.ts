@@ -56,6 +56,7 @@ import type { MockStoreServer } from '../stores/server';
 import { CourierAdapter, hours, MockExpressCourier } from './courier';
 import type { MockPhysicalServer } from './server';
 import { kemiPhysicalRecords } from '../fixtures/kemi-records';
+import { featureOff } from '../feature-off';
 
 /**
  * Fake physical orders backend (R5 Part A, proposed; docs/decisions.md 2026-12-21).
@@ -90,11 +91,7 @@ const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
 const notFound = () => err(404, 'NOT_FOUND', 'We couldn’t find that order.');
 const off = () =>
-  err(
-    403,
-    'PHYSICAL_ORDERS_UNAVAILABLE',
-    'You can’t order physical items in the app yet. Message the seller to buy it.',
-  );
+  featureOff('You can’t order physical items in the app yet. Message the seller to buy it.');
 
 /** Manual grouping: the mock also runs inside the app (Hermes), where locales vary. */
 const naira = (kobo: number) => {
@@ -2707,7 +2704,7 @@ export class MockPhysicalOrderServer {
   }
 
   private whatsappOff() {
-    return err(403, 'WHATSAPP_UNAVAILABLE', 'WhatsApp updates aren’t available yet.');
+    return featureOff('WhatsApp updates aren’t available yet.');
   }
 
   /** The store's verified number (E.164) for the wa.me link, or null. */

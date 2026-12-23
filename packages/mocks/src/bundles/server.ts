@@ -24,6 +24,7 @@ import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
+import { featureOff } from '../feature-off';
 
 /**
  * R1 bundles (A13, all proposed), acting like the real server:
@@ -360,7 +361,7 @@ export class MockBundleServer {
     await this.ensureLoaded();
     const { user, error } = await this.options.auth.resolveUser(authorization);
     if (error) return { error };
-    if (!this.on()) return { error: notFound() };
+    if (!this.on()) return { error: featureOff() };
     if (!user.roles.includes('seller')) {
       return { error: err(403, 'NOT_SELLER', 'Start selling first to make bundles.') };
     }
@@ -607,7 +608,7 @@ export class MockBundleServer {
   /** GET /v1/stores/{slug}/bundles */
   async listForStore(slug: string) {
     await this.ensureLoaded();
-    if (!this.on()) return notFound();
+    if (!this.on()) return featureOff();
     const store = await this.publicStore(slug);
     if (!store) return err(404, 'NOT_FOUND', 'We couldn’t find that store.');
     await this.settleAll();
@@ -620,7 +621,7 @@ export class MockBundleServer {
   /** GET /v1/products/{id}/bundles ("Also in this bundle") */
   async listWithProduct(productId: string) {
     await this.ensureLoaded();
-    if (!this.on()) return notFound();
+    if (!this.on()) return featureOff();
     await this.settleAll();
     const rows = Object.values(this.db.bundles).filter(
       (b) => b.state === 'live' && b.productIds.includes(productId),
@@ -637,7 +638,7 @@ export class MockBundleServer {
     bundleSlug: string,
   ): Promise<MockResult<Bundle>> {
     await this.ensureLoaded();
-    if (!this.on()) return notFound();
+    if (!this.on()) return featureOff();
     const store = await this.publicStore(storeSlug);
     const b = Object.values(this.db.bundles).find(
       (x) => x.storeSlug === store?.slug && x.slug === bundleSlug,

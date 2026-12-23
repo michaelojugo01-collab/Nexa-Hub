@@ -4883,7 +4883,7 @@ export interface paths {
      *     written) and suggests a mapping from the `source` preset or by detection. Nothing is
      *     created until confirm. One open import per kind per seller (IMPORT_IN_PROGRESS).
      *     Errors: FILE_NOT_CSV, ENCODING_UNSUPPORTED, TOO_MANY_ROWS (500 products, 5,000
-     *     customers), CONSENT_REQUIRED (customers), IMPORTS_DISABLED.
+     *     customers), CONSENT_REQUIRED (customers), FEATURE_OFF.
      */
     post: operations['startImport'];
     delete?: never;
@@ -20285,8 +20285,12 @@ export interface components {
     };
   };
   responses: {
-    /** @description This part of discovery isn't switched on (R10, proposed; its flag is off) */
-    DiscoveryOff: {
+    /**
+     * @description The module isn't switched on: its release flag is off. Every endpoint of a closed module has
+     *     this one answer. A kill switch is different (503, paused for now), and so is a seller's own
+     *     choice (409 TIPS_DISABLED).
+     */
+    FeatureOff: {
       headers: {
         [name: string]: unknown;
       };
@@ -20799,21 +20803,6 @@ export interface components {
         'application/json': components['schemas']['Error'];
       };
     };
-    /** @description Physical orders are not switched on (R5, proposed, `physicalOrders` off) */
-    PhysicalOrdersOff: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        /**
-         * @example {
-         *       "code": "PHYSICAL_ORDERS_UNAVAILABLE",
-         *       "message": "Buying physical items isn’t available yet."
-         *     }
-         */
-        'application/json': components['schemas']['Error'];
-      };
-    };
     /** @description The cart can't take this (R5, proposed) */
     CartConflict: {
       headers: {
@@ -20874,36 +20863,6 @@ export interface components {
         [name: string]: unknown;
       };
       content: {
-        'application/json': components['schemas']['Error'];
-      };
-    };
-    /** @description Services are switched off (R9, `services` flag off) */
-    ServicesDisabled: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        /**
-         * @example {
-         *       "code": "SERVICES_DISABLED",
-         *       "message": "Services aren’t available yet."
-         *     }
-         */
-        'application/json': components['schemas']['Error'];
-      };
-    };
-    /** @description The student marketplace is not switched on (R7, proposed, `studentMarketplace` off) */
-    StudentMarketplaceOff: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        /**
-         * @example {
-         *       "code": "STUDENT_MARKETPLACE_UNAVAILABLE",
-         *       "message": "The student marketplace isn’t available yet."
-         *     }
-         */
         'application/json': components['schemas']['Error'];
       };
     };
@@ -31667,7 +31626,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      404: components['responses']['PhysicalOrdersOff'];
+      404: components['responses']['FeatureOff'];
     };
   };
   clearCart: {
@@ -32935,7 +32894,7 @@ export interface operations {
           'application/json': components['schemas']['ServiceCategoryPage'];
         };
       };
-      503: components['responses']['ServicesDisabled'];
+      404: components['responses']['FeatureOff'];
     };
   };
   createServiceOrder: {
@@ -33005,7 +32964,6 @@ export interface operations {
       };
       404: components['responses']['NotFound'];
       409: components['responses']['ServiceOrderConflict'];
-      503: components['responses']['ServicesDisabled'];
     };
   };
   getServiceRequirements: {
@@ -33556,7 +33514,7 @@ export interface operations {
           'application/json': components['schemas']['CampusPage'];
         };
       };
-      404: components['responses']['StudentMarketplaceOff'];
+      404: components['responses']['FeatureOff'];
       429: components['responses']['RateLimited'];
     };
   };
@@ -33663,7 +33621,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      404: components['responses']['StudentMarketplaceOff'];
+      404: components['responses']['FeatureOff'];
     };
   };
   setMyCampus: {
@@ -33716,7 +33674,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
-      404: components['responses']['StudentMarketplaceOff'];
+      404: components['responses']['FeatureOff'];
     };
   };
   startStudentEmailVerification: {
@@ -34041,7 +33999,7 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
-      404: components['responses']['DiscoveryOff'];
+      404: components['responses']['FeatureOff'];
       503: components['responses']['FeedUnavailable'];
     };
   };
@@ -34130,7 +34088,7 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
-      404: components['responses']['DiscoveryOff'];
+      404: components['responses']['FeatureOff'];
     };
   };
   listTrendingProductsLeaderboard: {
@@ -34160,7 +34118,7 @@ export interface operations {
         };
       };
       400: components['responses']['ValidationError'];
-      404: components['responses']['DiscoveryOff'];
+      404: components['responses']['FeatureOff'];
     };
   };
   updateLeaderboardSettings: {
@@ -34210,7 +34168,7 @@ export interface operations {
           'application/json': components['schemas']['CollectionPage'];
         };
       };
-      404: components['responses']['DiscoveryOff'];
+      404: components['responses']['FeatureOff'];
     };
   };
   getCollection: {

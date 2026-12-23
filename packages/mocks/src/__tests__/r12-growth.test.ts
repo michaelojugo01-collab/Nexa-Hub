@@ -446,7 +446,7 @@ describe('each flag hides only its own part', () => {
     for (const [key, method] of Object.entries(calls)) {
       const call = (api[method] as () => Promise<unknown>)();
       if (key === flag) await expect(call).resolves.toBeTruthy();
-      else await expect(call).rejects.toEqual(code('NOT_FOUND'));
+      else await expect(call).rejects.toEqual(code('FEATURE_OFF'));
     }
     const hub = await t.anon.getLeaderboardHub();
     expect(hub.tabs).toHaveLength(flag === 'earnerLeaderboards' ? 1 : 0);

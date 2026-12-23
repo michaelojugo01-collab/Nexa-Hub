@@ -90,15 +90,15 @@ describe('R3 posts: who sees what', () => {
   it('with memberships off there are no posts, no channels and no Home section', async () => {
     const { as, flags } = setup([]);
     const chidi = await as(CHIDI);
-    expect(await code(chidi.listStorePosts('adaezeprints'))).toBe('MEMBERSHIPS_UNAVAILABLE');
-    expect(await code(chidi.getPost(PUBLIC_POST))).toBe('MEMBERSHIPS_UNAVAILABLE');
-    expect(await code(chidi.listMyChannels())).toBe('BROADCAST_DISABLED');
+    expect(await code(chidi.listStorePosts('adaezeprints'))).toBe('FEATURE_OFF');
+    expect(await code(chidi.getPost(PUBLIC_POST))).toBe('FEATURE_OFF');
+    expect(await code(chidi.listMyChannels())).toBe('FEATURE_OFF');
     const home = await chidi.getDiscoverHome();
     expect(home.sections.map((s) => s.type)).not.toContain('from_creators_you_support');
     flags.add('memberships');
     // Memberships on, broadcast off: posts work, channels don't.
     expect((await chidi.listStorePosts('adaezeprints')).data.length).toBeGreaterThan(0);
-    expect(await code(chidi.listMyChannels())).toBe('BROADCAST_DISABLED');
+    expect(await code(chidi.listMyChannels())).toBe('FEATURE_OFF');
   });
 
   it('a guest: public open; followers asks to sign in; members-only are teasers', async () => {
@@ -471,10 +471,10 @@ describe('R3 broadcast: one-way channels', () => {
     expect(res.status).toBeGreaterThanOrEqual(400);
   });
 
-  it('broadcast off: the creator gets BROADCAST_DISABLED', async () => {
+  it('broadcast off: the creator gets FEATURE_OFF', async () => {
     const { as, key } = setup(['memberships']);
     const adaeze = await as(ADAEZE);
-    expect(await code(adaeze.previewBroadcastAudience())).toBe('BROADCAST_DISABLED');
+    expect(await code(adaeze.previewBroadcastAudience())).toBe('FEATURE_OFF');
     expect(
       await code(
         adaeze.sendBroadcast(
@@ -482,7 +482,7 @@ describe('R3 broadcast: one-way channels', () => {
           key(),
         ),
       ),
-    ).toBe('BROADCAST_DISABLED');
+    ).toBe('FEATURE_OFF');
   });
 });
 

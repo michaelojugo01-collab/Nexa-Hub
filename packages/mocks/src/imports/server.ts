@@ -50,6 +50,7 @@ import { MOCK_UPLOAD_ORIGIN } from '../stores/server';
 import { decodeCsvBytes, detectSeparator, parseCsv, toCsvLine, type Separator } from './csv';
 import { autoMap, fieldsOf, matchCategory, matchType, sourcesFor, TEMPLATE_CSV } from './fields';
 import { currencyFrom, nairaText, parsePrice, suggestNaira } from './prices';
+import { featureOff } from '../feature-off';
 
 /**
  * R2 imports by CSV (all endpoints proposed), acting like the real server:
@@ -424,7 +425,7 @@ export class MockImportServer {
   // ── Access ────────────────────────────────────────────────────────────────
 
   private disabled(what = 'Importing isn’t available yet.') {
-    return err(403, 'IMPORTS_DISABLED', what);
+    return featureOff(what);
   }
 
   private kindError(kind: ImportKind | undefined) {

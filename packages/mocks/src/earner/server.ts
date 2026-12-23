@@ -19,6 +19,7 @@ import type { MockStoreServer } from '../stores/server';
 import { earnerFixtureFacts, FIXTURE_LINKS } from './fixtures';
 import { levelDef, levelFor, levelsFor, publicLevel, rankOf } from './levels';
 import { LinkedAccounts, type LinkSignal } from './linked-accounts';
+import { featureOff } from '../feature-off';
 
 /**
  * R12 Earner levels (M1; all proposed), acting like the real server.
@@ -97,7 +98,7 @@ const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const money = (amountKobo: number) => ({ amountKobo, currency: 'NGN' as const });
 const naira = (kobo: number) => `₦${(kobo / 100).toLocaleString('en-NG')}`;
 const iso = (ms: number) => new Date(ms).toISOString();
-const off = () => err(404, 'NOT_FOUND', 'Earner levels aren’t available yet.');
+const off = () => featureOff('Earner levels aren’t available yet.');
 
 const FIGURES: { key: EarnerCardFigure['key']; label: string; isMoney: boolean }[] = [
   { key: 'total_sales', label: 'Total sales', isMoney: true },

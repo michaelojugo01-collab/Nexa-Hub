@@ -158,7 +158,7 @@ describe('level-ups happen exactly once', () => {
     const t = setup([]);
     const api = await t.as(AMAKA);
     await t.earner.devAddSale(amaka, N(70_000));
-    await expect(api.getMyEarner()).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    await expect(api.getMyEarner()).rejects.toMatchObject({ code: 'FEATURE_OFF' });
     expect((await t.anon.getStore('amakaskincare')).earnerLevel ?? null).toBeNull();
     t.flags.add('earnerLevels');
     const me = await api.getMyEarner();

@@ -438,7 +438,7 @@ function BuyError({
     [CheckoutErrorCode.PRODUCT_UNAVAILABLE]: { title: 'No longer on sale', retry: false },
     PACKAGE_UNAVAILABLE: { title: 'That package is gone', retry: false },
     CANNOT_BUY_OWN_SERVICE: { title: 'This is your service', retry: false },
-    SERVICES_DISABLED: { title: 'Services aren’t available yet', retry: false },
+    FEATURE_OFF: { title: 'Not available yet', retry: false },
     [CheckoutErrorCode.OWN_PRODUCT]: { title: 'This is your product', retry: false },
     [CheckoutErrorCode.CHECKOUT_DISABLED]: { title: 'Payments are paused', retry: true },
     [CheckoutErrorCode.RATE_LIMITED]: { title: 'Too many tries', retry: true },

@@ -69,7 +69,7 @@ export function PostScreen() {
           description={copy.fanPosts.notFoundBody}
           testID="post-not-found"
         />
-      ) : code === 'MEMBERSHIPS_UNAVAILABLE' ? (
+      ) : code === 'FEATURE_OFF' ? (
         <EmptyState
           icon="lock-closed-outline"
           title={copy.fanPosts.unavailable}

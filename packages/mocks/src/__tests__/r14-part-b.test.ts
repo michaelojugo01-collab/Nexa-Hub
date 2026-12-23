@@ -493,7 +493,7 @@ describe('ending and settling', () => {
       owner.getBrand(),
       owner.listTopClippers(),
     ])
-      await expect(call).rejects.toEqual(code('NOT_FOUND'));
+      await expect(call).rejects.toEqual(code('FEATURE_OFF'));
   });
 });
 
@@ -679,7 +679,7 @@ describe('brands (D15)', () => {
     expect((await ngozi.listMyCampaigns()).data.map((c) => c.id)).toEqual(['cmp_fx_brand_x']);
     expect((await (await t.as(AMAKA)).getBrand()).can.apply).toBe(false);
     t.flags.delete('brandAccounts');
-    await expect(ngozi.getBrand()).rejects.toEqual(code('NOT_FOUND'));
+    await expect(ngozi.getBrand()).rejects.toEqual(code('FEATURE_OFF'));
   });
 });
 

@@ -91,6 +91,7 @@ import {
   stockRows,
   type PhysicalRecord,
 } from './physical';
+import { featureOff } from '../feature-off';
 
 /**
  * Fake products backend (F4), following the spec's rules: one Product model with a content
@@ -1145,8 +1146,8 @@ export class MockProductServer {
 
   private serviceKindError(product: ProductRecord) {
     return this.isCampusService(product)
-      ? err(403, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'Campus services aren’t available yet.')
-      : err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
+      ? featureOff('Campus services aren’t available yet.')
+      : featureOff('Services aren’t available yet.');
   }
 
   /** R9: a service needs the flag, a service category, a package and a gallery image. */
@@ -1159,7 +1160,7 @@ export class MockProductServer {
   /** R4: a physical listing needs a ready photo, a category on the list and a delivery option. */
   private physicalBlocker(product: ProductRecord) {
     if (!this.physicalOn()) {
-      return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
+      return featureOff('Physical products aren’t available yet.');
     }
     if (physicalCategoryRefused(product.categorySlug ?? '')) {
       return err(409, 'CATEGORY_NOT_ALLOWED', 'Choose a category from the list.');
@@ -1211,15 +1212,15 @@ export class MockProductServer {
     if (!type) return err(400, 'VALIDATION_ERROR', 'Choose a product type.');
     const physical = type.kind === 'physical';
     if (physical && !this.physicalOn()) {
-      return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
+      return featureOff('Physical products aren’t available yet.');
     }
     const service = type.kind === 'service';
     const campusType = isCampusListing(type.code, null);
     if (service && !campusType && !this.servicesOn()) {
-      return err(403, 'SERVICES_UNAVAILABLE', 'Services aren’t available yet.');
+      return featureOff('Services aren’t available yet.');
     }
     if (campusType && !this.studentOn()) {
-      return err(403, 'STUDENT_MARKETPLACE_UNAVAILABLE', 'Campus services aren’t available yet.');
+      return featureOff('Campus services aren’t available yet.');
     }
     if (campusType && !this.campus?.isVerified(ctx.user.id)) {
       return notAStudent();
@@ -1327,6 +1328,7 @@ export class MockProductServer {
           return !!a && this.assetStatus(a) === 'ready';
         },
       });
+      if (problem?.code === 'FEATURE_OFF') return featureOff(problem.message);
       if (problem) return err(400, problem.code, problem.message);
       if (
         product.state !== 'draft' &&
@@ -1469,7 +1471,7 @@ export class MockProductServer {
       return err(400, 'VALIDATION_ERROR', 'Only physical products have stock and delivery.');
     }
     if (!this.physicalOn()) {
-      return err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
+      return featureOff('Physical products aren’t available yet.');
     }
     if (patch.stock !== undefined) {
       if (!Number.isSafeInteger(patch.stock) || patch.stock < 0) {
@@ -1544,7 +1546,7 @@ export class MockProductServer {
       body.suggestedPrice !== undefined;
     if (!touched) return null;
     if (!this.pwywOn()) {
-      return err(400, 'VALIDATION_ERROR', 'Pay what you want isn’t available yet.');
+      return featureOff('Pay what you want isn’t available yet.');
     }
     const mode = body.pricingMode ?? product.pricingMode ?? 'fixed';
     if (mode !== 'fixed' && mode !== 'pwyw') {
@@ -2176,7 +2178,7 @@ export class MockProductServer {
   listServiceCategories(typeCode?: string) {
     const groupsOn = { general: this.servicesOn(), campus: this.studentOn() };
     if (!groupsOn.general && !groupsOn.campus) {
-      return err(503, 'SERVICES_DISABLED', 'Services aren’t available right now.');
+      return featureOff('Services aren’t available right now.');
     }
     const wanted = typeCode ? (isCampusListing(typeCode, null) ? 'campus' : 'general') : null;
     return ok({

@@ -72,9 +72,9 @@ describe('physical products behind the flag (R4)', () => {
     });
     const adaeze = await as(ADAEZE);
     expect(await code(adaeze.createProduct({ typeCode: 'H1' }))).toMatchObject({
-      code: 'PHYSICAL_UNAVAILABLE',
+      code: 'FEATURE_OFF',
     });
-    expect(await code(adaeze.listInventory())).toMatchObject({ code: 'PHYSICAL_UNAVAILABLE' });
+    expect(await code(adaeze.listInventory())).toMatchObject({ code: 'FEATURE_OFF' });
   });
 
   it('flag on: the type, the allowlist and what is not allowed come from the server', async () => {
@@ -132,7 +132,7 @@ describe('what buyers see (R4-2, R4-5)', () => {
           'physical-order-key-1',
         ),
       ),
-    ).toMatchObject({ code: 'PHYSICAL_ORDERS_UNAVAILABLE' });
+    ).toMatchObject({ code: 'FEATURE_OFF' });
   });
 });
 

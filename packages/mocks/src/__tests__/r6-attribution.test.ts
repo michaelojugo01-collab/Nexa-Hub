@@ -329,6 +329,6 @@ describe('tracking links', () => {
     const adaeze = await t.as(ADAEZE);
     const e = await adaeze.listTrackingLinks({ range: '7d' }).catch((x: unknown) => x);
     expect(e).toBeInstanceOf(ApiError);
-    expect((e as ApiError).code).toBe('VENDOR_ANALYTICS_UNAVAILABLE');
+    expect((e as ApiError).code).toBe('FEATURE_OFF');
   });
 });

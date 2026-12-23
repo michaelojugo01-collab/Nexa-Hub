@@ -12,6 +12,7 @@ import { categories } from '../fixtures';
 import type { StoreRecord } from '../fixtures/stores';
 import { monthKey, monthRange, monthView, recentMonths } from './months';
 import { err, GrowthServer, money, ok } from './shared';
+import { featureOff } from '../feature-off';
 
 /**
  * R12 Part B leaderboards (M2; all proposed).
@@ -56,7 +57,7 @@ const ordinal = (n: number) => {
   const suffix = tens >= 11 && tens <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
   return `${n}${suffix}`;
 };
-const off = () => err(404, 'NOT_FOUND', 'Leaderboards aren’t available yet.');
+const off = () => featureOff('Leaderboards aren’t available yet.');
 
 export class MockLeaderboardServer extends GrowthServer<Db> {
   protected fresh(): Db {

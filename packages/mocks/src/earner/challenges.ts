@@ -20,6 +20,7 @@ import { levelDef } from './levels';
 import { fixtureChallenges, FIXTURE_CLAIMS, FIXTURE_STOCK } from './part-b-fixtures';
 import type { CountedOrder } from './server';
 import { err, GrowthServer, iso, naira, ok, type GrowthOptions } from './shared';
+import { featureOff } from '../feature-off';
 
 /**
  * R12 Part B challenges and rewards (M3; all proposed).
@@ -87,7 +88,7 @@ const STATUS_LINE: Record<RewardClaimStatus, string> = {
   delivered: 'Delivered. Wear it well.',
 };
 const NOT_SELLER = 'Challenges are for sellers.';
-const off = () => err(404, 'NOT_FOUND', 'Challenges aren’t available yet.');
+const off = () => featureOff('Challenges aren’t available yet.');
 const missing = () => err(404, 'NOT_FOUND', 'We couldn’t find that challenge.');
 const noReward = () => err(404, 'NOT_FOUND', 'We couldn’t find that reward.');
 
@@ -519,7 +520,7 @@ export class MockChallengeServer extends GrowthServer<Db> {
 
   private async rewardUser(authorization: string | undefined) {
     if (!this.rewardsOn()) {
-      return { error: err(404, 'NOT_FOUND', 'Rewards aren’t available yet.') };
+      return { error: featureOff('Rewards aren’t available yet.') };
     }
     const found = await this.seller(authorization, 'Rewards are for sellers.');
     if (found.error) return found;

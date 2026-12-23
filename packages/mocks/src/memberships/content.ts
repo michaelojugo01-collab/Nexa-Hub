@@ -29,6 +29,7 @@ import {
 } from './posts-fixtures';
 import { DAY_MS, shortDay } from './rules';
 import type { MockMembershipServer } from './server';
+import { featureOff } from '../feature-off';
 
 /**
  * R3 Part B (all proposed), acting like the real server:
@@ -173,7 +174,7 @@ export class MockMemberContentServer {
   }
 
   private unavailable() {
-    return err(404, 'MEMBERSHIPS_UNAVAILABLE', 'Memberships aren’t available yet.');
+    return featureOff('Memberships aren’t available yet.');
   }
 
   private async viewer(authorization: string | undefined): Promise<Viewer> {
@@ -951,7 +952,7 @@ export class MockMemberContentServer {
   // ── Broadcast ─────────────────────────────────────────────────────────────
 
   private broadcastOff() {
-    return err(403, 'BROADCAST_DISABLED', 'Broadcasts aren’t available yet.');
+    return featureOff('Broadcasts aren’t available yet.');
   }
 
   private async recipientsOf(storeSlug: string, minTierId: string | null) {

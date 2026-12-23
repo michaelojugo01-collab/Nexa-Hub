@@ -34,6 +34,7 @@ import { KEMI_DELIVERY, KEMI_STORE } from '../fixtures/kemi';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
 import { coverVariants } from '../fixtures/image-variants';
+import { featureOff } from '../feature-off';
 
 /**
  * Fake physical-products backend (R4, proposed). Stock is the server's truth: every change is
@@ -54,8 +55,7 @@ const err = (
 });
 const ok = <T>(body: T, status = 200): MockResult<T> => ({ status, body });
 const notFound = () => err(404, 'NOT_FOUND', 'We couldn’t find that item.');
-const unavailable = () =>
-  err(403, 'PHYSICAL_UNAVAILABLE', 'Physical products aren’t available yet.');
+const unavailable = () => featureOff('Physical products aren’t available yet.');
 
 type Reservation = {
   ref: string;

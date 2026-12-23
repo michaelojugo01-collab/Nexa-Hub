@@ -276,7 +276,7 @@ export function servicePatchProblem(
       }
       if (p.retainer) {
         if (!options.retainersOn) {
-          return problem('RETAINERS_UNAVAILABLE', 'Monthly retainers aren’t available yet.');
+          return problem('FEATURE_OFF', 'Monthly retainers aren’t available yet.');
         }
         retainers++;
       }

@@ -50,6 +50,7 @@ import {
   TRUST,
   type FeedWeightValues,
 } from './config';
+import { featureOff } from '../feature-off';
 
 /**
  * Pretend discovery backend for R10 (proposed): the For You feed, feed feedback, leaderboards
@@ -898,7 +899,7 @@ export class MockDiscoveryServer {
     query: Map<string, string>,
   ): Promise<MockResult<FeedPage>> {
     await this.ensureLoaded();
-    if (!this.flag('forYouFeed')) return err(404, 'FEATURE_OFF', 'This isn’t available yet.');
+    if (!this.flag('forYouFeed')) return featureOff();
     if (this.feedLatencyMs > 0) await new Promise((r) => setTimeout(r, this.feedLatencyMs));
     const ctx = await this.context(authorization);
     if ('status' in ctx) return ctx;
@@ -1203,7 +1204,7 @@ export class MockDiscoveryServer {
     query: Map<string, string>,
   ): Promise<MockResult<CreatorLeaderboardPage>> {
     await this.ensureLoaded();
-    if (!this.flag('leaderboards')) return err(404, 'FEATURE_OFF', 'This isn’t available yet.');
+    if (!this.flag('leaderboards')) return featureOff();
     const parsed = this.parseLeaderboard(query);
     if ('status' in parsed) return parsed;
     const cat = await this.catalogue();
@@ -1231,7 +1232,7 @@ export class MockDiscoveryServer {
     query: Map<string, string>,
   ): Promise<MockResult<ProductLeaderboardPage>> {
     await this.ensureLoaded();
-    if (!this.flag('leaderboards')) return err(404, 'FEATURE_OFF', 'This isn’t available yet.');
+    if (!this.flag('leaderboards')) return featureOff();
     const parsed = this.parseLeaderboard(query);
     if ('status' in parsed) return parsed;
     const cat = await this.catalogue();
@@ -1318,7 +1319,7 @@ export class MockDiscoveryServer {
   async listCollections(query: Map<string, string>): Promise<MockResult<CollectionPage>> {
     await this.ensureLoaded();
     if (!this.flag('featuredCollections')) {
-      return err(404, 'FEATURE_OFF', 'This isn’t available yet.');
+      return featureOff();
     }
     const cat = await this.catalogue();
     const live = this.liveCollections().filter((c) => this.visibleItems(c, cat).length > 0);
@@ -1335,7 +1336,7 @@ export class MockDiscoveryServer {
   async getCollection(slug: string): Promise<MockResult<Collection>> {
     await this.ensureLoaded();
     if (!this.flag('featuredCollections')) {
-      return err(404, 'FEATURE_OFF', 'This isn’t available yet.');
+      return featureOff();
     }
     const c = this.db.collections.find((x) => x.slug === slug);
     const status = c ? this.collectionStatus(c) : null;

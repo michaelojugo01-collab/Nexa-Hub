@@ -483,7 +483,7 @@ describe('R5 Part B: WhatsApp', () => {
   it('is off without the flag, and off by default with it', async () => {
     const off = setup(['physicalProducts', 'physicalOrders']);
     const c = await off.as(CHIDI);
-    await rejects(c.getOrderUpdates(), 'WHATSAPP_UNAVAILABLE');
+    await rejects(c.getOrderUpdates(), 'FEATURE_OFF');
     const t = setup();
     const chidi = await t.as(CHIDI);
     expect(await chidi.getOrderUpdates()).toEqual({ whatsapp: false, phone: CHIDI });

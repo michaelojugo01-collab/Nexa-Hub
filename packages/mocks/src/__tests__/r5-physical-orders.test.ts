@@ -110,7 +110,7 @@ describe('R5 physical orders: cart', () => {
   it('is off unless physicalOrders is on', async () => {
     const t = setup(['physicalProducts']);
     const chidi = await t.as(CHIDI);
-    await rejects(chidi.getCart(), 'PHYSICAL_ORDERS_UNAVAILABLE');
+    await rejects(chidi.getCart(), 'FEATURE_OFF');
   });
 
   it('holds one seller at a time and asks before switching', async () => {

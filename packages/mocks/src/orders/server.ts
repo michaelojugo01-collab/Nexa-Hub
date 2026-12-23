@@ -38,6 +38,7 @@ import type { MockBundleServer } from '../bundles/server';
 import { fixtureSupporters, tipFixtures } from '../fixtures';
 import { platformFeeKobo, tipFeeKobo } from './fees';
 import { kemiOrderRecords } from '../fixtures/kemi-records';
+import { featureOff } from '../feature-off';
 
 /**
  * Fake checkout backend (F6), acting like the real server:
@@ -954,9 +955,7 @@ export class MockOrderServer {
     }
     if (product.contentMode === 'PHYSICAL') {
       // R4: listings only. Ordering, delivery and WhatsApp come with R5 (`physicalOrders`).
-      return err(
-        409,
-        'PHYSICAL_ORDERS_UNAVAILABLE',
+      return featureOff(
         'You can’t order physical items in the app yet. Message the seller to buy it.',
       );
     }
@@ -1066,7 +1065,7 @@ export class MockOrderServer {
     if (visibility !== 'public' && visibility !== 'private') {
       return err(400, 'VALIDATION_ERROR', 'A tip is public or private.');
     }
-    if (!this.tips) return err(409, 'TIPS_DISABLED', 'Tips aren’t available right now.');
+    if (!this.tips) return featureOff('Tips aren’t available yet.');
     const checked = await this.tips.checkTip({
       userId: user.id,
       storeSlug,

@@ -788,16 +788,16 @@ describe('flags and admin (R2)', () => {
   it('everything is off by default; customers and invites have their own flags', async () => {
     const off = setup([]);
     const amaka = await off.as(AMAKA);
-    expect(await code(amaka.listImportSources('products'))).toBe('IMPORTS_DISABLED');
-    expect(await code(amaka.listImports())).toBe('IMPORTS_DISABLED');
+    expect(await code(amaka.listImportSources('products'))).toBe('FEATURE_OFF');
+    expect(await code(amaka.listImports())).toBe('FEATURE_OFF');
     const products = setup(['imports']);
     const a2 = await products.as(AMAKA);
     expect((await a2.listImportSources('products')).data).toHaveLength(5);
-    expect(await code(a2.listImportSources('customers'))).toBe('IMPORTS_DISABLED');
-    expect(await code(a2.getImportConsentText('customer_upload'))).toBe('IMPORTS_DISABLED');
+    expect(await code(a2.listImportSources('customers'))).toBe('FEATURE_OFF');
+    expect(await code(a2.getImportConsentText('customer_upload'))).toBe('FEATURE_OFF');
     const customers = setup(['imports', 'importCustomers']);
     const a3 = await customers.as(AMAKA);
-    expect(await code(a3.getImportConsentText('customer_email'))).toBe('IMPORTS_DISABLED');
+    expect(await code(a3.getImportConsentText('customer_email'))).toBe('FEATURE_OFF');
     // Buyers can't import.
     const chidi = await customers.as(CHIDI);
     expect(await code(chidi.listImports())).toBe('NOT_SELLER');

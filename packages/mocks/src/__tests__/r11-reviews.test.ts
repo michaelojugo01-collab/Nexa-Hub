@@ -71,9 +71,9 @@ describe('R11 behind the flags', () => {
     expect(store.rating).toBeUndefined();
     expect(store.ratingSummary).toBeUndefined();
     expect(store.badges).toBeUndefined();
-    expect(await code(anon.listProductReviews('prd_007'))).toBe('NOT_FOUND');
+    expect(await code(anon.listProductReviews('prd_007'))).toBe('FEATURE_OFF');
     const chidi = await as(CHIDI);
-    expect(await code(chidi.getReviewEligibility('ord_fx_c_used'))).toBe('NOT_FOUND');
+    expect(await code(chidi.getReviewEligibility('ord_fx_c_used'))).toBe('FEATURE_OFF');
   });
 });
 

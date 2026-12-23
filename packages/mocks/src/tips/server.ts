@@ -22,6 +22,7 @@ import { TIP_FEE_LABEL } from '../orders/fees';
 import type { MockOrderServer, TipPolicy } from '../orders/server';
 import type { MockPersistence } from '../persistence';
 import type { MockStoreServer } from '../stores/server';
+import { featureOff } from '../feature-off';
 
 /**
  * R1 tips (K1, K2; all proposed), acting like the real server:
@@ -205,7 +206,8 @@ export class MockTipServer implements TipPolicy {
     if (store.ownerId === input.userId) {
       return { error: err(409, 'CANNOT_TIP_SELF', 'You can’t tip your own store.') };
     }
-    if (!this.on() || !this.settingsOf(store.slug).enabled) {
+    if (!this.on()) return { error: featureOff('Tips aren’t available yet.') };
+    if (!this.settingsOf(store.slug).enabled) {
       return {
         error: err(409, 'TIPS_DISABLED', `${store.name} isn’t taking tips right now.`),
       };
@@ -274,7 +276,8 @@ export class MockTipServer implements TipPolicy {
   ): Promise<MockResult<SupporterPage>> {
     await this.ensureLoaded();
     const store = await this.publicStore(slug);
-    if (!store || !this.on()) return err(404, 'NOT_FOUND', 'We couldn’t find that store.');
+    if (!this.on()) return featureOff();
+    if (!store) return err(404, 'NOT_FOUND', 'We couldn’t find that store.');
     if (month && !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
       return err(400, 'VALIDATION_ERROR', 'month is YYYY-MM.');
     }
@@ -327,7 +330,7 @@ export class MockTipServer implements TipPolicy {
     await this.ensureLoaded();
     const { user, error } = await this.options.auth.resolveUser(authorization);
     if (error) return { error };
-    if (!this.on()) return { error: err(404, 'NOT_FOUND', 'Tips aren’t available yet.') };
+    if (!this.on()) return { error: featureOff('Tips aren’t available yet.') };
     if (!user.roles.includes('seller')) {
       return { error: err(403, 'NOT_SELLER', 'Start selling first to take tips.') };
     }

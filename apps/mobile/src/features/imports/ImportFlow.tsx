@@ -40,7 +40,7 @@ export function ImportFlowHeader({
 
 /**
  * R2 is dark behind `imports` (customers behind `importCustomers`). With the flag off a deep
- * link lands here; the server refuses too (IMPORTS_DISABLED).
+ * link lands here; the server refuses too (FEATURE_OFF).
  */
 export function ImportsGate({
   kind = 'products',

@@ -2,6 +2,21 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-23 — Final front-end pass, Stage 3 (owner: "Go ahead with stage 3")
+
+- **Rankings (D-01):** one page, `/leaderboards`, titled "Rankings". Tabs: Top creators, Trending products
+  (`leaderboards`), Top earners, Top clippers (`earnerLeaderboards`), Top referrers
+  (`affiliateLeaderboard`, with an account). Each tab keeps its module's flag, rules, data and privacy
+  choice. The old addresses (`/discover/leaderboards`, `/account/leaderboard`) open their tab. Discover has
+  one Rankings card instead of two. Top supporters stays on the store.
+- **"Module is off" (C-02):** 404 `FEATURE_OFF` for every module whose release flag is off. It replaces
+  `SERVICES_DISABLED`, `SERVICES_UNAVAILABLE`, `BROADCAST_DISABLED`, `IMPORTS_DISABLED`,
+  `MEMBERSHIPS_UNAVAILABLE`, `STUDENT_MARKETPLACE_UNAVAILABLE`, `PHYSICAL_UNAVAILABLE`,
+  `PHYSICAL_ORDERS_UNAVAILABLE`, `WHATSAPP_UNAVAILABLE`, `RETAINERS_UNAVAILABLE`,
+  `VENDOR_ANALYTICS_UNAVAILABLE` and the plain
+  `NOT_FOUND` some modules gave. Unchanged: kill switches (503, paused for now), a seller's own switch (409
+  `TIPS_DISABLED`), and a row skipped by an import (`MEMBERSHIPS_UNAVAILABLE` as a reason).
+
 ## 2026-12-22 — Final front-end pass, Stage 2 (owner: "go with all your recommendations")
 
 Findings and reasons are in `docs/audit/audit-report.md`; the plan and what waits for the owner in

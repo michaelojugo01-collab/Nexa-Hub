@@ -69,6 +69,7 @@ import {
   TRANSFER_GRACE_REMINDER_DAY,
   upgradeChargeKobo,
 } from './rules';
+import { featureOff } from '../feature-off';
 
 /**
  * R3 memberships (all proposed), acting like the real server:
@@ -980,7 +981,7 @@ export class MockMembershipServer implements SubscriptionPolicy {
   // ── Fan: creator page ─────────────────────────────────────────────────────
 
   private unavailable() {
-    return err(404, 'MEMBERSHIPS_UNAVAILABLE', 'Memberships aren’t available yet.');
+    return featureOff('Memberships aren’t available yet.');
   }
 
   private async publicStore(slug: string) {

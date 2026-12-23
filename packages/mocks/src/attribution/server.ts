@@ -17,6 +17,7 @@ import { mockLog as logger } from '../log';
 import type { MockPersistence } from '../persistence';
 import type { MockProductServer } from '../products/server';
 import type { MockStoreServer } from '../stores/server';
+import { featureOff } from '../feature-off';
 
 /**
  * Fake attribution backend (R6, proposed; docs/decisions.md 2026-12-21 R6).
@@ -308,7 +309,7 @@ export class MockAttributionServer {
     if (error) return { error };
     if (!this.flagOn()) {
       return {
-        error: err(403, 'VENDOR_ANALYTICS_UNAVAILABLE', 'Tracking links aren’t available yet.'),
+        error: featureOff('Tracking links aren’t available yet.'),
       };
     }
     const store = user.roles.includes('seller')
