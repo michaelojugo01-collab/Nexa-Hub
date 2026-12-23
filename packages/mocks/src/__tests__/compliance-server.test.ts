@@ -44,7 +44,11 @@ function spyPersistence() {
 
 function setup() {
   const spy = spyPersistence();
-  const backend = createMockBackend({ persistence: () => spy.make() });
+  const backend = createMockBackend({
+    persistence: () => spy.make(),
+    // The referral terms and the For You consent are listed with their modules (U-10).
+    flagOn: (f) => ['referrals', 'forYouFeed'].includes(f),
+  });
   const fetch = backend.fetch({ delayMs: 0 });
   const anon = createApiClient({ baseUrl: 'https://t', fetch });
   async function user(phone: string): Promise<ApiClient> {

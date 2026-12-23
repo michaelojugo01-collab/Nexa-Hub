@@ -6,6 +6,7 @@ import { DeleteAccountScreen } from '@/features/account/DeleteAccountScreen';
 import { api, mockServer } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
+import { useFlagOverrides } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 import { renderWithProviders } from '@/test/render';
 import { resetAppState, signInAs } from '@/test/session-helpers';
@@ -32,6 +33,8 @@ function advanceClock(ms: number) {
 }
 
 describe('Privacy and data', () => {
+  afterEach(() => useFlagOverrides.setState({ overrides: {} }));
+
   beforeEach(async () => {
     await resetAppState();
     await mockServer!.reset();
@@ -39,6 +42,8 @@ describe('Privacy and data', () => {
 
   describe('consents', () => {
     it('are off by default and save the user’s choice on the server', async () => {
+      // The personalisation choice shows only while the personal feed is on (U-10).
+      useFlagOverrides.setState({ overrides: { forYouFeed: true } });
       await signInAs(CHIDI);
       await renderWithProviders(<ConsentsScreen />, { queryClient });
       const marketing = await screen.findByTestId('consent-marketing-switch');

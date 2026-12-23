@@ -190,6 +190,8 @@ describe('challenges and rewards', () => {
     expect(await t.told('challenge_progress', 'usr_amaka')).toHaveLength(2);
     await t.earner.devAddSale('usr_amaka', N(20_000));
     expect((await amaka.getChallenge(RACE)).result).toBeNull();
+    // Past the goal reads as the goal (U-05), never "₦205,000 of ₦200,000".
+    expect((await amaka.getChallenge(RACE)).progress!.label).toBe('₦200,000 of ₦200,000. Done');
     await expect(amaka.listChallengeResults(RACE)).rejects.toEqual(code('INVALID_STATE'));
     await t.earnings.advanceDays(17);
     const done = await amaka.getChallenge(RACE);

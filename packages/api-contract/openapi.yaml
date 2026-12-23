@@ -23514,7 +23514,7 @@ components:
 
     AdminMe:
       type: object
-      required: [id, name, email, role, sections, permissions, idleTimeoutSec, environment]
+      required: [id, name, email, role, sections, permissions, idleTimeoutSec, environment, rules]
       properties:
         id:
           type: string
@@ -23537,6 +23537,13 @@ components:
         environment:
           type: string
           enum: [mock, staging, production]
+        rules:
+          type: array
+          description: |
+            Rules the panel shows with the server's numbers in them (PROPOSED, M-03). The panel never
+            types these numbers itself.
+          items:
+            $ref: '#/components/schemas/RuleLine'
 
     AdminSearchResult:
       type: object
@@ -24871,6 +24878,8 @@ components:
             - file_replaced
             - rights_takedown
             - days_left
+            - admin_adjustment_approval
+            - admin_escrow_release
         text:
           type: string
       example:

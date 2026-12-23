@@ -160,12 +160,15 @@ export class MockChallengeServer extends GrowthServer<Db> {
 
   private progress(c: ChallengeRecord, userId: string): ChallengeProgress {
     const { value, percent } = this.standing(c, userId);
-    const sales = `${value.toLocaleString('en-NG')} of ${c.target.toLocaleString('en-NG')} sales`;
+    // Past the goal reads as the goal: "10 of 10 sales. Done", never "70 of 10".
+    const shown = Math.min(value, c.target);
+    const done = percent >= 100 ? '. Done' : '';
+    const sales = `${shown.toLocaleString('en-NG')} of ${c.target.toLocaleString('en-NG')} sales${done}`;
     const byCount = c.metric === 'sales_count';
     return {
       percent,
-      label: byCount ? sales : `${naira(value)} of ${naira(c.target)}`,
-      hiddenLabel: byCount ? sales : `${percent}% of the goal`,
+      label: byCount ? sales : `${naira(shown)} of ${naira(c.target)}${done}`,
+      hiddenLabel: byCount ? sales : `${percent}% of the goal${done}`,
       milestones: MILESTONES.map((p) => ({ percent: p, reached: percent >= p })),
       reached: percent >= 100,
     };

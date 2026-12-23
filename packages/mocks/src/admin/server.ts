@@ -13,6 +13,7 @@ import type { MockEarnerServer } from '../earner/server';
 import { AdminReviews } from './reviews';
 import type { MockReviewServer } from '../reviews/server';
 import {
+  type RuleLine,
   ADMIN_IDLE_TIMEOUT_SEC,
   ADMIN_REASON_MAX,
   ADMIN_REASON_MIN,
@@ -61,7 +62,10 @@ import {
   ROLE_LABEL,
   ROLE_PERMISSIONS,
   ROLE_SECTIONS,
+  ADJUSTMENT_SUPER_ADMIN_ABOVE_KOBO,
 } from './catalogue';
+import { AUTO_RELEASE_MS, HOUR } from '../services/rules';
+import { naira } from '../earner/shared';
 import { directoryUsers, type DirectoryUser } from './directory';
 import { AdminPartB } from './part-b';
 import { AdminCampusPart } from './campus';
@@ -156,6 +160,18 @@ type Db = {
   /** R4: strikes per user from removed listings (counterfeit, copied photos). */
   strikes: Map<string, number>;
 };
+
+/** M-03: the numbers the panel shows in its own sentences. */
+const ADMIN_RULE_LINES: RuleLine[] = [
+  {
+    id: 'admin_adjustment_approval',
+    text: `Above ${naira(ADJUSTMENT_SUPER_ADMIN_ABOVE_KOBO)}, a super-admin has to approve it.`,
+  },
+  {
+    id: 'admin_escrow_release',
+    text: `The money stays in escrow until the buyer approves, or ${AUTO_RELEASE_MS / HOUR} hours after delivery.`,
+  },
+];
 
 const ABSOLUTE_SESSION_MS = 12 * 3_600_000;
 const TWO_STEP_TTL_MS = 5 * 60_000;
@@ -443,6 +459,7 @@ export class MockAdminServer {
       permissions: [...ROLE_PERMISSIONS[a.role]],
       idleTimeoutSec: ADMIN_IDLE_TIMEOUT_SEC,
       environment: this.options.environment ?? 'mock',
+      rules: ADMIN_RULE_LINES,
     };
   }
 

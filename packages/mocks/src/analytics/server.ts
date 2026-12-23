@@ -1922,13 +1922,28 @@ export class MockAnalyticsServer {
     return ok(null, 204);
   }
 
+  /**
+   * The first dashboard leads with what the seller mostly sells (U-03): the physical figures only
+   * when at least half of their sales are physical (or there are no sales yet).
+   */
+  private async mostlyPhysical(sellerId: string, storeSlug: string) {
+    const px = await this.physicalInput(storeSlug);
+    if (!px) return false;
+    const physical = new Set(px.records.map((r) => r.orderId));
+    const sales = (await this.options.earnings.analyticsEntries(sellerId)).filter(
+      (e) => e.type === 'sale' && e.order,
+    );
+    const others = sales.filter((e) => !physical.has(e.order!.id)).length;
+    return physical.size >= others;
+  }
+
   async dashboard(authorization: string | undefined): Promise<MockResult<AnalyticsDashboard>> {
     const who = await this.seller(authorization);
     if (who.error) return who.error;
     const saved = this.db.layouts[who.user.id];
     const physical =
       (this.options.flagOn?.('vendorAnalytics') ?? false) &&
-      (await this.physicalInput(who.store.slug)) !== null;
+      (await this.mostlyPhysical(who.user.id, who.store.slug));
     return ok({
       widgets: (saved?.widgets ?? (physical ? PHYSICAL_DEFAULT_LAYOUT : DEFAULT_LAYOUT)).map(
         (metric) => ({ metric }),

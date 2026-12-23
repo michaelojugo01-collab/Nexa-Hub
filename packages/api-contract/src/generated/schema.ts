@@ -13292,6 +13292,11 @@ export interface components {
       idleTimeoutSec: number;
       /** @enum {string} */
       environment: 'mock' | 'staging' | 'production';
+      /**
+       * @description Rules the panel shows with the server's numbers in them (PROPOSED, M-03). The panel never
+       *     types these numbers itself.
+       */
+      rules: components['schemas']['RuleLine'][];
     };
     AdminSearchResult: {
       /** @enum {string} */
@@ -14057,7 +14062,9 @@ export interface components {
         | 'stock_hold'
         | 'file_replaced'
         | 'rights_takedown'
-        | 'days_left';
+        | 'days_left'
+        | 'admin_adjustment_approval'
+        | 'admin_escrow_release';
       text: string;
     };
     Explainers: {

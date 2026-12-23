@@ -543,6 +543,11 @@ export class MockComplianceServer {
   private listed(id: string) {
     return this.campaignsOn() || !(CAMPAIGN_DOCUMENTS as string[]).includes(id);
   }
+  /** U-10: what a closed module added to the Legal and Consents lists waits with it. */
+  private flagOn: (flag: 'referrals' | 'ambassadors' | 'forYouFeed') => boolean = () => true;
+  setFlagSource(on: (flag: 'referrals' | 'ambassadors' | 'forYouFeed') => boolean) {
+    this.flagOn = on;
+  }
 
   /** R14: of these documents, the ones whose current version this person hasn't accepted. */
   async missingOf(userId: string | null, ids: LegalDocumentId[]) {
@@ -556,7 +561,13 @@ export class MockComplianceServer {
   async listDocuments(authorization: string | undefined): Promise<MockResult<LegalDocumentList>> {
     await this.ensureLoaded();
     const userId = authorization ? ((await this.user(authorization)).user?.id ?? null) : null;
-    const ids = (Object.keys(LEGAL_TITLES) as LegalDocumentId[]).filter((id) => this.listed(id));
+    // The referral terms are listed with their module, and to anyone who accepted them.
+    const referrals = this.flagOn('referrals') || this.flagOn('ambassadors');
+    const ids = (Object.keys(LEGAL_TITLES) as LegalDocumentId[]).filter(
+      (id) =>
+        this.listed(id) &&
+        (id !== 'referral_terms' || referrals || !!(userId && this.latestAcceptance(userId, id))),
+    );
     return ok({ data: ids.map((id) => this.summaryOf(id, userId)) });
   }
 
@@ -734,7 +745,11 @@ export class MockComplianceServer {
 
   private consentViews(userId: string): Consent[] {
     const mine = this.db.consents[userId] ?? {};
-    return (Object.keys(CONSENT_TEXT) as ConsentKey[]).map((key) => ({
+    // Personalisation only feeds For You: it is asked with that module. Someone who already said
+    // yes always sees it, so they can say no.
+    const shown = (key: ConsentKey) =>
+      key !== 'personalisation' || this.flagOn('forYouFeed') || mine[key]?.granted;
+    return (Object.keys(CONSENT_TEXT) as ConsentKey[]).filter(shown).map((key) => ({
       key,
       ...CONSENT_TEXT[key],
       granted: mine[key]?.granted ?? false,

@@ -173,6 +173,7 @@ export function createMockBackend(options: MockBackendOptions = {}) {
     disputes,
     persistence: persist('nexa-mock-compliance-v1.json'),
   });
+  compliance.setFlagSource(flagOn);
   admin = new MockAdminServer({
     auth,
     stores,
