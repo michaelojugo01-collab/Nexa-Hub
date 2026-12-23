@@ -16,7 +16,7 @@ The frame of the backend. No business logic, no money code, no provider.
    File uploads stay pretend while a build has mocks in it.
 6. **In the panel, sign-in takes every part with it:** the mock can't know a real admin.
 7. **`X-Nexa-Dev-User`** names the sample person to an API on the same machine only. The API ignores it until step 2 reads it for `APP_ENV=local`.
-8. **CI fails on serious known holes.** Four packages were moved up or accepted with a reason (`pnpm-workspace.yaml`).
+8. **CI fails on serious known holes.** Three packages were moved up and two accepted, with the reason (`pnpm-workspace.yaml`).
 9. **Hosting:** Render for staging; AWS behind Cloudflare for production. The region is chosen after measuring from Lagos. Nothing was opened.
 
 ## 2026-12-23 — Backend Phase 0, Part A (owner: "Approved")

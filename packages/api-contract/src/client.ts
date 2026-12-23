@@ -747,7 +747,8 @@ export class ApiError extends Error {
 
   /** True for failures worth retrying automatically (network, timeout, 5xx, 429). */
   get isRetryable() {
-    return this.status === 0 || this.status === 429 || this.status >= 500;
+    // 501: that part of the server isn't built, so asking again can't help.
+    return this.status === 0 || this.status === 429 || (this.status >= 500 && this.status !== 501);
   }
 
   /** True when there was no HTTP response at all (offline, timeout). */

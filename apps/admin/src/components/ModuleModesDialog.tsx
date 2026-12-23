@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { config } from '@/lib/config';
 import { moduleModes, useModuleModes } from '@/lib/module-modes';
+import { queryKeys } from '@/lib/query-keys';
 import { session } from '@/lib/session';
 
 /** Which parts the real API answers, while it is being built. Never in a production build. */
@@ -18,7 +19,10 @@ export function ModuleModesDialog({ onClose }: { onClose: () => void }) {
 
   const refresh = (accountsMoved: boolean) => {
     if (accountsMoved) session.end('signed_out');
-    void queryClient.resetQueries();
+    // Not "who am I": without it the whole panel, and this dialog, would start again.
+    void queryClient.resetQueries({
+      predicate: (q) => String(q.queryKey) !== String(queryKeys.me),
+    });
   };
   const change = (module: ApiModule, mode: ApiMode) => {
     moduleModes.set(module, mode);

@@ -57,6 +57,11 @@ export const moduleModes = {
 
 export const useModuleModes = () => useSyncExternalStore(moduleModes.subscribe, moduleModes.get);
 
+/** What the badge says while some parts are real, e.g. "MOCK + 2 REAL". */
+export function useRealCount() {
+  return Object.values(useModuleModes()).filter((m) => m === 'real').length;
+}
+
 /** Sends the parts switched to "real" to the real API, and the rest to the shared mock server. */
 export const withRealModules = (mock: FetchLike): FetchLike =>
   switchedFetch({
