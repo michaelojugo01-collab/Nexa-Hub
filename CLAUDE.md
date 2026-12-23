@@ -12,7 +12,7 @@ and `packages/api-contract/openapi.yaml`. Never invent features or endpoints. De
 | `apps/mobile`           | Expo + TypeScript (strict) + Expo Router. Routes in `src/app/`, everything else outside it |
 | `apps/web`              | Next.js public pages (F3): read-only, server-rendered, no checkout or sign-in              |
 | `apps/admin`            | Admin panel (F12): Vite + React + React Router, desktop-first, never indexed               |
-| `apps/api`              | Not started                                                                                |
+| `apps/api`              | NestJS API and worker: a frame without business logic. Start: `docs/backend/README.md`     |
 | `packages/api-contract` | `openapi.yaml` → generated types (`src/generated/`) + thin typed client + shared rules     |
 | `packages/mocks`        | Mock backend (fixtures, fake API), shared by the app, the web and tests                    |
 | `packages/ui`           | Design tokens (colours, spacing, radius, type) + Tailwind preset + `formatKobo`            |
@@ -30,12 +30,16 @@ react-native-gifted-charts (F11 charts; uses react-native-svg and expo-linear-gr
 autoprefixer), vitest, @playwright/test. Admin libraries (F12): react-router, @tanstack/react-table,
 @tanstack/react-query, react-hook-form + zod, Radix primitives (shadcn-style components in the repo),
 class-variance-authority, clsx, tailwind-merge, lucide-react, vite, jsdom, Testing Library; `jiti`
-runs the mock server. **No new libraries without asking first.**
+runs the mock server. API libraries: @nestjs/*, prisma + @prisma/client + @prisma/adapter-pg, pg, bullmq, ioredis, ajv,
+ajv-formats, nestjs-pino (pino, pino-http), @sentry/nestjs (a hook, nothing is sent), zod, vitest, jiti. **No new libraries without asking first.**
 
 Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`,
 `pnpm check:api` (generated types are fresh), `pnpm lint:api` (the contract's rules), `pnpm docs:api` (its pages, in
 `packages/api-contract/dist/`; `--serve` shows them), `pnpm check:secrets`,
 `pnpm mock:server` (shared mock on :4010; the admin panel: `pnpm --filter @nexa/admin dev`).
+API (`docs/backend/README.md`): `docker compose up -d --wait` starts everything, `pnpm api:reset` (**empties** the local database and
+fills it with sample data), `pnpm api:smoke`, `pnpm api:setup` once, then `pnpm api:up` and `pnpm api:dev`; `pnpm check:audit` (known
+holes in packages).
 Add app packages with `npx expo install <pkg>` inside `apps/mobile` (in the cloud container the proxy
 blocks Expo's version API: use `EXPO_OFFLINE=1 npx expo install <pkg>`, which uses the SDK's
 bundled versions). Typed routes (`apps/mobile/.expo/types/router.d.ts`, gitignored) are regenerated
@@ -47,8 +51,8 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
 `docs/status.md` for what exists, what is dark behind flags and what is owed.
 
 - Front ends are done against the mocks: F0–F13, Chat, the onboarding redesign and release modules R1–R12
-  and R14 (all behind flags, off). R13 isn't built. There is no real backend yet: its plan is in `docs/backend/`
-  (`architecture.md` first), `apps/api` has only a draft Prisma schema.
+  and R14 (all behind flags, off). R13 isn't built. The backend's plan and frame are
+  ready (Phase 0: `docs/backend/`, `apps/api`); nothing in it is built yet, and every app starts on the mock.
 - **Never switch `campaigns` on** before its money and legal reviews. Money reviews still owed are in
   `docs/status.md` and `docs/launch-readiness.md`.
 - Work happens on Claude branches; the default branch is `claude/expo-react-native-setup-seo81t`. Merge to it
@@ -174,6 +178,29 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
   components in `src/components` (all shown on the Components screen); add one only when two
   screens need it.
 - Nothing touching the ledger, payouts, auth or webhooks merges without tests and a human review.
+
+## Backend rules (`apps/api`; plan and review rules in `docs/backend/architecture.md`)
+
+- **Contract first.** `openapi.yaml` changes before code. Requests and answers are checked against it; types are generated
+  (`src/generated/`), never written a second time by hand. What the mock does, and its tests, is the behaviour to match.
+- **Money is integer kobo, and only the ledger moves it.** Balances are sums of entries; entries are added, never changed or
+  deleted. No other module writes money tables. The ledger design is a **draft**: no money code before decision D-01 and the
+  outside review of `ledger-design.md`.
+- **Everything that moves money or stock is idempotent:** the `Idempotency-Key`, stored with its answer in the same transaction, and safe
+  against a repeat and two at once. Jobs too: any job can run twice.
+- **Webhooks are verified and replay-safe:** check the signature on the raw body, store the event ID once, then ask the provider. The
+  message itself never proves a payment.
+- **No secrets in code, logs, tests or prompts.** Settings only through `ENV` (`src/config/env.ts` and `.env.example`, a test compares
+  them). Logs hold IDs, never phone numbers, codes, tokens, BVN/NIN, bank numbers, names or request bodies.
+- **Every ledger, payment, payout, sign-in, escrow and campaign-money change** needs tests, a review by a second AI model, green checks and
+  the **owner's sign-off** before it merges, plus the outside review checkpoints (`architecture.md`, 7). Also migrations of those
+  tables, permissions and personal data.
+- **Every release module is behind its flag**, checked by the server on every call (404 `FEATURE_OFF`). Seeds and migrations leave flags off.
+- A module never touches another module's tables. Providers sit behind one interface each, with a pretend version for tests.
+- Stubs refuse (`STUBS`, 501), and production doesn't start while one is left. Never make a stub let things through.
+- Sample data never has ledger entries, balances or payments. `api:reset` runs only against this machine.
+- **Mock or real:** 18 parts in `packages/api-contract/src/modules.ts` (a test covers every path; a new path may need a rule there). App: Dev
+  settings; panel: the MOCK badge; website: `REAL_MODULES`. All start on the mock. Production builds are always real: never weaken those checks.
 
 ## Design rules (UI/UX polish, 2026-12; lint and tests enforce the starred ones)
 

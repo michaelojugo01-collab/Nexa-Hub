@@ -2,6 +2,23 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-23 — Backend Phase 0, Part B (owner: "Approved", after the Part A report)
+
+The frame of the backend. No business logic, no money code, no provider.
+
+1. **What "Approved" was taken to mean:** Part A as delivered; the contract changes B1 to B14 in principle (none is made yet, B3 and B6 come
+   first, in step 1); ledger points L1 and L2 as the draft's answer, **which the accountant still has to confirm**; and browser screenshots for
+   the app.
+2. **SeaweedFS instead of MinIO** for files on a laptop: MinIO's image is no longer on Docker Hub. Both speak S3, as R2 does.
+3. **Sign-in and repeat protection refuse (501) until they are built**, and production doesn't start while a stub is left.
+4. **No migration yet.** `api:reset` makes the draft's tables directly; the engineer's first change makes the first migration.
+5. **The mock/real switch has 18 parts**, all on the mock. It is not remembered when the app closes, so nobody tests against the wrong side by accident.
+   File uploads stay pretend while a build has mocks in it.
+6. **In the panel, sign-in takes every part with it:** the mock can't know a real admin.
+7. **`X-Nexa-Dev-User`** names the sample person to an API on the same machine only. The API ignores it until step 2 reads it for `APP_ENV=local`.
+8. **CI fails on serious known holes.** Four packages were moved up or accepted with a reason (`pnpm-workspace.yaml`).
+9. **Hosting:** Render for staging; AWS behind Cloudflare for production. The region is chosen after measuring from Lagos. Nothing was opened.
+
 ## 2026-12-23 — Backend Phase 0, Part A (owner: "Approved")
 
 Documents only; no backend code. All of it is in `docs/backend/`.
