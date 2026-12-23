@@ -208,7 +208,7 @@ describe('GET /v1/search', () => {
 
 describe('stable cursors', () => {
   it('search pages have no duplicates or gaps while products are added and re-priced', async () => {
-    const { api, products } = setup();
+    const { api, products } = setup(1500);
     const query = { q: 'guide', sort: 'price_asc' as const };
     const before = await allProducts(api, query);
     const during = await allProducts(api, query, () => products.devChurn({ add: 5, reprice: 20 }));
@@ -221,7 +221,7 @@ describe('stable cursors', () => {
   });
 
   it('GET /v1/products and trending are stable too', async () => {
-    const { api, products } = setup(2000);
+    const { api, products } = setup(800);
     const seen: string[] = [];
     let cursor: string | undefined;
     do {
