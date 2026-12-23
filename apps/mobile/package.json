@@ -79,6 +79,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "check:release-bundle": "node ./scripts/check-release-bundle.mjs",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "dev:client": "expo start --dev-client",

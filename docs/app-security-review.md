@@ -14,7 +14,7 @@ Status words: **OK**: checked, nothing to do. **Fixed**: a quick fix in this mod
 | #   | Area                                       | Result                               |
 | --- | ------------------------------------------ | ------------------------------------ |
 | 1   | Secrets in the release bundle              | OK                                   |
-| 2   | Mock backend shipped in the release bundle | **Before launch**                    |
+| 2   | Mock backend shipped in the release bundle | **Fixed** (2026-12-23)               |
 | 3   | Tokens and session storage                 | OK                                   |
 | 4   | Sensitive data in logs and analytics       | OK                                   |
 | 5   | BVN / NIN handling (F13)                   | OK (tested)                          |
@@ -41,22 +41,16 @@ Status words: **OK**: checked, nothing to do. **Fixed**: a quick fix in this mod
 How to repeat: the commands above, then
 `strings <bundle>.hbc | grep -iE "sk_live|sk_test|BEGIN (RSA|EC|PRIVATE)|AKIA|AIza|xox[bp]-"`.
 
-## 2. Mock backend in the release bundle: before launch
+## 2. Mock backend in the release bundle: fixed (2026-12-23)
 
-`src/lib/api/client.ts` imports `@nexa/mocks` statically. In a release build the mock is
-switched off (`config.useMocks` is `false`, so nothing runs), but Metro still bundles it: the
-release bundle contains the fixtures (names such as "Adaeze Okafor"), the F13 test ID numbers
-(`22200000007`), the mock admin password (`nexa-admin`) and the mock checkout page. None of
-these is a real secret, and none of it is reachable, but it is dead weight and invites
-questions in a store review or a teardown.
+Release builds (mocks off, not development) swap the pretend servers, the sample files, Dev settings
+and the pretend checkout for small stand-ins (`apps/mobile/release-stubs.js`, used by
+`metro.config.js`). The Android JavaScript went from 9.2 MB to 7.7 MB (before Hermes).
 
-Fix (before the first build against the real API): load the mocks only in mock builds, e.g.
-a Metro resolver rule that maps `@nexa/mocks` (and `src/mocks/*`) to a small stub when
-`EXPO_PUBLIC_USE_MOCKS !== 'true'`, with the few runtime constants the app uses
-(`MOCK_CHECKOUT_ORIGIN`, `MOCK_OTP_CODE` in Dev settings) moved behind the same switch. Add a
-CI step that builds the release bundle and fails if it finds `nexa-admin` or `22200000`.
-Not done now because it touches how every area's mock is wired (earlier modules), and the
-owner asked for no refactors unless needed.
+How to repeat: `pnpm --filter @nexa/mobile check:release-bundle` (add `--platform ios`). It builds the
+release bundle and fails if it finds mock people, the mock admin password, test ID numbers, the pretend
+checkout or a secret key. `release-stubs.test.ts` checks that the stand-ins have everything the app
+imports.
 
 ## 3. Tokens and session storage: OK
 

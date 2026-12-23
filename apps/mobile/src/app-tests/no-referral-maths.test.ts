@@ -35,7 +35,7 @@ const forbidden: { name: string; pattern: RegExp }[] = [
 describe('no referral maths in the app (R8)', () => {
   it('scans the referral source', () => {
     expect(sources.map((s) => s.name)).toEqual(
-      expect.arrayContaining(['ReferScreen.tsx', 'AmbassadorScreen.tsx', 'LeaderboardScreen.tsx']),
+      expect.arrayContaining(['ReferScreen.tsx', 'AmbassadorScreen.tsx', 'ReferrersBoard.tsx']),
     );
   });
 

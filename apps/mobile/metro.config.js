@@ -1,6 +1,8 @@
 const { getDefaultConfig } = require('expo/metro-config');
 const { withNativeWind } = require('nativewind/metro');
 
+const { releaseStub } = require('./release-stubs');
+
 const config = getDefaultConfig(__dirname);
 
 /**
@@ -13,6 +15,11 @@ const config = getDefaultConfig(__dirname);
 const UNUSED_OPTIONAL_PEERS = [/^expo-symbols(\/|$)/, /^@expo\/ui(\/|$)/];
 const resolveRequest = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  const stub = releaseStub(moduleName, {
+    dev: context.dev,
+    useMocks: process.env.EXPO_PUBLIC_USE_MOCKS === 'true',
+  });
+  if (stub) return { type: 'sourceFile', filePath: stub };
   if (
     UNUSED_OPTIONAL_PEERS.some((re) => re.test(moduleName)) &&
     context.originModulePath.includes(`expo-router${require('path').sep}build`)
