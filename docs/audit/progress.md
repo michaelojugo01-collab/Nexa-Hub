@@ -19,7 +19,7 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 | 0     | Baseline (`baseline.md`, screenshots)                   | Done, 2026-12-22                        |
 | 1     | Audit (`audit-report.md`)                               | Done, 2026-12-22                        |
 | 2     | Fix P0 and P1, with regression tests                    | Done, 2026-12-22: waiting for the owner |
-| 3     | Approved clean-up and merges                            | Approved, not started                   |
+| 3     | Approved clean-up and merges                            | Done, 2026-12-23: waiting for the owner |
 | 4     | UI/UX pass, navigation, copy, flows timed again         | Approved, not started                   |
 | 5     | Approved additions                                      | Approved, not started                   |
 | 6     | Final QA, after screenshots, final report, Phase 0 list | Not started                             |
@@ -53,7 +53,29 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 - [x] S-05 update safety
 - [x] M-02 idempotency keys in the contract, mock and app
 
+## Stage 3 list
+
+- [x] Removal list (dead code, starter files, one unused admin library, the double screenshots rule)
+- [x] D-01 one Rankings page; D-02 badge order; D-03 one timeline, progress bar, summary row, share path; D-04 one
+      order row and one status wording
+- [x] C-01, C-04 errors and the two product lists in the contract; C-02 `FEATURE_OFF`; C-06 one domain
+- [x] S-08 release builds without the mocks (`pnpm --filter @nexa/mobile check:release-bundle`)
+- [x] T-02 the slow paging tests use less data (1.5 s to 0.3 s)
+- [x] X-01 launch tracker, `docs/status.md`, one screenshots rule
+
+Screenshots: `docs/screenshots/audit/after/stage-3/`.
+
+Found on the way, **not changed**:
+
+- The mock's referral and ambassador endpoints (`/v1/referrals/*`, `/v1/ambassador/*`) still answer when their flags
+  are off (the app hides the screens). Suggested for the backend: `FEATURE_OFF` too, except the endpoint that takes a
+  sign-up code, which must keep accepting codes (D3).
+- The seller sees "Waiting for seller" on a new physical order: the shared words are the buyer's. Suggested for the
+  Stage 4 copy list: "New order" on the seller's side.
+
 ## Waiting for the owner
+
+- Go-ahead for Stage 4.
 
 - **Support contact:** an email address, a WhatsApp number, or both, to replace "coming soon" (Stage 4).
 - An Android emulator or phone (cold start, install size, scrolling, restart mid-flow, the lock over open sheets).

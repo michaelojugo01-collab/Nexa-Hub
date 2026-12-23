@@ -16,6 +16,16 @@ Newest first. Each entry: what was decided, why, and what would change it.
   `VENDOR_ANALYTICS_UNAVAILABLE` and the plain
   `NOT_FOUND` some modules gave. Unchanged: kill switches (503, paused for now), a seller's own switch (409
   `TIPS_DISABLED`), and a row skipped by an import (`MEMBERSHIPS_UNAVAILABLE` as a reason).
+- **Errors in the contract (C-01, C-04):** every error the mock's tests can produce is now in the contract, as a
+  response or in `x-error-codes` on the operation. `GET /v1/products` names its two lists. No behaviour changed.
+- **One domain (C-06):** the Earner card, its QR code and a demo message now use the shared placeholder domain
+  (`site.domain`) like every other link. API and support addresses are unchanged.
+- **Orders look the same everywhere (D-04):** one row and one set of status words (`features/orders/status.ts`) for
+  digital, physical and service orders. "Being prepared" and "On the way" now use the "under way" colour.
+- **Badges (D-02):** all kept. On a store: checks (Verified first), Earner level, Top referrer, student. Cards show
+  only what the server sends, at most two.
+- **Release builds (S-08):** the mocks, Dev settings and the pretend checkout are left out;
+  `check:release-bundle` proves it.
 
 ## 2026-12-22 — Final front-end pass, Stage 2 (owner: "go with all your recommendations")
 
