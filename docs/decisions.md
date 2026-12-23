@@ -2,6 +2,20 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-23 — Backend Phase 0, Part A (owner: "Approved")
+
+Documents only; no backend code. All of it is in `docs/backend/`.
+
+1. **Libraries approved** for `apps/api` (Part B): NestJS, Prisma, BullMQ, `@redocly/cli`, `ajv` + `ajv-formats`, `nestjs-pino`, `@sentry/nestjs`
+   (a hook, nothing is sent).
+2. **Modules switch from mock to real in linked groups**; checkout, orders, earnings and refunds only together.
+3. **Sample data never has ledger entries or balances.** Those come only from the ledger, once it exists.
+4. **"Never the mock" is for production builds.** Expo Go and preview builds keep it.
+5. **Where the spec and a later decision differ, the later decision counts.** The differences are listed in `contract-review.md`.
+6. **Prisma 7.10, not 8:** 8.0.1 came out the day before, with another command line and migration workflow.
+7. **The API pages use our own copy of their script**, not Redocly's website: they work offline, and nobody else's server can change them.
+8. The ledger design is a **draft**: no code before the engineer and an accountant have reviewed it.
+
 ## 2026-12-23 — Secure device ID (owner: "Yes, add expo-crypto for the device ID")
 
 - S-09 is closed: the ID that refresh tokens are tied to is a random UUID from the phone's secure source (`expo-crypto`,

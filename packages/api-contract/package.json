@@ -13,7 +13,7 @@
     "generate": "openapi-typescript openapi.yaml --output src/generated/schema.ts && prettier --write src/generated/schema.ts --ignore-path ''",
     "lint": "eslint .",
     "lint:api": "REDOCLY_TELEMETRY=off redocly lint nexa@v1 --config lint.redocly.yaml",
-    "docs:api": "REDOCLY_TELEMETRY=off redocly build-docs nexa@v1 --config lint.redocly.yaml -o dist/api-docs.html",
+    "docs:api": "node build-docs.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

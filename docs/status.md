@@ -3,6 +3,9 @@
 Moved out of `CLAUDE.md` (2026-12-23). Newest facts win; every module's decisions are in
 `docs/decisions.md`. Update this file when a module changes state.
 
+**Backend Phase 0, Part A done, awaiting the owner's review:** `docs/backend/` (contract review, open decisions, data model, ledger
+design, architecture and build order) and a draft `apps/api/prisma/schema.prisma`. Part B (the empty API) starts after that review.
+
 Front ends done against the mocks: **F0–F11, Chat** (chat is the owner's addition), **F13** (KYC,
 legal screens, data protection; `docs/decisions.md` 2026-12-03, tracker `docs/launch-readiness.md`,
 security review `docs/app-security-review.md`; **awaiting the owner's review**: verification and

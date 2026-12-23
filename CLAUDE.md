@@ -34,7 +34,7 @@ runs the mock server. **No new libraries without asking first.**
 
 Commands (root): `pnpm dev` (development build, see `docs/dev-build.md`), `pnpm dev:go` (Expo Go), `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm generate:api`,
 `pnpm check:api` (generated types are fresh), `pnpm lint:api` (the contract's rules), `pnpm docs:api` (its pages, in
-`packages/api-contract/dist/`), `pnpm check:secrets`,
+`packages/api-contract/dist/`; `--serve` shows them), `pnpm check:secrets`,
 `pnpm mock:server` (shared mock on :4010; the admin panel: `pnpm --filter @nexa/admin dev`).
 Add app packages with `npx expo install <pkg>` inside `apps/mobile` (in the cloud container the proxy
 blocks Expo's version API: use `EXPO_OFFLINE=1 npx expo install <pkg>`, which uses the SDK's
@@ -47,7 +47,8 @@ The final front-end pass is finished: read `docs/audit/final-report.md` (what is
 `docs/status.md` for what exists, what is dark behind flags and what is owed.
 
 - Front ends are done against the mocks: F0–F13, Chat, the onboarding redesign and release modules R1–R12
-  and R14 (all behind flags, off). R13 isn't built. There is no real backend yet (`apps/api` not started).
+  and R14 (all behind flags, off). R13 isn't built. There is no real backend yet: its plan is in `docs/backend/`
+  (`architecture.md` first), `apps/api` has only a draft Prisma schema.
 - **Never switch `campaigns` on** before its money and legal reviews. Money reviews still owed are in
   `docs/status.md` and `docs/launch-readiness.md`.
 - Work happens on Claude branches; the default branch is `claude/expo-react-native-setup-seo81t`. Merge to it
