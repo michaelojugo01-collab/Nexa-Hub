@@ -1,3 +1,18 @@
 packages:
   - apps/*
   - packages/*
+
+# Safer versions of packages that other packages ask for (pnpm check:audit). Remove a line once they do it.
+overrides:
+  cross-spawn@7: ^7.1.1
+  effect@3: ^3.22.1
+  mysql2@3: ^3.25.0
+
+# Known holes that can't reach us, each with its reason. Look at this list again at every launch check.
+auditConfig:
+  ignoreGhsas:
+    # domutils, inside react-native-svg's CSS reader, which the app leaves out (metro.config.js)
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
+    # parse5, inside the app's test tools: it only reads our own test pages
+    - GHSA-wp8c-jm64-5g84

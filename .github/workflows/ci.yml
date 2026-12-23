@@ -54,9 +54,57 @@ jobs:
       - run: pnpm --filter @nexa/mocks test
       - run: pnpm --filter @nexa/web test
       - run: pnpm --filter @nexa/admin test
+      # As for the live panel: only the real API in it, and no mock/real switch.
       - run: pnpm --filter @nexa/admin build
+        env: { VITE_ADMIN_ENV: production, VITE_API_URL: 'https://api.nexahub.ng' }
+      - run: '! grep -rlE "Mock or real|localhost:40|nexa-admin-api-modes" apps/admin/dist'
       - run: pnpm --filter @nexa/web build
         env: { USE_MOCKS: 'true' }
+
+  api:
+    name: API tests, tables, contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @nexa/api check:schema
+      - run: pnpm --filter @nexa/api test
+      - run: pnpm --filter @nexa/api build
+
+  api-image:
+    name: API image, started for real
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: docker compose build api
+      - run: docker compose up -d --wait
+      - run: pnpm api:reset
+      - run: pnpm api:smoke
+      - run: docker compose logs --tail 100
+        if: failure()
+
+  dependencies:
+    name: Known holes in packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: corepack enable
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc }
+      - run: pnpm check:audit
 
   app:
     name: App tests, iOS and Android (${{ matrix.part }} of 6)
