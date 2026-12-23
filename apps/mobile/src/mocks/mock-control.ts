@@ -39,6 +39,10 @@ type MockControlState = {
   throttle4g: boolean;
   /** Checkout (F6): the kill switch is on (CHECKOUT_DISABLED). */
   checkoutDisabled: boolean;
+  /** The server is closed for maintenance: every request answers 503 MAINTENANCE. */
+  maintenance: boolean;
+  /** The oldest app version the server accepts (null: any). */
+  minimumVersion: string | null;
   /** Checkout (F6): bank transfers / USSD confirm after 15 s instead of 2 minutes. */
   fastTransfers: boolean;
   /** F10: mock API speed. `default` uses EXPO_PUBLIC_MOCK_DELAY_MS. */
@@ -66,6 +70,8 @@ export const useMockControl = create<MockControlState>((set) => ({
   actAsNewDevice: false,
   throttle4g: false,
   checkoutDisabled: false,
+  maintenance: false,
+  minimumVersion: null,
   fastTransfers: false,
   network: 'default',
   homeFeatured: false,

@@ -16,6 +16,7 @@ import { ReviewDevTools } from './ReviewDevTools';
 import { ServiceDevTools } from './ServiceDevTools';
 import { DisputeDevTools } from './DisputeDevTools';
 import { LegalDevTools } from './LegalDevTools';
+import { AppStatusDevTools } from './AppStatusDevTools';
 import { AnalyticsDevTools } from './AnalyticsDevTools';
 import { GuidanceDevTools } from './GuidanceDevTools';
 import { ReferralDevTools } from './ReferralDevTools';
@@ -112,6 +113,8 @@ export function DevSettingsScreen() {
             testID="dev-files-rejected"
           />
         </Card>
+
+        <AppStatusDevTools />
 
         <Card flush className="px-4">
           <Text className="pt-3 text-sm font-display text-text">Library (F5)</Text>

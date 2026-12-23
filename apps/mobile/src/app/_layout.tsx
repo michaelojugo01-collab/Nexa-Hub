@@ -19,6 +19,7 @@ import { LegalGate } from '@/features/legal/LegalGate';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
 import { NotificationHost } from '@/features/notifications/NotificationHost';
+import { AppStatusGate } from '@/features/app-status/AppStatusGate';
 import { FlagsSync } from '@/features/flags/FlagsSync';
 import { GuidanceHost } from '@/features/guidance/GuidanceHost';
 import { useGuestStore } from '@/features/guest/guest-store';
@@ -28,6 +29,7 @@ import { SignUpPromptSheet } from '@/features/guest/SignUpPromptSheet';
 import { LibrarySync } from '@/features/library/LibrarySync';
 import { UploadResumer } from '@/features/products/upload/UploadResumer';
 import { useAppLock } from '@/features/lock/use-app-lock';
+import { isClosed, useAppStatus } from '@/stores/app-status-store';
 import { useLockStore } from '@/stores/lock-store';
 import { ThemeProvider, useResolvedThemeName } from '@/theme/ThemeProvider';
 import { stackOptions } from '@/theme/stack-options';
@@ -47,6 +49,7 @@ export default function RootLayout() {
   const onboarding = useAuthStore((s) => s.onboarding);
   const guest = useGuestStore((s) => s.browsing);
   const locked = useLockStore((s) => s.locked);
+  const closed = useAppStatus(isClosed);
   const themeName = useResolvedThemeName();
   useAppLock();
   const fontsReady = useAppFonts();
@@ -164,7 +167,9 @@ export default function RootLayout() {
             {signedIn && !onboarding ? <NotificationHost /> : null}
             {signedIn && !onboarding ? <LevelUpHost /> : null}
             {signedIn && !onboarding ? <LegalGate /> : null}
-            {signedIn && locked ? <LockScreen /> : null}
+            {/* Not under the maintenance page: it would ask for a fingerprint nobody can see why. */}
+            {signedIn && locked && !closed ? <LockScreen /> : null}
+            <AppStatusGate />
             {/* A message could show private words over the lock. */}
             {signedIn && locked ? null : <ToastHost />}
           </ThemeProvider>

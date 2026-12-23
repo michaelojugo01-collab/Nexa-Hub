@@ -26,6 +26,7 @@ import {
 } from '@/mocks/mock-control';
 import { useAuthStore } from '@/stores/auth-store';
 
+import { noticeMaintenance } from './maintenance-transport';
 import { refuseOffline } from './offline-transport';
 
 if (config.useMocks) setMockLogger(logger);
@@ -142,7 +143,7 @@ const send: FetchLike = backend
     })
   : (url, init) => fetch(url, init);
 
-const transport = refuseOffline(send);
+const transport = refuseOffline(noticeMaintenance(send));
 
 /** Where requests go: the shared mock server when set, else the API (or the in-process mock). */
 const baseUrl = (config.useMocks && config.mockServerUrl) || config.apiUrl;

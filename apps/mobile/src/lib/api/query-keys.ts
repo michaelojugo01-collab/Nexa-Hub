@@ -20,6 +20,8 @@ export const queryKeys = {
   announcements: ['announcements'] as const,
   /** F12: release-module flags from the server (GET /v1/flags). */
   appFlags: ['flags'] as const,
+  /** Maintenance and forced updates (GET /v1/app-status, proposed). */
+  appStatus: ['app-status'] as const,
   discoverHome: ['discover', 'home'] as const,
   /** R10 (proposed): the For You feed, per signed-in user (pages from the server). */
   feed: (userId: string | null) => ['feed', userId] as const,
