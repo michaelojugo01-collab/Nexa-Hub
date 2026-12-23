@@ -16,7 +16,7 @@ import { Text } from './Text';
 
 type StoreHeaderProps = {
   name: string;
-  /** Shown as nexahub.ng/{slug}-style handle */
+  /** Shown as nexahub.app/{slug}-style handle */
   slug: string;
   location?: string | null;
   bio?: string | null;

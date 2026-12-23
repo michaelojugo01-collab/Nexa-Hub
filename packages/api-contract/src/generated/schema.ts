@@ -35467,9 +35467,9 @@ export interface operations {
            *         "name": "Gold",
            *         "rank": 3
            *       },
-           *       "link": "https://nexahub.ng/adaezeprints",
-           *       "linkLabel": "nexahub.ng/adaezeprints",
-           *       "qrValue": "https://nexahub.ng/adaezeprints?src=qr",
+           *       "link": "https://nexahub.app/adaezeprints",
+           *       "linkLabel": "nexahub.app/adaezeprints",
+           *       "qrValue": "https://nexahub.app/adaezeprints?src=qr",
            *       "figures": [
            *         {
            *           "key": "total_sales",

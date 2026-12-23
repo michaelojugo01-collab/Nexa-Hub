@@ -198,7 +198,7 @@ function ButtonsSection() {
         />
       </View>
       <Label>Copy</Label>
-      <CopyButton value="nexahub.ng/adaezeprints" label="Copy link" />
+      <CopyButton value="nexahub.app/adaezeprints" label="Copy link" />
       <CopyButton value="NXH-7Q2K-91" variant="inline" />
       <Label>Icon buttons (48 × 48 touch area)</Label>
       <View className="flex-row gap-2">
@@ -219,7 +219,7 @@ function InputsSection() {
       <Input
         label="Username"
         defaultValue="adaeze"
-        helper="This is your store link: nexahub.ng/adaeze"
+        helper="This is your store link: nexahub.app/adaeze"
         testID="input-helper"
       />
       <Input

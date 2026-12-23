@@ -14749,9 +14749,9 @@ paths:
                 name: Adaeze Okafor
                 storeName: Adaeze Prints
                 level: { key: gold, name: Gold, rank: 3 }
-                link: https://nexahub.ng/adaezeprints
-                linkLabel: nexahub.ng/adaezeprints
-                qrValue: https://nexahub.ng/adaezeprints?src=qr
+                link: https://nexahub.app/adaezeprints
+                linkLabel: nexahub.app/adaezeprints
+                qrValue: https://nexahub.app/adaezeprints?src=qr
                 figures:
                   - { key: total_sales, label: Total sales, isMoney: true, on: false, amount: null, count: null }
                   - { key: sales_count, label: Completed sales, isMoney: false, on: true, amount: null, count: 128 }

@@ -1,3 +1,4 @@
+import { siteUrl } from '@nexa/config/site';
 import type { PostAttachmentKind, PostVisibility } from '@nexa/api-contract';
 
 import { DAY_MS } from './rules';
@@ -302,7 +303,7 @@ export function postFixtures(now: number): PostsDb {
     'adaezeprints',
     0.8,
     'New patterns drop on Friday. Members get them a day early.',
-    'https://nexahub.ng/store/adaezeprints',
+    `${siteUrl}/adaezeprints`,
   );
   cast('bc_fx_ss_1', 'studysmartabuja', 2, 'This week’s walkthrough is up. Good luck on Monday!');
 

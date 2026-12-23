@@ -1,3 +1,4 @@
+import { siteUrl } from '@nexa/config/site';
 import {
   EARNER_LEVELS,
   type EarnerCard,
@@ -549,7 +550,7 @@ export class MockEarnerServer {
     const counted = this.ordersOf(user.id).filter((o) => o.state === 'counted');
     const month = lagosMonthStart(this.now());
     const total = (list: CountedOrder[]) => list.reduce((t, o) => t + o.amountKobo, 0);
-    const link = `https://nexahub.ng/${store.slug}`;
+    const link = `${siteUrl}/${store.slug}`;
     return ok({
       name: user.displayName ?? user.username ?? store.name,
       storeName: store.name,
