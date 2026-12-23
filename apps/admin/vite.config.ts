@@ -17,5 +17,7 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Whole flows, typed key by key, and pages fetched when opened: over 5 s on GitHub's machines.
+    testTimeout: 20_000,
   },
 });

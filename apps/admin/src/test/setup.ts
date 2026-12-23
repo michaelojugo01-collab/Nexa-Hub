@@ -1,10 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 import { setAdminFetch } from '@/lib/api';
 import { session } from '@/lib/session';
+
+// A page's first opening includes fetching it (audit F-02).
+configure({ asyncUtilTimeout: 5_000 });
 
 afterEach(() => {
   cleanup();
