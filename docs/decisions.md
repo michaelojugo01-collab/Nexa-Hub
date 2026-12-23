@@ -2,6 +2,33 @@
 
 Newest first. Each entry: what was decided, why, and what would change it.
 
+## 2026-12-23 — Final front-end pass, Stage 4 (owner: "Go ahead with stage 4")
+
+Every wording change is in `docs/audit/copy-changes.md`.
+
+- **Store tab (section 7, O-02):** what needs the seller, then their products (three, "See all" opens the new
+  `/seller/products`), then Sell, Fans, Grow and Money. A module's row shows with its flag; an empty group isn't
+  drawn. The two count cards are gone: the same numbers are in the store card above them. Tracking links has a row
+  (it was only reachable from Analytics).
+- **Profile (section 7):** Buying, Earning, You, Settings, Help and legal, then Log out. Sellers get an Earnings row too.
+- **One thing at a time (O-01, section 6):** Home shows a payment problem first, then the setup checklist, then the
+  welcome card, an announcement, a tip. One new announcement a day across the app, remembered on the phone.
+- **Failed membership payment (O-03):** full card on Home and Manage, one line in the Library and on the store page.
+- **Discover (O-04):** Get paid to post and Rankings share one row.
+- **Numbers in sentences (M-03, contract):** `Explainers.rules` and `AdminMe.rules` (`RuleLine`: id and the server's
+  text). The app shows them with `RuleNote`/`useRule` and never types a limit, price, day or hour count; a test scans for it.
+- **Role checks (M-04):** the screens that ask "is this a seller?" read `user.roles`, which is the server's answer. The
+  leaderboard privacy screen asked the phone instead of the server: it now shows the server's refusal.
+- **Bundles (B-10):** the draft is created when the seller presses Next with two or more products, not on opening the
+  screen. Nothing empty is left behind.
+- **Links (B-11, S-06):** a link that needs an account is remembered through sign-up. Outside links open only over
+  https, through `lib/open-external.ts`.
+- **Legal and Consents (U-10, mock):** the referral terms are listed while `referrals` or `ambassadors` is on, the
+  personalisation consent while `forYouFeed` is on. Anyone who already accepted or agreed still sees them, so they
+  can change their mind. Suggested for the backend.
+- **First analytics dashboard (U-03, mock):** the physical layout only for sellers whose sales are mostly physical.
+- **Modules switched on while the app is open (U-04):** saved answers are asked for again, so counts and badges agree.
+
 ## 2026-12-23 — Final front-end pass, Stage 3 (owner: "Go ahead with stage 3")
 
 - **Rankings (D-01):** one page, `/leaderboards`, titled "Rankings". Tabs: Top creators, Trending products

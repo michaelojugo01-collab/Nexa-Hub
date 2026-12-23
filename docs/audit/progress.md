@@ -19,8 +19,8 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 | 0     | Baseline (`baseline.md`, screenshots)                   | Done, 2026-12-22                        |
 | 1     | Audit (`audit-report.md`)                               | Done, 2026-12-22                        |
 | 2     | Fix P0 and P1, with regression tests                    | Done, 2026-12-22: waiting for the owner |
-| 3     | Approved clean-up and merges                            | Done, 2026-12-23: waiting for the owner |
-| 4     | UI/UX pass, navigation, copy, flows timed again         | Approved, not started                   |
+| 3     | Approved clean-up and merges                            | Done, 2026-12-23                        |
+| 4     | UI/UX pass, navigation, copy, flows timed again         | Done, 2026-12-23: waiting for the owner |
 | 5     | Approved additions                                      | Approved, not started                   |
 | 6     | Final QA, after screenshots, final report, Phase 0 list | Not started                             |
 
@@ -65,17 +65,26 @@ Read this first in every session. The full brief is the owner's (2026-12-22); it
 
 Screenshots: `docs/screenshots/audit/after/stage-3/`.
 
+## Stage 4 list
+
+- [x] B-08 to B-15 links, dead ends, hidden errors (B-08: the Help row still says "coming soon" until there is a contact)
+- [x] S-06 https only; S-07; M-03 numbers from the server; M-04 role checks
+- [x] U-01 to U-14, A-01, O-01 to O-04, grouped Store tab and Profile
+- [x] Copy: `docs/audit/copy-changes.md`
+- [x] The four flows timed again: `docs/audit/baseline.md`
+- [x] Found while checking: when modules switched on with Home open, the list jumped past what was added at the top
+
+Screenshots: `docs/screenshots/audit/after/stage-4/`.
+
 Found on the way, **not changed**:
 
 - The mock's referral and ambassador endpoints (`/v1/referrals/*`, `/v1/ambassador/*`) still answer when their flags
   are off (the app hides the screens). Suggested for the backend: `FEATURE_OFF` too, except the endpoint that takes a
   sign-up code, which must keep accepting codes (D3).
-- The seller sees "Waiting for seller" on a new physical order: the shared words are the buyer's. Suggested for the
-  Stage 4 copy list: "New order" on the seller's side.
 
 ## Waiting for the owner
 
-- Go-ahead for Stage 4.
+- Go-ahead for Stage 5.
 
 - **Support contact:** an email address, a WhatsApp number, or both, to replace "coming soon" (Stage 4).
 - An Android emulator or phone (cold start, install size, scrolling, restart mid-flow, the lock over open sheets).

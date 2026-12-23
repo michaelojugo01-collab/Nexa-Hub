@@ -106,3 +106,23 @@ The seller flow was scripted only as far as the seller agreement. It is covered 
 `docs/screenshots/audit/before/`: 67 app screens and 5 web pages in light and dark, 15 admin pages (the
 panel is light only). See its `README.md`. They come from the web build, so they show layout, spacing and copy, not
 Android text rendering, motion or haptics.
+
+## The four flows after Stage 4 (2026-12-23)
+
+Same script, same machine, one flow at a time, on the build before Stage 4 and after it. A script types and taps faster
+than a person: compare the two columns, not the seconds with the targets.
+
+| Flow                                                | Before                     | After                      |
+| --------------------------------------------------- | -------------------------- | -------------------------- |
+| Buyer: Get started to verified account              | 4 taps and the code, 3.2 s | 4 taps and the code, 3.1 s |
+| Buyer: Get started to Home                          | 8 taps, 6.7 s              | 8 taps, 6.6 s              |
+| First purchase: Buy to the payment page             | 3 taps, 2.8 s              | 3 taps, 2.8 s              |
+| Paid to the content open                            | 1.2 s                      | 1.2 s                      |
+| Seller: Get started to the first product's editor   | 11 taps, 10.3 s            | 11 taps, 10.4 s            |
+| Seller: Get started to the Publish button, no files | 14 taps, 13.1 s            | 14 taps, 13.2 s            |
+| Seller: a sale on Home to Earnings                  | 1 tap, 1.0 s               | 1 tap, 1.4 s               |
+| Library to the open report form                     | 3 taps, 3.9 s              | 3 taps, 3.8 s              |
+
+- No flow got longer in taps. The seconds are within the script's normal spread (Home to Earnings gave 1.3 and 1.4 s on
+  the two builds in another run). Stage 4 made screens easier to read and find, not these flows shorter.
+- Choosing and uploading a file, and the final Publish, can't run in the browser build: they need a phone or an emulator.

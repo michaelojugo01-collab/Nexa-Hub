@@ -157,6 +157,9 @@ exists, what is dark behind flags and what is owed.
   `pnpm --filter @nexa/mobile check:release-bundle`.
 - A module whose flag is off answers 404 `FEATURE_OFF` (`featureOff()` in the mocks). Never run Prettier on
   `openapi.yaml`: it rewrites the whole file.
+- A rule with a number in it (limits, days, hours, prices) is the server's sentence: `useRule(id)` / `RuleNote`
+  (`Explainers.rules`); the panel's come with `me.rules`. A test scans for typed-in numbers.
+- Links out of the app only through `lib/open-external.ts` (https only).
 - Never hand-edit `packages/api-contract/src/generated/`. Change `openapi.yaml`, run `pnpm generate:api`.
 - No hard-coded colours or sizes in components (lint): see "Design rules" below. Use the
   components in `src/components` (all shown on the Components screen); add one only when two
@@ -194,14 +197,18 @@ Layout
   pad by column (`lib/grid.ts`); rails start at 20.
 - **One primary action, in the thumb zone:** `Screen footer` (or `BottomBar`) pins it to the
   bottom above the keyboard. Secondary actions are `secondary` or `ghost` buttons in content.
-- Headers: native stack header, `ItemHeader`, `AuthHeader`, or a `font-display text-title`
-  title with `accessibilityRole="header"`. Back and close are `IconButton`.
+- Headers: one bar, `ScreenHeader` (the native stack header, `ItemHeader` and `TopBar` draw it too), `AuthHeader`
+  for sign-up, or a `font-display text-title` title with `accessibilityRole="header"` on tabs. A test checks. Back
+  and close are `IconButton`.
+- Chip rows: `ChipRow` (one line, opens on the chosen chip). Grouped rows: `ListGroup` + `ListItem` (Store tab,
+  Profile): a new module's entry is a row in its group, never a new card.
 - Multi-step flows use `StepProgress`. Quick tasks go in a `Sheet`; full tasks push a screen.
 - One of each (a test checks): `EventTimeline` (what happened), `ProgressBar`, `DetailRow`/`EditRow`
   (summaries), `OrderCard` with the words in `features/orders/status.ts` (any order in a list), `lib/share.ts`
   and `QrCard` (sharing). Store badges: checks, level, Top referrer, student; at most two on cards.
-- Every screen designs loading (shaped `Skeleton`), empty (`EmptyState`), error and offline
-  (`ErrorState`).
+- Every screen designs loading (shaped `Skeleton`), empty (`EmptyState`), error and offline (`ErrorState
+error={…}`: it picks offline, not found or try again). A closed module or dead link: `NotAvailableScreen`.
+- An inbox opens on the first tab with work: `useWorkTab`.
 
 Motion and haptics
 
@@ -257,7 +264,7 @@ Copy
   calls `useGuideScreen(screen)` + `useTipWhen(...)` and wraps the target in `GuideTarget`;
   new sheets block tips automatically (`Sheet`). OS permissions: our card first
   (`PermissionPrimer`, push uses F9's card). Announcements: `AnnouncementCard screen=…`,
-  one per screen, by flag. Help: `/account/help`.
+  one per screen, by flag, one new one a day; `useAttention()` holds them back behind a payment problem or the checklist. Help: `/account/help`.
 - After `updateMe` use `applyMe()` (store and cache agree). No tour, tooltip or illustration
   libraries without asking.
 
