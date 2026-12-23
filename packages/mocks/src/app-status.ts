@@ -39,7 +39,7 @@ export function appStatus(flags: AppStatusFlags, platform?: string, version?: st
     body = {
       state: 'update_required',
       title: 'Update Nexa Hub',
-      message: 'This version is too old to keep your money and orders safe. The new one is free.',
+      message: 'This version is out of date. Get the new one to keep using Nexa Hub. It’s free.',
       checkAgainSec: 300,
     };
   }
