@@ -8,3 +8,4 @@ docs/*.pdf
 **/test-results/**
 packages/api-contract/openapi.yaml
 packages/api-contract/examples/
+apps/api/contract/

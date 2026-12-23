@@ -50,3 +50,8 @@ next-env.d.ts
 .vercel/
 playwright-report/
 test-results/
+
+# apps/api: made by `pnpm --filter @nexa/api generate`; its .env is for one machine
+apps/api/contract/
+apps/api/src/generated/
+apps/api/.env

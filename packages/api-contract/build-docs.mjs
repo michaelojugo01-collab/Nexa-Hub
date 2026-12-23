@@ -2,6 +2,7 @@
 // script from their website, this one uses the copy that comes with the installed tool.
 //   pnpm docs:api            build
 //   pnpm docs:api --serve    build, then show them on http://127.0.0.1:4600
+//   … --json                 also the contract as one JSON file, for apps/api
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -13,11 +14,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const page = join(here, 'dist/api-docs.html');
 const script = join(here, 'dist/redoc.standalone.js');
 
-execFileSync(
-  'redocly',
-  ['build-docs', 'nexa@v1', '--config', 'lint.redocly.yaml', '-o', 'dist/api-docs.html'],
-  { cwd: here, stdio: 'inherit', env: { ...process.env, REDOCLY_TELEMETRY: 'off' } },
-);
+const redocly = (command, out) =>
+  execFileSync(
+    'redocly',
+    [command, 'nexa@v1', '--config', 'lint.redocly.yaml', '-o', out],
+    { cwd: here, stdio: 'inherit', env: { ...process.env, REDOCLY_TELEMETRY: 'off' } },
+  );
+redocly('build-docs', 'dist/api-docs.html');
+if (process.argv.includes('--json')) redocly('bundle', 'dist/openapi.json');
 
 const cli = dirname(
   realpathSync(createRequire(import.meta.url).resolve('@redocly/cli/package.json')),
