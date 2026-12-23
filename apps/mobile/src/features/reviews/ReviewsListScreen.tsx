@@ -7,7 +7,7 @@ import { ScrollView, View } from 'react-native';
 import { Chip, EmptyState, ErrorState, Screen, Skeleton, SkeletonListItem } from '@/components';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -114,7 +114,7 @@ export function ReviewsListScreen() {
   } else if (list.isError && rows.length === 0) {
     body = (
       <ErrorState
-        variant={isOfflineError(list.error) ? 'offline' : 'error'}
+        error={list.error}
         message={errorMessage(list.error)}
         onRetry={() => void list.refetch()}
         retrying={list.isFetching}

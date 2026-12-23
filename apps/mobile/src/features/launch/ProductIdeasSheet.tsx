@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Chip, EmptyState, ErrorState, ListItem, Sheet, Skeleton, Text } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useCategories } from '@/features/onboarding/use-categories';
 
 import { launchCopy } from './copy';
@@ -36,7 +36,7 @@ export function ProductIdeasSheet({ visible, onClose, onUse, testID = 'ideas-she
   } else if (ideas.isError) {
     body = (
       <ErrorState
-        variant={isOfflineError(ideas.error) ? 'offline' : 'error'}
+        error={ideas.error}
         message={errorMessage(ideas.error)}
         onRetry={() => void ideas.refetch()}
         retrying={ideas.isRefetching}

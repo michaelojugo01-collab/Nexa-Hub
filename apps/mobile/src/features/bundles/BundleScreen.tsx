@@ -18,7 +18,7 @@ import {
 import { BuySheet } from '@/features/checkout/BuySheet';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { useReturnTo } from '@/features/stores/return-to';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -73,7 +73,7 @@ export function BundleScreen() {
     body = (
       <ErrorState
         className="flex-1"
-        variant={isOfflineError(query.error) ? 'offline' : 'error'}
+        error={query.error}
         message={errorMessage(query.error)}
         onRetry={() => void query.refetch()}
         retrying={query.isFetching}

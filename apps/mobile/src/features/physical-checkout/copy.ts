@@ -98,7 +98,7 @@ export const checkoutCopy = {
   returnPhotosHelp: 'Show the problem clearly: the item, the label and any damage.',
   returnNote: 'Anything else the seller should know? (optional)',
   returnSend: 'Send return request',
-  returnSent: 'Return requested. The seller has 48 hours to answer.',
+  returnSent: 'Return requested.',
   returnNeedsReason: 'Choose what’s wrong with it.',
   returnNeedsPhoto: 'Add at least one photo.',
   returnUploading: 'Wait for the photos to finish uploading.',

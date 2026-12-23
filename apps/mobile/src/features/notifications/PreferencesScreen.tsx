@@ -41,7 +41,7 @@ export function PreferencesScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={isOfflineError(prefs.error) ? 'offline' : 'error'}
+            error={prefs.error}
             message={isOfflineError(prefs.error) ? undefined : copy.prefs.error}
             onRetry={() => void prefs.refetch()}
             retrying={prefs.isRefetching}

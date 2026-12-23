@@ -99,7 +99,7 @@ export function VariantEditorScreen() {
       <Screen testID="variants-error" edges={['top', 'bottom']}>
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(product.error) ? 'offline' : 'error'}
+          error={product.error}
           message={product.error ? errorMessage(product.error) : copy.editor.loadError}
           onRetry={() => void product.refetch()}
           testID="variants-error-state"

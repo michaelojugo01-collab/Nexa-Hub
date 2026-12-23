@@ -52,7 +52,7 @@ export function TipSettingsScreen() {
   } else if (!s) {
     body = (
       <ErrorState
-        variant={isOfflineError(settings.error) ? 'offline' : 'error'}
+        error={settings.error}
         message={errorMessage(settings.error)}
         onRetry={() => void settings.refetch()}
         retrying={settings.isFetching}

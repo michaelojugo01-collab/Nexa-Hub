@@ -31,7 +31,7 @@ export function AccessErrorState({
         <EmptyState
           icon="return-down-back-outline"
           title="You were refunded, so this item was removed"
-          description="Your money went back to you, so the item is no longer in your library. If you think this is a mistake, contact support."
+          description="Your money went back to you, so the item is no longer in your library. If you think this is a mistake, ask for help from the order."
           actionLabel="Back to library"
           onAction={back}
           testID={`${testID}-revoked`}
@@ -53,8 +53,8 @@ export function AccessErrorState({
         <View testID={`${testID}-device-limit`}>
           <EmptyState
             icon="phone-portrait-outline"
-            title="Already on 2 devices"
-            description="Each purchase works on up to 2 devices. Remove one to use it on this phone."
+            title="Already on your other devices"
+            description={message ?? 'Remove one to use it on this phone.'}
           />
           <View className="gap-3 px-6">
             <Button

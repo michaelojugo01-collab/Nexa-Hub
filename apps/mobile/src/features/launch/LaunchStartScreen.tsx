@@ -123,7 +123,7 @@ export function LaunchStartScreen() {
         </View>
       ) : types.isError ? (
         <ErrorState
-          variant={isOfflineError(types.error) ? 'offline' : 'error'}
+          error={types.error}
           message={errorMessage(types.error)}
           onRetry={() => void types.refetch()}
           retrying={types.isFetching}

@@ -54,7 +54,8 @@ export function CartScreen() {
     const off = !online || isOfflineError(cart.error);
     body = (
       <ErrorState
-        variant={off ? 'offline' : 'error'}
+        error={cart.error}
+        variant={off ? 'offline' : undefined}
         message={off ? undefined : errorMessage(cart.error, words.error)}
         onRetry={() => void cart.refetch()}
         retrying={cart.isRefetching}

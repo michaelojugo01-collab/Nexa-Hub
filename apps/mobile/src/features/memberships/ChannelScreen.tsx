@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ChannelMessage } from '@nexa/api-contract';
 import { useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { Button, Card, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { listTime } from '@/features/chat/chat-ui';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
+import { openExternal } from '@/lib/open-external';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
@@ -66,7 +66,7 @@ export function ChannelScreen() {
       />
     ) : (
       <ErrorState
-        variant={isOfflineError(messages.error) ? 'offline' : 'error'}
+        error={messages.error}
         message={errorMessage(messages.error)}
         onRetry={() => void messages.refetch()}
         retrying={messages.isRefetching}
@@ -136,7 +136,7 @@ function MessageCard({ m }: { m: ChannelMessage }) {
           label={copy.channels.openLink}
           size="sm"
           variant="secondary"
-          onPress={() => void WebBrowser.openBrowserAsync(m.link!)}
+          onPress={() => void openExternal(m.link!, { inApp: true })}
           accessibilityHint={m.link}
           testID={`channel-message-${m.id}-link`}
         />

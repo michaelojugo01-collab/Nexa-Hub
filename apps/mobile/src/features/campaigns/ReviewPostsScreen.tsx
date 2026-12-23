@@ -2,7 +2,7 @@ import type { OwnerSubmission, SubmissionRejectReason } from '@nexa/api-contract
 import { formatKobo } from '@nexa/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Badge, Button, Card, Chip, EmptyState, Input, Screen, Sheet, Text } from '@/components';
 import { InfoButton } from '@/features/guidance/InfoButton';
@@ -10,6 +10,7 @@ import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { timeLeftWords, useCountdown } from '@/lib/use-countdown';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 
 import { Checks, Loaded, Notice, PagedList, PostBadge, Section } from './campaign-ui';
@@ -57,7 +58,7 @@ function Post({ post: p, compact = false }: { post: OwnerSubmission; compact?: b
         label={words.open}
         variant="secondary"
         fullWidth
-        onPress={() => void Linking.openURL(p.url)}
+        onPress={() => void openExternal(p.url)}
         accessibilityLabel={`${words.open}, @${p.account.handle}`}
         testID={`post-${p.id}-open`}
       />

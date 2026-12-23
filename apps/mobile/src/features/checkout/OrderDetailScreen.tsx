@@ -36,7 +36,7 @@ export function OrderDetailScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={isOfflineError(order.error) ? 'offline' : 'error'}
+            error={order.error}
             message={isOfflineError(order.error) ? undefined : errorMessage(order.error)}
             onRetry={() => void order.refetch()}
             testID="order-detail-error"
@@ -191,7 +191,10 @@ export function ReceiptScreen() {
     mutationFn: () => api.resendReceiptEmail(id),
     onSuccess: (r) => toast.show(`Receipt sent to ${r.sentTo}`, 'success'),
   });
-  const share = useMutation({ mutationFn: () => shareReceiptPdf(order.data!) });
+  const share = useMutation({
+    mutationFn: () => shareReceiptPdf(order.data!),
+    onError: () => toast.show('Couldn’t make the PDF. Please try again.', 'error'),
+  });
   const o = order.data;
   const r = o?.receipt;
 
@@ -205,7 +208,7 @@ export function ReceiptScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={isOfflineError(order.error) ? 'offline' : 'error'}
+            error={order.error}
             onRetry={() => void order.refetch()}
             testID="receipt-error"
           />

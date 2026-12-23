@@ -60,7 +60,7 @@ export function PostsScreen() {
   } else if (!posts.data) {
     body = (
       <ErrorState
-        variant={isOfflineError(posts.error) ? 'offline' : 'error'}
+        error={posts.error}
         message={errorMessage(posts.error)}
         onRetry={() => void posts.refetch()}
         retrying={posts.isFetching}

@@ -26,7 +26,7 @@ export function AmbassadorSignupsScreen() {
         </View>
       ) : signups.isError && !items.length ? (
         <ErrorState
-          variant={isOfflineError(signups.error) ? 'offline' : 'error'}
+          error={signups.error}
           message={isOfflineError(signups.error) ? undefined : errorMessage(signups.error)}
           onRetry={() => void signups.refetch()}
           testID="ambassador-signups-screen-error"

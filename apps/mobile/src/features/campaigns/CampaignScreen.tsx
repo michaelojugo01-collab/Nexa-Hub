@@ -2,7 +2,7 @@ import type { Campaign } from '@nexa/api-contract';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatKobo } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Avatar,
@@ -21,6 +21,7 @@ import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -28,7 +29,7 @@ import { Bar, Fact, Loaded, Notice, ownerLine, Platforms, Points, Section } from
 import { copy } from './copy';
 import { useCampaign, useCampaignAssets, useSignedIn } from './use-campaigns';
 
-const open = (url: string) => void Linking.openURL(url);
+const open = (url: string) => void openExternal(url);
 
 function Assets({ campaign: c }: { campaign: Campaign }) {
   const assets = useCampaignAssets(c.id, c.joined);

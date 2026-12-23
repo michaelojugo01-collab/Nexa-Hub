@@ -109,7 +109,7 @@ export function Tier1Screen() {
       {!v ? (
         verification.isError ? (
           <ErrorState
-            variant={isOfflineError(verification.error) ? 'offline' : 'error'}
+            error={verification.error}
             message={isOfflineError(verification.error) ? undefined : verification.error.message}
             onRetry={() => void verification.refetch()}
             retrying={verification.isRefetching}

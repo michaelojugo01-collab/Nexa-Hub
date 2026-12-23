@@ -32,7 +32,8 @@ export function OrderUpdatesScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={!online || isOfflineError(setting.error) ? 'offline' : 'error'}
+            error={setting.error}
+            variant={online ? undefined : 'offline'}
             message={isOfflineError(setting.error) ? undefined : errorMessage(setting.error)}
             onRetry={() => void setting.refetch()}
             testID="order-updates-error"

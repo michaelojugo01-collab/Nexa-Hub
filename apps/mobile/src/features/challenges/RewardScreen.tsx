@@ -11,7 +11,7 @@ import { ChoiceRow } from '@/features/physical-checkout/ChoiceRow';
 import { useCheckoutDraft } from '@/features/physical-checkout/draft-store';
 import { useAddresses } from '@/features/physical-checkout/use-physical-checkout';
 import { track } from '@/lib/analytics';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -252,7 +252,7 @@ export function RewardScreen() {
   } else if (reward.isError) {
     body = (
       <ErrorState
-        variant={isOfflineError(reward.error) ? 'offline' : 'error'}
+        error={reward.error}
         message={errorMessage(reward.error)}
         onRetry={() => void reward.refetch()}
         retrying={reward.isFetching}

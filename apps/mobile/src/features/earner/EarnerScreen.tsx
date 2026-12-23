@@ -22,7 +22,7 @@ import { longDate } from '@/features/earnings/earnings-ui';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -191,7 +191,7 @@ export function EarnerScreen() {
   } else if (earner.isError) {
     body = (
       <ErrorState
-        variant={isOfflineError(earner.error) ? 'offline' : 'error'}
+        error={earner.error}
         message={errorMessage(earner.error)}
         onRetry={() => void earner.refetch()}
         retrying={earner.isFetching}

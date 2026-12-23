@@ -69,7 +69,7 @@ function CheckBody({ id }: { id: string }) {
   } else if (!p) {
     body = (
       <ErrorState
-        variant={isOfflineError(preview.error) ? 'offline' : 'error'}
+        error={preview.error}
         message={errorMessage(preview.error)}
         onRetry={() => void preview.refetch()}
         retrying={preview.isFetching}
@@ -117,7 +117,8 @@ function CheckBody({ id }: { id: string }) {
             <Skeleton className="h-16 w-full rounded-lg" />
           ) : attention.isError || skipped.isError ? (
             <ErrorState
-              variant={isOfflineError(attention.error ?? skipped.error) ? 'offline' : 'error'}
+              error={attention.error}
+              variant={isOfflineError(attention.error ?? skipped.error) ? 'offline' : undefined}
               message={errorMessage(attention.error ?? skipped.error)}
               onRetry={() => {
                 void attention.refetch();

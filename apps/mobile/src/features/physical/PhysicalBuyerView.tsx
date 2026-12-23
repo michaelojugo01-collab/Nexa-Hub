@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Availability, Product, PublicVariant } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { Avatar, Badge, BottomBar, Button, Chip, PriceText, Text } from '@/components';
 import { StudentBadge } from '@/features/campus/StudentBadge';
@@ -17,6 +17,7 @@ import { whatsappLink } from '@/features/physical-checkout/returns-ui';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
 import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -259,9 +260,7 @@ export function PhysicalBuyerView({
                   label={checkoutCopy.chatWhatsapp}
                   variant="ghost"
                   fullWidth
-                  onPress={() =>
-                    void Linking.openURL(whatsappLink(product.physical!.sellerWhatsapp!))
-                  }
+                  onPress={() => void openExternal(whatsappLink(product.physical!.sellerWhatsapp!))}
                   testID={`${testID}-whatsapp`}
                 />
               ) : null}

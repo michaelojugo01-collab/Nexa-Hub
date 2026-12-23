@@ -68,7 +68,7 @@ function StatusBody({ id, report }: { id: string; report?: (imp: Import) => Reac
   } else if (!i) {
     body = (
       <ErrorState
-        variant={isOfflineError(imp.error) ? 'offline' : 'error'}
+        error={imp.error}
         message={errorMessage(imp.error)}
         onRetry={() => void imp.refetch()}
         retrying={imp.isFetching}

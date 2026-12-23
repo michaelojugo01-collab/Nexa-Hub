@@ -8,7 +8,7 @@ import { BuySheet } from '@/features/checkout/BuySheet';
 import { track } from '@/lib/analytics';
 import { parseSource } from '@/lib/events/source';
 import { setAttributionEntry } from '@/features/attribution/attribution-store';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { LinkScreenFrame } from '@/features/links/LinkScreenFrame';
 import { usePublicProduct } from '@/features/links/use-public-product';
 import { promptSignUp } from '@/features/guest/sign-up-prompt';
@@ -138,7 +138,7 @@ export function ProductScreen() {
       ) : (
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(query.error) ? 'offline' : 'error'}
+          error={query.error}
           message={errorMessage(query.error)}
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}

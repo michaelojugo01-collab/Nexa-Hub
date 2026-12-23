@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { Badge, Button, Card, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 
 import { copy } from './copy';
 import { longDate } from './membership-ui';
@@ -29,7 +29,7 @@ export function BroadcastsScreen() {
   } else if (list.isError && items.length === 0) {
     body = (
       <ErrorState
-        variant={isOfflineError(list.error) ? 'offline' : 'error'}
+        error={list.error}
         message={errorMessage(list.error)}
         onRetry={() => void list.refetch()}
         retrying={list.isRefetching}

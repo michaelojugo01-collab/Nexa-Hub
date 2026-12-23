@@ -178,6 +178,7 @@ export const copy = {
   },
   bank: {
     title: 'Bank account',
+    secureNotice: 'For your safety, please don’t screenshot your account number.',
     none: 'No bank account yet',
     noneBody: 'Add the account we should pay your earnings into. It must be in your name.',
     add: 'Add bank account',
@@ -211,8 +212,6 @@ export const copy = {
     savedTitle: 'Bank account saved',
     savedBody: 'Your payouts will go to this account.',
     done: 'Done',
-    changeNotice:
-      'After a change, payouts pause for 24 hours to protect you if someone else got into your account.',
   },
   statement: {
     title: 'Statement',

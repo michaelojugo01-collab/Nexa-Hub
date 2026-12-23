@@ -78,7 +78,7 @@ export function PostEditorScreen() {
         <ItemHeader title={copy.composer.editTitle} testID="post-editor-header" />
         <View className="px-5 py-4">
           <ErrorState
-            variant={isOfflineError(post.error) ? 'offline' : 'error'}
+            error={post.error}
             message={errorMessage(post.error)}
             onRetry={() => void post.refetch()}
             retrying={post.isFetching}

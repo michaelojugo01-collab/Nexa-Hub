@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
+import { RuleNote } from '@/features/guidance/RuleNote';
 import {
   Button,
   CopyButton,
@@ -22,7 +23,7 @@ import { TrendChart } from '@/features/analytics/charts/TrendChart';
 import { RangeBar } from '@/features/analytics/RangeBar';
 import { useRangeQuery } from '@/features/analytics/range-store';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { logger } from '@/lib/logger';
 import { shareLink } from '@/lib/share';
@@ -123,7 +124,7 @@ export function TrackingLinkScreen() {
         </View>
       ) : !link ? (
         <ErrorState
-          variant={isOfflineError(query.error) ? 'offline' : 'error'}
+          error={query.error}
           message={errorMessage(query.error, words.notFound)}
           onRetry={() => void query.refetch()}
           testID="tracking-link-error"
@@ -181,8 +182,8 @@ export function TrackingLinkScreen() {
               summary={query.data?.summary ?? ''}
               testID="tracking-link-chart"
             />
-            <Text className="text-caption text-text-muted">{copy.exactNote}</Text>
-            <Text className="text-caption text-text-muted">{copy.clicksNote}</Text>
+            <RuleNote id="attribution" />
+            <RuleNote id="clicks" />
           </View>
 
           <View className="items-center gap-3 rounded-md border border-border p-4">

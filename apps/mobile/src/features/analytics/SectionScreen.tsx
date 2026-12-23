@@ -29,6 +29,8 @@ import {
 } from './physical-blocks';
 import { RangeBar } from './RangeBar';
 import { useRangeQuery } from './range-store';
+import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
+
 import { SECTIONS, sectionTitle } from './sections';
 import { ProductsTableScreen } from './ProductsTableScreen';
 import { EmptyAnalytics, OfflineNote, ProcessingCard } from './states';
@@ -158,7 +160,8 @@ function MainChart({ def, hidden }: { def: MetricDef; hidden: boolean }) {
         />
       ) : series.isError ? (
         <ErrorState
-          variant={online ? 'error' : 'offline'}
+          error={series.error}
+          variant={online ? undefined : 'offline'}
           message={online ? series.error?.message : undefined}
           onRetry={() => void series.refetch()}
           testID="section-chart-error"
@@ -353,6 +356,9 @@ function MetricSection({ section }: { section: string }) {
     range,
     !!known?.physical,
   );
+
+  // An address that isn't a section at all.
+  if (!known && !SECTIONS.some((s) => s.key === section)) return <NotAvailableScreen />;
 
   if (!known || !plan || (catalogue.data && !defs.length && !known.standalone)) {
     return (

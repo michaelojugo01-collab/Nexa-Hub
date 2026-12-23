@@ -2,9 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BundleUpdate, OwnBundle } from '@nexa/api-contract';
 import { formatKobo, koboToNairaInput, parseNairaToKobo } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import {
   Badge,
   Button,
@@ -19,7 +20,7 @@ import {
 } from '@/components';
 import { ExplainerSheet } from '@/features/guidance/ExplainerSheet';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useOnline } from '@/lib/use-online';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -38,38 +39,59 @@ const STEPS = ['items', 'price', 'cover', 'publish'] as const;
 type Step = (typeof STEPS)[number];
 const SAVE_DELAY_MS = 800;
 
-/** /seller/bundles/new (R1): makes a draft on the server, then opens the builder for it. */
+/**
+ * /seller/bundles/new (R1): choose the products first. The draft is made on the server only at
+ * Next, so looking and leaving never piles up "Untitled bundle".
+ */
 export function NewBundleScreen() {
+  const online = useOnline();
   const create = useCreateBundle();
-  const { mutate } = create;
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) return;
-    started.current = true;
-    mutate(
-      {},
+  const [productIds, setProductIds] = useState<string[]>([]);
+  const next = () =>
+    create.mutate(
+      { productIds },
       {
         onSuccess: (b) =>
           router.replace({ pathname: '/seller/bundles/[id]', params: { id: b.id } } as never),
       },
     );
-  }, [mutate]);
   return (
-    <Screen padded={false} edges={['top', 'bottom']} testID="bundle-new">
-      <ItemHeader title={copy.list.new} testID="bundle-new-header" />
-      {create.isError ? (
-        <ErrorState
-          variant={isOfflineError(create.error) ? 'offline' : 'error'}
-          message={errorMessage(create.error)}
-          onRetry={() => mutate({})}
-          testID="bundle-new-error"
-        />
-      ) : (
-        <View className="gap-3 px-5 py-4" testID="bundle-new-loading">
-          <Skeleton className="h-12 w-full" />
-          <Skeleton className="h-12 w-full" />
+    <Screen
+      padded={false}
+      edges={['top', 'bottom']}
+      scroll
+      footer={
+        <View className="gap-2">
+          {create.isError ? (
+            <Text className="text-body-sm text-error" testID="bundle-new-error">
+              {errorMessage(create.error)}
+            </Text>
+          ) : null}
+          <Button
+            label={copy.builder.next}
+            onPress={next}
+            loading={create.isPending}
+            disabled={productIds.length < 2 || create.isPending || !online}
+            fullWidth
+            testID="bundle-next"
+          />
         </View>
-      )}
+      }
+      testID="bundle-new">
+      <ItemHeader
+        title={copy.list.new}
+        subtitle={online ? undefined : copy.builder.offline}
+        testID="bundle-new-header"
+      />
+      <View className="gap-5 px-5 py-4">
+        <StepProgress
+          step={1}
+          total={STEPS.length}
+          label={copy.builder.steps[0]}
+          testID="bundle-steps"
+        />
+        <ItemsStep selected={productIds} onChange={setProductIds} />
+      </View>
     </Screen>
   );
 }
@@ -98,7 +120,7 @@ export function BundleBuilderScreen() {
       <Screen padded={false} edges={['top', 'bottom']} testID="bundle-builder-error">
         <ItemHeader title={copy.list.title} />
         <ErrorState
-          variant={isOfflineError(bundle.error) ? 'offline' : 'error'}
+          error={bundle.error}
           message={errorMessage(bundle.error)}
           onRetry={() => void bundle.refetch()}
         />
@@ -300,7 +322,7 @@ function ItemsStep({
         </View>
       ) : list.isError && !rows.length ? (
         <ErrorState
-          variant={isOfflineError(list.error) ? 'offline' : 'error'}
+          error={list.error}
           message={errorMessage(list.error)}
           onRetry={() => void list.refetch()}
         />
@@ -357,6 +379,7 @@ function PriceStep({
   update: (p: Partial<Draft>) => void;
   bundle: OwnBundle;
 }) {
+  const minPrice = useRule('min_price');
   const [explainer, setExplainer] = useState(false);
   const kobo = parseNairaToKobo(draft.priceText);
   return (
@@ -385,7 +408,7 @@ function PriceStep({
         value={draft.priceText}
         onChangeText={(priceText) => update({ priceText: priceText.replace(/[^\d.,]/g, '') })}
         error={draft.priceText && kobo === null ? 'Enter a price in naira, like 6000' : undefined}
-        helper={copy.builder.priceHelp}
+        helper={minPrice}
         testID="bundle-price-input"
       />
       {/* Worth, savings and the fee: the server's answer to the last save. */}

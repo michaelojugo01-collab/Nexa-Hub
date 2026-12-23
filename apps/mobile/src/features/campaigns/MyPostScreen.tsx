@@ -2,7 +2,7 @@ import type { CampaignSubmission } from '@nexa/api-contract';
 import { formatKobo } from '@nexa/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Badge, Button, Card, EmptyState, Input, Screen, Sheet, Text } from '@/components';
 import { dateTime } from '@/features/checkout/order-ui';
@@ -13,6 +13,7 @@ import { GuestGate } from '@/features/guest/GuestGate';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 
 import { pickImage } from './asset-upload';
@@ -219,7 +220,7 @@ function Details({ post: p }: { post: CampaignSubmission }) {
           label={words.open}
           variant="secondary"
           fullWidth
-          onPress={() => void Linking.openURL(p.url)}
+          onPress={() => void openExternal(p.url)}
           testID="post-open"
         />
         <Button

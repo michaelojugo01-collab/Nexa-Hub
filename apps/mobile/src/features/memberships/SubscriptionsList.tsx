@@ -16,7 +16,6 @@ import {
   Skeleton,
   Text,
 } from '@/components';
-import { isOfflineError } from '@/lib/api/error-message';
 import { useEntrance } from '@/lib/motion/use-entrance';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -52,7 +51,7 @@ export function SubscriptionsList({ testID = 'library-subscriptions' }: { testID
   if (subs.isError && !items.length) {
     return (
       <ErrorState
-        variant={isOfflineError(subs.error) ? 'offline' : 'error'}
+        error={subs.error}
         onRetry={() => void subs.refetch()}
         retrying={subs.isRefetching}
         testID={`${testID}-error`}

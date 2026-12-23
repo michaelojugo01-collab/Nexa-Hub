@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import { Button, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { useOrder } from '@/features/checkout/use-orders';
@@ -25,6 +26,7 @@ import { useRequestReturn } from './use-physical-returns';
  * a refusal (e.g. the window closed) shows the server's words on this screen.
  */
 export function ReturnRequestScreen() {
+  const answer = useRule('seller_answer');
   const { id } = useLocalSearchParams<{ id: string }>();
   const online = useOnline();
   const order = useOrder(id);
@@ -48,7 +50,8 @@ export function ReturnRequestScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={!online || isOfflineError(order.error) ? 'offline' : 'error'}
+            error={order.error}
+            variant={online ? undefined : 'offline'}
             message={isOfflineError(order.error) ? undefined : errorMessage(order.error)}
             onRetry={() => void order.refetch()}
             testID="return-request-error"
@@ -69,7 +72,7 @@ export function ReturnRequestScreen() {
         onSuccess: () => {
           evidence.clear();
           haptics.success();
-          toast.show(words.returnSent, 'success');
+          toast.show([words.returnSent, answer].filter(Boolean).join(' '), 'success');
           router.back();
         },
         onError: (e) => {

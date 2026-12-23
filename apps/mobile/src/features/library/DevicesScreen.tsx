@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { RuleNote } from '@/features/guidance/RuleNote';
 import { Button, Card, ErrorState, ListItem, Screen, Sheet, Skeleton, Text } from '@/components';
 import { api } from '@/lib/api/client';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -56,7 +57,7 @@ export function DevicesScreen({ entitlementId, title }: { entitlementId: string;
           </View>
         ) : devices.isError ? (
           <ErrorState
-            variant={isOfflineError(devices.error) ? 'offline' : 'error'}
+            error={devices.error}
             message={isOfflineError(devices.error) ? undefined : errorMessage(devices.error)}
             onRetry={() => void devices.refetch()}
             retrying={devices.isRefetching}
@@ -96,9 +97,7 @@ export function DevicesScreen({ entitlementId, title }: { entitlementId: string;
                 {day(page!.removalAvailableAt)}.
               </Text>
             ) : (
-              <Text className="text-xs text-text-muted">
-                You can remove one device every 30 days.
-              </Text>
+              <RuleNote id="device_removal" />
             )}
             {!hasCurrent && !full ? (
               <View className="gap-2" testID="devices-free">
@@ -127,9 +126,9 @@ export function DevicesScreen({ entitlementId, title }: { entitlementId: string;
           <Text className="text-sm text-text-muted">
             {removing?.isCurrent
               ? 'This phone won’t open the item until you add it again.'
-              : 'That device won’t open this item any more. You can then use it here.'}{' '}
-            You can only remove one device every 30 days.
+              : 'That device won’t open this item any more. You can then use it here.'}
           </Text>
+          <RuleNote id="device_removal" />
           {remove.isError ? (
             <Text className="text-sm text-error" testID="devices-remove-error">
               {errorMessage(remove.error)}

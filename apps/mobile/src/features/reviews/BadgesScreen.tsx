@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { Badge, Card, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { InfoButton } from '@/features/guidance/InfoButton';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -46,7 +46,7 @@ export function BadgesScreen() {
   } else if (q.isError) {
     body = (
       <ErrorState
-        variant={isOfflineError(q.error) ? 'offline' : 'error'}
+        error={q.error}
         message={errorMessage(q.error)}
         onRetry={() => void q.refetch()}
         retrying={q.isFetching}

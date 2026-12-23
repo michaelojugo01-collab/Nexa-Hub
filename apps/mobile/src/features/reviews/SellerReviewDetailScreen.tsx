@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, Card, EmptyState, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -61,7 +61,7 @@ export function SellerReviewDetailScreen() {
         />
       ) : (
         <ErrorState
-          variant={isOfflineError(review.error) ? 'offline' : 'error'}
+          error={review.error}
           message={errorMessage(review.error)}
           onRetry={() => void review.refetch()}
           retrying={review.isFetching}

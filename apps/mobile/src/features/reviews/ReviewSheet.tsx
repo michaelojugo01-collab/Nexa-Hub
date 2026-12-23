@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, ErrorState, Input, Sheet, Skeleton, Text } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { haptics } from '@/lib/haptics';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -92,7 +92,7 @@ function ReviewSheetBody({
   } else if (eligibility.isError) {
     body = (
       <ErrorState
-        variant={isOfflineError(eligibility.error) ? 'offline' : 'error'}
+        error={eligibility.error}
         message={errorMessage(eligibility.error)}
         onRetry={() => void eligibility.refetch()}
         retrying={eligibility.isFetching}

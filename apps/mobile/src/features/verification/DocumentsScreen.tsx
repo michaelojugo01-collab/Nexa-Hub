@@ -7,6 +7,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, Screen, Skeleton, Text } from '@/components';
 import type { BadgeVariant } from '@/components/Badge';
+import { useSecureScreen } from '@/features/library/use-secure-screen';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -26,6 +27,7 @@ const docBadge: Record<VerificationDocumentStatus, BadgeVariant> = {
 
 /** /seller/verification/documents — Tier 2: what to add comes from the server. */
 export function DocumentsScreen() {
+  useSecureScreen('nexa-documents', copy.docs.secureNotice);
   const verification = useVerification();
   const submit = useSubmitTier2();
   const v = verification.data;
@@ -39,7 +41,7 @@ export function DocumentsScreen() {
       {!v ? (
         verification.isError ? (
           <ErrorState
-            variant={isOfflineError(verification.error) ? 'offline' : 'error'}
+            error={verification.error}
             message={isOfflineError(verification.error) ? undefined : verification.error.message}
             onRetry={() => void verification.refetch()}
             retrying={verification.isRefetching}

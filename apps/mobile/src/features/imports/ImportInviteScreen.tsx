@@ -92,7 +92,7 @@ function InviteBody({ id }: { id: string }) {
   } else if (!inv) {
     body = (
       <ErrorState
-        variant={isOfflineError(invite.error) ? 'offline' : 'error'}
+        error={invite.error}
         message={errorMessage(invite.error)}
         onRetry={() => void invite.refetch()}
         retrying={invite.isFetching}

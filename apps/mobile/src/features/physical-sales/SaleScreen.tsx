@@ -8,7 +8,7 @@ import {
 } from '@nexa/api-contract';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Badge,
@@ -33,9 +33,10 @@ import { ItemHeader } from '@/features/library/ItemHeader';
 import { ChoiceRow } from '@/features/physical-checkout/ChoiceRow';
 import { ReturnCard } from '@/features/physical-checkout/ReturnCard';
 import { STAGE } from '@/features/physical-checkout/stage';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { haptics } from '@/lib/haptics';
+import { callPhone } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -103,7 +104,7 @@ export function SaleScreen() {
         <ItemHeader title={words.title} testID="sale-header" />
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(sale.error) ? 'offline' : 'error'}
+          error={sale.error}
           message={errorMessage(sale.error)}
           onRetry={() => void sale.refetch()}
           testID="sale-error"
@@ -292,7 +293,7 @@ function SaleView({ sale }: { sale: SellerOrder }) {
               label={words.callBuyer}
               variant="secondary"
               size="sm"
-              onPress={() => void Linking.openURL(`tel:${sale.buyerPhone}`)}
+              onPress={() => void callPhone(sale.buyerPhone!)}
               testID="sale-call-buyer"
             />
           ) : can.accept ? (

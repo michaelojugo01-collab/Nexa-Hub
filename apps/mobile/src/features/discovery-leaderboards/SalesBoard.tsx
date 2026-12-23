@@ -242,7 +242,8 @@ export function SalesBoard({ tab }: { tab: LeaderboardTab }) {
         {header}
         <ErrorState
           testID={online ? 'leaderboard-error' : 'leaderboard-offline'}
-          variant={online ? 'error' : 'offline'}
+          error={query.error}
+          variant={online ? undefined : 'offline'}
           message={online ? query.error?.message : undefined}
           onRetry={() => void query.refetch()}
           retrying={query.isRefetching}

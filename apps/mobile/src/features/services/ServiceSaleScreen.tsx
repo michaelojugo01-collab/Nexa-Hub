@@ -2,13 +2,14 @@ import { SERVICE_NOTE_MAX, type SellerServiceOrder } from '@nexa/api-contract';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Badge, Button, Card, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { haptics } from '@/lib/haptics';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -45,7 +46,7 @@ export function ServiceSaleScreen() {
         </View>
       ) : (
         <ErrorState
-          variant={isOfflineError(sale.error) ? 'offline' : 'error'}
+          error={sale.error}
           message={errorMessage(sale.error)}
           onRetry={() => void sale.refetch()}
           testID="service-sale-error"
@@ -168,7 +169,7 @@ function SaleView({ sale }: { sale: SellerServiceOrder }) {
               label={copy.order.whatsapp}
               variant="secondary"
               icon={<Ionicons name="logo-whatsapp" size={18} color={colors.text} />}
-              onPress={() => void Linking.openURL(info.whatsappUrl!)}
+              onPress={() => void openExternal(info.whatsappUrl!)}
               fullWidth
               testID="service-sale-whatsapp"
             />

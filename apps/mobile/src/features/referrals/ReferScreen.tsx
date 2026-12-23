@@ -71,7 +71,7 @@ export function ReferScreen() {
       {!p ? (
         programme.isError ? (
           <ErrorState
-            variant={isOfflineError(programme.error) ? 'offline' : 'error'}
+            error={programme.error}
             message={
               isOfflineError(programme.error)
                 ? undefined
@@ -214,7 +214,7 @@ export function ReferScreen() {
               <Skeleton className="h-14 w-full" />
             ) : people.isError ? (
               <ErrorState
-                variant={isOfflineError(people.error) ? 'offline' : 'error'}
+                error={people.error}
                 onRetry={() => void people.refetch()}
                 testID="refer-people-error"
               />

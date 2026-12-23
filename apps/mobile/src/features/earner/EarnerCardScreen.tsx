@@ -16,7 +16,7 @@ import {
   Toggle,
 } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { track } from '@/lib/analytics';
 import { cn } from '@/lib/cn';
 import { logger } from '@/lib/logger';
@@ -131,7 +131,7 @@ export function EarnerCardScreen() {
         />
       ) : (
         <ErrorState
-          variant={isOfflineError(card.error) ? 'offline' : 'error'}
+          error={card.error}
           message={errorMessage(card.error)}
           onRetry={() => void card.refetch()}
           retrying={card.isFetching}

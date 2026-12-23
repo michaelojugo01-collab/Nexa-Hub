@@ -15,7 +15,7 @@ import {
   Text,
 } from '@/components';
 import { shortDate } from '@/features/checkout/order-ui';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 
@@ -81,7 +81,7 @@ export function MyReviewsScreen() {
   } else if (list.isError && !mine.length && !waiting.length) {
     body = (
       <ErrorState
-        variant={isOfflineError(list.error) ? 'offline' : 'error'}
+        error={list.error}
         message={errorMessage(list.error)}
         onRetry={() => void list.refetch()}
         retrying={list.isFetching}

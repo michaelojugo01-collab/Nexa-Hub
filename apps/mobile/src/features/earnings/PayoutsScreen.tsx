@@ -39,7 +39,7 @@ export function PayoutsScreen() {
         </View>
       ) : payouts.isError && !items.length ? (
         <ErrorState
-          variant={isOfflineError(payouts.error) ? 'offline' : 'error'}
+          error={payouts.error}
           message={isOfflineError(payouts.error) ? undefined : payouts.error.message}
           onRetry={() => void payouts.refetch()}
           testID="payouts-error"
@@ -110,7 +110,7 @@ export function PayoutDetailScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={isOfflineError(payout.error) ? 'offline' : 'error'}
+            error={payout.error}
             onRetry={() => void payout.refetch()}
             testID="payout-detail-error"
           />

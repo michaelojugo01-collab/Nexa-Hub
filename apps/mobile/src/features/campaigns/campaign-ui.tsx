@@ -293,7 +293,8 @@ function Failed({ query, testID }: { query: UseQueryResult<unknown>; testID: str
   const offline = isOfflineError(query.error);
   return (
     <ErrorState
-      variant={offline ? 'offline' : 'error'}
+      error={query.error}
+      variant={offline ? 'offline' : undefined}
       message={errorMessage(query.error)}
       onRetry={() => void query.refetch()}
       retrying={query.isFetching}

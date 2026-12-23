@@ -1,4 +1,4 @@
-import type { ExplainerId } from '@nexa/api-contract';
+import type { ExplainerId, RuleLine } from '@nexa/api-contract';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -15,6 +15,14 @@ export function useExplainers() {
     queryFn: () => publicApi.getExplainers(),
     staleTime: 60 * 60 * 1000,
   });
+}
+
+/**
+ * One rule in the server's words ("The seller has 48 hours to answer."). Undefined until it
+ * has loaded: leave the line out then, never guess the number.
+ */
+export function useRule(id: RuleLine['id']) {
+  return useExplainers().data?.rules?.find((r) => r.id === id)?.text;
 }
 
 /**

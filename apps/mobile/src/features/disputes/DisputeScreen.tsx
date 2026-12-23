@@ -58,7 +58,7 @@ export function DisputeScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={isOfflineError(query.error) ? 'offline' : 'error'}
+            error={query.error}
             message={isOfflineError(query.error) ? undefined : errorMessage(query.error)}
             onRetry={() => void query.refetch()}
             retrying={query.isRefetching}

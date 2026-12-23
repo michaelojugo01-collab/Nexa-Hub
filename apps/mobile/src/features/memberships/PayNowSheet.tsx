@@ -7,7 +7,7 @@ import { Button, ErrorState, PriceText, Sheet, Skeleton, Text } from '@/componen
 import { newIdempotencyKey } from '@/features/checkout/keys';
 import { MethodChoice } from '@/features/checkout/MethodChoice';
 import { openCheckoutThenStatus, startPayment } from '@/features/checkout/pay';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useMutation } from '@tanstack/react-query';
 
 import { copy } from './copy';
@@ -66,7 +66,7 @@ export function PayNowSheet({
         </Text>
         {error ? (
           <ErrorState
-            variant={isOfflineError(error) ? 'offline' : 'error'}
+            error={error}
             message={errorMessage(error)}
             onRetry={() => (prepare.error ? ask() : order && onPay(order))}
             testID={`${testID}-error`}

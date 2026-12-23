@@ -14,6 +14,11 @@ export function ReturnToHandler() {
   const ready = useAuthStore((s) => s.status === 'signedIn' && !s.onboarding);
   const was = useRef(ready);
 
+  // Already signed in when the app opened: a link opened its page by itself (B-11).
+  useEffect(() => {
+    if (was.current) useReturnTo.getState().set(null);
+  }, []);
+
   useEffect(() => {
     const becameReady = ready && !was.current;
     was.current = ready;

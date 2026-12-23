@@ -51,7 +51,7 @@ export function DataExportScreen() {
     body = (
       <ErrorState
         testID="export-error"
-        variant={isOfflineError(status.error) ? 'offline' : 'error'}
+        error={status.error}
         message={isOfflineError(status.error) ? undefined : status.error.message}
         onRetry={() => void status.refetch()}
         retrying={status.isRefetching}

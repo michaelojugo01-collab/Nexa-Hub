@@ -48,7 +48,7 @@ export function PrivacyScreen() {
       {!settings.data || !blocks.data ? (
         failed ? (
           <ErrorState
-            variant={isOfflineError(failed) ? 'offline' : 'error'}
+            error={failed}
             message={isOfflineError(failed) ? undefined : copy.privacy.error}
             onRetry={() => {
               void settings.refetch();

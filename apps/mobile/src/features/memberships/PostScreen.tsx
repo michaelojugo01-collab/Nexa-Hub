@@ -19,7 +19,7 @@ import {
 } from '@/components';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
 import { toast } from '@/stores/toast-store';
 
@@ -77,7 +77,7 @@ export function PostScreen() {
         />
       ) : (
         <ErrorState
-          variant={isOfflineError(post.error) ? 'offline' : 'error'}
+          error={post.error}
           message={errorMessage(post.error)}
           onRetry={() => void post.refetch()}
           retrying={post.isRefetching}

@@ -140,6 +140,7 @@ export const campusCopy = {
     done: 'You’re verified',
   },
   id: {
+    secureNotice: 'For your safety, please don’t screenshot your student ID.',
     title: 'Student ID',
     note: 'Which campus do you study at?',
     steps: ['Campus', 'Your ID'],

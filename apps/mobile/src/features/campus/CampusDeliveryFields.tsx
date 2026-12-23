@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Button, Chip, ErrorState, Input, Sheet, Skeleton, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { ChoiceRow } from '@/features/physical-checkout/ChoiceRow';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 
 import { campusCopy } from './copy';
@@ -44,7 +44,7 @@ export function PickupPointsField({
         </View>
       ) : !points.data ? (
         <ErrorState
-          variant={isOfflineError(points.error) ? 'offline' : 'error'}
+          error={points.error}
           message={errorMessage(points.error, copy.pointsError)}
           onRetry={() => void points.refetch()}
           retrying={points.isRefetching}

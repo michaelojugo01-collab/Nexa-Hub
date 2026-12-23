@@ -9,7 +9,7 @@ import { NotAvailableScreen } from '@/features/flags/NotAvailableScreen';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { ReferrersBoard } from '@/features/referrals/ReferrersBoard';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useAuthStore } from '@/stores/auth-store';
 
@@ -48,8 +48,7 @@ export function RankingsScreen() {
     ...(referrers && signedIn ? [{ key: 'referrers', label: copy.tabs.referrers }] : []),
   ];
   // The earner tabs come from the server: wait for them only when one was asked for.
-  const waiting =
-    earners && !hub.data && (!tabs.length || EARNER_TABS.includes(params.tab ?? ''));
+  const waiting = earners && !hub.data && (!tabs.length || EARNER_TABS.includes(params.tab ?? ''));
   const tab = tabs.find((t) => t.key === params.tab)?.key ?? tabs[0]?.key;
 
   if (!waiting && !tab) return <NotAvailableScreen />;
@@ -58,7 +57,7 @@ export function RankingsScreen() {
   if (waiting) {
     board = hub.isError ? (
       <ErrorState
-        variant={isOfflineError(hub.error) ? 'offline' : 'error'}
+        error={hub.error}
         message={errorMessage(hub.error)}
         onRetry={() => void hub.refetch()}
         retrying={hub.isFetching}

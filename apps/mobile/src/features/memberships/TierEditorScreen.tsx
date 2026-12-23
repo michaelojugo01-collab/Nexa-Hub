@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import {
   Button,
   EmptyState,
@@ -45,7 +46,7 @@ export function TierEditorScreen() {
     body = (
       <View className="px-5 py-4">
         <ErrorState
-          variant={isOfflineError(tiers.error) ? 'offline' : 'error'}
+          error={tiers.error}
           message={errorMessage(tiers.error)}
           onRetry={() => void tiers.refetch()}
           retrying={tiers.isFetching}
@@ -79,6 +80,7 @@ export function TierEditorScreen() {
 }
 
 function TierForm({ tier }: { tier?: OwnTier }) {
+  const priceHelp = useRule('membership_price');
   const create = useCreateTier();
   const update = useUpdateTier();
   const [name, setName] = useState(tier?.name ?? '');
@@ -182,7 +184,7 @@ function TierForm({ tier }: { tier?: OwnTier }) {
             prefix="₦"
             value={price}
             onChangeText={setPrice}
-            helper={copy.editor.priceHelp}
+            helper={priceHelp}
             error={errors.price}
             disabled={archived}
             testID="tier-editor-price"

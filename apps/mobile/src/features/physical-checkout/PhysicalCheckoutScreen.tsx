@@ -131,7 +131,8 @@ export function PhysicalCheckoutScreen() {
     const off = !online || isOfflineError(error);
     body = (
       <ErrorState
-        variant={off ? 'offline' : 'error'}
+        error={error}
+        variant={off ? 'offline' : undefined}
         message={off ? undefined : errorMessage(error)}
         onRetry={() => {
           void cart.refetch();
@@ -217,7 +218,8 @@ export function PhysicalCheckoutScreen() {
             </View>
           ) : quotes.isError ? (
             <ErrorState
-              variant={!online || isOfflineError(quotes.error) ? 'offline' : 'error'}
+              error={quotes.error}
+              variant={online ? undefined : 'offline'}
               message={errorMessage(quotes.error, words.quotesError)}
               onRetry={() => void quotes.refetch()}
               retrying={quotes.isRefetching}

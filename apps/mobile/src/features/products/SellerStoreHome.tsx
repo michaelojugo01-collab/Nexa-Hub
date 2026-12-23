@@ -17,7 +17,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { cn } from '@/lib/cn';
@@ -182,7 +182,7 @@ export function SellerStoreHome({ store }: { store: OwnStore }) {
           if (item.state === 'error') {
             return (
               <ErrorState
-                variant={isOfflineError(list.error) ? 'offline' : 'error'}
+                error={list.error}
                 message={errorMessage(list.error)}
                 onRetry={() => void list.refetch()}
                 retrying={list.isFetching}

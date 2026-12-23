@@ -147,7 +147,7 @@ export function DeleteAccountScreen() {
       {!d ? (
         info.isError ? (
           <ErrorState
-            variant={isOfflineError(info.error) ? 'offline' : 'error'}
+            error={info.error}
             message={isOfflineError(info.error) ? undefined : copy.delete.error}
             onRetry={() => void info.refetch()}
             retrying={info.isRefetching}

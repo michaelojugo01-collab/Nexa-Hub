@@ -25,7 +25,7 @@ export function ReferredPersonScreen() {
       {!d ? (
         detail.isError ? (
           <ErrorState
-            variant={isOfflineError(detail.error) ? 'offline' : 'error'}
+            error={detail.error}
             message={
               isOfflineError(detail.error)
                 ? undefined

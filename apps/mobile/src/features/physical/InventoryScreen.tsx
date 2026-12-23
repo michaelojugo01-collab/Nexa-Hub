@@ -17,7 +17,7 @@ import {
   Skeleton,
   Text,
 } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -116,7 +116,7 @@ export function InventoryScreen() {
       ) : inventory.error && items.length === 0 ? (
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(inventory.error) ? 'offline' : 'error'}
+          error={inventory.error}
           message={errorMessage(inventory.error)}
           onRetry={() => void inventory.refetch()}
           testID="inventory-error"

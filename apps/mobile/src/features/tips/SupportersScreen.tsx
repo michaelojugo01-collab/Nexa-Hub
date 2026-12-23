@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Chip, EmptyState, ErrorState, Screen, SkeletonListItem, Text } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 
 import { copy } from './copy';
 import { SupporterRow } from './SupporterRow';
@@ -36,7 +36,7 @@ export function SupportersScreen() {
   } else if (list.isError && rows.length === 0) {
     body = (
       <ErrorState
-        variant={isOfflineError(list.error) ? 'offline' : 'error'}
+        error={list.error}
         message={errorMessage(list.error)}
         onRetry={() => void list.refetch()}
         retrying={list.isFetching}

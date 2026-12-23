@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Button, ErrorState, Screen, Skeleton, SuccessMark, Text } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
 
 import { PayoutReminder } from './PayoutReminder';
@@ -27,7 +27,7 @@ export function StorePublishedScreen() {
       <Screen testID="store-published-error">
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(store.error) ? 'offline' : 'error'}
+          error={store.error}
           message={store.isError ? errorMessage(store.error) : 'We couldn’t find your store.'}
           onRetry={() => void store.refetch()}
           retrying={store.isFetching}

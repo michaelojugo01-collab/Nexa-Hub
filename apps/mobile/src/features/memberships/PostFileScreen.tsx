@@ -13,7 +13,7 @@ import { ItemHeader } from '@/features/library/ItemHeader';
 import { PdfView } from '@/features/library/PdfView';
 import { useSecureScreen } from '@/features/library/use-secure-screen';
 import { WatermarkOverlay } from '@/features/library/WatermarkOverlay';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
@@ -87,7 +87,7 @@ export function PostFileScreen() {
       />
     ) : (
       <ErrorState
-        variant={isOfflineError(error) ? 'offline' : 'error'}
+        error={error}
         message={errorMessage(error, copy.fanPosts.fileError)}
         onRetry={() => {
           setLoadError(null);

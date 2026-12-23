@@ -119,7 +119,7 @@ describe('notifications (F9)', () => {
     );
 
     const order = await chidiBuys();
-    await act(async () => appRouter.push(`/orders/${order.id}/status`));
+    await act(async () => appRouter.push(`/orders/${order.id}/status?via=redirect` as never));
     expect(await find('order-success')).toBeTruthy();
     expect(
       await screen.findByText('Know when your order is ready', {}, { timeout: 10_000 }),

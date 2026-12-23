@@ -4,7 +4,6 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { EmptyState, ErrorState, Screen, Skeleton } from '@/components';
-import { isOfflineError } from '@/lib/api/error-message';
 
 import { AccessErrorState } from './AccessErrorState';
 import { DevicesScreen } from './DevicesScreen';
@@ -38,7 +37,7 @@ export function OpenItemScreen() {
           </View>
         ) : item.isError ? (
           <ErrorState
-            variant={isOfflineError(item.error) ? 'offline' : 'error'}
+            error={item.error}
             onRetry={() => void item.refetch()}
             testID="open-item-error"
           />

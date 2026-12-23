@@ -66,7 +66,7 @@ export function ManageMembershipScreen() {
         />
       ) : (
         <ErrorState
-          variant={isOfflineError(sub.error) ? 'offline' : 'error'}
+          error={sub.error}
           message={errorMessage(sub.error)}
           onRetry={() => void sub.refetch()}
           retrying={sub.isRefetching}
@@ -388,7 +388,7 @@ function Invoices({
         <Skeleton className="h-16 w-full" />
       ) : invoices.isError ? (
         <ErrorState
-          variant={isOfflineError(invoices.error) ? 'offline' : 'error'}
+          error={invoices.error}
           onRetry={() => void invoices.refetch()}
           testID="manage-invoices-error"
         />

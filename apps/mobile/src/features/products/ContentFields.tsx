@@ -3,6 +3,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { useState } from 'react';
 import { Alert, Platform, View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import { Button, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { ImageCropper } from '@/features/stores/images/ImageCropper';
@@ -55,6 +56,7 @@ function AssetStatusLine({
 
 /** The file buyers get (DOWNLOAD_LIMITED / STREAM_ONLY), with upload progress and status. */
 export function MainFileField({ product, type }: { product: OwnProduct; type: ProductTypeDef }) {
+  const oldFile = useRule('file_replaced');
   const upload = useProductUpload(product, 'main');
   const [problem, setProblem] = useState<string | null>(null);
   const rules = type.files;
@@ -70,7 +72,13 @@ export function MainFileField({ product, type }: { product: OwnProduct; type: Pr
         (await new Promise<boolean>((resolve) =>
           Alert.alert(
             'Replace the file?',
-            'Everyone who bought this will get the new file. The old one stays available to them for 30 days. If it’s a different product, create a new one instead.',
+            [
+              'Everyone who bought this will get the new file.',
+              oldFile,
+              'If it’s a different product, create a new one instead.',
+            ]
+              .filter(Boolean)
+              .join(' '),
             [
               { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
               { text: 'Replace', onPress: () => resolve(true) },

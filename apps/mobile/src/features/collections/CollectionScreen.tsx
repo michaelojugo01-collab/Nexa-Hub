@@ -67,7 +67,8 @@ export function CollectionScreen() {
       ) : (
         <ErrorState
           testID={online ? 'collection-error' : 'collection-offline'}
-          variant={online ? 'error' : 'offline'}
+          error={collection.error}
+          variant={online ? undefined : 'offline'}
           message={online ? collection.error?.message : undefined}
           onRetry={() => void collection.refetch()}
           retrying={collection.isRefetching}

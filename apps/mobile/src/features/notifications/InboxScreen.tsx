@@ -98,7 +98,8 @@ export function InboxScreen() {
     const off = !online || isOfflineError(inbox.error);
     empty = (
       <ErrorState
-        variant={off ? 'offline' : 'error'}
+        error={inbox.error}
+        variant={off ? 'offline' : undefined}
         message={off ? undefined : copy.inbox.error}
         onRetry={() => void inbox.refetch()}
         retrying={inbox.isRefetching}

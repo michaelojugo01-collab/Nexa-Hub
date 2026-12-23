@@ -181,8 +181,7 @@ export const copy = {
     history: 'History',
     historyEmpty: 'No changes yet.',
     adjust: 'Change stock',
-    heldNote:
-      'Held items are in checkouts that haven’t finished. They come back after 15 minutes if the buyer doesn’t pay.',
+    heldNote: 'Held items are in checkouts that haven’t finished.',
     notFound: 'We couldn’t find this item in your inventory.',
     by: (who: string, when: string) => `${who} · ${when}`,
     after: (n: number) => `Now ${n}`,

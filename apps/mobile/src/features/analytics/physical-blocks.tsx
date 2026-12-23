@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { RuleNote } from '@/features/guidance/RuleNote';
 import { Badge, Button, ListItem, Text } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -340,10 +341,8 @@ export function AttributedBlock({ hidden }: { hidden: boolean }) {
           )
         }
       </QueryState>
-      <Text className="text-caption text-text-muted">
-        An order counts for the last shared link the buyer opened in the 7 days before it. Orders,
-        units and money are exact. Clicks and conversion are estimated.
-      </Text>
+      <RuleNote id="attribution" />
+      <Text className="text-caption text-text-muted">Clicks and conversion are estimated.</Text>
     </Block>
   );
 }

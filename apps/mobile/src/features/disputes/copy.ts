@@ -35,7 +35,7 @@ export const copy = {
     send: 'Send',
     sending: 'Sending…',
     sentTitle: 'Request sent',
-    sentBody: 'The seller has 48 hours to answer. We’ll show every step here.',
+    sentBody: 'We’ll show every step here.',
     seeRequest: 'See your request',
     notEligibleTitle: 'This order can’t be refunded here',
     alreadyAction: 'See your request',

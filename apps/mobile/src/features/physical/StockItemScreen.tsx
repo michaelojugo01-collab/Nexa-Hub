@@ -3,8 +3,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import { Button, EmptyState, ErrorState, IconButton, Screen, Skeleton, Text } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 
 import { AdjustStockSheet } from './AdjustStockSheet';
@@ -27,6 +28,7 @@ const signed = (delta: number) => (delta > 0 ? `+${delta}` : delta < 0 ? `−${-
 
 /** /seller/inventory/[id]: one stock row, its history and Change stock. */
 export function StockItemScreen() {
+  const hold = useRule('stock_hold');
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const on = useFeatureFlag('physicalProducts');
   // There is no single-row endpoint: the row comes from the inventory pages (opened from a
@@ -91,7 +93,7 @@ export function StockItemScreen() {
         {header}
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(inventory.error) ? 'offline' : 'error'}
+          error={inventory.error}
           message={errorMessage(inventory.error)}
           onRetry={() => void inventory.refetch()}
           testID="stock-error"
@@ -142,7 +144,9 @@ export function StockItemScreen() {
             <Text className="text-caption text-text" testID="stock-held">
               {copy.inventory.held(item.reserved)}
             </Text>
-            <Text className="text-caption text-text-muted">{words.heldNote}</Text>
+            <Text className="text-caption text-text-muted">
+              {[words.heldNote, hold].filter(Boolean).join(' ')}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -156,7 +160,7 @@ export function StockItemScreen() {
         </View>
       ) : movements.error && list.length === 0 ? (
         <ErrorState
-          variant={isOfflineError(movements.error) ? 'offline' : 'error'}
+          error={movements.error}
           message={errorMessage(movements.error)}
           onRetry={() => void movements.refetch()}
           testID="stock-history-error"

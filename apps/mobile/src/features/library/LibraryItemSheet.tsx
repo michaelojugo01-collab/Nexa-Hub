@@ -2,6 +2,7 @@ import type { LibraryItem } from '@nexa/api-contract';
 import { router, type Href } from 'expo-router';
 import { View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import { ListItem, Sheet, Text } from '@/components';
 import { copy as disputeCopy } from '@/features/disputes/copy';
 import { copy as reviewCopy } from '@/features/reviews/copy';
@@ -25,6 +26,7 @@ export function LibraryItemSheet({
   onOpen: (item: LibraryItem) => void;
   onReport: (item: LibraryItem) => void;
 }) {
+  const deviceLimit = useRule('device_limit');
   const reviewsOn = useFeatureFlag('reviews');
   return (
     <Sheet
@@ -56,7 +58,7 @@ export function LibraryItemSheet({
                 <ListItem
                   icon="phone-portrait-outline"
                   title="Devices"
-                  subtitle="Up to 2 devices per item"
+                  subtitle={deviceLimit}
                   onPress={() => {
                     onClose();
                     router.push(`/library/${item.id}/devices`);

@@ -14,6 +14,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import {
   AppModal,
   Button,
@@ -124,7 +125,7 @@ export function ProductEditorScreen() {
       <Screen testID="editor-error" edges={['top', 'bottom']}>
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(error) ? 'offline' : 'error'}
+          error={error}
           message={error ? errorMessage(error) : 'We couldn’t open this product.'}
           onRetry={() => void Promise.all([product.refetch(), types.refetch()])}
           testID="editor-error-state"
@@ -473,6 +474,7 @@ function DetailsStep({ values, update, pwywAvailable }: StepProps & { pwywAvaila
  * ₦X at the suggested price" is the server's fee preview. The server checks everything again.
  */
 function PwywFields({ values, update }: StepProps) {
+  const minPrice = useRule('min_price');
   const [explainer, setExplainer] = useState(false);
   const min = parseNairaToKobo(values.minimumText);
   const suggested = parseNairaToKobo(values.suggestedText);
@@ -482,7 +484,7 @@ function PwywFields({ values, update }: StepProps) {
       : min === null
         ? 'Enter an amount in naira, like 500'
         : min < PRODUCT_MIN_PRICE_KOBO
-          ? 'The minimum can’t be below ₦100'
+          ? `The minimum has to be ${minPrice ?? 'higher'}`
           : undefined;
   const suggestedError =
     values.suggestedText === ''
@@ -506,7 +508,7 @@ function PwywFields({ values, update }: StepProps) {
         value={values.minimumText}
         onChangeText={(minimumText) => update({ minimumText: minimumText.replace(/[^\d.,]/g, '') })}
         error={minError}
-        helper="₦100 or more"
+        helper={minPrice}
         testID="product-minimum-price"
       />
       <View className="gap-1">
@@ -742,6 +744,7 @@ function PublishStep({
   update,
   onPreview,
 }: StepProps & { product: OwnProduct; type: ProductTypeDef; onPreview: () => void }) {
+  const takedown = useRule('rights_takedown');
   const { colors } = useTheme();
   const options =
     product.state === 'draft' ? VISIBILITY : VISIBILITY.filter((v) => v.key !== 'draft');
@@ -796,7 +799,7 @@ function PublishStep({
           />
           <Text className="flex-1 text-sm text-text">
             I own the rights to this content, or have permission to sell it (including any samples
-            or music in it). Nexa Hub removes content within 48 hours of a valid claim.
+            or music in it).{takedown ? ` ${takedown}` : ''}
           </Text>
         </Pressable>
       ) : null}

@@ -61,6 +61,28 @@ const APP_ROUTES = new Set([
   'student-campus',
 ]);
 
+/** Routes that only open signed in (app/_layout.tsx keeps the same list; a test checks). */
+const ACCOUNT_ROUTES = new Set([
+  'account',
+  'seller',
+  'library',
+  'checkout',
+  'cart',
+  'orders',
+  'disputes',
+  'notifications',
+  'chat',
+  'memberships',
+  'channels',
+  // Tabs that ask a guest to sign in
+  'messages',
+  'profile',
+]);
+
+export function needsAccount(path: string) {
+  return ACCOUNT_ROUTES.has(path.split(/[/?#]/)[1] ?? '');
+}
+
 const PRODUCT_SLUG = /^(?!.*--)[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;
 const USERNAME = /^[a-z][a-z0-9_]{2,19}$/;
 const HOME = '/';

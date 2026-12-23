@@ -59,7 +59,8 @@ function ListSection({
     body = (
       <ErrorState
         testID={online ? `discover-${list}-error` : `discover-${list}-offline`}
-        variant={online ? 'error' : 'offline'}
+        error={query.error}
+        variant={online ? undefined : 'offline'}
         message={online ? query.error?.message : undefined}
         onRetry={() => void query.refetch()}
         retrying={query.isRefetching}

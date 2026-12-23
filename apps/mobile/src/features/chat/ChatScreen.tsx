@@ -152,7 +152,7 @@ export function ChatScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={isOfflineError(conv.error) ? 'offline' : 'error'}
+            error={conv.error}
             message={isOfflineError(conv.error) ? undefined : errorMessage(conv.error)}
             onRetry={() => void conv.refetch()}
             testID="chat-error"

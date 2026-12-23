@@ -1,12 +1,10 @@
 import type { LeaderboardPrivacyUpdate } from '@nexa/api-contract';
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 
-import { isSeller } from '@/features/profile/is-seller';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { useFeatureFlag } from '@/lib/flags';
-import { useAuthStore } from '@/stores/auth-store';
 
 /** GET /v1/leaderboards: the tabs that are switched on, the months and the categories. */
 export function useLeaderboardHub() {
@@ -39,11 +37,10 @@ export function useEarnerLeaderboard(month: string | null, category: string | nu
 /** GET /v1/me/leaderboard-privacy */
 export function useLeaderboardPrivacy() {
   const on = useFeatureFlag('earnerLeaderboards');
-  const seller = useAuthStore((s) => !!s.user && isSeller(s.user));
   return useQuery({
     queryKey: queryKeys.leaderboardPrivacy,
     queryFn: () => api.getLeaderboardPrivacy(),
-    enabled: on && seller,
+    enabled: on,
   });
 }
 

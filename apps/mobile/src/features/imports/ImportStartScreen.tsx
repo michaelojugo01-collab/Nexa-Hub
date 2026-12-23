@@ -121,7 +121,7 @@ function StartBody({ kind, consentId }: { kind: ImportKind; consentId: string | 
   } else if (!sources.data) {
     sourceList = (
       <ErrorState
-        variant={isOfflineError(sources.error) ? 'offline' : 'error'}
+        error={sources.error}
         message={errorMessage(sources.error)}
         onRetry={() => void sources.refetch()}
         retrying={sources.isFetching}

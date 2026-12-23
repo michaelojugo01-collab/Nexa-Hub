@@ -52,7 +52,8 @@ export function OrdersScreen() {
     const off = !online || isOfflineError(orders.error);
     empty = (
       <ErrorState
-        variant={off ? 'offline' : 'error'}
+        error={orders.error}
+        variant={off ? 'offline' : undefined}
         message={off ? undefined : orders.error.message}
         onRetry={() => void orders.refetch()}
         retrying={orders.isRefetching}

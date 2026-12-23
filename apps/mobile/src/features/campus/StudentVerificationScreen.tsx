@@ -58,7 +58,8 @@ export function StudentVerificationScreen() {
         {header}
         {check.isError ? (
           <ErrorState
-            variant={offline ? 'offline' : 'error'}
+            error={check.error}
+            variant={offline ? 'offline' : undefined}
             message={offline ? undefined : check.error.message}
             onRetry={() => void check.refetch()}
             retrying={check.isRefetching}

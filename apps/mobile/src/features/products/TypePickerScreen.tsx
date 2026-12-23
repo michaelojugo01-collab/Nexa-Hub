@@ -95,7 +95,7 @@ export function TypePickerScreen() {
       ) : types.isError ? (
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(types.error) ? 'offline' : 'error'}
+          error={types.error}
           message={errorMessage(types.error)}
           onRetry={() => void types.refetch()}
           retrying={types.isFetching}

@@ -52,7 +52,7 @@ export function ReferrersBoard() {
       {!first ? (
         board.isError ? (
           <ErrorState
-            variant={isOfflineError(board.error) ? 'offline' : 'error'}
+            error={board.error}
             message={
               isOfflineError(board.error) ? undefined : errorMessage(board.error, copy.board.error)
             }

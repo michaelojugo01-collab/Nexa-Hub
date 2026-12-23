@@ -88,7 +88,7 @@ export function ChangeTierSheet({
           <Skeleton className="h-16 w-full" />
         ) : tiers.isError ? (
           <ErrorState
-            variant={isOfflineError(tiers.error) ? 'offline' : 'error'}
+            error={tiers.error}
             onRetry={() => void tiers.refetch()}
             testID={`${testID}-tiers-error`}
           />
@@ -143,7 +143,8 @@ export function ChangeTierSheet({
           <Skeleton className="h-12 w-full" />
         ) : preview.isError || change.error ? (
           <ErrorState
-            variant={isOfflineError(preview.error ?? change.error) ? 'offline' : 'error'}
+            error={preview.error}
+            variant={isOfflineError(preview.error ?? change.error) ? 'offline' : undefined}
             message={errorMessage(change.error ?? preview.error)}
             onRetry={() => (change.error ? confirm() : void preview.refetch())}
             testID={`${testID}-error`}

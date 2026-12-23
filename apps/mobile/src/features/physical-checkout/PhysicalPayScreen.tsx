@@ -73,7 +73,8 @@ export function PhysicalPayScreen() {
     const off = !online || isOfflineError(order.error);
     body = (
       <ErrorState
-        variant={off ? 'offline' : 'error'}
+        error={order.error}
+        variant={off ? 'offline' : undefined}
         message={off ? undefined : errorMessage(order.error, words.orderError)}
         onRetry={() => void order.refetch()}
         retrying={order.isRefetching}

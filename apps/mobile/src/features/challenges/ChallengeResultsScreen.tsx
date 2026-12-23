@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import { Avatar, EmptyState, ErrorState, LevelBadge, Screen, Skeleton, Text } from '@/components';
 import { openStore } from '@/features/discover/navigation';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { useFeatureFlag } from '@/lib/flags';
 
@@ -55,7 +55,7 @@ export function ChallengeResultsScreen() {
               </View>
             ) : results.isError ? (
               <ErrorState
-                variant={isOfflineError(results.error) ? 'offline' : 'error'}
+                error={results.error}
                 message={errorMessage(results.error)}
                 onRetry={() => void results.refetch()}
                 retrying={results.isFetching}

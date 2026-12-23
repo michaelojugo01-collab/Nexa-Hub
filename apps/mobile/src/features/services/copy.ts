@@ -251,7 +251,7 @@ export const copy = {
   noBrief: {
     open: 'Cancel: no brief',
     title: 'Cancel this order?',
-    body: 'The brief hasn’t arrived in 7 days. The buyer gets a full refund and you won’t be paid for it.',
+    body: 'The brief hasn’t arrived. The buyer gets a full refund and you won’t be paid for it.',
     yes: 'Yes, cancel and refund',
     no: 'Keep waiting',
     done: 'Cancelled. The buyer was refunded.',

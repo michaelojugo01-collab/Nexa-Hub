@@ -21,7 +21,7 @@ import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -123,7 +123,7 @@ export function ChallengesScreen() {
               </View>
             ) : list.isError ? (
               <ErrorState
-                variant={isOfflineError(list.error) ? 'offline' : 'error'}
+                error={list.error}
                 message={errorMessage(list.error)}
                 onRetry={() => void list.refetch()}
                 retrying={list.isFetching}

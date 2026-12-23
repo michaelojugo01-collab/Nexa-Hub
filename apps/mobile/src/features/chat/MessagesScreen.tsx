@@ -86,7 +86,8 @@ export function MessagesScreen() {
     const off = !online || isOfflineError(list.error);
     empty = (
       <ErrorState
-        variant={off ? 'offline' : 'error'}
+        error={list.error}
+        variant={off ? 'offline' : undefined}
         message={off ? undefined : copy.tab.error}
         onRetry={() => void list.refetch()}
         retrying={list.isRefetching}

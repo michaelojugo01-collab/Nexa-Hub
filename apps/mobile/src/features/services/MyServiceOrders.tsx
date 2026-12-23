@@ -5,7 +5,7 @@ import { FlatList, View } from 'react-native';
 
 import { Button, Chip, EmptyState, ErrorState, RefreshControl, Skeleton } from '@/components';
 import { OrderCard } from '@/features/orders/OrderCard';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 
 import { copy } from './copy';
 import { FileRow } from './OrderFiles';
@@ -44,7 +44,7 @@ export function MyServiceOrders({ testID = 'library-services' }: { testID?: stri
         </View>
       ) : orders.isError && !rows.length ? (
         <ErrorState
-          variant={isOfflineError(orders.error) ? 'offline' : 'error'}
+          error={orders.error}
           message={errorMessage(orders.error)}
           onRetry={() => void orders.refetch()}
           retrying={orders.isRefetching}

@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { Order, PhysicalStage } from '@nexa/api-contract';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Badge,
@@ -25,6 +25,7 @@ import { Timeline } from '@/features/disputes/Timeline';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { haptics } from '@/lib/haptics';
+import { callPhone, openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -146,7 +147,7 @@ export function PhysicalOrderView({ order }: { order: Order }) {
               label={words.callRider(f.rider.name)}
               variant="secondary"
               size="sm"
-              onPress={() => void Linking.openURL(`tel:${f.rider!.phone}`)}
+              onPress={() => void callPhone(f.rider!.phone)}
               testID="physical-order-call"
             />
           </Card>
@@ -277,7 +278,7 @@ export function PhysicalOrderView({ order }: { order: Order }) {
             label={words.chatWhatsapp}
             variant="secondary"
             fullWidth
-            onPress={() => void Linking.openURL(whatsappLink(info.sellerWhatsapp!))}
+            onPress={() => void openExternal(whatsappLink(info.sellerWhatsapp!))}
             testID="physical-order-whatsapp"
           />
         ) : null}

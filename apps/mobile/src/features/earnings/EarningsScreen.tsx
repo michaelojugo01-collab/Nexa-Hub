@@ -114,7 +114,8 @@ export function EarningsScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={!online || isOfflineError(summary.error) ? 'offline' : 'error'}
+            error={summary.error}
+            variant={online ? undefined : 'offline'}
             message={
               !online || isOfflineError(summary.error)
                 ? copy.earnings.offline
@@ -229,7 +230,7 @@ export function EarningsScreen() {
             </View>
           ) : txs.isError ? (
             <ErrorState
-              variant={isOfflineError(txs.error) ? 'offline' : 'error'}
+              error={txs.error}
               onRetry={() => void txs.refetch()}
               testID="earnings-tx-error"
             />

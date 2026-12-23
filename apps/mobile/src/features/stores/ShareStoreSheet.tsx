@@ -2,11 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { shareTag, tagLink, type LinkTagSource } from '@nexa/api-contract';
 
 import { Button, Sheet, Text } from '@/components';
 import { QrCard } from '@/features/share/QrCard';
+import { openExternal } from '@/lib/open-external';
 import { logger } from '@/lib/logger';
 import { shareLink, shareOnWhatsapp, sharePng, type SvgRef } from '@/lib/share';
 import { storeLinkLabel, storeUrl } from '@/lib/store-links';
@@ -78,7 +79,7 @@ export function ShareStoreSheet({ visible, onClose, store, product }: ShareStore
       if (source === 'whatsapp') {
         await shareOnWhatsapp(messageFor(link));
       } else if (source === 'x') {
-        await Linking.openURL(
+        await openExternal(
           `https://x.com/intent/post?text=${encodeURIComponent(`Check out ${name} on Nexa Hub`)}&url=${encodeURIComponent(link)}`,
         );
       } else if (source === 'instagram' || source === 'tiktok') {

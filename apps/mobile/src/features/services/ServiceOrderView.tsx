@@ -7,7 +7,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Badge, Button, Card, PriceText, Screen, Text } from '@/components';
 import { InfoButton } from '@/features/guidance/InfoButton';
@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { haptics } from '@/lib/haptics';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -227,7 +228,7 @@ export function ServiceOrderView({ order }: { order: Order }) {
               label={words.whatsapp}
               variant="secondary"
               icon={<Ionicons name="logo-whatsapp" size={18} color={colors.text} />}
-              onPress={() => void Linking.openURL(info.whatsappUrl!)}
+              onPress={() => void openExternal(info.whatsappUrl!)}
               fullWidth
               testID="service-order-whatsapp"
             />

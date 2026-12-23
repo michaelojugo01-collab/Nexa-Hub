@@ -12,14 +12,16 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
+import { RuleNote } from '@/features/guidance/RuleNote';
 import { Button, Card, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
+import { useSecureScreen } from '@/features/library/use-secure-screen';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { StepUpOtp } from '@/features/auth/StepUpOtp';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
@@ -36,6 +38,8 @@ type Step = 'view' | 'bank' | 'number' | 'confirm' | 'otp' | 'saved';
  * this screen's memory; it is never stored or logged, and everywhere else it is masked.
  */
 export function BankAccountScreen() {
+  // The full account number shows here (S-07).
+  useSecureScreen('nexa-bank', copy.bank.secureNotice);
   const { colors } = useTheme();
   const account = usePayoutAccount();
   // R7: an under-18 seller sees what payouts need instead of a form the server would refuse.
@@ -103,7 +107,7 @@ export function BankAccountScreen() {
         </View>
       ) : account.isError ? (
         <ErrorState
-          variant={isOfflineError(account.error) ? 'offline' : 'error'}
+          error={account.error}
           onRetry={() => void account.refetch()}
           testID="bank-error"
         />
@@ -127,9 +131,7 @@ export function BankAccountScreen() {
             onPress={restart}
             testID="bank-start"
           />
-          {account.data ? (
-            <Text className="text-xs text-text-muted">{copy.bank.changeNotice}</Text>
-          ) : null}
+          {account.data ? <RuleNote id="payout_pause" /> : null}
         </View>
       );
   } else if (step === 'bank') {
@@ -362,7 +364,7 @@ function BankPicker({ onPick }: { onPick: (bank: Bank) => void }) {
         <Skeleton className="h-40 w-full" />
       ) : banks.isError ? (
         <ErrorState
-          variant={isOfflineError(banks.error) ? 'offline' : 'error'}
+          error={banks.error}
           onRetry={() => void banks.refetch()}
           testID="bank-list-error"
         />

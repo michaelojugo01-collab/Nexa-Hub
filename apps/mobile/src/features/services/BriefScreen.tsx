@@ -24,7 +24,7 @@ import {
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { useOrder } from '@/features/checkout/use-orders';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { isApiError } from '@nexa/api-contract';
 import { haptics } from '@/lib/haptics';
 import { toast } from '@/stores/toast-store';
@@ -59,7 +59,7 @@ export function BriefScreen() {
   } else if (!info) {
     body = (
       <ErrorState
-        variant={isOfflineError(order.error) ? 'offline' : 'error'}
+        error={order.error}
         message={order.error ? errorMessage(order.error) : undefined}
         onRetry={() => void order.refetch()}
         testID="brief-error"

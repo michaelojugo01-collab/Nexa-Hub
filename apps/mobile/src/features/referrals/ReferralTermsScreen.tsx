@@ -64,7 +64,7 @@ export function ReferralTermsScreen() {
         <LegalDocumentView id="referral_terms" version={doc.version} testID="referral-terms-doc" />
       ) : programme.isError ? (
         <ErrorState
-          variant={isOfflineError(programme.error) ? 'offline' : 'error'}
+          error={programme.error}
           message={isOfflineError(programme.error) ? undefined : errorMessage(programme.error)}
           onRetry={() => void programme.refetch()}
           testID="referral-terms-error"

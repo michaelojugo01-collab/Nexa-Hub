@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Avatar, Button, EmptyState, ErrorState, LevelBadge, Skeleton, Text } from '@/components';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 
 import { copy as chatCopy } from '@/features/chat/copy';
 import { StartChatButton } from '@/features/chat/StartChatButton';
@@ -44,7 +44,7 @@ export function UserProfilePlaceholderScreen() {
       ) : (
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(query.error) ? 'offline' : 'error'}
+          error={query.error}
           message={errorMessage(query.error)}
           onRetry={() => void query.refetch()}
           retrying={query.isFetching}

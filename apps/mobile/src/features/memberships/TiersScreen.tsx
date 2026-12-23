@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import {
   Badge,
   Button,
@@ -41,6 +42,7 @@ const failed = (error: unknown) =>
  * and price note is the server's; the app only orders, opens and archives.
  */
 export function TiersScreen() {
+  const limit = useRule('membership_tiers');
   const tiers = useMyTiers();
   const store = useMyStore();
   const reorder = useReorderTiers();
@@ -92,7 +94,7 @@ export function TiersScreen() {
   } else if (!page) {
     body = (
       <ErrorState
-        variant={isOfflineError(tiers.error) ? 'offline' : 'error'}
+        error={tiers.error}
         message={errorMessage(tiers.error)}
         onRetry={() => void tiers.refetch()}
         retrying={tiers.isFetching}
@@ -136,7 +138,7 @@ export function TiersScreen() {
           <EmptyState
             icon="people-outline"
             title={copy.tiers.empty}
-            description={copy.tiers.emptyBody}
+            description={[copy.tiers.emptyBody, limit].filter(Boolean).join(' ')}
             testID="tiers-empty"
           />
         ) : (

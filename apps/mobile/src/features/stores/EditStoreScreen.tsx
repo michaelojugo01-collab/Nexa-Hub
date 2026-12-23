@@ -43,7 +43,7 @@ export function EditStoreScreen() {
       <Screen testID="edit-store-error" edges={[]}>
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(store.error) ? 'offline' : 'error'}
+          error={store.error}
           message={store.isError ? errorMessage(store.error) : 'You don’t have a store yet.'}
           onRetry={() => void store.refetch()}
           retrying={store.isFetching}

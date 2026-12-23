@@ -318,7 +318,8 @@ export function MetricDetailScreen() {
             ) : series.isError ? (
               <ErrorState
                 testID="metric-chart-error"
-                variant={online ? 'error' : 'offline'}
+                error={series.error}
+                variant={online ? undefined : 'offline'}
                 message={online ? series.error?.message : undefined}
                 onRetry={() => void series.refetch()}
               />

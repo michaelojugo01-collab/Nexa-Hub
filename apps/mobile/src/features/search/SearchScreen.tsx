@@ -4,11 +4,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 
-import { Screen, Text } from '@/components';
+import { ErrorState, Screen, Skeleton, Text } from '@/components';
 import { CategoryTiles } from '@/features/discover/CategoryPills';
 import { openCategory, openStore } from '@/features/discover/navigation';
 import { SectionHeader } from '@/features/discover/SectionHeader';
 import { useCategories } from '@/features/onboarding/use-categories';
+import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { useDebouncedValue } from '@/lib/use-debounced-value';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -111,6 +112,21 @@ function StartPanel({ onPick }: { onPick: (q: string) => void }) {
               </Pressable>
             </View>
           ))}
+        </View>
+      ) : null}
+      {!categories.data && categories.isError ? (
+        <ErrorState
+          error={categories.error}
+          message={isOfflineError(categories.error) ? undefined : errorMessage(categories.error)}
+          onRetry={() => void categories.refetch()}
+          retrying={categories.isRefetching}
+          testID="search-start-error"
+        />
+      ) : categories.isPending ? (
+        <View className="gap-3 px-5 py-4" testID="search-start-loading">
+          <Skeleton className="h-6 w-1/2" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
         </View>
       ) : null}
       {categories.data?.length ? (

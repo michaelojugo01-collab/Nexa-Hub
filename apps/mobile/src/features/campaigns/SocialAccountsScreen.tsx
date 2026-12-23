@@ -1,7 +1,7 @@
 import type { CampaignPlatform, SocialAccount, SocialAccountStatus } from '@nexa/api-contract';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ComponentProps } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   Badge,
@@ -20,6 +20,7 @@ import { ItemHeader } from '@/features/library/ItemHeader';
 import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { timeLeftWords, useCountdown } from '@/lib/use-countdown';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -110,7 +111,7 @@ function AccountCard({ account: a }: { account: SocialAccount }) {
             label={words.openProfile}
             variant="secondary"
             fullWidth
-            onPress={() => void Linking.openURL(a.profileUrl)}
+            onPress={() => void openExternal(a.profileUrl)}
             testID={`${testID}-profile`}
           />
         </View>

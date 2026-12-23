@@ -74,7 +74,7 @@ export function AmbassadorScreen() {
       {!d ? (
         me.isError ? (
           <ErrorState
-            variant={isOfflineError(me.error) ? 'offline' : 'error'}
+            error={me.error}
             message={
               isOfflineError(me.error) ? undefined : errorMessage(me.error, copy.ambassador.error)
             }
@@ -133,7 +133,7 @@ export function AmbassadorScreen() {
               <Skeleton className="h-14 w-full" />
             ) : signups.isError ? (
               <ErrorState
-                variant={isOfflineError(signups.error) ? 'offline' : 'error'}
+                error={signups.error}
                 onRetry={() => void signups.refetch()}
                 testID="ambassador-signups-error"
               />
@@ -155,7 +155,7 @@ export function AmbassadorScreen() {
 
           {periods.isError ? (
             <ErrorState
-              variant={isOfflineError(periods.error) ? 'offline' : 'error'}
+              error={periods.error}
               onRetry={() => void periods.refetch()}
               testID="ambassador-periods-error"
             />

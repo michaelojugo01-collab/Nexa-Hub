@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 
+import { RuleNote } from '@/features/guidance/RuleNote';
 import {
   Badge,
   Button,
@@ -20,7 +21,7 @@ import { longDate } from '@/features/earnings/earnings-ui';
 import { formatValue } from '@/features/analytics/format';
 import { RangeBar } from '@/features/analytics/RangeBar';
 import { useRangeQuery } from '@/features/analytics/range-store';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -192,7 +193,7 @@ export function TrackingLinksScreen() {
             </View>
           ) : links.error ? (
             <ErrorState
-              variant={isOfflineError(links.error) ? 'offline' : 'error'}
+              error={links.error}
               message={errorMessage(links.error)}
               onRetry={() => void links.refetch()}
               testID="tracking-links-error"
@@ -209,8 +210,8 @@ export function TrackingLinksScreen() {
         ListFooterComponent={
           items.length ? (
             <View className="gap-1 px-5 pt-2">
-              <Text className="text-caption text-text-muted">{copy.exactNote}</Text>
-              <Text className="text-caption text-text-muted">{copy.clicksNote}</Text>
+              <RuleNote id="attribution" />
+              <RuleNote id="clicks" />
             </View>
           ) : undefined
         }

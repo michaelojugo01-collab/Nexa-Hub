@@ -30,7 +30,7 @@ export function ConsentsScreen() {
       {!consents.data ? (
         consents.isError ? (
           <ErrorState
-            variant={isOfflineError(consents.error) ? 'offline' : 'error'}
+            error={consents.error}
             message={isOfflineError(consents.error) ? undefined : copy.consents.error}
             onRetry={() => void consents.refetch()}
             retrying={consents.isRefetching}

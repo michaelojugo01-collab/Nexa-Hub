@@ -33,7 +33,7 @@ export function AmbassadorShareScreen() {
         <Screen testID="ambassador-kit-waiting">
           {failed ? (
             <ErrorState
-              variant={isOfflineError(failed) ? 'offline' : 'error'}
+              error={failed}
               message={isOfflineError(failed) ? undefined : errorMessage(failed)}
               onRetry={() => {
                 void me.refetch();

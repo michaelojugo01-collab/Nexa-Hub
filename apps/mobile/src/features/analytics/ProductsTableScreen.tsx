@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { spacing } from '@nexa/ui';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import { Badge, EmptyState, ErrorState, Input, Screen, Skeleton, Text } from '@/components';
 import { TopBar } from '@/features/discover/TopBar';
 import { useHideAmounts } from '@/features/earnings/hide-amounts';
@@ -216,6 +217,7 @@ function PhysicalRow({ row, hidden }: { row: AnalyticsProductRow; hidden: boolea
  * app shows rows in the server's order and never re-sorts them.
  */
 export function ProductsTableScreen({ scope = 'all' }: { scope?: 'all' | 'physical' }) {
+  const daysLeft = useRule('days_left');
   const physical = scope === 'physical';
   const { colors } = useTheme();
   const online = useOnline();
@@ -288,7 +290,7 @@ export function ProductsTableScreen({ scope = 'all' }: { scope?: 'all' | 'physic
       </ScrollView>
       <Text className="text-xs text-text-subtle">
         {physical
-          ? 'Item sales leave out delivery. Days left use your sales in the last 28 days.'
+          ? ['Item sales leave out delivery.', daysLeft].filter(Boolean).join(' ')
           : 'Views and conversion are estimated. Sales, money and refunds come from your orders.'}
       </Text>
     </View>
@@ -308,7 +310,8 @@ export function ProductsTableScreen({ scope = 'all' }: { scope?: 'all' | 'physic
   } else if (query.isError && !query.data) {
     body = (
       <ErrorState
-        variant={online ? 'error' : 'offline'}
+        error={query.error}
+        variant={online ? undefined : 'offline'}
         message={online ? query.error?.message : undefined}
         onRetry={() => void query.refetch()}
         testID="products-error"

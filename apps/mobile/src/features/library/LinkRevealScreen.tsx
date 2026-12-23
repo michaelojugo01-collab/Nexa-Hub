@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { LibraryItem } from '@nexa/api-contract';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { Button, Card, CopyButton, Screen, Text } from '@/components';
+import { openExternal } from '@/lib/open-external';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -62,11 +63,7 @@ export function LinkRevealScreen({ item }: { item: LibraryItem }) {
                 {link}
               </Text>
             </Card>
-            <Button
-              label="Open link"
-              onPress={() => void Linking.openURL(link)}
-              testID="link-open"
-            />
+            <Button label="Open link" onPress={() => void openExternal(link)} testID="link-open" />
             <CopyButton
               value={link}
               label="Copy link"

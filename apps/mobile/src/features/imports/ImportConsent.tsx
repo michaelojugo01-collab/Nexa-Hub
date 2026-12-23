@@ -85,7 +85,7 @@ export function ConsentLoading({
   }
   return (
     <ErrorState
-      variant={isOfflineError(text.error) ? 'offline' : 'error'}
+      error={text.error}
       message={errorMessage(text.error)}
       onRetry={() => void text.refetch()}
       retrying={text.isFetching}

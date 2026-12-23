@@ -13,7 +13,7 @@ import {
   Text,
 } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 
 import { BundleCover } from './BundleCover';
 import { copy } from './copy';
@@ -36,7 +36,7 @@ export function MyBundlesScreen() {
   } else if (list.isError && !rows.length) {
     body = (
       <ErrorState
-        variant={isOfflineError(list.error) ? 'offline' : 'error'}
+        error={list.error}
         message={errorMessage(list.error)}
         onRetry={() => void list.refetch()}
         retrying={list.isFetching}

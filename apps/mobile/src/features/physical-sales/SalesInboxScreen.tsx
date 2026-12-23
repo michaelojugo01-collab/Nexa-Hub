@@ -15,7 +15,7 @@ import {
 } from '@/components';
 import { STAGE } from '@/features/physical-checkout/stage';
 import { OrderCard } from '@/features/orders/OrderCard';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 
@@ -107,7 +107,7 @@ export function SalesInboxScreen() {
       ) : sales.error && rows.length === 0 ? (
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(sales.error) ? 'offline' : 'error'}
+          error={sales.error}
           message={errorMessage(sales.error)}
           onRetry={() => void sales.refetch()}
           testID="sales-error"

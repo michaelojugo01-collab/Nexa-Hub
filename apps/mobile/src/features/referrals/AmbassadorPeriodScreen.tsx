@@ -32,7 +32,7 @@ export function AmbassadorPeriodScreen() {
       {!p ? (
         period.isError ? (
           <ErrorState
-            variant={isOfflineError(period.error) ? 'offline' : 'error'}
+            error={period.error}
             message={
               isOfflineError(period.error)
                 ? undefined

@@ -28,7 +28,8 @@ export function LegalDocumentView({
       const offline = isOfflineError(doc.error);
       return (
         <ErrorState
-          variant={offline ? 'offline' : 'error'}
+          error={doc.error}
+          variant={offline ? 'offline' : undefined}
           message={offline ? undefined : errorMessage(doc.error, copy.readerError)}
           onRetry={() => void doc.refetch()}
           retrying={doc.isRefetching}

@@ -34,7 +34,7 @@ export function ReferralEarningsScreen() {
         </View>
       ) : earnings.isError && !items.length ? (
         <ErrorState
-          variant={isOfflineError(earnings.error) ? 'offline' : 'error'}
+          error={earnings.error}
           message={isOfflineError(earnings.error) ? undefined : errorMessage(earnings.error)}
           onRetry={() => void earnings.refetch()}
           testID="referral-earnings-error"

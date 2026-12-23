@@ -75,7 +75,7 @@ export function BecomeSellerSheet({ visible, onClose, onBecameSeller }: Props) {
           {!ready ? (
             docs.isError ? (
               <ErrorState
-                variant={isOfflineError(docs.error) ? 'offline' : 'error'}
+                error={docs.error}
                 message={isOfflineError(docs.error) ? undefined : legalCopy.seller.error}
                 onRetry={() => void docs.refetch()}
                 retrying={docs.isRefetching}

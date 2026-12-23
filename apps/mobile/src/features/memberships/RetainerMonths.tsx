@@ -3,7 +3,6 @@ import { View } from 'react-native';
 
 import { Badge, Button, Card, ErrorState, Skeleton, Text } from '@/components';
 import { SERVICE_STAGE } from '@/features/services/stage';
-import { isOfflineError } from '@/lib/api/error-message';
 
 import { copy } from './copy';
 import { useRetainerCycles } from './use-memberships';
@@ -30,7 +29,7 @@ export function RetainerMonths({
         <Skeleton className="h-20 w-full" />
       ) : cycles.isError && !rows.length ? (
         <ErrorState
-          variant={isOfflineError(cycles.error) ? 'offline' : 'error'}
+          error={cycles.error}
           onRetry={() => void cycles.refetch()}
           testID={`${testID}-error`}
         />

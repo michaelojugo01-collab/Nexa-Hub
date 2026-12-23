@@ -101,7 +101,7 @@ function MappingBody({ id }: { id: string }) {
   } else if (!p) {
     body = (
       <ErrorState
-        variant={isOfflineError(preview.error) ? 'offline' : 'error'}
+        error={preview.error}
         message={errorMessage(preview.error)}
         onRetry={() => void preview.refetch()}
         retrying={preview.isFetching}

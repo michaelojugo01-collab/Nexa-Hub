@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Badge, Button, Card, Screen, StepProgress, Text } from '@/components';
+import { useSecureScreen } from '@/features/library/use-secure-screen';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { DocumentPickControls, useDocumentPick } from '@/features/verification/use-document-pick';
 import { errorMessage, isOfflineError } from '@/lib/api/error-message';
@@ -43,6 +44,7 @@ export function StudentIdScreen() {
 }
 
 function IdStep({ campus, onChangeCampus }: { campus: Campus; onChangeCampus: () => void }) {
+  useSecureScreen('nexa-student-id', copy.secureNotice);
   const [front, setFront] = useState<string | null>(null);
   const [letter, setLetter] = useState<string | null>(null);
   const [adult, setAdult] = useState<boolean | null>(null);

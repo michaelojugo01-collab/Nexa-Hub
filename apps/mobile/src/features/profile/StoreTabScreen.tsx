@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Badge, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { SetupChecklist } from '@/features/launch/SetupChecklist';
 import { SellerStoreHome } from '@/features/products/SellerStoreHome';
 import { useMyStore } from '@/features/stores/use-my-store';
@@ -51,7 +51,7 @@ export function StoreTabScreen() {
         </View>
       ) : myStore.isError ? (
         <ErrorState
-          variant={isOfflineError(myStore.error) ? 'offline' : 'error'}
+          error={myStore.error}
           message={errorMessage(myStore.error)}
           onRetry={() => void myStore.refetch()}
           retrying={myStore.isFetching}

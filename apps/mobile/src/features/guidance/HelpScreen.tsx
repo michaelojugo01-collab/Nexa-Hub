@@ -5,7 +5,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Card, ErrorState, ListItem, Screen, Skeleton, Text } from '@/components';
 import { useOnboarding, useUpdateOnboarding } from '@/features/onboarding/use-onboarding';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { toast } from '@/stores/toast-store';
 
 import { guidanceCopy } from './copy';
@@ -62,7 +62,7 @@ export function HelpScreen() {
         </View>
       ) : explainers.isError ? (
         <ErrorState
-          variant={isOfflineError(explainers.error) ? 'offline' : 'error'}
+          error={explainers.error}
           message={errorMessage(explainers.error)}
           onRetry={() => void explainers.refetch()}
           testID="help-error"

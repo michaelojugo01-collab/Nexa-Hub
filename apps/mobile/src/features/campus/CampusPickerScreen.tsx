@@ -118,7 +118,8 @@ export function CampusList({
   } else if (!list.data) {
     body = (
       <ErrorState
-        variant={online ? 'error' : 'offline'}
+        error={list.error}
+        variant={online ? undefined : 'offline'}
         message={online ? list.error?.message : undefined}
         onRetry={() => void list.refetch()}
         retrying={list.isRefetching}

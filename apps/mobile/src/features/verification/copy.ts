@@ -112,6 +112,7 @@ export const copy = {
   },
   docs: {
     title: 'Your documents',
+    secureNotice: 'For your safety, please don’t screenshot your documents.',
     intro: 'Add clear photos or PDFs (up to 10 MB). Only our verification team can open them.',
     optional: 'Optional',
     add: 'Add',

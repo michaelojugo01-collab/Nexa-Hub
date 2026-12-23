@@ -22,7 +22,7 @@ export function ShareKitScreen() {
         <Screen testID="share-kit-waiting">
           {programme.isError ? (
             <ErrorState
-              variant={isOfflineError(programme.error) ? 'offline' : 'error'}
+              error={programme.error}
               message={isOfflineError(programme.error) ? undefined : errorMessage(programme.error)}
               onRetry={() => void programme.refetch()}
               testID="share-kit-error"

@@ -14,7 +14,7 @@ import {
   Text,
   Toggle,
 } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { toast } from '@/stores/toast-store';
 
@@ -122,7 +122,7 @@ export function ClippersBoard({
           <BoardSkeleton />
         ) : board.isError ? (
           <ErrorState
-            variant={isOfflineError(board.error) ? 'offline' : 'error'}
+            error={board.error}
             message={errorMessage(board.error)}
             onRetry={() => void board.refetch()}
             retrying={board.isFetching}

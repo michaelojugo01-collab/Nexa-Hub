@@ -48,7 +48,8 @@ function DisputeList({ role }: { role: 'buyer' | 'seller' }) {
     const off = !online || isOfflineError(list.error);
     empty = (
       <ErrorState
-        variant={off ? 'offline' : 'error'}
+        error={list.error}
+        variant={off ? 'offline' : undefined}
         message={off ? undefined : role === 'seller' ? copy.seller.error : copy.myRequests.error}
         onRetry={() => void list.refetch()}
         retrying={list.isRefetching}

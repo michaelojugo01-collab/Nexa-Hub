@@ -27,7 +27,7 @@ export function ReferredPeopleScreen() {
         </View>
       ) : people.isError && !items.length ? (
         <ErrorState
-          variant={isOfflineError(people.error) ? 'offline' : 'error'}
+          error={people.error}
           message={isOfflineError(people.error) ? undefined : errorMessage(people.error)}
           onRetry={() => void people.refetch()}
           testID="referred-people-error"

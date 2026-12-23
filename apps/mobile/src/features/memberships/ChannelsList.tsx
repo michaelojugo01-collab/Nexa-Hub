@@ -6,7 +6,6 @@ import { Pressable, View } from 'react-native';
 
 import { Appear, Avatar, EmptyState, ErrorState, Skeleton, Text } from '@/components';
 import { listTime } from '@/features/chat/chat-ui';
-import { isOfflineError } from '@/lib/api/error-message';
 import { useEntrance } from '@/lib/motion/use-entrance';
 
 import { copy } from './copy';
@@ -33,7 +32,7 @@ export function ChannelsList() {
   if (list.isError && items.length === 0) {
     return (
       <ErrorState
-        variant={isOfflineError(list.error) ? 'offline' : 'error'}
+        error={list.error}
         message={copy.channels.error}
         onRetry={() => void list.refetch()}
         retrying={list.isRefetching}

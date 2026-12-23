@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { Badge, Card, EmptyState, ErrorState, Screen, Skeleton, Text } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 
 import { copy } from './copy';
@@ -36,7 +36,7 @@ export function RewardsScreen() {
               </View>
             ) : rewards.isError ? (
               <ErrorState
-                variant={isOfflineError(rewards.error) ? 'offline' : 'error'}
+                error={rewards.error}
                 message={errorMessage(rewards.error)}
                 onRetry={() => void rewards.refetch()}
                 retrying={rewards.isFetching}

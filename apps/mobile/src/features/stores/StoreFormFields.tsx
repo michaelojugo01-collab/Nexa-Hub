@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { ErrorState, Input, Skeleton, Text } from '@/components';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { STORE_BIO_MAX } from '@/lib/schemas';
 import { STORE_LINK_DOMAIN } from '@/lib/store-links';
 import { InterestChip } from '@/features/onboarding/InterestChip';
@@ -113,7 +113,7 @@ export function CategoryPicker({
   if (categories.isError) {
     return (
       <ErrorState
-        variant={isOfflineError(categories.error) ? 'offline' : 'error'}
+        error={categories.error}
         message={errorMessage(categories.error)}
         onRetry={() => void categories.refetch()}
         retrying={categories.isFetching}

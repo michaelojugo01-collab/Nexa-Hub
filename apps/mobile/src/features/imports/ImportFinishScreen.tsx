@@ -126,7 +126,7 @@ function FinishBody({ id }: { id: string }) {
   } else if (todo.isError) {
     body = (
       <ErrorState
-        variant={isOfflineError(todo.error) ? 'offline' : 'error'}
+        error={todo.error}
         message={errorMessage(todo.error)}
         onRetry={() => void todo.refetch()}
         retrying={todo.isFetching}
@@ -439,7 +439,7 @@ function CategorySheet({
           <Skeleton className="h-12 w-full rounded-lg" />
         ) : categories.isError ? (
           <ErrorState
-            variant={isOfflineError(categories.error) ? 'offline' : 'error'}
+            error={categories.error}
             message={errorMessage(categories.error)}
             onRetry={() => void categories.refetch()}
             testID="import-finish-category-error"

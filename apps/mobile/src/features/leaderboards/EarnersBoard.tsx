@@ -9,7 +9,7 @@ import { Button, Card, EmptyState, ErrorState, RefreshControl, Text } from '@/co
 import { openStore } from '@/features/discover/navigation';
 import { Amount } from '@/features/earnings/Amount';
 import { track } from '@/lib/analytics';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 
 import { BoardSkeleton, Filters, MonthFilter } from './board-parts';
 import { copy } from './copy';
@@ -103,7 +103,7 @@ export function EarnersBoard({
           <BoardSkeleton />
         ) : board.isError ? (
           <ErrorState
-            variant={isOfflineError(board.error) ? 'offline' : 'error'}
+            error={board.error}
             message={errorMessage(board.error)}
             onRetry={() => void board.refetch()}
             retrying={board.isFetching}

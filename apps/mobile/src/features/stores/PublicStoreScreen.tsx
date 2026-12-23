@@ -17,7 +17,7 @@ import {
   StoreHeader,
   Text,
 } from '@/components';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { StudentBadge } from '@/features/campus/StudentBadge';
@@ -119,7 +119,7 @@ export function PublicStoreScreen() {
       ) : (
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(store.error) ? 'offline' : 'error'}
+          error={store.error}
           message={errorMessage(store.error)}
           onRetry={() => void store.refetch()}
           retrying={store.isFetching}
@@ -474,7 +474,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
                 if (item.state === 'error') {
                   return (
                     <ErrorState
-                      variant={isOfflineError(posts.error) ? 'offline' : 'error'}
+                      error={posts.error}
                       message={errorMessage(posts.error)}
                       onRetry={() => void posts.refetch()}
                       retrying={posts.isFetching}
@@ -502,7 +502,7 @@ function StoreBody({ store, asBuyer }: { store: Store; asBuyer: boolean }) {
               if (item.state === 'error') {
                 return (
                   <ErrorState
-                    variant={isOfflineError(products.error) ? 'offline' : 'error'}
+                    error={products.error}
                     message={errorMessage(products.error)}
                     onRetry={() => void products.refetch()}
                     retrying={products.isFetching}

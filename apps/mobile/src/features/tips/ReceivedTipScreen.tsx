@@ -20,7 +20,7 @@ import {
 import { Amount } from '@/features/earnings/Amount';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { api } from '@/lib/api/client';
-import { errorCode, errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorCode, errorMessage } from '@/lib/api/error-message';
 import { queryClient } from '@/lib/api/query-client';
 import { queryKeys } from '@/lib/api/query-keys';
 import { dateTime } from '@/features/checkout/order-ui';
@@ -64,7 +64,7 @@ export function ReceivedTipScreen() {
         />
       ) : (
         <ErrorState
-          variant={isOfflineError(tip.error) ? 'offline' : 'error'}
+          error={tip.error}
           message={errorMessage(tip.error)}
           onRetry={() => void tip.refetch()}
           retrying={tip.isFetching}

@@ -20,7 +20,7 @@ import { useHideAmounts } from '@/features/earnings/hide-amounts';
 import { InfoButton } from '@/features/guidance/InfoButton';
 import { ItemHeader } from '@/features/library/ItemHeader';
 import { track } from '@/lib/analytics';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -210,7 +210,7 @@ export function ChallengeScreen() {
   else if (challenge.isError) {
     body = (
       <ErrorState
-        variant={isOfflineError(challenge.error) ? 'offline' : 'error'}
+        error={challenge.error}
         message={errorMessage(challenge.error)}
         onRetry={() => void challenge.refetch()}
         retrying={challenge.isFetching}

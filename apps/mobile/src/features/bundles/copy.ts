@@ -22,7 +22,6 @@ export const copy = {
     description: 'Description (optional)',
     descriptionPlaceholder: 'What’s inside and who it’s for',
     price: 'Bundle price',
-    priceHelp: '₦100 or more',
     receive: (amount: string, label: string) =>
       `You’ll receive about ${amount} per sale (fee: ${label}).`,
     coverTitle: 'Cover',

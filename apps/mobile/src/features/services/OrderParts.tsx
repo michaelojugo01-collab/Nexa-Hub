@@ -6,12 +6,13 @@ import type {
 } from '@nexa/api-contract';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Button, Card, EventTimeline, Input, PriceText, Sheet, Text } from '@/components';
 import { InlineNotice } from '@/features/auth/InlineNotice';
 import { whenWords } from '@/features/disputes/dispute-ui';
 import { InfoButton } from '@/features/guidance/InfoButton';
+import { openExternal } from '@/lib/open-external';
 import { useTheme } from '@/theme/ThemeProvider';
 
 import { copy } from './copy';
@@ -83,7 +84,7 @@ export function DeliveryCard({
       {delivery.links.map((l, i) => (
         <Pressable
           key={l.url}
-          onPress={() => void Linking.openURL(l.url)}
+          onPress={() => void openExternal(l.url)}
           accessibilityRole="link"
           accessibilityLabel={l.label ?? l.url}
           className="min-h-12 flex-row items-center gap-3 rounded-md border border-border px-3 py-2 active:bg-surface-muted"

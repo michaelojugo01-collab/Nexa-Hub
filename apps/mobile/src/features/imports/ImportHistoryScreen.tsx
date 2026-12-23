@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 
 import { Button, EmptyState, ErrorState, Screen, SkeletonListItem, Text } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { useFeatureFlag } from '@/lib/flags';
 
 import { copy } from './copy';
@@ -40,7 +40,7 @@ function HistoryBody() {
   } else if (list.isError && !rows.length) {
     body = (
       <ErrorState
-        variant={isOfflineError(list.error) ? 'offline' : 'error'}
+        error={list.error}
         message={errorMessage(list.error)}
         onRetry={() => void list.refetch()}
         retrying={list.isFetching}

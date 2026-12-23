@@ -13,7 +13,7 @@ import {
   Text,
 } from '@/components';
 import { campusCopy } from '@/features/campus/copy';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 import { storeLinkLabel } from '@/lib/store-links';
 import { ShareStoreSheet } from '@/features/stores/ShareStoreSheet';
 import { launchCopy } from '@/features/launch/copy';
@@ -46,7 +46,7 @@ export function ProductPublishedScreen() {
       <Screen testID="product-published-error">
         <ErrorState
           className="flex-1"
-          variant={isOfflineError(product.error) ? 'offline' : 'error'}
+          error={product.error}
           message={errorMessage(product.error)}
           onRetry={() => void product.refetch()}
         />

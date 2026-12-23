@@ -106,7 +106,8 @@ export function ProductAnalyticsScreen() {
   } else if (!data) {
     body = query.isError ? (
       <ErrorState
-        variant={!online ? 'offline' : 'error'}
+        error={query.error}
+        variant={!online ? 'offline' : undefined}
         title={
           isApiError(query.error) && query.error.code === 'NOT_FOUND'
             ? 'Product not found'

@@ -16,8 +16,6 @@ export const copy = {
   units: 'Units',
   revenue: 'Revenue',
   estimated: 'Estimated',
-  exactNote: 'Orders, units and revenue are exact: from orders made within 7 days of a click.',
-  clicksNote: 'Clicks are estimated: repeat opens within 30 minutes count once.',
   forStore: 'Your store',
   archivedOn: (date: string) => `Archived ${date}`,
   refreshFailed: 'Couldn’t refresh your links. Showing what we had.',

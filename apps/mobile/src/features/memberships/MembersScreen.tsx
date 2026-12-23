@@ -15,7 +15,7 @@ import {
   Text,
 } from '@/components';
 import { ItemHeader } from '@/features/library/ItemHeader';
-import { errorMessage, isOfflineError } from '@/lib/api/error-message';
+import { errorMessage } from '@/lib/api/error-message';
 
 import { copy } from './copy';
 import { longDate, statusBadge } from './membership-ui';
@@ -55,7 +55,7 @@ export function MembersScreen() {
     const error = summary.error ?? list.error;
     body = (
       <ErrorState
-        variant={isOfflineError(error) ? 'offline' : 'error'}
+        error={error}
         message={errorMessage(error)}
         onRetry={() => {
           void summary.refetch();

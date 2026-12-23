@@ -3,7 +3,7 @@ import { CheckoutErrorCode, isApiError, type Order, type PaymentMethod } from '@
 import { site } from '@nexa/config/site';
 import { formatKobo } from '@nexa/ui';
 import { useMutation } from '@tanstack/react-query';
-import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { Redirect, router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -31,7 +31,7 @@ import { shareLink } from '@/lib/share';
 import { toast } from '@/stores/toast-store';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { refreshAfterPaid, removeOpenOrder, watchOrder } from './open-orders';
+import { refreshAfterPaid, removeOpenOrder, useOpenOrders, watchOrder } from './open-orders';
 import {
   dateTime,
   failureReason,
@@ -61,7 +61,7 @@ const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
  * redirect alone never shows Success.
  */
 export function OrderStatusScreen() {
-  const { id } = useLocalSearchParams<{ id: string; via?: string }>();
+  const { id, via } = useLocalSearchParams<{ id: string; via?: string }>();
   const [order, setOrder] = useState<Order | null>(
     () => queryClient.getQueryData<Order>(queryKeys.order(id)) ?? null,
   );
@@ -69,6 +69,9 @@ export function OrderStatusScreen() {
   const [offline, setOffline] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const tracked = useRef<string | null>(null);
+  // The moment is only for a payment made just now: back from the checkout, still open on this
+  // phone, or seen going through here. An older paid order goes to its own page instead.
+  const [fresh, setFresh] = useState(() => !!via || useOpenOrders.getState().ids.includes(id));
 
   // This screen asks about its own order; the background watcher leaves it alone meanwhile.
   useEffect(() => watchOrder(id), [id]);
@@ -78,9 +81,12 @@ export function OrderStatusScreen() {
     setOrder(o);
     queryClient.setQueryData(queryKeys.order(o.id), o);
     const phase = phaseOf(o);
+    const ready = phase === 'paid' && isReady(o);
+    if (!ready) setFresh(true);
     if (tracked.current === phase) return;
+    if (ready && tracked.current === null && !fresh) return;
     tracked.current = phase;
-    if (phase === 'paid' && isReady(o)) {
+    if (ready) {
       refreshAfterPaid(o);
       void removeOpenOrder(o.id);
       track('payment_succeeded', { orderId: o.id, method: o.payment?.method ?? null });
@@ -153,13 +159,18 @@ export function OrderStatusScreen() {
     return () => clearInterval(timer);
   }, [waiting, id]);
 
+  if (order && phase === 'paid' && isReady(order) && !fresh) {
+    return <Redirect href={{ pathname: '/orders/[id]', params: { id: order.id } }} />;
+  }
+
   let body;
   if (processing && !(order && phase === 'paid' && isReady(order))) {
     body = <Processing offline={offline} />;
   } else if (!order) {
     body = (
       <ErrorState
-        variant={offline ? 'offline' : 'error'}
+        error={error}
+        variant={offline ? 'offline' : undefined}
         message={
           offline
             ? 'We’ll check your payment as soon as you’re back online. Your order is saved.'

@@ -120,7 +120,7 @@ function ReportRows({ id, outcome }: { id: string; outcome: ImportOutcome }) {
   if (rows.isError) {
     return (
       <ErrorState
-        variant={isOfflineError(rows.error) ? 'offline' : 'error'}
+        error={rows.error}
         message={errorMessage(rows.error)}
         onRetry={() => void rows.refetch()}
         retrying={rows.isFetching}

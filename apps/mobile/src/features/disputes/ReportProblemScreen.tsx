@@ -10,6 +10,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { useRule } from '@/features/guidance/use-explainers';
 import {
   Button,
   Card,
@@ -69,6 +70,7 @@ export function reportEntry(from: string | undefined): ReportEntry {
  * a refund can be asked for (and why not); the app never works that out.
  */
 export function ReportProblemScreen() {
+  const sellerAnswer = useRule('seller_answer');
   const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
   const entry = reportEntry(from);
   const order = useOrder(id);
@@ -111,7 +113,7 @@ export function ReportProblemScreen() {
           </View>
         ) : (
           <ErrorState
-            variant={isOfflineError(failed) ? 'offline' : 'error'}
+            error={failed}
             message={isOfflineError(failed) ? undefined : errorMessage(failed)}
             onRetry={() => {
               void order.refetch();
@@ -144,7 +146,9 @@ export function ReportProblemScreen() {
         {header}
         <View className="gap-4 px-5 py-4" testID="report-problem-sent">
           <Text className="text-xl font-display text-text">{copy.report.sentTitle}</Text>
-          <Text className="text-base text-text">{copy.report.sentBody}</Text>
+          <Text className="text-base text-text">
+            {[sellerAnswer, copy.report.sentBody].filter(Boolean).join(' ')}
+          </Text>
           <Button
             label={copy.report.seeRequest}
             onPress={() =>

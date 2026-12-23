@@ -16,7 +16,7 @@ export function LegalScreen() {
       {!docs.data ? (
         docs.isError ? (
           <ErrorState
-            variant={isOfflineError(docs.error) ? 'offline' : 'error'}
+            error={docs.error}
             message={isOfflineError(docs.error) ? undefined : copy.list.error}
             onRetry={() => void docs.refetch()}
             retrying={docs.isRefetching}
