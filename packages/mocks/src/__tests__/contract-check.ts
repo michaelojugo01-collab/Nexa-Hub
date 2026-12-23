@@ -179,6 +179,8 @@ export function operationFor(method: string, url: string) {
 
 /** What is wrong with one answer. */
 export function checkAnswer(op: Operation, status: number, body: unknown): string[] {
+  // Any endpoint can say this (the contract's introduction).
+  if (status === 503 && (body as { code?: string } | null)?.code === 'MAINTENANCE') return [];
   const answer = op.responses[status] ?? op.responses.default;
   if (!answer) {
     const code = String((body as { code?: string } | null)?.code);

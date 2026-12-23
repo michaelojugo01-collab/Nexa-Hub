@@ -23,6 +23,8 @@ info:
       `message` is safe to show to users.
     - `x-error-codes` on an operation lists codes it can answer besides the examples of its responses.
     - A module whose release flag is off answers 404 `FEATURE_OFF` on every one of its endpoints.
+    - During planned maintenance every `/v1` endpoint except `GET /v1/app-status` answers 503 `MAINTENANCE`
+      (proposed). The app then asks `/v1/app-status` and shows its words.
     - Timestamps are ISO 8601 strings in UTC. IDs are opaque strings.
 servers:
   - url: https://api.nexahub.ng
@@ -5789,6 +5791,55 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /v1/app-status:
+    get:
+      tags: [Me]
+      operationId: getAppStatus
+      summary: May this app version be used now? (proposed)
+      x-status: proposed
+      description: |
+        PROPOSED (final front-end pass, addition 3). Asked when the app opens, when it comes back to the
+        front, every few minutes, and at once after a 503 `MAINTENANCE`. The server compares versions
+        and writes the words; the app only shows them over everything else. It must keep answering
+        while the rest of the API is down. No answer means `ok`: a failed check never closes the app.
+        Public: no personal data.
+      security:
+        - {}
+      parameters:
+        - name: platform
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ios, android, web]
+        - name: version
+          in: query
+          required: true
+          description: The app's version from the store, e.g. 1.4.0.
+          schema:
+            type: string
+            maxLength: 20
+      responses:
+        '200':
+          description: What to do
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppStatus'
+              examples:
+                ok:
+                  value: { state: ok, title: null, message: null, checkAgainSec: 300 }
+                maintenance:
+                  value:
+                    state: maintenance
+                    title: We’ll be back soon
+                    message: We’re making Nexa Hub better. Your money, orders and files are safe.
+                    checkAgainSec: 60
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /v1/flags:
     get:
@@ -23378,6 +23429,26 @@ components:
         expiresAt:
           type: string
           format: date-time
+
+    AppStatus:
+      type: object
+      required: [state, title, message, checkAgainSec]
+      properties:
+        state:
+          type: string
+          description: |
+            maintenance: the app waits and asks again. update_required: this version is too old to be
+            used safely; the app sends the person to its store. An unknown state counts as ok.
+          enum: [ok, maintenance, update_required]
+        title:
+          type: [string, 'null']
+          description: null when ok.
+        message:
+          type: [string, 'null']
+        checkAgainSec:
+          type: integer
+          minimum: 15
+          description: When to ask again.
 
     AppFlags:
       type: object

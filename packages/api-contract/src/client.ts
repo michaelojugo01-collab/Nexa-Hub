@@ -3,6 +3,8 @@ import type { components, operations } from './generated/schema';
 
 export type Schemas = components['schemas'];
 export type ApiErrorBody = Schemas['Error'];
+export type AppStatus = Schemas['AppStatus'];
+export type AppStatusQuery = operations['getAppStatus']['parameters']['query'];
 export type Money = Schemas['Money'];
 export type Me = Schemas['Me'];
 export type MeUpdate = Schemas['MeUpdate'];
@@ -977,6 +979,9 @@ export function createApiClient(options: ApiClientOptions) {
   const request = createRequester(options);
 
   return {
+    /** May this version be used now? Maintenance and forced updates (proposed, public). */
+    getAppStatus: (query: AppStatusQuery) =>
+      request<AppStatus>('GET', '/v1/app-status', { skipAuth: true, query }),
     // Feature flags (F12, proposed). Public; the app keeps its defaults as the fallback.
     getAppFlags: () => request<AppFlags>('GET', '/v1/flags', { skipAuth: true }),
 

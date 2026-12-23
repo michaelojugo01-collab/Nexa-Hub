@@ -1,6 +1,7 @@
 import type { ApiErrorBody } from '@nexa/api-contract';
 
 import type { MockAdminServer } from './admin/server';
+import { appStatus, MAINTENANCE, type AppStatusFlags } from './app-status';
 import type { MockServerOptions } from './auth/server';
 import { MockAuthServer } from './auth/server';
 import type { MockChatServer } from './chat/server';
@@ -42,7 +43,7 @@ export type MockScenario = 'default' | 'empty';
 
 export type MockResponse = { status: number; body: unknown };
 
-export type MockFlags = {
+export type MockFlags = AppStatusFlags & {
   smsDown: boolean;
   rateLimited: boolean;
   /** Dev: act as a different device on device-bound endpoints (F5). */
@@ -2702,6 +2703,11 @@ export async function handleMockRequest(
   },
 ): Promise<MockResponse> {
   const { pathname, query } = parseUrl(request.url);
+  // First, and with nothing else read: it answers while the rest is down.
+  if (pathname === '/v1/app-status' && request.method === 'GET') {
+    return appStatus(options.flags ?? {}, query.get('platform'), query.get('version'));
+  }
+  if (options.flags?.maintenance && pathname.startsWith('/v1/')) return MAINTENANCE;
   // R3: the real server renews on a schedule; the mock catches up before every request so
   // notifications, earnings and analytics already show what renewals did.
   await options.memberships?.tick();

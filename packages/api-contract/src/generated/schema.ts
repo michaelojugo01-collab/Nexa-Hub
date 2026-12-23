@@ -3077,6 +3077,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/v1/app-status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * May this app version be used now? (proposed)
+     * @description PROPOSED (final front-end pass, addition 3). Asked when the app opens, when it comes back to the
+     *     front, every few minutes, and at once after a 503 `MAINTENANCE`. The server compares versions
+     *     and writes the words; the app only shows them over everything else. It must keep answering
+     *     while the rest of the API is down. No answer means `ok`: a failed check never closes the app.
+     *     Public: no personal data.
+     */
+    get: operations['getAppStatus'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/v1/flags': {
     parameters: {
       query?: never;
@@ -13120,6 +13144,19 @@ export interface components {
       stepUpToken: string;
       /** Format: date-time */
       expiresAt: string;
+    };
+    AppStatus: {
+      /**
+       * @description maintenance: the app waits and asks again. update_required: this version is too old to be
+       *     used safely; the app sends the person to its store. An unknown state counts as ok.
+       * @enum {string}
+       */
+      state: 'ok' | 'maintenance' | 'update_required';
+      /** @description null when ok. */
+      title: string | null;
+      message: string | null;
+      /** @description When to ask again. */
+      checkAgainSec: number;
     };
     AppFlags: {
       flags: {
@@ -26520,6 +26557,32 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
+    };
+  };
+  getAppStatus: {
+    parameters: {
+      query: {
+        platform: 'ios' | 'android' | 'web';
+        /** @description The app's version from the store, e.g. 1.4.0. */
+        version: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What to do */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppStatus'];
+        };
+      };
+      400: components['responses']['ValidationError'];
+      500: components['responses']['InternalError'];
     };
   };
   getAppFlags: {
