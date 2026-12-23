@@ -7,6 +7,7 @@
 const STUBS = [
   [/^@nexa\/mocks$/, require.resolve('./src/mocks/release/mocks.ts')],
   [/^@\/mocks\/content-files$/, require.resolve('./src/mocks/release/content-files.ts')],
+  [/^@\/lib\/api\/module-modes$/, require.resolve('./src/mocks/release/module-modes.ts')],
   [/^@\/features\/dev\//, require.resolve('./src/mocks/release/screens.ts')],
   [
     /^@\/features\/checkout\/MockCheckoutScreen$/,

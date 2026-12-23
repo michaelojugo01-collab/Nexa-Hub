@@ -42,6 +42,13 @@ export const site = {
    */
   paymentCheckoutHosts: ['checkout.paystack.com', 'checkout.flutterwave.com'],
 
+  /** The real API, per environment. Staging and production are PLACEHOLDERS until they exist. */
+  api: {
+    local: 'http://localhost:4000',
+    staging: 'https://staging-api.nexahub.ng',
+    production: 'https://api.nexahub.ng',
+  },
+
   /** Pages (and their data) are rebuilt at most this often. */
   revalidateSeconds: 60,
 } as const;

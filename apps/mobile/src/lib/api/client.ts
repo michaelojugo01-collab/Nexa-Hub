@@ -2,6 +2,7 @@ import { ApiError, createApiClient, isApiError, type FetchLike } from '@nexa/api
 
 import { secureStorage } from '@/lib/auth/secure-storage';
 import { signOutLocally } from '@/lib/auth/sign-out';
+import { withRealModules } from '@/lib/api/module-modes';
 import { config } from '@/lib/config';
 import { readFlag } from '@/lib/flags';
 import { configureEventQueue } from '@/lib/events/queue';
@@ -125,7 +126,7 @@ export const mockChallenges = backend?.challenges ?? null;
 export const mockCampaigns = backend?.campaigns ?? null;
 export const mockAirdrops = backend?.airdrops ?? null;
 
-const send: FetchLike = backend
+const mockOrOneServer: FetchLike = backend
   ? backend.fetch({
       delayMs: config.mockDelayMs,
       failureRate: config.mockFailureRate,
@@ -143,6 +144,7 @@ const send: FetchLike = backend
     })
   : (url, init) => fetch(url, init);
 
+const send = config.useMocks ? withRealModules(mockOrOneServer) : mockOrOneServer;
 const transport = refuseOffline(noticeMaintenance(send));
 
 /** Where requests go: the shared mock server when set, else the API (or the in-process mock). */

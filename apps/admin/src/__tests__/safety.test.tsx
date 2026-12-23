@@ -40,7 +40,9 @@ describe('F12 safety rules', () => {
       expect(source, file).not.toMatch(/sk_(live|test)_|secret[_-]?key|PRIVATE KEY/i);
       // Only the public mock values are allowed in env reads.
       for (const m of source.matchAll(/import\.meta\.env\.(\w+)/g)) {
-        expect(m[1], file).toMatch(/^(VITE_API_URL|VITE_ADMIN_ENV|DEV|PROD|MODE)$/);
+        expect(m[1], file).toMatch(
+          /^(VITE_API_URL|VITE_LOCAL_API_URL|VITE_ADMIN_ENV|DEV|PROD|MODE)$/,
+        );
       }
     }
   });

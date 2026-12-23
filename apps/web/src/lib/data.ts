@@ -2,6 +2,9 @@ import { site } from '@nexa/config/site';
 import {
   createApiClient,
   isApiError,
+  realModules,
+  switchedFetch,
+  type FetchLike,
   type Bundle,
   type Collection,
   type BundleSummary,
@@ -38,13 +41,23 @@ const mockFlagOn = (flag: string) =>
     .map((f) => f.trim())
     .includes(flag);
 
+const realUrl = (process.env.API_URL || site.api.staging).replace(/\/+$/, '');
+const real: FetchLike = (url, init) =>
+  fetch(url, { ...init, next: { revalidate: site.revalidateSeconds } });
+/** Mock mode: the parts named in REAL_MODULES come from the real API (`API_MODULES`). */
+const realParts = realModules(process.env.REAL_MODULES);
+
 const fetchForMode = useMocks
-  ? createMockBackend({ flagOn: mockFlagOn }).fetch() // fresh in-memory backend, read-only here
-  : (url: string, init: RequestInit) =>
-      fetch(url, { ...init, next: { revalidate: site.revalidateSeconds } });
+  ? switchedFetch({
+      modes: () => realParts,
+      mock: createMockBackend({ flagOn: mockFlagOn }).fetch(), // fresh in-memory, read-only here
+      real,
+      realUrl: () => realUrl,
+    })
+  : real;
 
 const api = createApiClient({
-  baseUrl: useMocks ? 'https://mock.nexahub.local' : (process.env.API_URL ?? ''),
+  baseUrl: useMocks ? 'https://mock.nexahub.local' : realUrl,
   fetch: fetchForMode,
 });
 

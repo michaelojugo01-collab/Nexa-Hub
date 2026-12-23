@@ -69,6 +69,13 @@ export function DevSettingsScreen() {
           {config.mockDelayMs}ms
         </Text>
 
+        <Button
+          label="Mock or real API"
+          variant="secondary"
+          onPress={() => router.push('/dev/api')}
+          testID="dev-open-api-modes"
+        />
+
         <Card flush className="px-4">
           <Toggle
             title="SMS down"

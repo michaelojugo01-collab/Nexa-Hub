@@ -18,6 +18,8 @@ const FORBIDDEN = [
   /22200000007/,
   /Adaeze Okafor/,
   /adaezeprints/,
+  /\}\.bridge/,
+  /Which real API/, // the mock/real switch
   /2348031234567/,
   /checkout\.mock\./,
   /sk_(live|test)_/,

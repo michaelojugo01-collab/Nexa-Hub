@@ -18,7 +18,7 @@ describe('settings', () => {
     expect(Object.keys(example).sort()).toEqual(Object.keys(envSchema.shape).sort());
     expect(readEnv(example)).toMatchObject({
       APP_ENV: 'local',
-      CORS_ORIGINS: ['http://localhost:5174'],
+      CORS_ORIGINS: ['http://localhost:5174', 'http://localhost:8081'],
     });
   });
 

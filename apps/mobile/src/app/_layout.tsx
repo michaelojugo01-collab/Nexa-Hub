@@ -155,6 +155,10 @@ export default function RootLayout() {
                     options={{ headerShown: true, title: 'Dev settings' }}
                   />
                   <Stack.Screen
+                    name="dev/api"
+                    options={{ headerShown: true, title: 'Mock or real API' }}
+                  />
+                  <Stack.Screen
                     name="dev/notifications"
                     options={{ headerShown: true, title: 'Notification log' }}
                   />

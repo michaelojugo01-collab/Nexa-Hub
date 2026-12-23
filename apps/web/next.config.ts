@@ -1,5 +1,10 @@
 import type { NextConfig } from 'next';
 
+/** The live site reads the real API for everything. The build stops here if it wouldn't. */
+const live = process.env.NEXA_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+if (live && (process.env.USE_MOCKS !== 'false' || !process.env.API_URL?.startsWith('https://')))
+  throw new Error('The live site needs USE_MOCKS=false and an https API_URL.');
+
 const nextConfig: NextConfig = {
   // Workspace packages ship TypeScript source.
   transpilePackages: ['@nexa/api-contract', '@nexa/config', '@nexa/mocks', '@nexa/ui'],

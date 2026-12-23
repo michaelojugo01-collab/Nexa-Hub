@@ -2,6 +2,17 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import { site } from '@nexa/config/site';
 
+/** A build for the stores uses the real API for everything. It stops here if it wouldn't. */
+if (process.env.EAS_BUILD_PROFILE === 'production') {
+  const { EXPO_PUBLIC_USE_MOCKS, EXPO_PUBLIC_DEV_TOOLS, EXPO_PUBLIC_API_URL } = process.env;
+  if (
+    EXPO_PUBLIC_USE_MOCKS !== 'false' ||
+    EXPO_PUBLIC_DEV_TOOLS === 'true' ||
+    !EXPO_PUBLIC_API_URL?.startsWith('https://')
+  )
+    throw new Error('A production build needs the real API over https, no mocks and no dev tools.');
+}
+
 /**
  * app.json holds the static config; this adds what comes from the shared site config
  * (packages/config/site.ts): universal links (iOS) and verified App Links (Android) for the

@@ -1,3 +1,4 @@
+import { site } from '@nexa/config/site';
 import type { MockScenario } from '@nexa/mocks';
 
 // EXPO_PUBLIC_* values are inlined at build time. They are NOT secret: never put keys here.
@@ -9,8 +10,15 @@ function toNumber(value: string | undefined, fallback: number) {
 }
 
 export const config = {
-  apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://staging-api.nexahub.ng',
+  apiUrl: process.env.EXPO_PUBLIC_API_URL || site.api.staging,
   useMocks: process.env.EXPO_PUBLIC_USE_MOCKS === 'true',
+  /**
+   * Mock mode only: the parts of the API that start as "real", e.g. "accounts,catalogue"
+   * (`API_MODULES`). Empty = every part is the mock. Dev settings can change it while running.
+   */
+  realModules: process.env.EXPO_PUBLIC_REAL_MODULES,
+  /** The API on your own machine. A phone needs the machine's address in the network here. */
+  localApiUrl: process.env.EXPO_PUBLIC_LOCAL_API_URL || site.api.local,
   /**
    * Dev settings and the Components screen: development builds, and mock-mode builds made with
    * the `screenshots` EAS profiles. Never without mocks, so never in a production build.
