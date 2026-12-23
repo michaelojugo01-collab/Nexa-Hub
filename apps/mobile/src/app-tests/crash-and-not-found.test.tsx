@@ -2,6 +2,7 @@ import { router as appRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 
 import { mockServer } from '@/lib/api/client';
+import { resetCrashReports, sendCrashesTo, type CrashReport } from '@/lib/crash-reports';
 import { useAuthStore } from '@/stores/auth-store';
 import { resetAppState, signInAs } from '@/test/session-helpers';
 
@@ -21,6 +22,7 @@ const T = { timeout: 10_000 };
 
 beforeEach(async () => {
   mockCrash.on = true;
+  resetCrashReports();
   jest.spyOn(console, 'error').mockImplementation(() => {});
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   await resetAppState();
@@ -38,6 +40,11 @@ it('a crashed screen says so without the error, and Try again brings it back', a
   await act(async () => appRouter.push('/account/help'));
   expect(await screen.findByTestId('crash-screen', {}, T)).toBeTruthy();
   expect(screen.queryByText(/secret detail/)).toBeNull();
+  // Reported once, with the screen it happened on.
+  const reports: CrashReport[] = [];
+  sendCrashesTo((r) => reports.push(r));
+  await act(async () => void (await jest.advanceTimersByTimeAsync(10)));
+  expect(reports).toMatchObject([{ kind: 'screen', route: 'account/help' }]);
   mockCrash.on = false;
   await fireEvent.press(screen.getByTestId('crash-retry'));
   expect(await screen.findByTestId('help-works', {}, T)).toBeTruthy();

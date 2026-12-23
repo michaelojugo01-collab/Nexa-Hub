@@ -1,8 +1,9 @@
 import { router, type ErrorBoundaryProps } from 'expo-router';
-import { Component, type ReactNode } from 'react';
+import { Component, useEffect, type ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Button, ErrorState, Screen } from '@/components';
+import { reportCrash } from '@/lib/crash-reports';
 import { logger } from '@/lib/logger';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 
@@ -46,6 +47,8 @@ export class CrashBoundary extends Component<{ children: ReactNode }, { failed: 
 
   override componentDidCatch(error: unknown) {
     logger.warn('A screen crashed', error);
+    // After this turn, so the report has the new screen's route, not the one before it.
+    setTimeout(() => reportCrash(error, 'screen'), 0);
   }
 
   private retry = () => this.setState({ failed: false });
@@ -62,7 +65,8 @@ export class CrashBoundary extends Component<{ children: ReactNode }, { failed: 
 }
 
 /** The last net (exported by the root layout): the app's own frame crashed, so no navigation. */
-export function RootCrashScreen({ retry }: ErrorBoundaryProps) {
+export function RootCrashScreen({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportCrash(error, 'app'), [error]);
   return (
     <SafeAreaProvider>
       <ThemeProvider>

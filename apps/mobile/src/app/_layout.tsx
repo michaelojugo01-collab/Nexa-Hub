@@ -12,9 +12,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '@/components';
 import { queryClient, wireQueryManagers } from '@/lib/api/query-client';
+import { watchForCrashes } from '@/lib/crash-reports';
 import { restoreSession } from '@/lib/auth/session';
 import { useAuthStore } from '@/stores/auth-store';
 import { CrashBoundary, RootCrashScreen } from '@/features/crash/CrashBoundary';
+import { CrashRoute } from '@/features/crash/CrashRoute';
 import { LegalGate } from '@/features/legal/LegalGate';
 import { LockScreen } from '@/features/lock/LockScreen';
 import { OrderWatcher } from '@/features/checkout/OrderWatcher';
@@ -39,6 +41,7 @@ import { exposeWebNavigation } from '@/mocks/web-navigate';
 import { startEventQueue } from '@/lib/events/queue';
 import { hydrateAttribution } from '@/features/attribution/attribution-store';
 
+watchForCrashes();
 wireQueryManagers();
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -159,6 +162,7 @@ export default function RootLayout() {
               </Stack>
             </GuidanceHost>
             <FlagsSync />
+            <CrashRoute />
             <ReturnToHandler />
             {!signedIn ? <SignUpPromptSheet /> : null}
             {signedIn && !onboarding ? <UploadResumer /> : null}
