@@ -29,7 +29,9 @@ it('WhatsApp opens with the server’s message', async () => {
 
 it('without WhatsApp the phone’s share options open instead', async () => {
   jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
-  const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+  const share = jest
+    .spyOn(Share, 'share')
+    .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
   await show();
   await fireEvent.press(screen.getByTestId('share-kit-whatsapp'));
   await waitFor(() => expect(share).toHaveBeenCalled());
