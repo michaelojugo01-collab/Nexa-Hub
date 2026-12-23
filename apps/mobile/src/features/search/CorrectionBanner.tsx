@@ -7,7 +7,7 @@ type Props = { corrected: string; original: string; onSearchOriginal: () => void
 export function CorrectionBanner({ corrected, original, onSearchOriginal }: Props) {
   return (
     <View
-      className="mx-3 mb-2 gap-0.5 rounded-md bg-surface-muted px-3 py-2"
+      className="mx-5 mb-2 gap-0.5 rounded-md bg-surface-muted px-3 py-2"
       testID="search-corrected"
       accessibilityLiveRegion="polite">
       <Text className="text-sm text-text">

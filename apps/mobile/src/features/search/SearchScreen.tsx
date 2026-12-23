@@ -228,7 +228,7 @@ export function SearchScreen() {
 
   return (
     <Screen padded={false} testID="search-screen">
-      <View className="h-14 flex-row items-center gap-2 px-3">
+      <View className="h-14 flex-row items-center gap-2 px-5">
         <Pressable
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           accessibilityRole="button"
@@ -258,7 +258,7 @@ export function SearchScreen() {
             maxLength={100}
             accessibilityLabel="Search products and stores"
             testID="search-input"
-            className="flex-1 text-base text-text"
+            className="min-w-0 flex-1 text-base text-text"
           />
           {text ? (
             <Pressable
@@ -286,7 +286,7 @@ export function SearchScreen() {
       ) : (
         <View className="flex-1">
           {productsOnly ? null : (
-            <View className="flex-row gap-2 px-3 pb-2" accessibilityRole="tablist">
+            <View className="flex-row gap-2 px-5 pb-2" accessibilityRole="tablist">
               {tabs.map((t) => (
                 <Pressable
                   key={t.key}

@@ -35,7 +35,7 @@ export function ResultsToolbar({
   const { colors } = useTheme();
   return (
     <View className="gap-2 pb-2" testID={testID}>
-      <View className="flex-row items-center justify-between px-3">
+      <View className="flex-row items-center justify-between px-5">
         <Text
           className="text-sm text-text-muted"
           accessibilityLiveRegion="polite"
@@ -63,7 +63,7 @@ export function ResultsToolbar({
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 px-3">
+          contentContainerClassName="gap-2 px-5">
           {chips.map((chip) => (
             <Pressable
               key={chip.key}

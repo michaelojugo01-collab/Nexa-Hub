@@ -112,3 +112,20 @@ it('uses only corner sizes that exist in the radius tokens', () => {
   }
   expect(offenders).toEqual([]);
 });
+
+it('search rows keep the 20-point edge of the product cards under them', () => {
+  // They sat 8 points outside it: the tabs, the results line, the chips and the correction.
+  const search = sources.filter((f) => /features\/search\/(Search|Results|Correction)/.test(f));
+  expect(search.length).toBeGreaterThan(2);
+  const offenders = search.flatMap((f) =>
+    [
+      ...readFileSync(f, 'utf8').matchAll(/(?:className|contentContainerClassName)="([^"]*)"/g),
+    ].flatMap(([, cls]) =>
+      // Pills and boxes have their own inner padding; full-width rows don't have a corner.
+      /\b[mp]x-3\b/.test(cls!) && (/\bmx-3\b/.test(cls!) || !/\brounded-/.test(cls!))
+        ? [`${relative(SRC, f)}: ${cls}`]
+        : [],
+    ),
+  );
+  expect(offenders).toEqual([]);
+});
