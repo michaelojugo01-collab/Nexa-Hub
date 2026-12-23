@@ -21,6 +21,8 @@ info:
       Pass `nextCursor` back as `cursor` to get the next page; `null` means no more pages.
     - Every error body is `{ code, message }`. `code` is UPPER_SNAKE_CASE and stable;
       `message` is safe to show to users.
+    - `x-error-codes` on an operation lists codes it can answer besides the examples of its responses.
+    - A module whose release flag is off answers 404 `FEATURE_OFF` on every one of its endpoints.
     - Timestamps are ISO 8601 strings in UTC. IDs are opaque strings.
 servers:
   - url: https://api.nexahub.ng
@@ -725,6 +727,12 @@ paths:
                   version: 2
               appVersion: 1.0.0
       responses:
+        '200':
+          description: 'Asked again: the first answer, nothing done twice'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LegalAcceptanceList'
         '201':
           description: Recorded
           content:
@@ -969,6 +977,7 @@ paths:
     put:
       tags: [Referrals]
       operationId: setReferralCode
+      x-error-codes: [PROGRAMME_TERMS_REQUIRED]
       summary: Choose a custom referral code (proposed, R8)
       x-status: proposed
       description: |
@@ -992,6 +1001,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AcceptanceRequired'
         '409':
           $ref: '#/components/responses/ReferralConflict'
 
@@ -1315,6 +1326,7 @@ paths:
     get:
       tags: [Verification]
       operationId: getVerification
+      x-error-codes: [NOT_SELLER]
       summary: My identity tier, payout limit and checks (proposed, F13)
       x-status: proposed
       description: |
@@ -1333,11 +1345,14 @@ paths:
                   $ref: '#/components/examples/VerificationTier0'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
 
   /v1/me/verification/tier1:
     post:
       tags: [Verification]
       operationId: startTier1Verification
+      x-error-codes: [INVALID_STATE]
       summary: Check a BVN or NIN (proposed, F13)
       x-status: proposed
       description: |
@@ -1431,6 +1446,7 @@ paths:
     post:
       tags: [Verification]
       operationId: requestVerificationUpload
+      x-error-codes: [FILE_TYPE_NOT_ALLOWED]
       summary: Pre-signed upload for a Tier 2 document (proposed, F13)
       x-status: proposed
       description: |
@@ -2328,7 +2344,8 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
+                description: ProductPage for everyone; OwnProductPage only with `owner=me`.
+                anyOf:
                   - $ref: '#/components/schemas/ProductPage'
                   - $ref: '#/components/schemas/OwnProductPage'
               examples:
@@ -2344,6 +2361,7 @@ paths:
     post:
       tags: [Products]
       operationId: createProduct
+      x-error-codes: [FEATURE_OFF, NOT_A_STUDENT]
       summary: Start a product (a draft)
       requestBody:
         required: true
@@ -2388,6 +2406,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/products/{id}:
     parameters:
@@ -2414,6 +2434,7 @@ paths:
     patch:
       tags: [Products]
       operationId: updateProduct
+      x-error-codes: [AMOUNT_BELOW_MINIMUM, FEATURE_OFF, NOT_A_STUDENT, PRICE_TOO_HIGH, VALIDATION_ERROR]
       summary: Update a product (also used by draft autosave)
       requestBody:
         required: true
@@ -2455,6 +2476,8 @@ paths:
                     message: This product type can’t be delivered that way.
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/StudentVerificationProblem'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -2468,6 +2491,7 @@ paths:
     post:
       tags: [Products]
       operationId: startProductUpload
+      x-error-codes: [TOO_MANY_PHOTOS]
       summary: Start (or resume) a pre-signed multipart upload
       description: |
         The app PUTs each part straight to storage (never through the API) and keeps each
@@ -2597,6 +2621,7 @@ paths:
     post:
       tags: [Products]
       operationId: publishProduct
+      x-error-codes: [VALIDATION_ERROR]
       summary: Publish a draft
       description: |
         Refused until the main content is ready (file asset ready, or a valid link), the cover
@@ -2711,6 +2736,7 @@ paths:
     post:
       tags: [Products]
       operationId: republishProduct
+      x-error-codes: [ORIGINAL_WORK_REQUIRED]
       summary: Put an unpublished product back on sale (proposed)
       x-status: proposed
       description: PROPOSED. Same checks as publish; keeps its visibility.
@@ -3283,6 +3309,7 @@ paths:
     post:
       tags: [Checkout]
       operationId: createOrder
+      x-error-codes: [FEATURE_OFF, USE_SERVICE_CHECKOUT, VALIDATION_ERROR]
       summary: Start buying one product (price and fee snapshot)
       description: |
         One product from one seller. The server takes a snapshot of the price, the platform fee
@@ -3327,6 +3354,8 @@ paths:
           $ref: '#/components/responses/TipProblem'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
         '409':
           $ref: '#/components/responses/OrderConflict'
         '410':
@@ -3426,6 +3455,7 @@ paths:
     post:
       tags: [Checkout]
       operationId: payOrder
+      x-error-codes: [PAYMENT_METHOD_NOT_ALLOWED, RESERVATION_EXPIRED]
       summary: Start a payment (hosted checkout)
       description: |
         Starts a payment attempt with the provider (Flutterwave; Paystack can take over) and
@@ -3460,6 +3490,8 @@ paths:
                 checkoutUrl: https://checkout.flutterwave.com/v3/hosted/pay/nxh-7hc2
                 returnUrl: nexahub://checkout/return?order=ord_9Kq1
                 expiresAt: '2026-11-28T10:30:00Z'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -3515,6 +3547,7 @@ paths:
     post:
       tags: [Refunds]
       operationId: createRefundRequest
+      x-error-codes: [ALREADY_RELEASED, DISPUTE_WINDOW_CLOSED, NOT_DELIVERED]
       summary: Report a problem with an order and ask for a refund
       description: |
         Opens a refund request (a dispute of kind `request`) on a paid digital order. The server
@@ -3543,6 +3576,12 @@ paths:
               details: The PDF says it is damaged on my phone.
               evidenceIds: [evd_01J0A]
       responses:
+        '200':
+          description: 'Asked again: the first answer, nothing done twice'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dispute'
         '201':
           description: The new request (buyer's view)
           content:
@@ -5386,6 +5425,7 @@ paths:
     get:
       tags: [Analytics]
       operationId: listTrackingLinks
+      x-error-codes: [FEATURE_OFF]
       summary: The seller's tracking links with stats for a range (proposed)
       x-status: proposed
       description: |
@@ -5414,6 +5454,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
     post:
       tags: [Analytics]
       operationId: createTrackingLink
@@ -5603,6 +5645,7 @@ paths:
     get:
       tags: [Earnings]
       operationId: getPayoutAccount
+      x-error-codes: [NOT_SELLER]
       summary: The seller's payout account (proposed)
       x-status: proposed
       description: PROPOSED. Masked. 404 when the seller hasn't added one.
@@ -5615,6 +5658,8 @@ paths:
                 $ref: '#/components/schemas/PayoutAccount'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
@@ -6413,6 +6458,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminApproveListing
+      x-error-codes: [PROHIBITED_CATEGORY]
       summary: Approve a listing (it goes live)
       description: |
         A listing in a prohibited category can't be approved (PROHIBITED_CATEGORY): reject it.
@@ -6449,6 +6495,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminRejectListing
+      x-error-codes: [VALIDATION_ERROR]
       summary: Reject a listing (back to unpublished, with a note for the seller)
       description: |
         The listing goes back to `unpublished` and the seller sees `sellerNote` on it
@@ -7634,6 +7681,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminPayoutAction
+      x-error-codes: [PAYOUTS_DISABLED]
       summary: Pause, resume, retry, freeze or unfreeze a payout (F12 Part C)
       description: |
         Spec: "payout queue with pause, retry and freeze". `payouts.act` for pause, resume and
@@ -7705,6 +7753,7 @@ paths:
     get:
       tags: [Admin]
       operationId: adminLedgerEntries
+      x-error-codes: [VALIDATION_ERROR]
       summary: Ledger postings, newest first (F12 Part C)
       description: |
         `ledger.view`. Every posting balances (debits = credits). With `account` (and
@@ -7754,6 +7803,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerPostingPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/AdminUnauthenticated'
         '403':
@@ -7808,6 +7859,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminProposeAdjustment
+      x-error-codes: [ADJUSTMENT_NOT_ALLOWED, VALIDATION_ERROR]
       summary: Propose a manual ledger adjustment (proposed, F12 Part C)
       x-status: proposed
       description: |
@@ -7863,6 +7915,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminDecideAdjustment
+      x-error-codes: [INSUFFICIENT_BALANCE]
       summary: Approve or reject an adjustment (proposed, F12 Part C)
       x-status: proposed
       description: |
@@ -7935,6 +7988,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminCreateFeatured
+      x-error-codes: [VALIDATION_ERROR]
       summary: Schedule a product into a featured position (F12 Part C)
       description: |
         `featured.edit`. Only a public, live product; at most 30 days; one product per position
@@ -8091,6 +8145,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminChangeAdminRole
+      x-error-codes: [SELF_CHANGE_NOT_ALLOWED]
       summary: Change an admin's role (proposed, F12 Part C)
       x-status: proposed
       description: |
@@ -8126,6 +8181,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminAdminUserAction
+      x-error-codes: [SELF_CHANGE_NOT_ALLOWED]
       summary: Disable, enable or reset an admin's two-step (proposed, F12 Part C)
       x-status: proposed
       description: |
@@ -8219,6 +8275,7 @@ paths:
     get:
       tags: [Tips]
       operationId: listTopSupporters
+      x-error-codes: [FEATURE_OFF]
       summary: Top Supporters for one month (proposed)
       x-status: proposed
       description: |
@@ -8271,6 +8328,7 @@ paths:
     get:
       tags: [Tips]
       operationId: getMyTipSettings
+      x-error-codes: [FEATURE_OFF]
       summary: The seller's own tip settings (proposed)
       x-status: proposed
       responses:
@@ -8284,6 +8342,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
     patch:
       tags: [Tips]
       operationId: updateMyTipSettings
@@ -8371,6 +8431,7 @@ paths:
     get:
       tags: [Bundles]
       operationId: listStoreBundles
+      x-error-codes: [FEATURE_OFF]
       summary: A store's live bundles (proposed)
       x-status: proposed
       security:
@@ -8403,6 +8464,7 @@ paths:
     get:
       tags: [Bundles, Public web]
       operationId: getPublicBundle
+      x-error-codes: [FEATURE_OFF]
       summary: One live bundle with its items, worth and savings (proposed)
       x-status: proposed
       description: |
@@ -8430,6 +8492,7 @@ paths:
     get:
       tags: [Bundles]
       operationId: listMyBundles
+      x-error-codes: [FEATURE_OFF]
       summary: The seller's own bundles, any state (proposed)
       x-status: proposed
       parameters:
@@ -8445,6 +8508,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
     post:
       tags: [Bundles]
       operationId: createBundle
@@ -8692,6 +8757,7 @@ paths:
     get:
       tags: [Imports]
       operationId: listImportSources
+      x-error-codes: [FEATURE_OFF]
       summary: Where a CSV can come from, each with its column preset and help (proposed)
       x-status: proposed
       description: |
@@ -8716,6 +8782,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/ImportProblem'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/imports/templates/{kind}:
     parameters:
@@ -8745,6 +8813,7 @@ paths:
     get:
       tags: [Imports]
       operationId: getImportConsentText
+      x-error-codes: [FEATURE_OFF]
       summary: The words the seller confirms before customer data is uploaded or emailed (proposed)
       x-status: proposed
       description: |
@@ -8767,11 +8836,14 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/ImportProblem'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/imports/consents:
     post:
       tags: [Imports]
       operationId: recordImportConsent
+      x-error-codes: [VERSION_CONFLICT]
       summary: Record the seller's explicit confirmation (proposed)
       x-status: proposed
       description: |
@@ -8795,6 +8867,8 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
+          $ref: '#/components/responses/ImportProblem'
+        '409':
           $ref: '#/components/responses/ImportProblem'
 
   /v1/imports/uploads:
@@ -8833,6 +8907,7 @@ paths:
     get:
       tags: [Imports]
       operationId: listImports
+      x-error-codes: [FEATURE_OFF, NOT_SELLER]
       summary: The seller's imports, newest first (proposed)
       x-status: proposed
       parameters:
@@ -8848,9 +8923,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/ImportProblem'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
     post:
       tags: [Imports]
       operationId: startImport
+      x-error-codes: [FILE_EMPTY]
       summary: Read an uploaded CSV and prepare the preview (proposed)
       x-status: proposed
       description: |
@@ -8929,6 +9007,7 @@ paths:
     put:
       tags: [Imports]
       operationId: saveImportMapping
+      x-error-codes: [COLUMN_USED_TWICE]
       summary: Save the column and category mapping; returns the new preview (proposed)
       x-status: proposed
       description: |
@@ -8962,6 +9041,7 @@ paths:
     post:
       tags: [Imports]
       operationId: confirmImport
+      x-error-codes: [REQUIRED_COLUMN_MISSING]
       summary: Start creating the drafts (or saving the customers) in the background (proposed)
       x-status: proposed
       description: |
@@ -8982,6 +9062,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Import'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '404':
@@ -8995,6 +9077,7 @@ paths:
     post:
       tags: [Imports]
       operationId: cancelImport
+      x-error-codes: [NOT_CANCELLABLE]
       summary: Cancel an import before or while it runs (proposed)
       x-status: proposed
       description: |
@@ -9050,6 +9133,12 @@ paths:
       summary: A short-lived link to the report as CSV (proposed)
       x-status: proposed
       responses:
+        '200':
+          description: 'Asked again: the first answer, nothing done twice'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportFileLink'
         '201':
           description: The link (valid 10 minutes)
           content:
@@ -9094,6 +9183,7 @@ paths:
     post:
       tags: [Imports]
       operationId: bulkUpdateImportDrafts
+      x-error-codes: [VALIDATION_ERROR]
       summary: Set the naira price or the category on several imported drafts (proposed)
       x-status: proposed
       description: |
@@ -9178,6 +9268,7 @@ paths:
     post:
       tags: [Imports]
       operationId: sendImportInvite
+      x-error-codes: [INVITE_ALREADY_SENT]
       summary: Send the invite email to the imported customers (proposed)
       x-status: proposed
       description: |
@@ -9323,6 +9414,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminCancelImport
+      x-error-codes: [NOT_CANCELLABLE]
       security:
         - adminBearer: []
       summary: Cancel a stuck import (proposed)
@@ -9359,6 +9451,7 @@ paths:
     get:
       tags: [Memberships]
       operationId: listStoreTiers
+      x-error-codes: [FEATURE_OFF]
       summary: A creator's membership tiers and public subscriber count (proposed)
       x-status: proposed
       security: []
@@ -9416,6 +9509,7 @@ paths:
     get:
       tags: [Memberships]
       operationId: listMyTiers
+      x-error-codes: [FEATURE_OFF]
       summary: The creator's own tiers, archived included, with member counts (proposed)
       x-status: proposed
       parameters:
@@ -9431,9 +9525,12 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
     post:
       tags: [Memberships]
       operationId: createTier
+      x-error-codes: [TIER_LIMIT_REACHED]
       summary: Create a tier (up to 3 live tiers) (proposed)
       x-status: proposed
       requestBody:
@@ -9565,6 +9662,7 @@ paths:
     post:
       tags: [Memberships]
       operationId: subscribeToTier
+      x-error-codes: [CANNOT_SUBSCRIBE_SELF, TIER_ARCHIVED]
       summary: Join a tier; returns the subscription and its first order (proposed)
       x-status: proposed
       description: |
@@ -9617,6 +9715,7 @@ paths:
     get:
       tags: [Memberships]
       operationId: listMySubscriptions
+      x-error-codes: [FEATURE_OFF]
       summary: The fan's memberships, any state (proposed)
       x-status: proposed
       parameters:
@@ -9630,6 +9729,8 @@ paths:
                 $ref: '#/components/schemas/SubscriptionPage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/me/subscriptions/alerts:
     get:
@@ -10057,6 +10158,7 @@ paths:
     patch:
       tags: [Memberships]
       operationId: updatePost
+      x-error-codes: [VALIDATION_ERROR]
       summary: Edit a post (draft or published) (proposed)
       x-status: proposed
       requestBody:
@@ -10099,6 +10201,7 @@ paths:
     post:
       tags: [Memberships]
       operationId: publishPost
+      x-error-codes: [ATTACHMENTS_NOT_READY]
       summary: Publish a draft; notifies the post's audience (proposed)
       x-status: proposed
       responses:
@@ -10158,6 +10261,7 @@ paths:
     post:
       tags: [Memberships]
       operationId: startPostAttachment
+      x-error-codes: [ATTACHMENT_TYPE_NOT_ALLOWED, FILE_TOO_LARGE]
       summary: Add an attachment (pre-signed upload, like product files) (proposed)
       x-status: proposed
       requestBody:
@@ -10186,6 +10290,7 @@ paths:
     get:
       tags: [Memberships]
       operationId: listStorePosts
+      x-error-codes: [FEATURE_OFF]
       summary: A creator's published posts, as this viewer sees them (proposed)
       x-status: proposed
       description: |
@@ -10210,6 +10315,7 @@ paths:
     get:
       tags: [Memberships]
       operationId: getPost
+      x-error-codes: [FEATURE_OFF]
       summary: One post, in full if this viewer may see it (proposed)
       x-status: proposed
       description: |
@@ -10279,6 +10385,7 @@ paths:
     post:
       tags: [Broadcast]
       operationId: sendBroadcast
+      x-error-codes: [FEATURE_OFF]
       summary: Send a message to all members or a minimum tier (proposed)
       x-status: proposed
       description: |
@@ -10306,6 +10413,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
         '409':
           $ref: '#/components/responses/MembershipConflict'
 
@@ -10313,6 +10422,7 @@ paths:
     get:
       tags: [Broadcast]
       operationId: previewBroadcastAudience
+      x-error-codes: [FEATURE_OFF]
       summary: How many members a broadcast would reach (proposed)
       x-status: proposed
       parameters:
@@ -10332,11 +10442,14 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/me/channels:
     get:
       tags: [Broadcast]
       operationId: listMyChannels
+      x-error-codes: [FEATURE_OFF]
       summary: The fan's broadcast channels, one per creator they support (proposed)
       x-status: proposed
       parameters:
@@ -10350,6 +10463,8 @@ paths:
                 $ref: '#/components/schemas/ChannelPage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/channels/{slug}/messages:
     parameters:
@@ -10452,6 +10567,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminCancelSubscription
+      x-error-codes: [NOT_CANCELLABLE]
       security:
         - adminBearer: []
       summary: Cancel a subscription (audited) (proposed)
@@ -10652,6 +10768,7 @@ paths:
     get:
       tags: [Physical]
       operationId: listInventory
+      x-error-codes: [FEATURE_OFF]
       summary: The seller's stock, one row per product or variant (proposed)
       x-status: proposed
       description: |
@@ -10678,6 +10795,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/me/inventory/{id}/adjust:
     parameters:
@@ -10896,6 +11015,7 @@ paths:
     post:
       tags: [PhysicalOrders]
       operationId: addCartItem
+      x-error-codes: [OWN_PRODUCT]
       summary: Add a product (and variant) to the cart (proposed)
       x-status: proposed
       description: |
@@ -11097,6 +11217,7 @@ paths:
     post:
       tags: [PhysicalOrders]
       operationId: createPhysicalOrder
+      x-error-codes: [HOSTEL_REQUIRED]
       summary: Turn the cart into an order and hold the stock (proposed)
       x-status: proposed
       description: |
@@ -11140,6 +11261,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
@@ -11610,6 +11733,7 @@ paths:
     post:
       tags: [PhysicalOrders]
       operationId: actOnReturn
+      x-error-codes: [VALIDATION_ERROR]
       summary: Approve, decline or receive a return (proposed)
       x-status: proposed
       description: |
@@ -11632,6 +11756,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SellerOrder'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '409':
@@ -11641,6 +11767,7 @@ paths:
     get:
       tags: [PhysicalOrders]
       operationId: getOrderUpdates
+      x-error-codes: [FEATURE_OFF]
       summary: The buyer's WhatsApp order updates setting (proposed)
       x-status: proposed
       description: PROPOSED (R5 Part B, `whatsappOrderMessages`). Off until the buyer opts in.
@@ -11653,6 +11780,8 @@ paths:
                 $ref: '#/components/schemas/OrderUpdatesSetting'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
     put:
       tags: [PhysicalOrders]
       operationId: setOrderUpdates
@@ -11684,6 +11813,7 @@ paths:
     get:
       tags: [PhysicalOrders]
       operationId: getStoreWhatsapp
+      x-error-codes: [NOT_SELLER]
       summary: The seller's WhatsApp number for Chat with seller (proposed)
       x-status: proposed
       responses:
@@ -11695,6 +11825,8 @@ paths:
                 $ref: '#/components/schemas/StoreWhatsapp'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/NotSeller'
     put:
       tags: [PhysicalOrders]
       operationId: startStoreWhatsapp
@@ -11728,6 +11860,7 @@ paths:
     post:
       tags: [PhysicalOrders]
       operationId: verifyStoreWhatsapp
+      x-error-codes: [CHALLENGE_EXPIRED, INVALID_CODE]
       summary: Confirm the number with the code (proposed)
       x-status: proposed
       requestBody:
@@ -11748,6 +11881,8 @@ paths:
           $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '409':
+          $ref: '#/components/responses/PhysicalOrderConflict'
 
   /admin/v1/physical-orders:
     get:
@@ -11815,6 +11950,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminActOnPhysicalOrder
+      x-error-codes: [REASON_REQUIRED]
       security:
         - adminBearer: []
       summary: Force-confirm (release) or refund an order (proposed)
@@ -11833,6 +11969,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminPhysicalOrder'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
         '403':
           $ref: '#/components/responses/AdminForbidden'
         '409':
@@ -11907,6 +12045,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminActOnServiceOrder
+      x-error-codes: [NOT_ALLOWED, REASON_REQUIRED]
       security:
         - adminBearer: []
       summary: Release the escrow to the seller, or refund the buyer in full (proposed)
@@ -11929,6 +12068,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminServiceOrderDetail'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
         '403':
           $ref: '#/components/responses/AdminForbidden'
         '409':
@@ -11945,6 +12086,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminOpenServiceFile
+      x-error-codes: [REASON_REQUIRED]
       security:
         - adminBearer: []
       summary: A short-lived link to a brief or delivery file (proposed)
@@ -11970,6 +12112,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServiceFileAccess'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
         '403':
           $ref: '#/components/responses/AdminForbidden'
         '404':
@@ -12059,6 +12203,7 @@ paths:
     post:
       tags: [Services]
       operationId: createServiceOrder
+      x-error-codes: [FEATURE_OFF, IDEMPOTENCY_CONFLICT, SERVICE_BOOKING_UNAVAILABLE]
       summary: Start a service order for one package (proposed)
       x-status: proposed
       description: |
@@ -12137,6 +12282,7 @@ paths:
     put:
       tags: [Services]
       operationId: saveServiceRequirements
+      x-error-codes: [VALIDATION_ERROR]
       summary: Save the buyer's answers, or submit them (proposed)
       x-status: proposed
       description: |
@@ -12350,6 +12496,7 @@ paths:
     post:
       tags: [Services]
       operationId: requestServiceFileUpload
+      x-error-codes: [FILE_TOO_LARGE, FILE_TYPE_NOT_ALLOWED]
       summary: Pre-signed upload for one requirement or delivery file (proposed)
       x-status: proposed
       description: |
@@ -12381,6 +12528,7 @@ paths:
     get:
       tags: [Services]
       operationId: listServiceSales
+      x-error-codes: [FEATURE_OFF]
       summary: The seller's service orders, by tab (proposed)
       x-status: proposed
       description: |
@@ -12408,6 +12556,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/NotSeller'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/me/sales/services/{id}:
     parameters:
@@ -12438,6 +12588,7 @@ paths:
     post:
       tags: [Services]
       operationId: deliverServiceOrder
+      x-error-codes: [ASSET_NOT_READY, IDEMPOTENCY_CONFLICT]
       summary: The seller delivers the work (proposed)
       x-status: proposed
       description: |
@@ -12924,6 +13075,7 @@ paths:
     get:
       tags: [Campus]
       operationId: getStudentMarketplace
+      x-error-codes: [FEATURE_OFF]
       summary: The Student Marketplace for one campus (proposed)
       x-status: proposed
       description: |
@@ -12955,6 +13107,7 @@ paths:
     get:
       tags: [Admin]
       operationId: adminListStudentVerifications
+      x-error-codes: [FEATURE_OFF]
       summary: Student verification queue (proposed)
       x-status: proposed
       description: PROPOSED (R7). Permission `students.review` (support and super-admin). ID uploads waiting for a decision first, oldest first.
@@ -12979,6 +13132,8 @@ paths:
           $ref: '#/components/responses/AdminUnauthenticated'
         '403':
           $ref: '#/components/responses/AdminForbidden'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /admin/v1/student-verifications/{id}:
     parameters:
@@ -13332,6 +13487,7 @@ paths:
     get:
       tags: [Discovery]
       operationId: getCollection
+      x-error-codes: [FEATURE_OFF]
       summary: A featured collection (R10, proposed)
       x-status: proposed
       description: |
@@ -13435,6 +13591,7 @@ paths:
     patch:
       tags: [Admin]
       operationId: adminUpdateCollection
+      x-error-codes: [VALIDATION_ERROR]
       summary: Edit, reorder items or reschedule (R10, proposed)
       x-status: proposed
       description: |
@@ -13525,6 +13682,7 @@ paths:
     put:
       tags: [Admin]
       operationId: adminUpdateFeedWeights
+      x-error-codes: [VALIDATION_ERROR]
       summary: Change the feed's score weights (R10, proposed)
       x-status: proposed
       description: |
@@ -13751,6 +13909,7 @@ paths:
     patch:
       tags: [Admin]
       operationId: adminUpdateCampus
+      x-error-codes: [VALIDATION_ERROR]
       summary: Edit a campus, its email domains or its pickup points (proposed)
       x-status: proposed
       description: |
@@ -13786,6 +13945,7 @@ paths:
     get:
       tags: [Reviews]
       operationId: getReviewEligibility
+      x-error-codes: [FEATURE_OFF]
       summary: Can the buyer review this order? (proposed)
       x-status: proposed
       description: |
@@ -13929,6 +14089,7 @@ paths:
     get:
       tags: [Reviews]
       operationId: listMyReviews
+      x-error-codes: [FEATURE_OFF]
       summary: Reviews you wrote, and orders waiting for one (proposed)
       x-status: proposed
       description: |
@@ -13947,6 +14108,8 @@ paths:
                 $ref: '#/components/schemas/MyReviewPage'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/FeatureOff'
 
   /v1/products/{id}/reviews:
     parameters:
@@ -13958,6 +14121,7 @@ paths:
     get:
       tags: [Reviews]
       operationId: listProductReviews
+      x-error-codes: [FEATURE_OFF]
       summary: A product's public reviews (proposed)
       x-status: proposed
       description: |
@@ -14238,6 +14402,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminActOnReview
+      x-error-codes: [REASON_REQUIRED]
       security:
         - adminBearer: []
       summary: Keep, hide, remove or restore a review (proposed)
@@ -14258,6 +14423,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminReview'
+        '400':
+          $ref: '#/components/responses/AdminReasonRequired'
         '403':
           $ref: '#/components/responses/AdminForbidden'
         '409':
@@ -14463,6 +14630,7 @@ paths:
     get:
       tags: [Earner]
       operationId: getMyEarner
+      x-error-codes: [FEATURE_OFF]
       summary: My Earner level, volume and progress (proposed)
       x-status: proposed
       description: |
@@ -14665,6 +14833,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminFraudResetEarner
+      x-error-codes: [REASON_REQUIRED]
       security:
         - adminBearer: []
       summary: Recalculate a level after a fraud review (proposed)
@@ -14717,6 +14886,7 @@ paths:
     get:
       tags: [Earner]
       operationId: listEarnerLeaderboard
+      x-error-codes: [FEATURE_OFF]
       security:
         - {}
         - bearerAuth: []
@@ -14769,6 +14939,7 @@ paths:
     get:
       tags: [Earner]
       operationId: getLeaderboardPrivacy
+      x-error-codes: [FEATURE_OFF]
       summary: "My leaderboard privacy (proposed)"
       x-status: proposed
       description: "PROPOSED (R12 Part B). With a preview of what others see."
@@ -14852,6 +15023,7 @@ paths:
     get:
       tags: [Earner]
       operationId: listChallenges
+      x-error-codes: [FEATURE_OFF]
       summary: "Challenges by status (proposed)"
       x-status: proposed
       description: "PROPOSED (R12 Part B). Sellers only. Drafts are never listed."
@@ -15040,6 +15212,7 @@ paths:
     get:
       tags: [Earner]
       operationId: listMyRewards
+      x-error-codes: [FEATURE_OFF]
       summary: "My rewards to claim and their status (proposed)"
       x-status: proposed
       description: "PROPOSED (R12 Part B). `rewards` flag. Newest first."
@@ -15165,6 +15338,7 @@ paths:
     get:
       tags: [Earner]
       operationId: listMyAirdrops
+      x-error-codes: [FEATURE_OFF]
       summary: "Money Nexa sent me (proposed)"
       x-status: proposed
       description: "PROPOSED (R12 Part B). Newest first. The same amounts are in Earnings as `airdrop` entries."
@@ -15484,6 +15658,7 @@ paths:
     post:
       tags: [Admin]
       operationId: adminActOnRewardClaim
+      x-error-codes: [VALIDATION_ERROR]
       security:
         - adminBearer: []
       summary: "Move a claim on (proposed)"
@@ -16468,6 +16643,7 @@ paths:
     get:
       tags: [Campaigns]
       operationId: getCampaignOptions
+      x-error-codes: [FEATURE_OFF]
       summary: Labels, limits and choices (proposed)
       x-status: proposed
       description: PROPOSED (R14 Part A). For the filters and the forms.
@@ -16493,6 +16669,7 @@ paths:
     get:
       tags: [Campaigns]
       operationId: listCampaigns
+      x-error-codes: [FEATURE_OFF]
       summary: Campaigns that take posts (proposed)
       x-status: proposed
       description: PROPOSED (R14 Part A). Live campaigns only, best match first (the server’s order).
@@ -16678,6 +16855,12 @@ paths:
           application/json:
             schema: {$ref: '#/components/schemas/CampaignSubmissionCreate'}
       responses:
+        '200':
+          description: 'Asked again: the first answer, nothing done twice'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CampaignSubmission'
         '201':
           description: Submit a post
           content:
@@ -16837,6 +17020,7 @@ paths:
     get:
       tags: [Campaigns]
       operationId: listSocialAccounts
+      x-error-codes: [FEATURE_OFF]
       summary: My social accounts (proposed)
       x-status: proposed
       description: PROPOSED (R14 Part A). Newest first.
@@ -17013,6 +17197,7 @@ paths:
     get:
       tags: [Campaigns]
       operationId: listMyCampaigns
+      x-error-codes: [FEATURE_OFF]
       summary: My campaigns (proposed)
       x-status: proposed
       description: PROPOSED (R14 Part A). Newest first, every state.
@@ -17452,6 +17637,7 @@ paths:
     get:
       tags: [Campaigns]
       operationId: getCampaignStatement
+      x-error-codes: [FEATURE_OFF]
       summary: Where the budget went (proposed)
       x-status: proposed
       description: 'PROPOSED (R14 Part B). Every amount is from the ledger. Creators show by handle only.'
@@ -17579,6 +17765,7 @@ paths:
     get:
       tags: [Campaigns]
       operationId: getBrand
+      x-error-codes: [FEATURE_OFF]
       summary: My brand account (proposed)
       x-status: proposed
       description: 'PROPOSED (R14 Part B). Behind `brandAccounts`. For companies without a store.'
@@ -17644,6 +17831,7 @@ paths:
     get:
       tags: [Campaigns]
       operationId: listTopClippers
+      x-error-codes: [FEATURE_OFF]
       summary: Top clippers of a month (proposed)
       x-status: proposed
       description: 'PROPOSED (R14 Part B). Behind `campaigns` and `earnerLeaderboards`. Ranked by checked views; amounts are never sent (D18). Opted-out people leave no gap.'

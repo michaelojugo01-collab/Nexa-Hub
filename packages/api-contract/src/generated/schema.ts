@@ -21635,6 +21635,15 @@ export interface operations {
       };
     };
     responses: {
+      /** @description Asked again: the first answer, nothing done twice */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LegalAcceptanceList'];
+        };
+      };
       /** @description Recorded */
       201: {
         headers: {
@@ -21941,6 +21950,7 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['AcceptanceRequired'];
       409: components['responses']['ReferralConflict'];
     };
   };
@@ -22270,6 +22280,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
     };
   };
   startTier1Verification: {
@@ -23230,6 +23241,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   getOwnProduct: {
@@ -23290,6 +23302,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['StudentVerificationProblem'];
       404: components['responses']['NotFound'];
     };
   };
@@ -24092,6 +24105,7 @@ export interface operations {
       };
       400: components['responses']['TipProblem'];
       401: components['responses']['Unauthenticated'];
+      404: components['responses']['FeatureOff'];
       409: components['responses']['OrderConflict'];
       410: components['responses']['ProductUnavailable'];
       429: components['responses']['RateLimited'];
@@ -24170,6 +24184,7 @@ export interface operations {
           'application/json': components['schemas']['PaymentStart'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['OrderConflict'];
@@ -24244,6 +24259,15 @@ export interface operations {
       };
     };
     responses: {
+      /** @description Asked again: the first answer, nothing done twice */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Dispute'];
+        };
+      };
       /** @description The new request (buyer's view) */
       201: {
         headers: {
@@ -26081,6 +26105,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   createTrackingLink: {
@@ -26308,6 +26333,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
       404: components['responses']['NotFound'];
     };
   };
@@ -28303,6 +28329,7 @@ export interface operations {
           'application/json': components['schemas']['LedgerPostingPage'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
     };
@@ -28815,6 +28842,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   updateMyTipSettings: {
@@ -28970,6 +28998,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   createBundle: {
@@ -29242,6 +29271,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['ImportProblem'];
+      404: components['responses']['FeatureOff'];
     };
   };
   getImportTemplate: {
@@ -29290,6 +29320,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['ImportProblem'];
+      404: components['responses']['FeatureOff'];
     };
   };
   recordImportConsent: {
@@ -29317,6 +29348,7 @@ export interface operations {
       400: components['responses']['ImportProblem'];
       401: components['responses']['Unauthenticated'];
       403: components['responses']['ImportProblem'];
+      409: components['responses']['ImportProblem'];
     };
   };
   requestImportUpload: {
@@ -29370,6 +29402,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['ImportProblem'];
+      404: components['responses']['FeatureOff'];
     };
   };
   startImport: {
@@ -29518,6 +29551,7 @@ export interface operations {
           'application/json': components['schemas']['Import'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       404: components['responses']['NotFound'];
       409: components['responses']['ImportProblem'];
@@ -29587,6 +29621,15 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
+      /** @description Asked again: the first answer, nothing done twice */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ImportFileLink'];
+        };
+      };
       /** @description The link (valid 10 minutes) */
       201: {
         headers: {
@@ -29980,6 +30023,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   createTier: {
@@ -30194,6 +30238,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      404: components['responses']['FeatureOff'];
     };
   };
   listSubscriptionAlerts: {
@@ -30966,6 +31011,7 @@ export interface operations {
       400: components['responses']['MembershipProblem'];
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
       409: components['responses']['MembershipConflict'];
     };
   };
@@ -30991,6 +31037,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   listMyChannels: {
@@ -31015,6 +31062,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      404: components['responses']['FeatureOff'];
     };
   };
   listChannelMessages: {
@@ -31405,6 +31453,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   adjustStock: {
@@ -31931,6 +31980,7 @@ export interface operations {
           'application/json': components['schemas']['Order'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['PhysicalCheckoutConflict'];
       503: components['responses']['CheckoutDisabled'];
@@ -32475,6 +32525,7 @@ export interface operations {
           'application/json': components['schemas']['SellerOrder'];
         };
       };
+      400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
       409: components['responses']['PhysicalOrderConflict'];
     };
@@ -32498,6 +32549,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      404: components['responses']['FeatureOff'];
     };
   };
   setOrderUpdates: {
@@ -32551,6 +32603,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      403: components['responses']['NotSeller'];
     };
   };
   startStoreWhatsapp: {
@@ -32615,6 +32668,7 @@ export interface operations {
       };
       400: components['responses']['ValidationError'];
       401: components['responses']['Unauthenticated'];
+      409: components['responses']['PhysicalOrderConflict'];
     };
   };
   adminListPhysicalOrders: {
@@ -32692,6 +32746,7 @@ export interface operations {
           'application/json': components['schemas']['AdminPhysicalOrder'];
         };
       };
+      400: components['responses']['AdminReasonRequired'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -32772,6 +32827,7 @@ export interface operations {
           'application/json': components['schemas']['AdminServiceOrderDetail'];
         };
       };
+      400: components['responses']['AdminReasonRequired'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -32803,6 +32859,7 @@ export interface operations {
           'application/json': components['schemas']['ServiceFileAccess'];
         };
       };
+      400: components['responses']['AdminReasonRequired'];
       403: components['responses']['AdminForbidden'];
       404: components['responses']['NotFound'];
     };
@@ -33298,6 +33355,7 @@ export interface operations {
       };
       401: components['responses']['Unauthenticated'];
       403: components['responses']['NotSeller'];
+      404: components['responses']['FeatureOff'];
     };
   };
   getServiceSale: {
@@ -33859,6 +33917,7 @@ export interface operations {
       };
       401: components['responses']['AdminUnauthenticated'];
       403: components['responses']['AdminForbidden'];
+      404: components['responses']['FeatureOff'];
     };
   };
   adminGetStudentVerification: {
@@ -34740,6 +34799,7 @@ export interface operations {
         };
       };
       401: components['responses']['Unauthenticated'];
+      404: components['responses']['FeatureOff'];
     };
   };
   listProductReviews: {
@@ -35049,6 +35109,7 @@ export interface operations {
           'application/json': components['schemas']['AdminReview'];
         };
       };
+      400: components['responses']['AdminReasonRequired'];
       403: components['responses']['AdminForbidden'];
       409: components['responses']['AdminConflict'];
     };
@@ -37473,6 +37534,15 @@ export interface operations {
       };
     };
     responses: {
+      /** @description Asked again: the first answer, nothing done twice */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CampaignSubmission'];
+        };
+      };
       /** @description Submit a post */
       201: {
         headers: {
