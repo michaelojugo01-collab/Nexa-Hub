@@ -119,6 +119,36 @@ The mock's 400 ms check runs in memory; it says nothing about a real database. T
 | Lawyer: terms, privacy, seller agreement, prohibited items, NDPA registration, minimum age | Required before launch (F13c, F13n, F13o)       | 2 to 4 weeks          | Owner/Lawyer | Not started |
 | Hire or contract the backend engineer (ideally a mobile engineer too)                      | Every "Backend" row above waits on this         | 2 to 6 weeks          | Owner        | Not started |
 
+### Accounts and keys the backend needs
+
+Backend Phase 0. "Step" is the backend's build step (`docs/backend/architecture.md`, 6). Everything in the company's name. Keys go
+straight into the secrets manager, never into a chat or a file in the repository. Campaign views are checked by a person until the four
+social apps are approved, so those can come last; ask early, because the reviews take weeks.
+
+| Account or key                                             | For                             | Needed by                                          | Owner    | Status                                             |
+| ---------------------------------------------------------- | ------------------------------- | -------------------------------------------------- | -------- | -------------------------------------------------- |
+| GitHub: repository private, default branch protected       | Everything                      | Step 1                                             | Owner    | Not started                                        |
+| Expo (EAS) organisation, and its access token for push     | App builds, push                | Step 1–2                                           | Owner    | In progress (builds work from the owner’s account) |
+| Firebase project (FCM) and an Apple push key (APNs)        | Push                            | Step 2                                             | Owner    | Not started                                        |
+| Cloudflare: domain, WAF, R2, Stream, Access                | Everything public, files, video | Step 1                                             | Owner    | Not started                                        |
+| Render (or Railway)                                        | Staging                         | Step 1                                             | Owner    | Not started                                        |
+| AWS, with a second account for backups                     | Production                      | Step 1; live before launch                         | Owner    | Not started                                        |
+| Sentry                                                     | Errors                          | Step 1                                             | Owner    | Not started                                        |
+| Outside uptime check and phone alerts                      | Knowing it is down              | Before beta                                        | Engineer | Not started                                        |
+| Termii or Africa’s Talking, with the sender ID             | Codes, security messages        | Step 2                                             | Owner    | Not started                                        |
+| Meta: business verification, WhatsApp number and templates | Codes, order updates            | Step 2; templates by step 6                        | Owner    | Not started                                        |
+| Resend or Amazon SES, with the sending domain              | Receipts, security emails       | Step 2                                             | Owner    | Not started                                        |
+| Smile ID, Dojah or Prembly: test, then live                | Identity checks                 | Step 2                                             | Owner    | Not started                                        |
+| Flutterwave: test, then live with Transfers                | Paying and payouts              | Step 4                                             | Owner    | Not started                                        |
+| Paystack: test, then live                                  | The second payment provider     | Step 4                                             | Owner    | Not started                                        |
+| Courier partner’s API (D-64)                               | Delivery prices and tracking    | Step 6                                             | Owner    | Not started                                        |
+| A service that suggests listings from a photo (D-68)       | Optional                        | Step 3 or later                                    | Owner    | Not started                                        |
+| **TikTok** developer app                                   | Campaign view counts            | Step 7; app review first                           | Owner    | Not started                                        |
+| **YouTube** Data API key (Google Cloud project)            | Campaign view counts            | Step 7; higher limits on request                   | Owner    | Not started                                        |
+| **Instagram** app (Meta for Developers)                    | Campaign view counts            | Step 7; app review and business verification first | Owner    | Not started                                        |
+| **X** developer app                                        | Campaign view counts            | Step 7; reading posts is paid                      | Owner    | Not started                                        |
+| Outside reviewers: ledger design, then a security test     | Review checkpoints              | Before step 4; before launch                       | Owner    | Not started                                        |
+
 ## 4. Open decisions that block launch items
 
 - Support contact (email, WhatsApp or both) shown in Help.
