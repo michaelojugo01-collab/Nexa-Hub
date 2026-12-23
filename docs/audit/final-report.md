@@ -61,24 +61,24 @@ Three more were found and fixed in Stage 6:
 
 ## Before and after, in numbers
 
-| Measure                                               | Before                    | After               |
-| ----------------------------------------------------- | ------------------------- | ------------------- |
-| App tests                                             | 2,188                     | being measured      |
-| Mock server tests                                     | 672                       | being measured      |
-| Admin tests                                           | 159                       | being measured      |
-| Website tests                                         | 76                        | being measured      |
-| App test coverage, lines                              | 81.2%                     | being measured      |
-| Automatic checks on a push                            | None                      | Yes                 |
-| Android JavaScript, release                           | 7.7 MB (start of Stage 5) | 6.7 MB              |
-| Android JavaScript with the mocks                     | 14.1 MB                   | 13.2 MB             |
-| Fonts and pictures in the Android bundle              | 4.2 MB (start of Stage 5) | 0.5 MB              |
-| Admin panel, first load                               | 1,063 kB (294 zipped)     | 645 kB (196 zipped) |
-| Admin sign-in page, slowed computer and line          | 2.5 s                     | 2.1 s               |
-| App in a browser to Welcome                           | 0.95 s                    | 0.92 s              |
-| Same, computer slowed 4 times                         | 2.1 s                     | 1.8 s               |
-| Same, computer slowed 6 times                         | 2.4 s                     | 2.6 s               |
-| Website speed score: home / store / product / profile | 93 / 95 / 90 / 96         | 97 / 96 / 97 / 97   |
-| Website accessibility, best practice, search scores   | 100                       | 100                 |
+| Measure                                               | Before                    | After                       |
+| ----------------------------------------------------- | ------------------------- | --------------------------- |
+| App tests                                             | 2,188                     | 2,618, all pass             |
+| Mock server tests                                     | 672                       | 772, all pass               |
+| Admin tests                                           | 159                       | 163, all pass               |
+| Website tests                                         | 76                        | 84, all pass                |
+| App test coverage, lines                              | 81.2%                     | 82.3% (app lock 18% to 97%) |
+| Automatic checks on a push                            | None                      | Yes                         |
+| Android JavaScript, release                           | 7.7 MB (start of Stage 5) | 6.7 MB                      |
+| Android JavaScript with the mocks                     | 14.1 MB                   | 13.2 MB                     |
+| Fonts and pictures in the Android bundle              | 4.2 MB (start of Stage 5) | 0.5 MB                      |
+| Admin panel, first load                               | 1,063 kB (294 zipped)     | 645 kB (196 zipped)         |
+| Admin sign-in page, slowed computer and line          | 2.5 s                     | 2.1 s                       |
+| App in a browser to Welcome                           | 0.95 s                    | 0.92 s                      |
+| Same, computer slowed 4 times                         | 2.1 s                     | 1.8 s                       |
+| Same, computer slowed 6 times                         | 2.4 s                     | 2.6 s                       |
+| Website speed score: home / store / product / profile | 93 / 95 / 90 / 96         | 97 / 96 / 97 / 97           |
+| Website accessibility, best practice, search scores   | 100                       | 100                         |
 
 The load times are the middle of five runs, old and new build measured minutes apart on the same computer. They are lower than
 in `baseline.md` for both builds because the computer was quieter. Differences this small, the slower one included, are close
