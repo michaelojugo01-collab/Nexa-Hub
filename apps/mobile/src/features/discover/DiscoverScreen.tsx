@@ -11,8 +11,7 @@ import { copy as campaignCopy } from '@/features/campaigns/copy';
 import { copy as leaderboardCopy } from '@/features/leaderboards/copy';
 import { SearchBarButton } from '@/features/search/SearchBarButton';
 import { track } from '@/lib/analytics';
-import { useFeatureFlag } from '@/lib/flags';
-import { PressableScale } from '@/components/internal/PressableScale';
+import { useAnyFlag, useFeatureFlag } from '@/lib/flags';
 import { CollectionRail } from '@/features/collections/CollectionRail';
 import { collectionCopy } from '@/features/collections/copy';
 import { useCollections } from '@/features/collections/use-collections';
@@ -149,48 +148,25 @@ function CampaignsEntry() {
   );
 }
 
-/** R12 (`earnerLeaderboards`): the way into the earner leaderboards. */
-function EarnerLeaderboardsEntry() {
+/** The way into Rankings, while one of its public boards is on (R10, R12). */
+function RankingsEntry() {
   const { colors } = useTheme();
-  if (!useFeatureFlag('earnerLeaderboards')) return null;
+  if (!useAnyFlag(['leaderboards', 'earnerLeaderboards'])) return null;
   return (
     <View className="px-5 pt-5">
       <Card
         onPress={() => router.push('/leaderboards')}
-        accessibilityLabel={leaderboardCopy.title}
-        testID="discover-leaderboards">
+        accessibilityLabel={`${leaderboardCopy.title}. ${leaderboardCopy.discoverBody}`}
+        testID="discover-rankings">
         <View className="flex-row items-center gap-3">
-          <Ionicons name="podium-outline" size={22} color={colors.text} />
+          <Ionicons name="podium-outline" size={22} color={colors.text} accessible={false} />
           <View className="flex-1">
             <Text className="text-base font-display text-text">{leaderboardCopy.title}</Text>
             <Text className="text-sm text-text-muted">{leaderboardCopy.discoverBody}</Text>
           </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} accessible={false} />
         </View>
       </Card>
-    </View>
-  );
-}
-
-/** R10 (`leaderboards`): the way into Top and trending. */
-function TopAndTrendingEntry() {
-  const { colors } = useTheme();
-  if (!useFeatureFlag('leaderboards')) return null;
-  return (
-    <View className="px-5 pt-5">
-      <PressableScale
-        onPress={() => router.push('/discover/leaderboards')}
-        accessibilityRole="button"
-        accessibilityLabel="Top and trending. Top creators and trending products."
-        className="flex-row items-center gap-3 rounded-lg border border-border bg-surface p-4"
-        testID="discover-entry-leaderboards">
-        <Ionicons name="trending-up-outline" size={22} color={colors.text} accessible={false} />
-        <View className="flex-1">
-          <Text className="text-base font-display text-text">Top and trending</Text>
-          <Text className="text-sm text-text-muted">Top creators and trending products.</Text>
-        </View>
-        <Ionicons name="chevron-forward" size={20} color={colors.textSubtle} accessible={false} />
-      </PressableScale>
     </View>
   );
 }
@@ -276,8 +252,7 @@ export function DiscoverScreen() {
           ) : null}
         </View>
         <CampaignsEntry />
-        <EarnerLeaderboardsEntry />
-        <TopAndTrendingEntry />
+        <RankingsEntry />
         <CollectionsSection />
         <StudentEntry />
         <ListSection title="Trending this week" list="trending" query={trending} online={online} />

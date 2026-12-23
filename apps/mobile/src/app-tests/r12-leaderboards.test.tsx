@@ -29,7 +29,7 @@ describe('leaderboards (R12 Part B)', () => {
     await signInAs(AMAKA);
     await mockEarner!.devAddSale(amaka, 7_654_300);
     await openApp('/discover');
-    await fireEvent.press(await screen.findByTestId('discover-leaderboards', {}, T));
+    await fireEvent.press(await screen.findByTestId('discover-rankings', {}, T));
     expect(await screen.findByTestId('leaderboards-me-label', {}, T)).toHaveTextContent(/You’re/);
     expect(screen.queryByTestId('leaderboards-tabs')).toBeNull();
     expect(screen.getByTestId('leaderboards-me-amount')).toHaveTextContent('₦76,543');
@@ -69,8 +69,8 @@ describe('leaderboards (R12 Part B)', () => {
     await openApp('/discover');
     await screen.findByTestId('discover-search', {}, T);
     await elapse(300);
-    expect(screen.queryByTestId('discover-leaderboards')).toBeNull();
+    expect(screen.queryByTestId('discover-rankings')).toBeNull();
     await openApp.go('/leaderboards');
-    expect(await screen.findByTestId('leaderboards-off', {}, T)).toBeOnTheScreen();
+    expect(await screen.findByTestId('not-available', {}, T)).toBeOnTheScreen();
   });
 });

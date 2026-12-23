@@ -105,7 +105,7 @@ describe('discovery over a large catalogue', () => {
     await open('/discover');
     expect(await screen.findByTestId('discover-trending-rail')).toBeOnTheScreen();
     expect(await screen.findByTestId('discover-new-rail')).toBeOnTheScreen();
-    expect(screen.queryByTestId('discover-entry-leaderboards')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('discover-rankings')).not.toBeOnTheScreen();
     await fireEvent.press(await screen.findByTestId('discover-categories-fashion'));
     await waitFor(() =>
       expect(screen.getByTestId('category-top-bar')).toHaveTextContent(/Fashion/),
@@ -120,9 +120,7 @@ describe('discovery over a large catalogue', () => {
     useFlagOverrides.getState().setOverride('leaderboards', true);
     await signInAs(CHIDI);
     await open('/discover');
-    expect(await screen.findByTestId('discover-entry-leaderboards')).toHaveTextContent(
-      /Top creators and trending products/,
-    );
+    expect(await screen.findByTestId('discover-rankings')).toHaveTextContent(/Rankings/);
     expect(screen.queryByTestId('discover-entry-studentMarketplace')).not.toBeOnTheScreen();
   });
 

@@ -269,7 +269,7 @@ export function ReferScreen() {
                 icon="trophy-outline"
                 title={copy.board.title}
                 subtitle={copy.board.rowBody}
-                onPress={() => router.push('/account/leaderboard')}
+                onPress={() => router.push('/leaderboards?tab=referrers')}
                 testID="refer-leaderboard"
                 last
               />

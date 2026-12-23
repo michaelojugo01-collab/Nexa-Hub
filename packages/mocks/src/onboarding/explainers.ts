@@ -637,7 +637,7 @@ export const ANNOUNCEMENTS: Announcement[] = [
     screen: 'discover',
     title: 'Top referrers',
     body: 'See who brought the most new sellers to Nexa this month.',
-    action: { label: 'See the list', href: '/account/leaderboard' },
+    action: { label: 'See the list', href: '/leaderboards?tab=referrers' },
   },
   {
     id: 'ann-tips',

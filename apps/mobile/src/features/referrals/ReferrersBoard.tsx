@@ -1,6 +1,6 @@
 import type { ReferralLeaderboardEntry } from '@nexa/api-contract';
 import { FlashList } from '@shopify/flash-list';
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -11,7 +11,6 @@ import {
   Chip,
   EmptyState,
   ErrorState,
-  Screen,
   SkeletonListItem,
   Text,
 } from '@/components';
@@ -21,8 +20,8 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { copy } from './copy';
 import { useReferralLeaderboard } from './use-referrals';
 
-/** /account/leaderboard — the server's monthly ranking: counts only, never amounts (R8). */
-export function LeaderboardScreen() {
+/** Top referrers (R8), a tab of Rankings: the server's monthly counts, never amounts. */
+export function ReferrersBoard() {
   const [month, setMonth] = useState<string | null>(null);
   const board = useReferralLeaderboard(month);
   const first = board.data?.pages[0];
@@ -32,14 +31,13 @@ export function LeaderboardScreen() {
   if (first && first.months.length !== months.length) setMonths(first.months);
 
   return (
-    <Screen padded={false} testID="leaderboard-screen">
-      <Stack.Screen options={{ title: copy.board.title }} />
+    <View className="flex-1" testID="leaderboard-screen">
       {months.length ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           className="grow-0"
-          contentContainerClassName="gap-2 px-5 py-3">
+          contentContainerClassName="gap-2 px-5 pb-3 pt-1">
           {months.map((m, i) => (
             <Chip
               key={m.month}
@@ -114,7 +112,7 @@ export function LeaderboardScreen() {
           }}
         />
       )}
-    </Screen>
+    </View>
   );
 }
 

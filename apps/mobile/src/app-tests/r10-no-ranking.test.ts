@@ -38,7 +38,7 @@ const forbidden: { name: string; pattern: RegExp }[] = [
 describe('the app does no feed scoring, ranking or diversity (R10)', () => {
   it('scans the feed, leaderboard and collection source', () => {
     expect(sources.some((f) => f.endsWith('FeedCard.tsx'))).toBe(true);
-    expect(sources.some((f) => f.endsWith('LeaderboardsScreen.tsx'))).toBe(true);
+    expect(sources.some((f) => f.endsWith('SalesBoard.tsx'))).toBe(true);
     expect(sources.some((f) => f.endsWith('CollectionScreen.tsx'))).toBe(true);
   });
 

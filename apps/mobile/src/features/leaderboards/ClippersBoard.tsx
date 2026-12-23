@@ -18,7 +18,7 @@ import { errorMessage, isOfflineError } from '@/lib/api/error-message';
 import { cn } from '@/lib/cn';
 import { toast } from '@/stores/toast-store';
 
-import { BoardSkeleton, BoardTabs, MonthFilter } from './board-parts';
+import { BoardSkeleton, MonthFilter } from './board-parts';
 import { copy } from './copy';
 import { useClipperPrivacy, useTopClippers } from './use-leaderboards';
 
@@ -105,8 +105,7 @@ export function ClippersBoard({
       data={board.data?.pages.flatMap((p) => p.data) ?? []}
       keyExtractor={(e) => e.username}
       ListHeaderComponent={
-        <View className="gap-4 pb-3 pt-4">
-          <BoardTabs hub={hub} tab="clippers" />
+        <View className="gap-4 pb-3 pt-1">
           <MonthFilter hub={hub} month={month} />
           {head ? (
             <View className="gap-3 px-5">

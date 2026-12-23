@@ -240,7 +240,7 @@ export function ProfileScreen() {
             icon="trophy-outline"
             title={referralCopy.board.title}
             subtitle={referralCopy.board.rowBody}
-            onPress={() => router.push('/account/leaderboard')}
+            onPress={() => router.push('/leaderboards?tab=referrers')}
             testID="profile-leaderboard"
           />
         ) : null}

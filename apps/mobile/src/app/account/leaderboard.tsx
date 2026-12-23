@@ -1,4 +1,10 @@
-import { flagRoute } from '@/features/flags/FlagRoute';
-import { LeaderboardScreen } from '@/features/referrals/LeaderboardScreen';
+import { Redirect } from 'expo-router';
 
-export default flagRoute('affiliateLeaderboard', LeaderboardScreen);
+import { flagRoute } from '@/features/flags/FlagRoute';
+
+/** The old address of the referral list: now a tab of Rankings. */
+function TopReferrers() {
+  return <Redirect href="/leaderboards?tab=referrers" />;
+}
+
+export default flagRoute('affiliateLeaderboard', TopReferrers);

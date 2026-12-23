@@ -1,7 +1,12 @@
-/** R12 words. Tab names, months, ranks and notes come from the server. */
+/** Rankings words. The earner tabs' names, months, ranks and notes come from the server. */
 export const copy = {
-  title: 'Leaderboards',
-  discoverBody: 'This month’s top sellers on Nexa.',
+  title: 'Rankings',
+  discoverBody: 'See who and what is doing well on Nexa.',
+  tabs: {
+    creators: 'Top creators',
+    products: 'Trending products',
+    referrers: 'Top referrers',
+  },
   month: 'Month',
   category: 'Category',
   all: 'All',

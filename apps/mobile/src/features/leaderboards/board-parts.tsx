@@ -1,8 +1,10 @@
 import type { LeaderboardHub } from '@nexa/api-contract';
+import { spacing } from '@nexa/ui';
 import { router } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { useRef } from 'react';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 
-import { Chip, SegmentedControl, Skeleton } from '@/components';
+import { Chip, Skeleton } from '@/components';
 
 import { copy } from './copy';
 
@@ -19,7 +21,7 @@ export function BoardSkeleton() {
   );
 }
 
-/** One row of filter chips (months, categories). */
+/** One row of chips (tabs, months, categories). It opens with the chosen one in view. */
 export function Filters({
   label,
   options,
@@ -33,43 +35,34 @@ export function Filters({
   onChange: (key: string | null) => void;
   testID: string;
 }) {
+  const row = useRef<ScrollViewInstance>(null);
+  const placed = useRef(false);
   return (
     <ScrollView
+      ref={row}
       horizontal
       showsHorizontalScrollIndicator={false}
+      className="grow-0"
       contentContainerClassName="gap-2 px-5"
       accessibilityLabel={label}
       testID={testID}>
       {options.map((o) => (
-        <Chip
+        <View
           key={o.key ?? 'all'}
-          label={o.label}
-          selected={value === o.key}
-          onPress={() => onChange(o.key)}
-          testID={`${testID}-${o.key ?? 'all'}`}
-        />
+          onLayout={(e) => {
+            if (placed.current || value !== o.key) return;
+            placed.current = true;
+            row.current?.scrollTo({ x: e.nativeEvent.layout.x - spacing[5], animated: false });
+          }}>
+          <Chip
+            label={o.label}
+            selected={value === o.key}
+            onPress={() => onChange(o.key)}
+            testID={`${testID}-${o.key ?? 'all'}`}
+          />
+        </View>
       ))}
     </ScrollView>
-  );
-}
-
-/** The server's tabs (none with only one) and its months. */
-export function BoardTabs({
-  hub,
-  tab,
-}: {
-  hub: LeaderboardHub;
-  tab: LeaderboardHub['tabs'][number]['key'];
-}) {
-  if (hub.tabs.length < 2) return null;
-  return (
-    <SegmentedControl
-      className="mx-5"
-      options={hub.tabs.map((t) => ({ value: t.key, label: t.label }))}
-      value={tab}
-      onChange={(key) => router.setParams({ tab: key })}
-      testID="leaderboards-tabs"
-    />
   );
 }
 

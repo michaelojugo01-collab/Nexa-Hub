@@ -70,8 +70,7 @@ describe('Leaderboards (R10)', () => {
     await signInAs(ADAEZE);
     const spy = jest.spyOn(api, 'listProductLeaderboard');
     await open('/discover/leaderboards');
-    await screen.findByTestId('leaderboard-tab', {}, T);
-    await fireEvent.press(screen.getByTestId('leaderboard-tab-products'));
+    await fireEvent.press(await screen.findByTestId('leaderboards-tabs-products', {}, T));
     await fireEvent.press(screen.getByTestId('leaderboard-period-month'));
     await fireEvent.press(await screen.findByTestId('leaderboard-category-fashion', {}, T));
     await waitFor(() =>

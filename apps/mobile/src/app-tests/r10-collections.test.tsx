@@ -56,7 +56,7 @@ describe('Featured collections (R10) and flags', () => {
     }
     expect(screen.getByTestId('collection-share')).toBeOnTheScreen();
     // Leaderboards and For You stay hidden: each flag shows only its own part.
-    expect(screen.queryByTestId('discover-entry-leaderboards')).toBeNull();
+    expect(screen.queryByTestId('discover-rankings')).toBeNull();
   });
 
   it('an ended collection shows the server’s message', async () => {
@@ -83,7 +83,7 @@ describe('Featured collections (R10) and flags', () => {
     await open('/discover');
     expect(await screen.findByTestId('discover-trending-rail', {}, T)).toBeOnTheScreen();
     expect(screen.queryByTestId('discover-collections')).toBeNull();
-    expect(screen.queryByTestId('discover-entry-leaderboards')).toBeNull();
+    expect(screen.queryByTestId('discover-rankings')).toBeNull();
     await act(async () => appRouter.replace('/'));
     expect(await screen.findByTestId('home-list', {}, T)).toBeOnTheScreen();
     expect(screen.queryByTestId('home-collections')).toBeNull();

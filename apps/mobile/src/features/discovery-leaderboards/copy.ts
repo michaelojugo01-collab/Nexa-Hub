@@ -1,11 +1,5 @@
 /** R10 leaderboards (draft copy for the owner; ranks, changes, badges and messages are the server's). */
 export const leaderboardCopy = {
-  // Not "Leaderboards": R12's earner boards have that name, and both can be on.
-  title: 'Top and trending',
-  tabs: [
-    { value: 'creators', label: 'Top creators' },
-    { value: 'products', label: 'Trending products' },
-  ] as const,
   periods: [
     { value: 'week', label: 'This week' },
     { value: 'month', label: 'This month' },

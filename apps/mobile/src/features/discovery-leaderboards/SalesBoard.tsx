@@ -18,7 +18,6 @@ import {
   EmptyState,
   ErrorState,
   RefreshControl,
-  Screen,
   SegmentedControl,
   Skeleton,
   Text,
@@ -26,7 +25,6 @@ import {
 } from '@/components';
 import { PressableScale } from '@/components/internal/PressableScale';
 import { openProduct, openStore, smallImage } from '@/features/discover/navigation';
-import { TopBar } from '@/features/discover/TopBar';
 import { AnnouncementCard } from '@/features/guidance/AnnouncementCard';
 import { useCategories } from '@/features/onboarding/use-categories';
 import { usePagedList } from '@/features/discover/use-paged-products';
@@ -169,13 +167,12 @@ function YourRank({ me }: { me: LeaderboardMe }) {
 }
 
 /**
- * Leaderboards (R10, `leaderboards`): top creators and trending products for the week or
+ * Top creators and Trending products (R10, `leaderboards`), two tabs of Rankings: top creators and trending products for the week or
  * month, by category. Everything shown (rows, ranks, changes, Top 1/5/10% badges, "Your rank")
  * is the server's; it ranks by sales count and never shows earnings or counts.
  */
-export function LeaderboardsScreen() {
+export function SalesBoard({ tab }: { tab: LeaderboardTab }) {
   const online = useOnline();
-  const [tab, setTab] = useState<LeaderboardTab>('creators');
   const [period, setPeriod] = useState<LeaderboardPeriod>('week');
   const [category, setCategory] = useState<string | null>(null);
   const categories = useCategories();
@@ -188,15 +185,6 @@ export function LeaderboardsScreen() {
   const header = (
     <View className="gap-3 pb-2">
       <AnnouncementCard screen="leaderboards" className="px-5" />
-      <View className="px-5">
-        <SegmentedControl
-          options={copy.tabs}
-          value={tab}
-          onChange={setTab}
-          testID="leaderboard-tab"
-          accessibilityLabel={copy.title}
-        />
-      </View>
       <View className="px-5">
         <SegmentedControl
           options={copy.periods}
@@ -306,10 +294,5 @@ export function LeaderboardsScreen() {
     );
   }
 
-  return (
-    <Screen padded={false} testID="leaderboards-screen">
-      <TopBar title={copy.title} testID="leaderboards-top-bar" />
-      <View className="flex-1">{body}</View>
-    </Screen>
-  );
+  return <View className="flex-1">{body}</View>;
 }

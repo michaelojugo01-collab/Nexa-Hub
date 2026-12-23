@@ -1,4 +1,10 @@
-import { LeaderboardsScreen } from '@/features/discovery-leaderboards/LeaderboardsScreen';
+import { Redirect } from 'expo-router';
+
 import { flagRoute } from '@/features/flags/FlagRoute';
 
-export default flagRoute('leaderboards', LeaderboardsScreen);
+/** The old address of Top and trending: now two tabs of Rankings. */
+function TopAndTrending() {
+  return <Redirect href="/leaderboards?tab=creators" />;
+}
+
+export default flagRoute('leaderboards', TopAndTrending);
