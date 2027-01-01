@@ -935,12 +935,7 @@ export class MockEventServer {
     return {
       ...v,
       stateName,
-      fullAddress: [
-        v.address,
-        v.landmark,
-        v.city,
-        stateName.startsWith(v.city) ? null : stateName,
-      ]
+      fullAddress: [v.address, v.landmark, v.city, stateName.startsWith(v.city) ? null : stateName]
         .filter(Boolean)
         .join(', '),
       mapUrl: `https://www.google.com/maps/search/?api=1&query=${q}`,
