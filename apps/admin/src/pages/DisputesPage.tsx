@@ -242,6 +242,37 @@ function NoteForm({
   );
 }
 
+/** A case about tickets (R15): what the phones at the door recorded. */
+function DisputeEvent({ event: e }: { event: NonNullable<AdminDispute['event']> }) {
+  return (
+    <Card className="col-span-2" data-testid="dispute-event">
+      <h2 className="mb-1 font-medium text-text">At the door</h2>
+      <p className="mb-3 text-sm text-text-muted">
+        {e.title} · {e.whenLabel} · {e.stateLabel} · {e.checkInLabel}
+      </p>
+      <ul className="divide-y divide-border text-sm">
+        {e.tickets.map((t) => (
+          <li key={t.code} className="flex justify-between gap-4 py-2">
+            <span className="text-text">
+              {t.name} <span className="text-text-muted">· {t.code}</span>
+              <span className="block text-xs text-text-muted">{t.stateLabel}</span>
+            </span>
+            <span className="text-right text-text">
+              {t.scans.length
+                ? t.scans.map((s, i) => (
+                    <span key={i} className="block">
+                      {s}
+                    </span>
+                  ))
+                : 'Never scanned'}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function DisputeDetailPage() {
   const { id = '' } = useParams();
   const queryClient = useQueryClient();
@@ -399,6 +430,7 @@ export function DisputeDetailPage() {
             </p>
           </div>
         ) : null}
+        {d.event ? <DisputeEvent event={d.event} /> : null}
         <Card className="col-span-2">
           <h2 className="mb-2 font-medium text-text">Admin notes</h2>
           {d.internalNotes.length ? (

@@ -25,6 +25,8 @@ const AirdropsPage = page(airdropsPage, 'AirdropsPage');
 const AuditLogPage = page(() => import('@/pages/AuditLogPage'), 'AuditLogPage');
 const CampaignDetailPage = page(() => import('@/pages/CampaignDetailPage'), 'CampaignDetailPage');
 const CampaignPostPage = page(() => import('@/pages/CampaignPostPage'), 'CampaignPostPage');
+const EventDetailPage = page(() => import('@/pages/EventDetailPage'), 'EventDetailPage');
+const EventsPage = page(() => import('@/pages/EventsPage'), 'EventsPage');
 const CampaignsPage = page(() => import('@/pages/CampaignsPage'), 'CampaignsPage');
 const campusesPage = () => import('@/pages/CampusesPage');
 const CampusDetailPage = page(campusesPage, 'CampusDetailPage');
@@ -129,6 +131,8 @@ export const routes: RouteObject[] = [
       { path: 'campaigns', element: section('campaigns', <CampaignsPage />) },
       { path: 'campaigns/posts/:id', element: section('campaigns', <CampaignPostPage />) },
       { path: 'campaigns/:id', element: section('campaigns', <CampaignDetailPage />) },
+      { path: 'events', element: section('events', <EventsPage />) },
+      { path: 'events/:id', element: section('events', <EventDetailPage />) },
       { path: 'physical-orders', element: section('physical_orders', <PhysicalOrdersPage />) },
       {
         path: 'physical-orders/:id',

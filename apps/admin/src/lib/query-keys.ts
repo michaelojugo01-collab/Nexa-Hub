@@ -55,6 +55,14 @@ export const queryKeys = {
   campaignPost: (id: string) => ['admin', 'campaigns', 'post', id] as const,
   campaignAccounts: (query: object) => ['admin', 'campaigns', 'accounts', query] as const,
   campaignBrands: (query: object) => ['admin', 'campaigns', 'brands', query] as const,
+  /** R15: prefix ['admin','events'] refreshes every queue, detail, organiser and the reserve. */
+  events: (query: object) => ['admin', 'events', 'list', query] as const,
+  event: (id: string) => ['admin', 'events', 'detail', id] as const,
+  eventCheckIns: (id: string, query: object) =>
+    ['admin', 'events', 'check-ins', id, query] as const,
+  eventOrganisers: (query: object) => ['admin', 'events', 'organisers', query] as const,
+  earlyPayouts: (query: object) => ['admin', 'events', 'early-payouts', query] as const,
+  eventOptions: ['admin', 'event-options'] as const,
   /** R3 memberships (support, finance, super-admin). */
   userMemberships: (userId: string) => ['admin', 'memberships', 'user', userId] as const,
   subscription: (id: string) => ['admin', 'memberships', 'subscription', id] as const,

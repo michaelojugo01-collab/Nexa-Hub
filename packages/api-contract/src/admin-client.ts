@@ -628,6 +628,7 @@ export function createAdminClient(options: AdminClientOptions) {
       query: {
         state?: S['EventState'];
         waiting?: boolean;
+        conflicts?: boolean;
         q?: string;
         cursor?: string;
         limit?: number;

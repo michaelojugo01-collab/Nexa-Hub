@@ -22774,6 +22774,10 @@ paths:
         in: query
         description: 'Only what Nexa has to decide.'
         schema: {type: boolean}
+      - name: conflicts
+        in: query
+        description: 'Only events where two phones let the same ticket in.'
+        schema: {type: boolean}
       - name: q
         in: query
         schema: {type: string}
@@ -43855,6 +43859,7 @@ components:
         early:
           type: integer
         conflicts:
+          description: 'Events where two phones let the same ticket in.'
           type: integer
         settle:
           description: 'Over, but waiting for Nexa.'

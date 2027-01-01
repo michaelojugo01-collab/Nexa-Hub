@@ -159,8 +159,14 @@ export class AdminEvents {
     const state = query.get('state');
     const q = query.get('q')?.trim().toLowerCase();
     const waiting = query.get('waiting') === 'true';
+    const clashes = new Set(
+      Object.values(this.db.scans)
+        .filter((s) => s.conflict)
+        .map((s) => s.eventId),
+    );
     const rows = all
       .filter((e) => (!state || e.state === state) && (!waiting || this.waitingFor(e)))
+      .filter((e) => query.get('conflicts') !== 'true' || clashes.has(e.id))
       .filter((e) => !q || e.input.title.toLowerCase().includes(q))
       .sort(
         (x, y) =>
@@ -177,7 +183,7 @@ export class AdminEvents {
         review: all.filter((e) => e.state === 'in_review').length,
         changes: all.filter((e) => e.pendingChange).length,
         early: Object.values(this.db.earlyPayouts).filter((p) => p.state === 'waiting').length,
-        conflicts: Object.values(this.db.scans).filter((s) => s.conflict).length,
+        conflicts: clashes.size,
         settle: all.filter((e) => this.b.needsNexa(e)).length,
       },
       reserve: await this.reserve(),

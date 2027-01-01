@@ -22292,6 +22292,7 @@ export interface components {
       /** @description New titles and places. */
       changes: number;
       early: number;
+      /** @description Events where two phones let the same ticket in. */
       conflicts: number;
       /** @description Over, but waiting for Nexa. */
       settle: number;
@@ -44117,6 +44118,8 @@ export interface operations {
         state?: components['schemas']['EventState'];
         /** @description Only what Nexa has to decide. */
         waiting?: boolean;
+        /** @description Only events where two phones let the same ticket in. */
+        conflicts?: boolean;
         q?: string;
         cursor?: components['parameters']['AdminCursor'];
         limit?: components['parameters']['AdminLimit'];
