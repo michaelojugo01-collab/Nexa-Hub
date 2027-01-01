@@ -25565,7 +25565,7 @@ components:
       properties:
         type:
           type: string
-          enum: [store, product]
+          enum: [store, product, event]
         path:
           type: string
           example: /adaezeprints

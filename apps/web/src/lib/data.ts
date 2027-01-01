@@ -8,6 +8,7 @@ import {
   type Bundle,
   type Collection,
   type BundleSummary,
+  type HostedEvent,
   type Product,
   type ProductSummary,
   type PublicProfile,
@@ -200,6 +201,21 @@ export const getSitemapEntries = cached('sitemap', async (): Promise<SitemapEntr
   } while (cursor && entries.length < 50_000); // one sitemap file holds 50,000 URLs
   return entries;
 });
+
+/** R15: an event by its slug (or ID). The server never sends the join link of an online one. */
+export const getEventPage = cached(
+  'event-page',
+  async (slug: string): Promise<Result<HostedEvent>> => {
+    try {
+      const event = await api.getEvent(slug);
+      return event.slug === slug
+        ? { kind: 'found', data: event }
+        : { kind: 'redirect', to: `/events/${event.slug}` };
+    } catch (error) {
+      return missing(error);
+    }
+  },
+);
 
 /** A few stores to prerender at build time; everything else renders on first visit. */
 export const getFeaturedStoreSlugs = cached('featured-stores', async (): Promise<string[]> => {

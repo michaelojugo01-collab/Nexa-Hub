@@ -37,6 +37,7 @@ import type {
   TicketReservationState,
   TicketTransfer,
   TicketTransferState,
+  SitemapEntry,
 } from '@nexa/api-contract';
 import { site, siteUrl } from '@nexa/config/site';
 
@@ -1368,6 +1369,19 @@ export class MockEventServer {
       ? { id: 'sec_events', type: 'events', title: 'Events coming up', items }
       : null;
   }
+  /** Public pages for events people can still go to; none while events are off. */
+  async sitemapEntries(): Promise<SitemapEntry[]> {
+    if (!this.options.flagOn('events')) return [];
+    await this.tick();
+    return Object.values(this.db.events)
+      .filter((e) => this.isPublic(e) && (SELLING_STATES.includes(e.state) || e.state === 'live'))
+      .map((e) => ({
+        type: 'event',
+        path: `/events/${e.slug}`,
+        updatedAt: new Date(e.updatedAt).toISOString(),
+      }));
+  }
+
   async getEvent(authorization: string | undefined, id: string): Promise<MockResult<HostedEvent>> {
     const { user, error } = await this.viewer(authorization);
     if (error) return error;

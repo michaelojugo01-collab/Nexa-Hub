@@ -1,6 +1,7 @@
 import type {
   Bundle,
   Collection,
+  HostedEvent,
   Product,
   ProductSummary,
   PublicProfile,
@@ -403,6 +404,110 @@ export function collectionJsonLd(collection: Collection) {
         },
       })),
     },
+  };
+}
+
+// ── R15 events ───────────────────────────────────────────────────────────────
+
+/** R15: the same path as the app's route, so the link opens the event in the app. */
+export const eventPath = (event: Pick<HostedEvent, 'slug'>) => `/events/${event.slug}`;
+
+const OVER: HostedEvent['state'][] = ['ended', 'settled', 'cancelled'];
+
+export function eventMetadata(event: HostedEvent): Metadata {
+  const title = `${event.stateLabel ? `${event.stateLabel}: ` : ''}${event.title}`;
+  const description = clip(
+    `${event.whenLabel} · ${event.place.label} · ${event.priceLabel} · by ${event.organiser.name}. ${event.description}`,
+  );
+  const meta = shared(
+    eventPath(event),
+    title,
+    description,
+    event.coverUrl
+      ? { url: event.coverUrl, alt: event.title }
+      : { url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name },
+  );
+  // A shared link still opens, but search engines drop an event nobody can go to.
+  return OVER.includes(event.state) ? { ...meta, robots: { index: false, follow: true } } : meta;
+}
+
+const TICKETS_LEFT: Record<HostedEvent['availability'], string> = {
+  on_sale: 'InStock',
+  few_left: 'LimitedAvailability',
+  sold_out: 'SoldOut',
+  not_started: 'PreOrder',
+  ended: 'Discontinued',
+  paused: 'OutOfStock',
+};
+
+/**
+ * schema.org Event. An online event's location is this page: the join link is never public, and
+ * only ticket holders get it, in the app, shortly before the start.
+ */
+export function eventJsonLd(event: HostedEvent) {
+  const url = canonicalUrl(eventPath(event));
+  const online = event.kind === 'online';
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Event',
+    name: event.title,
+    description: clip(event.description, 500),
+    url,
+    image: event.coverUrl ? [event.coverUrl, ...event.gallery] : undefined,
+    startDate: event.startsAt,
+    endDate: event.endsAt,
+    doorTime: event.doorsAt ?? undefined,
+    eventStatus: `https://schema.org/${
+      event.state === 'cancelled'
+        ? 'EventCancelled'
+        : event.state === 'postponed'
+          ? 'EventPostponed'
+          : 'EventScheduled'
+    }`,
+    eventAttendanceMode: `https://schema.org/${online ? 'Online' : 'Offline'}EventAttendanceMode`,
+    location:
+      event.venue && !online
+        ? {
+            '@type': 'Place',
+            name: event.venue.name,
+            address: {
+              '@type': 'PostalAddress',
+              streetAddress: event.venue.address,
+              addressLocality: event.venue.city,
+              addressRegion: event.venue.stateName,
+              addressCountry: 'NG',
+            },
+          }
+        : { '@type': 'VirtualLocation', url },
+    organizer: {
+      '@type': 'Organization',
+      name: event.organiser.name,
+      url: event.organiser.storeSlug ? canonicalUrl(`/${event.organiser.storeSlug}`) : undefined,
+    },
+    performer: event.lineup.length
+      ? event.lineup.map((p) => ({ '@type': 'Person', name: p.name }))
+      : undefined,
+    offers: event.ticketTypes.map((t) => ({
+      '@type': 'Offer',
+      name: t.name,
+      url,
+      price: nairaPrice(t.price?.amountKobo ?? 0),
+      priceCurrency: 'NGN',
+      availability: `https://schema.org/${TICKETS_LEFT[t.availability]}`,
+    })),
+  };
+}
+
+/** R15: a ticket sent by link. Nothing about it is public, so the page names nobody. */
+export function transferMetadata(id: string): Metadata {
+  return {
+    ...shared(
+      `/ticket-transfers/${id}`,
+      `You’ve been sent a ticket on ${site.name}`,
+      'Open the app to see it and accept it.',
+      { url: DEFAULT_OG_IMAGE, ...DEFAULT_OG_SIZE, alt: site.name },
+    ),
+    robots: { index: false, follow: false },
   };
 }
 

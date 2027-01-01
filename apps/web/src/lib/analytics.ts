@@ -9,7 +9,15 @@ import { webPlatformOf } from './web-source';
  * sendBeacon to NEXT_PUBLIC_API_URL. Never personal data: ids, sources and paths only.
  */
 export type PageType =
-  'store' | 'product' | 'bundle' | 'collection' | 'profile' | 'home' | 'not_found';
+  | 'store'
+  | 'product'
+  | 'bundle'
+  | 'collection'
+  | 'event'
+  | 'ticket_transfer'
+  | 'profile'
+  | 'home'
+  | 'not_found';
 
 export type AnalyticsEvent =
   | {

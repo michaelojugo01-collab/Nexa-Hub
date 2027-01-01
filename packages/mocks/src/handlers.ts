@@ -907,8 +907,15 @@ const routes = [
   route('GET', '/v1/users/{username}', ({ stores, params }) =>
     stores.getPublicProfile(params.username ?? ''),
   ),
-  route('GET', '/v1/sitemap', async ({ products, query, scenario }) =>
-    paginate(scenario === 'empty' ? [] : await products.sitemapEntries(), query, 1000, 1000),
+  route('GET', '/v1/sitemap', async ({ products, events, query, scenario }) =>
+    paginate(
+      scenario === 'empty'
+        ? []
+        : [...(await products.sitemapEntries()), ...((await events?.sitemapEntries()) ?? [])],
+      query,
+      1000,
+      1000,
+    ),
   ),
 
   // Library (F5)

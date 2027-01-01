@@ -12635,7 +12635,7 @@ export interface components {
     };
     SitemapEntry: {
       /** @enum {string} */
-      type: 'store' | 'product';
+      type: 'store' | 'product' | 'event';
       /** @example /adaezeprints */
       path: string;
       /** Format: date-time */
